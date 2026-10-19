@@ -111,6 +111,8 @@ Table meter_reading {
   prev_reading_id bigint
   consumption_m3_x1000 bigint [note: 'tính khi kiểm: value - prev; CHECK >= 0 trừ meter_replacement duyệt']
   photo_file_id bigint [note: 'bắt buộc nếu source in (manual, ocr); null chỉ với simulated/device']
+  reading_kind varchar(12) [not null, default: 'period_close', note: 'period_close | mid_period (FR-MTR-08, chuyển nhà giữa kỳ)']
+  measured_on date [not null, note: 'ngày đo thực tế; mid_period = ngày chuyển']
   source reading_source [not null]
   data_origin data_origin [not null, default: 'synthetic']
   status reading_status [not null, default: 'recorded']
@@ -120,7 +122,8 @@ Table meter_reading {
   recorded_at timestamptz [not null, default: `now()`]
   is_backfill boolean [not null, default: false]
   indexes {
-    (meter_id, period_id) [unique]
+    (meter_id, period_id) [unique, note: 'partial: WHERE reading_kind = period_close']
+    (meter_id, measured_on) [unique]
     (building_id, period_id, status)
   }
   Note: 'FR-MTR-01..08. Sau khóa kỳ: UPDATE bị trigger chặn; sửa qua adjustment (FR-MTR-07).'

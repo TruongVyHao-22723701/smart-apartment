@@ -228,6 +228,7 @@ Table amenity_booking {
   building_id bigint
   start_at timestamptz [not null]
   end_at timestamptz [not null]
+  slot_exclusive boolean [not null, note: 'chốt lúc đặt = (amenity_rule.mode = slot); EXCLUDE chỉ áp khi true (RV-04)']
   blocked_range tstzrange [not null, note: '[start - buffer, end + buffer) tính lúc đặt theo rule hiệu lực']
   guests smallint [not null, default: 0]
   status booking_status [not null, default: 'requested']
@@ -240,7 +241,7 @@ Table amenity_booking {
     (residency_id, start_at)
     (unit_id, start_at)
   }
-  Note: '''Chế độ slot: EXCLUDE USING gist (amenity_id WITH =, blocked_range WITH &&) WHERE (status IN ('requested','confirmed')) [btree_gist] (INV-11, FR-AMN-04). Chế độ sức chứa: xem amenity_slot_load. Không có cột phí/cọc (FR-AMN-06).'''
+  Note: '''Chế độ slot: EXCLUDE USING gist (amenity_id WITH =, blocked_range WITH &&) WHERE (slot_exclusive AND status IN ('requested','confirmed')) [btree_gist] (INV-11, FR-AMN-04). Chế độ sức chứa (slot_exclusive=false, không bị EXCLUDE): xem amenity_slot_load. Không có cột phí/cọc (FR-AMN-06).'''
 }
 
 Table amenity_slot_load {
