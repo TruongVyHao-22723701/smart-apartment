@@ -30,6 +30,8 @@ DEFERRED/CONDITIONAL (activation triggers: `architecture-options-v0.1.md` §2.4)
 - Codex đã re-check 7/7 findings TASK-006 trong `docs/reviews/codex-task-006.md`; kết quả dành cho PR #2 (`claude/review-fixes`). Không còn finding chặn merge trong phạm vi review.
 - Brief TASK-007 cần thống nhất DBML cho schema/PlantUML cho UML, thứ tự/phạm vi năm đầu ra, các lựa chọn thư viện còn mở và DoD Gate 3. Đánh giá chi tiết ở cuối báo cáo review; chưa tạo ERD/API hoặc thiết kế mới.
 
+## Agents (19/10/2026)
+- Three project agents in `.claude/agents/` (Haiku/Sonnet/Opus 5.5, exact IDs) + `skill-router` skill. Agent files load at session start: restart the session before first use. Verified 19/10/2026 from subagent transcripts after restart: haiku-scout = claude-haiku-5-5 (effort low), sonnet-engineer = claude-sonnet-5-5 (medium), opus-architect = claude-opus-5-5 (high). Re-check after Claude Code updates (D-057).
 ## Open items (none blocks Gate 2)
 - User to confirm PREFERENCE answers Q-A2…Q-A10 as working direction.
 - Change requests for SRS: MFA (NFR-01) and kill-switch permissions/audit.
