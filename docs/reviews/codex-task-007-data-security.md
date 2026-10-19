@@ -4,6 +4,8 @@
 
 **Branch + commit SHA reviewed:** `claude/design-data-model@4aeaf56a1c99643f0e6375b93943d827d5fd0a95` (PR #5); base `main@5a508b4e0bec9076294ecdc11d2d06b9c2fdd195`. Báo cáo ở nhánh `codex/review-design`, worktree riêng ngoài checkout chính. Trong lúc review, tác giả tách indexes/TableGroup sang từng dòng; đã cập nhật snapshot và xác nhận nội dung DBML sau khi bỏ khoảng trắng không đổi, các ràng buộc được nhận xét giữ nguyên.
 
+**Đối chiếu delta bổ sung:** `claude/design-data-model@86e6a99d8c4ff8bbcaa1091aac2d73c9f87cd550` thêm sáu view ERD và script tách. Đã xác nhận nguồn DBML chuẩn và security-design không đổi; data-model chỉ thêm 11 dòng trình bày ở §1.1; cả 66 định nghĩa bảng đầy đủ trong sáu view trùng nguồn. Bảy findings vẫn áp dụng; vị trí dòng trong bảng dưới đây thuộc snapshot review chính (các dòng data-model sau §1.1 tăng thêm 11 ở bản bổ sung). Không đánh giá chất lượng bố cục/cardinality đã render hoặc bảo đảm mọi quan hệ đều xuất hiện trong view rút gọn.
+
 **Not reviewed:** chưa nhập/xuất trên chính dbdiagram.io (D-056 giao người dùng thao tác); chưa có SVG ERD để đánh giá bố cục/cardinality bằng hình; không chạy lại parser `@dbml/core`; không có migration, ứng dụng hay test tích hợp ứng dụng để chạy. Không đánh giá hiệu năng, thư viện ORM/xác thực bằng PoC, hoặc ASVS đầy đủ. Không làm #3–#5.
 
 **Rule:** không sửa tài liệu được review hoặc quyết định APPROVED. Các mô phỏng dưới đây kiểm cách diễn giải thiết kế, **không** khẳng định ứng dụng đang có lỗ hổng. Tác giả phản hồi; người dùng quyết định.
@@ -77,6 +79,7 @@ Mặc định giữ tuyệt đối bất biến audit/sổ cái, chỉ đặc t�
 |---|---|
 | `scripts/check.ps1` trên snapshot PR #5 trước khi viết review | CHECK PASSED; lint 0 ERROR, 2 WARN có sẵn; decision-log 0 lỗi; secret scan 457 tệp không phát hiện mẫu secret |
 | Đếm cấu trúc và đối chiếu mã FR bằng Python chuẩn | 66 Table, 17 TableGroup, 116 Ref; mở rộng các dải FR của data-model khớp đúng 141 mã định nghĩa trong SRS. Không kiểm thay cho từng AC hay parser DBML |
+| Delta sáu view ERD sau snapshot chính | Kiểm bằng git show và Python, không chạy script sinh: 66 định nghĩa bảng đầy đủ khớp nguồn, mỗi bảng xuất hiện đầy đủ một lần; DBML chuẩn/security-design không đổi, data-model chỉ thêm mục trình bày. Chưa kiểm parser/render của view và chưa chạy lại toàn bộ check.ps1 trên delta này |
 | Bốn probe logic Python | Tái hiện lỗi diễn giải ma trận, tiền tố Kill Switch, dấu bất biến receipt và chuyển công nợ âm. Đây là mô phỏng quy tắc viết trong tài liệu, không chạy Policy hay ledger của ứng dụng |
 | Ba probe SQL trên PostgreSQL 17.0 riêng | Tái hiện exclusion chặn capacity; unique chặn chỉ số bổ sung; retention bị trigger chặn. Chỉ tạo bảng nhỏ mô phỏng các ràng buộc đang đề xuất, không phải chạy migration dự án; dữ liệu hoàn toàn tổng hợp |
 | Cách ly probe SQL | Cluster ngoài repo, chỉ loopback và cổng riêng; transaction đã ROLLBACK, server đã dừng; không kết nối hoặc đổi DB hiện có |
