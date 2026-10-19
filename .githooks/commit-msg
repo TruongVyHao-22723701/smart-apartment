@@ -1,0 +1,14 @@
+#!/bin/sh
+# Enforces: type(scope): short summary   (subject max 60 chars, see AGENTS.md)
+subject="$(head -n 1 "$1")"
+case "$subject" in
+  Merge\ *|Revert\ *|fixup!\ *|squash!\ *) exit 0 ;;
+esac
+if printf '%s' "$subject" | grep -Eq '^(docs|feat|fix|refactor|test|chore|ci|build)(\([a-z0-9-]+\))?: [^ ].{0,58}$'; then
+  exit 0
+fi
+echo "Invalid commit subject: $subject" >&2
+echo "Expected: type(scope): short summary (max 60 chars)" >&2
+echo "Types: docs feat fix refactor test chore ci build" >&2
+echo "Example: docs(adr): clarify AI kill switch roles" >&2
+exit 1
