@@ -112,29 +112,29 @@ Dữ liệu máy đọc được: [permission-matrix.json](permission-matrix.jso
 
 | Chức năng | Vai trò → action được cấp (còn lại **từ chối**) | Phạm vi |
 |---|---|---|
-| Hồ sơ căn hộ/cư dân (tạo, cập nhật) | **RES**: `unit.read_own`, `person.read_own`<br>**HC**: `unit.write`, `person.write`, `residency.create`<br>**BQL**: `unit.write`, `person.write`, `residency.create`, `profile.approve`<br>**KT**: `unit.read`, `person.read_min` | building; cư dân: unit |
+| Hồ sơ căn hộ/cư dân (tạo, cập nhật) | **RES**: `unit.read_own`, `person.read_own`<br>**HC**: `unit.read`, `person.read`, `unit.write`, `person.write`, `residency.create`<br>**BQL**: `unit.read`, `person.read`, `unit.write`, `person.write`, `residency.create`, `profile.approve`<br>**KT**: `unit.read`, `person.read_min` | building; cư dân: unit |
 | Duyệt/kết thúc quan hệ cư trú | **HC**: `residency.approve`, `residency.reject`, `residency.end`<br>**BQL**: `residency.approve`, `residency.reject`, `residency.end` | building |
 | Đăng ký xe/thẻ | **RES**: `vehicle.register`, `card.request`, `vehicle.read_own`<br>**HC**: `vehicle.read`, `vehicle.approve`, `card.issue`<br>**BQL**: `vehicle.read`, `vehicle.approve`, `card.issue`<br>**KT**: `vehicle.read`<br>**BV**: `vehicle.lookup` | unit (cư dân); building (staff) |
-| Cấu hình biểu phí, hạn, ngưỡng | **BQL**: `config.fee.approve`<br>**KT**: `config.fee.write`<br>**QT**: `config.fee.write`<br>**BQT**: `config.fee.approve_bqt` | project/building |
+| Cấu hình biểu phí, hạn, ngưỡng | **BQL**: `config.fee.read`, `config.fee.approve`<br>**KT**: `config.fee.write`<br>**QT**: `config.fee.write`<br>**BQT**: `config.fee.read`, `config.fee.approve_bqt` | project/building |
 | Ghi chỉ số nước | **KT**: `meter_reading.record`<br>**TQ**: `meter_reading.record`<br>**KY**: `meter_reading.record` | building |
 | Kiểm tra chỉ số nước | **KY**: `meter_reading.verify` | building |
 | Lập thông báo phí | **KT**: `fee_notice.draft`, `fee_notice.submit`<br>**TQ**: `fee_notice.draft`, `fee_notice.submit` | building |
-| Kiểm tra + duyệt phát hành | **BQL**: `fee_notice.review`, `fee_notice.approve`<br>**KT**: `fee_notice.review`<br>**BQT**: `fee_notice.approve_bqt` | building |
+| Kiểm tra + duyệt phát hành | **BQL**: `fee_notice.review`, `fee_notice.approve`<br>**KT**: `fee_notice.review`<br>**BQT**: `fee_notice.read_for_approval`, `fee_notice.approve_bqt` | building |
 | Xem thông báo phí/công nợ | **RES**: `fee_notice.read_own`, `receivable.read_own`<br>**HC**: `fee_notice.read`, `receivable.read`<br>**BQL**: `fee_notice.read`, `receivable.read`<br>**KT**: `fee_notice.read`, `receivable.read`<br>**TQ**: `fee_notice.read`, `receivable.read`<br>**BQT**: `fee_summary.read` | unit (cư dân); building (staff) |
 | Ghi thu / phiếu thu | **KT**: `payment.record`, `payment.assign`<br>**TQ**: `payment.record`, `payment.assign` | building |
 | Đảo/điều chỉnh (đề nghị) | **KT**: `adjustment.request`<br>**TQ**: `adjustment.request` | building |
-| Duyệt điều chỉnh/đảo | **BQL**: `adjustment.approve`<br>**BQT**: `adjustment.approve_bqt` | building |
+| Duyệt điều chỉnh/đảo | **BQL**: `adjustment.approve`<br>**BQT**: `adjustment.read_for_approval`, `adjustment.approve_bqt` | building |
 | Gửi/xem/đóng phản ánh | **RES**: `ticket.create`, `ticket.read_own`, `ticket.confirm`, `ticket.reopen`<br>**HC**: `ticket.create_on_behalf`, `ticket.read`, `ticket.update`<br>**BQL**: `ticket.read`, `ticket.confirm_handover`<br>**KY**: `ticket.read_assigned`, `ticket.update_progress`<br>**BQT**: `ticket_summary.read` | unit (cư dân); building (staff) |
 | Phân loại/phân công ticket | **HC**: `ticket.triage`, `ticket.assign`<br>**BQL**: `ticket.assign_approve` | building |
 | Xử lý work order, checklist | **BQL**: `work_order.read`<br>**KY**: `work_order.read`, `work_order.execute`, `checklist.submit` | building; assignee |
-| Lập/duyệt kế hoạch bảo trì | **BQL**: `maintenance_plan.write`, `maintenance_plan.approve`<br>**KY**: `maintenance_plan.write`<br>**BQT**: `maintenance_plan.approve_bqt` | building |
+| Lập/duyệt kế hoạch bảo trì | **BQL**: `maintenance_plan.write`, `maintenance_plan.approve`<br>**KY**: `maintenance_plan.write`<br>**BQT**: `maintenance_plan.read_for_approval`, `maintenance_plan.approve_bqt` | building |
 | Quét QR thiết bị | **KY**: `asset_qr.scan` | building; assignee + ca |
 | Tạo QR khách/shipper | **RES**: `access_pass.create`, `access_pass.read_own`, `access_pass.revoke_own`<br>**HC**: `access_pass.read`<br>**BQL**: `access_pass.read`, `access_pass.revoke`<br>**BV**: `access_pass.read_at_gate` | unit (cư dân); building (staff) |
 | Duyệt chuyển đồ/thi công | **RES**: `move_request.create`<br>**HC**: `move_request.approve`<br>**BQL**: `move_request.approve`<br>**BV**: `move_request.read` | unit; building |
 | Quét/xác nhận tại chốt | **BV**: `gate.scan`, `gate.deny` | gate/building |
-| Soạn/phát thông báo | **RES**: `announcement.read_own`<br>**HC**: `announcement.write`, `announcement.publish`<br>**BQL**: `announcement.approve` | building/project |
-| Đặt tiện ích | **RES**: `amenity_booking.create`, `amenity_booking.cancel_own`, `amenity_booking.read_own`<br>**HC**: `amenity_booking.approve`<br>**BQL**: `amenity_booking.read`<br>**QT**: `amenity.configure` | unit; project |
-| Hỏi đáp FAQ (A2) | **RES**: `ai.faq.ask`<br>**HC**: `kb.manage`<br>**BQL**: `kb.approve`<br>**QT**: `ai.faq.configure` | unit; project |
+| Soạn/phát thông báo | **RES**: `announcement.read_own`<br>**HC**: `announcement.write`, `announcement.publish`<br>**BQL**: `announcement.read_pending`, `announcement.approve` | building/project |
+| Đặt tiện ích | **RES**: `amenity_booking.create`, `amenity_booking.cancel_own`, `amenity_booking.read_own`<br>**HC**: `amenity_booking.read_pending`, `amenity_booking.approve`<br>**BQL**: `amenity_booking.read`<br>**QT**: `amenity.configure` | unit; project |
+| Hỏi đáp FAQ (A2) | **RES**: `ai.faq.ask`<br>**HC**: `kb.manage`<br>**BQL**: `kb.read`, `kb.approve`<br>**QT**: `ai.faq.configure` | unit; project |
 | Xem cờ bất thường (A3) | **BQL**: `anomaly_flag.read`<br>**KT**: `anomaly_flag.read`<br>**KY**: `anomaly_flag.read`, `anomaly_flag.close`<br>**BQT**: `anomaly_summary.read` | building |
 | Xem nhật ký | **BQL**: `audit.read`<br>**QT**: `audit.read`<br>**BQT**: `audit_summary.read` | building/project |
 | Báo cáo tổng hợp | **BQL**: `report.read`<br>**KT**: `report.read`<br>**TQ**: `report.read`<br>**KY**: `report.read_technical`<br>**QT**: `report.read`<br>**BQT**: `report.read_summary` | building/project |
@@ -142,18 +142,22 @@ Dữ liệu máy đọc được: [permission-matrix.json](permission-matrix.jso
 
 Vai trò viết tắt: RES cư dân · HC Hành chính/CSKH · BQL Trưởng/phó BQL · KT Kế toán · TQ Thủ quỹ · KY Kỹ thuật · BV Bảo vệ · QT Quản trị HT · BQT.
 
+Các action `kb.read`, `config.fee.read`, `*.read_pending`, `*.read_for_approval`, `unit.read`, `person.read` là **quyền đọc có giới hạn** (danh sách việc chờ hoặc đối tượng đang xử lý, trường tối thiểu), thêm theo API-RV-03 để người lập/duyệt có đường đọc; **không** suy rộng mọi ghi/duyệt thành quyền đọc toàn bộ PII.
+
 Ghi chú diễn giải (cần xác nhận, SEC-08): (a) hàng 1 ô `D` của BQL ánh xạ `profile.approve` (SRS không nêu rõ đối tượng duyệt); (b) hàng 18: `access_pass.revoke` cho BQL lấy từ FR-QR-06 ("người tạo hoặc BQL") dù ô SRS của BQL chỉ là V; (c) hàng 13: `ticket.confirm_handover` của BQL là bước "V+D" (FR-TKT-07).
 
 **Quyền ngoài ma trận SRS (nguồn riêng):**
 
 | Quyền (code) | Vai trò | Nguồn | Trạng thái |
 |---|---|---|---|
+| `meter_replacement.approve` | BQL | FR-MTR-03 ("Trưởng/phó BQL duyệt"; SRS §3 không có hàng) | **ĐỀ XUẤT bổ sung ma trận**, chờ người dùng xác nhận (API-01/API-RV-01); mặc định từ chối với vai trò khác, kể cả HC |
+| `contractor_record.write` | BQL | FR-TKT-03, FR-MNT-09 ("BQL nhập") | **ĐỀ XUẤT**, chờ xác nhận có cho HC không (API-08); mặc định chỉ BQL |
 | `ai.control.killswitch_activate` | QT, BQL | ADR-P15 §2.2, D-050 | APPROVED (D-050) về vai trò; **chưa có FR** (CR SRS đang mở) |
 | `ai.control.killswitch_release`, `ai.control.flags_write` (cờ AI cục bộ/External LLM) | QT | D-050 | APPROVED về vai trò; bắt buộc lý do; bật External LLM còn cần duyệt riêng |
 
 **Hai họ AI (RV-02):** `ai.control.*` là action **điều khiển** (đổi trạng thái AI). `ai.run.*` là **thao tác của AI Gateway** (không phải action vai trò): `ai.run.a1` (gợi ý ticket), `ai.run.a2` (hỏi đáp), `ai.run.a3` (cờ bất thường), `ai.run.ocr`. Ánh xạ từ action của người dùng: `ai.faq.ask` → `ai.run.a2`; `ticket.triage` (xem/yêu cầu gợi ý) → `ai.run.a1`; job `/ai/a3/run` và `anomaly_flag.*` → `ai.run.a3`; `meter_reading.record` với OCR → `ai.run.ocr`. Kill Switch được kiểm **ở cổng vào AI Gateway** (sau khi Policy đã cho phép action người dùng), nên mọi đường vào đều bị chặn mà không cần đổi tên action vai trò. Kill Switch chỉ chặn họ `ai.run.*`; **không bao giờ** chặn `ai.control.*`, nếu không SYSADMIN không bật lại được (D-050).
 
-**Quy mô:** 98 action × 9 vai trò = 882 cặp (vai trò, action) trong ma trận; 135 cặp được cấp, 747 cặp bị từ chối.
+**Quy mô:** 108 action × 9 vai trò = 972 cặp (vai trò, action) trong ma trận; 149 cặp được cấp, 823 cặp bị từ chối.
 
 ## 6. Phiên, CSRF, mật khẩu, khóa tài khoản (ADR-P04, NFR-01)
 

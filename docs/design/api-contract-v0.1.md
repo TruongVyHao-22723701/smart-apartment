@@ -31,6 +31,7 @@
 | Ngày/giờ | ngày nghiệp vụ `YYYY-MM-DD` (giờ Việt Nam); thời điểm ISO 8601 có offset (`2026-10-19T08:30:00+07:00`). |
 | Tiêu đề | `X-Request-Id` (máy chủ trả, dùng làm `correlation_id`); `Idempotency-Key`; `X-CSRF-Token` cho mọi ghi; `If-Match` (§6). |
 | Xác thực | cookie phiên `HttpOnly`/`Secure`/`SameSite`; API **không** nhận quyền từ cookie ngoài danh tính phiên. Endpoint `public`: `/auth/login`, `/health`, `/ready`. Dịch vụ giả lập IoT dùng khóa dịch vụ riêng. |
+| Ngữ cảnh căn | Tài khoản cư dân có thể có nhiều căn (FR-AUTH-01). Mọi endpoint của cư dân tác động lên một căn (`POST /tickets`, `/access-passes`, `/move-requests`, `/vehicles`, `/amenity-bookings`; GET lọc `unit_id`) nhận **`unit_id` tường minh**; `GET /auth/me` trả danh sách căn hiệu lực để client chọn. Máy chủ **không tin** `residency_id` từ client: tự suy quan hệ hiệu lực của người gọi trên `unit_id`; không có ⇒ 404; nhiều quan hệ hiệu lực cùng căn ⇒ 422 `RESIDENCY_AMBIGUOUS` (client gửi `residency_id`, máy chủ vẫn kiểm thuộc người gọi). Không mặc định "căn đầu tiên". |
 | Ngôn ngữ | thông điệp lỗi tiếng Việt cho người dùng, kèm `code` ổn định để client dịch/xử lý. |
 
 ## 3. Định dạng lỗi
@@ -121,7 +122,7 @@ Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một s�
 | `GET /units` | Danh sách căn (lọc tòa, tầng) | `unit.read`, `unit.read_own` | - | FR-RES-01 |
 | `POST /units` | Tạo căn (diện tích, loại diện tích) | `unit.write` | I | FR-RES-01 |
 | `PATCH /units/{id}` | Cập nhật căn | `unit.write` | - | FR-RES-01 |
-| `GET /persons` | Tìm cá nhân (trường tối thiểu) | `person.read_min` | - | FR-AUTH-06 |
+| `GET /persons` | Tìm cá nhân (trường tối thiểu) | `person.read_min`, `person.read` | - | FR-AUTH-06 |
 | `POST /persons` | Tạo cá nhân | `person.write` | I | FR-RES-02 |
 | `GET /persons/{id}` | Hồ sơ cá nhân (che PII theo vai trò) | `person.write`, `person.read_own` | - | FR-AUTH-06 |
 | `PATCH /persons/{id}` | Sửa hồ sơ (audit, PII không vào audit) | `person.write` | - | FR-RES-02 |
@@ -145,7 +146,7 @@ Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một s�
 
 | Endpoint | Mô tả | Quyền (action) | Idem | FR |
 |---|---|---|---|---|
-| `GET /config/values` | Giá trị cấu hình theo ngày hiệu lực + lịch sử | `config.fee.write`, `config.system` | - | FR-CFG-01, FR-CFG-02 |
+| `GET /config/values` | Giá trị cấu hình theo ngày hiệu lực + lịch sử | `config.fee.write`, `config.fee.read`, `config.system` | - | FR-CFG-01, FR-CFG-02 |
 | `POST /config/values` | Thêm phiên bản giá trị (append-only) | `config.fee.write`, `config.system` | I | FR-CFG-01, FR-CFG-02 |
 | `POST /config/values/{id}/approve` | Duyệt thay đổi biểu phí (BQL, BQT nếu bật) | `config.fee.approve`, `config.fee.approve_bqt` | I | FR-CFG-01 |
 | `GET /config/water-tiers` | Bậc nước theo ngày hiệu lực | `config.fee.write` | - | FR-FEE-04 |
@@ -166,7 +167,7 @@ Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một s�
 | `POST /meter-readings` | Nhập chỉ số kèm ảnh (chặn giảm), kể cả bản giữa kỳ | `meter_reading.record` | I | FR-MTR-01, FR-MTR-02, FR-MTR-05, FR-MTR-06, FR-MTR-08 |
 | `POST /meter-readings/{id}/verify` | Kiểm lần hai (người ghi ≠ người kiểm) | `meter_reading.verify` | I | FR-MTR-04 |
 | `POST /meter-replacements` | Thay/quay vòng đồng hồ (chờ duyệt BQL) | `meter_reading.record` | I | FR-MTR-03 |
-| `POST /meter-replacements/{id}/approve` | Duyệt thay đồng hồ | `residency.approve` | I | FR-MTR-03 |
+| `POST /meter-replacements/{id}/approve` | Trưởng/phó BQL duyệt thay đồng hồ | `meter_replacement.approve` | I | FR-MTR-03 |
 | `POST /ocr/attempts` | Gửi ảnh OCR (Đợt 4), trả số gợi ý | `meter_reading.record` | I | FR-OCR-01 |
 | `POST /ocr/attempts/{id}/confirm` | Người xác nhận/sửa số trước khi lưu | `meter_reading.record` | I | FR-OCR-01, FR-OCR-02, FR-OCR-03 |
 
@@ -175,8 +176,8 @@ Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một s�
 | Endpoint | Mô tả | Quyền (action) | Idem | FR |
 |---|---|---|---|---|
 | `POST /fee-notices/draft-batch` | Lập dự thảo hàng loạt theo kỳ (job) | `fee_notice.draft` | I | FR-FEE-06, FR-FEE-02, FR-FEE-03, FR-FEE-04 |
-| `GET /fee-notices` | Danh sách thông báo phí | `fee_notice.read`, `fee_notice.read_own`, `fee_summary.read` | - | FR-FEE-06, FR-FEE-11 |
-| `GET /fee-notices/{id}` | Chi tiết (có nhãn "không phải hóa đơn thuế") | `fee_notice.read`, `fee_notice.read_own` | - | FR-FEE-11 |
+| `GET /fee-notices` | Danh sách thông báo phí | `fee_notice.read`, `fee_notice.read_own`, `fee_summary.read`, `fee_notice.read_for_approval` | - | FR-FEE-06, FR-FEE-11 |
+| `GET /fee-notices/{id}` | Chi tiết (có nhãn "không phải hóa đơn thuế") | `fee_notice.read`, `fee_notice.read_own`, `fee_notice.read_for_approval` | - | FR-FEE-11 |
 | `PATCH /fee-notices/{id}` | Sửa dự thảo (chỉ khi draft) | `fee_notice.draft` | - | FR-FEE-06 |
 | `POST /fee-notices/{id}/lines` | Thêm khoản thủ công (lý do) | `fee_notice.draft` | I | FR-FEE-05 |
 | `POST /fee-notices/{id}/submit` | Gửi kiểm/duyệt | `fee_notice.submit` | I | FR-FEE-07 |
@@ -203,7 +204,7 @@ Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một s�
 | `POST /adjustments` | Đề nghị điều chỉnh/đảo/chuyển căn (lý do + chứng cứ) | `adjustment.request` | I | FR-PAY-11, FR-PAY-12, FR-PAY-15, FR-PAY-17 |
 | `POST /adjustments/{id}/approve` | Duyệt (BQL), rồi BQT nếu bật; sinh bút toán | `adjustment.approve`, `adjustment.approve_bqt` | I | FR-PAY-13, FR-PAY-14, FR-PAY-15, FR-PAY-16 |
 | `POST /adjustments/{id}/reject` | Từ chối kèm lý do | `adjustment.approve`, `adjustment.approve_bqt` | I | FR-PAY-13 |
-| `GET /adjustments` | Danh sách điều chỉnh | `adjustment.request`, `adjustment.approve` | - | FR-PAY-11 |
+| `GET /adjustments` | Danh sách điều chỉnh | `adjustment.request`, `adjustment.approve`, `adjustment.read_for_approval` | - | FR-PAY-11 |
 | `POST /debt-reminders/run` | Chạy nhắc nợ theo lịch (job) | `payment.record` | I | FR-PAY-09 |
 | `GET /reports/debt-aging` | Aging công nợ theo kỳ/tòa/căn | `report.read` | - | FR-PAY-10, FR-AUD-03 |
 
@@ -223,7 +224,7 @@ Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một s�
 | `POST /tickets/{id}/reopen` | Mở lại trong hạn | `ticket.reopen` | I | FR-TKT-04 |
 | `POST /tickets/{id}/merge` | Gắn vào ticket gốc | `ticket.triage` | I | FR-TKT-08 |
 | `GET /reports/tickets` | Báo cáo tuần/tháng, quá hạn | `report.read`, `report.read_technical` | - | FR-TKT-10 |
-| `POST /tickets/{id}/contractor-records` | BQL nhập biên bản nhà thầu | `ticket.update` | I | FR-TKT-03, FR-MNT-09 |
+| `POST /tickets/{id}/contractor-records` | BQL nhập biên bản/cập nhật hộ nhà thầu | `contractor_record.write` | I | FR-TKT-03, FR-MNT-09 |
 | `POST /incidents` | Mở ca khẩn (người phụ trách ngay), không qua AI | `ticket.create_on_behalf`, `ticket.assign` | I | FR-EMG-01 |
 | `POST /incidents/{id}/log` | Thêm bước diễn biến (hỗ trợ nhập bù) | `ticket.update`, `ticket.update_progress` | I | FR-EMG-02, FR-EMG-03 |
 | `POST /incidents/{id}/confirm-recovery` | Người xác nhận phục hồi | `ticket.confirm_handover` | I | FR-EMG-02 |
@@ -239,14 +240,14 @@ Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một s�
 | `POST /assets/{id}/qr` | Sinh/thay QR thiết bị | `maintenance_plan.write` | I | FR-QR-01 |
 | `POST /asset-scans` | Quét QR thiết bị (kiểm giao việc/đúng thiết bị/ca) | `asset_qr.scan` | - | FR-QR-02 |
 | `POST /asset-scans/manual` | QR hỏng: nhập mã + ảnh, chờ BQL xác nhận | `asset_qr.scan` | I | FR-QR-03 |
-| `GET /maintenance-plans` | Kế hoạch bảo trì | `maintenance_plan.write`, `maintenance_plan.approve` | - | FR-MNT-02 |
+| `GET /maintenance-plans` | Kế hoạch bảo trì | `maintenance_plan.write`, `maintenance_plan.approve`, `maintenance_plan.read_for_approval` | - | FR-MNT-02 |
 | `POST /maintenance-plans` | Lập kế hoạch (chu kỳ, checklist, hiệu lực) | `maintenance_plan.write` | I | FR-MNT-02 |
 | `POST /maintenance-plans/{id}/approve` | BQL duyệt; BQT nối tiếp nếu bật | `maintenance_plan.approve`, `maintenance_plan.approve_bqt` | I | FR-MNT-06 |
 | `GET /maintenance-tasks` | Công việc bảo trì theo ca/hạn | `work_order.read` | - | FR-MNT-03, FR-MNT-07 |
 | `GET /work-orders/{id}` | Work order + checklist | `work_order.read` | - | FR-MNT-03 |
 | `POST /work-orders/{id}/checklist` | Nộp kết quả (ảnh bắt buộc, lỗi sinh ticket) | `checklist.submit`, `work_order.execute` | I | FR-MNT-04, FR-MNT-08 |
 | `POST /work-orders/{id}/confirm` | BQL xác nhận kết quả | `ticket.confirm_handover` | I | FR-MNT-05 |
-| `POST /work-orders/{id}/contractor-records` | Nhập biên bản nhà thầu bảo trì | `ticket.update` | I | FR-MNT-09 |
+| `POST /work-orders/{id}/contractor-records` | BQL nhập biên bản nhà thầu bảo trì | `contractor_record.write` | I | FR-MNT-09 |
 | `GET /reports/maintenance` | Tỷ lệ quá hạn | `report.read`, `report.read_technical` | - | FR-MNT-07, FR-AUD-03 |
 
 ### 8.9. QR ra vào và chốt bảo vệ (QR)
@@ -259,10 +260,10 @@ Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một s�
 | `POST /move-requests` | Yêu cầu chuyển đồ/thi công | `move_request.create` | I | FR-QR-05 |
 | `POST /move-requests/{id}/approve` | Duyệt → cấp QR theo ngày/ca/cổng | `move_request.approve` | I | FR-QR-05 |
 | `GET /move-requests` | Danh sách yêu cầu | `move_request.read`, `move_request.approve` | - | FR-QR-05 |
-| `POST /gate/scans` | Quét tại chốt: kiểm hạn/lượt/cổng/thu hồi, giảm lượt nguyên tử; chiều ra chỉ ghi | `gate.scan` | I | FR-QR-07, FR-QR-08, FR-QR-09 |
-| `POST /gate/scans/{id}/deny` | Bảo vệ từ chối (lý do bắt buộc) | `gate.deny` | I | FR-QR-09 |
+| `POST /gate/scans/check` | **Kiểm tra không tác dụng phụ**: trả kết quả dự kiến (hạn/lượt/cổng/thu hồi), không giảm lượt, không ghi nhật ký | `gate.scan` | - | FR-QR-07, FR-QR-09 |
+| `POST /gate/scans` | **Quyết định cuối của bảo vệ** (`decision` = admit hoặc deny): admit kiểm lại và giảm lượt nguyên tử + ghi log cùng giao dịch; deny chỉ ghi log kèm lý do, không giảm lượt; chiều ra chỉ ghi | `gate.scan`, `gate.deny` (khi deny) | I (bắt buộc) | FR-QR-07, FR-QR-08, FR-QR-09 |
 | `POST /gate/backfill` | Nhập bù khi mất mạng (đánh dấu) | `gate.scan` | I | FR-QR-10 |
-| `GET /gate/scan-logs` | Nhật ký ra vào (PII theo quyền) | `access_pass.read`, `audit.read` | - | FR-QR-11, FR-QR-12 |
+| `GET /gate/scan-logs` | Nhật ký ra vào (PII theo quyền; bảo vệ: log của chốt mình) | `access_pass.read`, `gate.scan`, `audit.read` | - | FR-QR-11, FR-QR-12 |
 
 ### 8.10. Thông báo (NTF)
 
@@ -272,7 +273,7 @@ Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một s�
 | `POST /announcements/{id}/approve` | BQL duyệt thông báo chung | `announcement.approve` | I | FR-NTF-02 |
 | `POST /announcements/{id}/publish` | Phát hành (khẩn không cần duyệt); sinh bản gửi | `announcement.publish` | I | FR-NTF-02, FR-NTF-04, FR-NTF-05 |
 | `POST /announcements/{id}/correct` | Thu hồi/đính chính | `announcement.publish` | I | FR-NTF-08 |
-| `GET /announcements` | Bảng tin, lịch sử | `announcement.read_own`, `announcement.write` | - | FR-NTF-07 |
+| `GET /announcements` | Bảng tin, lịch sử; bản chờ duyệt | `announcement.read_own`, `announcement.write`, `announcement.read_pending` | - | FR-NTF-07 |
 | `GET /announcements/{id}/deliveries` | Trạng thái gửi/nhận/đọc từng người | `announcement.write` | - | FR-NTF-03, FR-NTF-06 |
 | `POST /announcements/{id}/read` | Ghi nhận đã đọc | `announcement.read_own` | - | FR-NTF-03 |
 | `POST /announcements/{id}/paper-posted` | Ghi nhận đã dán giấy tại sảnh | `announcement.publish` | I | FR-NTF-06 |
@@ -290,7 +291,7 @@ Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một s�
 | `POST /amenity-bookings` | Đặt chỗ (xác nhận tự động, chống chồng, quota, số khách, không phí) | `amenity_booking.create` | I | FR-AMN-02, FR-AMN-03, FR-AMN-04, FR-AMN-06, FR-AMN-07 |
 | `POST /amenity-bookings/{id}/cancel` | Hủy/đổi trước giờ | `amenity_booking.cancel_own` | I | FR-AMN-05 |
 | `POST /amenity-bookings/{id}/approve` | Duyệt tay (tiện ích cấu hình) | `amenity_booking.approve` | I | FR-AMN-03 |
-| `GET /amenity-bookings` | Danh sách + cảnh báo nợ cho BQL | `amenity_booking.read`, `amenity_booking.read_own` | - | FR-AMN-06, FR-AMN-09 |
+| `GET /amenity-bookings` | Danh sách + cảnh báo nợ cho BQL | `amenity_booking.read`, `amenity_booking.read_own`, `amenity_booking.read_pending` | - | FR-AMN-06, FR-AMN-09 |
 
 ### 8.12. Nhật ký và báo cáo (AUD)
 
@@ -309,7 +310,7 @@ Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một s�
 | `GET /tickets/{id}/ai-suggestions` | Gợi ý A1 (nhóm, ưu tiên, độ tin cậy) | `ticket.triage` | - | FR-AI-01, FR-AI-02, FR-AI-03, FR-AI-05 |
 | `POST /ai-suggestions/{id}/decision` | Người quyết định cuối, lưu cặp gợi ý/quyết định | `ticket.triage` | I | FR-AI-01, FR-AI-06 |
 | `POST /ai/faq/ask` | Hỏi đáp A2 (trích dẫn, từ chối khi thiếu căn cứ) | `ai.faq.ask` | - | FR-AI-07, FR-AI-08, FR-AI-09, FR-AI-11, FR-AI-04 |
-| `GET /kb/documents` | Tài liệu nội quy/FAQ | `kb.manage` | - | FR-AI-10 |
+| `GET /kb/documents` | Tài liệu nội quy/FAQ | `kb.manage`, `kb.read` | - | FR-AI-10 |
 | `POST /kb/documents` | Tạo/sửa phiên bản tài liệu | `kb.manage` | I | FR-AI-10 |
 | `POST /kb/documents/{id}/approve` | Trưởng/phó BQL duyệt | `kb.approve` | I | FR-AI-10 |
 | `GET /anomaly-flags` | Cờ bất thường A3 | `anomaly_flag.read`, `anomaly_summary.read` | - | FR-AI-12, FR-AI-14 |
@@ -381,27 +382,28 @@ Phản hồi `201`:
 
 Kiểm thử: ghi thu rồi kill giữa chừng ⇒ đủ hoặc không có gì (NFR-05); phân bổ nợ cũ nhất trước (FR-PAY-02).
 
-### 9.2. `POST /gate/scans` — quét tại chốt (FR-QR-07/08)
+### 9.2. Quét tại chốt: hai bước kiểm tra → quyết định (FR-QR-07/08/09)
 
-```json
-{ "token": "qr-opaque-string", "gate_id": "3", "direction": "in", "scanned_at": "2026-10-19T08:30:00+07:00" }
-```
+Sửa theo API-RV-02: bảo vệ có thể từ chối cả QR hợp lệ, nên **việc giảm lượt chỉ xảy ra ở lệnh quyết định cuối**; bước kiểm tra không có tác dụng phụ. `gate_scan_log` chỉ-thêm nên mỗi lần quét có **đúng một** dòng kết quả cuối.
 
-| Kết quả | HTTP | `result` ghi `gate_scan_log` |
+1. `POST /gate/scans/check` `{"token","gate_id","direction"}` ⇒ 200 `{"would_allow":true,"reason":"ok|expired|no_uses|gate|revoked|unknown","guest_label":"…","unit_label":"…"}`. Không đổi dữ liệu, không ghi log, chỉ trả thông tin tối thiểu cho bảo vệ; chịu giới hạn tốc độ (chống dò mã).
+2. `POST /gate/scans` (`Idempotency-Key` bắt buộc) `{"token","gate_id","direction","decision":"admit","deny_reason":null,"scanned_at"}`; `decision` là `admit` hoặc `deny`:
+
+| `decision` | Hành vi | `result` ghi |
 |---|---|---|
-| Cho phép, lượt giảm nguyên tử | 200 | `allowed` |
-| Hết hạn / hết lượt / sai cổng / đã thu hồi / không tìm thấy | 200 với `decision: "denied"` (không dùng 4xx để bảo vệ không nhầm là lỗi hệ thống) | `denied_expired`, `denied_no_uses`, `denied_gate`, `denied_revoked`, `denied_unknown` |
-| Chiều ra | 200, không trừ lượt | `recorded_out` |
+| `admit`, chiều vào | **kiểm tra lại** trong giao dịch và giảm lượt nguyên tử (`UPDATE … WHERE remaining_uses>0 …`); không đạt ⇒ 200 `decision:"denied"` kèm lý do hệ thống | `allowed` hoặc `denied_expired` / `denied_no_uses` / `denied_gate` / `denied_revoked` / `denied_unknown` |
+| `admit`, chiều ra | chỉ ghi nhận, không trừ lượt | `recorded_out` |
+| `deny` | `deny_reason` bắt buộc (422 `REASON_REQUIRED`); **không** giảm lượt | `denied_by_guard` |
 
-Phản hồi không trả PII của khách ngoài mức bảo vệ cần (nhãn khách + căn). Kiểm thử đồng thời: N yêu cầu cùng token còn k lượt ⇒ đúng k `allowed`.
+Retry cùng `Idempotency-Key` trả đúng kết quả cũ (không ghi dòng thứ hai). Hai bảo vệ cùng chốt lượt cuối: đúng một `allowed`, bên còn lại nhận `denied_no_uses`. "Bị từ chối" không dùng 4xx (không nhầm với lỗi hệ thống). Không điều khiển thiết bị (FR-QR-09). Ca nghiệm thu: QR hợp lệ + `deny` ⇒ lượt không đổi, một dòng `denied_by_guard`; gọi `check` nhiều lần ⇒ lượt không đổi.
 
 ### 9.3. `POST /amenity-bookings` — đặt tiện ích (FR-AMN-02…07)
 
 ```json
-{ "amenity_id": "5", "start_at": "2026-10-20T18:00:00+07:00", "end_at": "2026-10-20T19:00:00+07:00", "guests": 2 }
+{ "amenity_id": "5", "unit_id": "412", "start_at": "2026-10-20T18:00:00+07:00", "end_at": "2026-10-20T19:00:00+07:00", "guests": 2 }
 ```
 
-201 `{"id","status":"confirmed"}` (tự động xác nhận); 409 `SLOT_TAKEN` (chế độ slot); 409 `CAPACITY_FULL` (chế độ sức chứa); 422 `QUOTA_EXCEEDED`; không có trường phí/cọc (FR-AMN-06). Căn đang nợ **không** bị chặn.
+`unit_id` (căn đặt cho) là **bắt buộc**; máy chủ suy ra `residency_id` = quan hệ cư trú **hiệu lực hôm nay** của người gọi trên căn đó (§2 "Ngữ cảnh căn"). 201 `{"id","status":"confirmed"}` (tự động xác nhận); 409 `SLOT_TAKEN` (chế độ slot); 409 `CAPACITY_FULL` (chế độ sức chứa); 422 `QUOTA_EXCEEDED`; không có trường phí/cọc (FR-AMN-06). Căn đang nợ **không** bị chặn.
 
 ### 9.4. `POST /adjustments` và `/adjustments/{id}/approve` (FR-PAY-11…17)
 
@@ -461,6 +463,7 @@ Ràng buộc (options §11.2): kiểm tra mọi đầu vào ở biên; lỗi kh�
 | API-04 | Thời hạn lưu `Idempotency-Key` | (24 giờ) cấu hình |
 | API-05 | Cần cột `row_version` cho `ETag/If-Match`; chưa có trong DBML | Thêm ở bước implement nếu giữ cơ chế này; không ảnh hưởng bất biến DB |
 | API-06 | `DELETE` có thân (Kill Switch release) | Giữ, hoặc đổi sang `POST …/release` nếu proxy/Client không hỗ trợ |
+| API-08 | `contractor_record.write` và `meter_replacement.approve` chưa có trong SRS §3: có cho Hành chính/CSKH nhập biên bản nhà thầu? | Chỉ Trưởng/phó BQL (theo chữ FR-TKT-03/FR-MNT-09/FR-MTR-03); thêm hàng vào SRS qua change request |
 | API-07 | OCR (Đợt 4) và A2/A1 qua LLM ngoài | Chỉ cục bộ; LLM ngoài chưa duyệt |
 
 ## 13. Điểm mở rộng và mục chưa duyệt
@@ -471,5 +474,6 @@ MFA/TOTP (không có endpoint; thêm `POST /auth/mfa/*` khi được duyệt), W
 
 - *Đã xong:* quy ước chung (lỗi, phân trang, idempotency, đồng thời), danh mục 164 endpoint kèm action/Idem/FR (phủ 141 FR trừ hai quy tắc Policy), hợp đồng chi tiết 7 endpoint rủi ro, lựa chọn kỹ thuật (PROPOSAL, UNKNOWN nêu rõ), Open Questions API-01…07.
 - *Quyết định:* không có APPROVED mới.
+- *Sau review Codex #3:* sửa API-RV-01…04 (action đúng mục đích, quét QR hai bước, quyền đọc cho người lập/duyệt, ngữ cảnh căn); chờ Codex re-check.
 - *Chưa làm:* OpenAPI máy đọc được; PoC thư viện kiểm tra đầu vào; lược đồ thân đầy đủ từng endpoint (sinh ở implement); Codex review #3.
 - *Bước tiếp:* chờ Codex re-check #1/#2 và review #3; sau đó sequence-detailed (#4) khi người dùng cho tiếp.

@@ -8,11 +8,15 @@
      "person.read_own"
     ],
     "HC": [
+     "unit.read",
+     "person.read",
      "unit.write",
      "person.write",
      "residency.create"
     ],
     "BQL": [
+     "unit.read",
+     "person.read",
      "unit.write",
      "person.write",
      "residency.create",
@@ -69,6 +73,7 @@
    "project/building",
    {
     "BQL": [
+     "config.fee.read",
      "config.fee.approve"
     ],
     "KT": [
@@ -78,6 +83,7 @@
      "config.fee.write"
     ],
     "BQT": [
+     "config.fee.read",
      "config.fee.approve_bqt"
     ]
    }
@@ -128,6 +134,7 @@
      "fee_notice.review"
     ],
     "BQT": [
+     "fee_notice.read_for_approval",
      "fee_notice.approve_bqt"
     ]
    }
@@ -191,6 +198,7 @@
      "adjustment.approve"
     ],
     "BQT": [
+     "adjustment.read_for_approval",
      "adjustment.approve_bqt"
     ]
    }
@@ -258,6 +266,7 @@
      "maintenance_plan.write"
     ],
     "BQT": [
+     "maintenance_plan.read_for_approval",
      "maintenance_plan.approve_bqt"
     ]
    }
@@ -327,6 +336,7 @@
      "announcement.publish"
     ],
     "BQL": [
+     "announcement.read_pending",
      "announcement.approve"
     ]
    }
@@ -340,6 +350,7 @@
      "amenity_booking.read_own"
     ],
     "HC": [
+     "amenity_booking.read_pending",
      "amenity_booking.approve"
     ],
     "BQL": [
@@ -360,6 +371,7 @@
      "kb.manage"
     ],
     "BQL": [
+     "kb.read",
      "kb.approve"
     ],
     "QT": [
@@ -434,6 +446,12 @@
   ]
  ],
  "extra": {
+  "meter_replacement.approve": [
+   "BQL"
+  ],
+  "contractor_record.write": [
+   "BQL"
+  ],
   "ai.control.killswitch_activate": [
    "QT",
    "BQL"
