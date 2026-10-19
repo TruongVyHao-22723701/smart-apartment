@@ -1,0 +1,102 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>handoff-task-005b</title><style>body{font:15px/1.6 system-ui,sans-serif;max-width:1100px;margin:24px auto;padding:0 16px;color:#222}
+table{border-collapse:collapse;display:block;overflow:auto}td,th{border:1px solid #ccc;padding:4px 8px;vertical-align:top}
+th{background:#f3f3f3}pre{background:#f6f6f6;padding:10px;overflow:auto}code{font-size:13px}
+img{max-width:100%;height:auto;background:#fff;border:1px solid #ddd}
+@media (prefers-color-scheme:dark){body{background:#161616;color:#ddd}th{background:#222}td,th{border-color:#444}pre{background:#222}a{color:#8ab4f8}}</style></head><body><h1>Handoff — TASK-005b (bộ mô hình UML mức nghiệp vụ)</h1>
+<p><strong>Ngày:</strong> 19/10/2026 · <strong>Trạng thái:</strong> sẵn sàng bắt đầu; <strong>chưa có file đầu ra nào</strong> của 005b.
+Dùng để mở session mới mà không đọc lại lịch sử. Quy tắc: <a href="../../CLAUDE.md">CLAUDE.md</a> (nhãn FACT/SOURCE CLAIM/ASSUMPTION/PROPOSAL/APPROVED; không kiến trúc/ERD/API/code; không hỏi giới hạn số câu).</p>
+<h2>1. Đã xong (không làm lại)</h2>
+<table>
+<thead>
+<tr>
+<th>Task</th>
+<th>Đầu ra</th>
+<th>Ghi chú</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>TASK-001, 002</td>
+<td><a href="business-domain-and-boundary-v0.1.html">boundary v0.1</a></td>
+<td>Actor A-xx/X-xx §3, context Mermaid §4</td>
+</tr>
+<tr>
+<td>TASK-003</td>
+<td><a href="process-catalog-v0.1.html">process-catalog</a></td>
+<td>P-01…P-16, BR/EX, ST-01…ST-12 (có Mermaid flowchart/state)</td>
+</tr>
+<tr>
+<td>TASK-004</td>
+<td><a href="success-criteria-v0.1.html">success-criteria</a></td>
+<td>SC, DEMO-01…09</td>
+</tr>
+<tr>
+<td>TASK-005</td>
+<td><a href="srs-v0.1.html">SRS</a></td>
+<td>141 FR + AC, 13 NFR, ma trận quyền §3</td>
+</tr>
+<tr>
+<td>Công cụ</td>
+<td>skill <code>archify</code>, <code>doc-trace-lint</code>, <code>decision-log-keeper</code> trong <code>.claude/skills/</code></td>
+<td>Lint hiện 0 ERROR</td>
+</tr>
+</tbody></table>
+<p>Quyết định: <a href="../../research/decision-log.md">decision-log</a> D-001…D-034. D-031 gỡ D-002 <strong>chỉ</strong> cho SRS+AC và mô hình mức nghiệp vụ.</p>
+<h2>2. Việc của TASK-005b</h2>
+<p>Đầu ra trong <code>docs/models/</code> (mỗi file có Mermaid để truy vết; bản archify HTML ở <code>docs/diagrams/</code>):</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Nội dung</th>
+<th>Nguồn</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>use-cases-v0.1.md</code></td>
+<td><strong>Use case (Mermaid)</strong> theo nhóm actor + bảng UC-xx → FR-xx → P-xx; actor lấy từ boundary §3 (cư dân, BQL các vị trí, BQT, bảo vệ, kỹ thuật, quản trị; khách không đăng nhập)</td>
+<td>SRS §3–4, process-catalog</td>
+</tr>
+<tr>
+<td><code>domain-model-v0.1.md</code></td>
+<td>Class diagram <strong>khái niệm</strong> (thực thể, quan hệ, bội số) + glossary dữ liệu; <strong>không</strong> là ERD vật lý</td>
+<td>process-catalog (ST, BR), boundary §2</td>
+</tr>
+<tr>
+<td><code>activity-diagrams-v0.1.md</code></td>
+<td>Activity có làn bơi cho các quy trình chính (P-01…P-05, P-06, P-08, P-10, P-16)</td>
+<td>lấy từ flowchart trong process-catalog</td>
+</tr>
+<tr>
+<td><code>state-diagrams-v0.1.md</code></td>
+<td>Vòng đời ST-01…ST-12 (đã có Mermaid trong process-catalog; chuẩn hóa, thêm điều kiện chuyển)</td>
+<td>process-catalog §7, §21</td>
+</tr>
+<tr>
+<td><code>sequence-system-v0.1.md</code></td>
+<td>Sequence <strong>hộp đen</strong> (actor ↔ hệ thống ↔ hệ thống ngoài mô phỏng) cho DEMO-01…05 và ngoại lệ chính</td>
+<td>success-criteria §3</td>
+</tr>
+</tbody></table>
+<p>Mỗi sơ đồ phải truy vết về FR/P. Nhãn PROPOSAL cho phần suy luận ngoài nguồn. Ghi mục mở, không tự thêm chức năng ngoài phạm vi.</p>
+<h2>3. Cách dùng archify (đã đọc SKILL.md và authoring-defaults)</h2>
+<ul>
+<li>Loại: workflow → activity, lifecycle → state (schema v3: liệt kê <code>mainPath</code>, mọi transition), sequence, class → domain model. <strong>Use case không có sẵn → Mermaid.</strong></li>
+<li>Chạy <code>finalize</code> với <code>ARCHIFY_UPDATE_CHECK_DISABLED=1</code>; lệnh: <code>node .claude/skills/archify/bin/archify.mjs finalize &lt;type&gt; &lt;candidate.json&gt; &lt;output.html&gt; --quality showcase --json</code>.</li>
+<li>Quy trình: đọc <code>references/authoring-defaults.md</code>, ví dụ của mode và <code>schemas/&lt;mode&gt;.schema.json</code> + <code>common.schema.json</code> <strong>trước khi viết JSON</strong> (session trước chưa đọc xong schema — việc đọc schema bị gián đoạn, hãy đọc lại).</li>
+<li>Mỗi yêu cầu diagram có một thư mục <code>.archify/&lt;type&gt;-&lt;slug&gt;-&lt;YYYYMMDD-HHMMSS&gt;/</code> (candidate + HTML); đầu ra cuối chép vào <code>docs/diagrams/</code>.</li>
+<li>Không cài/cập nhật thêm skill; không để mạng gọi update.</li>
+<li>Giới hạn: <code>finalize</code> cần Chrome cho browser-check; nếu không chạy được thì báo, đừng nói &quot;đã kiểm tra&quot;.</li>
+</ul>
+<h2>4. Kiểm tra khi xong</h2>
+<ol>
+<li><code>python .claude/skills/doc-trace-lint/scripts/trace_lint.py docs</code> → 0 ERROR. (Cân nhắc mở rộng lint cho UC-xx → FR.)</li>
+<li>Kiểm tra Mermaid bằng trình duyệt tích hợp: <code>python docs/tools/build-viewer.py docs/models/*.md</code> rồi mở <code>docs/viewer/*.html</code>.</li>
+<li>Cập nhật decision-log bằng <code>decision-log-keeper</code> (<code>next D</code>, <code>add-log</code>, <code>check</code>).</li>
+<li>Checkpoint cuối mỗi file: đã xong, quyết định, mở, bước tiếp.</li>
+</ol>
+<h2>5. Mục mở đang chờ người dùng (có mặc định)</h2>
+<p>SR-01…SR-09 (SRS §8) · O-11…O-20 (process-catalog §23) · T-01…T-08 đã xác nhận mặc định (D-032). DEC04, Q05, Q08–Q10, C03 vẫn là ASSUMPTION vì BQL chỉ trả lời khảo sát (D-027).</p>
+<h2>6. Prompt để dán vào session mới</h2>
+<pre><code>TASK-005b — UML BUSINESS MODELS. Đọc docs/plan/handoff-task-005b.md trước, rồi CLAUDE.md. Làm theo mục 2–4 của handoff: tạo docs/models/ (use-cases, domain-model, activity-diagrams, state-diagrams, sequence-system), dùng skill archify cho workflow/lifecycle/sequence/class (đọc schema trước khi viết JSON, ARCHIFY_UPDATE_CHECK_DISABLED=1), use case để Mermaid. Chỉ đọc đúng phần cần của process-catalog, SRS, success-criteria. Không kiến trúc/ERD/API/code. Xong thì chạy doc-trace-lint, kiểm tra Mermaid, cập nhật decision-log và báo mục chờ.
+</code></pre>
+</body></html>

@@ -1,0 +1,104 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>skill-candidates-v0.1</title><style>body{font:15px/1.6 system-ui,sans-serif;max-width:1100px;margin:24px auto;padding:0 16px;color:#222}
+table{border-collapse:collapse;display:block;overflow:auto}td,th{border:1px solid #ccc;padding:4px 8px;vertical-align:top}
+th{background:#f3f3f3}pre{background:#f6f6f6;padding:10px;overflow:auto}code{font-size:13px}
+img{max-width:100%;height:auto;background:#fff;border:1px solid #ddd}
+@media (prefers-color-scheme:dark){body{background:#161616;color:#ddd}th{background:#222}td,th{border-color:#444}pre{background:#222}a{color:#8ab4f8}}</style></head><body><h1>Ứng viên đóng gói thành skill — v0.1</h1>
+<p><strong>Trạng thái:</strong> DRAFT — PROPOSAL · <strong>Ngày:</strong> 18/10/2026 · Chưa tạo skill nào; chờ bạn chọn.
+Rà soát từ quá trình TASK-001 → TASK-005 (cái gì lặp lại, từng gây lỗi, hoặc sẽ dùng lại ở dự án/giai đoạn sau).</p>
+<h2>1. Skill đã cài</h2>
+<table>
+<thead>
+<tr>
+<th>Skill</th>
+<th>Nguồn</th>
+<th>Dùng cho</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>archify</code> v3.2.0</td>
+<td>github.com/tt-a1i/archify (MIT), commit 208acba</td>
+<td>Sơ đồ HTML tương tác: workflow (activity), lifecycle (state), sequence, class (domain), erd, architecture, dataflow. <strong>Use case không có sẵn</strong> → giữ Mermaid. Dùng ở TASK-005b, 006, 007</td>
+</tr>
+</tbody></table>
+<p>Rà soát trước khi cài: chỉ Node, không phụ thuộc runtime; có kiểm tra cập nhật tới <code>tt-a1i.github.io</code> (đã tắt bằng <code>ARCHIFY_UPDATE_CHECK_DISABLED=1</code>), mở Chrome cho <code>browser-check</code>; chưa chạy <code>finalize</code> thật. Hạn chế: SKILL.md chỉ dẫn &quot;chạy cứng&quot; (tạo thư mục <code>.archify/…</code>), xem <a href="../../CLAUDE.md">CLAUDE.md</a> mục Diagrams để biết quy ước đã áp dụng.</p>
+<h2>2. Ứng viên skill nên đóng gói (xếp theo giá trị)</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Skill đề xuất</th>
+<th>Vấn đề đã gặp trong phiên</th>
+<th>Nội dung đóng gói</th>
+<th>Ưu tiên</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td><strong><code>doc-trace-lint</code></strong> (kiểm tra truy vết tài liệu)</td>
+<td>Số liệu tự khai sai (104 vs 141 FR), ID trích dẫn sai (BR-711 trùng), bảng bị lệch hàng nhiều lần</td>
+<td>Script Python: đếm FR/BR/EX/SC, kiểm tra mọi <code>P-xx</code> có FR và SC, mọi ID được trích dẫn đều tồn tại, bảng Markdown không đứt hàng</td>
+<td><strong>Cao</strong> — làm trước TASK-005b</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong><code>decision-log-keeper</code></strong></td>
+<td>Chèn D-xxx/A-xx nhiều lần bằng thay chuỗi, từng làm hỏng bảng</td>
+<td>Quy ước ID, nhãn (USER DECISION/ASSUMPTION/PROPOSAL/APPROVED), script thêm dòng đúng chỗ + dòng nhật ký, kiểm tra không trùng ID</td>
+<td><strong>Cao</strong></td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong><code>md-diagram-viewer</code></strong></td>
+<td>Phải kiểm tra Mermaid bằng trình duyệt và xem trực quan</td>
+<td><code>docs/tools/build-viewer.py</code> + bước kiểm cú pháp bằng trình duyệt tích hợp (không cài plugin)</td>
+<td>Trung bình (đã có script)</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong><code>ba-task-runner</code></strong></td>
+<td>Mỗi task lặp: đọc theo thứ tự, nhãn nguồn, không thêm phạm vi, ghi mục mở, checkpoint cuối file, cập nhật decision-log</td>
+<td>Quy trình chuẩn + mẫu prompt (workflow §2) + checklist &quot;xong&quot;</td>
+<td>Trung bình</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong><code>process-catalog-writer</code></strong></td>
+<td>Mẫu P/BR/EX/ST lặp 16 lần</td>
+<td>Mẫu bảng + quy ước mã + mẫu Mermaid (flowchart/state)</td>
+<td>Thấp–trung bình</td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong><code>srs-ac-writer</code></strong></td>
+<td>FR + AC Given/When/Then + NFR + truy vết</td>
+<td>Mẫu bảng FR/AC, quy tắc &quot;một FR một hành vi kiểm chứng&quot;, kiểm phủ</td>
+<td>Thấp–trung bình</td>
+</tr>
+<tr>
+<td>7</td>
+<td><strong><code>codex-handoff-pack</code></strong> (dùng ở TASK-009)</td>
+<td>Bàn giao cho GPT-Codex theo lát</td>
+<td>Mẫu <code>AGENTS.md</code> + <code>slice-NN.md</code>, quy tắc điều kiện dừng/hỏi</td>
+<td>Làm khi tới TASK-009</td>
+</tr>
+<tr>
+<td>8</td>
+<td><strong><code>source-vetting</code></strong> (kiểm tra repo/skill bên thứ ba)</td>
+<td>Vừa làm với archify</td>
+<td>Quy trình: clone cách ly, đọc SKILL.md, quét lời gọi mạng/spawn/eval, ghi D-xxx</td>
+<td>Thấp (dùng khi cần)</td>
+</tr>
+</tbody></table>
+<h2>3. Nguyên tắc khi đóng gói</h2>
+<ol>
+<li>Chỉ đóng gói quy trình <strong>đã lặp ≥ 2 lần</strong> hoặc <strong>từng gây lỗi</strong> (mục 1, 2).</li>
+<li>Skill <strong>không</strong> chứa quyết định nghiệp vụ của dự án (D-xxx); chỉ chứa quy trình và mẫu, để dùng lại cho dự án khác.</li>
+<li>Skill chứa script phải được rà soát như bên thứ ba trước khi tin; không tự cài từ Internet.</li>
+<li>Ghi vào decision-log khi tạo hoặc cài skill.</li>
+</ol>
+<h2>4. Đề xuất bước tiếp</h2>
+<ul>
+<li>Tạo ngay <code>doc-trace-lint</code> và <code>decision-log-keeper</code> (nhỏ, giá trị cao) <strong>trước</strong> TASK-005b để kiểm tra SRS/process-catalog đã có (có thể phát hiện thêm lỗi).</li>
+<li>Các skill còn lại làm sau theo nhu cầu.</li>
+</ul>
+</body></html>

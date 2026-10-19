@@ -1,0 +1,55 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>handoff-task-006</title><style>body{font:15px/1.6 system-ui,sans-serif;max-width:1100px;margin:24px auto;padding:0 16px;color:#222}
+table{border-collapse:collapse;display:block;overflow:auto}td,th{border:1px solid #ccc;padding:4px 8px;vertical-align:top}
+th{background:#f3f3f3}pre{background:#f6f6f6;padding:10px;overflow:auto}code{font-size:13px}
+img{max-width:100%;height:auto;background:#fff;border:1px solid #ddd}
+@media (prefers-color-scheme:dark){body{background:#161616;color:#ddd}th{background:#222}td,th{border-color:#444}pre{background:#222}a{color:#8ab4f8}}</style></head><body><h1>Handoff — TASK-006 (phương án kiến trúc)</h1>
+<blockquote>
+<p><strong>SNAPSHOT LỊCH SỬ — đã được thay thế.</strong> TASK-006 đã có đầu ra và <strong>Gate 2 APPROVED (D-053, 19/10/2026)</strong>. D-002 đã gỡ riêng cho TASK-006 (D-040) và còn hiệu lực với ERD/API/code. Trạng thái hiện hành: <code>docs/plan/STATE.md</code>; quyết định: <code>docs/architecture/architecture-decision-v0.1.md</code> §6. Phần dưới giữ nguyên làm lịch sử.</p>
+</blockquote>
+<p><strong>Ngày:</strong> 19/10/2026 · <strong>Trạng thái:</strong> chỉ là ghi chú ngữ cảnh cho session mới; <strong>chưa có đầu ra TASK-006</strong>. Prompt do người dùng cung cấp riêng.</p>
+<h2>1. Đã có (không làm lại)</h2>
+<table>
+<thead>
+<tr>
+<th>Mục</th>
+<th>Vị trí</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>SRS v0.1 (141 FR + AC, 13 NFR, ma trận quyền) — <strong>APPROVED Gate 1, D-036</strong></td>
+<td><a href="srs-v0.1.html">srs-v0.1</a></td>
+</tr>
+<tr>
+<td>Bộ UML mức nghiệp vụ bằng PlantUML — <strong>APPROVED D-039</strong></td>
+<td><a href="index-v0.1.html">index-v0.1</a>, nguồn <code>docs/models/puml/</code></td>
+</tr>
+<tr>
+<td>Tiêu chí thành công, DEMO-01…09</td>
+<td><a href="success-criteria-v0.1.html">success-criteria</a></td>
+</tr>
+<tr>
+<td>Process catalog đã cập nhật ST-02, 05, 07, 13, 14 (D-035)</td>
+<td><a href="process-catalog-v0.1.html">process-catalog</a></td>
+</tr>
+<tr>
+<td>Chính sách sơ đồ (D-037): PlantUML cho UML, DBML cho schema, Mermaid cho tài liệu thường, <code>diagram-design</code> cho hình trình bày</td>
+<td><code>CLAUDE.md</code> mục Diagrams</td>
+</tr>
+</tbody></table>
+<h2>2. Ràng buộc còn hiệu lực</h2>
+<ul>
+<li><strong>D-002 vẫn chặn kiến trúc, stack, ERD, API, code.</strong> Session mới cần người dùng ghi USER DECISION gỡ D-002 <strong>riêng cho TASK-006</strong> trước khi đề xuất kiến trúc; chưa có.</li>
+<li>Tham khảo cũ ở <code>research/architecture-references</code> chỉ là PROPOSAL (D-006). Không đọc <code>research/orginal</code> (có rule ask).</li>
+<li>Giữ nguyên quyết định đã chốt: D-022 (PII không ra ngoài), D-012 (IoT chỉ giả lập), D-017, D-018 (BQT duyệt bật/tắt), D-025.</li>
+<li>Mục mở cần BQL vẫn là ASSUMPTION: SR-01…SR-09, O-11…O-20, DEC04, Q05, Q08–Q10, C03.</li>
+</ul>
+<h2>3. Công cụ</h2>
+<ul>
+<li>Kiểm tra truy vết: <code>python .claude/skills/doc-trace-lint/scripts/trace_lint.py docs</code> (hiện 0 ERROR).</li>
+<li>Ghi quyết định: skill <code>decision-log-keeper</code> (D kế tiếp: D-040).</li>
+<li>C4/kiến trúc: PlantUML (jar MIT v1.2026.9 tải từ github.com/plantuml/plantuml/releases, chạy Java 17, <code>-Xmx768m</code>, ngoài repo, theo lô khoảng 12 tệp). Hình trình bày đẹp: skill <code>diagram-design</code> khi cần.</li>
+<li><code>archify</code> chỉ gọi thủ công, không dùng cho mô hình chính thức.</li>
+</ul>
+<h2>4. Gợi ý bắt đầu session mới</h2>
+<p>Đọc theo thứ tự: <code>CLAUDE.md</code> → tệp này → mục TASK-006 trong <code>docs/plan/workflow-task-003-to-implementation.md</code> (dòng 122–137) → chỉ các section SRS/SC cần cho mục tiêu chất lượng (NFR-01…13, mục 5 SRS) → <code>research/optimization-log.md</code>.</p>
+</body></html>

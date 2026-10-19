@@ -1,21 +1,2076 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>business-domain-and-boundary-v0.1</title>
-<style>body{font:15px/1.6 system-ui,sans-serif;max-width:1100px;margin:24px auto;padding:0 16px;color:#222}
-table{border-collapse:collapse;display:block;overflow:auto}td,th{border:1px solid #ccc;padding:4px 8px}
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>business-domain-and-boundary-v0.1</title><style>body{font:15px/1.6 system-ui,sans-serif;max-width:1100px;margin:24px auto;padding:0 16px;color:#222}
+table{border-collapse:collapse;display:block;overflow:auto}td,th{border:1px solid #ccc;padding:4px 8px;vertical-align:top}
 th{background:#f3f3f3}pre{background:#f6f6f6;padding:10px;overflow:auto}code{font-size:13px}
-.mermaid{background:#fff;border:1px solid #ddd;padding:8px;margin:12px 0;overflow:auto}
-@media (prefers-color-scheme:dark){body{background:#161616;color:#ddd}th{background:#222}td,th{border-color:#444}pre{background:#222}.mermaid{background:#fafafa}}</style>
-</head><body><div id="c">Đang tải…</div>
-<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
-<script type="module">
-import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs";
-const md = "# Business Domain & System Boundary — v0.1 (TASK-002)\n\n**Trạng thái:** DRAFT — NOT APPROVED · **TASK-002 chốt ở v0.1 (18/10/2026)** · **Ngày:** 18/10/2026 · **Đề tài:** Hệ thống thông tin quản lý chung cư thông minh\n**Rev.2 (18/10/2026):** theo 3 trả lời đầu — (1) **thêm đăng ký xe/thẻ** (V1); (2) A3 theo đề xuất của tôi; (3) **BQT có luồng duyệt** (luồng cụ thể OPEN).\n**Rev.8 (18/10/2026):** người dùng **chấp nhận §14** làm mặc định làm việc và nêu bối cảnh: BQL **chỉ trả lời khảo sát** (không phỏng vấn thêm được), hiện làm việc bằng công cụ văn phòng; mục tiêu đề tài là tối ưu bằng phần mềm và tối ưu quy trình. Thêm BA-16, §15.\n**Rev.6 (18/10/2026):** H1 = **2 tòa**; các câu khác giữ mặc định; thêm danh mục tiện ích mẫu (§5.6, PROPOSAL); ghi chú SOURCE CLAIM mới về tiền điện ở BA-02.\n**Rev.5 (18/10/2026):** người dùng **đính chính H3**: đặt tiện ích **có** trong phạm vi cho tiện ích thuộc chung cư và do chung cư quản lý (U1); tiện ích bên ngoài vẫn ngoài. Đã sửa BA-10, §5.5, §6, §7 (P-16), §9, §10.2, §11. Proposal §3.2 đã thêm U1 và V1 (xem decision-log D-017, D-025).\n**Rev.4 (18/10/2026):** người dùng chấp nhận mặc định cho H1–H9 (§11.1) và chọn kiểm tra Mermaid bằng trình duyệt tích hợp, không cài plugin. Các thay đổi nằm ở §1 (BA-10…BA-15), §9, §10.2, §11.1, §12, §13.3.\n**Rev.3 (18/10/2026):** người dùng chấp nhận cả 3 mặc định ở §11.1 cũ (thẻ = thẻ xe + thẻ cư dân ở mức bản ghi; BQT duyệt L3/L5/L7 nối tiếp; A3 theo mặc định, có thể tham khảo dữ liệu công khai → §13) và **bỏ giới hạn ≤ 3 câu hỏi**. Các thay đổi nằm ở §1, §2.4, §3, §5.3, §5.5, §11, §12, §13.\n**Phạm vi tài liệu:** phân tích nghiệp vụ và ranh giới. **Không phải** BRD/SRS/ERD/API, không chọn stack, kiến trúc hay module chốt, không có backlog triển khai.\n\n**Nhãn:** `VERIFIED FACT` (tôi đã đọc trực tiếp và nội dung đúng như nêu) · `SOURCE CLAIM` (lời khảo sát, quy trình, báo cáo AI, tài liệu vendor — chưa xác minh) · `ASSUMPTION` · `PROPOSAL` · `APPROVED` (chỉ các D-xxx trong [decision-log](../../research/decision-log.md) có nhãn APPROVED).\n\n> **Lưu ý về nhãn \"FACT\" trong handoff:** handoff dùng \"FACT (có trong khảo sát/quy trình)\". Theo [CLAUDE.md](../../CLAUDE.md) và [02 §1](../../research/gptwork-synthesis/02-discovery-synthesis.md), khảo sát S01 và quy trình S02 chưa được xác nhận là quy trình hiện hành, nên tài liệu này gọi chúng là **SOURCE CLAIM**; `VERIFIED FACT` chỉ dùng cho việc \"nguồn có ghi X\".\n\n---\n\n## 0. Kiểm tra blocker trước khi làm\n\n| Kiểm tra | Kết quả |\n|---|---|\n| Discovery (TASK-001) hoàn tất, có synthesis + gaps | VERIFIED FACT: đã có [02](../../research/gptwork-synthesis/02-discovery-synthesis.md), [03](../../research/gptwork-synthesis/03-gaps-and-decisions.md), proposal v1, decision-log D-001…D-014 |\n| Phạm vi đã duyệt đủ để vẽ boundary | Có: D-009 (L1–L9), D-010 (Q1–Q3), D-011 (A1–A3; A4 sau), D-012 (IoT mô phỏng), D-013 |\n| Blocker nghiêm trọng | **Không có.** Các mục còn mở (D-003 số tòa, DEC04, Q05, Q08–Q10, C03) xử lý bằng ASSUMPTION có nhãn ở §9–§10, không chặn việc vẽ boundary |\n| Ghi chú Scribd (handoff §7) | Chỉ đọc một phần; dùng làm ngữ cảnh SOURCE CLAIM yếu. Thông tin cá nhân trong tài liệu đó **không** được chép vào repo |\n\n---\n\n## 1. Giả định nền của tài liệu (ASSUMPTION — chưa phải quyết định)\n\n| ID | Giả định | Căn cứ / ràng buộc |\n|---|---|---|\n| BA-01 | Một dự án, một BQL dùng chung, vẽ theo mô hình **multi-tòa**; **demo 2 tòa** (người dùng xác nhận H1, rev.6) | USER DECISION (D-023); prototype vẫn là mặc định; D-003/DEC01 coi như đã trả lời về số tòa |\n| BA-02 | Tiền điện sinh hoạt do cư dân trả EVN; BQL không thu. Điện công cộng vẫn là chi phí BQL | D-014 (giả định làm việc, cần xác nhận với B1). **Rev.6, SOURCE CLAIM (tóm tắt web do người dùng dán, trích từ các trang bất động sản thương mại, chưa xác minh):** điện căn hộ trả EVN **hoặc** qua đơn vị vận hành nếu chung cư ký hợp đồng tổng và thu lại theo giá bậc thang; điện thang máy/hành lang/bơm nằm trong phí quản lý tính theo diện tích thông thủy. Củng cố C03: không loại trừ trường hợp BQL thu hộ — vẫn dùng BA-02 làm giả định, thêm điều kiện \"hợp đồng tổng\" vào câu hỏi C03 |\n| BA-03 | Dữ liệu cư dân là **PII**; chưa chọn luật áp dụng | A09: Gemini nêu NĐ 13/2023, ChatGPT nêu Luật 91/2025 — chưa đối chiếu |\n| BA-04 | Hệ thống **không** thay thế đăng ký cư trú nhà nước và không giả định có API cơ quan nhà nước | Handoff §5; proposal §4.2 (Luật Cư trú — SOURCE CLAIM) |\n| BA-05 | Thanh toán là dịch vụ bên ngoài; hệ thống không xử lý thẻ, không làm trung gian thanh toán; demo dùng ghi nhận thu thủ công + adapter mô phỏng | Handoff §5; proposal §3.2E |\n| BA-06 | IoT chỉ giả lập; thiết bị thật nằm ngoài boundary | D-012 |\n| BA-07 | Không hệ thống ngoài nào (CCTV, access control, BMS, ngân hàng, kênh nhắn tin) được giả định có sẵn API/thiết bị/hợp đồng | [02 §4](../../research/gptwork-synthesis/02-discovery-synthesis.md), A03 |\n| BA-08 | Đăng ký xe/thẻ (V1) là **bản ghi nghiệp vụ**: \"thẻ\" = thẻ xe + thẻ cư dân, trạng thái cấp/khóa/mất; **không** đọc/ghi thẻ vật lý, **không** ANPR/camera, **không** barrier. Biển số là PII | USER DECISION 18/10/2026 (thêm vào phạm vi; chấp nhận mặc định ở rev.3) |\n| BA-09 | BQT là actor có tài khoản với **bước duyệt cấu hình được (bật/tắt từng luồng)** ở L3 (biểu phí/phát hành phí), L5 (điều chỉnh sau phát hành), L7 (kế hoạch bảo trì), **nối tiếp sau BQL**; tách quyền với BQL. Quỹ bảo trì/biểu quyết/HNNCC ngoài hệ thống cho đến khi người dùng nói khác | USER DECISION 18/10/2026 (chấp nhận mặc định ở rev.3). Thẩm quyền thật của BQT vẫn cần đối chiếu Q10 |\n| BA-10 | **Đặt tiện ích (U1) có trong phạm vi** cho tiện ích **thuộc chung cư và do chung cư quản lý**; tiện ích/dịch vụ của **bên ngoài** (nhà cung cấp, marketplace, OTA…) **ngoài** phạm vi (H3, đính chính rev.5) | USER DECISION 18/10/2026 — **thay** mặc định \"ngoài\" ở rev.4 |\n| BA-11 | Bảo vệ có tài khoản và dùng hệ thống ở chốt trong demo (H4) | USER DECISION (mặc định); thực tế vận hành còn chờ Q08 |\n| BA-12 | QR khách (Q2) kiểm soát chiều **vào** có số lượt; chiều **ra** chỉ ghi nhận, không khóa (H5) | USER DECISION (mặc định); thực tế còn chờ Q08 |\n| BA-13 | Nhà thầu/đội thi công CĐT **không có tài khoản**; BQL cập nhật hộ (H6) | USER DECISION (mặc định) |\n| BA-14 | Không gửi PII cư dân ra dịch vụ AI bên ngoài; ẩn danh nếu cần. Chưa chọn mô hình/hosting (H7) | USER DECISION (mặc định) — ràng buộc an toàn; luật áp dụng vẫn OPEN (A09) |\n| BA-15 | Chưa có dữ liệu thật (biểu phí mẫu, thông báo phí mẫu, ảnh đồng hồ): dùng dữ liệu tổng hợp gắn nhãn; A4 để sau (H8). Nhóm/thời gian chưa biết → không cắt phạm vi (H2). Số tòa: 2 trong cấu hình, demo 1–2, prototype (H1) | USER DECISION (mặc định); H1 vẫn chờ chốt cuối ở DEC01 |\n| BA-16 | BQL chỉ trả lời khảo sát, không còn kênh xác minh; BQL hiện dùng công cụ văn phòng (Excel/Sheets, giấy, điện thoại/tin nhắn). Mọi mục \"cần BQL xác nhận\" (Q05, Q08, Q10, C03) **không thể kiểm chứng thêm** → giữ ASSUMPTION và ghi vào phần hạn chế của luận văn | USER STATEMENT 18/10/2026; công cụ văn phòng khớp [S01] A5/B3/B10a, [S02] (SOURCE CLAIM) |\n\n---\n\n## 2. Glossary\n\nĐịnh nghĩa là **định nghĩa làm việc** cho tài liệu này. Thuật ngữ pháp lý chưa đối chiếu văn bản gốc (nhãn SOURCE CLAIM/ASSUMPTION).\n\n### 2.1. Không gian và con người\n\n| Thuật ngữ (VI) | English | Định nghĩa làm việc | Nhãn · Nguồn |\n|---|---|---|---|\n| Dự án / khu chung cư | Project / Complex | Đơn vị vận hành của một BQL; có thể gồm nhiều tòa | PROPOSAL · proposal §3.1 |\n| Tòa → Tầng → Căn hộ | Building → Floor → Unit | Phân cấp không gian; căn hộ là đối tượng gắn phí, chỉ số, cư dân | PROPOSAL · proposal L1 |\n| Cá nhân | Person | Con người thật, tồn tại độc lập với căn hộ và tài khoản | PROPOSAL · [S03] L55–61 |\n| Quan hệ cư trú | Residency relationship | Liên kết có thời hạn giữa cá nhân và căn hộ (chủ / thuê / ở cùng), có ngày bắt đầu–kết thúc, giữ lịch sử | SOURCE CLAIM · [S01] A3b; [S08] §2.3 |\n| Tài khoản ứng dụng | App account | Danh tính đăng nhập; **tách** khỏi cá nhân và khỏi quan hệ cư trú. Quyền theo quan hệ đang hiệu lực | PROPOSAL · [S03] L55–61; C02 |\n| Chủ sở hữu | Owner | Người có quyền sở hữu căn hộ theo hồ sơ; chưa rõ cách xác minh, đồng sở hữu | SOURCE CLAIM · [S01] A1–A3 |\n| Người thuê | Tenant | Người ở theo thỏa thuận thuê; quyền chấm dứt khi nào là OPEN (Q05) | SOURCE CLAIM · [S01] A2 |\n| Thành viên / người ở cùng | Household member | Người ở cùng, do chủ hộ đăng ký, BQL/BQT xét duyệt | SOURCE CLAIM · [S08] §2.3–2.4 |\n| Khách, shipper, đội chuyển đồ, đội thi công | Visitor / Courier / Mover / Contractor crew | Người không cư trú, vào theo QR có thời hạn do cư dân hoặc BQL đăng ký | PROPOSAL · proposal Q2; [S10] UC-03 |\n\n### 2.2. Tổ chức\n\n| Thuật ngữ | English | Định nghĩa làm việc | Nhãn · Nguồn |\n|---|---|---|---|\n| BQT — Ban quản trị | Residents' board / Owners' committee | Đại diện chủ sở hữu, **giám sát** và phê duyệt (kế hoạch, quỹ). Không phải người vận hành | SOURCE CLAIM · [S04] §6.1; [S06]. Cần đối chiếu Luật Nhà ở |\n| BQL — Ban quản lý | Building / Property management unit | Bộ phận **vận hành** hằng ngày (thu phí, kỹ thuật, bảo vệ, CSKH). Có thể thuộc đơn vị vận hành | SOURCE CLAIM · [S02] L9–18 |\n| Đơn vị vận hành | Operating company | Công ty dịch vụ do BQT ký hợp đồng quản lý tài chính, cư dân, bảo vệ; BQT phê duyệt kế hoạch | SOURCE CLAIM yếu · handoff §7 (Scribd, đọc 1/71 trang; chưa đối chiếu) |\n| CĐT — Chủ đầu tư | Developer | Bên bàn giao, bảo hành phần chung; thẩm quyền so với BQT chưa phân định | SOURCE CLAIM · [S01] gộp \"BQT/CĐT\"; [S02] L93–113 |\n| Hội nghị nhà chung cư | Residents' assembly | Cơ quan quyết định của chủ sở hữu (bầu BQT…); biểu quyết trực tuyến **ngoài phạm vi** | SOURCE CLAIM · [S06] §Hội nghị; C08 |\n| Ban kiểm soát | Supervisory board | Bên kiểm tra tài chính/quản trị nêu trong pháp lý | SOURCE CLAIM · [S04] §6.1 |\n\n### 2.3. Tài sản, phí, tài chính\n\n| Thuật ngữ | English | Định nghĩa làm việc | Nhãn · Nguồn |\n|---|---|---|---|\n| Phần sở hữu chung / riêng | Common / private parts | Phần chung (thang máy, bơm, hành lang…) do BQL bảo trì; phần riêng do chủ căn hộ. Ranh giới chi phí theo ca là OPEN | SOURCE CLAIM · [S05] §2.2; R09 |\n| Diện tích thông thủy | Net internal area | Diện tích sử dụng bên trong tường; ≠ diện tích tim tường. Khảo sát chỉ ghi \"theo diện tích\" | ASSUMPTION (định nghĩa chung); SOURCE CLAIM Gemini · proposal §4.2; [S01] B2a |\n| Phí quản lý | Management fee | Khoản thu vận hành theo diện tích | SOURCE CLAIM · [S01] B1–B2 |\n| Quỹ bảo trì 2% | Maintenance fund | Quỹ riêng theo pháp lý; có nằm trong hệ thống hay không là OPEN (Q10) | SOURCE CLAIM · proposal §4.2; C07 |\n| Kỳ phí | Billing period | Chu kỳ lập thông báo phí; ngày chốt chưa rõ | SOURCE CLAIM · [S01] B1–B5 |\n| Chỉ số / đồng hồ tổng, nhánh | Meter reading / master & sub meter | Số đọc đồng hồ; tiêu thụ = kỳ này − kỳ trước; phân biệt đồng hồ tổng và căn hộ | SOURCE CLAIM · [S10]; [S11] |\n| Thông báo phí | Fee notice | Văn bản thông báo khoản phải đóng. **≠** hóa đơn thuế, **≠** biên lai, **≠** giao dịch tiền, **≠** công nợ | SOURCE CLAIM · [S03] L146/L256; [S10] §2.2 |\n| Giao dịch thu / phiếu thu | Payment / receipt | Ghi nhận tiền đã nhận (thủ công, có chứng từ) | PROPOSAL · L5 |\n| Công nợ / gạch nợ | Receivable / allocation | Số còn phải thu; gạch nợ từng phần theo khoản | SOURCE CLAIM · [S07] L18; C04 |\n| Điều chỉnh / đảo | Adjustment / reversal | Sửa giao dịch đã ghi bằng bút toán mới có lý do, **không xóa** | PROPOSAL · proposal L5, §5.3 |\n| Hóa đơn thuế | Tax invoice | Chứng từ thuế; **ngoài phạm vi** | proposal §3.2E |\n\n### 2.4. Vận hành, QR, AI\n\n| Thuật ngữ | English | Định nghĩa làm việc | Nhãn · Nguồn |\n|---|---|---|---|\n| Phản ánh / ticket | Ticket / service request | Yêu cầu hoặc sự cố cư dân báo; tiếp nhận → phân loại → phân công → cập nhật → đóng → mở lại | PROPOSAL · proposal L6; [S02] L315–337 |\n| Phiếu Yêu Cầu Sửa Chữa | Repair request form | Biểu mẫu giấy trong quy trình BQL | SOURCE CLAIM · [S02] L315–337 |\n| Work order | Work order (lệnh công việc) | Việc giao cho một người/đội thực hiện (từ ticket hoặc từ lịch bảo trì), có ảnh nghiệm thu | PROPOSAL · proposal L6–L7 |\n| Điều phối viên | Dispatcher | Người quyết định cuối về phân loại/phân công; AI chỉ gợi ý | PROPOSAL · proposal A1 (chức danh thực tế chưa rõ) |\n| Thẻ xe / thẻ cư dân (V1) | Vehicle card / resident card | Bản ghi thẻ gắn xe hoặc cư dân với trạng thái cấp/khóa/mất. **Không** là thiết bị hay quyền mở barrier/thang máy | USER DECISION · rev.3 |\n| Tài sản / thiết bị chung | Common asset | Thiết bị phần chung có danh mục và lịch bảo trì | PROPOSAL · L7 |\n| Bảo trì định kỳ / checklist | Preventive maintenance / checklist | Công việc theo lịch có danh mục kiểm tra | SOURCE CLAIM · [S02] L141–175 |\n| Checkpoint QR | Equipment QR checkpoint | QR dán tại thiết bị, quét để mở **đúng checklist đúng thiết bị** đang được giao. Không chứng minh có mặt | PROPOSAL · proposal Q1 |\n| QR khách (ra/vào) | Visitor/access QR pass | Mã ngẫu nhiên, có thời hạn, số lượt, phạm vi cổng, thu hồi được; tra cứu phía máy chủ. \"Ra\" và \"vào\" có tính riêng từng chiều hay không là OPEN | PROPOSAL · proposal Q2 |\n| Chốt bảo vệ | Security post | Điểm bảo vệ quét và xác nhận; trong đồ án là giả lập bằng trình duyệt/điện thoại | PROPOSAL · proposal Q3 |\n| PII | Personally identifiable information | Dữ liệu cá nhân của cư dân/khách (tên, căn hộ, SĐT, ảnh, biển số…) | BA-03 |\n| Bên giữ bản chính | System of record (SoR) | Hệ thống nào là nguồn đúng cho một loại dữ liệu | [03] DEC04 |\n| Giao diện chuẩn (adapter) | Integration adapter | Lớp tách hệ thống ngoài khỏi nghiệp vụ; **ý định thiết kế**, không phải quyết định kiến trúc | PROPOSAL · proposal §3.2D |\n| Nguồn dữ liệu chỉ số | Reading source | `nhập tay` · `OCR` · `giả lập` · `thiết bị` | PROPOSAL · proposal §3.2D |\n| Giả lập / mô phỏng | Simulation | Dữ liệu hoặc thiết bị do chương trình sinh, không chứng minh mạng/cảm biến thật | [S15] §2 |\n| Human-in-the-loop | — | AI/QR chỉ gợi ý hoặc mở điều kiện; người xác nhận mọi thao tác ảnh hưởng tiền, quyền vào ra, chỉ số | proposal §5.4 |\n| RAG / OCR / bất thường thống kê | RAG / OCR / statistical anomaly | Hỏi đáp có trích dẫn từ tài liệu đã duyệt / đọc số đồng hồ từ ảnh / cảnh báo \"cần kiểm tra\" | proposal A2/A4/A3 |\n\n---\n\n## 3. Actor catalogue\n\nMọi actor: **không mặc định có quyền**. Quyền cụ thể chỉ được xác định ở L2 (vai trò × phạm vi tòa/căn × quan hệ hiệu lực) sau khi có ma trận được duyệt (DEC03). Bảng này **không phải** ma trận RBAC.\n\nCột \"Nhãn\": `SC` = SOURCE CLAIM (có trong khảo sát/quy trình/báo cáo, chưa xác minh hiện hành) · `PR` = PROPOSAL.\n\n### 3.1. Người dùng của hệ thống (có thể có tài khoản)\n\n| # | Actor | Trách nhiệm theo nguồn | Tương tác với hệ thống (đề xuất) | Điểm chưa rõ | Nhãn · Nguồn |\n|---|---|---|---|---|---|\n| A-01 | Chủ sở hữu | Khai báo, thanh toán phí, gửi phản ánh, đăng ký thành viên/QR khách | Xem phí–công nợ của căn mình, gửi/theo dõi phản ánh, nhận thông báo, tạo QR khách, hỏi đáp FAQ | Cách xác minh; đồng sở hữu; nhiều căn | SC · [S01] A1–A3; PR · [S03] |\n| A-02 | Người thuê | Như trên trong thời hạn thuê | Tương tự A-01 theo quan hệ đang hiệu lực; quyền xem phí/lịch sử khi mới/cũ chuyển đi: OPEN | Quyền kết thúc khi nào (Q05, C02) | SC · [S01] A2–A4d |\n| A-03 | Thành viên / người ở cùng | Được chủ hộ đăng ký | Phạm vi hẹp hơn chủ/thuê (chưa xác định) | Quyền cụ thể | SC · [S08] §2.3–2.4 |\n| A-04 | Trưởng/phó BQL | Điều hành, giám sát, kiểm tra/duyệt phí | Duyệt phát hành, xem báo cáo, duyệt điều chỉnh | Người duyệt cuối, duyệt nối tiếp hay thay thế | SC · [S02] L24–63; [S01] B5b–c |\n| A-05 | Hành chính / CSKH / lễ tân | Tạo/xác nhận/cập nhật hồ sơ cư dân; tiếp nhận–phân luồng yêu cầu | Quản lý hồ sơ L1, tiếp nhận ticket L6, phát thông báo L8 | Có cùng chức danh/quyền không | SC · [S01] A4a–c; [S04] §1.2 |\n| A-06 | Kế toán | Lập phí, thu–chi | Cấu hình phí, lập thông báo phí, ghi thu, công nợ | Không mặc định kế toán = thủ quỹ | SC · [S02] L65–78; [S01] B4a, B5 |\n| A-07 | Thủ quỹ | Thu tiền | Ghi nhận thu | Quyền duyệt tách khỏi kế toán | SC · [S02] L65–78 |\n| A-08 | Kỹ thuật / bảo trì | Ghi/kiểm tra chỉ số, bảo trì, xử lý sự cố, giám sát nhà thầu | Ghi chỉ số + ảnh, nhận work order, quét QR checkpoint, nghiệm thu | | SC · [S01] B4a–b; [S02] L129–199 |\n| A-09 | Bảo vệ | Trực chốt, ra–vào, khẩn cấp | Quét QR khách và xác nhận tại chốt (giả lập Q3) | Nguồn nói **chưa xác nhận ai cần tài khoản trực tiếp** (Q08) | SC · [S02] L9–18; [02 §2]; PR · proposal Q3 |\n| A-10 | Điều phối viên phản ánh | Quyết định phân loại/ưu tiên/phân công khi AI gợi ý | Xác nhận hoặc sửa gợi ý A1 | Là chức danh nào trong BQL | PR · proposal A1 |\n| A-11 | Nhân viên vệ sinh/cảnh quan | Công việc theo phân công, tần suất | Chưa rõ có tài khoản không | Có cần tài khoản (có thể chỉ BQL ghi hộ) | SC · [S02] L155–157, L315–393 |\n| A-12 | Quản trị hệ thống | Cấu hình, tài khoản, danh mục | Quản trị cấu hình phí/danh mục/nội dung FAQ | Vị trí vận hành trong BQL | PR · [S03] L100–112; [S07] L27–41 |\n| A-13 | BQT (giám sát) | Giám sát, phê duyệt kế hoạch/quỹ | **Có tài khoản; xem báo cáo + thực hiện bước duyệt** ở các luồng được chọn (đã chấp nhận mặc định rev.3: biểu phí/phát hành phí L3, điều chỉnh sau phát hành L5, kế hoạch bảo trì L7; nối tiếp sau BQL; bật/tắt từng luồng). Quyền tách khỏi BQL; không tự động có quyền sửa dữ liệu vận hành | Thẩm quyền thật của BQT với từng luồng (Q10); BQT có quyền xem PII đến mức nào | USER DECISION (hướng); SC · [S01] B5b–c gộp BQT/CĐT; handoff §7 |\n\n### 3.2. Bên liên quan không (mặc định) có tài khoản\n\n| # | Actor | Vai trò nghiệp vụ | Tương tác | Nhãn · Nguồn |\n|---|---|---|---|---|\n| X-01 | Khách, shipper, đội chuyển đồ/thi công | Vào khu theo QR có thời hạn | Chỉ **cầm QR** do cư dân/BQL tạo; không đăng nhập | PR · proposal Q2 |\n| X-02 | Chủ đầu tư (CĐT) | Bàn giao, bảo hành phần chung; được BQL báo cáo/xin duyệt | Ngoài hệ thống; trao đổi thủ công. Phần bảo hành chuyển đội thi công CĐT | SC · [S02] L93–113, L315–337 |\n| X-03 | Đơn vị vận hành (công ty dịch vụ) | Được BQT ký hợp đồng quản lý | Có thể chính là chủ thể của BQL; quan hệ công ty–BQL là OPEN | SC yếu · handoff §7; [S23] tr.6–8 |\n| X-04 | Nhà thầu bảo trì / thi công | Thực hiện và bàn giao kết quả | Nhận việc qua BQL; có tài khoản hay không: OPEN | SC · [S02] L155–157; [S10] §2.3 |\n| X-05 | Hội nghị nhà chung cư / Ban kiểm soát | Quyết định, kiểm soát | Ngoài hệ thống; chỉ nhận báo cáo qua BQT/BQL | SC · [S04] §6.1; [S06] |\n| X-06 | Cơ quan nhà nước (cư trú, PCCC…) | Đăng ký cư trú, kiểm tra | Hoàn toàn ngoài; không giả định API | SC · [S06] L11–40; BA-04 |\n| X-07 | EVN, cấp nước | Cung cấp điện/nước; chỉ số tổng | Ngoài; chỉ số nước tổng có thể nhập tay | SC · [S02]; [S01] B3 |\n\n### 3.3. Phân biệt BQT và BQL (đặt cạnh nhau)\n\n| | BQT | BQL |\n|---|---|---|\n| Bản chất | Đại diện chủ sở hữu | Bộ máy vận hành |\n| Việc chính | Giám sát, phê duyệt, quỹ | Thu phí, kỹ thuật, bảo vệ, CSKH |\n| Với hệ thống | USER DECISION: có luồng duyệt; PROPOSAL: xem báo cáo + bước duyệt cấu hình được, tách quyền | PROPOSAL: người dùng chính |\n| Nguyên tắc | Không dùng chung quyền với BQL | proposal §5.2 |\n| Rủi ro nguồn | S01 gộp \"BQT/CĐT\"; chưa phân định thẩm quyền | Mô hình đơn vị vận hành (X-03) chưa xác nhận |\n\n---\n\n## 4. Context diagram (Mermaid)\n\nNét đứt / nền xám = **TBD hoặc chỉ giả lập**; chưa có bằng chứng API/hợp đồng/thiết bị (BA-07).\n\n```mermaid\nflowchart LR\n  subgraph RES[\"Cư dân\"]\n    OWN[\"Chủ sở hữu\"]\n    TEN[\"Người thuê\"]\n    MEM[\"Thành viên\"]\n  end\n  subgraph BQL[\"BQL — vận hành\"]\n    MGR[\"Trưởng/phó BQL\"]\n    ADM[\"Hành chính/CSKH\"]\n    ACC[\"Kế toán / Thủ quỹ\"]\n    TECH[\"Kỹ thuật\"]\n    SEC[\"Bảo vệ\"]\n    DSP[\"Điều phối viên\"]\n    SYSADM[\"Quản trị hệ thống\"]\n  end\n  BQT[\"BQT — giám sát + duyệt<br/>(luồng duyệt: OPEN)\"]\n  VIS[\"Khách / shipper /<br/>chuyển đồ / thi công<br/>(cầm QR)\"]\n\n  SYS[\"HỆ THỐNG ĐỀ TÀI<br/>Quản lý chung cư thông minh<br/>L1–L9 · Q1–Q3 · V1 xe/thẻ · U1 tiện ích<br/>A1–A3 · A4 sau · IoT chỉ giả lập\"]\n\n  PAY[\"Ngân hàng / cổng thanh toán<br/>(TBD, adapter mô phỏng)\"]\n  MSG[\"Email · SMS · Zalo · push<br/>(TBD)\"]\n  ACCSW[\"Kế toán/Excel hiện có<br/>(TBD, bên giữ bản chính?)\"]\n  UTIL[\"EVN · cấp nước<br/>(ngoài, thủ công)\"]\n  DEV[\"Thiết bị IoT thật<br/>(NGOÀI phạm vi)\"]\n  SIM[\"Bộ mô phỏng IoT<br/>(trong đồ án)\"]\n  CCTV[\"CCTV/VMS · Barrier · Access Control · BMS<br/>(NGOÀI phạm vi)\"]\n  CDT[\"CĐT · nhà thầu<br/>(ngoài, thủ công)\"]\n  GOV[\"Cơ quan nhà nước<br/>(ngoài, không API)\"]\n  AIS[\"Dịch vụ/mô hình AI, OCR<br/>(TBD — thuộc quyết định kiến trúc)\"]\n\n  OWN & TEN & MEM -->|\"phản ánh, tạo QR, xem phí, hỏi đáp\"| SYS\n  SYS -->|\"thông báo phí, thông báo, trạng thái\"| OWN & TEN & MEM\n  MGR & ADM & ACC & TECH & SEC & DSP & SYSADM <-->|\"nghiệp vụ theo quyền\"| SYS\n  SYS <-->|\"báo cáo · yêu cầu duyệt / kết quả duyệt\"| BQT\n  VIS -. \"xuất trình QR tại chốt\" .-> SEC\n  SEC -->|\"quét + xác nhận (giả lập)\"| SYS\n\n  SYS <-. \"TBD: thu / sao kê\" .-> PAY\n  SYS -. \"TBD: gửi thông báo\" .-> MSG\n  SYS <-. \"TBD: xuất/nhập file?\" .-> ACCSW\n  UTIL -. \"chỉ số nước tổng, hóa đơn: nhập tay\" .-> TECH\n  SIM -->|\"sự kiện giả lập (nguồn=giả lập)\"| SYS\n  DEV -. \"ngoài boundary\" .-> SIM\n  SYS <-. \"TBD: gợi ý/đọc ảnh\" .-> AIS\n  CDT -. \"trao đổi ngoài hệ thống\" .- MGR\n  GOV -. \"không tích hợp\" .- ADM\n  CCTV -. \"ngoài; Q3 chỉ giả lập\" .- SEC\n\n  classDef tbd stroke-dasharray: 5 5,fill:#f3f3f3,color:#333;\n  classDef out stroke-dasharray: 2 4,fill:#fff0f0,color:#333;\n  classDef sys fill:#e8f1ff,stroke:#1a56db,stroke-width:2px;\n  class PAY,MSG,ACCSW,AIS tbd;\n  class DEV,CCTV,GOV out;\n  class SYS sys;\n```\n\nGhi chú sơ đồ: (1) BQT tách khỏi BQL vì quyền khác nhau (proposal §5.2); (2) khách không đăng nhập, chỉ cầm QR; (3) số tòa không xuất hiện trong sơ đồ — phạm vi tòa/căn nằm trong dữ liệu (BA-01).\n\n---\n\n## 5. Bảng ranh giới trong/ngoài\n\nPhân loại: **Trong** = hệ thống đề tài tự xây · **Tích hợp** = trao đổi dữ liệu với bên ngoài (qua file/thủ công/adapter mô phỏng, không giả định API) · **Ngoài** = ngoài phạm vi.\nCột \"Cơ sở\" = quyết định/đề xuất đã phê duyệt hoặc PROPOSAL.\n\n### 5.1. Lõi nghiệp vụ L1–L9 (D-009 APPROVED — không cắt)\n\n| ID | Khả năng | Trong hệ thống | Tích hợp (TBD) | Ngoài | Mục mở |\n|---|---|---|---|---|---|\n| L1 | Dự án–tòa–tầng–căn hộ; cư dân; quan hệ chủ/thuê/thành viên có thời hạn | Hồ sơ, quan hệ cư trú, lịch sử, ghi nhận kết thúc hiệu lực | Nhập dữ liệu bàn giao/Excel (E-03) | Đăng ký cư trú nhà nước; xác minh pháp lý chủ/thuê (BQL làm ngoài) | Q05, C01–C02, DEC04 |\n| L2 | Phân quyền vai trò × tòa/căn × quan hệ hiệu lực | Toàn bộ | — | — | DEC03 (ma trận chưa duyệt) |\n| L3 | Cấu hình loại phí/công thức; phát hành thông báo phí theo kỳ | Cấu hình, tính, duyệt, phát hành | Kênh gửi (E-02); biểu phí nhập từ Excel | Hóa đơn thuế; **tiền điện sinh hoạt** (BA-02) | C03, V1 (nguồn dữ liệu xe), Q03 |\n| L4 | Ghi chỉ số nước (tay + ảnh); chặn số giảm | Ghi, lưu ảnh, tính tiêu thụ, ngoại lệ có người duyệt | Chỉ số tổng từ cấp nước: nhập tay | Đồng hồ vật lý, IoT thật | C11 (thay/quay vòng đồng hồ) |\n| L5 | Ghi nhận thu thủ công có chứng từ; công nợ; gạch nợ; điều chỉnh có lưu vết | Ghi thu, công nợ, gạch nợ, điều chỉnh/đảo | Ngân hàng/cổng thanh toán: adapter **mô phỏng**; sao kê: nhập file thủ công | Xử lý thẻ, trung gian thanh toán, kế toán thuế, thanh toán thật | C04–C06, Q04, DEC02 |\n| L6 | Phản ánh/sửa chữa: tiếp nhận → đóng/mở lại | Toàn bộ vòng đời ticket + work order | Nhà thầu/CĐT nhận việc ngoài hệ thống (X-02, X-04) | Thi công sửa chữa; xử lý chi phí/bảo hành | Q06, R09, N-05 |\n| L7 | Bảo trì tài sản chung: danh mục, lịch, work order, ảnh nghiệm thu | Danh mục, lịch, công việc | Hồ sơ nhà cung cấp thiết bị: nhập tay | BMS/SCADA, dự báo bảo trì | Q07 |\n| L8 | Thông báo theo phạm vi; bảng tin; ghi nhận người nhận | Soạn, nhắm phạm vi (tòa/căn), lưu trạng thái gửi/đọc | Kênh email/SMS/Zalo/push (E-02) | Công khai tài chính/biểu quyết có giá trị pháp lý | Q09 |\n| L9 | Nhật ký thao tác bất biến; báo cáo cơ bản | Toàn bộ | Xuất file báo cáo (nếu cần) | Báo cáo thuế, kế toán thống kê | Q09 (retention) |\n\n### 5.2. Lớp QR\n\n| ID | Khả năng | Trong | Tích hợp | Ngoài | Mục mở |\n|---|---|---|---|---|---|\n| Q1 | QR checkpoint thiết bị | Sinh/quản lý mã, kiểm tra người quét–giao việc–thiết bị–ca (phía máy chủ), mở checklist | — | In/dán nhãn QR vật lý; camera; chứng minh có mặt | Q07 |\n| Q2 | QR khách/shipper/thi công/chuyển đồ | Sinh mã có thời hạn–lượt–cổng, thu hồi, nhật ký | — | Quy trình phê duyệt chuyển đồ/thi công tại tòa (BQL) | Q08, N-03 |\n| Q3 | Bảo vệ quét & xác nhận tại chốt | Màn hình bảo vệ (giả lập trên trình duyệt/điện thoại), ghi lượt | — | Barrier, khóa, thang máy, thẻ thật; Access Control (E-07) | Q08, N-04 |\n\n### 5.3. Lớp AI\n\n| ID | Khả năng | Trong | Tích hợp | Ngoài | Mục mở |\n|---|---|---|---|---|---|\n| A1 | Gợi ý phân loại/ưu tiên phản ánh | Quy tắc baseline + gợi ý; luồng khẩn cấp riêng, không chờ mô hình | Dịch vụ/mô hình (E-09, TBD) | Tự động hóa điều phối hoàn toàn | N-06 |\n| A2 | Hỏi đáp nội quy/FAQ có trích dẫn (RAG) | Kho tài liệu **đã duyệt, có hiệu lực**, kiểm tra quyền, từ chối khi thiếu căn cứ | E-09 (TBD) | Tư vấn pháp lý; tài liệu chưa duyệt | Chủ sở hữu nội dung (Q06/Q07), N-06 |\n| A3 | Phát hiện bất thường (thống kê) — **mặc định đã được người dùng chấp nhận (rev.3)** | Dữ liệu: **chỉ số nước** (đã có ở L4). Hai lớp: (a) quy tắc cứng — số giảm, bằng 0 kéo dài, nhảy vượt ngưỡng cấu hình; (b) thống kê trên chuỗi theo căn (trung bình trượt/z-score, bỏ qua khi thiếu lịch sử). Nếu cả đồng hồ tổng và nhánh đều được ghi: đối chiếu tổng nhánh với đồng hồ tổng. Kết quả chỉ là cờ \"cần kiểm tra\" | — | Điện sinh hoạt (D-014); khẳng định rò rỉ; bất thường tính phí; điện công cộng cho đến khi có bảng đồng hồ và nguồn số liệu | **N-02** (đã đề xuất, chờ xác nhận) |\n| A4 | OCR số đồng hồ nước (**đợt sau**) | Đọc ảnh, người xác nhận; nhập tay dự phòng (L4) | E-09 (TBD) | Lưu số OCR chưa xác nhận | A05 (ảnh thật), N-06 |\n\n### 5.4. IoT (D-012: chỉ giả lập)\n\n| Khả năng | Trong | Tích hợp | Ngoài |\n|---|---|---|---|\n| Bộ mô phỏng sự kiện (lặp, trễ, mất kết nối) và chống tạo trùng | Có (đợt 5) | Giao diện chuẩn; `nguồn=giả lập` | — |\n| Cảm biến, ESP32, MQTT, đồng hồ tổng tự động, cảnh báo thời gian thực | — | — | **Ngoài** (mở rộng sau) |\n| Camera nhận diện khuôn mặt, barrier thật, điều khiển van/thang máy | — | — | **Ngoài** (proposal §3.2D) |\n\n### 5.5. Mục người dùng bổ sung (18/10/2026) — chưa có trong proposal §3.2\n\n| ID | Khả năng | Trong | Tích hợp | Ngoài | Mục mở |\n|---|---|---|---|---|---|\n| V1 | **Đăng ký xe/thẻ** (USER DECISION). Ghi chú: ID \"V1\" do tài liệu này đặt tạm, chưa phải ID của proposal | PROPOSAL (ranh giới tối thiểu): hồ sơ xe (loại, biển số, căn hộ, chủ xe, hiệu lực); đăng ký–duyệt–ngừng; **số xe theo loại là đầu vào của L3**; ghi nhận trạng thái thẻ ở mức bản ghi (cấp/khóa/mất) | Nhập danh sách xe hiện có từ Excel (E-03) | ANPR/nhận diện biển số; barrier, thẻ từ/RFID vật lý và đọc/ghi thẻ (E-06, E-07); điều khiển thang máy; thu tiền gửi xe qua thiết bị | Quy trình đăng ký thực tế và ai duyệt; bãi xe có giới hạn chỗ/số xe mỗi căn không; vị trí trong thứ tự ưu tiên; PII biển số (A09). Đã chốt rev.3: thẻ = thẻ xe + thẻ cư dân ở mức bản ghi |\n| U1 | **Đặt tiện ích chung** (USER DECISION, rev.5; ID \"U1\" do tài liệu đặt tạm). Chỉ tiện ích thuộc chung cư và do chung cư quản lý | PROPOSAL (ranh giới tối thiểu): danh mục tiện ích (do BQL cấu hình), khung giờ/slot, sức chứa, đặt–đổi–hủy–xác nhận, quota theo căn (cấu hình), thời gian đệm, lịch sử đặt; xung đột lịch bị chặn phía máy chủ; thông báo kết quả qua L8 | Thông báo (E-02, TBD) | Tiện ích/dịch vụ của bên ngoài (nhà cung cấp, marketplace, OTA, bảo hiểm); giao dịch thương mại; **cấp quyền mở cửa/thiết bị** tại tiện ích (E-07); thanh toán thật | Danh mục thực tế (**người dùng sẽ cung cấp sau**; tạm cấu hình được); ai duyệt; quota; khách đi cùng; có chặn đặt khi nợ phí không (**không** tự chặn dịch vụ — C06); đợt ưu tiên. **Đã chốt:** bản đầu **không** tính phí/cọc/phạt hủy trong hệ thống; nếu cần ghi như khoản thủ công qua L3/L5 |\n\n### 5.6. Danh mục tiện ích chung đề xuất cho U1 (PROPOSAL — rev.6)\n\nNgười dùng yêu cầu đề xuất theo các app khác/research; danh mục thật sẽ do người dùng cung cấp sau, nên đây chỉ là **mẫu để cấu hình**. Mô hình dữ liệu nghiệp vụ gợi ý từ [SaLink]: tiện ích – tài nguyên – khung giờ – quy tắc đặt – lượt đặt – xác nhận/hủy.\n\n| Tiện ích (mẫu) | Chế độ đặt đề xuất | Nguồn |\n|---|---|---|\n| Sân tennis / pickleball / cầu lông | Theo slot, sức chứa 1 nhóm/slot | SOURCE CLAIM · SaLink tài liệu tham khảo L125 |\n| Phòng sinh hoạt chung / phòng họp | Theo slot, có thời gian đệm | SOURCE CLAIM · Sity L36; Gemini BA báo cáo L136 |\n| Khu BBQ / sân vườn | Theo slot | SOURCE CLAIM · Sity L36; HomeID L30 |\n| Hồ bơi, phòng gym | **Có thể không phù hợp slot**: nếu hoạt động theo hội viên/vé ra vào thì chỉ ghi nhận hoặc đặt theo sức chứa (check-in) | SOURCE CLAIM · SaLink L126 cảnh báo; HomeID L47/L99 |\n| Khu vui chơi trẻ em | Thường mở tự do; chỉ đặt khi tổ chức sự kiện | ASSUMPTION của tôi, không có nguồn |\n\nChế độ đặt (PROPOSAL): `theo slot` · `theo sức chứa` · `không cần đặt` — cấu hình theo từng tiện ích. Ngoài U1: đặt thợ, ki-ốt, mua sắm (đối tác ngoài — [HomeID L89] phân biệt hai nhóm).\n\nNguồn: [Sity](../../research/orginal/Sity%20App/Sity_Tong_quan_tham_khao_do_an_chung_cu_thong_minh.md), [SaLink](../../research/orginal/SaLink%20App/SaLink_Tai_lieu_tham_khao_nghiep_vu_tinh_gon.md), [HomeID](../../research/orginal/HomeID%20App/HomeID_Tham_khao_Phan_he_Cu_dan_Tinh_gon.md).\n\n---\n\n## 6. Domain map D01–D08\n\nGắn domain với khả năng đã duyệt. Cột \"Module đề xuất\" chỉ để nhóm — **không phải** danh sách module hay kiến trúc đã duyệt.\n\n| Domain | Nội dung domain ([02 §3](../../research/gptwork-synthesis/02-discovery-synthesis.md)) | Khả năng đề tài | Module đề xuất (PROPOSAL, tên gợi nhớ) | Phụ thuộc | Phần domain **không** nằm trong proposal |\n|---|---|---|---|---|---|\n| D01 | Căn hộ, con người, biến động cư trú | L1, L2 | Cư dân & căn hộ · Danh tính & quyền | Cấp dữ liệu cho mọi domain | Đăng ký tạm trú; thu hồi quyền thẻ (nếu có) |\n| D02 | Chỉ số, biểu phí, phát hành phí | L3, L4, (A3, A4) | Biểu phí · Chỉ số · Thông báo phí | D01, D07* (xe) | Tiền điện sinh hoạt (BA-02); đồng hồ điện |\n| D03 | Thu tiền, đối soát, công nợ, điều chỉnh | L5 | Thu & công nợ | D02, D06 | Đối soát tự động sao kê; thanh toán thật; hóa đơn thuế |\n| D04 | Phản ánh, sửa chữa, sự cố | L6, (A1) | Phản ánh & work order | D01, D05, D06 | Quản lý chi phí/bảo hành theo ca; gom sự cố gốc (PROPOSAL cần xác nhận) |\n| D05 | Tài sản, bảo trì, hiện trường, nhà thầu | L7, Q1, (IoT giả lập) | Tài sản & bảo trì · Checkpoint QR | D01 (nhân sự), D04 | BMS; giám sát nhà thầu quy mô lớn |\n| D06 | Truyền thông, hồ sơ, giám sát tài chính/quản trị | L8, L9, (A2) | Thông báo · Nhật ký & báo cáo · Tri thức/FAQ | Mọi domain | Quỹ bảo trì, hội nghị, biểu quyết, công khai tài chính (Q10); **BQT** nay có bước duyệt trong các luồng L3/L5/L7 (OPEN) |\n| D07 | Xe, thẻ, khách, chuyển đồ, thi công | Q2, Q3, **V1** | Khách & ra/vào · Xe & thẻ (V1) | D01, D05 | ANPR/nhận diện biển số; sinh trắc; thẻ vật lý/barrier thật |\n| D08 | Tiện ích, cộng đồng, dịch vụ gia tăng | **U1** | Tiện ích chung (đặt chỗ) | D01 (căn/cư dân), D06 (thông báo), D03 (nếu có phí/cọc — OPEN) | Tiện ích/dịch vụ của bên ngoài, cộng đồng/mạng xã hội, dịch vụ gia tăng thương mại. **U1 (đặt tiện ích chung) đã thêm vào phạm vi — rev.5** |\n\n\\* D02 lấy số lượng/loại xe từ V1 để tính phí (L3). V1 là phần **người dùng bổ sung**, được thêm vào [proposal §3.2](../../research/proposal/de-xuat-pham-vi-v1.md) theo decision-log D-017 (rev.5).\n\n---\n\n## 7. Business Process Inventory (cấp BA — không phải SRS)\n\nNhãn nguồn: `SC` = SOURCE CLAIM (khảo sát/quy trình) · `PR` = PROPOSAL (luồng tái dựng, chưa xác nhận). Quy trình chưa có xác nhận hiện hành cho cả chuỗi (A01, A02).\n\n| ID | Quy trình | Mục tiêu | Actor chính | Input → Output | Business rules / ngoại lệ trọng yếu | Nhãn · Nguồn |\n|---|---|---|---|---|---|---|\n| P-01 | Khai báo & biến động cư trú | Cập nhật đúng ai ở căn nào, khi nào | A-01…A-03, A-05, A-04 | Khai báo/bàn giao → quan hệ cư trú hiệu lực / kết thúc | R01–R02; rà soát 3 tháng vs cập nhật tức thời (C01); ai kết thúc hiệu lực (C02) | SC · [S01] A1–A8; PR · [S08] |\n| P-02 | Ghi chỉ số nước | Có số tiêu thụ đúng kỳ | A-08, A-06/07, A-04 | Số đọc + ảnh → tiêu thụ; cờ ngoại lệ | Chặn số giảm; ngoại lệ thay/quay vòng đồng hồ (C11); căn trống; đổi chủ giữa kỳ | SC · [S01] B3; PR · proposal L4 |\n| P-03 | Lập & phát hành thông báo phí | Thông báo đúng khoản, đúng căn, đúng hạn | A-06, A-07, A-04, A-13 (bước duyệt — OPEN) | Biểu phí + diện tích + chỉ số + xe (từ V1) → thông báo phí | R03–R04; ai duyệt cuối chưa rõ; làm tròn/thuế/miễn giảm chưa rõ | SC · [S01] B1–B5; [02 D02] |\n| P-04 | Thu tiền & công nợ | Biết ai còn nợ bao nhiêu | A-06, A-07, A-01…A-02 | Chứng từ thu → công nợ, biên nhận | Đóng thiếu/dư (C04); giao dịch chưa định danh; B8d chưa trả lời | SC · [S01] B6–B8; PR · proposal L5 |\n| P-05 | Điều chỉnh sau phát hành | Sửa sai đơn giá/chỉ số mà vẫn truy vết | A-06, A-04, A-13 (bước duyệt — OPEN) | Yêu cầu sửa → bút toán điều chỉnh/đảo | Hủy thông báo ≠ đảo giao dịch (C05); sau khi đã thu: OPEN | SC · [S01] B9; PR · [S03] L146 |\n| P-06 | Phản ánh–sửa chữa | Phản ánh được xử lý và đóng | A-01…A-03, A-05, A-10, A-08 | Phản ánh → ticket → work order → nghiệm thu | R09 (nội bộ / bảo hành CĐT / phần chung vs riêng); mở lại; chữ ký/ảnh trước–sau | SC · [S02] L315–337 (S01 phần C trống → **không** có xác nhận khảo sát) |\n| P-07 | Sự cố khẩn cấp | Xử lý ca khẩn không chờ AI | A-05, A-08, A-09, A-04 | Báo khẩn → xử lý + nhật ký | Kẹt thang/mất điện phối hợp kỹ thuật–bảo vệ–nhà cung cấp; luồng riêng | SC · [S02] L181–199 |\n| P-08 | Bảo trì định kỳ & checklist | Thiết bị chung được kiểm tra đúng lịch | A-08, A-04, X-04 | Lịch + QR checkpoint → checklist + ảnh → báo cáo | R10; chu kỳ chỉ áp dụng sau đối chiếu hướng dẫn nhà cung cấp; QR ≠ chứng minh có mặt | SC · [S02] L129–175; PR · proposal Q1 |\n| P-09 | Thông báo theo phạm vi | Đúng người nhận đúng nội dung | A-05, A-04 | Soạn → nhắm phạm vi → gửi → trạng thái | \"Đã gửi\" ≠ \"đã đọc\"; không gửi nợ qua kênh không kiểm soát; khẩn cấp qua kênh riêng | SC · [S02] L46–57; PR · [S08] §7 |\n| P-10 | Khách/shipper/chuyển đồ/thi công | Cho vào đúng người, đúng hạn, thu hồi được | A-01…A-03, A-09, X-01 | Đăng ký → QR → quét tại chốt → nhật ký | Hết hạn, hết lượt, thu hồi, dùng lại bị chặn; mất mạng tại chốt; ảnh chụp QR (rủi ro) | PR · proposal Q2–Q3, [S10] UC-03; chưa xác nhận quy trình thật (Q08) |\n| P-11 | Phân loại phản ánh bằng AI | Gợi ý nhanh, giảm sai sót | A-10 | Văn bản phản ánh → nhóm/mức khẩn/đội gợi ý | Điều phối viên quyết định; baseline từ khóa; khẩn cấp không chờ mô hình | PR · proposal A1 |\n| P-12 | Hỏi đáp FAQ có trích dẫn | Trả lời đúng nội quy hiện hành | A-01…A-03 | Câu hỏi → trả lời + nguồn / từ chối | Chỉ tài liệu đã duyệt, còn hiệu lực; kiểm tra quyền; chuyển người | PR · proposal A2 |\n| P-13 | Cảnh báo bất thường chỉ số nước | Phát hiện sớm số bất thường | A-08, A-06 | Chuỗi chỉ số nước (+ tổng/nhánh nếu có) → cờ \"cần kiểm tra\" | Thiếu lịch sử thì không tính; không gọi là rò rỉ đã xác nhận | PR · proposal A3 |\n| P-14 | Nhật ký & báo cáo | Truy vết và giám sát | A-04, A-12, A-13 | Sự kiện → nhật ký bất biến; báo cáo công nợ/ticket quá hạn/chỉ số bất thường | Tài chính không xóa, chỉ đảo; retention chưa rõ (Q09) | PR · proposal L9, §5.3 |\n| P-16 | Đặt tiện ích chung (U1) | Cư dân dùng tiện ích công bằng, không chồng lịch | A-01…A-03, A-05, A-04 | Chọn tiện ích/slot → kiểm tra sức chứa, quota → xác nhận / từ chối → hủy / đổi → ghi nhận sử dụng | Quota, thời gian đệm, hủy muộn, no-show; đổi/hủy sau khi đã xác nhận; xung đột đặt đồng thời; **không** tự chặn đặt vì nợ phí (C06) | PR · USER DECISION; chưa có quy trình thật (SC chỉ ở [S10] §2.4/§3, [S11], [S13] §4.3) |\n| P-15 | Đăng ký & ngừng xe/thẻ (V1) | Biết căn nào có xe/thẻ gì để tính phí và cấp quyền | A-01…A-03, A-05, A-04, A-09 (tra cứu) | Đăng ký xe/thẻ → duyệt → hiệu lực; thôi/mất/khóa → ngừng | Xe/thẻ gắn quan hệ cư trú: chuyển nhà thì ngừng? (Q05); thẻ chưa định nghĩa; biển số là PII | PR · USER DECISION; chưa có quy trình thật (SC chỉ ở [S10] §2.1, [S11]) |\n\n> OCR (A4) và IoT giả lập không liệt kê quy trình riêng — làm sau theo D-011/D-012.\n\n---\n\n## 8. External systems & Integration matrix\n\nNguyên tắc: **không giả định có API/thiết bị/hợp đồng** (BA-07). \"Loại\": **CD** = hệ thống chuyên dụng (thiết bị/hệ thống riêng, có nhà cung cấp) · **PM** = chức năng phần mềm (có thể làm trong hệ thống). \"Xử lý đề xuất\" là PROPOSAL cho đồ án, không phải thiết kế tích hợp.\n\n| ID | Hệ thống ngoài | Loại | Dữ liệu/handoff nguồn nêu | Bằng chứng | Khả năng tích hợp | Xử lý đề xuất trong đồ án | Trạng thái · Câu hỏi |\n|---|---|---|---|---|---|---|---|\n| E-01 | Ngân hàng / cổng thanh toán / ví | CD (dịch vụ ngoài) | Thanh toán, sao kê, đối soát | SC · [S01] B6–B7; [S10] §2.2 (VNPay, MoMo…) | Chưa có tài khoản/API/sandbox | Ghi thu **thủ công**; adapter **mô phỏng**; nhập file sao kê tay | **TBD** · DEC02, Q04 |\n| E-02 | Email / SMS / Zalo / push | CD (dịch vụ ngoài) | Thông báo, nhắc nợ, kết quả gửi | SC · [S01] B10b; [S08] §7 | Chưa xác minh kết nối/độ phủ | Trong hệ thống: thông báo trong ứng dụng + trạng thái; kênh ngoài mô phỏng | **TBD** · Q09 |\n| E-03 | Excel/Sheets, phần mềm kế toán/quản lý hiện có | CD | Hồ sơ cư dân, chỉ số, thu, công nợ | SC · [S01] A5/B3/B10a | Chiều đồng bộ và bên giữ bản chính chưa rõ | Nhập/xuất file thủ công; không đồng bộ hai chiều | **TBD** · DEC04 |\n| E-04 | Đồng hồ nước/điện, EVN, cấp nước | CD | Chỉ số tổng; hóa đơn nhà cung cấp | SC · [S02]; [S01] B3 | Không có giao thức; đồng hồ thường đọc tay | Nhập tay + ảnh (L4); EVN: ngoài (BA-02) | **TBD** · C03 |\n| E-05 | Thiết bị IoT (cảm biến, ESP32, MQTT) | CD | Lưu lượng, cảnh báo | SC/PR · [S05] L78; [S07] §4.3 | Không có thiết bị mục tiêu | **Ngoài**; bộ mô phỏng trong đồ án | Ngoài · D-012 |\n| E-06 | CCTV / VMS, ANPR, nhận diện | CD | Camera, biển số, khuôn mặt | SC vendor · [S12] §1–2 | Không có quyền kết nối/đặc tả; PII nặng | **Ngoài** | Ngoài · Q09 |\n| E-07 | Access Control, barrier, thang máy, thẻ | CD | Quyền thẻ/cổng, sự kiện ra–vào | SC · [S12] §2.4; [S13] §4.3 | Duyệt trên phần mềm ≠ thiết bị đã nhận quyền | Q3 giả lập bằng trình duyệt; thiết bị thật **Ngoài** | Ngoài · Q08 |\n| E-08 | BMS / BAS / SCADA / PCCC | CD | Thông số/cảnh báo thiết bị | SC · [S06] L66; \"BMS\" dùng khác nghĩa giữa S08 và S06 | Không có giao thức/thiết bị | **Ngoài** | Ngoài · Q11 |\n| E-09 | Dịch vụ/mô hình AI, OCR, vector store | PM hoặc dịch vụ ngoài | Phân loại, RAG, OCR | PR · proposal A1–A4 | Chưa chọn; **thuộc quyết định kiến trúc**, chưa quyết định | Không chốt ở TASK-002 | **TBD** · N-06 |\n| E-10 | CĐT, nhà thầu | Tổ chức | Bàn giao, sửa chữa, nghiệm thu | SC · [S02]; [S01] A7 | Trao đổi ngoài phần mềm | Ngoài; ghi nhận kết quả bởi BQL | Ngoài |\n| E-11 | Cơ quan nhà nước | Tổ chức | Đăng ký cư trú, hồ sơ | SC · [S06] L11–40 | Không giả định API | **Ngoài**; hệ thống không thay thế (BA-04) | Ngoài |\n| E-12 | Đối tác dịch vụ, bảo hiểm, OTA, marketplace | Tổ chức | Giao dịch thương mại | SC · [S09] §3; [S10] §3.3–3.7 | Chưa có nhu cầu xác nhận | **Ngoài** (proposal §3.2E) | Ngoài |\n\n---\n\n## 9. Preliminary scope grouping\n\nPhân nhóm dựa trên D-009…D-013 (APPROVED) và proposal §3.3. **PROPOSAL**: nhóm chỉ mô tả thứ tự ưu tiên, *không* tự cắt phạm vi (D-013: chỉ cắt khi người dùng yêu cầu).\n\n| Nhóm | Gồm | Lý do |\n|---|---|---|\n| **Candidate Core** | L1–L9; Q1, Q2; **U1** (đặt tiện ích chung — USER DECISION; tạm xếp sau V1, đợt chưa xác định); **V1** (đăng ký xe/thẻ — USER DECISION, tạm xếp cùng đợt 1 vì là đầu vào của L3) | D-009: lõi không cắt. Proposal §3.3: Q1–Q2 là phần chứng minh bảo mật truy cập, không cắt. V1: PROPOSAL xếp hạng; người dùng chưa nói đợt/ưu tiên |\n| **Optional (trong phạm vi ban đầu, thứ tự cắt khi người dùng yêu cầu)** | Q3, A1, A2, A3, A4 (sau), IoT giả lập | D-010/D-011/D-012 duyệt nhưng thứ tự cắt theo proposal §3.3: IoT → A4 → A3 → A2 → Q3 → A1 |\n| **Integration (không giả định có sẵn; mô phỏng hoặc thủ công)** | E-01 thanh toán, E-02 kênh nhắn, E-03 Excel/kế toán, E-09 dịch vụ AI | Ngoài tầm kiểm soát đồ án; cần adapter hoặc nhập file; trạng thái TBD |\n| **Out-of-Scope** | E-05…E-08, E-10…E-12; kế toán thuế; ERP; thanh toán thật; HNNCC trực tuyến; marketplace/OTA/bảo hiểm; dự báo bảo trì, BIM; camera nhận diện, barrier/van/thang máy thật; tiền điện sinh hoạt; tiện ích/dịch vụ của bên ngoài (BA-10) | Proposal §3.2D–E; D-012; BA-02 |\n| **Chưa xếp được (mục mở)** | Quỹ bảo trì, biểu quyết (Q10); thẩm quyền thật của BQT với từng luồng (Q10) | Chưa rõ phạm vi — không tự thêm; chờ BQT/BQL. Đợt ưu tiên của V1 và U1 chưa xác định |\n\n---\n\n## 10. Gap Analysis\n\n### 10.1. Mâu thuẫn / chưa kiểm chứng ảnh hưởng ranh giới\n\n| ID | Vấn đề | Tác động | Xử lý tạm | Liên kết |\n|---|---|---|---|---|\n| G-01 | Tiền điện: khảo sát B1 ghi \"nếu BQL thu\"; người dùng nói cư dân trả EVN | Ranh giới L3, L4, A3 | BA-02 (D-014) | C03, D-014 |\n| G-02 | Luật bảo vệ dữ liệu cá nhân: NĐ 13/2023 vs Luật 91/2025 | Mọi chức năng lưu PII, ảnh, QR log | Gắn nhãn PII, không chọn luật | A09, Q09 |\n| G-03 | S01 gộp \"BQT/CĐT\"; thẩm quyền duyệt chưa tách | Actor A-13, X-02; quyền duyệt L3/L5 | Giữ BQT, BQL, CĐT tách | Q05, Q10, C02 |\n| G-04 | Khảo sát phần C trống; luồng D04 chỉ từ S02 (chưa hiện hành) | L6 không có xác nhận khảo sát | Luồng nhãn PR | Q06, A02 |\n| G-05 | Số tòa demo (D-003) mâu thuẫn tài liệu kiến trúc (1 tòa) | Số đơn vị trong boundary | BA-01 | DEC01 |\n| G-06 | Bên giữ bản chính dữ liệu cư dân và phí chưa rõ | Biên với E-03 | File thủ công, không đồng bộ | DEC04 |\n| G-07 | Khóa nước sau quá hạn (S02) | Rủi ro tranh chấp; có thể bị hiểu là tính năng | **Không** đưa vào hệ thống; chỉ nhắc nợ | C06 |\n| G-08 | Mô hình đơn vị vận hành (Scribd, 1/71 trang) | Thêm actor X-03; có thể ảnh hưởng multi-tenant | SOURCE CLAIM yếu; **không** suy ra multi-tenant | handoff §7, [S23] |\n| G-09 | Quy trình bảo vệ chưa xác nhận ai có tài khoản | Q3 giả định bảo vệ dùng hệ thống | Giả lập demo, ghi ASSUMPTION | Q08 |\n| G-10 | AI/RAG: tài liệu duyệt do ai sở hữu | A2 cần kho tài liệu hiệu lực | ASSUMPTION: BQL cung cấp, A-12 quản trị | Q06/Q07 |\n\n### 10.2. Điểm mới phát hiện — **ghi vào mục mở, không tự thêm chức năng**\n\n| ID | Phát hiện | Vì sao đáng chú ý |\n|---|---|---|\n| N-01 | ~~L3 tính phí theo xe nhưng proposal 3.2 không có quản lý xe-thẻ~~ → **ĐÃ XỬ LÝ rev.2:** người dùng thêm V1 (§5.5). Còn mở: định nghĩa \"thẻ\", quy trình thật, đợt ưu tiên | Proposal §3.2 đã thêm V1 (rev.5); xem decision-log D-017 |\n| N-02 | A3 nêu \"bất thường điện/nước\" nhưng L4 chỉ ghi **nước**; D-014 loại điện sinh hoạt | ~~Đề xuất rev.2~~ → **ĐÃ CHẤP NHẬN rev.3:** A3 chỉ trên chỉ số nước + đối chiếu tổng/nhánh nếu có; điện ngoài đến khi có nguồn số liệu. Lý do: dữ liệu duy nhất đã có trong L4, không thêm chức năng. Dữ liệu đánh giá: xem §13 |\n| N-03 | D08 (đặt tiện ích theo slot, quota, cọc) có ở benchmark nhưng **không** nằm trong 3.2 | **ĐÃ CHỐT rev.5 (BA-10):** tiện ích chung do chung cư quản lý **trong** phạm vi (U1); tiện ích bên ngoài **ngoài**. Rev.4 từng ghi \"ngoài\" do hiểu mặc định — đã sửa theo đính chính của người dùng |\n| N-04 | Q3 yêu cầu bảo vệ là người dùng có tài khoản nhưng nguồn chưa xác nhận | **Mặc định rev.4 (BA-11):** bảo vệ có tài khoản trong demo; Q08 còn chờ thực tế |\n| N-05 | L6 cần quan hệ với nhà thầu/đội thi công CĐT; chưa rõ họ có tài khoản hay BQL cập nhật hộ | **Mặc định rev.4 (BA-13):** không tài khoản, BQL cập nhật hộ |\n| N-06 | A1–A4 cần dịch vụ/mô hình; **tự lưu trữ hay dịch vụ ngoài** là quyết định kiến trúc/chi phí/PII (gửi dữ liệu cư dân ra ngoài) | **Mặc định rev.4 (BA-14):** không gửi PII ra ngoài; chọn mô hình/hosting vẫn là quyết định kiến trúc sau |\n| N-07 | \"QR ra/vào\": nguồn không nói QR có tính hai chiều (ra và vào) hay chỉ vào | **Mặc định rev.4 (BA-12):** QR kiểm soát chiều vào; chiều ra chỉ ghi nhận |\n\n---\n\n## 11. Mục mở — liên kết với câu hỏi trong handoff §6\n\n| ID mở | Câu hỏi | Ảnh hưởng ranh giới | Giả định tạm (an toàn) | Trả lời bởi |\n|---|---|---|---|---|\n| DEC01 / D-003 | Số tòa demo; prototype hay pilot | Số đơn vị; mức xác thực cần có | BA-01: multi-tòa, demo 1–2 tòa, prototype (A07) | Người dùng |\n| DEC04 | Bên giữ bản chính dữ liệu cư dân và phí | Biên E-03; có nhập/xuất file không | Không đồng bộ hai chiều; nhập/xuất file thủ công | Người dùng + BQL |\n| Q05 | Ai xác minh chủ/thuê; quyền kết thúc khi nào | L1, L2 | Quan hệ có ngày kết thúc, giữ lịch sử, không xóa | BQL |\n| Q09 | Kênh thông báo; ai xem camera/PII; giữ bao lâu | E-02, PII, L9 | Thông báo trong ứng dụng; camera ngoài; retention chưa định | BQL + người phụ trách dữ liệu |\n| Q08 | Quy trình khách/shipper/chuyển đồ/thi công thực tế | Q2, Q3, A-09 | Luồng đề xuất proposal; bảo vệ dùng hệ thống trong demo | Bảo vệ/BQL |\n| C03 | Tiền điện (D-014 là giả định) | Phí điện; L3/L4/A3 | BA-02 | Người dùng (xác nhận khảo sát B1) |\n| Q10 | Thẩm quyền thật của BQT với từng luồng duyệt; quỹ bảo trì 2% có trong hệ thống không | D06; actor A-13; L3/L5/L7 | Đã chấp nhận: BQT duyệt L3/L5/L7 nối tiếp, bật/tắt từng luồng (BA-09); quỹ bảo trì/biểu quyết **ngoài** | BQT/BQL |\n| V1 | Quy trình đăng ký xe/thẻ thực tế; giới hạn chỗ/số xe mỗi căn; đợt ưu tiên | V1, L3, Q2 | Thẻ = thẻ xe + thẻ cư dân ở mức bản ghi (BA-08); V1 ở đợt 1; không giới hạn cứng, cấu hình sau | Bảo vệ/BQL + người dùng |\n| U1 | Danh mục tiện ích thực tế (người dùng cung cấp sau); ai duyệt; quota theo căn; khách đi cùng; slot cố định hay tự do; đợt ưu tiên. ~~Phí/cọc/phạt hủy~~ → **đã chốt: không tính trong hệ thống ở bản đầu** | U1, D08, L3/L5 (nếu ghi thủ công) | Danh mục cấu hình được; xác nhận tự động theo sức chứa; quota cấu hình; không chặn đặt vì nợ phí | BQL + người dùng |\n| N-04…N-07 | Xem §10.2 | Xem BA-11…BA-14 | Mặc định đã chấp nhận | Người dùng |\n\n### 11.1. Câu hỏi cho người dùng (≤ 3, có mặc định an toàn)\n\nĐã chốt (USER DECISION, rev.3): V1 thêm vào phạm vi, thẻ = thẻ xe + thẻ cư dân ở mức bản ghi; BQT duyệt L3/L5/L7; A3 theo mặc định. **Không còn giới hạn số câu hỏi.**\n**Rev.4: người dùng chấp nhận mặc định cho H1–H9** (H9: không cài plugin; dùng trình duyệt tích hợp). Bảng dưới giữ để truy vết; các mặc định đã chuyển thành BA-10…BA-15. Khi có dữ liệu thật từ BQL, các mặc định này có thể được thay.\n\n| # | Câu hỏi | Mặc định tạm | Liên kết |\n|---|---|---|---|\n| H1 | Số tòa demo: 1 hay 2? Prototype hay pilot? | 2 tòa trong cấu hình, demo trên 1–2 tòa; prototype | DEC01 / D-003 |\n| H2 | Quy mô nhóm và thời gian còn lại đến bảo vệ? (quyết định cắt đợt nào) | Chưa biết → không cắt gì, giữ thứ tự §9 | proposal §7.1, D-013 |\n| H3 | Đặt tiện ích theo slot có đưa vào không? | ~~Ngoài phạm vi~~ → **Đính chính rev.5: có, với tiện ích chung do chung cư quản lý; tiện ích bên ngoài ngoài phạm vi (BA-10, U1)** | N-03 / D08 |\n| H4 | Bảo vệ có tài khoản dùng hệ thống ở chốt (Q3)? | Có, trong demo | N-04 / Q08 |\n| H5 | QR khách kiểm soát chiều **vào** có số lượt; chiều **ra** chỉ ghi nhận, không khóa? | Đúng như vậy | N-07 / Q2 |\n| H6 | Nhà thầu/đội thi công CĐT có tài khoản, hay BQL cập nhật hộ? | BQL cập nhật hộ, không tài khoản | N-05 |\n| H7 | Dữ liệu cư dân (PII) có được gửi ra dịch vụ AI bên ngoài không? | Không gửi PII ra ngoài; ẩn danh nếu cần; chưa chọn mô hình/hosting | N-06 / A09 |\n| H8 | Có thể lấy bảng biểu phí mẫu, mẫu thông báo phí, ảnh đồng hồ nước đã ẩn danh? Nội dung \"Bảng mô tả quy trình quản lý thu phí\" (Scribd) bạn có bản dán được không? | Dùng dữ liệu tổng hợp được gắn nhãn; A4 để sau | proposal §7.3, handoff §7 |\n| H9 | Có cho phép tôi **đề xuất** (không tự cài) plugin/skill hỗ trợ? Đề xuất hiện tại: ở cuối §13 | Chưa cài gì | — |\n\n---\n\n## 12. Nguồn và checkpoint\n\n**Nguồn đã đọc:** [handoff-task-002](../../research/handoff/handoff-task-002.md) · [de-xuat-pham-vi-v1](../../research/proposal/de-xuat-pham-vi-v1.md) · [decision-log](../../research/decision-log.md) · [02-discovery-synthesis](../../research/gptwork-synthesis/02-discovery-synthesis.md) · [03-gaps-and-decisions](../../research/gptwork-synthesis/03-gaps-and-decisions.md). Không đọc lại file gốc Gemini/ChatGPT/Scribd; các trích Sxx dẫn theo synthesis, chưa truy nguồn.\n\n**Checkpoint (rev.4, 18/10/2026):** H1–H9 đã trả lời bằng mặc định (BA-10…BA-15). Còn chờ: proposal §3.2 có sửa để thêm V1 không; DEC01 chốt cuối số tòa; DEC04, Q05, Q08–Q10, C03 (cần BQL/khảo sát); dữ liệu thật (H8) khi có. Bước tiếp được phép: nếu bạn đồng ý, chuyển sang bước kế (xem báo cáo).\n\n**Checkpoint (rev.3, 18/10/2026):**\n- *Đã xong:* glossary, actor, context, boundary, domain map, process inventory, integration matrix, scope, gap analysis; rev.3 áp dụng chấp nhận 3 mặc định, ghi chú dữ liệu tham khảo (§13).\n- *Quyết định (USER DECISION):* V1 đăng ký xe/thẻ (thẻ = thẻ xe + cư dân, mức bản ghi); BQT duyệt L3/L5/L7; A3 theo mặc định.\n- *Chờ:* H1–H9 ở §11.1; DEC01/D-003, DEC04, Q05, Q08–Q10, C03.\n- *Lưu ý (rev.5):* proposal §3.2 đã thêm V1 theo D-017. Proposal cũng đã cập nhật L3/L5/L7 theo D-018 và A3 theo D-020.\n- *Bước tiếp:* sau khi trả lời, cập nhật boundary lên v0.2 trước khi chuyển sang quy trình chi tiết / yêu cầu.\n\n---\n\n## 13. Ghi chú tham khảo — dữ liệu công khai cho A1/A3 và công cụ (PROPOSAL)\n\nPhần này **không** thuộc ranh giới. Nội dung tìm kiếm web ngày 18/10/2026; tôi mới đọc **kết quả tìm kiếm**, chưa mở và chưa tải dataset, chưa kiểm tra giấy phép → nhãn **SOURCE CLAIM**.\n\n### 13.1. Dữ liệu cho A3 (bất thường chỉ số nước)\n\n| Nguồn | Nội dung theo kết quả tìm kiếm | Phù hợp với A3? |\n|---|---|---|\n| [BattLeDIM — Zenodo](https://zenodo.org/record/4017658), repo KIOS-Research/BattLeDIM | Mạng L-Town mô phỏng, SCADA 5 phút, 2018–2019, 14 rò rỉ (2018), 33 điểm đo lưu lượng/áp suất | **Thấp**: mức mạng lưới, không phải chỉ số tháng theo căn hộ đọc tay |\n| [Oluyomi et al., ICCPS 2024](https://shameek.cs.wmich.edu/iccps_24.pdf) | 1.099 đồng hồ nước dân cư, ~2,5 năm, **không có nhãn**; khả năng tải dữ liệu chưa rõ | Chỉ tham khảo phương pháp |\n| [Nofal et al., Water Supply 2022](https://doaj.org/article/3b4639ca60bb4309b2bb74b9a652e6c4) | 22.877 đồng hồ cơ ở Amman, không nhãn | Chỉ tham khảo phương pháp |\n| [Windhoek 72 tháng (TU Dresden)](https://fis.tu-dresden.de/portal/en/publications/anomalies-identification-in-smart-water-metering-networks(26d4bc76-b46f-406e-8b0f-5ffc6d811c3d).html) | Mẫu hình: tiêu thụ bằng 0 kéo dài, dao động bất thường; chưa rõ truy cập | Chỉ tham khảo kịch bản bất thường |\n\n**Kết luận (PROPOSAL):** tôi **không** thấy benchmark công khai có nhãn rò rỉ ở cấp căn hộ, đọc tháng. Quy trình đề xuất: (1) **bộ dữ liệu tổng hợp có nhãn** do chính đồ án sinh (chuỗi tiêu thụ theo căn, chèn các loại bất thường: số giảm, 0 kéo dài, nhảy đột ngột, rò rỉ rỉ rả, thay đồng hồ), gắn nhãn \"tổng hợp\"; (2) dữ liệu thật đã ẩn danh nếu BQL cho (H8); (3) dữ liệu công khai chỉ để kiểm tra chéo phương pháp; (4) so với baseline ngưỡng cố định, báo precision/recall và số cảnh báo giả mỗi căn mỗi kỳ (proposal §4.3). Không gộp thành một con số \"độ chính xác hệ thống\".\n\n### 13.2. Dữ liệu cho A1 (phân loại phản ánh tiếng Việt)\n\n| Nguồn | Nội dung | Phù hợp với A1? |\n|---|---|---|\n| [UIT-ViOCD (arXiv 2104.11969)](https://arxiv.org/pdf/2104.11969), bản sao [Hugging Face](https://hf.co/datasets/tarudesu/ViOCD) | 5.485 đánh giá thương mại điện tử, nhị phân (có/không phàn nàn); bản sao ghi \"chỉ dùng cho nghiên cứu\" | **Thấp**: khác miền, khác nhãn; chỉ dùng được cho thử mô hình tiếng Việt |\n\nTôi **chưa tìm thấy** tập phản ánh/yêu cầu dịch vụ chung cư tiếng Việt có nhãn. Đề xuất: bộ phản ánh **tự soạn và gán nhãn** (tách theo thời gian, loại câu gần trùng), có ca khẩn cấp riêng; baseline quy tắc từ khóa (proposal §4.3).\n\n### 13.3. Công cụ hỗ trợ sơ đồ (chỉ đề xuất — **chưa cài gì**)\n\n| Lựa chọn | Nhận xét | Khuyến nghị |\n|---|---|---|\n| Kiểm tra Mermaid bằng trình duyệt tích hợp, không cài plugin | Không thêm phần mềm | **ĐÃ CHỌN** (USER DECISION, rev.4). Đã chạy mermaid 10.9.1 qua CDN jsDelivr; sơ đồ ở §4 qua parser với nhãn rút gọn |\n| Plugin `drillspark-workflow-toolkit` (có `mermaid-validator`, `business-analysis`) | Do cộng đồng, quyền \"privileged\"; chưa đọc mã | Chỉ cân nhắc nếu bạn muốn; đọc nội dung trước khi cài |\n| Plugin `Diagrams` (Kroki.io) | Gửi mã sơ đồ tới dịch vụ ngoài `Kroki.io`; quyền \"privileged\" | Chưa cần |\n| `PUML - PlantUML` | Tự cài Java + PlantUML cục bộ | Chưa cần; Mermaid đủ cho TASK-002 |\n| `Agentic SDLC Kit`, `system-design-skills` | Dẫn thẳng tới kiến trúc/stack/SRS | **Không** dùng ở giai đoạn này (CLAUDE.md, D-002) |\n\n---\n\n## 14. Đề xuất mặc định cho các mục mở (rev.7; **người dùng chấp nhận ở rev.8 → USER DECISION làm mặc định làm việc, D-026**)\n\nNgười dùng ủy quyền đề xuất lựa chọn tối ưu theo research. Mỗi mục dưới đây là **PROPOSAL**, dựa trên nguồn đã đọc ([02](../../research/gptwork-synthesis/02-discovery-synthesis.md), [03](../../research/gptwork-synthesis/03-gaps-and-decisions.md), [proposal](../../research/proposal/de-xuat-pham-vi-v1.md)); **không** thay cho xác nhận từ BQL/khảo sát. Tiêu chí chọn: đơn giản, không phụ thuộc hệ thống ngoài chưa xác minh, an toàn PII, đảo ngược được, cấu hình thay vì gắn cứng. Số trong ngoặc là giá trị giữ chỗ (placeholder), không phải số liệu nghiệp vụ.\n\n### 14.1. Dữ liệu và quyền\n\n| Mục | Đề xuất (nhãn PROPOSAL) | Cơ sở | Rủi ro / cần BQL xác nhận |\n|---|---|---|---|\n| DEC04 — bên giữ bản chính | Trong demo, hệ thống đề tài là **bản chính** cho hồ sơ cư dân/căn hộ, chỉ số nước, thông báo phí, ghi thu, công nợ, ticket, đặt tiện ích. Excel chỉ để **nhập khởi tạo một lần** và **xuất báo cáo**; không đồng bộ hai chiều. Ngân hàng/EVN/cấp nước: bản chính ở ngoài, hệ thống chỉ ghi chứng từ | [S01] A5/B3/B10a cho thấy Excel/phần mềm hiện có nhưng không rõ chiều đồng bộ; proposal §5 | Nếu BQL còn dùng Excel song song, cần quy tắc \"ai thắng khi lệch\" |\n| Q05 — xác minh và kết thúc quan hệ cư trú | Chủ sở hữu: BQL (hành chính/CSKH) xác minh theo hồ sơ bàn giao, **ghi nhận đã kiểm** (không lưu bản sao giấy tờ nếu không cần — PII). Người thuê/thành viên: chủ hộ đăng ký, BQL duyệt. Kết thúc: BQL ghi ngày kết thúc (hoặc chủ hộ báo); hệ thống **tự thu hồi quyền app, QR, thẻ (V1)** từ ngày đó; giữ lịch sử, không xóa. Cư dân cũ không xem phí kỳ sau | [S08] §2.3–2.4; [S09] UC-R03; [S01] A3b; C02 | Nợ cũ thuộc căn hay người? Đề xuất tạm: **nợ gắn căn hộ**, xử lý chuyển nhượng ngoài hệ thống — cần BQL xác nhận |\n| Q10 — BQT | Giữ BA-09: duyệt L3/L5/L7, bật/tắt từng luồng, mặc định **bật cả ba**. Quỹ bảo trì 2%, hội nghị, biểu quyết, công khai tài chính: **ngoài hệ thống** | D-018; C07/C08/C13 cho thấy pháp lý chưa xác minh | Thẩm quyền thật của BQT với từng luồng phải đối chiếu Luật Nhà ở và hợp đồng vận hành |\n| C03 — tiền điện | Giữ D-014/BA-02. Danh mục loại phí cấu hình được có sẵn loại \"điện căn hộ\" ở trạng thái **tắt** (bật sau nếu BQL thu hộ qua hợp đồng tổng). Hỏi khảo sát 3 câu: có hợp đồng tổng với điện lực không; khối thương mại tách riêng không; điện chung nằm trong phí nào | C03; SOURCE CLAIM web (rev.6) | Chỉ là cấu hình, không thêm chức năng |\n\n### 14.2. Vận hành ra vào và thông báo\n\n| Mục | Đề xuất | Cơ sở | Rủi ro / cần xác nhận |\n|---|---|---|---|\n| Q08 — khách, shipper, chuyển đồ, thi công | **Khách:** cư dân tự tạo QR, hạn ngắn, số lượt giới hạn. **Shipper:** QR một lượt hoặc bảo vệ ghi nhận. **Chuyển đồ/thi công:** yêu cầu → BQL duyệt → cấp QR theo ngày, thu hồi được. **Mất mạng tại chốt:** bảo vệ ghi sổ giấy, nhập bù sau, bản ghi bù đánh dấu \"nhập bù\". QR chỉ kiểm soát chiều vào (BA-12) | proposal Q2/Q3 và rủi ro QR chụp lại; [S10] UC-03; LOVAD/Mygate/SaLink (proposal §2); [S13] §4.3 về offline | Quy trình thật chưa có khảo sát (Q08); đặt cọc thi công và lịch thang hàng chưa rõ |\n| Q09 — thông báo và PII | **Kênh chính:** thông báo trong ứng dụng, lưu trạng thái gửi/đọc; **một kênh ngoài mô phỏng** (E-02). **Khẩn cấp:** điện thoại trực hiện có, ngoài hệ thống, không chờ app. Không gửi thông tin nợ qua kênh không kiểm soát. **Xem PII:** tối thiểu theo vai trò × phạm vi (L2). Camera ngoài hệ thống. **Retention:** cấu hình; demo đặt giữ chỗ (nhật ký thao tác và chứng từ tài chính: giữ toàn bộ; log QR và ảnh đồng hồ: 12 tháng) — **không** lấy số từ brochure | proposal §5.5; C13 cấm đặt retention từ brochure; A09 chưa chọn luật PII | 12 tháng chỉ là placeholder; phải đối chiếu luật khi A09 được xử lý |\n\n### 14.3. Tiện ích (U1)\n\n| Mục | Đề xuất | Cơ sở |\n|---|---|---|\n| Ai duyệt | **Xác nhận tự động** theo sức chứa/quota/xung đột lịch. BQL duyệt tay chỉ cho trường hợp đặc biệt (cấu hình theo từng tiện ích, ví dụ phòng họp nhóm lớn hoặc sự kiện) | Condo Control có quy trình duyệt booking ([S01 trong sổ nguồn ChatGPT](../../research/orginal/Research%20ChatGPT/ChatGPT%20Research/outputs/05-so-nguon.md)); giảm tải BQL |\n| Quota | Cấu hình theo tiện ích: số lượt tối đa mỗi căn mỗi tuần (giữ chỗ: 2), số lượt đang chờ cùng lúc (giữ chỗ: 1); thời gian đệm giữa slot cấu hình | Proposal §2: \"quota và thời gian đệm là phần khó\" — tránh gắn cứng; §5.6 |\n| Khách đi cùng | Ghi **số khách** mỗi lượt và giới hạn bởi sức chứa; **không** tự tạo QR khách riêng (tránh nhân đôi Q2). Nếu cần vào cổng, cư dân dùng Q2 như thường | Giảm phạm vi; tách U1 khỏi Q2 |\n| Đợt ưu tiên | **Đợt 2** cùng QR (U1 độc lập AI và độc lập phần cứng). Thứ tự cắt đề xuất khi người dùng yêu cầu: IoT → A4 → A3 → A2 → **U1** → Q3 → A1; **không cắt** L1–L9, V1, Q1–Q2. ChatGPT xếp amenity booking mức \"Should\" | D-013; proposal §3.3; ChatGPT báo cáo chuyên sâu (bảng ưu tiên, L581) |\n| Chặn đặt khi nợ phí | **Không** tự chặn dịch vụ; chỉ hiển thị cảnh báo cho BQL | C06 |\n\n### 14.4. Dữ liệu thật cho đồ án\n\n| Dữ liệu | Đề xuất | Cơ sở |\n|---|---|---|\n| Biểu phí mẫu | Soạn bảng phí **giả định** theo cấu trúc khảo sát B1–B5 (phí quản lý theo diện tích, xe theo loại, nước theo bậc), gắn nhãn \"tổng hợp\"; thay bằng số thật khi BQL cung cấp | [S01] B1–B2; không có đơn giá thật |\n| Thông báo phí mẫu | Dùng **cấu trúc** từ mô tả (mã căn hộ, nợ kỳ trước, hạn thanh toán ngày 05, chuyển khoản hoặc tiền mặt) nhưng toàn bộ tên, số liệu là giả. **Không chép dữ liệu cá nhân** từ tài liệu Scribd | handoff §7 |\n| Ảnh đồng hồ nước (A4) | Chưa chặn: A4 đã xếp sau. Khi tới A4: nhóm tự chụp đồng hồ có sự đồng ý, hoặc ảnh tổng hợp; kiểm kê giấy phép trước | A05; proposal A4 |\n| Dữ liệu cư dân, ticket, chỉ số | Bộ sinh dữ liệu tổng hợp 2 tòa (số tầng/căn là tham số), gắn nhãn tổng hợp | D-023; §13 |\n\n**Cần bạn:** xác nhận hoặc chỉnh §14. Những mục cần BQL (Q05 nợ gắn căn hay người, Q08 quy trình thật, Q10 thẩm quyền BQT, C03 hợp đồng tổng) vẫn phải kiểm chứng khi có người trả lời; đề xuất này cho phép bạn tiếp tục mà không bị chặn.\n\n---\n\n## 15. Mục tiêu \"tối ưu phần mềm và quy trình\" (PROPOSAL — rev.8)\n\nBối cảnh (BA-16): đề tài so **quy trình bằng công cụ văn phòng** (as-reported, SOURCE CLAIM từ S01/S02) với **quy trình trên phần mềm** (to-be). Vì không có BQL để quan sát, không thể đo as-is thật; chỉ nêu điểm tối ưu có căn cứ trong nguồn và cách chứng minh trên demo.\n\n| Quy trình | Cách làm hiện tại theo nguồn (SOURCE CLAIM) | Tối ưu đề xuất | Cách chứng minh (PROPOSAL) |\n|---|---|---|---|\n| P-02/P-03 chỉ số và thông báo phí | Ghi chỉ số, tính và lập thông báo bằng bảng tính, nhiều bước kiểm tra/duyệt ([S01] B3–B5; [S02] L65–70) | Chặn số giảm, tính phí theo cấu hình có hiệu lực, luồng duyệt BQL → BQT, phát hành hàng loạt | So số bước thủ công và số lỗi bắt được trên bộ dữ liệu tổng hợp có lỗi chèn sẵn |\n| P-04/P-05 thu và công nợ | Kiểm phiếu thu/sao kê, theo dõi nợ, nhắc bằng điện thoại/tin nhắn ([S01] B6–B10) | Ghi thu có chứng từ, gạch nợ từng phần, điều chỉnh có lưu vết, báo cáo nợ tự động | Thời gian tạo báo cáo nợ; tính đúng sau điều chỉnh |\n| P-06 phản ánh–sửa chữa | Phiếu giấy, điện thoại ([S02] L315–337) | Ticket có trạng thái, phân công, nghiệm thu ảnh, quá hạn tự cảnh báo; A1 gợi ý phân loại | Thời gian vòng đời ticket trên kịch bản mô phỏng; recall ca khẩn (A1) |\n| P-08 bảo trì | Lịch và nhật ký bằng văn bản ([S02] L129–175) | Lịch tự sinh việc, checklist theo QR, ảnh nghiệm thu | Tỷ lệ việc quá hạn trong mô phỏng |\n| P-09 thông báo | Giấy tại sảnh, điện thoại ([S02] L46–57) | Thông báo theo phạm vi tòa/căn, ghi đã gửi/đã đọc | Độ phủ và trạng thái đọc trong mô phỏng |\n| P-10 ra vào | Sổ/nhận biết tại chốt (chưa xác nhận) | QR có thời hạn, lượt, thu hồi | Kiểm thử QR hết hạn/dùng lại/đồng thời |\n\n**Hạn chế phải nêu trong luận văn:** (1) số đo là trên dữ liệu mô phỏng, không phải trước/sau tại BQL thật; (2) tiêu chí thành công chính thức (DEC05/DEC06, Q12) vẫn cần giảng viên xác nhận.\n\n---\n\n## 16. Hạn chế cho luận văn (rev.9 — chốt TASK-002)\n\n| # | Hạn chế | Nguồn / lý do | Cách nêu trong luận văn |\n|---|---|---|---|\n| H-01 | Không có quy trình hiện hành đã xác thực: S01 là khảo sát một phía, S02 chưa rõ hiệu lực; BQL chỉ trả lời khảo sát | BA-16, A01, A02 | Gọi là \"quy trình theo khảo sát (as-reported)\", không gọi là as-is |\n| H-02 | Khảo sát thiếu phần C (phản ánh/sửa chữa) và có câu B8d chưa trả lời; luồng L6 dựa vào S02 và benchmark | [03] C04, G-04 | Nêu L6 là thiết kế đề xuất dựa trên nguồn thứ cấp |\n| H-03 | Báo cáo AI (Gemini, ChatGPT) mâu thuẫn và chưa kiểm chứng; pháp lý chưa đối chiếu văn bản gốc (A09, C07–C09, C13) | decision-log E | Không dùng điều luật làm yêu cầu cứng; ghi \"cần đối chiếu\" |\n| H-04 | Luật bảo vệ dữ liệu cá nhân chưa chọn; retention 12 tháng và các giá trị số chỉ là placeholder | A09, D-022, §14.2 | Nêu là tham số cấu hình, không là cam kết pháp lý |\n| H-05 | Các mặc định Q05, Q08, Q10, C03 chưa kiểm chứng với BQL | D-026, BA-16 | Liệt kê là giả định làm việc |\n| H-06 | Không có dữ liệu thật: biểu phí, thông báo phí, ảnh đồng hồ, phản ánh có nhãn; dùng dữ liệu tổng hợp | §13, §14.4 | Tách dữ liệu tổng hợp / công khai / thật; không gộp thành một con số |\n| H-07 | Đo tối ưu quy trình trên mô phỏng, không phải trước/sau tại BQL thật | §15 | Nêu là chứng minh khả thi, không phải hiệu quả vận hành |\n| H-08 | IoT chỉ giả lập (D-012); QR không chứng minh có mặt; Q3 là giả lập; không tích hợp CCTV/barrier/BMS/thanh toán thật | D-010, D-012, §8 | Nêu là ngoài phạm vi và hướng mở rộng |\n| H-09 | Prototype học thuật, 2 tòa dữ liệu mô phỏng; chưa là pilot | D-004, D-023 | Không tuyên bố triển khai thực tế |\n| H-10 | Thẩm quyền BQT và quy tắc tiện ích (quota, duyệt) là cấu hình giả định | D-018, §14.3 | Nêu cơ chế cấu hình thay vì quy tắc cố định |\n| H-11 | Nguồn Scribd chỉ đọc một phần (1/71 trang hợp đồng; bảng quy trình thu phí không đọc được) | handoff §7 | Dùng làm ngữ cảnh, không làm bằng chứng |\n| H-12 | 7/11 PDF nguồn không có trong gói nhận (C12); tiêu chí đánh giá của khoa chưa có | [03] C12; DEC05/DEC06 | Nêu rõ phần chưa truy được |\n\n## 17. Đề xuất TASK-003 — Quy trình chi tiết và tiêu chí thành công (PROPOSAL; chưa bắt đầu)\n\n**Không** gồm SRS, ERD, API, kiến trúc, stack, code. Chỉ làm khi người dùng bảo bắt đầu.\n\n| Giai đoạn | Nội dung | Đầu ra | Phụ thuộc |\n|---|---|---|---|\n| 003a — Quy trình lõi tài chính và cư dân | Luồng chi tiết P-01…P-05 (L1, L3–L5, V1): bước, vai trò, quy tắc nghiệp vụ, ngoại lệ (đóng thiếu/dư, sửa sau phát hành, căn trống, chuyển nhà giữa kỳ) | Catalog quy trình + catalog quy tắc (mã R-xx) dưới dạng bảng/Mermaid | Đọc đúng mục S01 B1–B10, S02 L65–113 |\n| 003b — Quy trình vận hành | P-06…P-10, P-16 (L6–L8, Q1–Q3, U1): phản ánh/work order, bảo trì, thông báo, ra vào, đặt tiện ích; ngoại lệ khẩn cấp, mất mạng, hết hạn, xung đột đặt | Như trên | Q08 giữ giả định |\n| 003c — Tiêu chí thành công | Tiêu chí theo từng đợt: nghiệp vụ (vòng khép kín cư dân → phí → thu → báo cáo), chất lượng (phân quyền, nhật ký, đồng thời QR), AI (macro-F1, recall khẩn, Recall@K, precision/recall A3), tối ưu quy trình (§15); thang đo và bộ dữ liệu tổng hợp ở mức mô tả | Bảng tiêu chí + kế hoạch đánh giá | Rubric khoa/giảng viên (DEC05/DEC06) |\n| 003d — Thứ tự đợt và cắt phạm vi | Xác nhận thứ tự đợt với nhóm/thời gian thực | Bảng đợt cập nhật | Biết quy mô nhóm và số tháng (H2) |\n\n**Cần từ bạn để bắt đầu TASK-003:** (1) rubric hoặc yêu cầu của khoa/giảng viên cho đồ án; (2) số người trong nhóm và số tháng còn lại; (3) có thể gửi lại các phần S01 bạn muốn ưu tiên làm rõ (nếu có bản gốc tiện hơn so với trích dẫn trong synthesis).\n\n**Checkpoint cuối (rev.9):** TASK-002 chốt ở v0.1. Đã xong: glossary, actor, context (Mermaid đã qua parser), ranh giới, domain map, quy trình, tích hợp, phạm vi, gap, mục mở, §13–§17. Chờ: DEC01 prototype vs pilot (mặc định prototype), DEC05/DEC06, rubric, nhóm/thời gian, danh mục tiện ích thật (người dùng cung cấp sau). Bước tiếp: TASK-003 khi người dùng đồng ý.\n";
-const c = document.getElementById("c");
-c.innerHTML = marked.parse(md);
-c.querySelectorAll("pre > code.language-mermaid").forEach(el => {
-  const d = document.createElement("div"); d.className = "mermaid"; d.textContent = el.textContent;
-  el.parentElement.replaceWith(d);
-});
-mermaid.initialize({startOnLoad:false, securityLevel:"strict"});
-await mermaid.run({querySelector:".mermaid"});
-</script></body></html>
+img{max-width:100%;height:auto;background:#fff;border:1px solid #ddd}
+@media (prefers-color-scheme:dark){body{background:#161616;color:#ddd}th{background:#222}td,th{border-color:#444}pre{background:#222}a{color:#8ab4f8}}</style></head><body><h1>Business Domain &amp; System Boundary — v0.1 (TASK-002)</h1>
+<p><strong>Trạng thái:</strong> DRAFT — NOT APPROVED · <strong>TASK-002 chốt ở v0.1 (18/10/2026)</strong> · <strong>Ngày:</strong> 18/10/2026 · <strong>Đề tài:</strong> Hệ thống thông tin quản lý chung cư thông minh
+<strong>Rev.2 (18/10/2026):</strong> theo 3 trả lời đầu — (1) <strong>thêm đăng ký xe/thẻ</strong> (V1); (2) A3 theo đề xuất của tôi; (3) <strong>BQT có luồng duyệt</strong> (luồng cụ thể OPEN).
+<strong>Rev.8 (18/10/2026):</strong> người dùng <strong>chấp nhận §14</strong> làm mặc định làm việc và nêu bối cảnh: BQL <strong>chỉ trả lời khảo sát</strong> (không phỏng vấn thêm được), hiện làm việc bằng công cụ văn phòng; mục tiêu đề tài là tối ưu bằng phần mềm và tối ưu quy trình. Thêm BA-16, §15.
+<strong>Rev.6 (18/10/2026):</strong> H1 = <strong>2 tòa</strong>; các câu khác giữ mặc định; thêm danh mục tiện ích mẫu (§5.6, PROPOSAL); ghi chú SOURCE CLAIM mới về tiền điện ở BA-02.
+<strong>Rev.5 (18/10/2026):</strong> người dùng <strong>đính chính H3</strong>: đặt tiện ích <strong>có</strong> trong phạm vi cho tiện ích thuộc chung cư và do chung cư quản lý (U1); tiện ích bên ngoài vẫn ngoài. Đã sửa BA-10, §5.5, §6, §7 (P-16), §9, §10.2, §11. Proposal §3.2 đã thêm U1 và V1 (xem decision-log D-017, D-025).
+<strong>Rev.4 (18/10/2026):</strong> người dùng chấp nhận mặc định cho H1–H9 (§11.1) và chọn kiểm tra Mermaid bằng trình duyệt tích hợp, không cài plugin. Các thay đổi nằm ở §1 (BA-10…BA-15), §9, §10.2, §11.1, §12, §13.3.
+<strong>Rev.3 (18/10/2026):</strong> người dùng chấp nhận cả 3 mặc định ở §11.1 cũ (thẻ = thẻ xe + thẻ cư dân ở mức bản ghi; BQT duyệt L3/L5/L7 nối tiếp; A3 theo mặc định, có thể tham khảo dữ liệu công khai → §13) và <strong>bỏ giới hạn ≤ 3 câu hỏi</strong>. Các thay đổi nằm ở §1, §2.4, §3, §5.3, §5.5, §11, §12, §13.
+<strong>Phạm vi tài liệu:</strong> phân tích nghiệp vụ và ranh giới. <strong>Không phải</strong> BRD/SRS/ERD/API, không chọn stack, kiến trúc hay module chốt, không có backlog triển khai.</p>
+<p><strong>Nhãn:</strong> <code>VERIFIED FACT</code> (tôi đã đọc trực tiếp và nội dung đúng như nêu) · <code>SOURCE CLAIM</code> (lời khảo sát, quy trình, báo cáo AI, tài liệu vendor — chưa xác minh) · <code>ASSUMPTION</code> · <code>PROPOSAL</code> · <code>APPROVED</code> (chỉ các D-xxx trong <a href="../../research/decision-log.md">decision-log</a> có nhãn APPROVED).</p>
+<blockquote>
+<p><strong>Lưu ý về nhãn &quot;FACT&quot; trong handoff:</strong> handoff dùng &quot;FACT (có trong khảo sát/quy trình)&quot;. Theo <a href="../../CLAUDE.md">CLAUDE.md</a> và <a href="../../research/gptwork-synthesis/02-discovery-synthesis.md">02 §1</a>, khảo sát S01 và quy trình S02 chưa được xác nhận là quy trình hiện hành, nên tài liệu này gọi chúng là <strong>SOURCE CLAIM</strong>; <code>VERIFIED FACT</code> chỉ dùng cho việc &quot;nguồn có ghi X&quot;.</p>
+</blockquote>
+<hr>
+<h2>0. Kiểm tra blocker trước khi làm</h2>
+<table>
+<thead>
+<tr>
+<th>Kiểm tra</th>
+<th>Kết quả</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Discovery (TASK-001) hoàn tất, có synthesis + gaps</td>
+<td>VERIFIED FACT: đã có <a href="../../research/gptwork-synthesis/02-discovery-synthesis.md">02</a>, <a href="../../research/gptwork-synthesis/03-gaps-and-decisions.md">03</a>, proposal v1, decision-log D-001…D-014</td>
+</tr>
+<tr>
+<td>Phạm vi đã duyệt đủ để vẽ boundary</td>
+<td>Có: D-009 (L1–L9), D-010 (Q1–Q3), D-011 (A1–A3; A4 sau), D-012 (IoT mô phỏng), D-013</td>
+</tr>
+<tr>
+<td>Blocker nghiêm trọng</td>
+<td><strong>Không có.</strong> Các mục còn mở (D-003 số tòa, DEC04, Q05, Q08–Q10, C03) xử lý bằng ASSUMPTION có nhãn ở §9–§10, không chặn việc vẽ boundary</td>
+</tr>
+<tr>
+<td>Ghi chú Scribd (handoff §7)</td>
+<td>Chỉ đọc một phần; dùng làm ngữ cảnh SOURCE CLAIM yếu. Thông tin cá nhân trong tài liệu đó <strong>không</strong> được chép vào repo</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>1. Giả định nền của tài liệu (ASSUMPTION — chưa phải quyết định)</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Giả định</th>
+<th>Căn cứ / ràng buộc</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>BA-01</td>
+<td>Một dự án, một BQL dùng chung, vẽ theo mô hình <strong>multi-tòa</strong>; <strong>demo 2 tòa</strong> (người dùng xác nhận H1, rev.6)</td>
+<td>USER DECISION (D-023); prototype vẫn là mặc định; D-003/DEC01 coi như đã trả lời về số tòa</td>
+</tr>
+<tr>
+<td>BA-02</td>
+<td>Tiền điện sinh hoạt do cư dân trả EVN; BQL không thu. Điện công cộng vẫn là chi phí BQL</td>
+<td>D-014 (giả định làm việc, cần xác nhận với B1). <strong>Rev.6, SOURCE CLAIM (tóm tắt web do người dùng dán, trích từ các trang bất động sản thương mại, chưa xác minh):</strong> điện căn hộ trả EVN <strong>hoặc</strong> qua đơn vị vận hành nếu chung cư ký hợp đồng tổng và thu lại theo giá bậc thang; điện thang máy/hành lang/bơm nằm trong phí quản lý tính theo diện tích thông thủy. Củng cố C03: không loại trừ trường hợp BQL thu hộ — vẫn dùng BA-02 làm giả định, thêm điều kiện &quot;hợp đồng tổng&quot; vào câu hỏi C03</td>
+</tr>
+<tr>
+<td>BA-03</td>
+<td>Dữ liệu cư dân là <strong>PII</strong>; chưa chọn luật áp dụng</td>
+<td>A09: Gemini nêu NĐ 13/2023, ChatGPT nêu Luật 91/2025 — chưa đối chiếu</td>
+</tr>
+<tr>
+<td>BA-04</td>
+<td>Hệ thống <strong>không</strong> thay thế đăng ký cư trú nhà nước và không giả định có API cơ quan nhà nước</td>
+<td>Handoff §5; proposal §4.2 (Luật Cư trú — SOURCE CLAIM)</td>
+</tr>
+<tr>
+<td>BA-05</td>
+<td>Thanh toán là dịch vụ bên ngoài; hệ thống không xử lý thẻ, không làm trung gian thanh toán; demo dùng ghi nhận thu thủ công + adapter mô phỏng</td>
+<td>Handoff §5; proposal §3.2E</td>
+</tr>
+<tr>
+<td>BA-06</td>
+<td>IoT chỉ giả lập; thiết bị thật nằm ngoài boundary</td>
+<td>D-012</td>
+</tr>
+<tr>
+<td>BA-07</td>
+<td>Không hệ thống ngoài nào (CCTV, access control, BMS, ngân hàng, kênh nhắn tin) được giả định có sẵn API/thiết bị/hợp đồng</td>
+<td><a href="../../research/gptwork-synthesis/02-discovery-synthesis.md">02 §4</a>, A03</td>
+</tr>
+<tr>
+<td>BA-08</td>
+<td>Đăng ký xe/thẻ (V1) là <strong>bản ghi nghiệp vụ</strong>: &quot;thẻ&quot; = thẻ xe + thẻ cư dân, trạng thái cấp/khóa/mất; <strong>không</strong> đọc/ghi thẻ vật lý, <strong>không</strong> ANPR/camera, <strong>không</strong> barrier. Biển số là PII</td>
+<td>USER DECISION 18/10/2026 (thêm vào phạm vi; chấp nhận mặc định ở rev.3)</td>
+</tr>
+<tr>
+<td>BA-09</td>
+<td>BQT là actor có tài khoản với <strong>bước duyệt cấu hình được (bật/tắt từng luồng)</strong> ở L3 (biểu phí/phát hành phí), L5 (điều chỉnh sau phát hành), L7 (kế hoạch bảo trì), <strong>nối tiếp sau BQL</strong>; tách quyền với BQL. Quỹ bảo trì/biểu quyết/HNNCC ngoài hệ thống cho đến khi người dùng nói khác</td>
+<td>USER DECISION 18/10/2026 (chấp nhận mặc định ở rev.3). Thẩm quyền thật của BQT vẫn cần đối chiếu Q10</td>
+</tr>
+<tr>
+<td>BA-10</td>
+<td><strong>Đặt tiện ích (U1) có trong phạm vi</strong> cho tiện ích <strong>thuộc chung cư và do chung cư quản lý</strong>; tiện ích/dịch vụ của <strong>bên ngoài</strong> (nhà cung cấp, marketplace, OTA…) <strong>ngoài</strong> phạm vi (H3, đính chính rev.5)</td>
+<td>USER DECISION 18/10/2026 — <strong>thay</strong> mặc định &quot;ngoài&quot; ở rev.4</td>
+</tr>
+<tr>
+<td>BA-11</td>
+<td>Bảo vệ có tài khoản và dùng hệ thống ở chốt trong demo (H4)</td>
+<td>USER DECISION (mặc định); thực tế vận hành còn chờ Q08</td>
+</tr>
+<tr>
+<td>BA-12</td>
+<td>QR khách (Q2) kiểm soát chiều <strong>vào</strong> có số lượt; chiều <strong>ra</strong> chỉ ghi nhận, không khóa (H5)</td>
+<td>USER DECISION (mặc định); thực tế còn chờ Q08</td>
+</tr>
+<tr>
+<td>BA-13</td>
+<td>Nhà thầu/đội thi công CĐT <strong>không có tài khoản</strong>; BQL cập nhật hộ (H6)</td>
+<td>USER DECISION (mặc định)</td>
+</tr>
+<tr>
+<td>BA-14</td>
+<td>Không gửi PII cư dân ra dịch vụ AI bên ngoài; ẩn danh nếu cần. Chưa chọn mô hình/hosting (H7)</td>
+<td>USER DECISION (mặc định) — ràng buộc an toàn; luật áp dụng vẫn OPEN (A09)</td>
+</tr>
+<tr>
+<td>BA-15</td>
+<td>Chưa có dữ liệu thật (biểu phí mẫu, thông báo phí mẫu, ảnh đồng hồ): dùng dữ liệu tổng hợp gắn nhãn; A4 để sau (H8). Nhóm/thời gian chưa biết → không cắt phạm vi (H2). Số tòa: 2 trong cấu hình, demo 1–2, prototype (H1)</td>
+<td>USER DECISION (mặc định); H1 vẫn chờ chốt cuối ở DEC01</td>
+</tr>
+<tr>
+<td>BA-16</td>
+<td>BQL chỉ trả lời khảo sát, không còn kênh xác minh; BQL hiện dùng công cụ văn phòng (Excel/Sheets, giấy, điện thoại/tin nhắn). Mọi mục &quot;cần BQL xác nhận&quot; (Q05, Q08, Q10, C03) <strong>không thể kiểm chứng thêm</strong> → giữ ASSUMPTION và ghi vào phần hạn chế của luận văn</td>
+<td>USER STATEMENT 18/10/2026; công cụ văn phòng khớp [S01] A5/B3/B10a, [S02] (SOURCE CLAIM)</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>2. Glossary</h2>
+<p>Định nghĩa là <strong>định nghĩa làm việc</strong> cho tài liệu này. Thuật ngữ pháp lý chưa đối chiếu văn bản gốc (nhãn SOURCE CLAIM/ASSUMPTION).</p>
+<h3>2.1. Không gian và con người</h3>
+<table>
+<thead>
+<tr>
+<th>Thuật ngữ (VI)</th>
+<th>English</th>
+<th>Định nghĩa làm việc</th>
+<th>Nhãn · Nguồn</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Dự án / khu chung cư</td>
+<td>Project / Complex</td>
+<td>Đơn vị vận hành của một BQL; có thể gồm nhiều tòa</td>
+<td>PROPOSAL · proposal §3.1</td>
+</tr>
+<tr>
+<td>Tòa → Tầng → Căn hộ</td>
+<td>Building → Floor → Unit</td>
+<td>Phân cấp không gian; căn hộ là đối tượng gắn phí, chỉ số, cư dân</td>
+<td>PROPOSAL · proposal L1</td>
+</tr>
+<tr>
+<td>Cá nhân</td>
+<td>Person</td>
+<td>Con người thật, tồn tại độc lập với căn hộ và tài khoản</td>
+<td>PROPOSAL · [S03] L55–61</td>
+</tr>
+<tr>
+<td>Quan hệ cư trú</td>
+<td>Residency relationship</td>
+<td>Liên kết có thời hạn giữa cá nhân và căn hộ (chủ / thuê / ở cùng), có ngày bắt đầu–kết thúc, giữ lịch sử</td>
+<td>SOURCE CLAIM · [S01] A3b; [S08] §2.3</td>
+</tr>
+<tr>
+<td>Tài khoản ứng dụng</td>
+<td>App account</td>
+<td>Danh tính đăng nhập; <strong>tách</strong> khỏi cá nhân và khỏi quan hệ cư trú. Quyền theo quan hệ đang hiệu lực</td>
+<td>PROPOSAL · [S03] L55–61; C02</td>
+</tr>
+<tr>
+<td>Chủ sở hữu</td>
+<td>Owner</td>
+<td>Người có quyền sở hữu căn hộ theo hồ sơ; chưa rõ cách xác minh, đồng sở hữu</td>
+<td>SOURCE CLAIM · [S01] A1–A3</td>
+</tr>
+<tr>
+<td>Người thuê</td>
+<td>Tenant</td>
+<td>Người ở theo thỏa thuận thuê; quyền chấm dứt khi nào là OPEN (Q05)</td>
+<td>SOURCE CLAIM · [S01] A2</td>
+</tr>
+<tr>
+<td>Thành viên / người ở cùng</td>
+<td>Household member</td>
+<td>Người ở cùng, do chủ hộ đăng ký, BQL/BQT xét duyệt</td>
+<td>SOURCE CLAIM · [S08] §2.3–2.4</td>
+</tr>
+<tr>
+<td>Khách, shipper, đội chuyển đồ, đội thi công</td>
+<td>Visitor / Courier / Mover / Contractor crew</td>
+<td>Người không cư trú, vào theo QR có thời hạn do cư dân hoặc BQL đăng ký</td>
+<td>PROPOSAL · proposal Q2; [S10] UC-03</td>
+</tr>
+</tbody></table>
+<h3>2.2. Tổ chức</h3>
+<table>
+<thead>
+<tr>
+<th>Thuật ngữ</th>
+<th>English</th>
+<th>Định nghĩa làm việc</th>
+<th>Nhãn · Nguồn</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>BQT — Ban quản trị</td>
+<td>Residents&#39; board / Owners&#39; committee</td>
+<td>Đại diện chủ sở hữu, <strong>giám sát</strong> và phê duyệt (kế hoạch, quỹ). Không phải người vận hành</td>
+<td>SOURCE CLAIM · [S04] §6.1; [S06]. Cần đối chiếu Luật Nhà ở</td>
+</tr>
+<tr>
+<td>BQL — Ban quản lý</td>
+<td>Building / Property management unit</td>
+<td>Bộ phận <strong>vận hành</strong> hằng ngày (thu phí, kỹ thuật, bảo vệ, CSKH). Có thể thuộc đơn vị vận hành</td>
+<td>SOURCE CLAIM · [S02] L9–18</td>
+</tr>
+<tr>
+<td>Đơn vị vận hành</td>
+<td>Operating company</td>
+<td>Công ty dịch vụ do BQT ký hợp đồng quản lý tài chính, cư dân, bảo vệ; BQT phê duyệt kế hoạch</td>
+<td>SOURCE CLAIM yếu · handoff §7 (Scribd, đọc 1/71 trang; chưa đối chiếu)</td>
+</tr>
+<tr>
+<td>CĐT — Chủ đầu tư</td>
+<td>Developer</td>
+<td>Bên bàn giao, bảo hành phần chung; thẩm quyền so với BQT chưa phân định</td>
+<td>SOURCE CLAIM · [S01] gộp &quot;BQT/CĐT&quot;; [S02] L93–113</td>
+</tr>
+<tr>
+<td>Hội nghị nhà chung cư</td>
+<td>Residents&#39; assembly</td>
+<td>Cơ quan quyết định của chủ sở hữu (bầu BQT…); biểu quyết trực tuyến <strong>ngoài phạm vi</strong></td>
+<td>SOURCE CLAIM · [S06] §Hội nghị; C08</td>
+</tr>
+<tr>
+<td>Ban kiểm soát</td>
+<td>Supervisory board</td>
+<td>Bên kiểm tra tài chính/quản trị nêu trong pháp lý</td>
+<td>SOURCE CLAIM · [S04] §6.1</td>
+</tr>
+</tbody></table>
+<h3>2.3. Tài sản, phí, tài chính</h3>
+<table>
+<thead>
+<tr>
+<th>Thuật ngữ</th>
+<th>English</th>
+<th>Định nghĩa làm việc</th>
+<th>Nhãn · Nguồn</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Phần sở hữu chung / riêng</td>
+<td>Common / private parts</td>
+<td>Phần chung (thang máy, bơm, hành lang…) do BQL bảo trì; phần riêng do chủ căn hộ. Ranh giới chi phí theo ca là OPEN</td>
+<td>SOURCE CLAIM · [S05] §2.2; R09</td>
+</tr>
+<tr>
+<td>Diện tích thông thủy</td>
+<td>Net internal area</td>
+<td>Diện tích sử dụng bên trong tường; ≠ diện tích tim tường. Khảo sát chỉ ghi &quot;theo diện tích&quot;</td>
+<td>ASSUMPTION (định nghĩa chung); SOURCE CLAIM Gemini · proposal §4.2; [S01] B2a</td>
+</tr>
+<tr>
+<td>Phí quản lý</td>
+<td>Management fee</td>
+<td>Khoản thu vận hành theo diện tích</td>
+<td>SOURCE CLAIM · [S01] B1–B2</td>
+</tr>
+<tr>
+<td>Quỹ bảo trì 2%</td>
+<td>Maintenance fund</td>
+<td>Quỹ riêng theo pháp lý; có nằm trong hệ thống hay không là OPEN (Q10)</td>
+<td>SOURCE CLAIM · proposal §4.2; C07</td>
+</tr>
+<tr>
+<td>Kỳ phí</td>
+<td>Billing period</td>
+<td>Chu kỳ lập thông báo phí; ngày chốt chưa rõ</td>
+<td>SOURCE CLAIM · [S01] B1–B5</td>
+</tr>
+<tr>
+<td>Chỉ số / đồng hồ tổng, nhánh</td>
+<td>Meter reading / master &amp; sub meter</td>
+<td>Số đọc đồng hồ; tiêu thụ = kỳ này − kỳ trước; phân biệt đồng hồ tổng và căn hộ</td>
+<td>SOURCE CLAIM · [S10]; [S11]</td>
+</tr>
+<tr>
+<td>Thông báo phí</td>
+<td>Fee notice</td>
+<td>Văn bản thông báo khoản phải đóng. <strong>≠</strong> hóa đơn thuế, <strong>≠</strong> biên lai, <strong>≠</strong> giao dịch tiền, <strong>≠</strong> công nợ</td>
+<td>SOURCE CLAIM · [S03] L146/L256; [S10] §2.2</td>
+</tr>
+<tr>
+<td>Giao dịch thu / phiếu thu</td>
+<td>Payment / receipt</td>
+<td>Ghi nhận tiền đã nhận (thủ công, có chứng từ)</td>
+<td>PROPOSAL · L5</td>
+</tr>
+<tr>
+<td>Công nợ / gạch nợ</td>
+<td>Receivable / allocation</td>
+<td>Số còn phải thu; gạch nợ từng phần theo khoản</td>
+<td>SOURCE CLAIM · [S07] L18; C04</td>
+</tr>
+<tr>
+<td>Điều chỉnh / đảo</td>
+<td>Adjustment / reversal</td>
+<td>Sửa giao dịch đã ghi bằng bút toán mới có lý do, <strong>không xóa</strong></td>
+<td>PROPOSAL · proposal L5, §5.3</td>
+</tr>
+<tr>
+<td>Hóa đơn thuế</td>
+<td>Tax invoice</td>
+<td>Chứng từ thuế; <strong>ngoài phạm vi</strong></td>
+<td>proposal §3.2E</td>
+</tr>
+</tbody></table>
+<h3>2.4. Vận hành, QR, AI</h3>
+<table>
+<thead>
+<tr>
+<th>Thuật ngữ</th>
+<th>English</th>
+<th>Định nghĩa làm việc</th>
+<th>Nhãn · Nguồn</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Phản ánh / ticket</td>
+<td>Ticket / service request</td>
+<td>Yêu cầu hoặc sự cố cư dân báo; tiếp nhận → phân loại → phân công → cập nhật → đóng → mở lại</td>
+<td>PROPOSAL · proposal L6; [S02] L315–337</td>
+</tr>
+<tr>
+<td>Phiếu Yêu Cầu Sửa Chữa</td>
+<td>Repair request form</td>
+<td>Biểu mẫu giấy trong quy trình BQL</td>
+<td>SOURCE CLAIM · [S02] L315–337</td>
+</tr>
+<tr>
+<td>Work order</td>
+<td>Work order (lệnh công việc)</td>
+<td>Việc giao cho một người/đội thực hiện (từ ticket hoặc từ lịch bảo trì), có ảnh nghiệm thu</td>
+<td>PROPOSAL · proposal L6–L7</td>
+</tr>
+<tr>
+<td>Điều phối viên</td>
+<td>Dispatcher</td>
+<td>Người quyết định cuối về phân loại/phân công; AI chỉ gợi ý</td>
+<td>PROPOSAL · proposal A1 (chức danh thực tế chưa rõ)</td>
+</tr>
+<tr>
+<td>Thẻ xe / thẻ cư dân (V1)</td>
+<td>Vehicle card / resident card</td>
+<td>Bản ghi thẻ gắn xe hoặc cư dân với trạng thái cấp/khóa/mất. <strong>Không</strong> là thiết bị hay quyền mở barrier/thang máy</td>
+<td>USER DECISION · rev.3</td>
+</tr>
+<tr>
+<td>Tài sản / thiết bị chung</td>
+<td>Common asset</td>
+<td>Thiết bị phần chung có danh mục và lịch bảo trì</td>
+<td>PROPOSAL · L7</td>
+</tr>
+<tr>
+<td>Bảo trì định kỳ / checklist</td>
+<td>Preventive maintenance / checklist</td>
+<td>Công việc theo lịch có danh mục kiểm tra</td>
+<td>SOURCE CLAIM · [S02] L141–175</td>
+</tr>
+<tr>
+<td>Checkpoint QR</td>
+<td>Equipment QR checkpoint</td>
+<td>QR dán tại thiết bị, quét để mở <strong>đúng checklist đúng thiết bị</strong> đang được giao. Không chứng minh có mặt</td>
+<td>PROPOSAL · proposal Q1</td>
+</tr>
+<tr>
+<td>QR khách (ra/vào)</td>
+<td>Visitor/access QR pass</td>
+<td>Mã ngẫu nhiên, có thời hạn, số lượt, phạm vi cổng, thu hồi được; tra cứu phía máy chủ. &quot;Ra&quot; và &quot;vào&quot; có tính riêng từng chiều hay không là OPEN</td>
+<td>PROPOSAL · proposal Q2</td>
+</tr>
+<tr>
+<td>Chốt bảo vệ</td>
+<td>Security post</td>
+<td>Điểm bảo vệ quét và xác nhận; trong đồ án là giả lập bằng trình duyệt/điện thoại</td>
+<td>PROPOSAL · proposal Q3</td>
+</tr>
+<tr>
+<td>PII</td>
+<td>Personally identifiable information</td>
+<td>Dữ liệu cá nhân của cư dân/khách (tên, căn hộ, SĐT, ảnh, biển số…)</td>
+<td>BA-03</td>
+</tr>
+<tr>
+<td>Bên giữ bản chính</td>
+<td>System of record (SoR)</td>
+<td>Hệ thống nào là nguồn đúng cho một loại dữ liệu</td>
+<td>[03] DEC04</td>
+</tr>
+<tr>
+<td>Giao diện chuẩn (adapter)</td>
+<td>Integration adapter</td>
+<td>Lớp tách hệ thống ngoài khỏi nghiệp vụ; <strong>ý định thiết kế</strong>, không phải quyết định kiến trúc</td>
+<td>PROPOSAL · proposal §3.2D</td>
+</tr>
+<tr>
+<td>Nguồn dữ liệu chỉ số</td>
+<td>Reading source</td>
+<td><code>nhập tay</code> · <code>OCR</code> · <code>giả lập</code> · <code>thiết bị</code></td>
+<td>PROPOSAL · proposal §3.2D</td>
+</tr>
+<tr>
+<td>Giả lập / mô phỏng</td>
+<td>Simulation</td>
+<td>Dữ liệu hoặc thiết bị do chương trình sinh, không chứng minh mạng/cảm biến thật</td>
+<td>[S15] §2</td>
+</tr>
+<tr>
+<td>Human-in-the-loop</td>
+<td>—</td>
+<td>AI/QR chỉ gợi ý hoặc mở điều kiện; người xác nhận mọi thao tác ảnh hưởng tiền, quyền vào ra, chỉ số</td>
+<td>proposal §5.4</td>
+</tr>
+<tr>
+<td>RAG / OCR / bất thường thống kê</td>
+<td>RAG / OCR / statistical anomaly</td>
+<td>Hỏi đáp có trích dẫn từ tài liệu đã duyệt / đọc số đồng hồ từ ảnh / cảnh báo &quot;cần kiểm tra&quot;</td>
+<td>proposal A2/A4/A3</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>3. Actor catalogue</h2>
+<p>Mọi actor: <strong>không mặc định có quyền</strong>. Quyền cụ thể chỉ được xác định ở L2 (vai trò × phạm vi tòa/căn × quan hệ hiệu lực) sau khi có ma trận được duyệt (DEC03). Bảng này <strong>không phải</strong> ma trận RBAC.</p>
+<p>Cột &quot;Nhãn&quot;: <code>SC</code> = SOURCE CLAIM (có trong khảo sát/quy trình/báo cáo, chưa xác minh hiện hành) · <code>PR</code> = PROPOSAL.</p>
+<h3>3.1. Người dùng của hệ thống (có thể có tài khoản)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Actor</th>
+<th>Trách nhiệm theo nguồn</th>
+<th>Tương tác với hệ thống (đề xuất)</th>
+<th>Điểm chưa rõ</th>
+<th>Nhãn · Nguồn</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A-01</td>
+<td>Chủ sở hữu</td>
+<td>Khai báo, thanh toán phí, gửi phản ánh, đăng ký thành viên/QR khách</td>
+<td>Xem phí–công nợ của căn mình, gửi/theo dõi phản ánh, nhận thông báo, tạo QR khách, hỏi đáp FAQ</td>
+<td>Cách xác minh; đồng sở hữu; nhiều căn</td>
+<td>SC · [S01] A1–A3; PR · [S03]</td>
+</tr>
+<tr>
+<td>A-02</td>
+<td>Người thuê</td>
+<td>Như trên trong thời hạn thuê</td>
+<td>Tương tự A-01 theo quan hệ đang hiệu lực; quyền xem phí/lịch sử khi mới/cũ chuyển đi: OPEN</td>
+<td>Quyền kết thúc khi nào (Q05, C02)</td>
+<td>SC · [S01] A2–A4d</td>
+</tr>
+<tr>
+<td>A-03</td>
+<td>Thành viên / người ở cùng</td>
+<td>Được chủ hộ đăng ký</td>
+<td>Phạm vi hẹp hơn chủ/thuê (chưa xác định)</td>
+<td>Quyền cụ thể</td>
+<td>SC · [S08] §2.3–2.4</td>
+</tr>
+<tr>
+<td>A-04</td>
+<td>Trưởng/phó BQL</td>
+<td>Điều hành, giám sát, kiểm tra/duyệt phí</td>
+<td>Duyệt phát hành, xem báo cáo, duyệt điều chỉnh</td>
+<td>Người duyệt cuối, duyệt nối tiếp hay thay thế</td>
+<td>SC · [S02] L24–63; [S01] B5b–c</td>
+</tr>
+<tr>
+<td>A-05</td>
+<td>Hành chính / CSKH / lễ tân</td>
+<td>Tạo/xác nhận/cập nhật hồ sơ cư dân; tiếp nhận–phân luồng yêu cầu</td>
+<td>Quản lý hồ sơ L1, tiếp nhận ticket L6, phát thông báo L8</td>
+<td>Có cùng chức danh/quyền không</td>
+<td>SC · [S01] A4a–c; [S04] §1.2</td>
+</tr>
+<tr>
+<td>A-06</td>
+<td>Kế toán</td>
+<td>Lập phí, thu–chi</td>
+<td>Cấu hình phí, lập thông báo phí, ghi thu, công nợ</td>
+<td>Không mặc định kế toán = thủ quỹ</td>
+<td>SC · [S02] L65–78; [S01] B4a, B5</td>
+</tr>
+<tr>
+<td>A-07</td>
+<td>Thủ quỹ</td>
+<td>Thu tiền</td>
+<td>Ghi nhận thu</td>
+<td>Quyền duyệt tách khỏi kế toán</td>
+<td>SC · [S02] L65–78</td>
+</tr>
+<tr>
+<td>A-08</td>
+<td>Kỹ thuật / bảo trì</td>
+<td>Ghi/kiểm tra chỉ số, bảo trì, xử lý sự cố, giám sát nhà thầu</td>
+<td>Ghi chỉ số + ảnh, nhận work order, quét QR checkpoint, nghiệm thu</td>
+<td></td>
+<td>SC · [S01] B4a–b; [S02] L129–199</td>
+</tr>
+<tr>
+<td>A-09</td>
+<td>Bảo vệ</td>
+<td>Trực chốt, ra–vào, khẩn cấp</td>
+<td>Quét QR khách và xác nhận tại chốt (giả lập Q3)</td>
+<td>Nguồn nói <strong>chưa xác nhận ai cần tài khoản trực tiếp</strong> (Q08)</td>
+<td>SC · [S02] L9–18; [02 §2]; PR · proposal Q3</td>
+</tr>
+<tr>
+<td>A-10</td>
+<td>Điều phối viên phản ánh</td>
+<td>Quyết định phân loại/ưu tiên/phân công khi AI gợi ý</td>
+<td>Xác nhận hoặc sửa gợi ý A1</td>
+<td>Là chức danh nào trong BQL</td>
+<td>PR · proposal A1</td>
+</tr>
+<tr>
+<td>A-11</td>
+<td>Nhân viên vệ sinh/cảnh quan</td>
+<td>Công việc theo phân công, tần suất</td>
+<td>Chưa rõ có tài khoản không</td>
+<td>Có cần tài khoản (có thể chỉ BQL ghi hộ)</td>
+<td>SC · [S02] L155–157, L315–393</td>
+</tr>
+<tr>
+<td>A-12</td>
+<td>Quản trị hệ thống</td>
+<td>Cấu hình, tài khoản, danh mục</td>
+<td>Quản trị cấu hình phí/danh mục/nội dung FAQ</td>
+<td>Vị trí vận hành trong BQL</td>
+<td>PR · [S03] L100–112; [S07] L27–41</td>
+</tr>
+<tr>
+<td>A-13</td>
+<td>BQT (giám sát)</td>
+<td>Giám sát, phê duyệt kế hoạch/quỹ</td>
+<td><strong>Có tài khoản; xem báo cáo + thực hiện bước duyệt</strong> ở các luồng được chọn (đã chấp nhận mặc định rev.3: biểu phí/phát hành phí L3, điều chỉnh sau phát hành L5, kế hoạch bảo trì L7; nối tiếp sau BQL; bật/tắt từng luồng). Quyền tách khỏi BQL; không tự động có quyền sửa dữ liệu vận hành</td>
+<td>Thẩm quyền thật của BQT với từng luồng (Q10); BQT có quyền xem PII đến mức nào</td>
+<td>USER DECISION (hướng); SC · [S01] B5b–c gộp BQT/CĐT; handoff §7</td>
+</tr>
+</tbody></table>
+<h3>3.2. Bên liên quan không (mặc định) có tài khoản</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Actor</th>
+<th>Vai trò nghiệp vụ</th>
+<th>Tương tác</th>
+<th>Nhãn · Nguồn</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>X-01</td>
+<td>Khách, shipper, đội chuyển đồ/thi công</td>
+<td>Vào khu theo QR có thời hạn</td>
+<td>Chỉ <strong>cầm QR</strong> do cư dân/BQL tạo; không đăng nhập</td>
+<td>PR · proposal Q2</td>
+</tr>
+<tr>
+<td>X-02</td>
+<td>Chủ đầu tư (CĐT)</td>
+<td>Bàn giao, bảo hành phần chung; được BQL báo cáo/xin duyệt</td>
+<td>Ngoài hệ thống; trao đổi thủ công. Phần bảo hành chuyển đội thi công CĐT</td>
+<td>SC · [S02] L93–113, L315–337</td>
+</tr>
+<tr>
+<td>X-03</td>
+<td>Đơn vị vận hành (công ty dịch vụ)</td>
+<td>Được BQT ký hợp đồng quản lý</td>
+<td>Có thể chính là chủ thể của BQL; quan hệ công ty–BQL là OPEN</td>
+<td>SC yếu · handoff §7; [S23] tr.6–8</td>
+</tr>
+<tr>
+<td>X-04</td>
+<td>Nhà thầu bảo trì / thi công</td>
+<td>Thực hiện và bàn giao kết quả</td>
+<td>Nhận việc qua BQL; có tài khoản hay không: OPEN</td>
+<td>SC · [S02] L155–157; [S10] §2.3</td>
+</tr>
+<tr>
+<td>X-05</td>
+<td>Hội nghị nhà chung cư / Ban kiểm soát</td>
+<td>Quyết định, kiểm soát</td>
+<td>Ngoài hệ thống; chỉ nhận báo cáo qua BQT/BQL</td>
+<td>SC · [S04] §6.1; [S06]</td>
+</tr>
+<tr>
+<td>X-06</td>
+<td>Cơ quan nhà nước (cư trú, PCCC…)</td>
+<td>Đăng ký cư trú, kiểm tra</td>
+<td>Hoàn toàn ngoài; không giả định API</td>
+<td>SC · [S06] L11–40; BA-04</td>
+</tr>
+<tr>
+<td>X-07</td>
+<td>EVN, cấp nước</td>
+<td>Cung cấp điện/nước; chỉ số tổng</td>
+<td>Ngoài; chỉ số nước tổng có thể nhập tay</td>
+<td>SC · [S02]; [S01] B3</td>
+</tr>
+</tbody></table>
+<h3>3.3. Phân biệt BQT và BQL (đặt cạnh nhau)</h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>BQT</th>
+<th>BQL</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Bản chất</td>
+<td>Đại diện chủ sở hữu</td>
+<td>Bộ máy vận hành</td>
+</tr>
+<tr>
+<td>Việc chính</td>
+<td>Giám sát, phê duyệt, quỹ</td>
+<td>Thu phí, kỹ thuật, bảo vệ, CSKH</td>
+</tr>
+<tr>
+<td>Với hệ thống</td>
+<td>USER DECISION: có luồng duyệt; PROPOSAL: xem báo cáo + bước duyệt cấu hình được, tách quyền</td>
+<td>PROPOSAL: người dùng chính</td>
+</tr>
+<tr>
+<td>Nguyên tắc</td>
+<td>Không dùng chung quyền với BQL</td>
+<td>proposal §5.2</td>
+</tr>
+<tr>
+<td>Rủi ro nguồn</td>
+<td>S01 gộp &quot;BQT/CĐT&quot;; chưa phân định thẩm quyền</td>
+<td>Mô hình đơn vị vận hành (X-03) chưa xác nhận</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>4. Context diagram (Mermaid)</h2>
+<p>Nét đứt / nền xám = <strong>TBD hoặc chỉ giả lập</strong>; chưa có bằng chứng API/hợp đồng/thiết bị (BA-07).</p>
+<pre><code class="language-mermaid">flowchart LR
+  subgraph RES[&quot;Cư dân&quot;]
+    OWN[&quot;Chủ sở hữu&quot;]
+    TEN[&quot;Người thuê&quot;]
+    MEM[&quot;Thành viên&quot;]
+  end
+  subgraph BQL[&quot;BQL — vận hành&quot;]
+    MGR[&quot;Trưởng/phó BQL&quot;]
+    ADM[&quot;Hành chính/CSKH&quot;]
+    ACC[&quot;Kế toán / Thủ quỹ&quot;]
+    TECH[&quot;Kỹ thuật&quot;]
+    SEC[&quot;Bảo vệ&quot;]
+    DSP[&quot;Điều phối viên&quot;]
+    SYSADM[&quot;Quản trị hệ thống&quot;]
+  end
+  BQT[&quot;BQT — giám sát + duyệt&lt;br/&gt;(luồng duyệt: OPEN)&quot;]
+  VIS[&quot;Khách / shipper /&lt;br/&gt;chuyển đồ / thi công&lt;br/&gt;(cầm QR)&quot;]
+
+  SYS[&quot;HỆ THỐNG ĐỀ TÀI&lt;br/&gt;Quản lý chung cư thông minh&lt;br/&gt;L1–L9 · Q1–Q3 · V1 xe/thẻ · U1 tiện ích&lt;br/&gt;A1–A3 · A4 sau · IoT chỉ giả lập&quot;]
+
+  PAY[&quot;Ngân hàng / cổng thanh toán&lt;br/&gt;(TBD, adapter mô phỏng)&quot;]
+  MSG[&quot;Email · SMS · Zalo · push&lt;br/&gt;(TBD)&quot;]
+  ACCSW[&quot;Kế toán/Excel hiện có&lt;br/&gt;(TBD, bên giữ bản chính?)&quot;]
+  UTIL[&quot;EVN · cấp nước&lt;br/&gt;(ngoài, thủ công)&quot;]
+  DEV[&quot;Thiết bị IoT thật&lt;br/&gt;(NGOÀI phạm vi)&quot;]
+  SIM[&quot;Bộ mô phỏng IoT&lt;br/&gt;(trong đồ án)&quot;]
+  CCTV[&quot;CCTV/VMS · Barrier · Access Control · BMS&lt;br/&gt;(NGOÀI phạm vi)&quot;]
+  CDT[&quot;CĐT · nhà thầu&lt;br/&gt;(ngoài, thủ công)&quot;]
+  GOV[&quot;Cơ quan nhà nước&lt;br/&gt;(ngoài, không API)&quot;]
+  AIS[&quot;Dịch vụ/mô hình AI, OCR&lt;br/&gt;(TBD — thuộc quyết định kiến trúc)&quot;]
+
+  OWN &amp; TEN &amp; MEM --&gt;|&quot;phản ánh, tạo QR, xem phí, hỏi đáp&quot;| SYS
+  SYS --&gt;|&quot;thông báo phí, thông báo, trạng thái&quot;| OWN &amp; TEN &amp; MEM
+  MGR &amp; ADM &amp; ACC &amp; TECH &amp; SEC &amp; DSP &amp; SYSADM &lt;--&gt;|&quot;nghiệp vụ theo quyền&quot;| SYS
+  SYS &lt;--&gt;|&quot;báo cáo · yêu cầu duyệt / kết quả duyệt&quot;| BQT
+  VIS -. &quot;xuất trình QR tại chốt&quot; .-&gt; SEC
+  SEC --&gt;|&quot;quét + xác nhận (giả lập)&quot;| SYS
+
+  SYS &lt;-. &quot;TBD: thu / sao kê&quot; .-&gt; PAY
+  SYS -. &quot;TBD: gửi thông báo&quot; .-&gt; MSG
+  SYS &lt;-. &quot;TBD: xuất/nhập file?&quot; .-&gt; ACCSW
+  UTIL -. &quot;chỉ số nước tổng, hóa đơn: nhập tay&quot; .-&gt; TECH
+  SIM --&gt;|&quot;sự kiện giả lập (nguồn=giả lập)&quot;| SYS
+  DEV -. &quot;ngoài boundary&quot; .-&gt; SIM
+  SYS &lt;-. &quot;TBD: gợi ý/đọc ảnh&quot; .-&gt; AIS
+  CDT -. &quot;trao đổi ngoài hệ thống&quot; .- MGR
+  GOV -. &quot;không tích hợp&quot; .- ADM
+  CCTV -. &quot;ngoài; Q3 chỉ giả lập&quot; .- SEC
+
+  classDef tbd stroke-dasharray: 5 5,fill:#f3f3f3,color:#333;
+  classDef out stroke-dasharray: 2 4,fill:#fff0f0,color:#333;
+  classDef sys fill:#e8f1ff,stroke:#1a56db,stroke-width:2px;
+  class PAY,MSG,ACCSW,AIS tbd;
+  class DEV,CCTV,GOV out;
+  class SYS sys;
+</code></pre>
+<p>Ghi chú sơ đồ: (1) BQT tách khỏi BQL vì quyền khác nhau (proposal §5.2); (2) khách không đăng nhập, chỉ cầm QR; (3) số tòa không xuất hiện trong sơ đồ — phạm vi tòa/căn nằm trong dữ liệu (BA-01).</p>
+<hr>
+<h2>5. Bảng ranh giới trong/ngoài</h2>
+<p>Phân loại: <strong>Trong</strong> = hệ thống đề tài tự xây · <strong>Tích hợp</strong> = trao đổi dữ liệu với bên ngoài (qua file/thủ công/adapter mô phỏng, không giả định API) · <strong>Ngoài</strong> = ngoài phạm vi.
+Cột &quot;Cơ sở&quot; = quyết định/đề xuất đã phê duyệt hoặc PROPOSAL.</p>
+<h3>5.1. Lõi nghiệp vụ L1–L9 (D-009 APPROVED — không cắt)</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Khả năng</th>
+<th>Trong hệ thống</th>
+<th>Tích hợp (TBD)</th>
+<th>Ngoài</th>
+<th>Mục mở</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>L1</td>
+<td>Dự án–tòa–tầng–căn hộ; cư dân; quan hệ chủ/thuê/thành viên có thời hạn</td>
+<td>Hồ sơ, quan hệ cư trú, lịch sử, ghi nhận kết thúc hiệu lực</td>
+<td>Nhập dữ liệu bàn giao/Excel (E-03)</td>
+<td>Đăng ký cư trú nhà nước; xác minh pháp lý chủ/thuê (BQL làm ngoài)</td>
+<td>Q05, C01–C02, DEC04</td>
+</tr>
+<tr>
+<td>L2</td>
+<td>Phân quyền vai trò × tòa/căn × quan hệ hiệu lực</td>
+<td>Toàn bộ</td>
+<td>—</td>
+<td>—</td>
+<td>DEC03 (ma trận chưa duyệt)</td>
+</tr>
+<tr>
+<td>L3</td>
+<td>Cấu hình loại phí/công thức; phát hành thông báo phí theo kỳ</td>
+<td>Cấu hình, tính, duyệt, phát hành</td>
+<td>Kênh gửi (E-02); biểu phí nhập từ Excel</td>
+<td>Hóa đơn thuế; <strong>tiền điện sinh hoạt</strong> (BA-02)</td>
+<td>C03, V1 (nguồn dữ liệu xe), Q03</td>
+</tr>
+<tr>
+<td>L4</td>
+<td>Ghi chỉ số nước (tay + ảnh); chặn số giảm</td>
+<td>Ghi, lưu ảnh, tính tiêu thụ, ngoại lệ có người duyệt</td>
+<td>Chỉ số tổng từ cấp nước: nhập tay</td>
+<td>Đồng hồ vật lý, IoT thật</td>
+<td>C11 (thay/quay vòng đồng hồ)</td>
+</tr>
+<tr>
+<td>L5</td>
+<td>Ghi nhận thu thủ công có chứng từ; công nợ; gạch nợ; điều chỉnh có lưu vết</td>
+<td>Ghi thu, công nợ, gạch nợ, điều chỉnh/đảo</td>
+<td>Ngân hàng/cổng thanh toán: adapter <strong>mô phỏng</strong>; sao kê: nhập file thủ công</td>
+<td>Xử lý thẻ, trung gian thanh toán, kế toán thuế, thanh toán thật</td>
+<td>C04–C06, Q04, DEC02</td>
+</tr>
+<tr>
+<td>L6</td>
+<td>Phản ánh/sửa chữa: tiếp nhận → đóng/mở lại</td>
+<td>Toàn bộ vòng đời ticket + work order</td>
+<td>Nhà thầu/CĐT nhận việc ngoài hệ thống (X-02, X-04)</td>
+<td>Thi công sửa chữa; xử lý chi phí/bảo hành</td>
+<td>Q06, R09, N-05</td>
+</tr>
+<tr>
+<td>L7</td>
+<td>Bảo trì tài sản chung: danh mục, lịch, work order, ảnh nghiệm thu</td>
+<td>Danh mục, lịch, công việc</td>
+<td>Hồ sơ nhà cung cấp thiết bị: nhập tay</td>
+<td>BMS/SCADA, dự báo bảo trì</td>
+<td>Q07</td>
+</tr>
+<tr>
+<td>L8</td>
+<td>Thông báo theo phạm vi; bảng tin; ghi nhận người nhận</td>
+<td>Soạn, nhắm phạm vi (tòa/căn), lưu trạng thái gửi/đọc</td>
+<td>Kênh email/SMS/Zalo/push (E-02)</td>
+<td>Công khai tài chính/biểu quyết có giá trị pháp lý</td>
+<td>Q09</td>
+</tr>
+<tr>
+<td>L9</td>
+<td>Nhật ký thao tác bất biến; báo cáo cơ bản</td>
+<td>Toàn bộ</td>
+<td>Xuất file báo cáo (nếu cần)</td>
+<td>Báo cáo thuế, kế toán thống kê</td>
+<td>Q09 (retention)</td>
+</tr>
+</tbody></table>
+<h3>5.2. Lớp QR</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Khả năng</th>
+<th>Trong</th>
+<th>Tích hợp</th>
+<th>Ngoài</th>
+<th>Mục mở</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Q1</td>
+<td>QR checkpoint thiết bị</td>
+<td>Sinh/quản lý mã, kiểm tra người quét–giao việc–thiết bị–ca (phía máy chủ), mở checklist</td>
+<td>—</td>
+<td>In/dán nhãn QR vật lý; camera; chứng minh có mặt</td>
+<td>Q07</td>
+</tr>
+<tr>
+<td>Q2</td>
+<td>QR khách/shipper/thi công/chuyển đồ</td>
+<td>Sinh mã có thời hạn–lượt–cổng, thu hồi, nhật ký</td>
+<td>—</td>
+<td>Quy trình phê duyệt chuyển đồ/thi công tại tòa (BQL)</td>
+<td>Q08, N-03</td>
+</tr>
+<tr>
+<td>Q3</td>
+<td>Bảo vệ quét &amp; xác nhận tại chốt</td>
+<td>Màn hình bảo vệ (giả lập trên trình duyệt/điện thoại), ghi lượt</td>
+<td>—</td>
+<td>Barrier, khóa, thang máy, thẻ thật; Access Control (E-07)</td>
+<td>Q08, N-04</td>
+</tr>
+</tbody></table>
+<h3>5.3. Lớp AI</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Khả năng</th>
+<th>Trong</th>
+<th>Tích hợp</th>
+<th>Ngoài</th>
+<th>Mục mở</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A1</td>
+<td>Gợi ý phân loại/ưu tiên phản ánh</td>
+<td>Quy tắc baseline + gợi ý; luồng khẩn cấp riêng, không chờ mô hình</td>
+<td>Dịch vụ/mô hình (E-09, TBD)</td>
+<td>Tự động hóa điều phối hoàn toàn</td>
+<td>N-06</td>
+</tr>
+<tr>
+<td>A2</td>
+<td>Hỏi đáp nội quy/FAQ có trích dẫn (RAG)</td>
+<td>Kho tài liệu <strong>đã duyệt, có hiệu lực</strong>, kiểm tra quyền, từ chối khi thiếu căn cứ</td>
+<td>E-09 (TBD)</td>
+<td>Tư vấn pháp lý; tài liệu chưa duyệt</td>
+<td>Chủ sở hữu nội dung (Q06/Q07), N-06</td>
+</tr>
+<tr>
+<td>A3</td>
+<td>Phát hiện bất thường (thống kê) — <strong>mặc định đã được người dùng chấp nhận (rev.3)</strong></td>
+<td>Dữ liệu: <strong>chỉ số nước</strong> (đã có ở L4). Hai lớp: (a) quy tắc cứng — số giảm, bằng 0 kéo dài, nhảy vượt ngưỡng cấu hình; (b) thống kê trên chuỗi theo căn (trung bình trượt/z-score, bỏ qua khi thiếu lịch sử). Nếu cả đồng hồ tổng và nhánh đều được ghi: đối chiếu tổng nhánh với đồng hồ tổng. Kết quả chỉ là cờ &quot;cần kiểm tra&quot;</td>
+<td>—</td>
+<td>Điện sinh hoạt (D-014); khẳng định rò rỉ; bất thường tính phí; điện công cộng cho đến khi có bảng đồng hồ và nguồn số liệu</td>
+<td><strong>N-02</strong> (đã đề xuất, chờ xác nhận)</td>
+</tr>
+<tr>
+<td>A4</td>
+<td>OCR số đồng hồ nước (<strong>đợt sau</strong>)</td>
+<td>Đọc ảnh, người xác nhận; nhập tay dự phòng (L4)</td>
+<td>E-09 (TBD)</td>
+<td>Lưu số OCR chưa xác nhận</td>
+<td>A05 (ảnh thật), N-06</td>
+</tr>
+</tbody></table>
+<h3>5.4. IoT (D-012: chỉ giả lập)</h3>
+<table>
+<thead>
+<tr>
+<th>Khả năng</th>
+<th>Trong</th>
+<th>Tích hợp</th>
+<th>Ngoài</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Bộ mô phỏng sự kiện (lặp, trễ, mất kết nối) và chống tạo trùng</td>
+<td>Có (đợt 5)</td>
+<td>Giao diện chuẩn; <code>nguồn=giả lập</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td>Cảm biến, ESP32, MQTT, đồng hồ tổng tự động, cảnh báo thời gian thực</td>
+<td>—</td>
+<td>—</td>
+<td><strong>Ngoài</strong> (mở rộng sau)</td>
+</tr>
+<tr>
+<td>Camera nhận diện khuôn mặt, barrier thật, điều khiển van/thang máy</td>
+<td>—</td>
+<td>—</td>
+<td><strong>Ngoài</strong> (proposal §3.2D)</td>
+</tr>
+</tbody></table>
+<h3>5.5. Mục người dùng bổ sung (18/10/2026) — chưa có trong proposal §3.2</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Khả năng</th>
+<th>Trong</th>
+<th>Tích hợp</th>
+<th>Ngoài</th>
+<th>Mục mở</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>V1</td>
+<td><strong>Đăng ký xe/thẻ</strong> (USER DECISION). Ghi chú: ID &quot;V1&quot; do tài liệu này đặt tạm, chưa phải ID của proposal</td>
+<td>PROPOSAL (ranh giới tối thiểu): hồ sơ xe (loại, biển số, căn hộ, chủ xe, hiệu lực); đăng ký–duyệt–ngừng; <strong>số xe theo loại là đầu vào của L3</strong>; ghi nhận trạng thái thẻ ở mức bản ghi (cấp/khóa/mất)</td>
+<td>Nhập danh sách xe hiện có từ Excel (E-03)</td>
+<td>ANPR/nhận diện biển số; barrier, thẻ từ/RFID vật lý và đọc/ghi thẻ (E-06, E-07); điều khiển thang máy; thu tiền gửi xe qua thiết bị</td>
+<td>Quy trình đăng ký thực tế và ai duyệt; bãi xe có giới hạn chỗ/số xe mỗi căn không; vị trí trong thứ tự ưu tiên; PII biển số (A09). Đã chốt rev.3: thẻ = thẻ xe + thẻ cư dân ở mức bản ghi</td>
+</tr>
+<tr>
+<td>U1</td>
+<td><strong>Đặt tiện ích chung</strong> (USER DECISION, rev.5; ID &quot;U1&quot; do tài liệu đặt tạm). Chỉ tiện ích thuộc chung cư và do chung cư quản lý</td>
+<td>PROPOSAL (ranh giới tối thiểu): danh mục tiện ích (do BQL cấu hình), khung giờ/slot, sức chứa, đặt–đổi–hủy–xác nhận, quota theo căn (cấu hình), thời gian đệm, lịch sử đặt; xung đột lịch bị chặn phía máy chủ; thông báo kết quả qua L8</td>
+<td>Thông báo (E-02, TBD)</td>
+<td>Tiện ích/dịch vụ của bên ngoài (nhà cung cấp, marketplace, OTA, bảo hiểm); giao dịch thương mại; <strong>cấp quyền mở cửa/thiết bị</strong> tại tiện ích (E-07); thanh toán thật</td>
+<td>Danh mục thực tế (<strong>người dùng sẽ cung cấp sau</strong>; tạm cấu hình được); ai duyệt; quota; khách đi cùng; có chặn đặt khi nợ phí không (<strong>không</strong> tự chặn dịch vụ — C06); đợt ưu tiên. <strong>Đã chốt:</strong> bản đầu <strong>không</strong> tính phí/cọc/phạt hủy trong hệ thống; nếu cần ghi như khoản thủ công qua L3/L5</td>
+</tr>
+</tbody></table>
+<h3>5.6. Danh mục tiện ích chung đề xuất cho U1 (PROPOSAL — rev.6)</h3>
+<p>Người dùng yêu cầu đề xuất theo các app khác/research; danh mục thật sẽ do người dùng cung cấp sau, nên đây chỉ là <strong>mẫu để cấu hình</strong>. Mô hình dữ liệu nghiệp vụ gợi ý từ [SaLink]: tiện ích – tài nguyên – khung giờ – quy tắc đặt – lượt đặt – xác nhận/hủy.</p>
+<table>
+<thead>
+<tr>
+<th>Tiện ích (mẫu)</th>
+<th>Chế độ đặt đề xuất</th>
+<th>Nguồn</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Sân tennis / pickleball / cầu lông</td>
+<td>Theo slot, sức chứa 1 nhóm/slot</td>
+<td>SOURCE CLAIM · SaLink tài liệu tham khảo L125</td>
+</tr>
+<tr>
+<td>Phòng sinh hoạt chung / phòng họp</td>
+<td>Theo slot, có thời gian đệm</td>
+<td>SOURCE CLAIM · Sity L36; Gemini BA báo cáo L136</td>
+</tr>
+<tr>
+<td>Khu BBQ / sân vườn</td>
+<td>Theo slot</td>
+<td>SOURCE CLAIM · Sity L36; HomeID L30</td>
+</tr>
+<tr>
+<td>Hồ bơi, phòng gym</td>
+<td><strong>Có thể không phù hợp slot</strong>: nếu hoạt động theo hội viên/vé ra vào thì chỉ ghi nhận hoặc đặt theo sức chứa (check-in)</td>
+<td>SOURCE CLAIM · SaLink L126 cảnh báo; HomeID L47/L99</td>
+</tr>
+<tr>
+<td>Khu vui chơi trẻ em</td>
+<td>Thường mở tự do; chỉ đặt khi tổ chức sự kiện</td>
+<td>ASSUMPTION của tôi, không có nguồn</td>
+</tr>
+</tbody></table>
+<p>Chế độ đặt (PROPOSAL): <code>theo slot</code> · <code>theo sức chứa</code> · <code>không cần đặt</code> — cấu hình theo từng tiện ích. Ngoài U1: đặt thợ, ki-ốt, mua sắm (đối tác ngoài — [HomeID L89] phân biệt hai nhóm).</p>
+<p>Nguồn: <a href="../../research/orginal/Sity%20App/Sity_Tong_quan_tham_khao_do_an_chung_cu_thong_minh.md">Sity</a>, <a href="../../research/orginal/SaLink%20App/SaLink_Tai_lieu_tham_khao_nghiep_vu_tinh_gon.md">SaLink</a>, <a href="../../research/orginal/HomeID%20App/HomeID_Tham_khao_Phan_he_Cu_dan_Tinh_gon.md">HomeID</a>.</p>
+<hr>
+<h2>6. Domain map D01–D08</h2>
+<p>Gắn domain với khả năng đã duyệt. Cột &quot;Module đề xuất&quot; chỉ để nhóm — <strong>không phải</strong> danh sách module hay kiến trúc đã duyệt.</p>
+<table>
+<thead>
+<tr>
+<th>Domain</th>
+<th>Nội dung domain (<a href="../../research/gptwork-synthesis/02-discovery-synthesis.md">02 §3</a>)</th>
+<th>Khả năng đề tài</th>
+<th>Module đề xuất (PROPOSAL, tên gợi nhớ)</th>
+<th>Phụ thuộc</th>
+<th>Phần domain <strong>không</strong> nằm trong proposal</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>D01</td>
+<td>Căn hộ, con người, biến động cư trú</td>
+<td>L1, L2</td>
+<td>Cư dân &amp; căn hộ · Danh tính &amp; quyền</td>
+<td>Cấp dữ liệu cho mọi domain</td>
+<td>Đăng ký tạm trú; thu hồi quyền thẻ (nếu có)</td>
+</tr>
+<tr>
+<td>D02</td>
+<td>Chỉ số, biểu phí, phát hành phí</td>
+<td>L3, L4, (A3, A4)</td>
+<td>Biểu phí · Chỉ số · Thông báo phí</td>
+<td>D01, D07* (xe)</td>
+<td>Tiền điện sinh hoạt (BA-02); đồng hồ điện</td>
+</tr>
+<tr>
+<td>D03</td>
+<td>Thu tiền, đối soát, công nợ, điều chỉnh</td>
+<td>L5</td>
+<td>Thu &amp; công nợ</td>
+<td>D02, D06</td>
+<td>Đối soát tự động sao kê; thanh toán thật; hóa đơn thuế</td>
+</tr>
+<tr>
+<td>D04</td>
+<td>Phản ánh, sửa chữa, sự cố</td>
+<td>L6, (A1)</td>
+<td>Phản ánh &amp; work order</td>
+<td>D01, D05, D06</td>
+<td>Quản lý chi phí/bảo hành theo ca; gom sự cố gốc (PROPOSAL cần xác nhận)</td>
+</tr>
+<tr>
+<td>D05</td>
+<td>Tài sản, bảo trì, hiện trường, nhà thầu</td>
+<td>L7, Q1, (IoT giả lập)</td>
+<td>Tài sản &amp; bảo trì · Checkpoint QR</td>
+<td>D01 (nhân sự), D04</td>
+<td>BMS; giám sát nhà thầu quy mô lớn</td>
+</tr>
+<tr>
+<td>D06</td>
+<td>Truyền thông, hồ sơ, giám sát tài chính/quản trị</td>
+<td>L8, L9, (A2)</td>
+<td>Thông báo · Nhật ký &amp; báo cáo · Tri thức/FAQ</td>
+<td>Mọi domain</td>
+<td>Quỹ bảo trì, hội nghị, biểu quyết, công khai tài chính (Q10); <strong>BQT</strong> nay có bước duyệt trong các luồng L3/L5/L7 (OPEN)</td>
+</tr>
+<tr>
+<td>D07</td>
+<td>Xe, thẻ, khách, chuyển đồ, thi công</td>
+<td>Q2, Q3, <strong>V1</strong></td>
+<td>Khách &amp; ra/vào · Xe &amp; thẻ (V1)</td>
+<td>D01, D05</td>
+<td>ANPR/nhận diện biển số; sinh trắc; thẻ vật lý/barrier thật</td>
+</tr>
+<tr>
+<td>D08</td>
+<td>Tiện ích, cộng đồng, dịch vụ gia tăng</td>
+<td><strong>U1</strong></td>
+<td>Tiện ích chung (đặt chỗ)</td>
+<td>D01 (căn/cư dân), D06 (thông báo), D03 (nếu có phí/cọc — OPEN)</td>
+<td>Tiện ích/dịch vụ của bên ngoài, cộng đồng/mạng xã hội, dịch vụ gia tăng thương mại. <strong>U1 (đặt tiện ích chung) đã thêm vào phạm vi — rev.5</strong></td>
+</tr>
+</tbody></table>
+<p>* D02 lấy số lượng/loại xe từ V1 để tính phí (L3). V1 là phần <strong>người dùng bổ sung</strong>, được thêm vào <a href="../../research/proposal/de-xuat-pham-vi-v1.md">proposal §3.2</a> theo decision-log D-017 (rev.5).</p>
+<hr>
+<h2>7. Business Process Inventory (cấp BA — không phải SRS)</h2>
+<p>Nhãn nguồn: <code>SC</code> = SOURCE CLAIM (khảo sát/quy trình) · <code>PR</code> = PROPOSAL (luồng tái dựng, chưa xác nhận). Quy trình chưa có xác nhận hiện hành cho cả chuỗi (A01, A02).</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Quy trình</th>
+<th>Mục tiêu</th>
+<th>Actor chính</th>
+<th>Input → Output</th>
+<th>Business rules / ngoại lệ trọng yếu</th>
+<th>Nhãn · Nguồn</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>P-01</td>
+<td>Khai báo &amp; biến động cư trú</td>
+<td>Cập nhật đúng ai ở căn nào, khi nào</td>
+<td>A-01…A-03, A-05, A-04</td>
+<td>Khai báo/bàn giao → quan hệ cư trú hiệu lực / kết thúc</td>
+<td>R01–R02; rà soát 3 tháng vs cập nhật tức thời (C01); ai kết thúc hiệu lực (C02)</td>
+<td>SC · [S01] A1–A8; PR · [S08]</td>
+</tr>
+<tr>
+<td>P-02</td>
+<td>Ghi chỉ số nước</td>
+<td>Có số tiêu thụ đúng kỳ</td>
+<td>A-08, A-06/07, A-04</td>
+<td>Số đọc + ảnh → tiêu thụ; cờ ngoại lệ</td>
+<td>Chặn số giảm; ngoại lệ thay/quay vòng đồng hồ (C11); căn trống; đổi chủ giữa kỳ</td>
+<td>SC · [S01] B3; PR · proposal L4</td>
+</tr>
+<tr>
+<td>P-03</td>
+<td>Lập &amp; phát hành thông báo phí</td>
+<td>Thông báo đúng khoản, đúng căn, đúng hạn</td>
+<td>A-06, A-07, A-04, A-13 (bước duyệt — OPEN)</td>
+<td>Biểu phí + diện tích + chỉ số + xe (từ V1) → thông báo phí</td>
+<td>R03–R04; ai duyệt cuối chưa rõ; làm tròn/thuế/miễn giảm chưa rõ</td>
+<td>SC · [S01] B1–B5; [02 D02]</td>
+</tr>
+<tr>
+<td>P-04</td>
+<td>Thu tiền &amp; công nợ</td>
+<td>Biết ai còn nợ bao nhiêu</td>
+<td>A-06, A-07, A-01…A-02</td>
+<td>Chứng từ thu → công nợ, biên nhận</td>
+<td>Đóng thiếu/dư (C04); giao dịch chưa định danh; B8d chưa trả lời</td>
+<td>SC · [S01] B6–B8; PR · proposal L5</td>
+</tr>
+<tr>
+<td>P-05</td>
+<td>Điều chỉnh sau phát hành</td>
+<td>Sửa sai đơn giá/chỉ số mà vẫn truy vết</td>
+<td>A-06, A-04, A-13 (bước duyệt — OPEN)</td>
+<td>Yêu cầu sửa → bút toán điều chỉnh/đảo</td>
+<td>Hủy thông báo ≠ đảo giao dịch (C05); sau khi đã thu: OPEN</td>
+<td>SC · [S01] B9; PR · [S03] L146</td>
+</tr>
+<tr>
+<td>P-06</td>
+<td>Phản ánh–sửa chữa</td>
+<td>Phản ánh được xử lý và đóng</td>
+<td>A-01…A-03, A-05, A-10, A-08</td>
+<td>Phản ánh → ticket → work order → nghiệm thu</td>
+<td>R09 (nội bộ / bảo hành CĐT / phần chung vs riêng); mở lại; chữ ký/ảnh trước–sau</td>
+<td>SC · [S02] L315–337 (S01 phần C trống → <strong>không</strong> có xác nhận khảo sát)</td>
+</tr>
+<tr>
+<td>P-07</td>
+<td>Sự cố khẩn cấp</td>
+<td>Xử lý ca khẩn không chờ AI</td>
+<td>A-05, A-08, A-09, A-04</td>
+<td>Báo khẩn → xử lý + nhật ký</td>
+<td>Kẹt thang/mất điện phối hợp kỹ thuật–bảo vệ–nhà cung cấp; luồng riêng</td>
+<td>SC · [S02] L181–199</td>
+</tr>
+<tr>
+<td>P-08</td>
+<td>Bảo trì định kỳ &amp; checklist</td>
+<td>Thiết bị chung được kiểm tra đúng lịch</td>
+<td>A-08, A-04, X-04</td>
+<td>Lịch + QR checkpoint → checklist + ảnh → báo cáo</td>
+<td>R10; chu kỳ chỉ áp dụng sau đối chiếu hướng dẫn nhà cung cấp; QR ≠ chứng minh có mặt</td>
+<td>SC · [S02] L129–175; PR · proposal Q1</td>
+</tr>
+<tr>
+<td>P-09</td>
+<td>Thông báo theo phạm vi</td>
+<td>Đúng người nhận đúng nội dung</td>
+<td>A-05, A-04</td>
+<td>Soạn → nhắm phạm vi → gửi → trạng thái</td>
+<td>&quot;Đã gửi&quot; ≠ &quot;đã đọc&quot;; không gửi nợ qua kênh không kiểm soát; khẩn cấp qua kênh riêng</td>
+<td>SC · [S02] L46–57; PR · [S08] §7</td>
+</tr>
+<tr>
+<td>P-10</td>
+<td>Khách/shipper/chuyển đồ/thi công</td>
+<td>Cho vào đúng người, đúng hạn, thu hồi được</td>
+<td>A-01…A-03, A-09, X-01</td>
+<td>Đăng ký → QR → quét tại chốt → nhật ký</td>
+<td>Hết hạn, hết lượt, thu hồi, dùng lại bị chặn; mất mạng tại chốt; ảnh chụp QR (rủi ro)</td>
+<td>PR · proposal Q2–Q3, [S10] UC-03; chưa xác nhận quy trình thật (Q08)</td>
+</tr>
+<tr>
+<td>P-11</td>
+<td>Phân loại phản ánh bằng AI</td>
+<td>Gợi ý nhanh, giảm sai sót</td>
+<td>A-10</td>
+<td>Văn bản phản ánh → nhóm/mức khẩn/đội gợi ý</td>
+<td>Điều phối viên quyết định; baseline từ khóa; khẩn cấp không chờ mô hình</td>
+<td>PR · proposal A1</td>
+</tr>
+<tr>
+<td>P-12</td>
+<td>Hỏi đáp FAQ có trích dẫn</td>
+<td>Trả lời đúng nội quy hiện hành</td>
+<td>A-01…A-03</td>
+<td>Câu hỏi → trả lời + nguồn / từ chối</td>
+<td>Chỉ tài liệu đã duyệt, còn hiệu lực; kiểm tra quyền; chuyển người</td>
+<td>PR · proposal A2</td>
+</tr>
+<tr>
+<td>P-13</td>
+<td>Cảnh báo bất thường chỉ số nước</td>
+<td>Phát hiện sớm số bất thường</td>
+<td>A-08, A-06</td>
+<td>Chuỗi chỉ số nước (+ tổng/nhánh nếu có) → cờ &quot;cần kiểm tra&quot;</td>
+<td>Thiếu lịch sử thì không tính; không gọi là rò rỉ đã xác nhận</td>
+<td>PR · proposal A3</td>
+</tr>
+<tr>
+<td>P-14</td>
+<td>Nhật ký &amp; báo cáo</td>
+<td>Truy vết và giám sát</td>
+<td>A-04, A-12, A-13</td>
+<td>Sự kiện → nhật ký bất biến; báo cáo công nợ/ticket quá hạn/chỉ số bất thường</td>
+<td>Tài chính không xóa, chỉ đảo; retention chưa rõ (Q09)</td>
+<td>PR · proposal L9, §5.3</td>
+</tr>
+<tr>
+<td>P-16</td>
+<td>Đặt tiện ích chung (U1)</td>
+<td>Cư dân dùng tiện ích công bằng, không chồng lịch</td>
+<td>A-01…A-03, A-05, A-04</td>
+<td>Chọn tiện ích/slot → kiểm tra sức chứa, quota → xác nhận / từ chối → hủy / đổi → ghi nhận sử dụng</td>
+<td>Quota, thời gian đệm, hủy muộn, no-show; đổi/hủy sau khi đã xác nhận; xung đột đặt đồng thời; <strong>không</strong> tự chặn đặt vì nợ phí (C06)</td>
+<td>PR · USER DECISION; chưa có quy trình thật (SC chỉ ở [S10] §2.4/§3, [S11], [S13] §4.3)</td>
+</tr>
+<tr>
+<td>P-15</td>
+<td>Đăng ký &amp; ngừng xe/thẻ (V1)</td>
+<td>Biết căn nào có xe/thẻ gì để tính phí và cấp quyền</td>
+<td>A-01…A-03, A-05, A-04, A-09 (tra cứu)</td>
+<td>Đăng ký xe/thẻ → duyệt → hiệu lực; thôi/mất/khóa → ngừng</td>
+<td>Xe/thẻ gắn quan hệ cư trú: chuyển nhà thì ngừng? (Q05); thẻ chưa định nghĩa; biển số là PII</td>
+<td>PR · USER DECISION; chưa có quy trình thật (SC chỉ ở [S10] §2.1, [S11])</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p>OCR (A4) và IoT giả lập không liệt kê quy trình riêng — làm sau theo D-011/D-012.</p>
+</blockquote>
+<hr>
+<h2>8. External systems &amp; Integration matrix</h2>
+<p>Nguyên tắc: <strong>không giả định có API/thiết bị/hợp đồng</strong> (BA-07). &quot;Loại&quot;: <strong>CD</strong> = hệ thống chuyên dụng (thiết bị/hệ thống riêng, có nhà cung cấp) · <strong>PM</strong> = chức năng phần mềm (có thể làm trong hệ thống). &quot;Xử lý đề xuất&quot; là PROPOSAL cho đồ án, không phải thiết kế tích hợp.</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Hệ thống ngoài</th>
+<th>Loại</th>
+<th>Dữ liệu/handoff nguồn nêu</th>
+<th>Bằng chứng</th>
+<th>Khả năng tích hợp</th>
+<th>Xử lý đề xuất trong đồ án</th>
+<th>Trạng thái · Câu hỏi</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>E-01</td>
+<td>Ngân hàng / cổng thanh toán / ví</td>
+<td>CD (dịch vụ ngoài)</td>
+<td>Thanh toán, sao kê, đối soát</td>
+<td>SC · [S01] B6–B7; [S10] §2.2 (VNPay, MoMo…)</td>
+<td>Chưa có tài khoản/API/sandbox</td>
+<td>Ghi thu <strong>thủ công</strong>; adapter <strong>mô phỏng</strong>; nhập file sao kê tay</td>
+<td><strong>TBD</strong> · DEC02, Q04</td>
+</tr>
+<tr>
+<td>E-02</td>
+<td>Email / SMS / Zalo / push</td>
+<td>CD (dịch vụ ngoài)</td>
+<td>Thông báo, nhắc nợ, kết quả gửi</td>
+<td>SC · [S01] B10b; [S08] §7</td>
+<td>Chưa xác minh kết nối/độ phủ</td>
+<td>Trong hệ thống: thông báo trong ứng dụng + trạng thái; kênh ngoài mô phỏng</td>
+<td><strong>TBD</strong> · Q09</td>
+</tr>
+<tr>
+<td>E-03</td>
+<td>Excel/Sheets, phần mềm kế toán/quản lý hiện có</td>
+<td>CD</td>
+<td>Hồ sơ cư dân, chỉ số, thu, công nợ</td>
+<td>SC · [S01] A5/B3/B10a</td>
+<td>Chiều đồng bộ và bên giữ bản chính chưa rõ</td>
+<td>Nhập/xuất file thủ công; không đồng bộ hai chiều</td>
+<td><strong>TBD</strong> · DEC04</td>
+</tr>
+<tr>
+<td>E-04</td>
+<td>Đồng hồ nước/điện, EVN, cấp nước</td>
+<td>CD</td>
+<td>Chỉ số tổng; hóa đơn nhà cung cấp</td>
+<td>SC · [S02]; [S01] B3</td>
+<td>Không có giao thức; đồng hồ thường đọc tay</td>
+<td>Nhập tay + ảnh (L4); EVN: ngoài (BA-02)</td>
+<td><strong>TBD</strong> · C03</td>
+</tr>
+<tr>
+<td>E-05</td>
+<td>Thiết bị IoT (cảm biến, ESP32, MQTT)</td>
+<td>CD</td>
+<td>Lưu lượng, cảnh báo</td>
+<td>SC/PR · [S05] L78; [S07] §4.3</td>
+<td>Không có thiết bị mục tiêu</td>
+<td><strong>Ngoài</strong>; bộ mô phỏng trong đồ án</td>
+<td>Ngoài · D-012</td>
+</tr>
+<tr>
+<td>E-06</td>
+<td>CCTV / VMS, ANPR, nhận diện</td>
+<td>CD</td>
+<td>Camera, biển số, khuôn mặt</td>
+<td>SC vendor · [S12] §1–2</td>
+<td>Không có quyền kết nối/đặc tả; PII nặng</td>
+<td><strong>Ngoài</strong></td>
+<td>Ngoài · Q09</td>
+</tr>
+<tr>
+<td>E-07</td>
+<td>Access Control, barrier, thang máy, thẻ</td>
+<td>CD</td>
+<td>Quyền thẻ/cổng, sự kiện ra–vào</td>
+<td>SC · [S12] §2.4; [S13] §4.3</td>
+<td>Duyệt trên phần mềm ≠ thiết bị đã nhận quyền</td>
+<td>Q3 giả lập bằng trình duyệt; thiết bị thật <strong>Ngoài</strong></td>
+<td>Ngoài · Q08</td>
+</tr>
+<tr>
+<td>E-08</td>
+<td>BMS / BAS / SCADA / PCCC</td>
+<td>CD</td>
+<td>Thông số/cảnh báo thiết bị</td>
+<td>SC · [S06] L66; &quot;BMS&quot; dùng khác nghĩa giữa S08 và S06</td>
+<td>Không có giao thức/thiết bị</td>
+<td><strong>Ngoài</strong></td>
+<td>Ngoài · Q11</td>
+</tr>
+<tr>
+<td>E-09</td>
+<td>Dịch vụ/mô hình AI, OCR, vector store</td>
+<td>PM hoặc dịch vụ ngoài</td>
+<td>Phân loại, RAG, OCR</td>
+<td>PR · proposal A1–A4</td>
+<td>Chưa chọn; <strong>thuộc quyết định kiến trúc</strong>, chưa quyết định</td>
+<td>Không chốt ở TASK-002</td>
+<td><strong>TBD</strong> · N-06</td>
+</tr>
+<tr>
+<td>E-10</td>
+<td>CĐT, nhà thầu</td>
+<td>Tổ chức</td>
+<td>Bàn giao, sửa chữa, nghiệm thu</td>
+<td>SC · [S02]; [S01] A7</td>
+<td>Trao đổi ngoài phần mềm</td>
+<td>Ngoài; ghi nhận kết quả bởi BQL</td>
+<td>Ngoài</td>
+</tr>
+<tr>
+<td>E-11</td>
+<td>Cơ quan nhà nước</td>
+<td>Tổ chức</td>
+<td>Đăng ký cư trú, hồ sơ</td>
+<td>SC · [S06] L11–40</td>
+<td>Không giả định API</td>
+<td><strong>Ngoài</strong>; hệ thống không thay thế (BA-04)</td>
+<td>Ngoài</td>
+</tr>
+<tr>
+<td>E-12</td>
+<td>Đối tác dịch vụ, bảo hiểm, OTA, marketplace</td>
+<td>Tổ chức</td>
+<td>Giao dịch thương mại</td>
+<td>SC · [S09] §3; [S10] §3.3–3.7</td>
+<td>Chưa có nhu cầu xác nhận</td>
+<td><strong>Ngoài</strong> (proposal §3.2E)</td>
+<td>Ngoài</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>9. Preliminary scope grouping</h2>
+<p>Phân nhóm dựa trên D-009…D-013 (APPROVED) và proposal §3.3. <strong>PROPOSAL</strong>: nhóm chỉ mô tả thứ tự ưu tiên, <em>không</em> tự cắt phạm vi (D-013: chỉ cắt khi người dùng yêu cầu).</p>
+<table>
+<thead>
+<tr>
+<th>Nhóm</th>
+<th>Gồm</th>
+<th>Lý do</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Candidate Core</strong></td>
+<td>L1–L9; Q1, Q2; <strong>U1</strong> (đặt tiện ích chung — USER DECISION; tạm xếp sau V1, đợt chưa xác định); <strong>V1</strong> (đăng ký xe/thẻ — USER DECISION, tạm xếp cùng đợt 1 vì là đầu vào của L3)</td>
+<td>D-009: lõi không cắt. Proposal §3.3: Q1–Q2 là phần chứng minh bảo mật truy cập, không cắt. V1: PROPOSAL xếp hạng; người dùng chưa nói đợt/ưu tiên</td>
+</tr>
+<tr>
+<td><strong>Optional (trong phạm vi ban đầu, thứ tự cắt khi người dùng yêu cầu)</strong></td>
+<td>Q3, A1, A2, A3, A4 (sau), IoT giả lập</td>
+<td>D-010/D-011/D-012 duyệt nhưng thứ tự cắt theo proposal §3.3: IoT → A4 → A3 → A2 → Q3 → A1</td>
+</tr>
+<tr>
+<td><strong>Integration (không giả định có sẵn; mô phỏng hoặc thủ công)</strong></td>
+<td>E-01 thanh toán, E-02 kênh nhắn, E-03 Excel/kế toán, E-09 dịch vụ AI</td>
+<td>Ngoài tầm kiểm soát đồ án; cần adapter hoặc nhập file; trạng thái TBD</td>
+</tr>
+<tr>
+<td><strong>Out-of-Scope</strong></td>
+<td>E-05…E-08, E-10…E-12; kế toán thuế; ERP; thanh toán thật; HNNCC trực tuyến; marketplace/OTA/bảo hiểm; dự báo bảo trì, BIM; camera nhận diện, barrier/van/thang máy thật; tiền điện sinh hoạt; tiện ích/dịch vụ của bên ngoài (BA-10)</td>
+<td>Proposal §3.2D–E; D-012; BA-02</td>
+</tr>
+<tr>
+<td><strong>Chưa xếp được (mục mở)</strong></td>
+<td>Quỹ bảo trì, biểu quyết (Q10); thẩm quyền thật của BQT với từng luồng (Q10)</td>
+<td>Chưa rõ phạm vi — không tự thêm; chờ BQT/BQL. Đợt ưu tiên của V1 và U1 chưa xác định</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>10. Gap Analysis</h2>
+<h3>10.1. Mâu thuẫn / chưa kiểm chứng ảnh hưởng ranh giới</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Vấn đề</th>
+<th>Tác động</th>
+<th>Xử lý tạm</th>
+<th>Liên kết</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>G-01</td>
+<td>Tiền điện: khảo sát B1 ghi &quot;nếu BQL thu&quot;; người dùng nói cư dân trả EVN</td>
+<td>Ranh giới L3, L4, A3</td>
+<td>BA-02 (D-014)</td>
+<td>C03, D-014</td>
+</tr>
+<tr>
+<td>G-02</td>
+<td>Luật bảo vệ dữ liệu cá nhân: NĐ 13/2023 vs Luật 91/2025</td>
+<td>Mọi chức năng lưu PII, ảnh, QR log</td>
+<td>Gắn nhãn PII, không chọn luật</td>
+<td>A09, Q09</td>
+</tr>
+<tr>
+<td>G-03</td>
+<td>S01 gộp &quot;BQT/CĐT&quot;; thẩm quyền duyệt chưa tách</td>
+<td>Actor A-13, X-02; quyền duyệt L3/L5</td>
+<td>Giữ BQT, BQL, CĐT tách</td>
+<td>Q05, Q10, C02</td>
+</tr>
+<tr>
+<td>G-04</td>
+<td>Khảo sát phần C trống; luồng D04 chỉ từ S02 (chưa hiện hành)</td>
+<td>L6 không có xác nhận khảo sát</td>
+<td>Luồng nhãn PR</td>
+<td>Q06, A02</td>
+</tr>
+<tr>
+<td>G-05</td>
+<td>Số tòa demo (D-003) mâu thuẫn tài liệu kiến trúc (1 tòa)</td>
+<td>Số đơn vị trong boundary</td>
+<td>BA-01</td>
+<td>DEC01</td>
+</tr>
+<tr>
+<td>G-06</td>
+<td>Bên giữ bản chính dữ liệu cư dân và phí chưa rõ</td>
+<td>Biên với E-03</td>
+<td>File thủ công, không đồng bộ</td>
+<td>DEC04</td>
+</tr>
+<tr>
+<td>G-07</td>
+<td>Khóa nước sau quá hạn (S02)</td>
+<td>Rủi ro tranh chấp; có thể bị hiểu là tính năng</td>
+<td><strong>Không</strong> đưa vào hệ thống; chỉ nhắc nợ</td>
+<td>C06</td>
+</tr>
+<tr>
+<td>G-08</td>
+<td>Mô hình đơn vị vận hành (Scribd, 1/71 trang)</td>
+<td>Thêm actor X-03; có thể ảnh hưởng multi-tenant</td>
+<td>SOURCE CLAIM yếu; <strong>không</strong> suy ra multi-tenant</td>
+<td>handoff §7, [S23]</td>
+</tr>
+<tr>
+<td>G-09</td>
+<td>Quy trình bảo vệ chưa xác nhận ai có tài khoản</td>
+<td>Q3 giả định bảo vệ dùng hệ thống</td>
+<td>Giả lập demo, ghi ASSUMPTION</td>
+<td>Q08</td>
+</tr>
+<tr>
+<td>G-10</td>
+<td>AI/RAG: tài liệu duyệt do ai sở hữu</td>
+<td>A2 cần kho tài liệu hiệu lực</td>
+<td>ASSUMPTION: BQL cung cấp, A-12 quản trị</td>
+<td>Q06/Q07</td>
+</tr>
+</tbody></table>
+<h3>10.2. Điểm mới phát hiện — <strong>ghi vào mục mở, không tự thêm chức năng</strong></h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Phát hiện</th>
+<th>Vì sao đáng chú ý</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>N-01</td>
+<td><del>L3 tính phí theo xe nhưng proposal 3.2 không có quản lý xe-thẻ</del> → <strong>ĐÃ XỬ LÝ rev.2:</strong> người dùng thêm V1 (§5.5). Còn mở: định nghĩa &quot;thẻ&quot;, quy trình thật, đợt ưu tiên</td>
+<td>Proposal §3.2 đã thêm V1 (rev.5); xem decision-log D-017</td>
+</tr>
+<tr>
+<td>N-02</td>
+<td>A3 nêu &quot;bất thường điện/nước&quot; nhưng L4 chỉ ghi <strong>nước</strong>; D-014 loại điện sinh hoạt</td>
+<td><del>Đề xuất rev.2</del> → <strong>ĐÃ CHẤP NHẬN rev.3:</strong> A3 chỉ trên chỉ số nước + đối chiếu tổng/nhánh nếu có; điện ngoài đến khi có nguồn số liệu. Lý do: dữ liệu duy nhất đã có trong L4, không thêm chức năng. Dữ liệu đánh giá: xem §13</td>
+</tr>
+<tr>
+<td>N-03</td>
+<td>D08 (đặt tiện ích theo slot, quota, cọc) có ở benchmark nhưng <strong>không</strong> nằm trong 3.2</td>
+<td><strong>ĐÃ CHỐT rev.5 (BA-10):</strong> tiện ích chung do chung cư quản lý <strong>trong</strong> phạm vi (U1); tiện ích bên ngoài <strong>ngoài</strong>. Rev.4 từng ghi &quot;ngoài&quot; do hiểu mặc định — đã sửa theo đính chính của người dùng</td>
+</tr>
+<tr>
+<td>N-04</td>
+<td>Q3 yêu cầu bảo vệ là người dùng có tài khoản nhưng nguồn chưa xác nhận</td>
+<td><strong>Mặc định rev.4 (BA-11):</strong> bảo vệ có tài khoản trong demo; Q08 còn chờ thực tế</td>
+</tr>
+<tr>
+<td>N-05</td>
+<td>L6 cần quan hệ với nhà thầu/đội thi công CĐT; chưa rõ họ có tài khoản hay BQL cập nhật hộ</td>
+<td><strong>Mặc định rev.4 (BA-13):</strong> không tài khoản, BQL cập nhật hộ</td>
+</tr>
+<tr>
+<td>N-06</td>
+<td>A1–A4 cần dịch vụ/mô hình; <strong>tự lưu trữ hay dịch vụ ngoài</strong> là quyết định kiến trúc/chi phí/PII (gửi dữ liệu cư dân ra ngoài)</td>
+<td><strong>Mặc định rev.4 (BA-14):</strong> không gửi PII ra ngoài; chọn mô hình/hosting vẫn là quyết định kiến trúc sau</td>
+</tr>
+<tr>
+<td>N-07</td>
+<td>&quot;QR ra/vào&quot;: nguồn không nói QR có tính hai chiều (ra và vào) hay chỉ vào</td>
+<td><strong>Mặc định rev.4 (BA-12):</strong> QR kiểm soát chiều vào; chiều ra chỉ ghi nhận</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>11. Mục mở — liên kết với câu hỏi trong handoff §6</h2>
+<table>
+<thead>
+<tr>
+<th>ID mở</th>
+<th>Câu hỏi</th>
+<th>Ảnh hưởng ranh giới</th>
+<th>Giả định tạm (an toàn)</th>
+<th>Trả lời bởi</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>DEC01 / D-003</td>
+<td>Số tòa demo; prototype hay pilot</td>
+<td>Số đơn vị; mức xác thực cần có</td>
+<td>BA-01: multi-tòa, demo 1–2 tòa, prototype (A07)</td>
+<td>Người dùng</td>
+</tr>
+<tr>
+<td>DEC04</td>
+<td>Bên giữ bản chính dữ liệu cư dân và phí</td>
+<td>Biên E-03; có nhập/xuất file không</td>
+<td>Không đồng bộ hai chiều; nhập/xuất file thủ công</td>
+<td>Người dùng + BQL</td>
+</tr>
+<tr>
+<td>Q05</td>
+<td>Ai xác minh chủ/thuê; quyền kết thúc khi nào</td>
+<td>L1, L2</td>
+<td>Quan hệ có ngày kết thúc, giữ lịch sử, không xóa</td>
+<td>BQL</td>
+</tr>
+<tr>
+<td>Q09</td>
+<td>Kênh thông báo; ai xem camera/PII; giữ bao lâu</td>
+<td>E-02, PII, L9</td>
+<td>Thông báo trong ứng dụng; camera ngoài; retention chưa định</td>
+<td>BQL + người phụ trách dữ liệu</td>
+</tr>
+<tr>
+<td>Q08</td>
+<td>Quy trình khách/shipper/chuyển đồ/thi công thực tế</td>
+<td>Q2, Q3, A-09</td>
+<td>Luồng đề xuất proposal; bảo vệ dùng hệ thống trong demo</td>
+<td>Bảo vệ/BQL</td>
+</tr>
+<tr>
+<td>C03</td>
+<td>Tiền điện (D-014 là giả định)</td>
+<td>Phí điện; L3/L4/A3</td>
+<td>BA-02</td>
+<td>Người dùng (xác nhận khảo sát B1)</td>
+</tr>
+<tr>
+<td>Q10</td>
+<td>Thẩm quyền thật của BQT với từng luồng duyệt; quỹ bảo trì 2% có trong hệ thống không</td>
+<td>D06; actor A-13; L3/L5/L7</td>
+<td>Đã chấp nhận: BQT duyệt L3/L5/L7 nối tiếp, bật/tắt từng luồng (BA-09); quỹ bảo trì/biểu quyết <strong>ngoài</strong></td>
+<td>BQT/BQL</td>
+</tr>
+<tr>
+<td>V1</td>
+<td>Quy trình đăng ký xe/thẻ thực tế; giới hạn chỗ/số xe mỗi căn; đợt ưu tiên</td>
+<td>V1, L3, Q2</td>
+<td>Thẻ = thẻ xe + thẻ cư dân ở mức bản ghi (BA-08); V1 ở đợt 1; không giới hạn cứng, cấu hình sau</td>
+<td>Bảo vệ/BQL + người dùng</td>
+</tr>
+<tr>
+<td>U1</td>
+<td>Danh mục tiện ích thực tế (người dùng cung cấp sau); ai duyệt; quota theo căn; khách đi cùng; slot cố định hay tự do; đợt ưu tiên. <del>Phí/cọc/phạt hủy</del> → <strong>đã chốt: không tính trong hệ thống ở bản đầu</strong></td>
+<td>U1, D08, L3/L5 (nếu ghi thủ công)</td>
+<td>Danh mục cấu hình được; xác nhận tự động theo sức chứa; quota cấu hình; không chặn đặt vì nợ phí</td>
+<td>BQL + người dùng</td>
+</tr>
+<tr>
+<td>N-04…N-07</td>
+<td>Xem §10.2</td>
+<td>Xem BA-11…BA-14</td>
+<td>Mặc định đã chấp nhận</td>
+<td>Người dùng</td>
+</tr>
+</tbody></table>
+<h3>11.1. Câu hỏi cho người dùng (≤ 3, có mặc định an toàn)</h3>
+<p>Đã chốt (USER DECISION, rev.3): V1 thêm vào phạm vi, thẻ = thẻ xe + thẻ cư dân ở mức bản ghi; BQT duyệt L3/L5/L7; A3 theo mặc định. <strong>Không còn giới hạn số câu hỏi.</strong>
+<strong>Rev.4: người dùng chấp nhận mặc định cho H1–H9</strong> (H9: không cài plugin; dùng trình duyệt tích hợp). Bảng dưới giữ để truy vết; các mặc định đã chuyển thành BA-10…BA-15. Khi có dữ liệu thật từ BQL, các mặc định này có thể được thay.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Câu hỏi</th>
+<th>Mặc định tạm</th>
+<th>Liên kết</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>H1</td>
+<td>Số tòa demo: 1 hay 2? Prototype hay pilot?</td>
+<td>2 tòa trong cấu hình, demo trên 1–2 tòa; prototype</td>
+<td>DEC01 / D-003</td>
+</tr>
+<tr>
+<td>H2</td>
+<td>Quy mô nhóm và thời gian còn lại đến bảo vệ? (quyết định cắt đợt nào)</td>
+<td>Chưa biết → không cắt gì, giữ thứ tự §9</td>
+<td>proposal §7.1, D-013</td>
+</tr>
+<tr>
+<td>H3</td>
+<td>Đặt tiện ích theo slot có đưa vào không?</td>
+<td><del>Ngoài phạm vi</del> → <strong>Đính chính rev.5: có, với tiện ích chung do chung cư quản lý; tiện ích bên ngoài ngoài phạm vi (BA-10, U1)</strong></td>
+<td>N-03 / D08</td>
+</tr>
+<tr>
+<td>H4</td>
+<td>Bảo vệ có tài khoản dùng hệ thống ở chốt (Q3)?</td>
+<td>Có, trong demo</td>
+<td>N-04 / Q08</td>
+</tr>
+<tr>
+<td>H5</td>
+<td>QR khách kiểm soát chiều <strong>vào</strong> có số lượt; chiều <strong>ra</strong> chỉ ghi nhận, không khóa?</td>
+<td>Đúng như vậy</td>
+<td>N-07 / Q2</td>
+</tr>
+<tr>
+<td>H6</td>
+<td>Nhà thầu/đội thi công CĐT có tài khoản, hay BQL cập nhật hộ?</td>
+<td>BQL cập nhật hộ, không tài khoản</td>
+<td>N-05</td>
+</tr>
+<tr>
+<td>H7</td>
+<td>Dữ liệu cư dân (PII) có được gửi ra dịch vụ AI bên ngoài không?</td>
+<td>Không gửi PII ra ngoài; ẩn danh nếu cần; chưa chọn mô hình/hosting</td>
+<td>N-06 / A09</td>
+</tr>
+<tr>
+<td>H8</td>
+<td>Có thể lấy bảng biểu phí mẫu, mẫu thông báo phí, ảnh đồng hồ nước đã ẩn danh? Nội dung &quot;Bảng mô tả quy trình quản lý thu phí&quot; (Scribd) bạn có bản dán được không?</td>
+<td>Dùng dữ liệu tổng hợp được gắn nhãn; A4 để sau</td>
+<td>proposal §7.3, handoff §7</td>
+</tr>
+<tr>
+<td>H9</td>
+<td>Có cho phép tôi <strong>đề xuất</strong> (không tự cài) plugin/skill hỗ trợ? Đề xuất hiện tại: ở cuối §13</td>
+<td>Chưa cài gì</td>
+<td>—</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>12. Nguồn và checkpoint</h2>
+<p><strong>Nguồn đã đọc:</strong> <a href="../../research/handoff/handoff-task-002.md">handoff-task-002</a> · <a href="../../research/proposal/de-xuat-pham-vi-v1.md">de-xuat-pham-vi-v1</a> · <a href="../../research/decision-log.md">decision-log</a> · <a href="../../research/gptwork-synthesis/02-discovery-synthesis.md">02-discovery-synthesis</a> · <a href="../../research/gptwork-synthesis/03-gaps-and-decisions.md">03-gaps-and-decisions</a>. Không đọc lại file gốc Gemini/ChatGPT/Scribd; các trích Sxx dẫn theo synthesis, chưa truy nguồn.</p>
+<p><strong>Checkpoint (rev.4, 18/10/2026):</strong> H1–H9 đã trả lời bằng mặc định (BA-10…BA-15). Còn chờ: proposal §3.2 có sửa để thêm V1 không; DEC01 chốt cuối số tòa; DEC04, Q05, Q08–Q10, C03 (cần BQL/khảo sát); dữ liệu thật (H8) khi có. Bước tiếp được phép: nếu bạn đồng ý, chuyển sang bước kế (xem báo cáo).</p>
+<p><strong>Checkpoint (rev.3, 18/10/2026):</strong></p>
+<ul>
+<li><em>Đã xong:</em> glossary, actor, context, boundary, domain map, process inventory, integration matrix, scope, gap analysis; rev.3 áp dụng chấp nhận 3 mặc định, ghi chú dữ liệu tham khảo (§13).</li>
+<li><em>Quyết định (USER DECISION):</em> V1 đăng ký xe/thẻ (thẻ = thẻ xe + cư dân, mức bản ghi); BQT duyệt L3/L5/L7; A3 theo mặc định.</li>
+<li><em>Chờ:</em> H1–H9 ở §11.1; DEC01/D-003, DEC04, Q05, Q08–Q10, C03.</li>
+<li><em>Lưu ý (rev.5):</em> proposal §3.2 đã thêm V1 theo D-017. Proposal cũng đã cập nhật L3/L5/L7 theo D-018 và A3 theo D-020.</li>
+<li><em>Bước tiếp:</em> sau khi trả lời, cập nhật boundary lên v0.2 trước khi chuyển sang quy trình chi tiết / yêu cầu.</li>
+</ul>
+<hr>
+<h2>13. Ghi chú tham khảo — dữ liệu công khai cho A1/A3 và công cụ (PROPOSAL)</h2>
+<p>Phần này <strong>không</strong> thuộc ranh giới. Nội dung tìm kiếm web ngày 18/10/2026; tôi mới đọc <strong>kết quả tìm kiếm</strong>, chưa mở và chưa tải dataset, chưa kiểm tra giấy phép → nhãn <strong>SOURCE CLAIM</strong>.</p>
+<h3>13.1. Dữ liệu cho A3 (bất thường chỉ số nước)</h3>
+<table>
+<thead>
+<tr>
+<th>Nguồn</th>
+<th>Nội dung theo kết quả tìm kiếm</th>
+<th>Phù hợp với A3?</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="https://zenodo.org/record/4017658">BattLeDIM — Zenodo</a>, repo KIOS-Research/BattLeDIM</td>
+<td>Mạng L-Town mô phỏng, SCADA 5 phút, 2018–2019, 14 rò rỉ (2018), 33 điểm đo lưu lượng/áp suất</td>
+<td><strong>Thấp</strong>: mức mạng lưới, không phải chỉ số tháng theo căn hộ đọc tay</td>
+</tr>
+<tr>
+<td><a href="https://shameek.cs.wmich.edu/iccps_24.pdf">Oluyomi et al., ICCPS 2024</a></td>
+<td>1.099 đồng hồ nước dân cư, ~2,5 năm, <strong>không có nhãn</strong>; khả năng tải dữ liệu chưa rõ</td>
+<td>Chỉ tham khảo phương pháp</td>
+</tr>
+<tr>
+<td><a href="https://doaj.org/article/3b4639ca60bb4309b2bb74b9a652e6c4">Nofal et al., Water Supply 2022</a></td>
+<td>22.877 đồng hồ cơ ở Amman, không nhãn</td>
+<td>Chỉ tham khảo phương pháp</td>
+</tr>
+<tr>
+<td><a href="https://fis.tu-dresden.de/portal/en/publications/anomalies-identification-in-smart-water-metering-networks(26d4bc76-b46f-406e-8b0f-5ffc6d811c3d).html">Windhoek 72 tháng (TU Dresden)</a></td>
+<td>Mẫu hình: tiêu thụ bằng 0 kéo dài, dao động bất thường; chưa rõ truy cập</td>
+<td>Chỉ tham khảo kịch bản bất thường</td>
+</tr>
+</tbody></table>
+<p><strong>Kết luận (PROPOSAL):</strong> tôi <strong>không</strong> thấy benchmark công khai có nhãn rò rỉ ở cấp căn hộ, đọc tháng. Quy trình đề xuất: (1) <strong>bộ dữ liệu tổng hợp có nhãn</strong> do chính đồ án sinh (chuỗi tiêu thụ theo căn, chèn các loại bất thường: số giảm, 0 kéo dài, nhảy đột ngột, rò rỉ rỉ rả, thay đồng hồ), gắn nhãn &quot;tổng hợp&quot;; (2) dữ liệu thật đã ẩn danh nếu BQL cho (H8); (3) dữ liệu công khai chỉ để kiểm tra chéo phương pháp; (4) so với baseline ngưỡng cố định, báo precision/recall và số cảnh báo giả mỗi căn mỗi kỳ (proposal §4.3). Không gộp thành một con số &quot;độ chính xác hệ thống&quot;.</p>
+<h3>13.2. Dữ liệu cho A1 (phân loại phản ánh tiếng Việt)</h3>
+<table>
+<thead>
+<tr>
+<th>Nguồn</th>
+<th>Nội dung</th>
+<th>Phù hợp với A1?</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="https://arxiv.org/pdf/2104.11969">UIT-ViOCD (arXiv 2104.11969)</a>, bản sao <a href="https://hf.co/datasets/tarudesu/ViOCD">Hugging Face</a></td>
+<td>5.485 đánh giá thương mại điện tử, nhị phân (có/không phàn nàn); bản sao ghi &quot;chỉ dùng cho nghiên cứu&quot;</td>
+<td><strong>Thấp</strong>: khác miền, khác nhãn; chỉ dùng được cho thử mô hình tiếng Việt</td>
+</tr>
+</tbody></table>
+<p>Tôi <strong>chưa tìm thấy</strong> tập phản ánh/yêu cầu dịch vụ chung cư tiếng Việt có nhãn. Đề xuất: bộ phản ánh <strong>tự soạn và gán nhãn</strong> (tách theo thời gian, loại câu gần trùng), có ca khẩn cấp riêng; baseline quy tắc từ khóa (proposal §4.3).</p>
+<h3>13.3. Công cụ hỗ trợ sơ đồ (chỉ đề xuất — <strong>chưa cài gì</strong>)</h3>
+<table>
+<thead>
+<tr>
+<th>Lựa chọn</th>
+<th>Nhận xét</th>
+<th>Khuyến nghị</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Kiểm tra Mermaid bằng trình duyệt tích hợp, không cài plugin</td>
+<td>Không thêm phần mềm</td>
+<td><strong>ĐÃ CHỌN</strong> (USER DECISION, rev.4). Đã chạy mermaid 10.9.1 qua CDN jsDelivr; sơ đồ ở §4 qua parser với nhãn rút gọn</td>
+</tr>
+<tr>
+<td>Plugin <code>drillspark-workflow-toolkit</code> (có <code>mermaid-validator</code>, <code>business-analysis</code>)</td>
+<td>Do cộng đồng, quyền &quot;privileged&quot;; chưa đọc mã</td>
+<td>Chỉ cân nhắc nếu bạn muốn; đọc nội dung trước khi cài</td>
+</tr>
+<tr>
+<td>Plugin <code>Diagrams</code> (Kroki.io)</td>
+<td>Gửi mã sơ đồ tới dịch vụ ngoài <code>Kroki.io</code>; quyền &quot;privileged&quot;</td>
+<td>Chưa cần</td>
+</tr>
+<tr>
+<td><code>PUML - PlantUML</code></td>
+<td>Tự cài Java + PlantUML cục bộ</td>
+<td>Chưa cần; Mermaid đủ cho TASK-002</td>
+</tr>
+<tr>
+<td><code>Agentic SDLC Kit</code>, <code>system-design-skills</code></td>
+<td>Dẫn thẳng tới kiến trúc/stack/SRS</td>
+<td><strong>Không</strong> dùng ở giai đoạn này (CLAUDE.md, D-002)</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>14. Đề xuất mặc định cho các mục mở (rev.7; <strong>người dùng chấp nhận ở rev.8 → USER DECISION làm mặc định làm việc, D-026</strong>)</h2>
+<p>Người dùng ủy quyền đề xuất lựa chọn tối ưu theo research. Mỗi mục dưới đây là <strong>PROPOSAL</strong>, dựa trên nguồn đã đọc (<a href="../../research/gptwork-synthesis/02-discovery-synthesis.md">02</a>, <a href="../../research/gptwork-synthesis/03-gaps-and-decisions.md">03</a>, <a href="../../research/proposal/de-xuat-pham-vi-v1.md">proposal</a>); <strong>không</strong> thay cho xác nhận từ BQL/khảo sát. Tiêu chí chọn: đơn giản, không phụ thuộc hệ thống ngoài chưa xác minh, an toàn PII, đảo ngược được, cấu hình thay vì gắn cứng. Số trong ngoặc là giá trị giữ chỗ (placeholder), không phải số liệu nghiệp vụ.</p>
+<h3>14.1. Dữ liệu và quyền</h3>
+<table>
+<thead>
+<tr>
+<th>Mục</th>
+<th>Đề xuất (nhãn PROPOSAL)</th>
+<th>Cơ sở</th>
+<th>Rủi ro / cần BQL xác nhận</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>DEC04 — bên giữ bản chính</td>
+<td>Trong demo, hệ thống đề tài là <strong>bản chính</strong> cho hồ sơ cư dân/căn hộ, chỉ số nước, thông báo phí, ghi thu, công nợ, ticket, đặt tiện ích. Excel chỉ để <strong>nhập khởi tạo một lần</strong> và <strong>xuất báo cáo</strong>; không đồng bộ hai chiều. Ngân hàng/EVN/cấp nước: bản chính ở ngoài, hệ thống chỉ ghi chứng từ</td>
+<td>[S01] A5/B3/B10a cho thấy Excel/phần mềm hiện có nhưng không rõ chiều đồng bộ; proposal §5</td>
+<td>Nếu BQL còn dùng Excel song song, cần quy tắc &quot;ai thắng khi lệch&quot;</td>
+</tr>
+<tr>
+<td>Q05 — xác minh và kết thúc quan hệ cư trú</td>
+<td>Chủ sở hữu: BQL (hành chính/CSKH) xác minh theo hồ sơ bàn giao, <strong>ghi nhận đã kiểm</strong> (không lưu bản sao giấy tờ nếu không cần — PII). Người thuê/thành viên: chủ hộ đăng ký, BQL duyệt. Kết thúc: BQL ghi ngày kết thúc (hoặc chủ hộ báo); hệ thống <strong>tự thu hồi quyền app, QR, thẻ (V1)</strong> từ ngày đó; giữ lịch sử, không xóa. Cư dân cũ không xem phí kỳ sau</td>
+<td>[S08] §2.3–2.4; [S09] UC-R03; [S01] A3b; C02</td>
+<td>Nợ cũ thuộc căn hay người? Đề xuất tạm: <strong>nợ gắn căn hộ</strong>, xử lý chuyển nhượng ngoài hệ thống — cần BQL xác nhận</td>
+</tr>
+<tr>
+<td>Q10 — BQT</td>
+<td>Giữ BA-09: duyệt L3/L5/L7, bật/tắt từng luồng, mặc định <strong>bật cả ba</strong>. Quỹ bảo trì 2%, hội nghị, biểu quyết, công khai tài chính: <strong>ngoài hệ thống</strong></td>
+<td>D-018; C07/C08/C13 cho thấy pháp lý chưa xác minh</td>
+<td>Thẩm quyền thật của BQT với từng luồng phải đối chiếu Luật Nhà ở và hợp đồng vận hành</td>
+</tr>
+<tr>
+<td>C03 — tiền điện</td>
+<td>Giữ D-014/BA-02. Danh mục loại phí cấu hình được có sẵn loại &quot;điện căn hộ&quot; ở trạng thái <strong>tắt</strong> (bật sau nếu BQL thu hộ qua hợp đồng tổng). Hỏi khảo sát 3 câu: có hợp đồng tổng với điện lực không; khối thương mại tách riêng không; điện chung nằm trong phí nào</td>
+<td>C03; SOURCE CLAIM web (rev.6)</td>
+<td>Chỉ là cấu hình, không thêm chức năng</td>
+</tr>
+</tbody></table>
+<h3>14.2. Vận hành ra vào và thông báo</h3>
+<table>
+<thead>
+<tr>
+<th>Mục</th>
+<th>Đề xuất</th>
+<th>Cơ sở</th>
+<th>Rủi ro / cần xác nhận</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Q08 — khách, shipper, chuyển đồ, thi công</td>
+<td><strong>Khách:</strong> cư dân tự tạo QR, hạn ngắn, số lượt giới hạn. <strong>Shipper:</strong> QR một lượt hoặc bảo vệ ghi nhận. <strong>Chuyển đồ/thi công:</strong> yêu cầu → BQL duyệt → cấp QR theo ngày, thu hồi được. <strong>Mất mạng tại chốt:</strong> bảo vệ ghi sổ giấy, nhập bù sau, bản ghi bù đánh dấu &quot;nhập bù&quot;. QR chỉ kiểm soát chiều vào (BA-12)</td>
+<td>proposal Q2/Q3 và rủi ro QR chụp lại; [S10] UC-03; LOVAD/Mygate/SaLink (proposal §2); [S13] §4.3 về offline</td>
+<td>Quy trình thật chưa có khảo sát (Q08); đặt cọc thi công và lịch thang hàng chưa rõ</td>
+</tr>
+<tr>
+<td>Q09 — thông báo và PII</td>
+<td><strong>Kênh chính:</strong> thông báo trong ứng dụng, lưu trạng thái gửi/đọc; <strong>một kênh ngoài mô phỏng</strong> (E-02). <strong>Khẩn cấp:</strong> điện thoại trực hiện có, ngoài hệ thống, không chờ app. Không gửi thông tin nợ qua kênh không kiểm soát. <strong>Xem PII:</strong> tối thiểu theo vai trò × phạm vi (L2). Camera ngoài hệ thống. <strong>Retention:</strong> cấu hình; demo đặt giữ chỗ (nhật ký thao tác và chứng từ tài chính: giữ toàn bộ; log QR và ảnh đồng hồ: 12 tháng) — <strong>không</strong> lấy số từ brochure</td>
+<td>proposal §5.5; C13 cấm đặt retention từ brochure; A09 chưa chọn luật PII</td>
+<td>12 tháng chỉ là placeholder; phải đối chiếu luật khi A09 được xử lý</td>
+</tr>
+</tbody></table>
+<h3>14.3. Tiện ích (U1)</h3>
+<table>
+<thead>
+<tr>
+<th>Mục</th>
+<th>Đề xuất</th>
+<th>Cơ sở</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Ai duyệt</td>
+<td><strong>Xác nhận tự động</strong> theo sức chứa/quota/xung đột lịch. BQL duyệt tay chỉ cho trường hợp đặc biệt (cấu hình theo từng tiện ích, ví dụ phòng họp nhóm lớn hoặc sự kiện)</td>
+<td>Condo Control có quy trình duyệt booking (<a href="../../research/orginal/Research%20ChatGPT/ChatGPT%20Research/outputs/05-so-nguon.md">S01 trong sổ nguồn ChatGPT</a>); giảm tải BQL</td>
+</tr>
+<tr>
+<td>Quota</td>
+<td>Cấu hình theo tiện ích: số lượt tối đa mỗi căn mỗi tuần (giữ chỗ: 2), số lượt đang chờ cùng lúc (giữ chỗ: 1); thời gian đệm giữa slot cấu hình</td>
+<td>Proposal §2: &quot;quota và thời gian đệm là phần khó&quot; — tránh gắn cứng; §5.6</td>
+</tr>
+<tr>
+<td>Khách đi cùng</td>
+<td>Ghi <strong>số khách</strong> mỗi lượt và giới hạn bởi sức chứa; <strong>không</strong> tự tạo QR khách riêng (tránh nhân đôi Q2). Nếu cần vào cổng, cư dân dùng Q2 như thường</td>
+<td>Giảm phạm vi; tách U1 khỏi Q2</td>
+</tr>
+<tr>
+<td>Đợt ưu tiên</td>
+<td><strong>Đợt 2</strong> cùng QR (U1 độc lập AI và độc lập phần cứng). Thứ tự cắt đề xuất khi người dùng yêu cầu: IoT → A4 → A3 → A2 → <strong>U1</strong> → Q3 → A1; <strong>không cắt</strong> L1–L9, V1, Q1–Q2. ChatGPT xếp amenity booking mức &quot;Should&quot;</td>
+<td>D-013; proposal §3.3; ChatGPT báo cáo chuyên sâu (bảng ưu tiên, L581)</td>
+</tr>
+<tr>
+<td>Chặn đặt khi nợ phí</td>
+<td><strong>Không</strong> tự chặn dịch vụ; chỉ hiển thị cảnh báo cho BQL</td>
+<td>C06</td>
+</tr>
+</tbody></table>
+<h3>14.4. Dữ liệu thật cho đồ án</h3>
+<table>
+<thead>
+<tr>
+<th>Dữ liệu</th>
+<th>Đề xuất</th>
+<th>Cơ sở</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Biểu phí mẫu</td>
+<td>Soạn bảng phí <strong>giả định</strong> theo cấu trúc khảo sát B1–B5 (phí quản lý theo diện tích, xe theo loại, nước theo bậc), gắn nhãn &quot;tổng hợp&quot;; thay bằng số thật khi BQL cung cấp</td>
+<td>[S01] B1–B2; không có đơn giá thật</td>
+</tr>
+<tr>
+<td>Thông báo phí mẫu</td>
+<td>Dùng <strong>cấu trúc</strong> từ mô tả (mã căn hộ, nợ kỳ trước, hạn thanh toán ngày 05, chuyển khoản hoặc tiền mặt) nhưng toàn bộ tên, số liệu là giả. <strong>Không chép dữ liệu cá nhân</strong> từ tài liệu Scribd</td>
+<td>handoff §7</td>
+</tr>
+<tr>
+<td>Ảnh đồng hồ nước (A4)</td>
+<td>Chưa chặn: A4 đã xếp sau. Khi tới A4: nhóm tự chụp đồng hồ có sự đồng ý, hoặc ảnh tổng hợp; kiểm kê giấy phép trước</td>
+<td>A05; proposal A4</td>
+</tr>
+<tr>
+<td>Dữ liệu cư dân, ticket, chỉ số</td>
+<td>Bộ sinh dữ liệu tổng hợp 2 tòa (số tầng/căn là tham số), gắn nhãn tổng hợp</td>
+<td>D-023; §13</td>
+</tr>
+</tbody></table>
+<p><strong>Cần bạn:</strong> xác nhận hoặc chỉnh §14. Những mục cần BQL (Q05 nợ gắn căn hay người, Q08 quy trình thật, Q10 thẩm quyền BQT, C03 hợp đồng tổng) vẫn phải kiểm chứng khi có người trả lời; đề xuất này cho phép bạn tiếp tục mà không bị chặn.</p>
+<hr>
+<h2>15. Mục tiêu &quot;tối ưu phần mềm và quy trình&quot; (PROPOSAL — rev.8)</h2>
+<p>Bối cảnh (BA-16): đề tài so <strong>quy trình bằng công cụ văn phòng</strong> (as-reported, SOURCE CLAIM từ S01/S02) với <strong>quy trình trên phần mềm</strong> (to-be). Vì không có BQL để quan sát, không thể đo as-is thật; chỉ nêu điểm tối ưu có căn cứ trong nguồn và cách chứng minh trên demo.</p>
+<table>
+<thead>
+<tr>
+<th>Quy trình</th>
+<th>Cách làm hiện tại theo nguồn (SOURCE CLAIM)</th>
+<th>Tối ưu đề xuất</th>
+<th>Cách chứng minh (PROPOSAL)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>P-02/P-03 chỉ số và thông báo phí</td>
+<td>Ghi chỉ số, tính và lập thông báo bằng bảng tính, nhiều bước kiểm tra/duyệt ([S01] B3–B5; [S02] L65–70)</td>
+<td>Chặn số giảm, tính phí theo cấu hình có hiệu lực, luồng duyệt BQL → BQT, phát hành hàng loạt</td>
+<td>So số bước thủ công và số lỗi bắt được trên bộ dữ liệu tổng hợp có lỗi chèn sẵn</td>
+</tr>
+<tr>
+<td>P-04/P-05 thu và công nợ</td>
+<td>Kiểm phiếu thu/sao kê, theo dõi nợ, nhắc bằng điện thoại/tin nhắn ([S01] B6–B10)</td>
+<td>Ghi thu có chứng từ, gạch nợ từng phần, điều chỉnh có lưu vết, báo cáo nợ tự động</td>
+<td>Thời gian tạo báo cáo nợ; tính đúng sau điều chỉnh</td>
+</tr>
+<tr>
+<td>P-06 phản ánh–sửa chữa</td>
+<td>Phiếu giấy, điện thoại ([S02] L315–337)</td>
+<td>Ticket có trạng thái, phân công, nghiệm thu ảnh, quá hạn tự cảnh báo; A1 gợi ý phân loại</td>
+<td>Thời gian vòng đời ticket trên kịch bản mô phỏng; recall ca khẩn (A1)</td>
+</tr>
+<tr>
+<td>P-08 bảo trì</td>
+<td>Lịch và nhật ký bằng văn bản ([S02] L129–175)</td>
+<td>Lịch tự sinh việc, checklist theo QR, ảnh nghiệm thu</td>
+<td>Tỷ lệ việc quá hạn trong mô phỏng</td>
+</tr>
+<tr>
+<td>P-09 thông báo</td>
+<td>Giấy tại sảnh, điện thoại ([S02] L46–57)</td>
+<td>Thông báo theo phạm vi tòa/căn, ghi đã gửi/đã đọc</td>
+<td>Độ phủ và trạng thái đọc trong mô phỏng</td>
+</tr>
+<tr>
+<td>P-10 ra vào</td>
+<td>Sổ/nhận biết tại chốt (chưa xác nhận)</td>
+<td>QR có thời hạn, lượt, thu hồi</td>
+<td>Kiểm thử QR hết hạn/dùng lại/đồng thời</td>
+</tr>
+</tbody></table>
+<p><strong>Hạn chế phải nêu trong luận văn:</strong> (1) số đo là trên dữ liệu mô phỏng, không phải trước/sau tại BQL thật; (2) tiêu chí thành công chính thức (DEC05/DEC06, Q12) vẫn cần giảng viên xác nhận.</p>
+<hr>
+<h2>16. Hạn chế cho luận văn (rev.9 — chốt TASK-002)</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Hạn chế</th>
+<th>Nguồn / lý do</th>
+<th>Cách nêu trong luận văn</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>H-01</td>
+<td>Không có quy trình hiện hành đã xác thực: S01 là khảo sát một phía, S02 chưa rõ hiệu lực; BQL chỉ trả lời khảo sát</td>
+<td>BA-16, A01, A02</td>
+<td>Gọi là &quot;quy trình theo khảo sát (as-reported)&quot;, không gọi là as-is</td>
+</tr>
+<tr>
+<td>H-02</td>
+<td>Khảo sát thiếu phần C (phản ánh/sửa chữa) và có câu B8d chưa trả lời; luồng L6 dựa vào S02 và benchmark</td>
+<td>[03] C04, G-04</td>
+<td>Nêu L6 là thiết kế đề xuất dựa trên nguồn thứ cấp</td>
+</tr>
+<tr>
+<td>H-03</td>
+<td>Báo cáo AI (Gemini, ChatGPT) mâu thuẫn và chưa kiểm chứng; pháp lý chưa đối chiếu văn bản gốc (A09, C07–C09, C13)</td>
+<td>decision-log E</td>
+<td>Không dùng điều luật làm yêu cầu cứng; ghi &quot;cần đối chiếu&quot;</td>
+</tr>
+<tr>
+<td>H-04</td>
+<td>Luật bảo vệ dữ liệu cá nhân chưa chọn; retention 12 tháng và các giá trị số chỉ là placeholder</td>
+<td>A09, D-022, §14.2</td>
+<td>Nêu là tham số cấu hình, không là cam kết pháp lý</td>
+</tr>
+<tr>
+<td>H-05</td>
+<td>Các mặc định Q05, Q08, Q10, C03 chưa kiểm chứng với BQL</td>
+<td>D-026, BA-16</td>
+<td>Liệt kê là giả định làm việc</td>
+</tr>
+<tr>
+<td>H-06</td>
+<td>Không có dữ liệu thật: biểu phí, thông báo phí, ảnh đồng hồ, phản ánh có nhãn; dùng dữ liệu tổng hợp</td>
+<td>§13, §14.4</td>
+<td>Tách dữ liệu tổng hợp / công khai / thật; không gộp thành một con số</td>
+</tr>
+<tr>
+<td>H-07</td>
+<td>Đo tối ưu quy trình trên mô phỏng, không phải trước/sau tại BQL thật</td>
+<td>§15</td>
+<td>Nêu là chứng minh khả thi, không phải hiệu quả vận hành</td>
+</tr>
+<tr>
+<td>H-08</td>
+<td>IoT chỉ giả lập (D-012); QR không chứng minh có mặt; Q3 là giả lập; không tích hợp CCTV/barrier/BMS/thanh toán thật</td>
+<td>D-010, D-012, §8</td>
+<td>Nêu là ngoài phạm vi và hướng mở rộng</td>
+</tr>
+<tr>
+<td>H-09</td>
+<td>Prototype học thuật, 2 tòa dữ liệu mô phỏng; chưa là pilot</td>
+<td>D-004, D-023</td>
+<td>Không tuyên bố triển khai thực tế</td>
+</tr>
+<tr>
+<td>H-10</td>
+<td>Thẩm quyền BQT và quy tắc tiện ích (quota, duyệt) là cấu hình giả định</td>
+<td>D-018, §14.3</td>
+<td>Nêu cơ chế cấu hình thay vì quy tắc cố định</td>
+</tr>
+<tr>
+<td>H-11</td>
+<td>Nguồn Scribd chỉ đọc một phần (1/71 trang hợp đồng; bảng quy trình thu phí không đọc được)</td>
+<td>handoff §7</td>
+<td>Dùng làm ngữ cảnh, không làm bằng chứng</td>
+</tr>
+<tr>
+<td>H-12</td>
+<td>7/11 PDF nguồn không có trong gói nhận (C12); tiêu chí đánh giá của khoa chưa có</td>
+<td>[03] C12; DEC05/DEC06</td>
+<td>Nêu rõ phần chưa truy được</td>
+</tr>
+</tbody></table>
+<h2>17. Đề xuất TASK-003 — Quy trình chi tiết và tiêu chí thành công (PROPOSAL; chưa bắt đầu)</h2>
+<p><strong>Không</strong> gồm SRS, ERD, API, kiến trúc, stack, code. Chỉ làm khi người dùng bảo bắt đầu.</p>
+<table>
+<thead>
+<tr>
+<th>Giai đoạn</th>
+<th>Nội dung</th>
+<th>Đầu ra</th>
+<th>Phụ thuộc</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>003a — Quy trình lõi tài chính và cư dân</td>
+<td>Luồng chi tiết P-01…P-05 (L1, L3–L5, V1): bước, vai trò, quy tắc nghiệp vụ, ngoại lệ (đóng thiếu/dư, sửa sau phát hành, căn trống, chuyển nhà giữa kỳ)</td>
+<td>Catalog quy trình + catalog quy tắc (mã R-xx) dưới dạng bảng/Mermaid</td>
+<td>Đọc đúng mục S01 B1–B10, S02 L65–113</td>
+</tr>
+<tr>
+<td>003b — Quy trình vận hành</td>
+<td>P-06…P-10, P-16 (L6–L8, Q1–Q3, U1): phản ánh/work order, bảo trì, thông báo, ra vào, đặt tiện ích; ngoại lệ khẩn cấp, mất mạng, hết hạn, xung đột đặt</td>
+<td>Như trên</td>
+<td>Q08 giữ giả định</td>
+</tr>
+<tr>
+<td>003c — Tiêu chí thành công</td>
+<td>Tiêu chí theo từng đợt: nghiệp vụ (vòng khép kín cư dân → phí → thu → báo cáo), chất lượng (phân quyền, nhật ký, đồng thời QR), AI (macro-F1, recall khẩn, Recall@K, precision/recall A3), tối ưu quy trình (§15); thang đo và bộ dữ liệu tổng hợp ở mức mô tả</td>
+<td>Bảng tiêu chí + kế hoạch đánh giá</td>
+<td>Rubric khoa/giảng viên (DEC05/DEC06)</td>
+</tr>
+<tr>
+<td>003d — Thứ tự đợt và cắt phạm vi</td>
+<td>Xác nhận thứ tự đợt với nhóm/thời gian thực</td>
+<td>Bảng đợt cập nhật</td>
+<td>Biết quy mô nhóm và số tháng (H2)</td>
+</tr>
+</tbody></table>
+<p><strong>Cần từ bạn để bắt đầu TASK-003:</strong> (1) rubric hoặc yêu cầu của khoa/giảng viên cho đồ án; (2) số người trong nhóm và số tháng còn lại; (3) có thể gửi lại các phần S01 bạn muốn ưu tiên làm rõ (nếu có bản gốc tiện hơn so với trích dẫn trong synthesis).</p>
+<p><strong>Checkpoint cuối (rev.9):</strong> TASK-002 chốt ở v0.1. Đã xong: glossary, actor, context (Mermaid đã qua parser), ranh giới, domain map, quy trình, tích hợp, phạm vi, gap, mục mở, §13–§17. Chờ: DEC01 prototype vs pilot (mặc định prototype), DEC05/DEC06, rubric, nhóm/thời gian, danh mục tiện ích thật (người dùng cung cấp sau). Bước tiếp: TASK-003 khi người dùng đồng ý.</p>
+</body></html>

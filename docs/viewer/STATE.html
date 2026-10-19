@@ -1,0 +1,53 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>STATE</title><style>body{font:15px/1.6 system-ui,sans-serif;max-width:1100px;margin:24px auto;padding:0 16px;color:#222}
+table{border-collapse:collapse;display:block;overflow:auto}td,th{border:1px solid #ccc;padding:4px 8px;vertical-align:top}
+th{background:#f3f3f3}pre{background:#f6f6f6;padding:10px;overflow:auto}code{font-size:13px}
+img{max-width:100%;height:auto;background:#fff;border:1px solid #ddd}
+@media (prefers-color-scheme:dark){body{background:#161616;color:#ddd}th{background:#222}td,th{border-color:#444}pre{background:#222}a{color:#8ab4f8}}</style></head><body><h1>Project state (short) — update at the end of every task</h1>
+<p><strong>Updated:</strong> 19/10/2026 · <strong>Phase:</strong> Discovery/BA done through Gate 2 · <strong>Next:</strong> TASK-007 STARTED (19/10/2026): #1 data-model+DBML and #2 security-design are DRAFT on branch <code>claude/design-data-model</code>, waiting for Codex cross-review; #3 api-contract DRAFT written 19/10/2026 (user-approved start); #4–#5 only when the user says so. Codex review RV-01..07 fixed on the branch, awaiting re-check.
+Read this first; open the long documents only for the section you need.</p>
+<h2>Approved (authority)</h2>
+<ul>
+<li>Gate 1: SRS v0.1 + models (D-036, D-039). D-022: no PII or images to external AI.</li>
+<li><strong>Gate 2 (D-053):</strong> <code>docs/architecture/architecture-decision-v0.1.md</code> §6 (ADR-P01…P15).
+Option B: React + TypeScript + Tailwind (Responsive Web/PWA) · NestJS modular monolith ·
+one PostgreSQL · Docker Compose on one machine · GitHub Actions, versioned images, manual
+deploy approval, rollback · AI Gateway: local AI on, external LLM off (L0), global kill switch.</li>
+<li>Kill switch roles (D-050): activate = system admin or head/deputy of management board;
+re-enable and AI flags = system admin only; all audited.</li>
+</ul>
+<h2>NOT approved</h2>
+<p>MFA/TOTP · LLM provider and budget · Payload Approval Policy · requirement changes outside the
+SRS (incl. an FR for the kill switch) · Web Push · RPO/RTO (candidate 24h/4h only) · MVP scope ·
+every PROPOSAL / TASK-007 detail inside an ADR. Redis, Kafka, Kubernetes, microservices, MQTT stay
+DEFERRED/CONDITIONAL (activation triggers: <code>architecture-options-v0.1.md</code> §2.4).</p>
+<h2>Repo and collaboration</h2>
+<ul>
+<li>GitHub: private <code>TruongVyHao-22723701/smart-apartment</code>, branch <code>main</code> (protected: no force push, no deletion; PR not required, status checks not yet — no workflows). <code>research/orginal/</code>,
+<code>archify</code>, <code>.archify/</code> are git-ignored on purpose (decision pending for <code>research/orginal</code>).</li>
+<li>Agents: Claude Code + Codex, cross-review via branches/PRs (see <code>AGENTS.md</code>).</li>
+<li>Enable local hooks once per clone: <code>git config core.hooksPath .githooks</code>.</li>
+<li>One command check: <code>powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1</code>.</li>
+</ul>
+<h2>TASK-007 readiness</h2>
+<ul>
+<li>D-002 lifted for TASK-007 design outputs only (D-054): ERD, API contract, sequence, UI flows, security design. Still no application code. TASK-007 started 19/10/2026 (D-058): <code>docs/design/</code> holds data-model-v0.1.md, dbml/smart-apartment.dbml (66 tables, 17 TableGroups; user exports the ERD from dbdiagram.io) and security-design-v0.1.md, all DRAFT/PROPOSAL.</li>
+<li>Codex đã re-check 7/7 findings TASK-006 trong <code>docs/reviews/codex-task-006.md</code>; kết quả dành cho PR #2 (<code>claude/review-fixes</code>). Không còn finding chặn merge trong phạm vi review.</li>
+<li>Brief TASK-007 cần thống nhất DBML cho schema/PlantUML cho UML, thứ tự/phạm vi năm đầu ra, các lựa chọn thư viện còn mở và DoD Gate 3. Đánh giá chi tiết ở cuối báo cáo review; chưa tạo ERD/API hoặc thiết kế mới.</li>
+</ul>
+<h2>Agents (19/10/2026)</h2>
+<ul>
+<li>Three project agents in <code>.claude/agents/</code> (Haiku/Sonnet/Opus 5.5, exact IDs) + <code>skill-router</code> skill. Agent files load at session start: restart the session before first use. Verified 19/10/2026 from subagent transcripts after restart: haiku-scout = claude-haiku-5-5 (effort low), sonnet-engineer = claude-sonnet-5-5 (medium), opus-architect = claude-opus-5-5 (high). Re-check after Claude Code updates (D-057).</li>
+</ul>
+<h2>Open items (none blocks Gate 2)</h2>
+<ul>
+<li>User to confirm PREFERENCE answers Q-A2…Q-A10 as working direction.</li>
+<li>Change requests for SRS: MFA (NFR-01) and kill-switch permissions/audit.</li>
+<li>Decide whether <code>research/orginal</code> ever goes into the repo.</li>
+<li>Verify: Web Push and QR scanning on iOS (F-02, F-25); backup/restore test (RPO/RTO).</li>
+<li>Python ML Worker: not in MVP; feasibility for A1/A3/OCR assessed in the ADR §1.7.</li>
+</ul>
+<h2>Where things are</h2>
+<p>SRS <code>docs/requirements/</code> · analysis <code>docs/analysis/</code> · UML <code>docs/models/puml/</code> ·
+architecture <code>docs/architecture/</code> (diagrams AR-01…08 in <code>diagrams/</code>, SVG in <code>docs/diagrams/svg/</code>) ·
+decision log <code>research/decision-log.md</code> (use <code>declog.py</code>, never hand-edit) · reviews <code>docs/reviews/</code>.</p>
+</body></html>

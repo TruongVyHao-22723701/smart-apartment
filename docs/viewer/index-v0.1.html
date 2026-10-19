@@ -1,21 +1,139 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>index-v0.1</title>
-<style>body{font:15px/1.6 system-ui,sans-serif;max-width:1100px;margin:24px auto;padding:0 16px;color:#222}
-table{border-collapse:collapse;display:block;overflow:auto}td,th{border:1px solid #ccc;padding:4px 8px}
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>index-v0.1</title><style>body{font:15px/1.6 system-ui,sans-serif;max-width:1100px;margin:24px auto;padding:0 16px;color:#222}
+table{border-collapse:collapse;display:block;overflow:auto}td,th{border:1px solid #ccc;padding:4px 8px;vertical-align:top}
 th{background:#f3f3f3}pre{background:#f6f6f6;padding:10px;overflow:auto}code{font-size:13px}
-.mermaid{background:#fff;border:1px solid #ddd;padding:8px;margin:12px 0;overflow:auto}
-@media (prefers-color-scheme:dark){body{background:#161616;color:#ddd}th{background:#222}td,th{border-color:#444}pre{background:#222}.mermaid{background:#fafafa}}</style>
-</head><body><div id="c">Đang tải…</div>
-<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
-<script type="module">
-import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs";
-const md = "# Bộ mô hình UML mức nghiệp vụ — mục lục và mục mở — v0.1 (TASK-005b)\n\n**Trạng thái:** DRAFT — NOT APPROVED · **Ngày:** 19/10/2026\n**Phạm vi:** Mục lục 5 tài liệu, danh sách diagram, phát hiện F-xx, checkpoint chung. **Không phải** kiến trúc, ERD vật lý, API hay mã. Cơ sở: D-031 (gỡ D-002 chỉ cho SRS/AC và mô hình mức nghiệp vụ).\n**Đầu vào:** [process-catalog](../analysis/process-catalog-v0.1.md) · [SRS](../requirements/srs-v0.1.md) · [success-criteria](../analysis/success-criteria-v0.1.md) · [boundary](../analysis/business-domain-and-boundary-v0.1.md). Mục mở chung của bộ mô hình: [index-v0.1](index-v0.1.md).\n**Nhãn:** SOURCE CLAIM · ASSUMPTION · PROPOSAL (suy luận ngoài nguồn) · USER DECISION. Mọi sơ đồ dưới đây là **PROPOSAL** thể hiện lại nguồn đã có; chỗ thêm/đổi so với nguồn được ghi riêng. **Nguồn chính của mọi sơ đồ là PlantUML** (`docs/models/puml/*.puml`, ký pháp OMG UML 2.5.1; USER DECISION 19/10/2026, D-037, D-038). Ảnh SVG kết xuất ở `docs/diagrams/svg/`. Mermaid và bản archify dựng trước đó **được thay thế**, không còn là nguồn.\n\n---\n\n## 1. Tài liệu\n\n| Tài liệu | Nội dung | Số sơ đồ |\n|---|---|---|\n| [use-cases-v0.1](use-cases-v0.1.md) | Use case PlantUML theo 8 nhóm và phân cấp actor; bảng UC → FR → P | 9 sơ đồ, 50 UC |\n| [domain-model-v0.1](domain-model-v0.1.md) | Class diagram khái niệm, glossary, bất biến | 5 sơ đồ |\n| [activity-diagrams-v0.1](activity-diagrams-v0.1.md) | Activity có làn bơi | 9 sơ đồ |\n| [state-diagrams-v0.1](state-diagrams-v0.1.md) | Vòng đời ST-01…ST-14 | 14 sơ đồ |\n| [sequence-system-v0.1](sequence-system-v0.1.md) | Sequence hộp đen | 9 sơ đồ |\n\n## 2. Nguồn sơ đồ và công cụ\n\nChính sách sơ đồ (USER DECISION 19/10/2026, D-037): PlantUML cho UML chính thức, DBML cho schema (chưa dùng, chưa tới ERD), Mermaid cho tài liệu thường, `diagram-design` chỉ khi cần bản trình bày đẹp cho báo cáo đồ án.\n\n- **Nguồn chính:** 46 tệp `docs/models/puml/*.puml` (9 use case, 5 class, 9 activity, 14 state, 9 sequence), nhúng trong từng tài liệu dưới thẻ chi tiết.\n- **Kết xuất:** `docs/diagrams/svg/*.svg` bằng PlantUML 1.2026.9 (bản MIT, chạy cục bộ trên Java 17, không dùng máy chủ ngoài); jar không nằm trong repo. Lệnh dựng lại: `java -jar plantuml-mit.jar -tsvg -charset UTF-8 -o docs/diagrams/svg docs/models/puml/*.puml`.\n- **Đã thay thế:** bản Mermaid và archify dựng trước đó (archify không có nút đầu/cuối, guard, combined fragment nên chưa đạt ký pháp UML). Candidate archify còn ở `.archify/` chỉ để tham khảo, không phải nguồn.\n- **diagram-design** đã cài ở `.claude/skills/diagram-design`, chưa dùng; sẽ dùng khi bạn yêu cầu dựng bản trình bày cho báo cáo từ các `.puml` này.\n\n## 3. Phát hiện F-xx và quyết định (19/10/2026)\n\n| ID | Phát hiện | Quyết định |\n|---|---|---|\n| F-01 | ST-02 thiếu trạng thái Thiếu chỉ số (FR-MTR-06). | Chấp nhận, đã áp catalog |\n| F-02 | Thu một phần/quá hạn/Dư có là thuộc tính khoản phải thu, không phải trạng thái thông báo phí. | Chấp nhận |\n| F-03 | ST-07 thêm Đóng → Mở lại (FR-TKT-06). | Chấp nhận, đã áp catalog |\n| F-04 | ST-08 và ST-09 chồng lấn. | Giữ hai vòng đời; Hoàn thành tương đương Đã xác nhận |\n| F-05 | 5 đối tượng có trạng thái chưa có ST. | Thêm ST-13 (kỳ), ST-14 (sự cố khẩn); ba cái còn lại để sau |\n| F-06 | ST-12 trộn thông báo và bản gửi. | Giữ một sơ đồ; tách khi thiết kế |\n| F-07 | ST-05 tách Chờ duyệt BQL / BQT. | Chấp nhận, đã áp catalog |\n| F-08 | A-11 không có UC. | Giữ mặc định: không có UC (chờ Q08) |\n| F-09 | Ai duyệt quan hệ cư trú. | Giữ mặc định: A-04 chính; A-05 duyệt khi không là người lập |\n| F-10 | SRS §7 gắn AUTH→P-01, CFG→P-03, SIM không có P. | Giữ nguyên |\n| F-11 | archify không có tiếng Việt; HTML lớn. | Không giữ HTML; sau đó chuyển nguồn sang PlantUML (D-038) |\n| F-12 | Quyền thành viên \"ở cùng\" (A-03) chưa xác định. | Giữ mặc định; chốt khi có dữ liệu BQL |\n| F-13 | Thẻ cư dân gắn đối tượng nào. | Giữ mặc định: gắn Quan hệ cư trú |\n\nChốt theo khuyến nghị gom của trợ lý; **chưa phải APPROVED** (APPROVED chỉ khi duyệt Gate 1). F-08, F-09, F-12 vẫn phụ thuộc xác nhận của BQL thật (D-027).\n\n## 4. Mục mở liên quan còn chờ (đã có mặc định)\n\nSR-01…SR-09 (SRS §8) · O-11…O-20 (process-catalog §23) · ba ứng viên ST còn lại ở [state-diagrams §15](state-diagrams-v0.1.md). DEC04, Q05, Q08–Q10, C03 vẫn là ASSUMPTION vì BQL chỉ trả lời khảo sát (D-027).\n\n## 5. Checkpoint TASK-005b\n\n- *Đã xong:* 5 tài liệu mô hình với 46 sơ đồ PlantUML (9 use case, 5 class, 9 activity, 14 state, 9 sequence), truy vết UC → FR → P; F-01…F-13 đã chốt; process-catalog §7, §21 đã cập nhật.\n- *Quyết định:* USER DECISION 19/10/2026 như bảng trên. Nhóm UC và các sơ đồ vẫn là PROPOSAL cho đến Gate 1.\n- *Chờ:* Gate 1 (duyệt SRS cùng bộ mô hình).\n- *Bước tiếp:* sau Gate 1: TASK kế tiếp theo workflow đã định; vẫn chưa kiến trúc/ERD/API/code.\n";
-const c = document.getElementById("c");
-c.innerHTML = marked.parse(md);
-c.querySelectorAll("pre > code.language-mermaid").forEach(el => {
-  const d = document.createElement("div"); d.className = "mermaid"; d.textContent = el.textContent;
-  el.parentElement.replaceWith(d);
-});
-mermaid.initialize({startOnLoad:false, securityLevel:"strict"});
-await mermaid.run({querySelector:".mermaid"});
-</script></body></html>
+img{max-width:100%;height:auto;background:#fff;border:1px solid #ddd}
+@media (prefers-color-scheme:dark){body{background:#161616;color:#ddd}th{background:#222}td,th{border-color:#444}pre{background:#222}a{color:#8ab4f8}}</style></head><body><h1>Bộ mô hình UML mức nghiệp vụ — mục lục và mục mở — v0.1 (TASK-005b)</h1>
+<p><strong>Trạng thái:</strong> APPROVED (Gate 1, 19/10/2026, D-036, D-039 bản PlantUML; mức nghiệp vụ, ASSUMPTION và SR-xx vẫn là mặc định) · <strong>Ngày:</strong> 19/10/2026
+<strong>Phạm vi:</strong> Mục lục 5 tài liệu, danh sách diagram, phát hiện F-xx, checkpoint chung. <strong>Không phải</strong> kiến trúc, ERD vật lý, API hay mã. Cơ sở: D-031 (gỡ D-002 chỉ cho SRS/AC và mô hình mức nghiệp vụ).
+<strong>Đầu vào:</strong> <a href="process-catalog-v0.1.html">process-catalog</a> · <a href="srs-v0.1.html">SRS</a> · <a href="success-criteria-v0.1.html">success-criteria</a> · <a href="business-domain-and-boundary-v0.1.html">boundary</a>. Mục mở chung của bộ mô hình: <a href="index-v0.1.html">index-v0.1</a>.
+<strong>Nhãn:</strong> SOURCE CLAIM · ASSUMPTION · PROPOSAL (suy luận ngoài nguồn) · USER DECISION. Mọi sơ đồ dưới đây là <strong>PROPOSAL</strong> thể hiện lại nguồn đã có; chỗ thêm/đổi so với nguồn được ghi riêng. <strong>Nguồn chính của mọi sơ đồ là PlantUML</strong> (<code>docs/models/puml/*.puml</code>, ký pháp OMG UML 2.5.1; USER DECISION 19/10/2026, D-037, D-038). Ảnh SVG kết xuất ở <code>docs/diagrams/svg/</code>. Mermaid và bản archify dựng trước đó <strong>được thay thế</strong>, không còn là nguồn.</p>
+<hr>
+<h2>1. Tài liệu</h2>
+<table>
+<thead>
+<tr>
+<th>Tài liệu</th>
+<th>Nội dung</th>
+<th>Số sơ đồ</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="use-cases-v0.1.html">use-cases-v0.1</a></td>
+<td>Use case PlantUML theo 8 nhóm và phân cấp actor; bảng UC → FR → P</td>
+<td>9 sơ đồ, 50 UC</td>
+</tr>
+<tr>
+<td><a href="domain-model-v0.1.html">domain-model-v0.1</a></td>
+<td>Class diagram khái niệm, glossary, bất biến</td>
+<td>5 sơ đồ</td>
+</tr>
+<tr>
+<td><a href="activity-diagrams-v0.1.html">activity-diagrams-v0.1</a></td>
+<td>Activity có làn bơi</td>
+<td>9 sơ đồ</td>
+</tr>
+<tr>
+<td><a href="state-diagrams-v0.1.html">state-diagrams-v0.1</a></td>
+<td>Vòng đời ST-01…ST-14</td>
+<td>14 sơ đồ</td>
+</tr>
+<tr>
+<td><a href="sequence-system-v0.1.html">sequence-system-v0.1</a></td>
+<td>Sequence hộp đen</td>
+<td>9 sơ đồ</td>
+</tr>
+</tbody></table>
+<h2>2. Nguồn sơ đồ và công cụ</h2>
+<p>Chính sách sơ đồ (USER DECISION 19/10/2026, D-037): PlantUML cho UML chính thức, DBML cho schema (chưa dùng, chưa tới ERD), Mermaid cho tài liệu thường, <code>diagram-design</code> chỉ khi cần bản trình bày đẹp cho báo cáo đồ án.</p>
+<ul>
+<li><strong>Nguồn chính:</strong> 46 tệp <code>docs/models/puml/*.puml</code> (9 use case, 5 class, 9 activity, 14 state, 9 sequence), nhúng trong từng tài liệu dưới thẻ chi tiết.</li>
+<li><strong>Kết xuất:</strong> <code>docs/diagrams/svg/*.svg</code> bằng PlantUML 1.2026.9 (bản MIT, chạy cục bộ trên Java 17, không dùng máy chủ ngoài); jar không nằm trong repo. Lệnh dựng lại: <code>java -jar plantuml-mit.jar -tsvg -charset UTF-8 -o docs/diagrams/svg docs/models/puml/*.puml</code>.</li>
+<li><strong>Đã thay thế:</strong> bản Mermaid và archify dựng trước đó (archify không có nút đầu/cuối, guard, combined fragment nên chưa đạt ký pháp UML). Candidate archify còn ở <code>.archify/</code> chỉ để tham khảo, không phải nguồn.</li>
+<li><strong>diagram-design</strong> đã cài ở <code>.claude/skills/diagram-design</code>, chưa dùng; sẽ dùng khi bạn yêu cầu dựng bản trình bày cho báo cáo từ các <code>.puml</code> này.</li>
+</ul>
+<h2>3. Phát hiện F-xx và quyết định (19/10/2026)</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Phát hiện</th>
+<th>Quyết định</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>F-01</td>
+<td>ST-02 thiếu trạng thái Thiếu chỉ số (FR-MTR-06).</td>
+<td>Chấp nhận, đã áp catalog</td>
+</tr>
+<tr>
+<td>F-02</td>
+<td>Thu một phần/quá hạn/Dư có là thuộc tính khoản phải thu, không phải trạng thái thông báo phí.</td>
+<td>Chấp nhận</td>
+</tr>
+<tr>
+<td>F-03</td>
+<td>ST-07 thêm Đóng → Mở lại (FR-TKT-06).</td>
+<td>Chấp nhận, đã áp catalog</td>
+</tr>
+<tr>
+<td>F-04</td>
+<td>ST-08 và ST-09 chồng lấn.</td>
+<td>Giữ hai vòng đời; Hoàn thành tương đương Đã xác nhận</td>
+</tr>
+<tr>
+<td>F-05</td>
+<td>5 đối tượng có trạng thái chưa có ST.</td>
+<td>Thêm ST-13 (kỳ), ST-14 (sự cố khẩn); ba cái còn lại để sau</td>
+</tr>
+<tr>
+<td>F-06</td>
+<td>ST-12 trộn thông báo và bản gửi.</td>
+<td>Giữ một sơ đồ; tách khi thiết kế</td>
+</tr>
+<tr>
+<td>F-07</td>
+<td>ST-05 tách Chờ duyệt BQL / BQT.</td>
+<td>Chấp nhận, đã áp catalog</td>
+</tr>
+<tr>
+<td>F-08</td>
+<td>A-11 không có UC.</td>
+<td>Giữ mặc định: không có UC (chờ Q08)</td>
+</tr>
+<tr>
+<td>F-09</td>
+<td>Ai duyệt quan hệ cư trú.</td>
+<td>Giữ mặc định: A-04 chính; A-05 duyệt khi không là người lập</td>
+</tr>
+<tr>
+<td>F-10</td>
+<td>SRS §7 gắn AUTH→P-01, CFG→P-03, SIM không có P.</td>
+<td>Giữ nguyên</td>
+</tr>
+<tr>
+<td>F-11</td>
+<td>archify không có tiếng Việt; HTML lớn.</td>
+<td>Không giữ HTML; sau đó chuyển nguồn sang PlantUML (D-038)</td>
+</tr>
+<tr>
+<td>F-12</td>
+<td>Quyền thành viên &quot;ở cùng&quot; (A-03) chưa xác định.</td>
+<td>Giữ mặc định; chốt khi có dữ liệu BQL</td>
+</tr>
+<tr>
+<td>F-13</td>
+<td>Thẻ cư dân gắn đối tượng nào.</td>
+<td>Giữ mặc định: gắn Quan hệ cư trú</td>
+</tr>
+</tbody></table>
+<p>Chốt theo khuyến nghị gom của trợ lý; đã được duyệt cùng bộ mô hình ở Gate 1 (D-036) và bản PlantUML (D-039). F-08, F-09, F-12 vẫn phụ thuộc xác nhận của BQL thật (D-027).</p>
+<h2>4. Mục mở liên quan còn chờ (đã có mặc định)</h2>
+<p>SR-01…SR-09 (SRS §8) · O-11…O-20 (process-catalog §23) · ba ứng viên ST còn lại ở <a href="state-diagrams-v0.1.html">state-diagrams §15</a>. DEC04, Q05, Q08–Q10, C03 vẫn là ASSUMPTION vì BQL chỉ trả lời khảo sát (D-027).</p>
+<h2>5. Checkpoint TASK-005b</h2>
+<ul>
+<li><em>Đã xong:</em> 5 tài liệu mô hình với 46 sơ đồ PlantUML (9 use case, 5 class, 9 activity, 14 state, 9 sequence), truy vết UC → FR → P; F-01…F-13 đã chốt; process-catalog §7, §21 đã cập nhật.</li>
+<li><em>Quyết định:</em> USER DECISION 19/10/2026 như bảng trên. Gate 1 APPROVED 19/10/2026 (D-036); bản PlantUML APPROVED thay Mermaid/archify (D-039); mức nghiệp vụ.</li>
+<li><em>Chờ:</em> không còn mục chờ Gate 1; SR-01…SR-09, O-11…O-20 và ASSUMPTION vẫn cần BQL.</li>
+<li><em>Bước tiếp:</em> sau Gate 1: TASK kế tiếp theo workflow đã định; vẫn chưa kiến trúc/ERD/API/code.</li>
+</ul>
+</body></html>

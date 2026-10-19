@@ -1,0 +1,78 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>checkpoint-task-006-rev4</title><style>body{font:15px/1.6 system-ui,sans-serif;max-width:1100px;margin:24px auto;padding:0 16px;color:#222}
+table{border-collapse:collapse;display:block;overflow:auto}td,th{border:1px solid #ccc;padding:4px 8px;vertical-align:top}
+th{background:#f3f3f3}pre{background:#f6f6f6;padding:10px;overflow:auto}code{font-size:13px}
+img{max-width:100%;height:auto;background:#fff;border:1px solid #ddd}
+@media (prefers-color-scheme:dark){body{background:#161616;color:#ddd}th{background:#222}td,th{border-color:#444}pre{background:#222}a{color:#8ab4f8}}</style></head><body><h1>Checkpoint — TASK-006 (rev.4) — để tiếp tục sau khi compact</h1>
+<blockquote>
+<p><strong>SNAPSHOT LỊCH SỬ (rev.4) — đã được thay thế.</strong> Backend đã chọn (NestJS, D-046), Gate 2 APPROVED (D-053), git đã khởi tạo và repo Private đã tạo. Trạng thái hiện hành: <code>docs/plan/STATE.md</code>; quyết định: <code>docs/architecture/architecture-decision-v0.1.md</code> §6. Phần dưới giữ nguyên làm lịch sử.</p>
+</blockquote>
+<p><strong>Ngày:</strong> 19/10/2026 · <strong>Trạng thái:</strong> DRAFT — NOT APPROVED · dừng tại Gate 2 · <strong>chưa</strong> TASK-007 · <strong>chưa</strong> git init · <strong>chưa</strong> có mã/pipeline/Docker.</p>
+<h2>1. Đọc trước khi làm tiếp</h2>
+<ol>
+<li><code>CLAUDE.md</code> → tệp này → <code>docs/architecture/architecture-options-v0.1.md</code> (nguồn chính, ~900 dòng; chỉ đọc mục cần: §4.2–4.5, §7, §10, §11, §13).</li>
+<li><code>research/decision-log.md</code> (D-040…D-045; A19–A25). Ghi quyết định/giả định bằng skill <code>decision-log-keeper</code> (D kế tiếp: <strong>D-046</strong>, A kế tiếp: <strong>A26</strong>).</li>
+<li>Kiểm tra: <code>python .claude/skills/doc-trace-lint/scripts/trace_lint.py docs</code> (hiện 0 ERROR, 2 WARN cũ ở process-catalog).</li>
+</ol>
+<h2>2. Đã có</h2>
+<table>
+<thead>
+<tr>
+<th>Mục</th>
+<th>Vị trí</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Tài liệu phương án kiến trúc (rev.4)</td>
+<td><code>docs/architecture/architecture-options-v0.1.md</code></td>
+</tr>
+<tr>
+<td>8 sơ đồ diagram-design (AR-01…AR-08)</td>
+<td>HTML nguồn <code>docs/architecture/diagrams/</code>, SVG <code>docs/diagrams/svg/ar-0*.svg</code></td>
+</tr>
+<tr>
+<td>Quyết định</td>
+<td>D-040 (gỡ D-002 riêng TASK-006), D-041 (AUTO, vị trí sơ đồ; phần PlantUML bị D-042 thay), D-042 (diagram-design cho sơ đồ TASK-006 + 3 yêu cầu bổ sung), D-043 (4 nhãn phân loại §2.4), D-044 (USER STATEMENT: web + app), D-045 (USER PREFERENCE: trả lời Q-A1…Q-A10)</td>
+</tr>
+<tr>
+<td>Giả định còn hiệu lực</td>
+<td>A24 (khối lượng AI chỉ minh họa, không phải ngân sách), A25 (Web Push PWA đủ tin cậy — chưa kiểm). A19, A20–A23 đã bị thay</td>
+</tr>
+</tbody></table>
+<h2>3. Cấu trúc tài liệu (rev.4)</h2>
+<p>§1 Drivers (DR-01…DR-29, QA-01…10) · §2 Phương án <strong>A Django</strong>, <strong>B NestJS</strong>, <strong>C BaaS</strong>; §2.4 phân loại H-01…H-19 (REJECTED/DEFERRED/CONDITIONAL/SELECTIVELY APPLIED) + Redis §2.4.2, MQTT §2.4.3, NFR §2.4.4 · §3 sơ đồ · §4 so sánh (W1, W2; kịch bản N1, N2, S1–S3; §4.5 Django vs NestJS từng hạng mục) · §5 NFR/DevOps (MVP REQUIRED / SCALE-READY / DEFERRED; §5.5.1 MFA) · §6 AI (L0–L2, Payload Approval Policy, ND-1…ND-4, §6.9 khung so sánh nhà cung cấp) · §7 khuyến nghị · §8 review (F-01…F-25) · §9 rủi ro R-01…R-14 · §10 Open Questions có nhãn · §11 ADR-P01…P15 · §12 truy vết · §13 checkpoint + Gate 2.</p>
+<h2>4. Trạng thái các quyết định (nhãn đúng)</h2>
+<ul>
+<li><strong>APPROVED (không đổi):</strong> D-022 (không gửi PII ra AI ngoài), D-012 (IoT chỉ giả lập), D-036/D-039 (Gate 1), D-040.</li>
+<li><strong>USER PREFERENCE (D-045, chưa phê duyệt):</strong> frontend React + TypeScript + Tailwind; PWA dùng chung (chưa React Native/native); Docker Compose trên máy nhóm, VPS tùy chọn, không giả định GPU; External LLM chỉ là phương án có điều kiện, disabled mặc định, chỉ C0 hoặc payload đã phê duyệt (ẩn danh đơn giản <strong>không đủ</strong>); hosting 0 đồng, <strong>chưa có ngân sách LLM</strong>; ưu tiên MFA/TOTP (Quản trị, Kế toán); RPO 24 giờ/RTO 4 giờ là <strong>mục tiêu ứng viên</strong>; HTTP simulator + <code>event_id</code> baseline, MQTT optional; GitHub Private, git local trước, quét secrets trước khi tạo remote/push; chưa chọn nhà cung cấp LLM.</li>
+<li><strong>UNKNOWN:</strong> mức thạo từng người (Q-A1); phần cứng; ngân sách LLM; số liệu so sánh nhà cung cấp LLM.</li>
+<li><strong>PROPOSAL (người soạn):</strong> modular monolith + một PostgreSQL + Docker Compose + AI Gateway; điểm chấm §4; ADR-P01…P15.</li>
+<li><strong>Đã gỡ vì trái chỉ đạo:</strong> &quot;mặc định S3 → chọn B&quot; và &quot;trần LLM US$10/tháng&quot;.</li>
+</ul>
+<h2>5. Việc đang chờ</h2>
+<p><strong>Chặn duy nhất:</strong> backend <strong>Django hay NestJS</strong> — thiếu bằng chứng. Người dùng sẽ <strong>tự đánh giá kỹ năng từng người</strong> (thang 1–5: TypeScript, React, NestJS, Python, Django, PostgreSQL, Docker, Git/CI; &quot;?&quot; = chưa biết) và gửi sau; <strong>chưa làm spike</strong>.
+Khi nhận điểm: thay kịch bản S1–S3 ở §4.2 bằng điểm thật (công sức, phù hợp nhóm), tính lại §4.3 (script mẫu: <code>score2.py</code> — hạng &quot;?&quot; là chưa đủ dữ kiện, không phải điểm thấp), cập nhật §7, Q-A1 (§10), ADR-P02, §13; nếu A và B vẫn ngang nhau thì nói thẳng chưa đủ cơ sở. Ghi bằng <code>decision-log-keeper</code>.</p>
+<p><strong>Không chặn (ghi nhận):</strong> Payload Approval Policy (ND-1) · MFA thành yêu cầu SRS (cần change request vì NFR-01 chưa có MFA) · ngân sách/nhà cung cấp LLM (ND-4) · quét repo + việc đưa <code>research/orginal</code> vào repo (F-24; quan sát theo tên tệp, chưa đọc nội dung) · Web Push và quét QR trên iOS (F-02, F-25).</p>
+<h2>6. Ràng buộc phải giữ</h2>
+<ul>
+<li>Không tự phê duyệt Gate 2; không TASK-007; không code/pipeline/Docker; không <code>git init</code>/push khi chưa được yêu cầu; không sửa D-022 hay quyết định đã duyệt.</li>
+<li>Không thêm Kubernetes/Redis/Kafka/microservices/MQTT vào MVP; mọi mục hoãn có điều kiện kích hoạt (§2.4).</li>
+<li>Chỉ trình người dùng những quyết định còn ảnh hưởng lớn đến chọn kiến trúc/stack.</li>
+<li>Không đọc <code>research/orginal</code> toàn bộ (rule ask); dùng synthesis; chỉ tìm từ khóa khi cần xác minh.</li>
+<li>Trả lời tiếng Việt; tách PREFERENCE / ASSUMPTION / PROPOSAL / APPROVED; ghi rõ chỗ chưa đủ bằng chứng.</li>
+</ul>
+<h2>7. Công cụ và lưu ý kỹ thuật</h2>
+<ul>
+<li><strong>Sơ đồ TASK-006 dùng <code>diagram-design</code></strong> (D-042), skin mặc định. Generator tự viết (kiểm hình học: trực giao, không đi xuyên nút, mặt nạ nhãn, lưới 4px, tối đa 9 nút) đã sao lưu ở thư mục ghi chú chung: <code>C:\Users\T&amp;T\AppData\Roaming\Claude\side-session-notes\local_07939c62-b792-4c73-bcb2-8fa07205a5c9\diagram-generator\</code> (<code>dd.py</code>, <code>build.py</code>, <code>more.py</code>, <code>score2.py</code>). Chạy: <code>PYTHONIOENCODING=utf-8 python more.py ar07 ar08</code>; xuất SVG: <code>python .claude/skills/diagram-design/scripts/export_svg.py &lt;html&gt; docs/diagrams/svg/&lt;tên&gt;.svg</code>; kiểm: <code>python .claude/skills/diagram-design/scripts/self_check.py &lt;html&gt;</code>. Ảnh xem thử: Chrome headless <code>--screenshot</code>.</li>
+<li>Nhãn sơ đồ ≤ 14 ký tự, in hoa; nhãn quá dài làm trượt đặt chỗ (đã gặp với &quot;ĐƯỢC PHÉP&quot; → &quot;CHO PHÉP&quot;).</li>
+<li><code>doc-trace-lint</code> coi ID ở cột đầu bảng là định nghĩa: bảng truy vết phải mở đầu bằng chữ (&quot;Yêu cầu: NFR-01…&quot;); bảng Markdown phải đúng số cột.</li>
+<li>Nguồn đã xác minh (ghi nhãn trong tài liệu): camera cần secure context (MDN); <code>BarcodeDetector</code> không có trên iOS (caniuse); pgvector hỗ trợ PG17 (EDB); <code>ExclusionConstraint</code> Django (docs); Prisma cần SQL thô cho tính năng chưa hỗ trợ; Django 6 Tasks chỉ backend dev/test; <code>@nestjs/bullmq</code> cần Redis; pg-boss/django-otp/otplib/giá API/GitHub 2.000 phút (nguồn thứ cấp, chưa đối chiếu trang chính thức); Web Push iOS cần cài PWA; MQTT QoS 1 là at-least-once.</li>
+<li>Máy dev (FACT): Docker 27.1.1, Python 3.11.9, Node 22.18, PostgreSQL 17.0, JDK 17/11; PlantUML jar MIT 1.2026.9 nằm trong scratchpad của phiên khác (chỉ cho UML nghiệp vụ, D-037).</li>
+<li>Thư mục <code>docs/architecture/puml</code> đã xóa (PlantUML AR thay bằng diagram-design); UML nghiệp vụ <code>docs/models/puml</code> giữ nguyên.</li>
+</ul>
+<h2>8. Bước tiếp</h2>
+<ol>
+<li>Nhận điểm kỹ năng → cập nhật như mục 5.</li>
+<li>Trình lại <strong>chỉ</strong> quyết định backend + xác nhận phong cách kiến trúc chung/frontend React + TS + Tailwind.</li>
+<li>Chỉ khi người dùng chọn và xác nhận: soạn <code>architecture-decision-v0.1.md</code> (APPROVED khi có xác nhận rõ ràng) rồi mới đến TASK-007.</li>
+</ol>
+</body></html>
