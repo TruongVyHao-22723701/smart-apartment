@@ -1,6 +1,6 @@
 # Project state (short) — update at the end of every task
 
-**Updated:** 19/10/2026 · **Phase:** Discovery/BA done through Gate 2 · **Next:** TASK-007 STARTED (19/10/2026): #1 data-model+DBML and #2 security-design are DRAFT on branch `claude/design-data-model`, waiting for Codex cross-review; #3–#5 only when the user says so.
+**Updated:** 19/10/2026 · **Phase:** Discovery/BA done through Gate 2 · **Next:** TASK-007 STARTED (19/10/2026): #1 data-model+DBML and #2 security-design are DRAFT on branch `claude/design-data-model`, waiting for Codex cross-review; #3 api-contract DRAFT written 19/10/2026 (user-approved start); #4–#5 only when the user says so. Codex review RV-01..07 fixed on the branch, awaiting re-check.
 Read this first; open the long documents only for the section you need.
 
 ## Approved (authority)

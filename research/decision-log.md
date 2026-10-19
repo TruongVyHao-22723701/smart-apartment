@@ -158,6 +158,7 @@ Theo [03-gaps-and-decisions.md](gptwork-synthesis/03-gaps-and-decisions.md) — 
 - 19/10/2026 — Thiết lập 3 agent + skill-router (nhánh claude/agent-orchestration, chưa commit); alias haiku/sonnet/opus xác nhận ra 5.5 qua transcript; định nghĩa agent chờ restart để chạy thử.
 - 19/10/2026 — Chạy thử 3 agent sau restart: transcript xác nhận claude-haiku-5-5/low, claude-sonnet-5-5/medium, claude-opus-5-5/high; commit nhánh claude/agent-orchestration.
 - 19/10/2026 — TASK-007 #1 #2: docs/design/data-model-v0.1.md, dbml/smart-apartment.dbml (66 bảng), security-design-v0.1.md — DRAFT chờ review chéo
+- 19/10/2026 — TASK-007 #3: docs/design/api-contract-v0.1.md (164 endpoint) DRAFT; sửa 7 finding review Codex (RV-01..07) trên PR #5
 
 ## E. Ghi chú mâu thuẫn nguồn (chưa quyết định)
 
