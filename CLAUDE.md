@@ -61,6 +61,12 @@ hardware/cost commitments, unverified business rules.
 - Never sacrifice accuracy to reduce tokens.
 - Never label a proposal APPROVED without explicit consent.
 
+## Skills and agents
+- Before specialised work apply `.claude/skills/skill-router/SKILL.md`: reuse project tools first, search
+  externally only for a real capability gap, never install third-party tools without approval.
+- Delegation is opt-in: the main session does simple work itself. Project agents (`.claude/agents/`):
+  `haiku-scout` (read-only discovery), `sonnet-engineer` (substantial engineering), `opus-architect`
+  (high-risk architecture/review). One agent per independent workstream, disjoint files, no nesting.
 ## Diagrams
 Policy (USER DECISION 19/10/2026, D-037, D-038). Standards: OMG UML 2.5.1; Crow's Foot for ERD.
 - Formal UML (use case, activity, sequence, state, class): **PlantUML**. The `.puml`

@@ -40,6 +40,9 @@ Do not bulk-read `research/` (it holds sources and proposals, not decisions).
 - `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1`: doc lint + decision-log check + secret scan in one command.
 - `python scripts/mdpatch.py FILE SPEC.json`: atomic Markdown edits from a JSON spec (replace, replace_line, insert_after, insert_before, append); `--dry-run` to preview.
 - Start from `docs/plan/STATE.md` (short current state) instead of re-reading long documents; update it at the end of each task.
+- Choosing skills/tools and delegating to agents: follow `.claude/skills/skill-router/SKILL.md`
+  (reuse first, discover only on a real gap, ask before installing third-party tools).
+
 ## Decision log
 Record decisions only through `.claude/skills/decision-log-keeper/scripts/declog.py`
 (`next`, `add-decision`, `add-assumption`, `add-log`, `check`; set `PYTHONIOENCODING=utf-8`).
@@ -52,7 +55,7 @@ Do not hand-edit `research/decision-log.md`. Run `check` before finishing.
   cells with text (e.g. "Yêu cầu: …").
 - UML: PlantUML sources in `docs/models/puml/`; architecture figures AR-01…AR-08 use the
   `diagram-design` skill (`docs/architecture/diagrams/`, SVG in `docs/diagrams/svg/`).
-  Database schema: DBML, only after the user lifts D-002 for ERD. See `CLAUDE.md` § Diagrams.
+  Database schema: DBML rendered with dbdiagram.io (D-056); D-002 is lifted for TASK-007 design only (D-054). See `CLAUDE.md` § Diagrams.
 
 ## Working together (Claude Code + Codex + humans)
 - `main` is the shared line. Do not push directly to `main` for substantive work; use a branch
@@ -60,6 +63,10 @@ Do not hand-edit `research/decision-log.md`. Run `check` before finishing.
 - One owner per file/area at a time. Before starting, check open PRs and branches
   (`git fetch`, `git branch -r`) so two agents do not edit the same files.
 - Small commits, no secrets, no generated or third-party bulk files.
+- If a task needs a decision the user has not made (security, privacy, cost, architecture,
+  unverified business rule), stop and ask; propose a default instead of guessing.
+- Before ending a task, leave a short checkpoint at the end of the output file:
+  done, decisions, open questions, next step.
 
 ## Commit and branch naming (short and readable)
 - Commit subject: `type(scope): short summary` — imperative, lowercase, no full stop, **max ~60 characters**.
@@ -73,10 +80,6 @@ Do not hand-edit `research/decision-log.md`. Run `check` before finishing.
   (`review-adr-r1`) instead of quoting a SHA in conversation.
 - The commit SHA appears only where precision is required (the "reviewed at" line in a review file),
   always next to the readable branch or tag name.
-- If a task needs a decision the user has not made (security, privacy, cost, architecture,
-  unverified business rule), stop and ask; propose a default instead of guessing.
-- Before ending a task, leave a short checkpoint at the end of the output file:
-  done, decisions, open questions, next step.
 
 ## Cross-review protocol
 - **Working directory.** A git branch does not create its own working directory: switching branches
