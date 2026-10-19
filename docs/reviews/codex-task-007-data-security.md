@@ -106,6 +106,8 @@ Nguồn: [phản hồi tác giả trên PR #5](https://github.com/TruongVyHao-22
 
 **Branch + commit SHA re-checked:** `claude/design-data-model@1cd51d664efa77cb53afa4f5f8e1dcaa7708582c` (PR #5, 19/10/2026). Không sửa nguồn thiết kế hoặc checkout chính. Kết quả YES chỉ xác nhận lỗi được nêu đã được xử lý trong đặc tả và probe hẹp; không chứng minh migration/ứng dụng/CI đã đạt.
 
+**Head bổ sung trong lúc re-check:** `claude/design-data-model@c443a8885d11a6aac3f6d3f50ec00df0c41812e3` thêm api-contract, cập nhật STATE và work log. Đã đối chiếu delta: data-model, DBML chuẩn và security/permission matrix không đổi, nên kết quả 5/7 và hai điểm còn lại vẫn áp dụng cho #1/#2. **Chưa review api-contract (#3)** trong lượt đóng vòng bảy findings này; không suy rộng kết quả thành kết luận toàn bộ nội dung mới của PR #5 đã được review.
+
 | ID | Verified fixed? (YES / NO) | Note |
 |---|---|---|
 | RV-01 | YES | Bước 4 yêu cầu action tường minh. JSON khớp 27×9 ô SRS ở mức có/không quyền; 98 action, 135/882 cặp được cấp. 14 kỳ vọng độc lập về đọc/ghi/duyệt/control khớp; NT-A2 yêu cầu fixture độc lập, NT-A3 phân biệt thu hồi. SEC-08 vẫn mở cho diễn giải nghiệp vụ chưa duyệt |
