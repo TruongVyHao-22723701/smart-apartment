@@ -54,7 +54,20 @@ Do not hand-edit `research/decision-log.md`. Run `check` before finishing.
   `codex/<topic>` or `claude/<topic>` and open a Pull Request for the user to review.
 - One owner per file/area at a time. Before starting, check open PRs and branches
   (`git fetch`, `git branch -r`) so two agents do not edit the same files.
-- Small commits, imperative subject line, no secrets, no generated or third-party bulk files.
+- Small commits, no secrets, no generated or third-party bulk files.
+
+## Commit and branch naming (short and readable)
+- Commit subject: `type(scope): short summary` — imperative, lowercase, no full stop, **max ~60 characters**.
+  Types: `docs`, `feat`, `fix`, `refactor`, `test`, `chore`, `ci`, `build`.
+  Scope = module or area in plain words (`srs`, `adr`, `diagrams`, `auth`, `billing`, `ci`).
+  Examples: `docs(adr): clarify AI kill switch roles` · `feat(auth): add session login` ·
+  `fix(billing): reject duplicate payment reference` · `chore(ci): add lint workflow`.
+- One logical change per commit. Optional body: why, and the ids it relies on (`D-053`, `FR-AI-02`).
+- Do not use hashes, dates or counters as names. Branches: `codex/<topic>` / `claude/<topic>` with
+  readable kebab-case topics (`codex/review-adr`, `claude/fix-srs-links`). Review rounds can be tagged
+  (`review-adr-r1`) instead of quoting a SHA in conversation.
+- The commit SHA appears only where precision is required (the "reviewed at" line in a review file),
+  always next to the readable branch or tag name.
 - If a task needs a decision the user has not made (security, privacy, cost, architecture,
   unverified business rule), stop and ask; propose a default instead of guessing.
 - Before ending a task, leave a short checkpoint at the end of the output file:
