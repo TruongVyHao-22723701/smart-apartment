@@ -6,13 +6,13 @@
 
 **Đối chiếu delta bổ sung:** `claude/design-data-model@86e6a99d8c4ff8bbcaa1091aac2d73c9f87cd550` thêm sáu view ERD và script tách. Đã xác nhận nguồn DBML chuẩn và security-design không đổi; data-model chỉ thêm 11 dòng trình bày ở §1.1; cả 66 định nghĩa bảng đầy đủ trong sáu view trùng nguồn. Bảy findings vẫn áp dụng; vị trí dòng trong bảng dưới đây thuộc snapshot review chính (các dòng data-model sau §1.1 tăng thêm 11 ở bản bổ sung). Không đánh giá chất lượng bố cục/cardinality đã render hoặc bảo đảm mọi quan hệ đều xuất hiện trong view rút gọn.
 
-**Not reviewed:** chưa nhập/xuất trên chính dbdiagram.io (D-056 giao người dùng thao tác); chưa có SVG ERD để đánh giá bố cục/cardinality bằng hình; không chạy lại parser `@dbml/core`; không có migration, ứng dụng hay test tích hợp ứng dụng để chạy. Không đánh giá hiệu năng, thư viện ORM/xác thực bằng PoC, hoặc ASVS đầy đủ. Không làm #3–#5.
+**Not reviewed trong báo cáo này:** chưa nhập/xuất trên chính dbdiagram.io (D-056 giao người dùng thao tác); không đánh giá SVG ERD/bố cục/cardinality bằng hình; không chạy lại parser `@dbml/core`; không có migration, ứng dụng hay test tích hợp ứng dụng để chạy. Không đánh giá hiệu năng, thư viện ORM/xác thực bằng PoC, hoặc ASVS đầy đủ. Review #3 nằm riêng trong [codex-task-007-api.md](codex-task-007-api.md); không làm #4–#5.
 
 **Rule:** không sửa tài liệu được review hoặc quyết định APPROVED. Các mô phỏng dưới đây kiểm cách diễn giải thiết kế, **không** khẳng định ứng dụng đang có lỗ hổng. Tác giả phản hồi; người dùng quyết định.
 
 ## Kết luận
 
-**Re-check: 5/7 findings đã sửa ở mức thiết kế; RV-02 và RV-06 chưa đóng, chưa nên duyệt/merge PR #5.** Vòng đầu có 7 findings (4 High, 3 Medium), được giữ lại dưới đây làm lịch sử. Đủ tên 141 FR và DBML parse được không chứng minh thỏa từng AC. Hai đầu ra vẫn DRAFT; review này không duyệt Gate 3 hoặc cho phép làm #3–#5.
+**Re-check mới nhất: 7/7 findings đã sửa ở mức thiết kế.** RV-02 và RV-06 được đóng trong lượt bổ sung ở cuối mục Re-check; năm YES trước đó không có thay đổi liên quan. Bảng findings và lượt 5/7 được giữ làm lịch sử, không phải lỗi còn mở. Kết quả này chỉ đóng bảy findings của #1/#2, **không** đồng nghĩa toàn PR #5 sẵn sàng merge: review API #3 riêng còn findings. Các đầu ra vẫn DRAFT; không duyệt Gate 3 hoặc cho phép làm #4–#5/implement.
 
 ## Findings
 
@@ -104,7 +104,7 @@ Nguồn: [phản hồi tác giả trên PR #5](https://github.com/TruongVyHao-22
 
 ## Re-check (reviewer, after fixes)
 
-**Branch + commit SHA re-checked:** `claude/design-data-model@1cd51d664efa77cb53afa4f5f8e1dcaa7708582c` (PR #5, 19/10/2026). Không sửa nguồn thiết kế hoặc checkout chính. Kết quả YES chỉ xác nhận lỗi được nêu đã được xử lý trong đặc tả và probe hẹp; không chứng minh migration/ứng dụng/CI đã đạt.
+**Lịch sử lượt re-check trước — 5/7:** `claude/design-data-model@1cd51d664efa77cb53afa4f5f8e1dcaa7708582c` (PR #5, 19/10/2026). Không sửa nguồn thiết kế hoặc checkout chính. Kết quả YES chỉ xác nhận lỗi được nêu đã được xử lý trong đặc tả và probe hẹp; không chứng minh migration/ứng dụng/CI đã đạt.
 
 **Head bổ sung trong lúc re-check:** `claude/design-data-model@c443a8885d11a6aac3f6d3f50ec00df0c41812e3` thêm api-contract, cập nhật STATE và work log. Đã đối chiếu delta: data-model, DBML chuẩn và security/permission matrix không đổi, nên kết quả 5/7 và hai điểm còn lại vẫn áp dụng cho #1/#2. **Chưa review api-contract (#3)** trong lượt đóng vòng bảy findings này; không suy rộng kết quả thành kết luận toàn bộ nội dung mới của PR #5 đã được review.
 
@@ -148,15 +148,31 @@ Ca mà cụm “nếu có” cho phép: nợ 100.000, dùng Dư có 30.000 và t
 - Các probe là kiểm thiết kế thu hẹp, không phải toàn bộ ma trận 882 ca thực thi ứng dụng, kiểm đồng thời nhiều luồng, hay test CI. Hai điểm còn lại chưa có sửa nên không được ghi PASS.
 - Hình khái niệm er-overview mới và thử nhập/xuất chính dbdiagram.io không thuộc lượt xác minh 7 findings; chưa xác nhận bố cục/render. Không chạy lại @dbml/core hoặc cài thêm thư viện.
 
+### Re-check bổ sung — đóng RV-02/RV-06
+
+**Branch + commit SHA re-checked:** `claude/design-data-model@adf60e51387f810de952605557211f04114785d8` (PR #5, 19/10/2026). Bản sửa hai điểm là `claude/design-data-model@c0f7a3476e9e5a28af7508b6fed79113edde89b6`; đối chiếu delta cho thấy lần cập nhật viewer sau đó không thay nguồn thiết kế liên quan. Hai mục R1/R2 phía trên là phản ví dụ **trước bản sửa**, nay đã đóng. Phản hồi bổ sung: người dùng chuyển lời tác giả xác nhận cả hai đúng và đã sửa; không tự gán lời ACCEPT mới cho các vấn đề khác.
+
+| ID | Verified fixed? (YES / NO) | Note |
+|---|---|---|
+| RV-01 | YES | Giữ kết quả lượt trước; không đổi permission-matrix hoặc luật action liên quan |
+| RV-02 | YES | security §5 dòng 154 định nghĩa bốn thao tác Gateway và ánh xạ action người dùng; kiểm Kill Switch ở cổng chung sau Policy, không dựa tiền tố action vai trò. Probe dùng đúng ai.faq.ask của RES cùng ba đường A1/A3/OCR; ON chặn chạy, OFF cho qua lớp switch; QT release được, BQL không được. Nghiệp vụ thủ công không bị đồng nhất với gọi Gateway |
+| RV-03 | YES | Giữ kết quả lượt trước; không đổi quy tắc tái phân loại công nợ âm |
+| RV-04 | YES | Giữ kết quả lượt trước; không đổi slot_exclusive/predicate và ràng buộc capacity |
+| RV-05 | YES | Giữ kết quả lượt trước; không đổi measured_on/reading_kind/unique một phần |
+| RV-06 | YES | data-model §5.2/5.4 dòng 106/127 tách hai chân credit_apply không txn_id, bất biến receipt chỉ tính allocation/credit_in cùng txn_id. Ca nợ 100.000, bù 30.000, thu 70.000 đối chiếu ra 70.000, nợ còn 0. Có ca thu đủ/thiếu/dư, chỉ bù và đảo theo tài khoản; đây là kiểm số của thiết kế, không chạy service |
+| RV-07 | YES | Giữ kết quả lượt trước; không đổi ngoại lệ retention và bất biến audit/sổ cái |
+
+**Validation lượt bổ sung:** probe Python chuẩn `E:/CodexScratch/review-design/close_two_api_probe.py` đạt cho hai sửa đổi. Không chạy lại probe SQL/ma trận cho năm điểm đã đạt vì không đổi nguồn liên quan. `scripts/check.ps1` và kiểm khoảng trắng của hai báo cáo được ghi ở [validation API](codex-task-007-api.md#validation-thực-tế) cho cùng lượt cập nhật. Không có test HTTP/Gateway/migration thực hoặc xác nhận CI. Không thay ma trận quyền hay quyết định APPROVED.
+
 ## Needs the user
 
 - **Bảo mật (RV-01, RV-02, RV-07):** mặc định sửa DRAFT theo quyền và retention đã có, không mở rộng quyền hay đổi D-050/SRS. Nếu tác giả muốn đổi ma trận quyền hoặc nới bất biến thì trình người dùng, không coi review là phê duyệt.
 - **Tài chính (RV-03, RV-06):** mặc định giữ yêu cầu số dư đúng, chỉ-thêm và đảo theo SRS. Cách gộp Phân bổ/Dư có vào ledger_entry vẫn PROPOSAL; cần người dùng duyệt ở Gate 3 sau khi có các ca số kiểm chứng, không mặc nhiên APPROVED vì reviewer đề nghị sửa dấu.
-- **Công cụ và phạm vi:** nhập thử/xuất SVG bằng chính dbdiagram.io còn do người dùng thực hiện theo D-056, chỉ lược đồ. Đề xuất xử lý 7 findings rồi re-check trước khi giao API/sequence/UI; không coi báo cáo này là lệnh bắt đầu #3–#5 hoặc implement.
+- **Công cụ và phạm vi:** nhập thử/xuất SVG bằng chính dbdiagram.io còn do người dùng thực hiện theo D-056, chỉ lược đồ. Bảy findings đã đóng không thay việc duyệt thiết kế; API #3 có báo cáo riêng, #4/#5 và implement vẫn chỉ bắt đầu khi người dùng cho phép.
 
 ## Checkpoint
 
-- **Done:** re-check trên phiên bản đã chốt; 5/7 YES, RV-02 và RV-06 NO với phản ví dụ và cách kiểm lại ở R1/R2. Chép phản hồi ACCEPT của tác giả có nguồn, không tự quyết thay tác giả. Chỉ sửa báo cáo, không sửa nguồn thiết kế/DBML hoặc quyết định APPROVED.
+- **Done:** re-check bổ sung trên phiên bản đã chốt; 7/7 YES ở mức đặc tả, RV-02/RV-06 đóng bằng probe mới, giữ lịch sử 5/7 và phản ví dụ cũ. Chỉ sửa báo cáo, không sửa nguồn thiết kế/DBML hoặc quyết định APPROVED.
 - **Decisions:** không có quyết định mới; các khuyến nghị là PROPOSAL để tác giả xác minh.
-- **Open questions:** tác giả xử lý R1/R2; các câu hỏi DM/SEC (gồm SEC-08) và lựa chọn kỹ thuật chưa duyệt vẫn mở; ERD thực tế trên dbdiagram.io chưa kiểm.
-- **Next:** tác giả sửa RV-02/RV-06, phản hồi trong cùng file hoặc comment có nguồn; Codex re-check phần thay đổi trên commit mới; người dùng quyết định duyệt/merge. Chưa merge PR #5/#6, chưa Gate 3, chưa làm đầu ra tiếp theo.
+- **Open questions:** các câu hỏi DM/SEC (gồm SEC-08) và lựa chọn kỹ thuật chưa duyệt vẫn mở; ERD thực tế trên dbdiagram.io chưa kiểm; findings API xem báo cáo riêng.
+- **Next:** tác giả phản hồi review API, reviewer re-check sau sửa; người dùng quyết định duyệt/merge. Chưa merge PR #5/#6, chưa Gate 3, chưa làm #4/#5 hoặc implement.
