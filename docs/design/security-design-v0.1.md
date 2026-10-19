@@ -150,9 +150,9 @@ Ghi chú diễn giải (cần xác nhận, SEC-08): (a) hàng 1 ô `D` của BQL
 
 | Quyền (code) | Vai trò | Nguồn | Trạng thái |
 |---|---|---|---|
-| `meter_replacement.approve` | BQL | FR-MTR-03 ("Trưởng/phó BQL duyệt"; SRS §3 không có hàng) | **ĐỀ XUẤT bổ sung ma trận**, chờ người dùng xác nhận (API-01/API-RV-01); mặc định từ chối với vai trò khác, kể cả HC |
-| `meter_replacement.read_pending` | BQL | đường đọc hồ sơ thay đồng hồ chờ duyệt (API-RV-03) | ĐỀ XUẤT, đi cùng `meter_replacement.approve` |
-| `contractor_record.write` | BQL | FR-TKT-03, FR-MNT-09 ("BQL nhập") | **ĐỀ XUẤT**, chờ xác nhận có cho HC không (API-08); mặc định chỉ BQL |
+| `meter_replacement.approve` | BQL | FR-MTR-03 ("Trưởng/phó BQL duyệt"; SRS §3 không có hàng) | chỉ BQL (USER DECISION D-060); từ chối vai trò khác kể cả HC; bổ sung ma trận SRS §3 qua change request, chưa làm |
+| `meter_replacement.read_pending` | BQL | đường đọc hồ sơ thay đồng hồ chờ duyệt (API-RV-03) | đi cùng `meter_replacement.approve` (chỉ BQL); chờ change request SRS |
+| `contractor_record.write` | BQL | FR-TKT-03, FR-MNT-09 ("BQL nhập") | chỉ BQL (USER DECISION D-060, API-08); thêm hàng vào SRS §3 qua change request, chưa làm |
 | `ai.control.killswitch_activate` | QT, BQL | ADR-P15 §2.2, D-050 | APPROVED (D-050) về vai trò; **chưa có FR** (CR SRS đang mở) |
 | `ai.control.killswitch_release`, `ai.control.flags_write` (cờ AI cục bộ/External LLM) | QT | D-050 | APPROVED về vai trò; bắt buộc lý do; bật External LLM còn cần duyệt riêng |
 

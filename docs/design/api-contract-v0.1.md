@@ -464,7 +464,7 @@ Ràng buộc (options §11.2): kiểm tra mọi đầu vào ở biên; lỗi kh�
 | API-04 | Thời hạn lưu `Idempotency-Key` | (24 giờ) cấu hình |
 | API-05 | Cần cột `row_version` cho `ETag/If-Match`; chưa có trong DBML | Thêm ở bước implement nếu giữ cơ chế này; không ảnh hưởng bất biến DB |
 | API-06 | `DELETE` có thân (Kill Switch release) | Giữ, hoặc đổi sang `POST …/release` nếu proxy/Client không hỗ trợ |
-| API-08 | `contractor_record.write` và `meter_replacement.approve` chưa có trong SRS §3: có cho Hành chính/CSKH nhập biên bản nhà thầu? | Chỉ Trưởng/phó BQL (theo chữ FR-TKT-03/FR-MNT-09/FR-MTR-03); thêm hàng vào SRS qua change request |
+| API-08 | `contractor_record.write` và `meter_replacement.approve` chưa có trong SRS §3: có cho Hành chính/CSKH nhập biên bản nhà thầu? | **ĐÃ CHỌN (USER DECISION 19/10/2026, D-060): chỉ Trưởng/phó BQL** (theo chữ FR-TKT-03/FR-MNT-09/FR-MTR-03). Vẫn cần thêm hàng vào SRS §3 qua change request (chưa làm; SRS chưa đổi) |
 | API-07 | OCR (Đợt 4) và A2/A1 qua LLM ngoài | Chỉ cục bộ; LLM ngoài chưa duyệt |
 
 ## 13. Điểm mở rộng và mục chưa duyệt
