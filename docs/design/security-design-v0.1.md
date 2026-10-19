@@ -151,7 +151,7 @@ Ghi chú diễn giải (cần xác nhận, SEC-08): (a) hàng 1 ô `D` của BQL
 | `ai.control.killswitch_activate` | QT, BQL | ADR-P15 §2.2, D-050 | APPROVED (D-050) về vai trò; **chưa có FR** (CR SRS đang mở) |
 | `ai.control.killswitch_release`, `ai.control.flags_write` (cờ AI cục bộ/External LLM) | QT | D-050 | APPROVED về vai trò; bắt buộc lý do; bật External LLM còn cần duyệt riêng |
 
-**Hai họ action AI (RV-02):** `ai.control.*` là action **điều khiển** (đổi trạng thái AI); `ai.run.*` là action **chạy suy luận** (A1/A2/A3/OCR, tức `ai.faq.ask` và các lời gọi gợi ý/cờ). Kill Switch chỉ chặn họ `ai.run.*`; **không bao giờ** chặn `ai.control.*`, nếu không SYSADMIN không bật lại được (D-050).
+**Hai họ AI (RV-02):** `ai.control.*` là action **điều khiển** (đổi trạng thái AI). `ai.run.*` là **thao tác của AI Gateway** (không phải action vai trò): `ai.run.a1` (gợi ý ticket), `ai.run.a2` (hỏi đáp), `ai.run.a3` (cờ bất thường), `ai.run.ocr`. Ánh xạ từ action của người dùng: `ai.faq.ask` → `ai.run.a2`; `ticket.triage` (xem/yêu cầu gợi ý) → `ai.run.a1`; job `/ai/a3/run` và `anomaly_flag.*` → `ai.run.a3`; `meter_reading.record` với OCR → `ai.run.ocr`. Kill Switch được kiểm **ở cổng vào AI Gateway** (sau khi Policy đã cho phép action người dùng), nên mọi đường vào đều bị chặn mà không cần đổi tên action vai trò. Kill Switch chỉ chặn họ `ai.run.*`; **không bao giờ** chặn `ai.control.*`, nếu không SYSADMIN không bật lại được (D-050).
 
 **Quy mô:** 98 action × 9 vai trò = 882 cặp (vai trò, action) trong ma trận; 135 cặp được cấp, 747 cặp bị từ chối.
 
@@ -247,7 +247,7 @@ Mỗi thay đổi = thêm một dòng `ai_control_event` + `audit_log` `ai.contr
 
 ### 11.2. Thứ tự đánh giá yêu cầu AI (ADR-P06 §1.4)
 
-1. Kill Switch kích hoạt ⇒ từ chối mọi yêu cầu **chạy** AI (`ai.run.*`; ghi `ai_usage_log.status=refused_kill_switch`; `ai.control.*` vẫn được xét quyền bình thường để SYSADMIN hủy kích hoạt), **nghiệp vụ thủ công tiếp tục** (phân loại tay, tìm tài liệu thủ công, kiểm chỉ số tay).
+1. Kill Switch kích hoạt ⇒ từ chối mọi yêu cầu **chạy** AI (`ai.run.*` của Gateway; ghi `ai_usage_log.status=refused_kill_switch`; `ai.control.*` vẫn được xét quyền bình thường để SYSADMIN hủy kích hoạt), **nghiệp vụ thủ công tiếp tục** (phân loại tay, tìm tài liệu thủ công, kiểm chỉ số tay).
 2. Cờ tính năng tắt ⇒ bỏ qua tính năng đó.
 3. Định tuyến nhánh: cục bộ (mặc định) · External LLM (chỉ khi mức L1/L2 bật hợp lệ) · ML Worker (không triển khai).
 4. Nhánh ngoài: PayloadGuard (lược đồ đã duyệt + phát hiện PII) → ngân sách/rate limit → gọi → xác thực đầu ra.

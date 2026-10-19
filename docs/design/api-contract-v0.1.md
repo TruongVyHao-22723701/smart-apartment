@@ -92,7 +92,7 @@ Quy tắc phân biệt 403/404: đối tượng cư dân không thuộc quan h�
 - `session` = chỉ cần phiên hợp lệ; `public` = không phiên; `service key` = khóa dịch vụ IoT; `theo đối tượng` = kiểm quyền theo đối tượng sở hữu tệp.
 - Giới hạn tốc độ trong tiến trình (ADR-P13), theo lớp: đăng nhập (chặt, theo IP+tài khoản); quét QR (theo bảo vệ/cổng); hỏi A2 (theo người dùng); ghi chung; đọc. Giá trị là cấu hình.
 - Mọi `POST/PUT/PATCH/DELETE` yêu cầu `X-CSRF-Token` (trừ `/auth/login`, `/iot/events`).
-- Kill Switch: endpoint họ AI chạy (`/ai/faq/ask`, gợi ý, `/ai/a3/run`, OCR) trả 403 `AI_STOPPED` khi kích hoạt; `/ai/control/*` **không bị chặn** (security §5, RV-02).
+- Kill Switch kiểm ở cổng AI Gateway: endpoint đi qua Gateway (`/ai/faq/ask` → `ai.run.a2`, gợi ý A1, `/ai/a3/run`, OCR; ánh xạ ở security §5) trả 403 `AI_STOPPED` khi kích hoạt; `/ai/control/*` **không bị chặn** (security §5, RV-02).
 
 ## 8. Danh mục endpoint
 
