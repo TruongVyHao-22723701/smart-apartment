@@ -1,6 +1,6 @@
 # Project state (short) — update at the end of every task
 
-**Updated:** 19/10/2026 · **Phase:** Discovery/BA done through Gate 2 · **Next:** Codex đã re-check PR #2 đạt 7/7 findings; người dùng yêu cầu duyệt/merge nếu đạt. TASK-007 chờ brief thống nhất và lệnh bắt đầu, chưa viết mã ứng dụng.
+**Updated:** 19/10/2026 · **Phase:** Discovery/BA done through Gate 2 · **Next:** READY for TASK-007 (design only, no app code); starts only when the user says so. PRs #2, #3, #4 merged; `main` clean.
 Read this first; open the long documents only for the section you need.
 
 ## Approved (authority)
