@@ -22,6 +22,17 @@
 | N9 | Không xóa vật lý bản ghi nghiệp vụ (cư trú, thông báo, giao dịch…); kết thúc bằng trạng thái/ngày. Ngoại lệ có kiểm soát: dọn dẹp retention (§7). | BR-102, FR-AUD-06 |
 | N10 | Dữ liệu tổng hợp mang `data_origin` ở nơi trộn thật/giả lập có thể xảy ra (chỉ số, cờ A3, tệp, IoT). | D-022, FR-SIM-03, NFR-11 |
 
+### 1.1. Cách trình bày ERD (66 bảng quá lớn cho một hình)
+
+| Hình | Nguồn | Dùng cho |
+|---|---|---|
+| ER tổng quan khái niệm (~20 thực thể, không cột) | `diagrams/er-overview.html` → `docs/diagrams/svg/er-overview.svg` (skill diagram-design) | thân báo cáo, mở đầu chương dữ liệu |
+| 6 hình theo module | `dbml/views/v1…v6-*.dbml` (**sinh tự động** bằng `python scripts/dbml_split.py`, không sửa tay); người dùng nhập từng tệp vào dbdiagram.io và xuất ảnh | thân báo cáo hoặc phụ lục; bảng khác hình chỉ hiện dạng tham chiếu (xám) |
+| Toàn bộ 66 bảng | `dbml/smart-apartment.dbml` (nguồn duy nhất) | phụ lục, bản in lớn/tra cứu |
+| Từ điển dữ liệu | tài liệu này + `.dbml` | phụ lục |
+
+Sửa lược đồ chỉ ở `smart-apartment.dbml`, rồi chạy lại script để sinh các hình con.
+
 ## 2. Ánh xạ thực thể domain-model → bảng
 
 Mỗi thực thể trong glossary domain-model (38 thuật ngữ) có bảng hoặc lý do không có.
