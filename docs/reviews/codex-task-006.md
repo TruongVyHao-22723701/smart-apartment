@@ -38,21 +38,23 @@ Phản hồi của Claude (19/10/2026) trên nhánh `claude/review-fixes` (từ 
 
 ## Re-check (người review, sau khi sửa)
 
-Ô YES/NO chưa điền vì chưa có bản sửa. Mỗi kết quả re-check phải dẫn tới commit bản sửa và bằng chứng tương ứng.
+**Codex re-check ngày 19/10/2026:** PR #2, nhánh + commit được kiểm tra: `claude/review-fixes@e56a216b06de8e49d7fb79897b916c41f57e8922`. Đã đọc toàn bộ diff 13 file so với `main`; các sửa nội dung ở commit `dcacbb4`, bổ sung RV-06 ở commit `e56a216`. Người dùng đã yêu cầu re-check, duyệt và merge PR #2 nếu đạt. Kết quả: **7/7 findings đã được xử lý trong phạm vi sửa tài liệu; không còn finding chặn merge**. Không coi kết quả này là phê duyệt thiết kế Gate 3 hoặc bằng chứng hệ thống đã chạy.
 
 | ID | Đã xác minh sửa? (YES / NO) | Ghi chú |
 |---|---|---|
-| RV-01 | | Chờ phản hồi; đối chiếu lại hành vi trùng/xác nhận/đảo thu với FR-PAY-06/15. |
-| RV-02 | | Chờ phân loại PROPOSAL hoặc change request được duyệt; kiểm chiều ra FR-QR-08. |
-| RV-03 | | Chờ đồng bộ các mô tả cờ/quota/kill switch và sơ đồ liên quan. |
-| RV-04 | | Chờ đồng bộ metadata và chỉ dẫn handoff, giữ lịch sử có nhãn. |
-| RV-05 | | Chờ hình triển khai có volume tệp và phạm vi sao lưu. |
-| RV-06 | | Chờ bằng chứng gói/quyền lợi GitHub hoặc quyết định xử lý hạn chế. |
-| RV-07 | | Chờ sửa định nghĩa, không thay trạng thái triển khai ML. |
+| RV-01 | YES | `dcacbb4`: options §5.7 tách chống phát lại kỹ thuật khỏi phát hiện trùng nghiệp vụ; sau cảnh báo vẫn ghi được khi người xác nhận. Đối chiếu lại FR-PAY-06/15, SC-422 và EX-404; không còn ràng buộc duy nhất cứng trên tham chiếu nghiệp vụ. |
+| RV-02 | YES | `dcacbb4`: khóa QR theo số lần sai được ghi rõ PROPOSAL/chưa phải yêu cầu, không tự đặt giá trị; có lưu ý chiều ra không khóa theo FR-QR-08. Không có FR mới được thêm. |
+| RV-03 | YES | `dcacbb4`: options §6.4/§7/§11.4 và ADR-P15 phân biệt AI cục bộ bật, External LLM tắt/fallback khi hết quota; không tự kích hoạt kill switch. AR-07 ghi rõ hai nhánh. Đã đối chiếu D-049/D-050 và ADR §1.4; nhãn và đường nối HTML/SVG khớp. |
+| RV-04 | YES | `dcacbb4`: metadata ADR đầu trang và §5 thống nhất D-053; trạng thái repo đã cập nhật; handoff/checkpoint cũ có banner lịch sử và trỏ tới STATE/ADR. D-054 ghi nhận người dùng chấp nhận xử lý các findings. Các đoạn lịch sử và một số nhắc việc Git cũ còn lại không được dùng làm chỉ dẫn hiện hành. |
+| RV-05 | YES | `dcacbb4`: AR-05 có volume uploads (ảnh/tệp), tách khỏi pgdata; backup/restore ghi db + files. Đã xem ảnh kết xuất, so nhãn/đường nối HTML với SVG và chạy self_check. Không có Dockerfile/Compose mới. |
+| RV-06 | YES | `dcacbb4`/`e56a216`: ADR-P11/options ghi điều kiện cưỡng chế và hạn chế kiểm tay, AR-06 không khẳng định cơ chế chưa thử. API đọc nhánh main xác nhận protected=true, required_status_checks off; D-055 ghi quyết định cấu hình của người dùng. Connector trả 403 khi đọc protection chi tiết nên Codex chưa tự xác minh lại chặn xóa/force-push. Không có workflow runs/status checks cho commit được kiểm; không tuyên bố CI xanh hoặc đã kiểm gói thuê bao. |
+| RV-07 | YES | `dcacbb4`: định nghĩa ML đã bao gồm học từ dữ liệu có/không nhãn; tách huấn luyện/tinh chỉnh khỏi suy luận mô hình có sẵn. Các trạng thái embedding/OCR/Python Worker chưa triển khai không bị thay đổi. |
 
 ## Needs the user
 
 Các mặc định dưới đây là **PROPOSAL**, chưa phải quyết định. Việc review không mở TASK-007 hoặc thay đổi phê duyệt Gate 1/Gate 2.
+
+**Cập nhật sau phản hồi:** D-054 ghi nhận người dùng đã chấp nhận xử lý RV-01…RV-07; D-055 ghi quyết định bảo vệ main. Các hàng dưới giữ làm lịch sử đề xuất ban đầu. Lệnh hiện hành của người dùng cho phép duyệt/merge bản sửa PR #2, chưa phải lệnh bắt đầu TASK-007 hoặc phê duyệt các yêu cầu mới.
 
 | Finding | Vì sao cần người dùng | Mặc định đề xuất |
 |---|---|---|
@@ -74,9 +76,30 @@ Các mặc định dưới đây là **PROPOSAL**, chưa phải quyết định.
 - `decision-log-keeper check`: **0 lỗi**. Chỉ thêm nhật ký công việc bằng script; không thêm hoặc sửa quyết định D-xxx/giả định Axx.
 - Bằng chứng bên ngoài được truy cập ngày 19/10/2026. Chưa thử khả năng bật protected branches trong settings và chưa biết gói tài khoản; RV-06 là điều kiện khả thi cần xác minh, không khẳng định tài khoản đang dùng Free.
 
+### Kiểm chứng bổ sung khi re-check PR #2
+
+- `scripts/check.ps1` trên worktree reviewer: **CHECK PASSED**; lint 0 ERROR, 2 WARN có sẵn; decision-log 0 lỗi; quét secrets không phát hiện chuỗi phù hợp trong 450 file tracked ở bản PR trước khi thêm kết quả re-check.
+- AR-05/06/07: cả ba `self_check.py` OK; XML SVG hợp lệ; toàn bộ nhãn và thuộc tính đường nối khớp giữa HTML nguồn với SVG xuất; đã xem ảnh Chrome headless, không thấy lỗi hiển thị chặn sử dụng. Ảnh/script kiểm tra ở scratch ngoài repo.
+- API PR/status/workflow: PR #2 mở, mergeable tại lúc kiểm; không có workflow runs hoặc commit statuses. Các kiểm tra ở đây là kiểm tra cục bộ, không phải GitHub Actions.
+- API nhánh main cho phép xác nhận protected=true và required status checks chưa bật. API chi tiết protection bị connector từ chối quyền (403); giới hạn đã ghi ở RV-06. Không thay đổi cấu hình bảo vệ nhánh trong lần re-check này.
+
+## Đánh giá độ sẵn sàng TASK-007
+
+**Kết luận:** đầu vào SRS và kiến trúc đã đủ để chuẩn bị/bắt đầu **thiết kế DRAFT** khi người dùng ra lệnh (D-053, D-054). Tuy nhiên **prompt TASK-007 hiện tại chưa đủ rõ để giao nguyên văn**. Cần làm rõ ba nhóm dưới trong brief trước khi thực hiện; đây là đánh giá công việc kế tiếp, không phải bắt đầu TASK-007.
+
+| Mục | Bằng chứng và giới hạn | Đề xuất cho brief khởi động |
+|---|---|---|
+| Định dạng và danh sách đầu ra | `docs/plan/workflow-task-003-to-implementation.md:142` và `:149` còn ghi ERD Mermaid, trái quy tắc DBML trong CLAUDE.md/AGENTS.md. Prompt cũng không nhắc lại nguồn PlantUML cho sequence. | ERD/schema dùng DBML; UML sequence dùng PlantUML. Liệt kê nguồn và vị trí xuất kèm năm tài liệu đã nêu: data-model, api-contract, sequence-detailed, ui-flows, security-design. Người thực hiện tuân quy tắc hiện hành thay cho chỉ dẫn Mermaid cũ; chưa tạo các tệp này ở review. |
+| Phạm vi, thứ tự và phần còn cần quyết định | ADR-P02/P04/P07 và options §11.2 giao việc chọn ORM, thư viện phiên/xác thực, hàng đợi và kiểm đầu vào cho TASK-007; chưa có brief chỉ rõ phân công/thứ tự. Các giá trị nghiệp vụ chưa xác minh vẫn là giữ chỗ. | Thiết kế dữ liệu + Policy/quyền + ranh giới giao dịch trước; hợp đồng API và các ca đồng thời sau đó; luồng UI và ma trận kiểm chứng đối chiếu xuyên suốt. Liệt kê từng lựa chọn thư viện cần đề xuất/kiểm nguồn và điểm phải trình người dùng; không tự coi tên ứng viên là đã duyệt. Không sinh mã thử, migration thực thi, Dockerfile hay pipeline trong task thiết kế. |
+| Tiêu chí hoàn thành Gate 3 | Workflow chỉ nêu đầu ra và “bạn duyệt thiết kế”, chưa có danh sách kiểm đủ cụ thể cho năm tài liệu. Đây là khoảng rõ ràng của brief, không phải lỗi của SRS đã duyệt. | Có truy vết từ thiết kế tới FR/NFR/SC và phạm vi các đợt; ma trận quyền; bất biến sổ cái/audit cùng giao dịch; ngày hiệu lực; xử lý đồng thời QR/đặt tiện ích; phát lại kỹ thuật so với trùng nghiệp vụ; fallback/kill switch; nhập bù và lưu tệp/khôi phục. Mọi phần chưa chốt ghi PROPOSAL/UNKNOWN, lint 0 ERROR, nguồn sơ đồ hợp lệ và các tài liệu không mâu thuẫn nhau; chỉ người dùng duyệt Gate 3. |
+
+**Không cần giải quyết trước để soạn phần lõi:** nhà cung cấp/ngân sách/Policy gửi LLM ngoài (giữ L0), Web Push, ML Worker, MFA, RPO/RTO ứng viên. Các mục này phải giữ trạng thái chưa duyệt; kill switch được mô tả theo quyết định kiến trúc nhưng không tự bổ sung FR/quyền nghiệm thu SRS khi change request chưa được duyệt. Không tự cắt 141 FR thành một phạm vi MVP mới.
+
+**Phân biệt giai đoạn:** TASK-007 là thiết kế, không phải implementation. Kế hoạch thực hiện ở TASK-008, gói bàn giao ở TASK-009, viết mã ở TASK-010 theo workflow; không lấy việc gỡ D-002 cho thiết kế làm quyền scaffold hoặc triển khai.
+
 ## Checkpoint
 
-- **Đã xong:** review TASK-006, 7 findings có bằng chứng, bảng phản hồi và re-check, kiểm tra truy vết và sơ đồ; báo cáo nằm trên nhánh review riêng.
-- **Quyết định:** không có quyết định kiến trúc/yêu cầu/ngân sách mới; các phương án xử lý trong báo cáo đều là PROPOSAL.
-- **Còn mở:** Claude phản hồi từng finding; người dùng quyết định các mục Needs the user; điều kiện gói GitHub chưa xác minh.
-- **Bước tiếp:** tác giả điền ACCEPT/REJECT/DEFER trong cùng file; chỉ sửa nội dung APPROVED sau đồng ý của người dùng; Codex re-check bản sửa trước khi người dùng duyệt và merge. **TASK-007 chưa bắt đầu.**
+- **Đã xong:** review và re-check TASK-006/PR #2, 7/7 findings đạt trong phạm vi sửa tài liệu; kiểm tra cục bộ và ba sơ đồ thay đổi đạt; đã đánh giá độ rõ ràng TASK-007 trong báo cáo này.
+- **Quyết định:** không có quyết định kiến trúc/yêu cầu/ngân sách mới; D-054/D-055 là quyết định người dùng đã được tác giả ghi nhận. Người dùng đã yêu cầu duyệt và merge PR #2 nếu đạt.
+- **Còn mở:** trước khi giao TASK-007 cần brief thống nhất định dạng, phạm vi/thứ tự, lựa chọn còn mở và DoD Gate 3; chưa có CI/workflow để gọi là CI xanh. Chưa kiểm được protection chi tiết do giới hạn connector.
+- **Bước tiếp:** ghi kết quả re-check vào PR #2, duyệt kỹ thuật và merge theo yêu cầu hiện hành; báo người dùng về brief TASK-007. **TASK-007 chưa bắt đầu.**

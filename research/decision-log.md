@@ -150,6 +150,7 @@ Theo [03-gaps-and-decisions.md](gptwork-synthesis/03-gaps-and-decisions.md) — 
 - 19/10/2026 — TASK-006: Gate 2 APPROVED (D-053). Chưa bắt đầu TASK-007.
 - 19/10/2026 — Review TASK-006 (Codex): 7 findings (1 High, 5 Medium, 1 Low), doi chieu SRS/SC va D-053; bao cao docs/reviews/codex-task-006.md tren nhanh codex/review-architecture. Khong sua tai lieu APPROVED, khong bat dau TASK-007; cho tac gia phan hoi va nguoi dung quyet dinh.
 - 19/10/2026 — TASK-006: xử lý 7 findings review Codex (nhánh claude/review-fixes): sửa options §5.5/§5.7/§7/§11.4, ADR §1.3/§5, handoff/checkpoint banner, vẽ lại AR-05/06/07; D-054 gỡ D-002 cho TASK-007 (chưa bắt đầu).
+- 19/10/2026 — Codex re-check PR #2 (claude/review-fixes): xác minh 7/7 findings đã xử lý trong phạm vi sửa tài liệu; ghi bảng Re-check, kiểm ba sơ đồ thay đổi và đánh giá độ rõ ràng TASK-007 trong docs/reviews/codex-task-006.md. Người dùng yêu cầu duyệt/merge nếu đạt; TASK-007 chưa bắt đầu. Không thêm quyết định kiến trúc hoặc yêu cầu mới.
 
 ## E. Ghi chú mâu thuẫn nguồn (chưa quyết định)
 
