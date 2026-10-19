@@ -35,6 +35,11 @@ Do not bulk-read `research/` (it holds sources and proposals, not decisions).
   CONDITIONAL with activation triggers in `architecture-options-v0.1.md` §2.4.
 - Never commit `research/orginal/` (third-party sources, git-ignored on purpose).
 
+## Tooling (run before committing)
+- `git config core.hooksPath .githooks` once per clone: enables `pre-commit` (runs the check below on staged files) and `commit-msg` (enforces the naming rule).
+- `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1`: doc lint + decision-log check + secret scan in one command.
+- `python scripts/mdpatch.py FILE SPEC.json`: atomic Markdown edits from a JSON spec (replace, replace_line, insert_after, insert_before, append); `--dry-run` to preview.
+- Start from `docs/plan/STATE.md` (short current state) instead of re-reading long documents; update it at the end of each task.
 ## Decision log
 Record decisions only through `.claude/skills/decision-log-keeper/scripts/declog.py`
 (`next`, `add-decision`, `add-assumption`, `add-log`, `check`; set `PYTHONIOENCODING=utf-8`).

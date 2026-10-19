@@ -1,0 +1,38 @@
+# Project state (short) — update at the end of every task
+
+**Updated:** 19/10/2026 · **Phase:** Discovery/BA done through Gate 2 · **Next:** waiting for the user to start TASK-007.
+Read this first; open the long documents only for the section you need.
+
+## Approved (authority)
+- Gate 1: SRS v0.1 + models (D-036, D-039). D-022: no PII or images to external AI.
+- **Gate 2 (D-053):** `docs/architecture/architecture-decision-v0.1.md` §6 (ADR-P01…P15).
+  Option B: React + TypeScript + Tailwind (Responsive Web/PWA) · NestJS modular monolith ·
+  one PostgreSQL · Docker Compose on one machine · GitHub Actions, versioned images, manual
+  deploy approval, rollback · AI Gateway: local AI on, external LLM off (L0), global kill switch.
+- Kill switch roles (D-050): activate = system admin or head/deputy of management board;
+  re-enable and AI flags = system admin only; all audited.
+
+## NOT approved
+MFA/TOTP · LLM provider and budget · Payload Approval Policy · requirement changes outside the
+SRS (incl. an FR for the kill switch) · Web Push · RPO/RTO (candidate 24h/4h only) · MVP scope ·
+every PROPOSAL / TASK-007 detail inside an ADR. Redis, Kafka, Kubernetes, microservices, MQTT stay
+DEFERRED/CONDITIONAL (activation triggers: `architecture-options-v0.1.md` §2.4).
+
+## Repo and collaboration
+- GitHub: private `TruongVyHao-22723701/smart-apartment`, branch `main`. `research/orginal/`,
+  `archify`, `.archify/` are git-ignored on purpose (decision pending for `research/orginal`).
+- Agents: Claude Code + Codex, cross-review via branches/PRs (see `AGENTS.md`).
+- Enable local hooks once per clone: `git config core.hooksPath .githooks`.
+- One command check: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1`.
+
+## Open items (none blocks Gate 2)
+- User to confirm PREFERENCE answers Q-A2…Q-A10 as working direction.
+- Change requests for SRS: MFA (NFR-01) and kill-switch permissions/audit.
+- Decide whether `research/orginal` ever goes into the repo.
+- Verify: Web Push and QR scanning on iOS (F-02, F-25); backup/restore test (RPO/RTO).
+- Python ML Worker: not in MVP; feasibility for A1/A3/OCR assessed in the ADR §1.7.
+
+## Where things are
+SRS `docs/requirements/` · analysis `docs/analysis/` · UML `docs/models/puml/` ·
+architecture `docs/architecture/` (diagrams AR-01…08 in `diagrams/`, SVG in `docs/diagrams/svg/`) ·
+decision log `research/decision-log.md` (use `declog.py`, never hand-edit) · reviews `docs/reviews/`.
