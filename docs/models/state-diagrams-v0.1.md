@@ -48,6 +48,8 @@ bituchoi --> [*]
 
 ## SD-02 — Vòng đời ST-02 Chỉ số nước kỳ
 
+*rev.1 (19/10/2026, CR-001, D-061…D-077):* cập nhật theo SRS rev.1 — xem nguồn PlantUML.
+
 Quy trình: P-02 · Nguồn: process-catalog §7 (ST-02) · FR: FR-MTR-01…07 · BR/EX: BR-201…207, EX-201…206.
 
 ![sd-02](../diagrams/svg/sd-02.svg)
@@ -56,7 +58,7 @@ Quy trình: P-02 · Nguồn: process-catalog §7 (ST-02) · FR: FR-MTR-01…07 �
 
 ```plantuml
 @startuml
-title SD-02 Vòng đời ST-02 Chỉ số nước kỳ
+title SD-02 Vòng đời ST-02 Chỉ số nước kỳ (rev.1 CR-001)
 hide empty description
 state "Đã nhập" as danhap
 state "Cần kiểm tra" as cankiemtra
@@ -69,9 +71,16 @@ danhap --> cankiemtra : gắn cờ [bất thường theo ngưỡng]
 danhap --> dakiem : kiểm đạt [không bất thường]
 cankiemtra --> dakiem : xác nhận
 cankiemtra --> danhap : nhập lại
-dakiem --> dakhoa : khóa kỳ [BQL xác nhận báo cáo kỳ]
-thieu --> danhap : bổ sung số
+thieu --> danhap : bổ sung số [trước khóa]
+dakiem --> dakhoa : khóa chỉ số [người phụ trách đề nghị, BQL duyệt]
+thieu --> dakhoa : khóa chỉ số [vẫn thiếu; không tính tiền nước]
+dakhoa --> dakhoa : đính chính [bản chỉ-thêm, BQL duyệt; bản gốc giữ nguyên]
 dakhoa --> [*]
+note left of dakhoa
+  Sau khóa: không sửa bản gốc.
+  Đính chính / số bổ sung sinh chênh lệch
+  theo by_days (CR-001 §5, D-076, D-077).
+end note
 @enduml
 ```
 
@@ -93,6 +102,8 @@ dakhoa --> [*]
 
 ## SD-03 — Vòng đời ST-03 Thông báo phí
 
+*rev.1 (19/10/2026, CR-001, D-061…D-077):* cập nhật theo SRS rev.1 — xem nguồn PlantUML.
+
 Quy trình: P-03 · Nguồn: process-catalog §7 (ST-03) · FR: FR-FEE-06…09, FR-PAY-12 · BR/EX: BR-305…309, BR-502, EX-301…306.
 
 ![sd-03](../diagrams/svg/sd-03.svg)
@@ -101,7 +112,7 @@ Quy trình: P-03 · Nguồn: process-catalog §7 (ST-03) · FR: FR-FEE-06…09, 
 
 ```plantuml
 @startuml
-title SD-03 Vòng đời ST-03 Thông báo phí
+title SD-03 Vòng đời ST-03 Thông báo phí (rev.1 CR-001: duyệt theo lô kỳ × tòa)
 hide empty description
 state "Dự thảo" as duthao
 state "Chờ duyệt BQL" as choduyetbql
@@ -110,16 +121,20 @@ state "Đã phát hành" as daphathanh
 state "Đã thanh toán đủ" as dathanhtoandu
 state "Đã thay thế" as dathaythe
 [*] --> duthao
-duthao --> choduyetbql : gửi duyệt
-choduyetbql --> duthao : không đạt
-choduyetbql --> choduyetbqt : BQL đồng ý [BQT bật]
-choduyetbql --> daphathanh : BQL đồng ý [BQT tắt]
+duthao --> choduyetbql : trình theo lô [danh sách, phiên bản cố định]
+choduyetbql --> duthao : không đạt / sửa lô [phải trình lại]
+choduyetbql --> choduyetbqt : BQL đồng ý lô [BQT bật]
+choduyetbql --> daphathanh : BQL đồng ý lô [BQT tắt]
 choduyetbqt --> duthao : BQT từ chối
 choduyetbqt --> daphathanh : BQT đồng ý
-daphathanh --> dathaythe : hủy + thay thế [chưa có tiền thu]
+daphathanh --> dathaythe : thay thế [chưa có tiền thu; bản mới duyệt riêng]
 daphathanh --> dathanhtoandu : thu đủ [thu đủ]
 dathanhtoandu --> [*]
 dathaythe --> [*]
+note right of daphathanh
+  Không sửa chứng từ gốc, kể cả khi chưa đóng sổ;
+  sai thì thay thế hoặc điều chỉnh (FR-FEE-08).
+end note
 @enduml
 ```
 
@@ -560,6 +575,8 @@ dadoc --> [*]
 
 ## SD-13 — Vòng đời ST-13 Kỳ thanh toán
 
+*rev.1 (19/10/2026, CR-001, D-061…D-077):* cập nhật theo SRS rev.1 — xem nguồn PlantUML.
+
 Quy trình: P-02, P-05 · Nguồn: process-catalog §21 (ST-13, bổ sung 19/10/2026) · FR: FR-MTR-07, FR-PAY-14 · BR/EX: BR-207, 505; O-01.
 
 ![sd-13](../diagrams/svg/sd-13.svg)
@@ -568,13 +585,21 @@ Quy trình: P-02, P-05 · Nguồn: process-catalog §21 (ST-13, bổ sung 19/10/
 
 ```plantuml
 @startuml
-title SD-13 Vòng đời ST-13 Kỳ thanh toán
+title SD-13 Vòng đời ST-13 Kỳ thanh toán (rev.1 CR-001: ba mốc)
 hide empty description
 state "Mở" as mo
-state "Khóa" as khoa
-[*] --> mo
-mo --> khoa : khóa kỳ
-khoa --> [*]
+state "Đã khóa chỉ số" as khoachiso
+state "Đã phát hành" as phathanh
+state "Đã đóng sổ" as dongso
+[*] --> mo : mở kỳ [theo lịch chốt hằng tháng]
+mo --> khoachiso : khóa chỉ số [đề nghị, BQL duyệt]
+khoachiso --> phathanh : phát hành lô [đã duyệt]
+phathanh --> dongso : đóng sổ [Trưởng/phó BQL; checklist 4 điều kiện]
+dongso --> [*]
+note right of dongso
+  Nợ chưa thu không chặn đóng sổ; vẫn thu trong kỳ đang mở.
+  Điều chỉnh sau đóng sổ ghi vào kỳ chưa đóng sổ sớm nhất.
+end note
 @enduml
 ```
 
@@ -590,6 +615,8 @@ khoa --> [*]
 
 ## SD-14 — Vòng đời ST-14 Sự cố khẩn
 
+*rev.1 (19/10/2026, CR-001, D-061…D-077):* cập nhật theo SRS rev.1 — xem nguồn PlantUML.
+
 Quy trình: P-07 · Nguồn: process-catalog §21 (ST-14, bổ sung 19/10/2026) · FR: FR-EMG-01…03 · BR/EX: BR-711…716, EX-711, EX-712.
 
 ![sd-14](../diagrams/svg/sd-14.svg)
@@ -598,21 +625,27 @@ Quy trình: P-07 · Nguồn: process-catalog §21 (ST-14, bổ sung 19/10/2026) 
 
 ```plantuml
 @startuml
-title SD-14 Vòng đời ST-14 Sự cố khẩn
+title SD-14 Vòng đời ST-14 Sự cố khẩn (rev.1 CR-001)
 hide empty description
 state "Ghi nhận" as ghinhan
 state "Đang xử lý" as dangxuly
+state "Chờ quyết định hạ mức" as choquyetdinh
 state "Đã phục hồi" as daphuchoi
 state "Đóng" as dong
 state "Hạ mức" as hamuc
-[*] --> ghinhan
-ghinhan --> dangxuly : giao người
-dangxuly --> daphuchoi : xác nhận
-daphuchoi --> dong : đóng
-ghinhan --> hamuc : hạ mức [không phải khẩn]
-dangxuly --> hamuc : hạ mức
+[*] --> ghinhan : mở hồ sơ [BV/KY/HC/BQL; chọn người phụ trách]
+ghinhan --> dangxuly : bắt đầu xử lý
+ghinhan --> choquyetdinh : đề nghị hạ mức [HC/BQL]
+dangxuly --> choquyetdinh : đề nghị hạ mức [HC/BQL]
+choquyetdinh --> hamuc : BQL quyết định [không cần xác nhận ngoài hoặc đã có bằng chứng]
+choquyetdinh --> dangxuly : BQL từ chối
+dangxuly --> daphuchoi : xác nhận phục hồi [người được BQL chỉ định]
+daphuchoi --> dong : đóng [Trưởng/phó BQL; có bằng chứng nếu cần xác nhận ngoài]
 dong --> [*]
 hamuc --> [*]
+note bottom of hamuc
+  Giữ hồ sơ gốc, liên kết ticket và lịch sử (EX-712).
+end note
 @enduml
 ```
 
@@ -660,3 +693,5 @@ Người dùng chốt: chấp nhận F-01, F-02, F-03, F-04, F-06, F-07; thêm S
 - *Quyết định:* USER DECISION 19/10/2026 chấp nhận F-01…F-07 như trên và đã cập nhật process-catalog §7, §21.
 - *Mở:* ba ứng viên ở mục 15 (cờ A3, tài liệu FAQ, kế hoạch bảo trì).
 - *Bước tiếp:* Gate 1 (duyệt SRS cùng bộ mô hình).
+
+- *rev.1 (19/10/2026):* áp dụng CR-001 cho SD-02 (khóa chỉ số có duyệt, đính chính chỉ-thêm), SD-03 (duyệt theo lô kỳ × tòa), SD-13 (ba mốc: khóa chỉ số, phát hành, đóng sổ), SD-14 (đề nghị/quyết định hạ mức, người xác nhận được chỉ định). Không phải Gate 3.

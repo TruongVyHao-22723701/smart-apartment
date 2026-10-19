@@ -1,5 +1,5 @@
 @startuml
-title SD-02 Vòng đời ST-02 Chỉ số nước kỳ
+title SD-02 Vòng đời ST-02 Chỉ số nước kỳ (rev.1 CR-001)
 hide empty description
 state "Đã nhập" as danhap
 state "Cần kiểm tra" as cankiemtra
@@ -12,7 +12,14 @@ danhap --> cankiemtra : gắn cờ [bất thường theo ngưỡng]
 danhap --> dakiem : kiểm đạt [không bất thường]
 cankiemtra --> dakiem : xác nhận
 cankiemtra --> danhap : nhập lại
-dakiem --> dakhoa : khóa kỳ [BQL xác nhận báo cáo kỳ]
-thieu --> danhap : bổ sung số
+thieu --> danhap : bổ sung số [trước khóa]
+dakiem --> dakhoa : khóa chỉ số [người phụ trách đề nghị, BQL duyệt]
+thieu --> dakhoa : khóa chỉ số [vẫn thiếu; không tính tiền nước]
+dakhoa --> dakhoa : đính chính [bản chỉ-thêm, BQL duyệt; bản gốc giữ nguyên]
 dakhoa --> [*]
+note left of dakhoa
+  Sau khóa: không sửa bản gốc.
+  Đính chính / số bổ sung sinh chênh lệch
+  theo by_days (CR-001 §5, D-076, D-077).
+end note
 @enduml

@@ -1,17 +1,23 @@
 @startuml
-title SD-14 Vòng đời ST-14 Sự cố khẩn
+title SD-14 Vòng đời ST-14 Sự cố khẩn (rev.1 CR-001)
 hide empty description
 state "Ghi nhận" as ghinhan
 state "Đang xử lý" as dangxuly
+state "Chờ quyết định hạ mức" as choquyetdinh
 state "Đã phục hồi" as daphuchoi
 state "Đóng" as dong
 state "Hạ mức" as hamuc
-[*] --> ghinhan
-ghinhan --> dangxuly : giao người
-dangxuly --> daphuchoi : xác nhận
-daphuchoi --> dong : đóng
-ghinhan --> hamuc : hạ mức [không phải khẩn]
-dangxuly --> hamuc : hạ mức
+[*] --> ghinhan : mở hồ sơ [BV/KY/HC/BQL; chọn người phụ trách]
+ghinhan --> dangxuly : bắt đầu xử lý
+ghinhan --> choquyetdinh : đề nghị hạ mức [HC/BQL]
+dangxuly --> choquyetdinh : đề nghị hạ mức [HC/BQL]
+choquyetdinh --> hamuc : BQL quyết định [không cần xác nhận ngoài hoặc đã có bằng chứng]
+choquyetdinh --> dangxuly : BQL từ chối
+dangxuly --> daphuchoi : xác nhận phục hồi [người được BQL chỉ định]
+daphuchoi --> dong : đóng [Trưởng/phó BQL; có bằng chứng nếu cần xác nhận ngoài]
 dong --> [*]
 hamuc --> [*]
+note bottom of hamuc
+  Giữ hồ sơ gốc, liên kết ticket và lịch sử (EX-712).
+end note
 @enduml
