@@ -65,7 +65,8 @@ hardware/cost commitments, unverified business rules.
 Policy (USER DECISION 19/10/2026, D-037, D-038). Standards: OMG UML 2.5.1; Crow's Foot for ERD.
 - Formal UML (use case, activity, sequence, state, class): **PlantUML**. The `.puml`
   is the authoritative source (`docs/models/puml/`); rendered SVG in `docs/diagrams/svg/`.
-- Logical/physical database schema: **DBML** (not before the user lifts D-002 for ERD).
+- Logical/physical database schema: **DBML**, rendered with dbdiagram.io (D-056); `.dbml` in
+  `docs/design/dbml/` is the source. D-002 is lifted for TASK-007 design only (D-054).
 - Routine process diagrams and plain documentation: Mermaid.
 - Presentation-quality figures for the thesis report: skill `diagram-design`
   (`.claude/skills/diagram-design`); use it when the user asks for a report/presentation
