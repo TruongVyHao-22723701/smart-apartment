@@ -1,0 +1,61 @@
+# AGENTS.md — instructions for coding agents (Codex, Claude Code)
+
+Graduation thesis project: **Smart Apartment Management Information System** (2-person team,
+prototype, 2 buildings, synthetic data). Humans write and approve; agents assist.
+Read `CLAUDE.md` too: it is the project rulebook and applies to every agent.
+Reply and write documents in **Vietnamese** unless told otherwise.
+
+## Current state (19/10/2026)
+- Gate 1 (SRS + models) APPROVED (D-036, D-039). **Gate 2 APPROVED (D-053)**:
+  architecture and stack are fixed by `docs/architecture/architecture-decision-v0.1.md` (§6).
+- Stack: React + TypeScript + Tailwind (Responsive Web/PWA); Node.js + NestJS modular
+  monolith; one PostgreSQL; Docker Compose on one machine; GitHub Actions; AI Gateway
+  with local AI on by default, external LLM OFF (L0), global AI kill switch.
+- **TASK-007 has NOT started. Do not start it, scaffold code, add Dockerfiles, pipelines,
+  ERDs or API specs until the user says so.**
+
+## Read order
+1. `CLAUDE.md` → this file.
+2. `docs/architecture/architecture-decision-v0.1.md` (approved decisions; §6 status table).
+3. `docs/requirements/srs-v0.1.md` (141 FR, 13 NFR) and `docs/analysis/success-criteria-v0.1.md`.
+4. `docs/architecture/architecture-options-v0.1.md` only for rationale (analysis, not authority).
+5. `research/decision-log.md` (D-xxx decisions, Axx assumptions).
+Do not bulk-read `research/` (it holds sources and proposals, not decisions).
+
+## Hard rules
+- **D-022:** never send resident PII or images to an external AI service. Synthetic data only.
+  No real personal data, secrets, API keys or `.env` files in the repo.
+- Do not change anything marked APPROVED, and do not label anything APPROVED without the
+  user's explicit consent. Keep FACT / SOURCE CLAIM / ASSUMPTION / PROPOSAL / APPROVED apart.
+- **Still NOT approved** (do not implement as if decided): MFA/TOTP, LLM provider and budget,
+  Payload Approval Policy, requirement changes outside the SRS (including a FR for the kill
+  switch), Web Push, RPO/RTO (candidate targets only), and every PROPOSAL / TASK-007 detail
+  inside an ADR.
+- Never add Redis, Kafka, Kubernetes, microservices or MQTT to the MVP; they are DEFERRED or
+  CONDITIONAL with activation triggers in `architecture-options-v0.1.md` §2.4.
+- Never commit `research/orginal/` (third-party sources, git-ignored on purpose).
+
+## Decision log
+Record decisions only through `.claude/skills/decision-log-keeper/scripts/declog.py`
+(`next`, `add-decision`, `add-assumption`, `add-log`, `check`; set `PYTHONIOENCODING=utf-8`).
+Do not hand-edit `research/decision-log.md`. Run `check` before finishing.
+
+## Documents and diagrams
+- Lint before reporting a doc task done:
+  `python .claude/skills/doc-trace-lint/scripts/trace_lint.py docs` (must show 0 ERROR).
+  A table row whose first cell is an FR/NFR/SC/BR/EX id counts as a definition: prefix such
+  cells with text (e.g. "Yêu cầu: …").
+- UML: PlantUML sources in `docs/models/puml/`; architecture figures AR-01…AR-08 use the
+  `diagram-design` skill (`docs/architecture/diagrams/`, SVG in `docs/diagrams/svg/`).
+  Database schema: DBML, only after the user lifts D-002 for ERD. See `CLAUDE.md` § Diagrams.
+
+## Working together (Claude Code + Codex + humans)
+- `main` is the shared line. Do not push directly to `main` for substantive work; use a branch
+  `codex/<topic>` or `claude/<topic>` and open a Pull Request for the user to review.
+- One owner per file/area at a time. Before starting, check open PRs and branches
+  (`git fetch`, `git branch -r`) so two agents do not edit the same files.
+- Small commits, imperative subject line, no secrets, no generated or third-party bulk files.
+- If a task needs a decision the user has not made (security, privacy, cost, architecture,
+  unverified business rule), stop and ask; propose a default instead of guessing.
+- Before ending a task, leave a short checkpoint at the end of the output file:
+  done, decisions, open questions, next step.
