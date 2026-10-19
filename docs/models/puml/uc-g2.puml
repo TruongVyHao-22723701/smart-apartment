@@ -1,0 +1,46 @@
+@startuml
+title UC-G2 Chỉ số nước và thông báo phí
+left to right direction
+actor "Kế toán (A-06)" as a_A06
+actor "Quản trị hệ thống (A-12)" as a_A12
+actor "Trưởng/phó BQL (A-04)" as a_A04
+actor "BQT, giám sát (A-13)" as a_A13
+actor "Kỹ thuật/bảo trì (A-08)" as a_A08
+actor "Thủ quỹ (A-07)" as a_A07
+actor "Bộ lập lịch hệ thống (actor thời gian)" as a_SCH <<hệ thống>>
+actor "Kênh thông báo ngoài, mô phỏng (E-02)" as a_E02 <<hệ thống>>
+actor "Cư dân: chủ, thuê, ở cùng (A-01…A-03)" as a_RES
+rectangle "Hệ thống Smart Apartment" {
+  usecase "UC-11\nCấu hình tham số có ngày hiệu lực" as UC11
+  usecase "UC-12\nNhập chỉ số nước kèm ảnh" as UC12
+  usecase "UC-13\nDuyệt ngoại lệ thay/quay vòng đồng hồ" as UC13
+  usecase "UC-14\nKiểm tra lần hai và khóa kỳ chỉ số" as UC14
+  usecase "UC-15\nLập dự thảo thông báo phí hàng loạt" as UC15
+  usecase "UC-16\nKiểm tra và duyệt phát hành thông báo phí" as UC16
+  usecase "UC-17\nBQT duyệt nối tiếp (bật/tắt)" as UC17
+  usecase "UC-18\nPhát hành thông báo phí" as UC18
+  usecase "UC-19\nXem thông báo phí và công nợ của căn mình" as UC19
+}
+a_A06 -- UC11
+a_A12 -- UC11
+a_A04 -- UC11
+a_A13 -- UC11
+a_A08 -- UC12
+a_A06 -- UC12
+a_A07 -- UC12
+a_A04 -- UC13
+a_A08 -- UC13
+a_A08 -- UC14
+a_A04 -- UC14
+a_A06 -- UC15
+a_A07 -- UC15
+a_A04 -- UC16
+a_A06 -- UC16
+a_A13 -- UC17
+a_A04 -- UC18
+a_SCH -- UC18
+a_E02 -- UC18
+a_RES -- UC19
+UC17 .> UC16 : <<extend>>
+note on link : nếu bước BQT được bật (FR-FEE-07)
+@enduml

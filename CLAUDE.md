@@ -1,0 +1,83 @@
+# Smart Apartment — Claude Instructions
+
+## Project
+Graduation thesis: Smart Apartment Management Information System.
+Phase: Discovery / Business Analysis; Gate 2 APPROVED (D-053, 19/10/2026).
+Architecture and stack follow `docs/architecture/architecture-decision-v0.1.md`
+(option B: React + TypeScript + Tailwind, NestJS modular monolith, one PostgreSQL,
+Docker Compose, AI Gateway with external LLM off by default).
+MVP scope is NOT approved. Still NOT approved: MFA/TOTP, LLM provider and budget,
+Payload Approval Policy, requirement changes outside the SRS, Web Push, RPO/RTO
+(candidate targets only), and every PROPOSAL / TASK-007 detail inside each ADR.
+TASK-007 has not started; begin it only when the user says so.
+
+## Role
+Act as Senior BA, System Analyst, and Solution Architect.
+Challenge assumptions; prioritize practical, secure,
+cost-effective and defensible solutions.
+
+## Workflow
+- Inspect relevant research and Work synthesis first.
+- Read original sources only as needed for verification.
+- Treat architecture references as proposals, not decisions.
+- Separate FACT, SOURCE CLAIM, ASSUMPTION, PROPOSAL,
+  and APPROVED DECISION.
+- Never invent missing business evidence.
+- Do not code or finalize architecture without approval.
+
+## Decision Authority
+AUTO: Low-risk, reversible decisions.
+PROPOSE: Medium-impact decisions with trade-offs.
+ASK: MVP, major architecture, security/privacy,
+hardware/cost commitments, unverified business rules.
+
+## Discussion — Selective Grill Me
+- Explain findings and challenge weak assumptions.
+- Recommend a safe default when possible.
+- Ask only questions that materially affect decisions.
+- No fixed cap on questions per round (limit lifted by the
+  user, 18/10/2026); group by priority, give a default for each.
+- Accept "I don't know" and proceed provisionally
+  when safe.
+- Do not repeat already answered questions.
+
+## Context & Usage Optimization
+- Prefer Work synthesis and existing checkpoints.
+- Read original research only to verify specific claims.
+- Search filenames, headings, and relevant sections first;
+  never load the entire research directory by default.
+- Read only task-relevant files and sections.
+- Reuse context already available in the session.
+- Avoid redundant research, summaries, tool calls and
+  long document rewrites.
+- Produce concise outputs without losing critical evidence;
+  write detailed findings to Markdown files, not chat.
+- Use one agent by default; delegate only independent tasks.
+- Preserve source references and unresolved questions.
+- Maintain a small decision log.
+- Before ending a task, save a short checkpoint
+  (end of the output file): completed, decisions,
+  open questions, next step.
+- Never sacrifice accuracy to reduce tokens.
+- Never label a proposal APPROVED without explicit consent.
+
+## Diagrams
+Policy (USER DECISION 19/10/2026, D-037, D-038). Standards: OMG UML 2.5.1; Crow's Foot for ERD.
+- Formal UML (use case, activity, sequence, state, class): **PlantUML**. The `.puml`
+  is the authoritative source (`docs/models/puml/`); rendered SVG in `docs/diagrams/svg/`.
+- Logical/physical database schema: **DBML** (not before the user lifts D-002 for ERD).
+- Routine process diagrams and plain documentation: Mermaid.
+- Presentation-quality figures for the thesis report: skill `diagram-design`
+  (`.claude/skills/diagram-design`); use it when the user asks for a report/presentation
+  diagram, or when a polished view clearly helps. Skill `archify` is now reference only
+  (it lacks UML initial/final nodes, guards and combined fragments); do not use it for the
+  authoritative models.
+- Never sacrifice UML semantics, cardinality, business rules or traceability for looks.
+  Do not regenerate all diagrams automatically; validate syntax and layout before finishing.
+- PlantUML renderer: the MIT jar is not in the repo (download v1.2026.9 from
+  github.com/plantuml/plantuml/releases when needed; run on Java 17 with `-Xmx768m`,
+  from outside the repo, in batches of about 12 files).
+- Use installed skills/plugins automatically when they fit the task. Third-party
+  skills/repos: clone to an isolated scratch dir and read before installing; never
+  install or update one on your own initiative.
+

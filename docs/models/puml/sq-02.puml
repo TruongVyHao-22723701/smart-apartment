@@ -1,0 +1,47 @@
+@startuml
+title SQ-02 DEMO-01 phần 2: thông báo phí, ghi thu thiếu, nhắc nợ, báo cáo
+autonumber
+hide footbox
+actor "Kế toán (A-06/07)" as kt
+actor "BQL (A-04)" as bql
+actor "BQT (A-13)" as bqt
+actor "Cư dân (A-01)" as cd
+participant "Hệ thống" as sys
+participant "Kênh ngoài (E-02)" as ext <<hệ thống ngoài, mô phỏng>>
+== Lập, duyệt, phát hành ==
+kt -> sys : tạo dự thảo hàng loạt theo kỳ\n<size:9>FR-FEE-06</size>
+activate sys
+sys --> kt : dự thảo từng căn, mỗi khoản một dòng\n<size:9>FR-FEE-02…04, 06</size>
+deactivate sys
+kt -> sys : gửi duyệt\n<size:9>FR-FEE-07</size>
+activate sys
+bql -> sys : kiểm tra + duyệt\n<size:9>FR-FEE-07</size>
+opt bước BQT bật
+sys -[#red]-> bqt : chờ duyệt BQT (nếu bật)\n<size:9>FR-FEE-07</size>
+deactivate sys
+bqt -> sys : duyệt\n<size:9>FR-FEE-07; D-018</size>
+activate sys
+end
+par thông báo trong ứng dụng và kênh ngoài
+sys -> cd : thông báo phí đã phát hành\n<size:9>FR-FEE-08; FR-NTF-01</size>
+else
+sys ->> ext : gửi qua kênh ngoài\n<size:9>FR-NTF-05</size>
+end
+ext -> sys : trạng thái gửi / nhận\n<size:9>FR-NTF-03</size>
+== Cư dân xem ==
+cd -> sys : xem thông báo + công nợ căn mình\n<size:9>FR-AUTH-03</size>
+sys --> cd : chi tiết từng khoản; Đã đọc\n<size:9>FR-NTF-03</size>
+deactivate sys
+== Thu thiếu, nhắc nợ ==
+kt -> sys : ghi thu thiếu + chứng từ\n<size:9>FR-PAY-01, 02</size>
+activate sys
+sys --> kt : biên nhận; còn nợ từng khoản\n<size:9>FR-PAY-02, 08</size>
+deactivate sys
+opt quá hạn mà còn nợ
+sys ->> cd : nhắc nợ quá hạn (không cắt dịch vụ)\n<size:9>FR-PAY-09</size>
+end
+kt -> sys : báo cáo công nợ\n<size:9>FR-PAY-10</size>
+activate sys
+sys --> kt : aging theo kỳ, tòa, căn\n<size:9>FR-PAY-10</size>
+deactivate sys
+@enduml

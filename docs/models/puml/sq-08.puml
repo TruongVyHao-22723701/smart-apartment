@@ -1,0 +1,29 @@
+@startuml
+title SQ-08 Ngoại lệ: giao dịch chưa định danh và ghi nhầm căn
+autonumber
+hide footbox
+participant "Sao kê (E-01)" as bank <<hệ thống ngoài, mô phỏng>>
+actor "Kế toán/Thủ quỹ" as kt
+actor "Trưởng/phó BQL (A-04)" as bql
+participant "Hệ thống" as sys
+== Chưa định danh ==
+bank ->> kt : dòng chuyển khoản không nội dung\n<size:9>BR-404</size>
+kt -> sys : nhập dòng sao kê\n<size:9>FR-PAY-07</size>
+activate sys
+opt không xác định được căn/khoản
+sys -[#red]-> kt : hàng chờ chưa định danh, chưa gạch nợ\n<size:9>FR-PAY-04; EX-401</size>
+deactivate sys
+kt -> sys : gán căn + bằng chứng\n<size:9>FR-PAY-04</size>
+activate sys
+sys --> kt : ghi thu, gạch nợ, biên nhận\n<size:9>FR-PAY-04, 08</size>
+deactivate sys
+end
+== Ghi nhầm căn ==
+opt phát hiện ghi nhầm căn
+kt -> sys : phát hiện ghi nhầm căn: đề nghị đảo\n<size:9>FR-PAY-15; EX-405</size>
+activate sys
+bql -> sys : duyệt đảo\n<size:9>FR-PAY-15</size>
+sys --> kt : đảo + ghi lại đúng căn, có liên kết\n<size:9>FR-PAY-05, 15</size>
+deactivate sys
+end
+@enduml

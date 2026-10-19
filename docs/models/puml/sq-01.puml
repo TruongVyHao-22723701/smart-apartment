@@ -1,0 +1,33 @@
+@startuml
+title SQ-01 DEMO-01 phần 1: khai báo cư dân và chỉ số nước
+autonumber
+hide footbox
+actor "Hành chính (A-05)" as hc
+actor "Trưởng/phó BQL (A-04)" as bql
+actor "Kỹ thuật (A-08)" as kt
+participant "Hệ thống" as sys
+== Khai báo cư trú ==
+hc -> sys : tạo quan hệ cư trú\n<size:9>FR-RES-02</size>
+activate sys
+sys --> hc : Chờ duyệt, chưa cấp quyền\n<size:9>FR-RES-02</size>
+deactivate sys
+bql -> sys : duyệt quan hệ\n<size:9>FR-RES-03</size>
+activate sys
+sys --> bql : Hiệu lực, cấp quyền app\n<size:9>FR-RES-03, 05</size>
+deactivate sys
+== Chỉ số nước ==
+kt -> sys : nhập chỉ số + ảnh (110 < 120)\n<size:9>FR-MTR-01</size>
+activate sys
+opt số mới < số kỳ trước, không có lý do (EX-201)
+sys -[#red]-> kt : chặn: số giảm không lý do\n<size:9>FR-MTR-02; EX-201</size>
+deactivate sys
+kt -> sys : nhập lại số đúng + ảnh\n<size:9>FR-MTR-01</size>
+activate sys
+end
+sys --> kt : tiêu thụ đã tính\n<size:9>FR-MTR-02</size>
+deactivate sys
+kt -> sys : kiểm tra lần hai (đạt)\n<size:9>FR-MTR-04</size>
+activate sys
+sys --> kt : chỉ số Đã kiểm\n<size:9>FR-MTR-04; ST-02</size>
+deactivate sys
+@enduml

@@ -1,0 +1,15 @@
+@startuml
+title UC-G0 Phân cấp actor cư dân
+left to right direction
+actor "Cư dân" as RES
+actor "Chủ sở hữu (A-01)" as A01
+actor "Người thuê (A-02)" as A02
+actor "Thành viên, người ở cùng (A-03)" as A03
+RES <|-- A01
+RES <|-- A02
+RES <|-- A03
+note right of RES
+  Cư dân là actor tổng quát dùng trong các sơ đồ nhóm.
+  Quyền của A-03 hẹp hơn chủ/thuê nhưng chưa xác định (F-12).
+end note
+@enduml

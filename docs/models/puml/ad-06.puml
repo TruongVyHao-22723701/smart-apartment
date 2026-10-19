@@ -1,0 +1,39 @@
+@startuml
+title AD-06 Phản ánh và sửa chữa (P-06)
+|Cư dân (A-01…A-03)|
+start
+:Gửi phản ánh (mô tả, vị trí, ảnh, mức khẩn);
+note right: FR-TKT-01
+|Hệ thống|
+if (Khẩn cấp?) then ([có])
+  :Chuyển sang P-07, không chờ phân loại AI;
+  note right: FR-EMG-01
+  stop
+else ([không])
+endif
+|CSKH / Điều phối (A-05, A-10)|
+:Tiếp nhận, kiểm tra thiếu thông tin;
+:Xem gợi ý A1 (nếu bật), xác nhận hoặc sửa phân loại;
+note right: FR-TKT-02, FR-AI-01
+if (Phạm vi xử lý?) then ([không thuộc BQL])
+  :Trả lời hướng dẫn, đóng ticket với lý do;
+  stop
+else ([điện nước cơ bản nội bộ / bảo hành CĐT])
+endif
+repeat
+  |Hệ thống|
+  :Tạo work order, giao Kỹ thuật
+  (hoặc BQL chuyển đội CĐT, nhà thầu và cập nhật hộ);
+  note right: FR-TKT-03
+  |Kỹ thuật (A-08) / nhà thầu|
+  :Xử lý, cập nhật trạng thái, ảnh trước và sau;
+  |CSKH / Điều phối (A-05, A-10)|
+  :BQL kiểm tra sơ bộ;
+  note right: FR-TKT-07
+  |Cư dân (A-01…A-03)|
+repeat while (Cư dân không đạt, còn trong hạn mở lại?) is ([không đạt]) not ([xác nhận, hoặc hết hạn không phản hồi])
+|Hệ thống|
+:Đóng ticket;
+note right: FR-TKT-04, 06, EX-703
+stop
+@enduml

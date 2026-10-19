@@ -1,0 +1,41 @@
+@startuml
+title SQ-04 DEMO-03: bảo trì theo lịch với QR checkpoint
+autonumber
+hide footbox
+actor "Kỹ thuật được giao (A-08)" as kt
+actor "Kỹ thuật không được giao" as kt2
+actor "Trưởng/phó BQL (A-04)" as bql
+actor "BQT (A-13)" as bqt
+participant "Hệ thống" as sys
+== Kế hoạch được duyệt ==
+kt -> sys : lập kế hoạch + chu kỳ\n<size:9>FR-MNT-01, 02</size>
+activate sys
+bql -> sys : duyệt kế hoạch\n<size:9>FR-MNT-06</size>
+opt bước BQT bật
+sys -[#red]-> bqt : chờ duyệt BQT (nếu bật)\n<size:9>FR-MNT-06</size>
+deactivate sys
+bqt -> sys : duyệt\n<size:9>FR-MNT-06; D-018</size>
+activate sys
+end
+== Quét QR ==
+sys -> kt : đến hạn: work order theo ca\n<size:9>FR-MNT-03</size>
+alt quét bởi người không được giao
+kt2 -> sys : quét QR thiết bị\n<size:9>FR-QR-02</size>
+sys -[#red]-> kt2 : từ chối + ghi nhật ký\n<size:9>FR-QR-02; EX-721</size>
+deactivate sys
+else quét bởi người được giao, đúng thiết bị, đúng ca
+kt -> sys : quét QR đúng thiết bị, đúng ca\n<size:9>FR-QR-02</size>
+activate sys
+sys --> kt : mở checklist của thiết bị\n<size:9>FR-QR-02</size>
+deactivate sys
+end
+== Nộp và xác nhận ==
+kt -> sys : nộp checklist + ảnh, mục lỗi\n<size:9>FR-MNT-04</size>
+activate sys
+opt có mục không đạt
+sys ->> bql : ticket liên kết (P-06)\n<size:9>FR-MNT-08</size>
+end
+bql -> sys : xác nhận kết quả\n<size:9>FR-MNT-05</size>
+sys --> bql : công việc Hoàn thành\n<size:9>FR-MNT-05; ST-09</size>
+deactivate sys
+@enduml

@@ -1,0 +1,47 @@
+@startuml
+title AD-07 Bảo trì định kỳ và checklist QR (P-08)
+|Kỹ thuật (A-08)|
+start
+repeat
+  :Lập danh mục thiết bị và lịch bảo trì;
+  note right: FR-MNT-01, 02
+  |BQT (A-13)|
+  if (Bước BQT bật?) then ([có])
+    :BQT duyệt hoặc từ chối kế hoạch;
+    note right: FR-MNT-06
+  else ([không])
+  endif
+  |Kỹ thuật (A-08)|
+repeat while (Kế hoạch bị trả về?) is ([có]) not ([không])
+|Hệ thống|
+:Kế hoạch có hiệu lực;
+:Đến hạn, sinh work order, giao Kỹ thuật theo ca;
+note right: FR-MNT-03
+|Kỹ thuật (A-08)|
+:Quét QR tại thiết bị;
+|Hệ thống|
+if (Đúng người được giao, đúng thiết bị, đúng ca?) then ([không])
+  :Từ chối, ghi nhật ký (EX-721);
+  note right: FR-QR-02
+  stop
+else ([có])
+  :Mở checklist của thiết bị;
+endif
+|Kỹ thuật (A-08)|
+:Điền kết quả, chụp ảnh bắt buộc;
+note right: FR-MNT-04
+if (Phát hiện lỗi?) then ([có])
+  |Hệ thống|
+  :Tạo ticket P-06 liên kết;
+  note right: FR-MNT-08
+else ([không])
+endif
+|Kỹ thuật (A-08)|
+:Nộp kết quả;
+|Trưởng / phó BQL (A-04)|
+:Xác nhận kết quả;
+note right: FR-MNT-05
+|Hệ thống|
+:Đóng công việc, cập nhật lịch kế tiếp;
+stop
+@enduml

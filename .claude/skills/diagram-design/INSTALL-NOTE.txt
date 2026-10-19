@@ -1,0 +1,4 @@
+Nguồn: https://github.com/cathrynlavery/diagram-design
+Commit: 550fd66edff058bc73056c3416b76d69cfe865ba (plugin 2.6.110, MIT)
+Cài: 19/10/2026 theo yêu cầu người dùng; chỉ chép skills/diagram-design (không chép commands/, scripts kiểm thử, CI).
+Đã đọc trước khi cài: SKILL.md, plugin.json, scripts/*.py (chỉ trích xuất local, export PNG cần Playwright - chưa cài).

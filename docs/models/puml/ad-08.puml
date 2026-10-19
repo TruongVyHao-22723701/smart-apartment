@@ -1,0 +1,47 @@
+@startuml
+title AD-08 Khách, shipper, chuyển đồ, thi công vào ra (P-10)
+|Cư dân (A-01…A-03)|
+start
+:Cần cho người vào;
+if (Loại?) then ([khách / shipper])
+  :Tạo QR hạn ngắn, số lượt, cổng;
+  note right: FR-QR-04
+else ([chuyển đồ / thi công])
+  :Gửi yêu cầu;
+  |BQL (A-05, A-04)|
+  if (Duyệt?) then ([có])
+    |Hệ thống|
+    :Cấp QR theo ngày hoặc ca, phạm vi cổng;
+    note right: FR-QR-05
+  else ([không])
+    :Từ chối kèm lý do;
+    stop
+  endif
+endif
+|Khách / người mang QR (X-01)|
+:Xuất trình QR tại chốt;
+|Bảo vệ (A-09)|
+:Quét QR;
+note right: QR hết hạn, hết lượt hoặc bị thu hồi (FR-QR-06) thì bị từ chối ở lần quét
+|Hệ thống|
+if (Còn hạn, còn lượt, đúng cổng, chưa thu hồi?) then ([không])
+  :Từ chối, ghi nhật ký (EX-741);
+  note right: FR-QR-07
+  stop
+else ([có])
+  :Giảm số lượt nguyên tử, ghi nhật ký;
+  note right: FR-QR-07
+endif
+|Bảo vệ (A-09)|
+if (Đối chiếu thông tin tại chốt khớp?) then ([khớp])
+  :Cho vào;
+else ([không khớp])
+  :Từ chối kèm lý do bắt buộc;
+  note right: FR-QR-09
+  stop
+endif
+|Hệ thống|
+:Chiều ra chỉ ghi nhận, không khóa;
+note right: FR-QR-08
+stop
+@enduml

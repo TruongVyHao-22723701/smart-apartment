@@ -1,0 +1,9 @@
+@startuml
+title SD-13 Vòng đời ST-13 Kỳ thanh toán
+hide empty description
+state "Mở" as mo
+state "Khóa" as khoa
+[*] --> mo
+mo --> khoa : khóa kỳ
+khoa --> [*]
+@enduml

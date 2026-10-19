@@ -1,0 +1,70 @@
+@startuml
+title DM-D QR ra vào, thông báo, tiện ích, tri thức, nhật ký
+hide methods
+hide circle
+skinparam classAttributeIconSize 0
+class "Quan hệ cư trú" as Residency <<tham chiếu>> {
+  loại
+  trạng thái
+}
+class "QR cho phép vào" as Pass {
+  loại: khách / shipper / chuyển đồ / thi công
+  hạn
+  số lượt còn
+  cổng
+  trạng thái
+  người tạo
+}
+class "Lượt quét tại chốt" as Scan {
+  thời điểm
+  cổng
+  bảo vệ
+  chiều vào / ra
+  kết quả
+  nhập bù
+}
+class "Tiện ích" as Amenity {
+  tên
+  chế độ đặt: slot / sức chứa / không đặt
+  giờ mở
+  sức chứa
+  quota
+  thời gian đệm
+  cần duyệt
+}
+class "Lượt đặt tiện ích" as Booking {
+  khung giờ
+  số khách đi cùng
+  trạng thái
+}
+class "Thông báo" as Notice {
+  loại
+  nội dung
+  phạm vi: dự án / tòa / tầng / căn
+  hiệu lực / hết hạn
+  trạng thái
+}
+class "Tài liệu nội quy / FAQ" as Doc {
+  chủ nội dung
+  ngày hiệu lực
+  trạng thái duyệt
+}
+class "Nhật ký thao tác" as Audit {
+  người
+  thời điểm
+  hành động
+  đối tượng
+  giá trị trước / sau
+  lý do
+}
+class "Bản gửi theo người nhận" as Deliv {
+  kênh
+  trạng thái gửi / nhận / đọc
+}
+Residency "1" -- "0..*" Pass : người tạo
+Pass "1" -- "0..*" Scan : bị quét
+Residency "1" -- "0..*" Booking : đặt
+Amenity "1" -- "0..*" Booking : có lượt
+Notice "1" *-- "0..*" Deliv : gửi đến
+Residency "1" -- "0..*" Deliv : người nhận (quan hệ hiệu lực)
+@enduml

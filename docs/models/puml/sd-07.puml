@@ -1,0 +1,26 @@
+@startuml
+title SD-07 Vòng đời ST-07 Ticket
+hide empty description
+state "Mới" as moi
+state "Đã tiếp nhận" as datiepnhan
+state "Đã phân công" as daphancong
+state "Đang xử lý" as dangxuly
+state "Chờ vật tư" as chovattu
+state "Chờ xác nhận" as choxacnhan
+state "Đóng" as dong
+state "Mở lại" as molai
+[*] --> moi
+moi --> datiepnhan : nhận
+datiepnhan --> daphancong : giao
+datiepnhan --> dong : không thuộc BQL
+daphancong --> dangxuly : làm
+dangxuly --> chovattu : chờ vật tư
+chovattu --> dangxuly : có vật tư
+dangxuly --> choxacnhan : xong
+choxacnhan --> dong : đóng [cư dân xác nhận]
+choxacnhan --> dong : hết hạn, không phản hồi
+choxacnhan --> molai : không đạt [trong hạn mở lại]
+molai --> daphancong : giao lại
+dong --> molai : mở lại [trong hạn mở lại]
+dong --> [*]
+@enduml

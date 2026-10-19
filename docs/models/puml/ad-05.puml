@@ -1,0 +1,36 @@
+@startuml
+title AD-05 Điều chỉnh sau phát hành (P-05)
+|Kế toán / Thủ quỹ (A-06, A-07)|
+start
+:Lập đề nghị điều chỉnh kèm lý do và chứng cứ;
+note right: FR-PAY-11
+|Hệ thống|
+if (Đã có tiền thu cho thông báo?) then ([chưa])
+  :Phương án hủy thông báo cũ và phát hành thay thế;
+else ([rồi])
+  :Phương án giữ giao dịch, lập bút toán điều chỉnh (EX-501);
+endif
+note right: FR-PAY-12, BR-502
+|Trưởng / phó BQL (A-04)|
+if (BQL duyệt?) then ([đồng ý])
+else ([từ chối])
+  :Từ chối, ghi lý do;
+  stop
+endif
+note right: FR-PAY-13
+if (Bước BQT bật?) then ([có])
+  |BQT (A-13)|
+  if (BQT đồng ý?) then ([đồng ý])
+  else ([từ chối])
+    :Từ chối, ghi lý do;
+    stop
+  endif
+else ([không])
+endif
+|Hệ thống|
+:Thực hiện, liên kết chứng từ cũ và mới;
+note right: FR-PAY-14, 15
+:Cập nhật công nợ, thông báo cư dân (L8);
+note right: FR-PAY-16
+stop
+@enduml

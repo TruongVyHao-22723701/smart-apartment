@@ -1,0 +1,28 @@
+@startuml
+title UC-G7 AI, OCR, IoT giả lập (Đợt 3–5)
+left to right direction
+actor "Điều phối viên phản ánh (A-10)" as a_A10
+actor "Cư dân: chủ, thuê, ở cùng (A-01…A-03)" as a_RES
+actor "Hành chính/CSKH/lễ tân (A-05)" as a_A05
+actor "Trưởng/phó BQL (A-04)" as a_A04
+actor "Kỹ thuật/bảo trì (A-08)" as a_A08
+actor "Kế toán (A-06)" as a_A06
+actor "Simulator IoT/sự kiện (E-05, giả lập)" as a_SIM <<hệ thống>>
+rectangle "Hệ thống Smart Apartment" {
+  usecase "UC-43\nNhận gợi ý phân loại phản ánh (A1)" as UC43
+  usecase "UC-44\nHỏi đáp nội quy có trích dẫn (A2)" as UC44
+  usecase "UC-45\nQuản lý tài liệu nội quy/FAQ" as UC45
+  usecase "UC-46\nXem và đóng cờ bất thường chỉ số nước (A3)" as UC46
+  usecase "UC-47\nĐọc chỉ số từ ảnh bằng OCR, người xác nhận (A4)" as UC47
+  usecase "UC-48\nMô phỏng sự kiện thiết bị IoT" as UC48
+}
+a_A10 -- UC43
+a_RES -- UC44
+a_A05 -- UC45
+a_A04 -- UC45
+a_A08 -- UC46
+a_A06 -- UC46
+a_A04 -- UC46
+a_A08 -- UC47
+a_SIM -- UC48
+@enduml

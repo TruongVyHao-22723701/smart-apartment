@@ -1,0 +1,21 @@
+@startuml
+title SD-11 Vòng đời ST-11 Lượt đặt tiện ích
+hide empty description
+state "Chờ duyệt" as choduyet
+state "Đã xác nhận" as daxacnhan
+state "Hoàn thành" as hoanthanh
+state "Không đến" as khongden
+state "Đã hủy" as dahuy
+state "Từ chối" as tuchoi
+[*] --> choduyet : [tiện ích cần duyệt]
+[*] --> daxacnhan : [tự động]
+choduyet --> daxacnhan : duyệt
+choduyet --> tuchoi : từ chối
+daxacnhan --> dahuy : hủy [trước giờ bắt đầu hoặc tiện ích đóng]
+daxacnhan --> hoanthanh : đã dùng
+daxacnhan --> khongden : no-show
+hoanthanh --> [*]
+khongden --> [*]
+dahuy --> [*]
+tuchoi --> [*]
+@enduml

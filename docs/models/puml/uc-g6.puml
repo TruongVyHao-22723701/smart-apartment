@@ -1,0 +1,25 @@
+@startuml
+title UC-G6 Thông báo và đặt tiện ích
+left to right direction
+actor "Hành chính/CSKH/lễ tân (A-05)" as a_A05
+actor "Trưởng/phó BQL (A-04)" as a_A04
+actor "Kênh thông báo ngoài, mô phỏng (E-02)" as a_E02 <<hệ thống>>
+actor "Cư dân: chủ, thuê, ở cùng (A-01…A-03)" as a_RES
+actor "Quản trị hệ thống (A-12)" as a_A12
+rectangle "Hệ thống Smart Apartment" {
+  usecase "UC-38\nSoạn, duyệt, phát thông báo theo phạm vi" as UC38
+  usecase "UC-39\nNhận, đọc thông báo; theo dõi chưa đọc" as UC39
+  usecase "UC-40\nQuản lý danh mục tiện ích và đóng bảo trì" as UC40
+  usecase "UC-41\nĐặt / hủy tiện ích" as UC41
+  usecase "UC-42\nDuyệt lượt đặt (tiện ích cấu hình cần duyệt)" as UC42
+}
+a_A05 -- UC38
+a_A04 -- UC38
+a_E02 -- UC38
+a_RES -- UC39
+a_A05 -- UC39
+a_A12 -- UC40
+a_A05 -- UC40
+a_RES -- UC41
+a_A05 -- UC42
+@enduml

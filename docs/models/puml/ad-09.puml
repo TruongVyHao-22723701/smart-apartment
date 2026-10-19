@@ -1,0 +1,41 @@
+@startuml
+title AD-09 Đặt tiện ích chung (P-16)
+|Cư dân (A-01…A-03)|
+start
+:Chọn tiện ích và khung giờ;
+|Hệ thống|
+if (Quan hệ cư trú hiệu lực?) then ([không])
+  :Từ chối;
+  stop
+else ([có])
+endif
+if (Chế độ đặt của tiện ích?) then ([không cần đặt])
+  :Hiển thị giờ mở, không đặt;
+  stop
+else ([theo slot / sức chứa])
+endif
+:Kiểm tra slot trống, sức chứa, quota, thời gian đệm, giờ mở;
+note right: FR-AMN-02
+if (Hợp lệ?) then ([không])
+  :Từ chối kèm lý do (EX-791);
+  stop
+else ([có])
+endif
+if (Tiện ích cần BQL duyệt?) then ([có])
+  |CSKH (A-05)|
+  if (Đồng ý?) then ([đồng ý])
+  else ([không])
+    :Từ chối;
+    stop
+  endif
+else ([không])
+endif
+|Hệ thống|
+:Xác nhận, giữ chỗ (giao dịch nguyên tử);
+note right: FR-AMN-03, 04
+:Gửi thông báo xác nhận (L8);
+|Cư dân (A-01…A-03)|
+:Đến giờ sử dụng, hoặc hủy trước giờ, hoặc không đến;
+note right: FR-AMN-05
+stop
+@enduml

@@ -1,0 +1,66 @@
+@startuml
+title SQ-05 DEMO-04: QR khách, quét tại chốt, thu hồi, chuyển đồ, quét đồng thời
+autonumber
+hide footbox
+actor "Cư dân (A-01)" as cd
+actor "Khách cầm QR (X-01)" as kh
+actor "Bảo vệ 1 (A-09)" as bv
+actor "Bảo vệ 2 (A-09)" as bv2
+actor "BQL (A-05/A-04)" as bql
+participant "Hệ thống" as sys
+== QR khách A: hết lượt ==
+cd -> sys : tạo QR khách A (hạn, 2 lượt, cổng)\n<size:9>FR-QR-04</size>
+activate sys
+sys --> cd : mã QR A\n<size:9>FR-QR-04</size>
+deactivate sys
+cd ->> kh : gửi QR A (ngoài hệ thống)\n<size:9>BR-747</size>
+bv -> sys : quét QR A, lượt 1\n<size:9>FR-QR-07</size>
+activate sys
+sys --> bv : hợp lệ: cho vào, còn 1 lượt\n<size:9>FR-QR-07</size>
+deactivate sys
+bv -> sys : quét QR A, lượt 2\n<size:9>FR-QR-07</size>
+activate sys
+sys --> bv : hợp lệ, hết lượt (Đã dùng)\n<size:9>FR-QR-07; ST-10</size>
+deactivate sys
+opt vượt số lượt
+bv -> sys : quét QR A, lượt 3\n<size:9>FR-QR-07</size>
+activate sys
+sys -[#red]-> bv : từ chối: hết lượt + log\n<size:9>FR-QR-07; EX-741</size>
+deactivate sys
+end
+== QR khách B: thu hồi ==
+cd -> sys : tạo QR khách B\n<size:9>FR-QR-04</size>
+activate sys
+sys --> cd : mã QR B\n<size:9>FR-QR-04</size>
+deactivate sys
+cd -> sys : thu hồi QR B\n<size:9>FR-QR-06</size>
+activate sys
+sys --> cd : đã thu hồi, hiệu lực ngay\n<size:9>FR-QR-06</size>
+deactivate sys
+bv -> sys : quét QR B đã thu hồi\n<size:9>FR-QR-06, 07</size>
+activate sys
+sys -[#red]-> bv : từ chối: đã thu hồi + log\n<size:9>FR-QR-07; EX-741</size>
+deactivate sys
+== Chuyển đồ ==
+cd -> sys : yêu cầu chuyển đồ\n<size:9>FR-QR-05</size>
+activate sys
+bql -> sys : duyệt, cấp QR theo ngày\n<size:9>FR-QR-05</size>
+sys --> cd : QR chuyển đồ\n<size:9>FR-QR-05</size>
+deactivate sys
+== Quét đồng thời ==
+cd -> sys : tạo QR shipper C (một lượt)\n<size:9>FR-QR-04; BR-744</size>
+activate sys
+sys --> cd : mã QR C\n<size:9>FR-QR-04</size>
+deactivate sys
+par hai bảo vệ quét đồng thời
+bv -> sys : quét QR C còn 1 lượt\n<size:9>FR-QR-07</size>
+activate sys
+sys --> bv : thành công (giao dịch nguyên tử)\n<size:9>FR-QR-07; EX-742</size>
+deactivate sys
+else
+bv2 -> sys : quét cùng QR C đồng thời\n<size:9>FR-QR-07</size>
+activate sys
+sys -[#red]-> bv2 : đã dùng, từ chối\n<size:9>FR-QR-07; EX-742</size>
+deactivate sys
+end
+@enduml

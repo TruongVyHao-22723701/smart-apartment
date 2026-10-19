@@ -1,0 +1,41 @@
+@startuml
+title SQ-03 DEMO-02: phản ánh đến đóng, có mở lại và ca khẩn
+autonumber
+hide footbox
+actor "Cư dân (A-01)" as cd
+actor "CSKH/Điều phối (A-05, A-10)" as hc
+actor "Kỹ thuật (A-08)" as kt
+participant "Hệ thống" as sys
+== Phản ánh thường ==
+cd -> sys : gửi phản ánh + ảnh\n<size:9>FR-TKT-01</size>
+activate sys
+sys --> cd : ticket Mới\n<size:9>FR-TKT-01</size>
+deactivate sys
+hc -> sys : tiếp nhận, phân loại\n<size:9>FR-TKT-02</size>
+activate sys
+opt A1 bật
+sys ->> hc : gợi ý nhóm + độ tin cậy (nếu A1 bật)\n<size:9>FR-AI-01, 02</size>
+end
+hc -> sys : xác nhận phân loại, giao kỹ thuật\n<size:9>FR-TKT-03</size>
+sys -> kt : work order\n<size:9>FR-TKT-03; ST-08</size>
+kt -> sys : xử lý xong + ảnh trước/sau\n<size:9>FR-TKT-06</size>
+sys -> cd : chờ xác nhận\n<size:9>FR-TKT-06; ST-07</size>
+== Không đạt, mở lại, đóng ==
+opt cư dân không đạt, còn trong hạn mở lại
+cd -> sys : không đạt + lý do\n<size:9>FR-TKT-04</size>
+sys -> kt : Mở lại, giao lại\n<size:9>FR-TKT-04; BR-706</size>
+kt -> sys : xử lý lại + ảnh\n<size:9>FR-TKT-06</size>
+end
+cd -> sys : xác nhận hoàn tất\n<size:9>FR-TKT-06</size>
+sys --> cd : ticket Đóng\n<size:9>FR-TKT-04</size>
+deactivate sys
+== Ca khẩn (ngoại lệ) ==
+cd -> sys : báo ca khẩn (mất điện)\n<size:9>FR-EMG-01</size>
+activate sys
+sys -[#red]-> kt : người phụ trách, không qua AI\n<size:9>FR-EMG-01; BR-711</size>
+deactivate sys
+kt -> sys : nhật ký diễn biến + xác nhận phục hồi\n<size:9>FR-EMG-02</size>
+activate sys
+sys ->> cd : thông báo diễn biến\n<size:9>FR-EMG-02; FR-NTF-01</size>
+deactivate sys
+@enduml

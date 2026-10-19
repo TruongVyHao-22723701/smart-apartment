@@ -1,0 +1,34 @@
+@startuml
+title UC-G3 Thu tiền, công nợ, điều chỉnh
+left to right direction
+actor "Thủ quỹ (A-07)" as a_A07
+actor "Kế toán (A-06)" as a_A06
+actor "Bộ lập lịch hệ thống (actor thời gian)" as a_SCH <<hệ thống>>
+actor "Cư dân: chủ, thuê, ở cùng (A-01…A-03)" as a_RES
+actor "Kênh thông báo ngoài, mô phỏng (E-02)" as a_E02 <<hệ thống>>
+actor "Trưởng/phó BQL (A-04)" as a_A04
+actor "BQT, giám sát (A-13)" as a_A13
+rectangle "Hệ thống Smart Apartment" {
+  usecase "UC-20\nGhi nhận thu (tiền mặt, chuyển khoản, QR)" as UC20
+  usecase "UC-21\nXử lý giao dịch chưa định danh / nhập sao kê tay" as UC21
+  usecase "UC-22\nNhắc nợ theo lịch" as UC22
+  usecase "UC-23\nXem báo cáo công nợ" as UC23
+  usecase "UC-24\nĐề nghị điều chỉnh / đảo giao dịch" as UC24
+  usecase "UC-25\nDuyệt điều chỉnh, thực hiện, thông báo cư dân" as UC25
+}
+a_A07 -- UC20
+a_A06 -- UC20
+a_A06 -- UC21
+a_A07 -- UC21
+a_SCH -- UC22
+a_RES -- UC22
+a_E02 -- UC22
+a_A06 -- UC23
+a_A04 -- UC23
+a_A13 -- UC23
+a_A06 -- UC24
+a_A07 -- UC24
+a_A04 -- UC25
+a_A13 -- UC25
+a_RES -- UC25
+@enduml

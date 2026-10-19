@@ -1,0 +1,47 @@
+@startuml
+title SQ-06 DEMO-05: đặt tiện ích
+autonumber
+hide footbox
+actor "Cư dân A (A-01)" as cd
+actor "Cư dân B (A-01)" as cd2
+actor "CSKH (A-05)" as bql
+participant "Hệ thống" as sys
+== Đặt và xung đột ==
+cd -> sys : đặt sân, slot S1\n<size:9>FR-AMN-02</size>
+activate sys
+sys --> cd : Đã xác nhận (tự động)\n<size:9>FR-AMN-03</size>
+deactivate sys
+cd -> sys : đặt sân, slot S2\n<size:9>FR-AMN-02</size>
+activate sys
+sys --> cd : Đã xác nhận (tự động)\n<size:9>FR-AMN-03</size>
+deactivate sys
+opt slot đã có người đặt
+cd2 -> sys : đặt cùng slot S1\n<size:9>FR-AMN-04</size>
+activate sys
+sys -[#red]-> cd2 : từ chối: slot đã kín\n<size:9>FR-AMN-04; EX-792</size>
+deactivate sys
+end
+opt vượt quota 2 lượt/tuần
+cd -> sys : đặt lượt thứ 3 trong tuần\n<size:9>FR-AMN-02</size>
+activate sys
+sys -[#red]-> cd : từ chối: hết quota\n<size:9>FR-AMN-02; EX-791</size>
+deactivate sys
+end
+== Hủy, trả quota ==
+opt hủy trước giờ bắt đầu (2 giờ)
+cd -> sys : hủy S2 trước giờ (2 giờ)\n<size:9>FR-AMN-05</size>
+activate sys
+sys --> cd : đã hủy, trả quota\n<size:9>FR-AMN-05</size>
+deactivate sys
+end
+== Đóng bảo trì ==
+cd2 -> sys : đặt slot S3\n<size:9>FR-AMN-02</size>
+activate sys
+sys --> cd2 : Đã xác nhận\n<size:9>FR-AMN-03</size>
+deactivate sys
+bql -> sys : đóng tiện ích để bảo trì\n<size:9>FR-AMN-08</size>
+activate sys
+sys ->> cd2 : lượt S3 Đã hủy + thông báo\n<size:9>FR-AMN-08; EX-793</size>
+sys ->> cd : lượt S1 Đã hủy + thông báo\n<size:9>FR-AMN-08; EX-793</size>
+deactivate sys
+@enduml

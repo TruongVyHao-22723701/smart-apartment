@@ -1,0 +1,17 @@
+@startuml
+title SD-14 Vòng đời ST-14 Sự cố khẩn
+hide empty description
+state "Ghi nhận" as ghinhan
+state "Đang xử lý" as dangxuly
+state "Đã phục hồi" as daphuchoi
+state "Đóng" as dong
+state "Hạ mức" as hamuc
+[*] --> ghinhan
+ghinhan --> dangxuly : giao người
+dangxuly --> daphuchoi : xác nhận
+daphuchoi --> dong : đóng
+ghinhan --> hamuc : hạ mức [không phải khẩn]
+dangxuly --> hamuc : hạ mức
+dong --> [*]
+hamuc --> [*]
+@enduml

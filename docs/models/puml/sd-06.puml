@@ -1,0 +1,21 @@
+@startuml
+title SD-06 Vòng đời ST-06 Xe/thẻ
+hide empty description
+state "Chờ duyệt" as choduyet
+state "Hiệu lực" as hieuluc
+state "Khóa" as khoa
+state "Mất" as mat
+state "Hết hiệu lực" as hethieuluc
+state "Bị từ chối" as bituchoi
+[*] --> choduyet
+choduyet --> hieuluc : duyệt [quan hệ cư trú hiệu lực]
+choduyet --> bituchoi : từ chối [không hợp lệ]
+hieuluc --> khoa : khóa
+khoa --> hieuluc : mở khóa
+hieuluc --> mat : báo mất
+hieuluc --> hethieuluc : ngừng
+khoa --> hethieuluc : ngừng
+mat --> [*]
+hethieuluc --> [*]
+bituchoi --> [*]
+@enduml

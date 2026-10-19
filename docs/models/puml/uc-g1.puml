@@ -1,0 +1,38 @@
+@startuml
+title UC-G1 Cư trú, căn hộ, xe/thẻ, tài khoản
+left to right direction
+actor "Hành chính/CSKH/lễ tân (A-05)" as a_A05
+actor "Cư dân: chủ, thuê, ở cùng (A-01…A-03)" as a_RES
+actor "Trưởng/phó BQL (A-04)" as a_A04
+actor "Quản trị hệ thống (A-12)" as a_A12
+actor "Bộ lập lịch hệ thống (actor thời gian)" as a_SCH <<hệ thống>>
+actor "Bảo vệ (A-09)" as a_A09
+rectangle "Hệ thống Smart Apartment" {
+  usecase "UC-01\nKhai báo / tạo quan hệ cư trú" as UC01
+  usecase "UC-02\nDuyệt hoặc từ chối quan hệ cư trú" as UC02
+  usecase "UC-03\nKết thúc quan hệ, thu hồi quyền, đổi chủ/thuê" as UC03
+  usecase "UC-04\nQuản lý dự án, tòa, tầng, căn hộ" as UC04
+  usecase "UC-05\nRà soát danh sách cư dân định kỳ" as UC05
+  usecase "UC-06\nĐăng ký / ngừng xe, thẻ" as UC06
+  usecase "UC-07\nDuyệt xe/thẻ, khóa, báo mất, cấp lại" as UC07
+  usecase "UC-08\nTra cứu xe/thẻ (chỉ đọc)" as UC08
+  usecase "UC-09\nQuản lý tài khoản, vai trò, phạm vi" as UC09
+  usecase "UC-10\nĐăng nhập và xem dữ liệu căn của mình" as UC10
+}
+a_A05 -- UC01
+a_RES -- UC01
+a_A04 -- UC02
+a_A05 -- UC02
+a_A05 -- UC03
+a_A04 -- UC03
+a_A05 -- UC04
+a_A12 -- UC04
+a_A05 -- UC05
+a_SCH -- UC05
+a_RES -- UC06
+a_A05 -- UC07
+a_A04 -- UC07
+a_A09 -- UC08
+a_A12 -- UC09
+a_RES -- UC10
+@enduml

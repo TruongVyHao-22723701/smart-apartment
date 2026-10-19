@@ -1,0 +1,41 @@
+@startuml
+title AD-04 Thu tiền, đối soát thủ công và công nợ (P-04)
+|Cư dân / người nộp (A-01…A-03)|
+start
+:Nộp tiền (tiền mặt, chuyển khoản, QR ngân hàng);
+|Thủ quỹ / Kế toán (A-07, A-06)|
+if (Hình thức?) then ([tiền mặt])
+  :Nhận tiền, lập phiếu thu;
+else ([chuyển khoản / QR])
+  :Đối chiếu sao kê thủ công hoặc dòng sao kê nhập file;
+  note right: FR-PAY-07
+endif
+note right: FR-PAY-01
+while (Xác định được căn và khoản?) is ([không])
+  |Hệ thống|
+  :Ghi giao dịch chưa định danh vào hàng chờ,
+  không gạch nợ (EX-401);
+  note right: FR-PAY-04
+  |Thủ quỹ / Kế toán (A-07, A-06)|
+  :Liên hệ, yêu cầu bằng chứng;
+endwhile ([xác định được])
+|Hệ thống|
+if (Số tiền so với khoản phải thu?) then ([đủ])
+  :Ghi thu, gạch nợ đủ;
+elseif (Thu thiếu?) then ([thiếu])
+  :Ghi số thực thu, gạch nợ từng phần, giữ số còn nợ;
+else ([dư])
+  :Ghi thu, phần dư thành Dư có (EX-402);
+endif
+note right: FR-PAY-02, 03
+:Phát biên nhận;
+note right: FR-PAY-08
+:Cập nhật công nợ và báo cáo;
+note right: FR-PAY-10
+if (Quá hạn mà còn nợ?) then ([có])
+  :Nhắc nợ theo lịch, không cắt dịch vụ;
+  note right: FR-PAY-09
+else ([không])
+endif
+stop
+@enduml

@@ -1,0 +1,32 @@
+@startuml
+title AD-01 Khai báo và biến động cư trú (P-01)
+|Cư dân / CĐT (A-01…A-03, X-02)|
+start
+:Khai báo / bàn giao / thay đổi cư trú;
+|Hành chính / CSKH (A-05)|
+repeat
+  :Tiếp nhận hồ sơ;
+  note right: FR-RES-02
+backward :Trả lại yêu cầu bổ sung (EX-101);
+repeat while (Hồ sơ đủ và khớp căn hộ?) is ([thiếu]) not ([đủ])
+|Hệ thống|
+:Ghi quan hệ cư trú trạng thái Chờ duyệt
+(mới / thêm người / đổi chủ, thuê / kết thúc);
+note right
+  FR-RES-02, 04, 06
+  Đổi chủ, thuê: kết thúc quan hệ cũ,
+  tạo quan hệ mới liên kết bản cũ
+end note
+|Trưởng / phó BQL (A-04)|
+if (Duyệt quan hệ?) then ([đồng ý])
+  |Hệ thống|
+  :Quan hệ Hiệu lực, cấp hoặc thu hồi
+  quyền ứng dụng, QR, xe/thẻ;
+  note right: FR-RES-03, 05
+  :Gửi thông báo (L8) cho người liên quan;
+else ([từ chối])
+  :Ghi lý do, quan hệ Bị từ chối;
+  note right: FR-RES-03
+endif
+stop
+@enduml

@@ -1,0 +1,36 @@
+@startuml
+title UC-G4 Phản ánh, sửa chữa, sự cố khẩn
+left to right direction
+actor "Cư dân: chủ, thuê, ở cùng (A-01…A-03)" as a_RES
+actor "Hành chính/CSKH/lễ tân (A-05)" as a_A05
+actor "Điều phối viên phản ánh (A-10)" as a_A10
+actor "Kỹ thuật/bảo trì (A-08)" as a_A08
+actor "Bộ lập lịch hệ thống (actor thời gian)" as a_SCH <<hệ thống>>
+actor "Trưởng/phó BQL (A-04)" as a_A04
+actor "Bảo vệ (A-09)" as a_A09
+rectangle "Hệ thống Smart Apartment" {
+  usecase "UC-26\nGửi phản ánh" as UC26
+  usecase "UC-27\nTiếp nhận, phân loại, gộp ticket trùng" as UC27
+  usecase "UC-28\nPhân công, xử lý work order, cập nhật hộ nhà thầu" as UC28
+  usecase "UC-29\nXác nhận hoàn tất / mở lại / tự đóng" as UC29
+  usecase "UC-30\nTheo dõi hạn xử lý và báo cáo ticket" as UC30
+  usecase "UC-31\nBáo và xử lý sự cố khẩn" as UC31
+}
+a_RES -- UC26
+a_A05 -- UC26
+a_A10 -- UC27
+a_A05 -- UC27
+a_A10 -- UC28
+a_A08 -- UC28
+a_A05 -- UC28
+a_RES -- UC29
+a_SCH -- UC29
+a_A10 -- UC30
+a_A04 -- UC30
+a_SCH -- UC30
+a_A09 -- UC31
+a_A08 -- UC31
+a_A05 -- UC31
+a_A04 -- UC31
+a_RES -- UC31
+@enduml

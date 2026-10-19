@@ -1,0 +1,21 @@
+@startuml
+title SD-03 Vòng đời ST-03 Thông báo phí
+hide empty description
+state "Dự thảo" as duthao
+state "Chờ duyệt BQL" as choduyetbql
+state "Chờ duyệt BQT" as choduyetbqt
+state "Đã phát hành" as daphathanh
+state "Đã thanh toán đủ" as dathanhtoandu
+state "Đã thay thế" as dathaythe
+[*] --> duthao
+duthao --> choduyetbql : gửi duyệt
+choduyetbql --> duthao : không đạt
+choduyetbql --> choduyetbqt : BQL đồng ý [BQT bật]
+choduyetbql --> daphathanh : BQL đồng ý [BQT tắt]
+choduyetbqt --> duthao : BQT từ chối
+choduyetbqt --> daphathanh : BQT đồng ý
+daphathanh --> dathaythe : hủy + thay thế [chưa có tiền thu]
+daphathanh --> dathanhtoandu : thu đủ [thu đủ]
+dathanhtoandu --> [*]
+dathaythe --> [*]
+@enduml

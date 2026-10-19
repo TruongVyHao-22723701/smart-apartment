@@ -1,0 +1,36 @@
+@startuml
+title SQ-07 DEMO-06: điều chỉnh sau phát hành
+autonumber
+hide footbox
+actor "Kế toán (A-06)" as kt
+actor "Trưởng/phó BQL (A-04)" as bql
+actor "BQT (A-13)" as bqt
+actor "Cư dân (A-01)" as cd
+participant "Hệ thống" as sys
+== Chưa thu: hủy + thay thế ==
+kt -> sys : đề nghị điều chỉnh (sai đơn giá) + lý do\n<size:9>FR-PAY-11</size>
+activate sys
+alt thông báo chưa có tiền thu
+kt -> sys : chọn hủy + thay thế (chưa thu)\n<size:9>FR-PAY-12</size>
+bql -> sys : duyệt\n<size:9>FR-PAY-13</size>
+opt bước BQT bật
+sys -[#red]-> bqt : chờ duyệt BQT (nếu bật)\n<size:9>FR-PAY-13</size>
+deactivate sys
+bqt -> sys : duyệt\n<size:9>FR-PAY-13</size>
+activate sys
+end
+sys -> cd : thông báo thay thế, liên kết bản cũ\n<size:9>FR-PAY-16; BR-506</size>
+else thông báo đã có tiền thu
+kt -> sys : chọn hủy thông báo đã có thu\n<size:9>FR-PAY-12</size>
+sys -[#red]-> kt : từ chối, đề nghị bút toán điều chỉnh\n<size:9>FR-PAY-12; BR-502</size>
+deactivate sys
+kt -> sys : đề nghị bút toán điều chỉnh\n<size:9>FR-PAY-11</size>
+activate sys
+bql -> sys : duyệt (và BQT nếu bật)\n<size:9>FR-PAY-13</size>
+sys ->> cd : thông báo điều chỉnh\n<size:9>FR-PAY-16</size>
+end
+== Tra nhật ký ==
+bql -> sys : tra nhật ký điều chỉnh\n<size:9>FR-AUD-01</size>
+sys --> bql : nhật ký bất biến, không sửa/xóa\n<size:9>FR-AUD-01</size>
+deactivate sys
+@enduml

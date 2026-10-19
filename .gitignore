@@ -1,0 +1,51 @@
+# Secrets / environment (never commit)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+secrets/
+credentials*.json
+
+# Local tool state / overrides
+.claude/settings.local.json
+.claude/scratch/
+
+# Dependencies and build output (future code)
+node_modules/
+dist/
+build/
+coverage/
+.venv/
+__pycache__/
+*.pyc
+
+# Databases, dumps, backups, uploads (may hold PII)
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+*.sql.gz
+backups/
+uploads/
+
+# Binaries / renderer jars (downloaded on demand, see CLAUDE.md)
+*.jar
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log
+
+# PENDING DECISION (F-24): third-party research sources (PDF/copyright, 5.7 MB).
+# Excluded until the team decides whether to keep them in the repo.
+research/orginal/
+
+# Reference-only third-party skill and its generated output (CLAUDE.md: archify is reference only)
+.claude/skills/archify/
+.archify/

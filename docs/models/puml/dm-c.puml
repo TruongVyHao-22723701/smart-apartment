@@ -1,0 +1,80 @@
+@startuml
+title DM-C Phản ánh, sự cố, bảo trì, gợi ý AI
+hide methods
+hide circle
+skinparam classAttributeIconSize 0
+class "Căn hộ" as Unit <<tham chiếu>> {
+  mã căn
+}
+class "Ticket phản ánh" as Ticket {
+  mô tả
+  ảnh
+  nhóm
+  mức ưu tiên
+  phạm vi xử lý
+  hạn xử lý
+  trạng thái
+  ticket gốc
+}
+class "Gợi ý phân loại" as AiSug {
+  nhóm gợi ý
+  ưu tiên gợi ý
+  độ tin cậy
+  mô hình / phiên bản
+  quyết định của người
+}
+class "Sự cố khẩn" as Incident {
+  loại
+  vị trí
+  người phụ trách
+  nhật ký diễn biến
+  xác nhận phục hồi
+  nhập bù
+}
+class "Work order" as WO {
+  người được giao
+  ca
+  ảnh trước / sau
+  kết quả
+  trạng thái
+}
+class "Kết quả checklist" as Check {
+  mục
+  đạt / không đạt
+  ảnh bắt buộc
+}
+class "Thiết bị chung" as Asset {
+  mã thiết bị
+  tòa / khu vực
+  QR thiết bị
+}
+class "Công việc bảo trì" as Task {
+  hạn
+  ca
+  trạng thái
+}
+class "Kế hoạch bảo trì" as Plan {
+  chu kỳ
+  checklist
+  trạng thái duyệt BQL / BQT
+}
+class "Chỉ số nước kỳ" as Reading <<tham chiếu>> {
+  số đọc
+  nguồn dữ liệu
+}
+class "Cờ bất thường" as Flag {
+  lý do cờ
+  nguồn: thật / giả lập
+  kết luận: đúng / sai / không rõ
+}
+Unit "1" -- "0..*" Ticket : gửi
+Ticket "1" -- "0..*" AiSug : được gợi ý
+Ticket "1" -- "0..*" WO : sinh work order
+Incident ..> Ticket : có thể mở ticket
+WO "1" *-- "0..*" Check : gồm
+Check ..> Ticket : lỗi sinh ticket
+Asset "1" -- "0..*" Task : có việc
+Plan "1" -- "0..*" Task : sinh việc
+Task "0..1" -- "1" WO : thực thi bằng
+Reading "1" -- "0..*" Flag : bị gắn cờ
+@enduml

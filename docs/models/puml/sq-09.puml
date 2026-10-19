@@ -1,0 +1,29 @@
+@startuml
+title SQ-09 DEMO-07: chuyển nhà giữa kỳ
+autonumber
+hide footbox
+actor "Hành chính (A-05)" as hc
+actor "Trưởng/phó BQL (A-04)" as bql
+actor "Người cũ (A-02)" as old
+actor "Người mới (A-02)" as new
+participant "Hệ thống" as sys
+== Kết thúc quan hệ cũ ==
+hc -> sys : ghi ngày kết thúc quan hệ cũ\n<size:9>FR-RES-04</size>
+activate sys
+bql -> sys : duyệt\n<size:9>FR-RES-03</size>
+sys -[#red]-> old : thu hồi quyền app, QR, xe/thẻ\n<size:9>FR-RES-05</size>
+deactivate sys
+opt người cũ đăng nhập sau ngày kết thúc
+old -> sys : đăng nhập xem căn\n<size:9>FR-AUTH-03</size>
+activate sys
+sys -[#red]-> old : từ chối\n<size:9>FR-AUTH-03</size>
+deactivate sys
+end
+== Quan hệ mới ==
+hc -> sys : tạo quan hệ mới, liên kết bản cũ\n<size:9>FR-RES-02, 04</size>
+activate sys
+bql -> sys : duyệt\n<size:9>FR-RES-03</size>
+new -> sys : xem công nợ căn\n<size:9>FR-RES-07</size>
+sys --> new : nợ vẫn gắn căn, lịch sử giữ nguyên\n<size:9>FR-RES-07; BR-107</size>
+deactivate sys
+@enduml

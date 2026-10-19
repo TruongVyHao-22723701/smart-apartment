@@ -1,0 +1,38 @@
+@startuml
+title AD-03 Lập và phát hành thông báo phí (P-03)
+|Kế toán / Thủ quỹ (A-06, A-07)|
+start
+:Tạo dự thảo hàng loạt cho kỳ;
+note right: FR-FEE-06
+|Hệ thống|
+:Tính theo biểu phí hiệu lực
+(phí quản lý, gửi xe, nước, khoản thủ công);
+note right: FR-FEE-02, 03, 04, FR-CFG-01
+|Kế toán / Thủ quỹ (A-06, A-07)|
+repeat
+  :Rà soát, sửa dự thảo;
+  note right: FR-FEE-05, 09
+  |Trưởng / phó BQL (A-04)|
+  :Kiểm tra, đối chiếu cùng Kế toán;
+  if (Đạt?) then ([đạt])
+    :Phê duyệt phát hành;
+    note right: FR-FEE-07
+    if (Bước BQT bật?) then ([có])
+      |BQT (A-13)|
+      if (BQT đồng ý?) then ([đồng ý])
+      else ([từ chối])
+        :Trả về dự thảo kèm lý do (EX-304);
+      endif
+    else ([không])
+    endif
+  else ([không đạt])
+  endif
+  |Kế toán / Thủ quỹ (A-06, A-07)|
+repeat while (Dự thảo bị trả về?) is ([có]) not ([không])
+|Hệ thống|
+:Phát hành, khóa nội dung;
+note right: FR-FEE-08, BR-309
+:Tạo khoản phải thu từng căn, hạn thanh toán;
+:Gửi thông báo qua L8, ghi trạng thái gửi / đọc;
+stop
+@enduml

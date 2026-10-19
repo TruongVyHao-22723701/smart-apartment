@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 1280 640" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ar-06-title ar-06-desc" id="ar-06-root">
+        <title id="ar-06-title">CI/CD, triển khai có phiên bản và rollback</title>
+        <desc id="ar-06-desc">Luồng từ push đến CI, build image có tag, backup và migrate, deploy bằng compose, kiểm tra sức khỏe, rollback về tag trước khi lỗi.</desc>
+        <defs>
+      <style>@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500;600&amp;family=Noto+Serif:ital@0;1&amp;family=Noto+Sans+KR:wght@400;500;600&amp;family=Noto+Serif+KR:wght@400&amp;family=Noto+Sans+TC:wght@400;500;600&amp;family=Noto+Serif+TC:wght@400&amp;display=swap');
+      #ar-06-root { --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-accent:  #bf4520;
+      --font-sans:     'Geist', 'Noto Sans', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', 'Noto Serif KR', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace; }
+      #ar-06-root { font-family: var(--font-sans); color: var(--color-ink); }
+      #ar-06-root .diagram-container { width: 100%; overflow-x: auto; }
+      #ar-06-root .subtitle { font-family: var(--font-sans); font-size: 0.85rem; color: var(--color-muted); margin-bottom: 1.5rem; }
+      #ar-06-root .diagram-container { overflow-x: visible; }</style>
+          <marker id="ar-06-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="ar-06-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="ar-06-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+<path d="M 260,132 L 340,132" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#ar-06-arrow)"/>
+<path d="M 560,132 L 640,132" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#ar-06-arrow)"/>
+<path d="M 860,132 L 940,132" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#ar-06-arrow)"/>
+<path d="M 1050,176 L 1050,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#ar-06-arrow)"/>
+<path d="M 940,332 L 860,332" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#ar-06-arrow)"/>
+<path d="M 640,332 L 560,332" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#ar-06-arrow)"/>
+<path d="M 340,332 L 260,332" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#ar-06-arrow)"/>
+<path d="M 450,376 L 450,456" fill="none" stroke="#bf4520" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#ar-06-arrow-accent)"/>
+<path d="M 560,500 L 742,500 Q 750,500 750,492 L 750,376" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#ar-06-arrow)"/>
+<rect x="584.0" y="112.0" width="32" height="12" rx="2" fill="#f5f5f5"/>
+<text x="600.0" y="121.0" fill="#5a6580" font-size="8" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="0.06em">PASS</text>
+<rect x="874.0" y="112.0" width="52" height="12" rx="2" fill="#f5f5f5"/>
+<text x="900.0" y="121.0" fill="#5a6580" font-size="8" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="0.06em">PUSH TAG</text>
+<rect x="1058.0" y="226.0" width="60" height="12" rx="2" fill="#f5f5f5"/>
+<text x="1088.0" y="235.0" fill="#5a6580" font-size="8" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="0.06em">DUYỆT TAY</text>
+<rect x="876.0" y="312.0" width="48" height="12" rx="2" fill="#f5f5f5"/>
+<text x="900.0" y="321.0" fill="#5a6580" font-size="8" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="0.06em">MIGRATE</text>
+<rect x="574.0" y="312.0" width="52" height="12" rx="2" fill="#f5f5f5"/>
+<text x="600.0" y="321.0" fill="#5a6580" font-size="8" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="0.06em">KIỂM TRA</text>
+<rect x="290.0" y="312.0" width="20" height="12" rx="2" fill="#f5f5f5"/>
+<text x="300.0" y="321.0" fill="#5a6580" font-size="8" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="0.06em">OK</text>
+<rect x="458.0" y="410.0" width="32" height="12" rx="2" fill="#f5f5f5"/>
+<text x="474.0" y="419.0" fill="#5a6580" font-size="8" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="0.06em">FAIL</text>
+<rect x="625.0" y="480.0" width="60" height="12" rx="2" fill="#f5f5f5"/>
+<text x="655.0" y="489.0" fill="#5a6580" font-size="8" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="0.06em">TAG TRƯỚC</text>
+<rect x="40" y="88" width="220" height="88" rx="6" fill="#f5f5f5"/>
+<rect x="40" y="88" width="220" height="88" rx="6" fill="#4f5d75" stroke="#5a6580" stroke-width="1" fill-opacity="0.10"/>
+<rect x="48" y="94" width="28" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.45" stroke-width="0.8"/>
+<text x="62.0" y="103" fill="#4f5d75" font-size="7" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="0.08em">MVP</text>
+<text x="150.0" y="126" fill="#2d3142" font-size="12" font-weight="600" font-family="var(--font-sans)" text-anchor="middle">Push / Pull request</text>
+<text x="150.0" y="142" fill="#4f5d75" font-size="9" font-family="var(--font-mono)" text-anchor="middle">GitHub · branch protection</text>
+<rect x="340" y="88" width="220" height="88" rx="6" fill="#f5f5f5"/>
+<rect x="340" y="88" width="220" height="88" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="348" y="94" width="28" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.45" stroke-width="0.8"/>
+<text x="362.0" y="103" fill="#4f5d75" font-size="7" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="0.08em">MVP</text>
+<text x="450.0" y="126" fill="#2d3142" font-size="12" font-weight="600" font-family="var(--font-sans)" text-anchor="middle">CI checks</text>
+<text x="450.0" y="142" fill="#4f5d75" font-size="9" font-family="var(--font-mono)" text-anchor="middle">lint · typecheck · test</text>
+<text x="450.0" y="154" fill="#4f5d75" font-size="9" font-family="var(--font-mono)" text-anchor="middle">dependency audit · secrets</text>
+<rect x="640" y="88" width="220" height="88" rx="6" fill="#f5f5f5"/>
+<rect x="640" y="88" width="220" height="88" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="648" y="94" width="28" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.45" stroke-width="0.8"/>
+<text x="662.0" y="103" fill="#4f5d75" font-size="7" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="0.08em">MVP</text>
+<text x="750.0" y="126" fill="#2d3142" font-size="12" font-weight="600" font-family="var(--font-sans)" text-anchor="middle">Build image</text>
+<text x="750.0" y="142" fill="#4f5d75" font-size="9" font-family="var(--font-mono)" text-anchor="middle">multi-stage · tag = git sha</text>
+<rect x="940" y="88" width="220" height="88" rx="6" fill="#f5f5f5"/>
+<rect x="940" y="88" width="220" height="88" rx="6" fill="#2d3142" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="4,3" fill-opacity="0.02"/>
+<rect x="948" y="94" width="36" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.45" stroke-width="0.8"/>
+<text x="966.0" y="103" fill="#4f5d75" font-size="7" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="0.08em">READY</text>
+<text x="1050.0" y="126" fill="#2d3142" font-size="12" font-weight="600" font-family="var(--font-sans)" text-anchor="middle">Registry</text>
+<text x="1050.0" y="142" fill="#4f5d75" font-size="9" font-family="var(--font-mono)" text-anchor="middle">GHCR (candidate)</text>
+<rect x="940" y="288" width="220" height="88" rx="6" fill="#f5f5f5"/>
+<rect x="940" y="288" width="220" height="88" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="948" y="294" width="28" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.45" stroke-width="0.8"/>
+<text x="962.0" y="303" fill="#4f5d75" font-size="7" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="0.08em">MVP</text>
+<text x="1050.0" y="326" fill="#2d3142" font-size="12" font-weight="600" font-family="var(--font-sans)" text-anchor="middle">Backup + migrate</text>
+<text x="1050.0" y="342" fill="#4f5d75" font-size="9" font-family="var(--font-mono)" text-anchor="middle">pg_dump → migrate</text>
+<text x="1050.0" y="354" fill="#4f5d75" font-size="9" font-family="var(--font-mono)" text-anchor="middle">expand / contract</text>
+<rect x="640" y="288" width="220" height="88" rx="6" fill="#f5f5f5"/>
+<rect x="640" y="288" width="220" height="88" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="648" y="294" width="28" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.45" stroke-width="0.8"/>
+<text x="662.0" y="303" fill="#4f5d75" font-size="7" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="0.08em">MVP</text>
+<text x="750.0" y="326" fill="#2d3142" font-size="12" font-weight="600" font-family="var(--font-sans)" text-anchor="middle">Deploy (thủ công)</text>
+<text x="750.0" y="342" fill="#4f5d75" font-size="9" font-family="var(--font-mono)" text-anchor="middle">compose pull + up</text>
+<text x="750.0" y="354" fill="#4f5d75" font-size="9" font-family="var(--font-mono)" text-anchor="middle">pinned tag</text>
+<rect x="340" y="288" width="220" height="88" rx="6" fill="#f5f5f5"/>
+<rect x="340" y="288" width="220" height="88" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="348" y="294" width="28" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.45" stroke-width="0.8"/>
+<text x="362.0" y="303" fill="#4f5d75" font-size="7" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="0.08em">MVP</text>
+<text x="450.0" y="326" fill="#2d3142" font-size="12" font-weight="600" font-family="var(--font-sans)" text-anchor="middle">Health check</text>
+<text x="450.0" y="342" fill="#4f5d75" font-size="9" font-family="var(--font-mono)" text-anchor="middle">/health · /ready</text>
+<rect x="40" y="288" width="220" height="88" rx="6" fill="#f5f5f5"/>
+<rect x="40" y="288" width="220" height="88" rx="6" fill="#2d3142" stroke="#4f5d75" stroke-width="1" fill-opacity="0.05"/>
+<rect x="48" y="294" width="28" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.45" stroke-width="0.8"/>
+<text x="62.0" y="303" fill="#4f5d75" font-size="7" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="0.08em">MVP</text>
+<text x="150.0" y="326" fill="#2d3142" font-size="12" font-weight="600" font-family="var(--font-sans)" text-anchor="middle">Đang chạy</text>
+<text x="150.0" y="342" fill="#4f5d75" font-size="9" font-family="var(--font-mono)" text-anchor="middle">demo environment</text>
+<rect x="340" y="456" width="220" height="88" rx="6" fill="#f5f5f5"/>
+<rect x="340" y="456" width="220" height="88" rx="6" fill="#bf4520" stroke="#bf4520" stroke-width="1" fill-opacity="0.08"/>
+<rect x="348" y="462" width="28" height="12" rx="2" fill="none" stroke="#bf4520" stroke-opacity="0.45" stroke-width="0.8"/>
+<text x="362.0" y="471" fill="#bf4520" font-size="7" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="0.08em">MVP</text>
+<text x="450.0" y="494" fill="#2d3142" font-size="12" font-weight="600" font-family="var(--font-sans)" text-anchor="middle">Rollback</text>
+<text x="450.0" y="510" fill="#4f5d75" font-size="9" font-family="var(--font-mono)" text-anchor="middle">redeploy previous tag</text>
+<text x="450.0" y="522" fill="#4f5d75" font-size="9" font-family="var(--font-mono)" text-anchor="middle">restore backup if needed</text>
+<line x1="30" y1="588" x2="1250" y2="588" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="30" y="608" fill="#4f5d75" font-size="8" font-family="var(--font-mono)" letter-spacing="0.14em">LEGEND</text>
+<rect x="100" y="600" width="18" height="12" rx="3" fill="#ffffff" stroke="#2d3142"/>
+<text x="126" y="609" fill="#4f5d75" font-size="8" font-family="var(--font-mono)" letter-spacing="0.06em">Bước tự động / thủ công</text>
+<rect x="279" y="600" width="18" height="12" rx="3" fill="#2d3142" stroke="rgba(45,49,66,0.20)" stroke-dasharray="4,3" fill-opacity="0.02"/>
+<text x="305" y="609" fill="#4f5d75" font-size="8" font-family="var(--font-mono)" letter-spacing="0.06em">SCALE-READY</text>
+<rect x="393" y="600" width="18" height="12" rx="3" fill="#bf4520" stroke="#bf4520" fill-opacity="0.08"/>
+<text x="419" y="609" fill="#4f5d75" font-size="8" font-family="var(--font-mono)" letter-spacing="0.06em">Đường phục hồi</text>
+<line x1="523" y1="606" x2="547" y2="606" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#ar-06-arrow)"/>
+<text x="555" y="609" fill="#4f5d75" font-size="8" font-family="var(--font-mono)" letter-spacing="0.06em">Luồng bình thường</text>
+<line x1="675" y1="606" x2="699" y2="606" stroke="#bf4520" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#ar-06-arrow-accent)"/>
+<text x="707" y="609" fill="#4f5d75" font-size="8" font-family="var(--font-mono)" letter-spacing="0.06em">Luồng lỗi</text>
+      </svg>

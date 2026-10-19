@@ -1,0 +1,22 @@
+@startuml
+title UC-G8 Nhật ký và báo cáo
+left to right direction
+actor "Trưởng/phó BQL (A-04)" as a_A04
+actor "Quản trị hệ thống (A-12)" as a_A12
+actor "BQT, giám sát (A-13)" as a_A13
+actor "Kế toán (A-06)" as a_A06
+actor "Thủ quỹ (A-07)" as a_A07
+actor "Kỹ thuật/bảo trì (A-08)" as a_A08
+rectangle "Hệ thống Smart Apartment" {
+  usecase "UC-49\nXem nhật ký thao tác" as UC49
+  usecase "UC-50\nXem và xuất báo cáo, quản lý retention" as UC50
+}
+a_A04 -- UC49
+a_A12 -- UC49
+a_A13 -- UC49
+a_A04 -- UC50
+a_A06 -- UC50
+a_A07 -- UC50
+a_A08 -- UC50
+a_A13 -- UC50
+@enduml

@@ -1,0 +1,39 @@
+@startuml
+title AD-02 Ghi chỉ số nước và tính tiêu thụ (P-02)
+|Kỹ thuật (A-08)|
+start
+:Đến ngày chốt chỉ số;
+repeat
+  repeat
+    |Kỹ thuật (A-08)|
+    :Nhập số đọc kèm ảnh (nguồn = nhập tay);
+    note right: FR-MTR-01
+    |Hệ thống|
+    if (Số mới >= số kỳ trước?) then ([có])
+    else ([không])
+      |Trưởng / phó BQL (A-04)|
+      if (Thay hoặc quay vòng đồng hồ, lý do hợp lệ?) then ([có])
+        :Duyệt ngoại lệ, ghi số cuối cũ và số đầu mới;
+        note right: FR-MTR-03, EX-202
+      else ([không])
+        |Hệ thống|
+        :Chặn lưu, yêu cầu nhập lại (EX-201);
+        note right: FR-MTR-02
+      endif
+    endif
+  repeat while (Số đọc bị chặn?) is ([bị chặn]) not ([được chấp nhận])
+  |Hệ thống|
+  :Tính tiêu thụ = số mới - số kỳ trước;
+  if (Bất thường theo ngưỡng cấu hình?) then ([có])
+    :Gắn cờ Cần kiểm tra (EX-203);
+  else ([không])
+  endif
+  |Kỹ thuật (A-08)|
+  :Kiểm tra lần hai (người kiểm khác người ghi);
+  note right: FR-MTR-04
+repeat while (Kiểm tra đạt?) is ([không đạt]) not ([đạt])
+|Hệ thống|
+:Chốt chỉ số trạng thái Đã kiểm;
+note right: FR-MTR-07, chuyển sang P-03
+stop
+@enduml

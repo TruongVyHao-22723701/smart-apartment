@@ -1,0 +1,34 @@
+@startuml
+title UC-G5 Bảo trì, QR checkpoint, ra vào
+left to right direction
+actor "Kỹ thuật/bảo trì (A-08)" as a_A08
+actor "Trưởng/phó BQL (A-04)" as a_A04
+actor "BQT, giám sát (A-13)" as a_A13
+actor "Bộ lập lịch hệ thống (actor thời gian)" as a_SCH <<hệ thống>>
+actor "Cư dân: chủ, thuê, ở cùng (A-01…A-03)" as a_RES
+actor "Khách/shipper/đội chuyển đồ cầm QR (X-01)" as a_X01
+actor "Hành chính/CSKH/lễ tân (A-05)" as a_A05
+actor "Bảo vệ (A-09)" as a_A09
+rectangle "Hệ thống Smart Apartment" {
+  usecase "UC-32\nQuản lý thiết bị chung và lập kế hoạch bảo trì" as UC32
+  usecase "UC-33\nThực hiện bảo trì: quét QR thiết bị, checklist, ảnh" as UC33
+  usecase "UC-34\nXác nhận kết quả và theo dõi quá hạn bảo trì" as UC34
+  usecase "UC-35\nTạo / thu hồi QR khách, shipper" as UC35
+  usecase "UC-36\nYêu cầu và duyệt chuyển đồ / thi công" as UC36
+  usecase "UC-37\nQuét và xác nhận tại chốt, nhập bù" as UC37
+}
+a_A08 -- UC32
+a_A04 -- UC32
+a_A13 -- UC32
+a_A08 -- UC33
+a_SCH -- UC33
+a_A04 -- UC34
+a_A08 -- UC34
+a_RES -- UC35
+a_X01 -- UC35
+a_RES -- UC36
+a_A05 -- UC36
+a_A04 -- UC36
+a_A09 -- UC37
+a_X01 -- UC37
+@enduml
