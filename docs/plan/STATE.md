@@ -19,7 +19,7 @@ every PROPOSAL / TASK-007 detail inside an ADR. Redis, Kafka, Kubernetes, micros
 DEFERRED/CONDITIONAL (activation triggers: `architecture-options-v0.1.md` §2.4).
 
 ## Repo and collaboration
-- GitHub: private `TruongVyHao-22723701/smart-apartment`, branch `main`. `research/orginal/`,
+- GitHub: private `TruongVyHao-22723701/smart-apartment`, branch `main` (protected: no force push, no deletion; PR not required, status checks not yet — no workflows). `research/orginal/`,
   `archify`, `.archify/` are git-ignored on purpose (decision pending for `research/orginal`).
 - Agents: Claude Code + Codex, cross-review via branches/PRs (see `AGENTS.md`).
 - Enable local hooks once per clone: `git config core.hooksPath .githooks`.
