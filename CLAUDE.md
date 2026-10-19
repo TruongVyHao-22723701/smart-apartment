@@ -67,6 +67,11 @@ hardware/cost commitments, unverified business rules.
 - Delegation is opt-in: the main session does simple work itself. Project agents (`.claude/agents/`):
   `haiku-scout` (read-only discovery), `sonnet-engineer` (substantial engineering), `opus-architect`
   (high-risk architecture/review). One agent per independent workstream, disjoint files, no nesting.
+- USER DECISION 19/10/2026: the main session may call project agents on its own, without asking each time.
+  Routing: simple read-only flows (search, collecting, summarising, understanding context) go to `haiku-scout`;
+  knowledge-heavy decisions on system design, full-stack engineering and deployment are first put to
+  `opus-architect` as advisor, then the main session decides and reports what it advised. Agents never
+  commit; ASK-level items (MVP, security/privacy, cost, unverified business rules) still go to the user.
 ## Diagrams
 Policy (USER DECISION 19/10/2026, D-037, D-038). Standards: OMG UML 2.5.1; Crow's Foot for ERD.
 - Formal UML (use case, activity, sequence, state, class): **PlantUML**. The `.puml`
