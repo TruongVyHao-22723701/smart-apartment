@@ -1,6 +1,6 @@
 # Project state (short) — update at the end of every task
 
-**Updated:** 19/10/2026 · **Phase:** Discovery/BA done through Gate 2 · **Next:** READY for TASK-007 (design only, no app code); starts only when the user says so. PRs #2, #3, #4 merged; `main` clean.
+**Updated:** 19/10/2026 · **Phase:** Discovery/BA done through Gate 2 · **Next:** TASK-007 STARTED (19/10/2026): #1 data-model+DBML and #2 security-design are DRAFT on branch `claude/design-data-model`, waiting for Codex cross-review; #3–#5 only when the user says so.
 Read this first; open the long documents only for the section you need.
 
 ## Approved (authority)
@@ -26,7 +26,7 @@ DEFERRED/CONDITIONAL (activation triggers: `architecture-options-v0.1.md` §2.4)
 - One command check: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1`.
 
 ## TASK-007 readiness
-- D-002 lifted for TASK-007 design outputs only (D-054): ERD, API contract, sequence, UI flows, security design. Still no application code. **TASK-007 not started; the user starts it.**
+- D-002 lifted for TASK-007 design outputs only (D-054): ERD, API contract, sequence, UI flows, security design. Still no application code. TASK-007 started 19/10/2026 (D-058): `docs/design/` holds data-model-v0.1.md, dbml/smart-apartment.dbml (66 tables, 17 TableGroups; user exports the ERD from dbdiagram.io) and security-design-v0.1.md, all DRAFT/PROPOSAL.
 - Codex đã re-check 7/7 findings TASK-006 trong `docs/reviews/codex-task-006.md`; kết quả dành cho PR #2 (`claude/review-fixes`). Không còn finding chặn merge trong phạm vi review.
 - Brief TASK-007 cần thống nhất DBML cho schema/PlantUML cho UML, thứ tự/phạm vi năm đầu ra, các lựa chọn thư viện còn mở và DoD Gate 3. Đánh giá chi tiết ở cuối báo cáo review; chưa tạo ERD/API hoặc thiết kế mới.
 

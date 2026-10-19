@@ -63,6 +63,7 @@
 | D-055 | Bật bảo vệ nhánh main trên GitHub: chặn force push và chặn xóa nhánh; không yêu cầu Pull Request; chưa yêu cầu status checks (chưa có workflow). | USER DECISION (19/10/2026) | Tin nhắn người dùng 19/10/2026 | Đã áp dụng qua gh api và xác nhận lại. Cho thấy protected branches khả dụng với repo Private này (RV-06 một phần). |
 | D-056 | ERD của TASK-007 dùng DBML và dbdiagram.io (https://dbdiagram.io/); file nguồn docs/design/dbml/smart-apartment.dbml; chỉ đưa lược đồ, không dữ liệu thật; người dùng tự thao tác tài khoản và xuất ảnh. Yêu cầu làm rõ brief TASK-007: phạm vi, thứ tự năm đầu ra, ranh giới đã duyệt/chưa duyệt, tiêu chí hoàn thành Gate 3. | USER DECISION (19/10/2026) | Tin nhắn người dùng 19/10/2026 | Ghi ở workflow-task-003-to-implementation rev.3 (TASK-007 §7.1–7.5; TASK-008…011 cập nhật). Giới hạn gói miễn phí dbdiagram.io chưa kiểm. |
 | D-057 | Thiết lập hệ điều phối ba agent project-local (haiku-scout Haiku 5.5 chỉ-đọc, sonnet-engineer Sonnet 5.5, opus-architect Opus 5.5; model ID chính xác, effort low/medium/high) và skill skill-router (reuse trước, tìm ngoài chỉ khi thiếu năng lực, hỏi trước khi cài công cụ bên thứ ba). Không cài find-skills (vercel-labs) vì luồng cài dùng -g -y; npx skills find chỉ khi được duyệt từng phiên. Ủy quyền là tùy chọn, main session làm việc đơn giản. | USER DECISION (19/10/2026) — thiết lập agent và skill-router, chưa commit | Tin nhắn người dùng 19/10/2026 (skill-router + three-tier orchestration) | Kiểm chứng model: transcript subagent ghi claude-haiku-5-5/claude-sonnet-5-5/claude-opus-5-5 khi gọi alias haiku/sonnet/opus. Định nghĩa agent chưa chạy được trong phiên này (agent nạp khi khởi động phiên); cần chạy lại sau restart. Không commit theo yêu cầu. |
+| D-058 | Bắt đầu TASK-007 (Gate 3): soạn data-model + DBML (#1) và security-design (#2) ở trạng thái DRAFT rồi dừng cho Codex review chéo; #3-#5 chỉ làm khi người dùng cho tiếp. Mọi lựa chọn kỹ thuật trong hai tài liệu (SQL-first migration, tự lắp Policy, ledger_entry hợp nhất Phân bổ/Dư có, bigint identity) là PROPOSAL, chưa duyệt. | USER DECISION (19/10/2026) | Lệnh bắt đầu TASK-007 (phiên điều phối) | Không mã ứng dụng; D-054, D-056 áp dụng |
 
 ## B. Quyết định đang mở
 
@@ -156,6 +157,7 @@ Theo [03-gaps-and-decisions.md](gptwork-synthesis/03-gaps-and-decisions.md) — 
 - 19/10/2026 — Workflow rev.3: chi tiết hóa TASK-007 (DBML/dbdiagram.io, thứ tự 5 đầu ra, ranh giới duyệt/chưa duyệt, tiêu chí Gate 3), cập nhật TASK-008…011.
 - 19/10/2026 — Thiết lập 3 agent + skill-router (nhánh claude/agent-orchestration, chưa commit); alias haiku/sonnet/opus xác nhận ra 5.5 qua transcript; định nghĩa agent chờ restart để chạy thử.
 - 19/10/2026 — Chạy thử 3 agent sau restart: transcript xác nhận claude-haiku-5-5/low, claude-sonnet-5-5/medium, claude-opus-5-5/high; commit nhánh claude/agent-orchestration.
+- 19/10/2026 — TASK-007 #1 #2: docs/design/data-model-v0.1.md, dbml/smart-apartment.dbml (66 bảng), security-design-v0.1.md — DRAFT chờ review chéo
 
 ## E. Ghi chú mâu thuẫn nguồn (chưa quyết định)
 
