@@ -1,7 +1,7 @@
 # Architecture Decision — v0.1 (TASK-006, bản nháp theo từng ADR)
 
 **Trạng thái tài liệu:** **APPROVED — Gate 2 (xác nhận rõ ràng của người dùng 19/10/2026, D-053)** cho ADR-P01…P15 như bảng §6; các mục "Giữ chưa duyệt" và mọi phần ghi PROPOSAL/TASK-007/UNKNOWN **chưa được duyệt** · **Ngày:** 19/10/2026 · **Bản:** rev.3
-**Phạm vi bản này (rev.2):** ADR-P06/P15 (§1–§2, rev.1) và các ADR còn lại P01…P05, P07…P14 (§5, soạn theo phép của người dùng 19/10/2026). **Tất cả ở trạng thái DRAFT/USER CONFIRMED — chưa ADR nào là APPROVED**; không mở rộng phạm vi ngoài các quyết định đã nêu.
+**Phạm vi bản này (rev.2):** ADR-P06/P15 (§1–§2, rev.1) và các ADR còn lại P01…P05, P07…P14 (§5, soạn theo phép của người dùng 19/10/2026). **Từ D-053 (Gate 2) các ADR ở §6 là APPROVED, trừ phần ghi PROPOSAL/TASK-007/UNKNOWN trong từng ADR**; không mở rộng phạm vi ngoài các quyết định đã nêu.
 **Căn cứ:** [architecture-options-v0.1](architecture-options-v0.1.md) rev.5 (§6, §11) · USER SELECTION phương án B (D-046) · USER CONFIRMATION ADR (D-048) · xác nhận "Hybrid AI Architecture" (D-049) · [SRS](../requirements/srs-v0.1.md) §4.13–4.14 · [success-criteria](../analysis/success-criteria-v0.1.md) §5 · D-022 (APPROVED).
 **Nhãn:** FACT · SOURCE CLAIM · ASSUMPTION · PROPOSAL · **USER CONFIRMED** (người dùng đã xác nhận nội dung, nhưng chưa là APPROVED Architecture Decision cho tới khi Gate 2 hoàn tất) · UNKNOWN · APPROVED DECISION (chỉ D-xxx đã duyệt, ví dụ D-022).
 
@@ -45,7 +45,7 @@
 | **Rule-based** | Luật tường minh do con người viết (từ khóa, ngưỡng cố định) | Không | A1 baseline từ khóa (FR-AI-02); A3 quy tắc cứng: số giảm, 0 kéo dài, nhảy vượt ngưỡng (FR-AI-12); bộ phát hiện câu hỏi pháp lý/căn khác (FR-AI-09, FR-AI-11) | **BẬT mặc định** |
 | **Extractive Retrieval** | Tìm đoạn trong tài liệu đã duyệt (từ khóa/FTS), trả nguyên đoạn kèm trích dẫn, từ chối khi dưới ngưỡng; không sinh văn bản mới | Không (chỉ lập chỉ mục) | A2 chế độ trích đoạn (FR-AI-07/08) | **BẬT mặc định** |
 | **Thuật toán thống kê** | Tính toán xác định trên chuỗi số (trung bình trượt, z-score); không có tham số học từ dữ liệu có nhãn | Không (tham số là cấu hình, FR-AI-15) | A3 phần thống kê (FR-AI-12) | **BẬT mặc định** |
-| **Machine Learning** | Mô hình **huấn luyện từ dữ liệu có nhãn** (bộ phân loại, mô hình thị giác/OCR, mô hình nhúng vector) | **Có** | Hiện **không có mô hình nào** (ASSUMPTION: chưa có dataset/mô hình huấn luyện). Ứng viên: bộ phân loại A1, OCR A4, truy xuất bằng nhúng vector | **Chưa triển khai**; chỉ khi đạt điều kiện §1.6 |
+| **Machine Learning** | Mô hình có tham số **học từ dữ liệu** (có nhãn: học có giám sát; không nhãn: học không giám sát, ví dụ gom cụm); gồm bộ phân loại, mô hình thị giác/OCR, mô hình nhúng vector. Phân biệt **huấn luyện/tinh chỉnh bởi nhóm** với **suy luận bằng mô hình có sẵn** | **Có** (nhóm hoặc nhà cung cấp huấn luyện) | Hiện **không có mô hình nào** (ASSUMPTION: chưa có dataset/mô hình huấn luyện). Ứng viên: bộ phân loại A1, OCR A4, truy xuất bằng nhúng vector | **Chưa triển khai**; chỉ khi đạt điều kiện §1.6 |
 | **Generative AI (LLM)** | Mô hình sinh văn bản, thường qua API ngoài | Đã huấn luyện bởi nhà cung cấp | Sinh câu trả lời A2, phân loại văn bản A1 qua LLM | **TẮT (L0)** cho tới khi được duyệt |
 
 Ghi chú: **A3 không phải ML** theo SRS (D-020, FR-AI-12); gọi nó là "AI" chỉ theo tên module P-13. Nhúng vector cho A2 (nếu dùng) là suy luận của một mô hình ML ⇒ **không thuộc nhánh mặc định**; chạy cục bộ thì thuộc nhóm ML, chạy qua API ngoài thì thuộc L1 (§1.4).
@@ -200,9 +200,9 @@ Nhãn: các kết luận là **PROPOSAL/ASSUMPTION** của người soạn; chư
 
 ---
 
-## 5. Các ADR còn lại (DRAFT — soạn theo phép của người dùng 19/10/2026)
+## 5. Các ADR còn lại (soạn theo phép của người dùng 19/10/2026; APPROVED tại Gate 2, D-053)
 
-Quy ước nhãn từng ADR: **USER SELECTION (B)** = bao hàm trong lựa chọn phương án B (D-046) · **USER CONFIRMED** = bạn đã đồng ý (D-048/D-051) · **PROPOSAL** = đề xuất chưa duyệt · **TASK-007** = chi tiết thiết kế/triển khai. **Chưa ADR nào là APPROVED** cho tới khi bạn xác nhận Gate 2.
+Quy ước nhãn từng ADR: **USER SELECTION (B)** = bao hàm trong lựa chọn phương án B (D-046) · **USER CONFIRMED** = bạn đã đồng ý (D-048/D-051) · **PROPOSAL** = đề xuất chưa duyệt · **TASK-007** = chi tiết thiết kế/triển khai. **Gate 2 đã APPROVED (D-053)** cho các ADR ở §6; phần PROPOSAL/TASK-007/UNKNOWN trong từng ADR **chưa** được duyệt.
 Cột "Đảo ngược": mức dễ đổi lại nếu sai (Dễ / Vừa / Khó).
 
 ### ADR-P01 — Phong cách kiến trúc: Modular Monolith
@@ -303,8 +303,8 @@ Cột "Đảo ngược": mức dễ đổi lại nếu sai (Dễ / Vừa / Khó)
 | Mục | Nội dung |
 |---|---|
 | Trạng thái | **USER SELECTION (B)**: GitHub Actions, image có phiên bản, duyệt triển khai thủ công, rollback; chi tiết **TASK-007** |
-| Quyết định | **GitHub Actions**; kiểm tra tự động mỗi PR (lint, kiểm phụ thuộc module, test tích hợp, ma trận quyền, quét secrets/dependency); **required checks + review chéo**; build **image có tag cố định**; **triển khai thủ công có phê duyệt**. GitHub **Private** (PREFERENCE Q-A9) |
-| Trạng thái thực tế | **Git local đã khởi tạo (chưa commit, chưa remote)**; chưa tạo GitHub repo, chưa push; quét secrets/PII trước khi push là bắt buộc (F-24) |
+| Quyết định | **GitHub Actions**; kiểm tra tự động mỗi PR (lint, kiểm phụ thuộc module, test tích hợp, ma trận quyền, quét secrets/dependency); **required checks + review chéo** (**cưỡng chế bằng GitHub phụ thuộc gói tài khoản, chưa kiểm — nếu thiếu thì kiểm tra thủ công có ghi nhận hạn chế, chưa mua gói, giữ Private**); build **image có tag cố định**; **triển khai thủ công có phê duyệt**. GitHub **Private** (PREFERENCE Q-A9) |
+| Trạng thái thực tế (19/10/2026) | Repo GitHub **Private** `TruongVyHao-22723701/smart-apartment` đã tạo, nhánh `main`; quét secrets/PII trước mỗi lần push là bắt buộc (F-24; `scripts/check.ps1`) |
 | Cần kiểm | Hạn mức Actions miễn phí cho kho riêng tư (SOURCE CLAIM, chưa kiểm cách tính) |
 | Giao TASK-007 | Thiết kế pipeline; **không** viết pipeline ở TASK-006 |
 | Đảo ngược | Dễ |
@@ -370,5 +370,5 @@ Mọi ADR trong bảng: **APPROVED (D-053)** ở phạm vi nêu ở cột Trạn
 
 - *Đã xong:* ADR-P06/P15 (§1–§2); các ADR còn lại P01…P05, P07…P14 soạn ở §5; **Gate 2 APPROVED (D-053)**; AR-08 vẽ lại; kiểm tra nhất quán (§3); tổng hợp trạng thái (§6).
 - *Quyết định:* D-046 (chọn B), D-048 (xác nhận ADR), D-049 (Hybrid AI), D-050 (quyền Kill Switch), D-051 (xác nhận HÀM Ý), D-052 (cho phép soạn), **D-053 (APPROVED Gate 2)**.
-- *Mở:* §4; xác nhận PREFERENCE Q-A2…Q-A10; change request SRS (MFA, Kill Switch); `research/orginal` và commit đầu (không chặn Gate 2).
+- *Mở:* §4; xác nhận PREFERENCE Q-A2…Q-A10; change request SRS (MFA, Kill Switch); `research/orginal` có đưa vào repo hay không (commit đầu và repo Private đã xong; không chặn Gate 2).
 - *Chờ:* lệnh bắt đầu TASK-007 từ người dùng. Việc còn mở không chặn Gate 2: PREFERENCE Q-A2…Q-A10, change request SRS (MFA, Kill Switch), `research/orginal` và commit đầu, Payload Approval Policy, nhà cung cấp/ngân sách LLM. **TASK-007 chưa bắt đầu.**

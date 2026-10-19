@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg viewBox="0 0 1280 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ar-05-title ar-05-desc" id="ar-05-root">
         <title id="ar-05-title">Triển khai demo — một máy, Docker Compose</title>
-        <desc id="ar-05-desc">Sơ đồ triển khai: trình duyệt truy cập reverse proxy TLS, ứng dụng web và worker chung một image, PostgreSQL, công cụ seed/backup/simulator trong Docker Compose; LLM API ngoài là tùy chọn.</desc>
+        <desc id="ar-05-desc">Sơ đồ triển khai: trình duyệt truy cập reverse proxy TLS, ứng dụng web và worker chung một image, PostgreSQL, hai volume bền vững (pgdata và uploads cho ảnh/tệp, cùng nằm trong phạm vi sao lưu), công cụ seed/backup/simulator trong Docker Compose; LLM API ngoài là tùy chọn.</desc>
         <defs>
       <style>@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500;600&amp;family=Noto+Serif:ital@0;1&amp;family=Noto+Sans+KR:wght@400;500;600&amp;family=Noto+Serif+KR:wght@400&amp;family=Noto+Sans+TC:wght@400;500;600&amp;family=Noto+Serif+TC:wght@400&amp;display=swap');
       #ar-05-root { --color-paper:   #f5f5f5;
@@ -32,17 +32,17 @@
 <path d="M 192,168 L 272,168" fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#ar-05-arrow-link)"/>
 <path d="M 456,168 L 540,168" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#ar-05-arrow)"/>
 <path d="M 764,168 L 848,168" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#ar-05-arrow)"/>
-<path d="M 652,324 L 652,228" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#ar-05-arrow)"/>
+<path d="M 652,324 L 652,244" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#ar-05-arrow)"/>
 <path d="M 764,398 L 932,398 Q 940,398 940,390 L 940,228" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#ar-05-arrow)"/>
-<path d="M 652,108 L 652,96 Q 652,88 660,88 L 1160,88 Q 1168,88 1168,96 L 1168,124" fill="none" stroke="#2e5aa8" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#ar-05-arrow-link)"/>
+<path d="M 652,92 L 652,90 Q 652,88 654,88 L 1160,88 Q 1168,88 1168,96 L 1168,124" fill="none" stroke="#2e5aa8" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#ar-05-arrow-link)"/>
 <rect x="202.0" y="148.0" width="60" height="12" rx="2" fill="#f5f5f5"/>
 <text x="232.0" y="157.0" fill="#5a6580" font-size="8" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="0.06em">HTTPS:443</text>
 <rect x="468.0" y="148.0" width="60" height="12" rx="2" fill="#f5f5f5"/>
 <text x="498.0" y="157.0" fill="#5a6580" font-size="8" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="0.06em">HTTP:PORT</text>
 <rect x="780.0" y="148.0" width="52" height="12" rx="2" fill="#f5f5f5"/>
 <text x="806.0" y="157.0" fill="#5a6580" font-size="8" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="0.06em">TCP:5432</text>
-<rect x="660.0" y="270.0" width="80" height="12" rx="2" fill="#f5f5f5"/>
-<text x="700.0" y="279.0" fill="#5a6580" font-size="8" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="0.06em">HTTP·EVENT_ID</text>
+<rect x="660.0" y="278.0" width="80" height="12" rx="2" fill="#f5f5f5"/>
+<text x="700.0" y="287.0" fill="#5a6580" font-size="8" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="0.06em">HTTP·EVENT_ID</text>
 <rect x="826.0" y="378.0" width="52" height="12" rx="2" fill="#f5f5f5"/>
 <text x="852.0" y="387.0" fill="#5a6580" font-size="8" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="0.06em">TCP:5432</text>
 <rect x="880.0" y="68.0" width="60" height="12" rx="2" fill="#f5f5f5"/>
@@ -62,17 +62,20 @@
 <rect x="284" y="168" width="160" height="24" rx="4" fill="#2d3142" stroke="#4f5d75" stroke-width="0.8" fill-opacity="0.05"/>
 <text x="292" y="184" fill="#2d3142" font-size="12" font-weight="500" font-family="var(--font-sans)">proxy</text>
 <text x="436" y="184" fill="#4f5d75" font-size="9" font-family="var(--font-mono)" text-anchor="end">pinned tag</text>
-<rect x="540" y="108" width="224" height="120" rx="6" fill="#f5f5f5"/>
-<rect x="540" y="108" width="224" height="120" rx="6" fill="#bf4520" stroke="#bf4520" stroke-width="1" fill-opacity="0.08"/>
-<rect x="548" y="114" width="28" height="12" rx="2" fill="none" stroke="#bf4520" stroke-opacity="0.45" stroke-width="0.8"/>
-<text x="562.0" y="123" fill="#bf4520" font-size="7" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="0.08em">CTR</text>
-<text x="652.0" y="146" fill="#2d3142" font-size="12" font-weight="600" font-family="var(--font-sans)" text-anchor="middle">Ứng dụng</text>
-<rect x="552" y="156" width="200" height="24" rx="4" fill="#2d3142" stroke="#4f5d75" stroke-width="0.8" fill-opacity="0.05"/>
-<text x="560" y="172" fill="#2d3142" font-size="12" font-weight="500" font-family="var(--font-sans)">web (API + SPA)</text>
-<text x="744" y="172" fill="#4f5d75" font-size="9" font-family="var(--font-mono)" text-anchor="end">&lt;git-sha&gt;</text>
-<rect x="552" y="188" width="200" height="24" rx="4" fill="#2d3142" stroke="#4f5d75" stroke-width="0.8" fill-opacity="0.05"/>
-<text x="560" y="204" fill="#2d3142" font-size="12" font-weight="500" font-family="var(--font-sans)">worker</text>
-<text x="744" y="204" fill="#4f5d75" font-size="9" font-family="var(--font-mono)" text-anchor="end">&lt;git-sha&gt;</text>
+<rect x="540" y="92" width="224" height="152" rx="6" fill="#f5f5f5"/>
+<rect x="540" y="92" width="224" height="152" rx="6" fill="#bf4520" stroke="#bf4520" stroke-width="1" fill-opacity="0.08"/>
+<rect x="548" y="98" width="28" height="12" rx="2" fill="none" stroke="#bf4520" stroke-opacity="0.45" stroke-width="0.8"/>
+<text x="562.0" y="107" fill="#bf4520" font-size="7" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="0.08em">CTR</text>
+<text x="652.0" y="130" fill="#2d3142" font-size="12" font-weight="600" font-family="var(--font-sans)" text-anchor="middle">Ứng dụng</text>
+<rect x="552" y="140" width="200" height="24" rx="4" fill="#2d3142" stroke="#4f5d75" stroke-width="0.8" fill-opacity="0.05"/>
+<text x="560" y="156" fill="#2d3142" font-size="12" font-weight="500" font-family="var(--font-sans)">web (API + SPA)</text>
+<text x="744" y="156" fill="#4f5d75" font-size="9" font-family="var(--font-mono)" text-anchor="end">&lt;git-sha&gt;</text>
+<rect x="552" y="172" width="200" height="24" rx="4" fill="#2d3142" stroke="#4f5d75" stroke-width="0.8" fill-opacity="0.05"/>
+<text x="560" y="188" fill="#2d3142" font-size="12" font-weight="500" font-family="var(--font-sans)">worker</text>
+<text x="744" y="188" fill="#4f5d75" font-size="9" font-family="var(--font-mono)" text-anchor="end">&lt;git-sha&gt;</text>
+<rect x="552" y="204" width="200" height="24" rx="4" fill="#2d3142" stroke="#4f5d75" stroke-width="0.8" fill-opacity="0.05"/>
+<text x="560" y="220" fill="#2d3142" font-size="12" font-weight="500" font-family="var(--font-sans)">uploads (ảnh/tệp)</text>
+<text x="744" y="220" fill="#4f5d75" font-size="9" font-family="var(--font-mono)" text-anchor="end">volume</text>
 <rect x="848" y="108" width="184" height="120" rx="6" fill="#f5f5f5"/>
 <rect x="848" y="108" width="184" height="120" rx="6" fill="#2d3142" stroke="#4f5d75" stroke-width="1" fill-opacity="0.05"/>
 <rect x="856" y="114" width="28" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.45" stroke-width="0.8"/>
@@ -97,7 +100,7 @@
 <text x="744" y="420" fill="#4f5d75" font-size="9" font-family="var(--font-mono)" text-anchor="end">&lt;git-sha&gt;</text>
 <rect x="552" y="436" width="200" height="24" rx="4" fill="#2d3142" stroke="#4f5d75" stroke-width="0.8" fill-opacity="0.05"/>
 <text x="560" y="452" fill="#2d3142" font-size="12" font-weight="500" font-family="var(--font-sans)">backup/restore</text>
-<text x="744" y="452" fill="#4f5d75" font-size="9" font-family="var(--font-mono)" text-anchor="end">script</text>
+<text x="744" y="452" fill="#4f5d75" font-size="9" font-family="var(--font-mono)" text-anchor="end">db + files</text>
 <rect x="1096" y="124" width="144" height="88" rx="6" fill="#f5f5f5"/>
 <rect x="1096" y="124" width="144" height="88" rx="6" fill="#2d3142" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="4,3" fill-opacity="0.02"/>
 <rect x="1104" y="130" width="28" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.45" stroke-width="0.8"/>

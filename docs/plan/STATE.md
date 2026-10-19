@@ -1,6 +1,6 @@
 # Project state (short) — update at the end of every task
 
-**Updated:** 19/10/2026 · **Phase:** Discovery/BA done through Gate 2 · **Next:** waiting for the user to start TASK-007.
+**Updated:** 19/10/2026 · **Phase:** Discovery/BA done through Gate 2 · **Next:** Codex đã re-check PR #2 đạt 7/7 findings; người dùng yêu cầu duyệt/merge nếu đạt. TASK-007 chờ brief thống nhất và lệnh bắt đầu, chưa viết mã ứng dụng.
 Read this first; open the long documents only for the section you need.
 
 ## Approved (authority)
@@ -19,11 +19,16 @@ every PROPOSAL / TASK-007 detail inside an ADR. Redis, Kafka, Kubernetes, micros
 DEFERRED/CONDITIONAL (activation triggers: `architecture-options-v0.1.md` §2.4).
 
 ## Repo and collaboration
-- GitHub: private `TruongVyHao-22723701/smart-apartment`, branch `main`. `research/orginal/`,
+- GitHub: private `TruongVyHao-22723701/smart-apartment`, branch `main` (protected: no force push, no deletion; PR not required, status checks not yet — no workflows). `research/orginal/`,
   `archify`, `.archify/` are git-ignored on purpose (decision pending for `research/orginal`).
 - Agents: Claude Code + Codex, cross-review via branches/PRs (see `AGENTS.md`).
 - Enable local hooks once per clone: `git config core.hooksPath .githooks`.
 - One command check: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1`.
+
+## TASK-007 readiness
+- D-002 lifted for TASK-007 design outputs only (D-054): ERD, API contract, sequence, UI flows, security design. Still no application code. **TASK-007 not started; the user starts it.**
+- Codex đã re-check 7/7 findings TASK-006 trong `docs/reviews/codex-task-006.md`; kết quả dành cho PR #2 (`claude/review-fixes`). Không còn finding chặn merge trong phạm vi review.
+- Brief TASK-007 cần thống nhất DBML cho schema/PlantUML cho UML, thứ tự/phạm vi năm đầu ra, các lựa chọn thư viện còn mở và DoD Gate 3. Đánh giá chi tiết ở cuối báo cáo review; chưa tạo ERD/API hoặc thiết kế mới.
 
 ## Open items (none blocks Gate 2)
 - User to confirm PREFERENCE answers Q-A2…Q-A10 as working direction.
