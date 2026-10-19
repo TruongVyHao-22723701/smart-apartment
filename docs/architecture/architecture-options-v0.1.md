@@ -429,7 +429,7 @@ Tiền đề: DR-09 (hiện chưa có kho git/mã nguồn; giả định dùng G
 | SAST (CodeQL), Dependabot, quét ảnh image | SCALE-READY | Có thể bật sau | Tương đương | NFR-03 |
 | Build image có tag theo mã băm commit | MVP REQUIRED (build cục bộ hoặc trong CI) | Multi-stage (§5.3) | Tương đương | §5.4 |
 | Đẩy image lên registry (ví dụ GHCR) | SCALE-READY | Demo trên một máy có thể không cần | Tương đương | — |
-| Cổng triển khai: required status checks + review chéo của người còn lại (nhóm 2 người) trước khi merge; **triển khai demo là thao tác thủ công có xác nhận** | MVP REQUIRED | Tương đương | Tương đương | — |
+| Cổng triển khai: required status checks + review chéo của người còn lại (nhóm 2 người) trước khi merge (**cưỡng chế bằng GitHub phụ thuộc gói tài khoản — chưa kiểm, RV-06; nếu thiếu thì kiểm tra thủ công có ghi nhận hạn chế, không gọi là cổng cưỡng chế**); **triển khai demo là thao tác thủ công có xác nhận** | MVP REQUIRED | Tương đương | Tương đương | — |
 | Tự động triển khai từ `main`, môi trường staging, canary | **DEFERRED** | — | — | — |
 
 **Đánh giá:** hai phương án tương đương; B có lợi nhờ một chuỗi công cụ TypeScript cho cả giao diện và máy chủ (một cache phụ thuộc, một bước lint/test); A cần hai chuỗi (Python + TypeScript nếu dùng React).
@@ -467,7 +467,7 @@ Sơ đồ **AR-06** (§3.6).
 | API chung: giới hạn theo người dùng và IP, kích thước body/tệp tải lên, phân trang tối đa, giới hạn xuất báo cáo | MVP REQUIRED (trong tiến trình) | `@nestjs/throttler` mặc định lưu bộ nhớ từng tiến trình: **chỉ đúng với một bản sao** ([NestJS docs](https://docs.nestjs.com/security/rate-limiting): bộ nhớ trong; môi trường phân tán dùng kho Redis cộng đồng) | Tương đương | NFR-03 |
 | Kho đếm dùng chung khi nhiều bản sao; giới hạn ở tầng proxy | SCALE-READY | Trừu tượng hóa kho đếm; cấu hình giới hạn ở proxy | Tương đương | F-18 |
 | Redis làm kho đếm/cache | **DEFERRED** | — | — | — |
-| **QR:** mã ngẫu nhiên khó đoán, tra cứu phía máy chủ (FR-QR-01); giới hạn quét theo bảo vệ, theo mã QR và theo IP; phản hồi đồng nhất khi mã không tồn tại; khóa tạm mã khi sai nhiều lần; hạn mức 5 QR/căn (FR-QR-04); ghi nhật ký quét thất bại; giảm lượt nguyên tử (FR-QR-07) | MVP REQUIRED | Tương đương | Tương đương | FR-QR-01…07, 11; SC-203, 208 |
+| **QR:** mã ngẫu nhiên khó đoán, tra cứu phía máy chủ (FR-QR-01); giới hạn quét theo bảo vệ, theo mã QR và theo IP; phản hồi đồng nhất khi mã không tồn tại; [**PROPOSAL, chưa phải yêu cầu**: khóa tạm mã khi sai nhiều lần — phải làm rõ lỗi nào được tính, chiều vào/ra (FR-QR-08: chiều ra không khóa), thời hạn và quyền mở khóa trước khi thành yêu cầu; không tự đặt giá trị]; hạn mức 5 QR/căn (FR-QR-04); ghi nhật ký quét thất bại; giảm lượt nguyên tử (FR-QR-07) | MVP REQUIRED | Tương đương | Tương đương | FR-QR-01…07, 11; SC-203, 208 |
 | Chống lạm dụng AI: hạn mức theo người dùng/ngày và theo tháng toàn hệ thống (§6.5) | MVP REQUIRED | AI Gateway | AI Gateway | FR-AI-04 |
 | Chống tràn thông báo/outbox, giới hạn tạo tệp | SCALE-READY | — | — | — |
 | **RBAC + phạm vi:** deny-by-default; Policy ở tầng service; mọi truy vấn kèm phạm vi (tòa/căn/quan hệ hiệu lực) qua một lớp truy cập dữ liệu có phạm vi; kiểm quyền không chỉ ở controller; ma trận kiểm thử "được/bị chặn" (SC-109) | MVP REQUIRED | Guard (lớp 1) + Policy service (lớp 2) | Quyền DRF/đối tượng (lớp 1) + Policy service (lớp 2) | NFR-02; FR-AUTH-02/03/05 |
@@ -507,7 +507,7 @@ Sơ đồ **AR-06** (§3.6).
 | Sao lưu: `pg_dump` theo lịch + trước mỗi migrate; sao lưu volume tệp; **diễn tập khôi phục** vào DB tạm trước khi demo | MVP REQUIRED | **Mục tiêu ứng viên do bạn nêu: RPO 24 giờ, RTO 4 giờ (PREFERENCE, không phải cam kết).** Sao lưu hằng ngày + trước migrate về lý thuyết phù hợp RPO 24 giờ; **RTO chỉ biết sau khi diễn tập khôi phục và đo thời gian — hiện chưa có số đo** | NFR-12, NFR-07 |
 | Lưu nhật ký WAL / khôi phục theo thời điểm | SCALE-READY → DEFERRED | Chỉ khi cần RPO nhỏ hơn 24 giờ | — |
 | Thử lại có kiểm soát: outbox gửi tin lùi cấp số nhân, giới hạn lần, trạng thái "Gửi lỗi" (FR-NTF-05); gọi AI thử lại tối đa 1–2 lần, có jitter, chỉ lỗi tạm thời | MVP REQUIRED | AI không ghi dữ liệu nghiệp vụ nên thử lại an toàn | FR-NTF-05, FR-AI-02 |
-| **Idempotency:** ghi thu theo tham chiếu có ràng buộc duy nhất (SC-422); `event_id` cho IoT (FR-SIM-02); khử trùng thông báo; nhận việc theo khóa bản ghi | MVP REQUIRED | Khóa idempotency cho POST tài chính: SCALE-READY | SC-422; FR-SIM-02 |
+| **Idempotency:** ghi thu có **khóa chống phát lại kỹ thuật** (chống bấm đúp/gửi lại cùng một yêu cầu) **tách khỏi phát hiện trùng nghiệp vụ**: cùng căn/số tiền/thời điểm/tham chiếu → **cảnh báo, cần người xác nhận rồi vẫn ghi được** (FR-PAY-06, SC-422, EX-404); đảo và ghi lại đúng căn là luồng hợp lệ (FR-PAY-15). **Không** đặt ràng buộc duy nhất cứng trên tham chiếu nghiệp vụ (cần change request nếu muốn cấm tuyệt đối); `event_id` cho IoT (FR-SIM-02); khử trùng thông báo; nhận việc theo khóa bản ghi | MVP REQUIRED | Khóa idempotency cho POST tài chính: SCALE-READY | SC-422; FR-SIM-02 |
 | Xử lý lỗi: ranh giới giao dịch rõ; tắt êm khi nhận SIGTERM (hoàn tất việc đang chạy); thời hạn chờ cho mọi lời gọi ra ngoài; cầu dao đơn giản cho nhà cung cấp AI | MVP REQUIRED (cầu dao đơn giản); thư viện cầu dao đầy đủ: SCALE-READY | — | NFR-05 |
 | Dữ liệu mẫu nạp lại được để khôi phục trạng thái đầu kịch bản | MVP REQUIRED | Tập lệnh seed DS-1…DS-9 | NFR-07 |
 | HA, sao chép, đa vùng | **DEFERRED** | — | — |
@@ -609,7 +609,7 @@ Sơ đồ **AR-08** (§3.8) và **AR-07** (§3.7). Thành phần (mức kiến t
 |---|---|
 | KillSwitch + Router (rev.5) | **Global AI Kill Switch** (mặc định không kích hoạt, ưu tiên cao nhất) rồi định tuyến theo cờ tính năng giữa **AI cục bộ** (mặc định bật), **External LLM** (mặc định tắt, L0) và **ML Worker Port** (chưa triển khai). External lỗi/quá hạn mức chỉ làm nhánh ngoài rơi về cục bộ (architecture-decision §1.4) |
 | ProviderAdapter | Giao diện chung (sinh văn bản, nhúng vector, kiểm tra sức khỏe) với các triển khai: OpenAI, Gemini, DeepSeek, runtime cục bộ tương thích; "none" = chỉ baseline |
-| Policy + DataClassifier | Mỗi tính năng khai báo lớp dữ liệu tối đa được phép (C0, hoặc payload đã được phê duyệt theo chính sách dữ liệu); cờ bật/tắt theo tính năng; **mặc định tắt** |
+| Policy + DataClassifier | Mỗi tính năng khai báo lớp dữ liệu tối đa được phép (C0, hoặc payload đã được phê duyệt theo chính sách dữ liệu); cờ bật/tắt theo tính năng và theo nhánh; **External LLM mặc định tắt (L0), AI cục bộ mặc định bật** |
 | PayloadGuard (thay "Redactor" ở rev.2) | Kiểm payload theo **lược đồ đã phê duyệt** (danh sách trường cho phép, giới hạn kích thước, nguồn dữ liệu) và **phát hiện + chặn** PII bằng thực thể đã biết (tên người báo, mã căn, SĐT, biển số lấy từ hồ sơ) cùng biểu thức chính quy. **Không thay thế phê duyệt chính sách**; **rủi ro còn lại** với văn bản tự do (F-01) |
 | BudgetGuard + RateLimiter | Hạn mức token theo yêu cầu, theo người dùng/ngày, toàn hệ thống/tháng; giới hạn tốc độ theo người dùng/tính năng |
 | Resilience | Thời hạn chờ, thử lại có giới hạn, cầu dao đơn giản, rơi về baseline/từ chối |
@@ -716,7 +716,7 @@ Bạn chọn **phương án B** sau khi xem tài liệu. Nội dung bạn nêu: 
 
 **C không được đề xuất** ở mọi kịch bản (điểm thấp nhất, rủi ro phân quyền/logic tài chính).
 
-**Về phong cách kiến trúc (không phụ thuộc backend):** modular monolith, một PostgreSQL, AI sau AI Gateway **mặc định disabled**, triển khai Docker Compose trên máy nhóm, CI/CD thủ công có cổng, không Kubernetes/Redis/Kafka/microservices/nhiều VPS. Áp dụng cho A và B. Ánh xạ với ưu tiên của bạn:
+**Về phong cách kiến trúc (không phụ thuộc backend):** modular monolith, một PostgreSQL, AI Gateway với **AI cục bộ bật và External LLM tắt mặc định (L0)**, triển khai Docker Compose trên máy nhóm, CI/CD thủ công có cổng, không Kubernetes/Redis/Kafka/microservices/nhiều VPS. Áp dụng cho A và B. Ánh xạ với ưu tiên của bạn:
 
 | Ưu tiên (DR-27) | Thể hiện trong thiết kế |
 |---|---|
@@ -878,7 +878,7 @@ Nhãn: **PREFERENCE** = định hướng của bạn, chưa phê duyệt · **UN
 | ADR-P12 | Phát hành, rollback, migration | Mở rộng/co lại / lùi migration | **Image có tag cố định**; **mở rộng/co lại**; sao lưu trước migrate; rollback = tag trước | Bản mã cũ chạy được trên DB đã migrate | — |
 | ADR-P13 | Giới hạn tốc độ và chống lạm dụng | Trong tiến trình / kho dùng chung (Redis) | **Trong tiến trình + khóa tạm lưu DB** ở MVP; kho đếm trừu tượng; proxy giới hạn là SCALE-READY | Chỉ đúng với một bản sao (F-18) | — |
 | ADR-P14 | Observability | Log JSON + health / Prometheus-Grafana-Loki | **Log JSON + `/health` + `/ready`** ở MVP; `/metrics` SCALE-READY; stack quan sát DEFERRED | Log không PII | — |
-| ADR-P15 | Kiểm soát AI Gateway | Hạn mức/khóa/xác thực/injection | Các biện pháp ở §6.5 làm điều kiện bắt buộc trước khi bật bất kỳ nhà cung cấp ngoài nào; **hạn mức tháng do bạn đặt khi duyệt** (chưa có) | AI tắt khi vượt hạn mức; hỗ trợ quota/budget/theo dõi sử dụng | Q-A5 |
+| ADR-P15 | Kiểm soát AI Gateway | Hạn mức/khóa/xác thực/injection | Các biện pháp ở §6.5 làm điều kiện bắt buộc trước khi bật bất kỳ nhà cung cấp ngoài nào; **hạn mức tháng do bạn đặt khi duyệt** (chưa có) | External LLM tắt/fallback khi vượt hạn mức (AI cục bộ vẫn chạy); hỗ trợ quota/budget/theo dõi sử dụng | Q-A5 |
 
 ### 11.1. Phân loại sau lựa chọn B (Gate 2)
 
@@ -943,7 +943,7 @@ Chỉ các mục DUYỆT RIÊNG có tác động lớn (còn lại đi theo B ho
 | **AI cục bộ BẬT** | Quy tắc tất định và xử lý trong hệ thống: A1 gợi ý phân loại theo quy tắc, A3 (không dùng LLM), A2 chế độ trích đoạn từ tài liệu được phép; mọi thứ nằm trong ranh giới tin cậy, không gửi gì ra ngoài | **Có** |
 | **External LLM TẮT (L0)** | Provider Adapter không có nhà cung cấp ngoài được cấu hình/bật; PayloadGuard chặn mọi lời gọi ra ngoài; không phải "tắt AI" | **Có** |
 | External LLM BẬT (L1/L2) | Chỉ sau khi có Payload Approval Policy, nhà cung cấp, ngân sách được duyệt riêng; chỉ C0 hoặc payload đã phê duyệt (D-022) | Không |
-| **Công tắc AI toàn cục TẮT** (kill switch) | Tắt cả AI cục bộ lẫn External LLM; hệ thống quay về xử lý thủ công (ví dụ khi vượt hạn mức, lỗi nghiêm trọng) | Không (chỉ khi cần) |
+| **Công tắc AI toàn cục TẮT** (kill switch) | Tắt cả AI cục bộ lẫn External LLM; hệ thống quay về xử lý thủ công (thao tác riêng theo quyền D-050, ví dụ khi có sự cố nghiêm trọng; **hết quota hoặc lỗi External LLM KHÔNG kích hoạt Kill Switch**, chỉ làm nhánh ngoài fallback về AI cục bộ) | Không (chỉ khi cần) |
 
 Hệ quả: cần **hai cờ cấu hình độc lập** — "AI cục bộ" và "External LLM" — cộng một kill switch; nhật ký sử dụng ghi trạng thái nào đang áp dụng. Chi tiết cấu hình thuộc TASK-007.
 

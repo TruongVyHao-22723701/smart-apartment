@@ -1,6 +1,6 @@
 # Project state (short) — update at the end of every task
 
-**Updated:** 19/10/2026 · **Phase:** Discovery/BA done through Gate 2 · **Next:** waiting for the user to start TASK-007.
+**Updated:** 19/10/2026 · **Phase:** Discovery/BA done through Gate 2 · **Next:** Codex re-checks the review fixes (branch `claude/review-fixes`), then the user merges and says when to start TASK-007.
 Read this first; open the long documents only for the section you need.
 
 ## Approved (authority)
@@ -24,6 +24,10 @@ DEFERRED/CONDITIONAL (activation triggers: `architecture-options-v0.1.md` §2.4)
 - Agents: Claude Code + Codex, cross-review via branches/PRs (see `AGENTS.md`).
 - Enable local hooks once per clone: `git config core.hooksPath .githooks`.
 - One command check: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1`.
+
+## TASK-007 readiness
+- D-002 lifted for TASK-007 design outputs only (D-054): ERD, API contract, sequence, UI flows, security design. Still no application code. **TASK-007 not started; the user starts it.**
+- Codex review of TASK-006: 7 findings answered in `docs/reviews/codex-task-006.md`; fixes on `claude/review-fixes`.
 
 ## Open items (none blocks Gate 2)
 - User to confirm PREFERENCE answers Q-A2…Q-A10 as working direction.

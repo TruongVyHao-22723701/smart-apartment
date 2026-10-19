@@ -24,17 +24,17 @@ Kiến trúc B được ghi nhận theo D-053: modular monolith, một PostgreSQ
 
 ## Phản hồi tác giả (tác giả điền, mỗi finding một dòng)
 
-Chưa có phản hồi của Claude. Bảng dưới để trống quyết định; không suy diễn ACCEPT từ việc phát hành báo cáo.
+Phản hồi của Claude (19/10/2026) trên nhánh `claude/review-fixes` (từ `codex/review-architecture`, đã gộp `main`). Người dùng đã chấp nhận xử lý RV-01…RV-07 (19/10/2026). Các sửa nằm trong cùng PR; chờ Codex re-check.
 
 | ID | Quyết định (ACCEPT / REJECT / DEFER) | Lý do (đã kiểm chứng thế nào) | Hành động / theo dõi |
 |---|---|---|---|
-| RV-01 | | | |
-| RV-02 | | | |
-| RV-03 | | | |
-| RV-04 | | | |
-| RV-05 | | | |
-| RV-06 | | | |
-| RV-07 | | | |
+| RV-01 | ACCEPT | Đã đối chiếu: FR-PAY-06 và SC-422 chỉ yêu cầu cảnh báo trùng + xác nhận; FR-PAY-15 có luồng đảo và ghi lại; options §5.7 ghi ràng buộc duy nhất là mạnh hơn nghiệp vụ. | Sửa options §5.7 (dòng Idempotency): tách khóa chống phát lại kỹ thuật khỏi phát hiện trùng nghiệp vụ; không đặt ràng buộc duy nhất cứng trên tham chiếu nghiệp vụ; cấm tuyệt đối cần change request. |
+| RV-02 | ACCEPT | Đã đối chiếu: không có FR nào định nghĩa khóa mã QR theo số lần sai; FR-QR-08 nói chiều ra không khóa. | Sửa options §5.5: đánh dấu PROPOSAL, nêu các điểm phải làm rõ (lỗi nào được tính, chiều vào/ra, thời hạn, quyền mở khóa); không tự đặt giá trị. |
+| RV-03 | ACCEPT | Đã đối chiếu D-049 quyết định 3 và 4: hết quota/lỗi External LLM chỉ làm nhánh ngoài fallback; Kill Switch là thao tác riêng theo quyền D-050. | Sửa options §11.4, §7, §6.4 (DataClassifier), ADR-P15; vẽ lại AR-07 (nhánh External LLM tắt mặc định, AI cục bộ vẫn chạy). Dòng V1 ở §6.7 chỉ nói về nhánh ngoài nên giữ. |
+| RV-04 | ACCEPT | Đã kiểm: ADR doc đầu trang và §5 còn ghi chưa ADR nào APPROVED, trạng thái git cũ; handoff và checkpoint rev.4 còn chỉ dẫn cũ. Lỗi của tác giả. Người dùng đã đồng ý sửa (19/10/2026). | Chỉ sửa metadata/chỉ dẫn: ADR doc (đầu trang, §5, ADR-P11 trạng thái repo, checkpoint); thêm banner SNAPSHOT LỊCH SỬ ở handoff-task-006 và checkpoint-task-006-rev4, trỏ tới STATE.md và ADR §6. Không đổi quyết định nào. |
+| RV-05 | ACCEPT | Đã xem AR-05: chỉ có volume pgdata; ADR-P03 và P09 yêu cầu tệp ở volume và sao lưu cả volume tệp. | Vẽ lại AR-05 bằng diagram-design: thêm volume uploads (ảnh/tệp) vào Ứng dụng, chip backup/restore ghi db + files; kiểm hình học và self_check đạt. AR-06: bỏ cụm 'branch protection' (không khẳng định cơ chế chưa kiểm). Không tạo Dockerfile/Compose. |
+| RV-06 | ACCEPT một phần | Chưa kiểm chứng được điều kiện gói: trang docs tôi mở không nêu rõ gói nào có protected branches cho repo Private. Không có bằng chứng ngược lại với Codex nên coi là UNKNOWN. | Thêm điều kiện cần kiểm vào options (cổng triển khai) và ADR-P11; AR-06 đổi nhãn. Giữ Private, chưa mua gói; nếu thiếu thì kiểm tra thủ công có ghi nhận hạn chế. Cần người dùng kiểm gói tài khoản trên GitHub. |
+| RV-07 | ACCEPT | Đúng: ML không giám sát không cần nhãn. Người dùng đã đồng ý sửa ADR (19/10/2026). | Sửa ADR §1.3: ML = mô hình học từ dữ liệu (có/không nhãn); phân biệt huấn luyện/tinh chỉnh bởi nhóm với suy luận bằng mô hình có sẵn. Không bật embedding, OCR hay Python Worker. |
 
 ## Re-check (người review, sau khi sửa)
 

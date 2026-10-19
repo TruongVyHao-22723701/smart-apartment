@@ -1,5 +1,7 @@
 # Checkpoint — TASK-006 (rev.4) — để tiếp tục sau khi compact
 
+> **SNAPSHOT LỊCH SỬ (rev.4) — đã được thay thế.** Backend đã chọn (NestJS, D-046), Gate 2 APPROVED (D-053), git đã khởi tạo và repo Private đã tạo. Trạng thái hiện hành: `docs/plan/STATE.md`; quyết định: `docs/architecture/architecture-decision-v0.1.md` §6. Phần dưới giữ nguyên làm lịch sử.
+
 **Ngày:** 19/10/2026 · **Trạng thái:** DRAFT — NOT APPROVED · dừng tại Gate 2 · **chưa** TASK-007 · **chưa** git init · **chưa** có mã/pipeline/Docker.
 
 ## 1. Đọc trước khi làm tiếp

@@ -1,5 +1,7 @@
 # Handoff — TASK-006 (phương án kiến trúc)
 
+> **SNAPSHOT LỊCH SỬ — đã được thay thế.** TASK-006 đã có đầu ra và **Gate 2 APPROVED (D-053, 19/10/2026)**. D-002 đã gỡ riêng cho TASK-006 (D-040) và còn hiệu lực với ERD/API/code. Trạng thái hiện hành: `docs/plan/STATE.md`; quyết định: `docs/architecture/architecture-decision-v0.1.md` §6. Phần dưới giữ nguyên làm lịch sử.
+
 **Ngày:** 19/10/2026 · **Trạng thái:** chỉ là ghi chú ngữ cảnh cho session mới; **chưa có đầu ra TASK-006**. Prompt do người dùng cung cấp riêng.
 
 ## 1. Đã có (không làm lại)
