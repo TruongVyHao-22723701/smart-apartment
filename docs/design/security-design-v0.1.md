@@ -1,0 +1,374 @@
+# Thiết kế bảo mật — v0.1 (TASK-007 #2)
+
+**Trạng thái:** DRAFT (chưa Gate 3; chờ Codex review chéo) · **Ngày:** 19/10/2026
+**Phụ thuộc:** [data-model-v0.1](data-model-v0.1.md) và [smart-apartment.dbml](dbml/smart-apartment.dbml) · [SRS §3, §5](../requirements/srs-v0.1.md) · ADR-P04, P06, P10, P13, P15 (D-053, D-050) · D-022.
+**Nhãn:** FACT · SOURCE CLAIM · ASSUMPTION · PROPOSAL · APPROVED. Ma trận quyền SRS §3 là **PROPOSAL của SRS đã nằm trong Gate 1**; tài liệu này chuyển nó thành quy tắc Policy, **không thêm quyền ngoài SRS** (trừ Kill Switch theo D-050/ADR-P15, ghi rõ nguồn). Số lần/thời gian trong ngoặc là **giữ chỗ cấu hình** (SR-03), không phải số liệu đã chốt.
+Không có mã, không có cấu hình triển khai.
+
+---
+
+## 1. Nguyên tắc
+
+| # | Nguyên tắc | Căn cứ |
+|---|---|---|
+| S1 | **Từ chối mặc định**: không có luật cho phép thì từ chối. Quyết định quyền ở **Policy trung tâm** tầng service; cookie/frontend chỉ mang danh tính, không mang quyền. | ADR-P04 (APPROVED), NFR-02 |
+| S2 | Quyền = vai trò × phạm vi (toàn dự án / tòa / căn) × **quan hệ cư trú hiệu lực theo ngày** (cư dân) × bước duyệt. | FR-AUTH-02/03 |
+| S3 | Không lộ tồn tại: đối tượng ngoài phạm vi trả **404**, thiếu quyền trong phạm vi trả **403**; cả hai ghi `authz.denied` vào audit. | FR-AUTH-03, SC-109 |
+| S4 | Sổ cái và nhật ký chỉ-thêm bằng quyền DB; sai thì đảo. Audit ghi cùng giao dịch. | ADR-P03/P10 |
+| S5 | AI không có quyền ghi dữ liệu nghiệp vụ, không thay quyền người duyệt; Kill Switch ưu tiên cao nhất. | ADR-P06, FR-AI-01 |
+| S6 | Không PII thật; không gửi PII/ảnh ra AI ngoài; log ứng dụng không chứa PII/mật khẩu. | D-022, NFR-03/04 |
+| S7 | Lỗi trả về không lộ chi tiết nội bộ; mọi đầu vào kiểm ở biên. | NFR-03, options §11.2 |
+| S8 | Điều chưa duyệt (MFA, Web Push, LLM, khóa QR theo lần sai…) chỉ là điểm mở rộng (§17). | CLAUDE.md |
+
+## 2. Chủ thể (principal)
+
+| Chủ thể | Xác thực | Ghi chú |
+|---|---|---|
+| 9 vai trò người dùng (RESIDENT, ADMIN_CSKH, BQL_HEAD, ACCOUNTANT, TREASURER, TECH, GUARD, SYSADMIN, BQT_REP) | tài khoản + mật khẩu + phiên cookie | `role_assignment` (staff: toàn dự án hoặc theo tòa); RESIDENT: quyền suy từ `residency` |
+| Hệ thống (job nền) | không có phiên; chạy trong tiến trình worker | audit `actor_user_id=NULL`, `action` ghi tên job; không dùng `sa_owner` |
+| IoT simulator (Đợt 5) | khóa dịch vụ riêng (secret cấu hình, giữ chỗ), chỉ endpoint ingest | chỉ ghi `iot_event`, không quyền khác |
+| Nhà thầu/đội CĐT | **không có tài khoản** (BA-13); BQL nhập hộ | `contractor_record` |
+| AI engine | không phải chủ thể; chạy dưới quyền người gọi hoặc job | không có quyền ghi nghiệp vụ |
+
+Quản trị hệ thống (SYSADMIN) **không** tự động có quyền nghiệp vụ tài chính/vận hành; chỉ các quyền trong ma trận (§5).
+
+## 3. Mô hình quyết định của Policy
+
+`authorize(principal, action, resource, context) → ALLOW | DENY(reason)` — thứ tự đánh giá (PROPOSAL; dừng ở bước đầu tiên từ chối):
+
+1. **Phiên hợp lệ** (chưa hết hạn/thu hồi; tài khoản `active`, không `locked_until`) — nếu không: 401.
+2. **Kill Switch / cờ AI** (chỉ cho action thuộc `ai.*`): nếu kích hoạt → DENY `ai_stopped` (§11).
+3. **Tập vai trò hiệu lực** tại hôm nay (`role_assignment` trong `valid_from/valid_to`).
+4. **Luật theo action**: tồn tại hàng ma trận (§5) với vai trò đó cho action đó (X/D/V); nếu không có → DENY (mặc định).
+5. **Phạm vi**: nếu vai trò gắn tòa (`scope=building`) thì `resource.building_id` phải thuộc tập tòa được gán; vai trò toàn dự án (`global`) qua; nếu sai → DENY dạng 404.
+6. **Quan hệ cư trú** (chỉ RESIDENT, hoặc staff hành động với tư cách cư dân như tạo QR/đặt tiện ích): tồn tại `residency` `active`, hôm nay trong khoảng hiệu lực, `unit_id = resource.unit_id`; nếu không → DENY 404. Quyền chi tiết theo `residency.type` (chủ/thuê/ở cùng) **chưa xác định** (F-12): mặc định chủ và thuê = như nhau; ở cùng = chỉ xem + tạo ticket/QR, không đăng ký xe/duyệt (ASSUMPTION cần xác nhận, SR-nâng).
+7. **Tách lập/duyệt** (maker-checker): với action có bước duyệt, `actor ≠ requested_by` khi `separation_of_duties=true` (cấu hình, mặc định bật, FR-AUTH-04). Bước BQT (`step=2`) chỉ tồn tại khi cấu hình bật (D-018); BQT chỉ thực hiện bước duyệt đó.
+8. **Điều kiện trạng thái đối tượng** (ví dụ chỉ duyệt khi `pending`, không sửa khi `issued`) — thuộc nghiệp vụ nhưng vi phạm cũng trả lỗi nghiệp vụ, không 403.
+9. **Ghi audit** quyết định từ chối bất thường (§8); ALLOW ghi audit ở sự kiện nghiệp vụ.
+
+Quy tắc bổ sung:
+- **BQT** (FR-AUTH-05, BR-784): chỉ `V (tổng hợp)` và `D (nếu bật)`; không có quyền ghi dữ liệu vận hành; không thấy PII chi tiết.
+- **Bảo vệ**: tra cứu xe/thẻ **chỉ đọc**, trường tối thiểu (biển số, căn); không thấy công nợ (FR-RES-15, FR-AUTH-06).
+- **Kỹ thuật quét QR thiết bị**: chỉ khi được giao việc (`work_order.assignee`), đúng thiết bị, đúng ca (FR-QR-02); sai → DENY + audit `qr.asset_denied`.
+- **Chủ thể "nhập hộ"** (A-05, FR-TKT-01): ghi `ticket.entered_by`; quyền như nhân viên, dữ liệu thuộc căn cư dân.
+- **Cách đo thủ tục SC-109**: mỗi cặp (vai trò, action) trong §5 là ca kiểm thử tự động (§14).
+
+## 4. Quan hệ sở hữu theo loại tài nguyên (cho bước 5–6)
+
+| Tài nguyên | Cư dân thấy/được làm khi | Cột phạm vi |
+|---|---|---|
+| Thông báo phí, công nợ, biên nhận | `residency` hiệu lực của căn (FR-AUTH-03, FR-RES-07); sau khi kết thúc không thấy kỳ sau | `unit_id`, `building_id` |
+| Ticket | gửi bởi `reporter_residency` hiệu lực của căn đó; xem ticket căn mình | `unit_id` |
+| QR khách, move_request | tạo/thu hồi pass của căn mình (`creator_residency`) | `unit_id` |
+| Đặt tiện ích | `amenity_booking.residency_id` hiệu lực | `unit_id` |
+| Thông báo (announcement) | có `notice_delivery` cho residency của mình | `person_id` |
+| Xe/thẻ | căn mình, đăng ký qua `residency` hiệu lực | `unit_id` |
+| Hỏi đáp A2 | chỉ tài liệu `approved` còn hiệu lực; không dữ liệu căn khác (FR-AI-09) | — |
+
+Staff: lọc theo `building_id` của `role_assignment`. Truy vấn danh sách luôn thêm điều kiện phạm vi ở tầng repository (không chỉ kiểm sau khi đọc), để không lộ qua số lượng/phân trang.
+
+## 5. Ma trận quyền → quy tắc Policy
+
+Sinh tự động từ SRS §3 (không chép tay); cột "Quyền (code)" và "Phạm vi" là **PROPOSAL** của tài liệu này. Ký hiệu: **X** thực hiện · **D** duyệt · **V** xem trong phạm vi · **–** không. `(…)` giữ nguyên chú thích SRS (ví dụ `D (nếu bật)` = bước BQT chỉ khi cấu hình bật).
+
+| Chức năng | Cư dân | HC/CSKH | Trưởng/phó BQL | Kế toán | Thủ quỹ | Kỹ thuật | Bảo vệ | Quản trị HT | BQT | Quyền (code) | Phạm vi |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Hồ sơ căn hộ/cư dân (tạo, cập nhật) | V (căn mình) | X | X+D | V | – | – | – | – | – | `unit.manage`, `person.manage`, `residency.create` | building (xem căn mình nếu cư dân) |
+| Duyệt/kết thúc quan hệ cư trú | – | D | D | – | – | – | – | – | – | `residency.approve`, `residency.end` | building |
+| Đăng ký xe/thẻ | X (căn mình) | D | D | V | – | – | V (tra cứu) | – | – | `vehicle.register`, `vehicle.approve`, `vehicle.read` | unit (cư dân); building (staff) |
+| Cấu hình biểu phí, hạn, ngưỡng | – | – | D | X | – | – | – | X | D (nếu bật) | `config.fee.write`, `config.fee.approve` | project/building |
+| Ghi chỉ số nước | – | – | – | X | X | X | – | – | – | `meter_reading.record` | building |
+| Kiểm tra chỉ số nước | – | – | – | – | – | X | – | – | – | `meter_reading.verify` | building |
+| Lập thông báo phí | – | – | – | X | X | – | – | – | – | `fee_notice.draft` | building |
+| Kiểm tra + duyệt phát hành | – | – | X+D | X (kiểm) | – | – | – | – | D (nếu bật) | `fee_notice.review`, `fee_notice.approve`, `fee_notice.approve_bqt` | building |
+| Xem thông báo phí/công nợ | V (căn mình) | V | V | V | V | – | – | – | V (tổng hợp) | `fee_notice.read`, `receivable.read` | unit (cư dân); building (staff) |
+| Ghi thu / phiếu thu | – | – | – | X | X | – | – | – | – | `payment.record`, `payment.assign` | building |
+| Đảo/điều chỉnh (đề nghị) | – | – | – | X | X | – | – | – | – | `adjustment.request` | building |
+| Duyệt điều chỉnh/đảo | – | – | D | – | – | – | – | – | D (nếu bật) | `adjustment.approve (bước 1 BQL`, `bước 2 BQT)` | building |
+| Gửi/xem/đóng phản ánh | X (căn mình) | X | V+D | – | – | X | – | – | V (tổng hợp) | `ticket.create`, `ticket.read`, `ticket.close` | unit (cư dân); building (staff) |
+| Phân loại/phân công ticket | – | X (điều phối) | D | – | – | – | – | – | – | `ticket.triage`, `ticket.assign` | building |
+| Xử lý work order, checklist | – | – | V | – | – | X | – | – | – | `work_order.execute`, `work_order.read` | building; assignee |
+| Lập/duyệt kế hoạch bảo trì | – | – | X+D | – | – | X (lập) | – | – | D (nếu bật) | `maintenance_plan.write`, `maintenance_plan.approve` | building |
+| Quét QR thiết bị | – | – | – | – | – | X | – | – | – | `asset_qr.scan` | building; assignee + ca |
+| Tạo QR khách/shipper | X (căn mình) | V | V | – | – | – | V | – | – | `access_pass.create`, `access_pass.read`, `access_pass.revoke` | unit (cư dân); building (staff) |
+| Duyệt chuyển đồ/thi công | X (yêu cầu) | D | D | – | – | – | V | – | – | `move_request.create`, `move_request.approve` | unit; building |
+| Quét/xác nhận tại chốt | – | – | – | – | – | – | X | – | – | `gate.scan`, `gate.deny` | gate/building |
+| Soạn/phát thông báo | V (nhận) | X | D (thông báo chung) | – | – | – | – | – | – | `announcement.write`, `announcement.publish`, `announcement.approve` | building/project |
+| Đặt tiện ích | X (căn mình) | D (nếu cần) | V | – | – | – | – | X (cấu hình) | – | `amenity_booking.create`, `amenity.configure` | unit; project |
+| Hỏi đáp FAQ (A2) | X | X (quản tài liệu) | D (tài liệu) | – | – | – | – | X (cấu hình) | – | `ai.faq.ask`, `kb.manage`, `kb.approve`, `ai.config` | unit; project |
+| Xem cờ bất thường (A3) | – | – | V | V | – | X (đóng cờ) | – | – | V (tổng hợp) | `anomaly_flag.read`, `anomaly_flag.close` | building |
+| Xem nhật ký | – | – | V | – | – | – | – | V | V (tổng hợp) | `audit.read` | building/project |
+| Báo cáo tổng hợp | – | – | V | V | V | V (kỹ thuật) | – | V | V | `report.read (tổng hợp theo vai trò)` | building/project |
+| Quản lý tài khoản, vai trò, cấu hình hệ thống | – | – | – | – | – | – | – | X | – | `account.manage`, `role.assign`, `config.system` | project |
+
+**Quyền ngoài ma trận SRS (nguồn riêng):**
+
+| Quyền (code) | Vai trò | Nguồn | Trạng thái |
+|---|---|---|---|
+| `ai.killswitch.activate` | SYSADMIN, BQL_HEAD | ADR-P15 §2.2, D-050 | APPROVED (D-050) về vai trò; **chưa có FR** (CR SRS đang mở) |
+| `ai.killswitch.release`, `ai.flags.write` (cờ AI cục bộ/External LLM) | SYSADMIN | D-050 | APPROVED về vai trò; bắt buộc nhập lý do; bật External LLM còn cần duyệt riêng |
+| `ai.faq.ask`, `ai.ticket.suggest.read` | theo hàng tương ứng của §5 | FR-AI-01/07 | — |
+
+## 6. Phiên, CSRF, mật khẩu, khóa tài khoản (ADR-P04, NFR-01)
+
+| Hạng mục | Thiết kế | Nhãn |
+|---|---|---|
+| Phiên | phía máy chủ trong `auth_session`; mã phiên ngẫu nhiên ≥ 128 bit chỉ ở cookie, DB lưu SHA-256; thu hồi được (đăng xuất, đổi mật khẩu, quản trị khóa) | APPROVED (ADR-P04) + PROPOSAL chi tiết |
+| Cookie | `HttpOnly`, `Secure`, `SameSite=Lax` (Strict cho khu vực quản trị nếu không cần liên kết ngoài), tên có tiền tố `__Host-`, không `Domain` | ADR + PROPOSAL |
+| Hạn phiên | idle ((30 phút)), tuyệt đối ((12 giờ)); gia hạn trượt trong giới hạn tuyệt đối; cấu hình | giữ chỗ |
+| CSRF | mã CSRF theo phiên (`csrf_secret_hash`), gửi qua header cho mọi `POST/PUT/PATCH/DELETE`; kiểm `Origin`/`Sec-Fetch-Site`; API không dùng cookie để quyết định **quyền** | ADR-P04 (CSRF APPROVED) |
+| Mật khẩu | băm chậm có muối (thuật toán hiện hành, tham số chốt khi implement; không tự chọn ở đây); độ dài tối thiểu ((12)), kiểm danh sách mật khẩu phổ biến; không buộc đổi định kỳ | PROPOSAL (SR-03) |
+| Khóa tài khoản | `failed_count` + `locked_until` trong `user_account`; (5) lần sai liên tiếp ⇒ khóa ((15 phút)), tăng dần được; lần sai thứ 6 bị từ chối kể cả mật khẩu đúng trong thời gian khóa; **sống sót qua khởi động lại** (lưu DB); phản hồi lỗi không phân biệt "sai tên"/"sai mật khẩu" | NFR-01 AC, ADR-P04 |
+| Giới hạn tốc độ | trong tiến trình theo IP/tài khoản/endpoint (đăng nhập, quét QR, hỏi A2); **cấm chạy nhiều bản sao** khi chưa có kho dùng chung | ADR-P13 (APPROVED) |
+| Đặt lại mật khẩu | do Quản trị HT thực hiện, buộc đổi lần đăng nhập đầu; **không** quy trình email tự phục vụ ở MVP (không thêm yêu cầu) | PROPOSAL; Open Question SEC-02 |
+| Thiết bị gốc/app đóng gói | chưa có; nếu có thì token truy cập + làm mới thu hồi được, Policy không đổi | ADR-P04 |
+| **MFA/TOTP** | **chưa duyệt**. Điểm mở rộng: bước xác thực thứ hai sau mật khẩu cho SYSADMIN/ACCOUNTANT; `auth_session` thêm `mfa_verified_at`. Rủi ro R-13 và biện pháp thay thế (mật khẩu mạnh, khóa, phiên ngắn cho SYSADMIN, audit) ghi nhận | chưa duyệt |
+
+## 7. QR ra vào và QR thiết bị
+
+| Quan tâm | Thiết kế | Truy vết |
+|---|---|---|
+| Mã QR | chuỗi ngẫu nhiên ≥ 128 bit, không chứa thông tin; DB chỉ lưu SHA-256 (`token_hash`); tra cứu và kiểm tra **phía máy chủ** | BR-741, FR-QR-01/07 |
+| Kiểm khi quét | còn hạn, còn lượt, đúng cổng, chưa thu hồi, chưa bị quan hệ cư trú kết thúc thu hồi; giảm lượt nguyên tử (data-model §6) | FR-QR-06/07, INV-10 |
+| Từ chối | bảo vệ từ chối **bắt buộc lý do**; mọi kết quả (kể cả không tìm thấy mã: chỉ lưu băm mã trình ra) ghi `gate_scan_log` + audit | FR-QR-09/11 |
+| Quét thiết bị (Kỹ thuật) | chỉ mở điều kiện: người quét được giao, đúng thiết bị, đúng ca | FR-QR-02 |
+| QR bị chụp lại | giảm bằng hạn ngắn, lượt, thu hồi; rủi ro còn lại **nêu trong luận văn** | FR-QR-12 |
+| Dò mã | giới hạn tốc độ quét theo bảo vệ/cổng/IP; không gợi ý đã đúng một phần | NFR-03 |
+| Khóa QR theo số lần quét sai (RV-02) | **chưa duyệt**; chỉ ghi điểm mở rộng: đếm `denied_unknown` theo cổng/người quét, không tự khóa pass | chưa duyệt |
+| Thông tin khách | `guest_label` là PII; hiển thị cho bảo vệ ở mức tối thiểu; retention 12 tháng (cấu hình) | FR-QR-11, BR-785 |
+| Ngoại tuyến | nhập bù thủ công đánh dấu, không đồng bộ tự động | NFR-13 |
+
+PWA camera cần HTTPS (secure context) — ràng buộc triển khai (ADR-P08), không phải quyết định bảo mật mới.
+
+## 8. Sự kiện nhật ký (audit) — FR-AUD-02
+
+Mỗi hàng là một `action` trong `audit_log` (một sự kiện ⇒ đúng một bản ghi, ghi cùng giao dịch). Trường chung: người, thời điểm, đối tượng, trước/sau (**không giá trị PII**), lý do, `correlation_id`.
+
+| Nhóm | `action` | Nguồn FR |
+|---|---|---|
+| Cư dân/quyền | `residency.create`, `.approve`, `.reject`, `.end`, `.retro_end`; `role.assign`, `role.revoke`; `account.create`, `.lock`, `.unlock`, `.password_reset` | FR-RES-02…05/10, FR-AUTH-07 |
+| Xe/thẻ | `vehicle.register`, `.approve`, `.end`; `card.issue`, `.lock`, `.lost`, `.reissue` | FR-RES-11/12 |
+| Cấu hình | `config.change` (khóa, hiệu lực, trước/sau) | FR-CFG-02 |
+| Chỉ số | `meter.record`, `.verify`, `.replace`, `.lock_period` | FR-MTR |
+| Phí | `fee.draft`, `.submit`, `.review`, `.approve`, `.issue`, `.replace`, `.cancel` | FR-FEE, FR-PAY-12 |
+| Thu/đảo | `payment.record`, `.assign`, `.reverse`, `.refund`, `.duplicate_confirmed`; `adjustment.request`, `.approve`, `.reject` | FR-PAY |
+| Ticket | `ticket.status_change`, `.assign`, `.reopen`, `.autoclose`, `.merge` | FR-TKT |
+| Sự cố | `incident.open`, `.step`, `.recovery_confirm`, `.close` | FR-EMG |
+| Bảo trì | `maintenance.plan_approve`, `.task_submit`, `.task_confirm` | FR-MNT |
+| QR | `qr.pass_create`, `.revoke`, `.scan_allowed`, `.scan_denied`, `.asset_scan`, `.asset_denied`, `.backfill` | FR-QR |
+| Thông báo | `announcement.publish`, `.withdraw`, `.correct` | FR-NTF |
+| Tiện ích | `booking.create`, `.cancel`, `.noshow`, `.amenity_config` | FR-AMN |
+| AI | `ai.suggest`, `.decide`, `.flag_open`, `.flag_close`, `ai.control_change` (Kill Switch, cờ A1/A2/A3/OCR, cờ External LLM, đổi nhà cung cấp/hạn mức), `ai.blocked_by_guard` | FR-AI, ADR-P15 §2.2 |
+| Bảo mật | `auth.login_success` (tùy cấu hình), `auth.login_fail` (qua `login_attempt`), `auth.logout`, `auth.session_revoked`, `authz.denied` (cặp vai trò/action/đối tượng, không nội dung) | FR-AUTH-02, NFR-01 |
+| Đính chính | `audit.correct` (`corrects_audit_id`) | FR-AUD-07 |
+
+Quy tắc: audit đọc theo quyền (§5: xem nhật ký); không có endpoint ghi/sửa/xóa (FR-AUD-01); Kill Switch có audit `người, thời điểm, giá trị cũ/mới, lý do` (ADR-P15 §2.2). Log ứng dụng (JSON) tách riêng, không PII, có mã tương quan.
+
+## 9. Phân loại PII và hiển thị
+
+Phân loại theo cột: [data-model §9](data-model-v0.1.md). Quy tắc hiển thị (FR-AUTH-06, SC-413):
+
+- **Mặc định che**: SĐT hiển thị dạng che một phần cho vai trò không cần liên hệ; biển số chỉ cho Hành chính/BQL/Bảo vệ tra cứu.
+- **Xuất báo cáo** (FR-AUD-05): chỉ cột cần thiết; không PII thừa; vai trò `sa_report` không đọc bảng PII.
+- **Gửi ngoài**: C2 (PII, ảnh cư dân, văn bản tự do của cư dân) **không bao giờ** ra External LLM (D-022, FR-AI-04); PayloadGuard phát hiện PII chỉ là lớp chặn thêm, không phải căn cứ cho phép (ADR-P06).
+- **Log**: không ghi PII/mật khẩu/token/mã QR; ghi id.
+- **Luật áp dụng** (A09/SR-06) chưa chọn: không tuyên bố tuân thủ.
+
+## 10. Bảo mật tệp và đầu vào
+
+| Mục | Thiết kế (PROPOSAL) |
+|---|---|
+| Tải lên | giới hạn kích thước/loại MIME theo `purpose`; kiểm magic bytes; đổi tên về khóa nội bộ; không phục vụ trực tiếp từ đường dẫn; tải qua endpoint kiểm quyền |
+| Ảnh | ảnh đồng hồ/ticket gắn `building_id`; chỉ người có quyền đối tượng tải; không gửi ra ngoài |
+| Đầu vào | kiểm lược đồ mọi request (thư viện chọn ở api-contract); từ chối trường lạ; tham số hóa truy vấn; mã hóa đầu ra giao diện |
+| Header | CSP chặt, `X-Content-Type-Options`, `Referrer-Policy`, HSTS ở proxy TLS |
+| Bí mật | không secret/`.env` trong repo; nạp từ môi trường; quét secret trong CI (`scripts/check.ps1`) |
+| Phụ thuộc | quét dependency trong CI (ADR-P11) |
+
+## 11. Trạng thái AI, Kill Switch và kiểm soát egress (ADR-P06, P15, D-050)
+
+### 11.1. Máy trạng thái điều khiển (lưu `ai_control_event`, chỉ-thêm)
+
+| Điều khiển | Giá trị mặc định | Ai đổi | Lý do bắt buộc | Nhãn |
+|---|---|---|---|---|
+| `kill_switch` | tắt (không kích hoạt) | **Kích hoạt:** SYSADMIN hoặc BQL_HEAD · **Hủy (bật lại AI):** chỉ SYSADMIN | Có (cả hai chiều) | APPROVED (D-050) |
+| `local_ai` | bật | SYSADMIN | Có | APPROVED về vai trò |
+| `external_llm` | **tắt (L0)** | SYSADMIN; bật còn cần Payload Approval Policy + nhà cung cấp + ngân sách (**chưa duyệt**) | Có | APPROVED mặc định L0; điều kiện bật chưa duyệt |
+| `feature_a1/a2/a3/ocr` | bật (a1, a2, a3), ocr tắt (Đợt 4) | SYSADMIN | Có | PROPOSAL |
+| `provider`, `monthly_budget` | không có | — | — | **chỉ chỗ chừa** (chưa duyệt) |
+
+Mỗi thay đổi = thêm một dòng `ai_control_event` + `audit_log` `ai.control_change`, cùng giao dịch. Trạng thái hiện hành = dòng mới nhất mỗi khóa; hiển thị cho SYSADMIN/BQL_HEAD và ghi trong `ai_usage_log` (ADR-P15 §2.2).
+
+### 11.2. Thứ tự đánh giá yêu cầu AI (ADR-P06 §1.4)
+
+1. Kill Switch kích hoạt ⇒ từ chối mọi yêu cầu AI (ghi `ai_usage_log.status=refused_kill_switch`), **nghiệp vụ thủ công tiếp tục** (phân loại tay, tìm tài liệu thủ công, kiểm chỉ số tay).
+2. Cờ tính năng tắt ⇒ bỏ qua tính năng đó.
+3. Định tuyến nhánh: cục bộ (mặc định) · External LLM (chỉ khi mức L1/L2 bật hợp lệ) · ML Worker (không triển khai).
+4. Nhánh ngoài: PayloadGuard (lược đồ đã duyệt + phát hiện PII) → ngân sách/rate limit → gọi → xác thực đầu ra.
+
+| Sự kiện | Hành vi |
+|---|---|
+| External LLM lỗi/timeout/hết quota/PayloadGuard chặn | **chỉ nhánh ngoài** rơi về cục bộ hoặc từ chối có hướng dẫn; AI cục bộ **không** bị tắt; ghi nhật ký |
+| AI cục bộ lỗi | A1 → phân loại tay; A2 → từ chối chuyển BQL; A3 → không sinh cờ; không chặn nghiệp vụ (FR-AI-02, FR-AI-08) |
+| Ca khẩn | không đi qua AI (FR-EMG-01, FR-AI-03) |
+
+### 11.3. Ràng buộc đã duyệt vs chưa duyệt
+
+- **Đã duyệt:** quyền kích hoạt/hủy/đổi cờ (D-050); ưu tiên Kill Switch; mặc định L0; AI cục bộ độc lập LLM.
+- **Chưa duyệt (không đưa vào thiết kế như yêu cầu):** Payload Approval Policy, nhà cung cấp và ngân sách LLM (chỉ chỗ chừa), FR Kill Switch (cần change request), ML Worker.
+- Khóa API ngoài (nếu sau này có) chỉ ở máy chủ, không log/DB/kho mã/trình duyệt (ADR-P15 #5).
+- Chống prompt injection: dữ liệu có dấu phân cách, LLM không công cụ/ghi, **Policy kiểm quyền trước khi dựng ngữ cảnh** (A2 không truy xuất căn khác, FR-AI-09).
+
+## 12. Bảo mật tầng cơ sở dữ liệu
+
+Tham chiếu [data-model §7](data-model-v0.1.md): vai trò `sa_owner`, `sa_app`, `sa_retention`, `sa_report`, `sa_backup`; `sa_app` chỉ INSERT/SELECT trên bảng chỉ-thêm; bảng thuộc `sa_owner`; trigger chặn UPDATE/DELETE là lớp thứ hai; dọn dẹp retention qua `sa_retention`. Kết nối DB cấu hình TLS nếu DB tách máy (cùng máy Docker network: không công khai cổng DB).
+
+## 13. Mô hình mối đe dọa (rút gọn, STRIDE)
+
+| Mối đe dọa | Điểm vào | Biện pháp | Ca kiểm thử |
+|---|---|---|---|
+| Giả mạo danh tính | đăng nhập | băm chậm, khóa tài khoản, giới hạn tốc độ, phản hồi lỗi chung | NT-F1…F3 |
+| Sửa dữ liệu/sổ cái | API, SQL | không có endpoint sửa; quyền DB; trigger; đảo | NT-E1…E5 |
+| Chối bỏ | thao tác tài chính/duyệt | audit cùng giao dịch, maker-checker | NT-D1…D4 |
+| Lộ thông tin | truy cập căn/tòa khác, đoán ID, PII | phạm vi 404, Policy, che PII | NT-B1…B6, NT-C1…C3 |
+| Từ chối dịch vụ | quét QR, đăng nhập | giới hạn tốc độ, một instance | NT-H5 |
+| Leo thang đặc quyền | gán vai trò | chỉ SYSADMIN gán; audit; bảo vệ quyền cuối cùng | NT-A, NT-I |
+| Đánh cắp phiên/CSRF | cookie | HttpOnly/Secure/SameSite, CSRF token | NT-F4…F7 |
+| Rò dữ liệu qua AI | gọi ngoài | L0 mặc định, PayloadGuard, Kill Switch | NT-G1…G6 |
+| Dùng lại QR | cổng | hạn/lượt/thu hồi/atomic | NT-H1…H6 |
+
+## 14. Danh sách ca kiểm thử phủ định (SC-109, cổng CI)
+
+Cổng CI: **mọi ca dưới đây phải đạt** trước khi gộp.
+
+### 14.1. Nhóm A — ma trận (sinh tự động)
+
+NT-A: với **mỗi ô "–" của §5** (160 ô) sinh ca tham số hóa "vai trò R thực hiện action F ⇒ 403/404 và có `authz.denied`". Với mỗi ô X/D/V sinh ca dương tính tương ứng. Ma trận là dữ liệu (một nguồn) để kiểm thử và Policy dùng chung.
+
+### 14.2. Các nhóm khác
+
+| ID | Ca | Kỳ vọng | Truy vết |
+|---|---|---|---|
+| NT-B1 | Cư dân căn A mở/đoán id thông báo phí/ticket/xe/QR của căn B | 404, không lộ tồn tại | FR-AUTH-03, SC-109 |
+| NT-B2 | Cư dân liệt kê danh sách có lọc/phân trang | chỉ thấy căn mình; tổng số không lộ | FR-AUTH-03 |
+| NT-B3 | Staff tòa 1 truy cập đối tượng tòa 2 | 404 | FR-AUTH-02 |
+| NT-B4 | Staff gán toàn dự án truy cập mọi tòa | được (theo ma trận) | — |
+| NT-B5 | Sửa `building_id`/`unit_id` trong body để vượt phạm vi | bị bỏ qua/từ chối; phạm vi lấy từ đối tượng thật | NFR-02 |
+| NT-B6 | Tham số lọc `unitId` khác căn của mình | 404/rỗng, không lỗi 500 | FR-AUTH-03 |
+| NT-C1 | Quan hệ cư trú `ended`: truy cập dữ liệu căn **từ kỳ sau**, tạo QR, đặt tiện ích | từ chối; QR đã thu hồi | FR-RES-05, INV-3 |
+| NT-C2 | Quan hệ `pending`/`rejected` | không có quyền app | FR-RES-02/03 |
+| NT-C3 | Hai chủ chồng ngày không ghi chú đồng sở hữu | chặn (DB EXCLUDE) | FR-RES-06 |
+| NT-D1 | Lập thông báo phí rồi tự duyệt (tách quyền bật) | chặn | FR-AUTH-04 |
+| NT-D2 | Cùng người đề nghị và duyệt điều chỉnh/đăng ký xe | chặn | FR-AUTH-04, FR-PAY-13 |
+| NT-D3 | Tách quyền tắt: cùng người lập–duyệt | cho phép, có audit `separation_disabled` | SR-01 |
+| NT-D4 | BQT sửa chỉ số/giao dịch/ticket; BQT duyệt bước đã bật | từ chối sửa; duyệt thành công | FR-AUTH-05 |
+| NT-E1 | `sa_app` UPDATE/DELETE `ledger_entry`, `payment_txn`, `audit_log` | lỗi quyền DB | ADR-P03, FR-PAY-05, FR-AUD-01 |
+| NT-E2 | API sửa/xóa giao dịch/nhật ký/thông báo đã phát hành | 405/403, không tồn tại endpoint | FR-PAY-05, FR-FEE-08 |
+| NT-E3 | Trigger chặn UPDATE khi dùng quyền cao (kiểm lớp 2) | lỗi trigger | INV-6/7 |
+| NT-E4 | Sai giao dịch ⇒ đảo | tạo reversal; số dư đúng | FR-PAY-15 |
+| NT-E5 | Kỳ khóa: sửa trực tiếp chỉ số | chặn; chỉ qua điều chỉnh | FR-MTR-07 |
+| NT-F1 | 6 lần đăng nhập sai liên tiếp | khóa tạm; đúng mật khẩu vẫn từ chối trong thời gian khóa | NFR-01 |
+| NT-F2 | Khởi động lại dịch vụ giữa lúc khóa | vẫn khóa (DB) | ADR-P04 |
+| NT-F3 | Phản hồi tên sai vs mật khẩu sai | cùng thông điệp/độ trễ gần nhau | NFR-03 |
+| NT-F4 | Request thay đổi trạng thái thiếu/sai CSRF | 403 | ADR-P04 |
+| NT-F5 | Phiên bị thu hồi/đăng xuất dùng lại | 401 | ADR-P04 |
+| NT-F6 | Cookie thiếu `HttpOnly/Secure/SameSite` | kiểm tra đầu ra phản hồi | ADR-P04 |
+| NT-F7 | Mật khẩu xuất hiện trong log/DB dạng rõ | quét: không | NFR-01 |
+| NT-G1 | Kill Switch kích hoạt rồi gọi A1/A2/A3/OCR | từ chối, ghi `refused_kill_switch`; ticket/chỉ số/tra cứu thủ công vẫn chạy | ADR-P15, FR-AI-02 |
+| NT-G2 | Không phải SYSADMIN/BQL_HEAD kích hoạt; BQL_HEAD hủy kích hoạt | từ chối | D-050 |
+| NT-G3 | External LLM tắt (L0): gọi nhánh ngoài | không có egress; PayloadGuard chặn | ADR-P06, FR-AI-04 |
+| NT-G4 | Payload chứa PII/ảnh/căn hộ | bị chặn; test egress giả | FR-AI-04, SC-305 |
+| NT-G5 | A2 hỏi "căn B nợ bao nhiêu" từ cư dân căn A | từ chối | FR-AI-09 |
+| NT-G6 | Đổi cờ AI không phải SYSADMIN | từ chối | D-050 |
+| NT-H1 | QR hết hạn/hết lượt/sai cổng/đã thu hồi | `denied_*` đúng loại | FR-QR-07 |
+| NT-H2 | N bảo vệ quét song song pass còn k lượt | đúng k thành công | SC-203/421 |
+| NT-H3 | Chiều ra khi hết lượt | ghi nhận, không chặn | FR-QR-08 |
+| NT-H4 | Kỹ thuật không được giao quét QR thiết bị | từ chối + audit | FR-QR-02 |
+| NT-H5 | Dò mã ngẫu nhiên nhiều lần | giới hạn tốc độ; không tìm thấy ⇒ phản hồi giống nhau | NFR-03 |
+| NT-H6 | Giới hạn QR hiệu lực mỗi căn | tạo thêm bị từ chối kể cả song song | FR-QR-04 |
+| NT-I1 | Người không phải SYSADMIN gán vai trò/tạo tài khoản | từ chối | FR-AUTH-07 |
+| NT-I2 | SYSADMIN gán vai trò ⇒ audit; không tự xóa audit | audit tồn tại | FR-AUTH-07 |
+| NT-I3 | Bảo vệ xem công nợ/sửa xe | từ chối; trường hạn chế | FR-RES-15, FR-AUTH-06 |
+| NT-I4 | Xuất báo cáo có PII thừa | không | SC-413 |
+
+## 15. Danh sách kiểm ASVS chọn lọc (SR-04, NFR-03)
+
+Cơ sở: nhóm chương của OWASP ASVS (**SOURCE CLAIM từ kiến thức nhóm, chưa đối chiếu văn bản chuẩn hiện hành**; không tuyên bố chứng nhận). Mỗi mục có kết quả **đạt / không áp dụng + lý do** khi rà soát (R). Đây là **đề xuất danh sách**, chốt ở Gate 3.
+
+| Chủ đề | Mục kiểm (PROPOSAL) | Áp dụng | Kiểm bằng |
+|---|---|---|---|
+| Xác thực | băm chậm có muối; khóa tạm; phản hồi lỗi chung; không mật khẩu mặc định; MFA = chưa duyệt (ghi không áp dụng + rủi ro) | Có / MFA: không | T + R |
+| Phiên | cờ cookie, hạn idle/tuyệt đối, thu hồi, đổi phiên sau đăng nhập, CSRF | Có | T |
+| Kiểm soát truy cập | kiểm ở máy chủ, từ chối mặc định, phạm vi, chống IDOR, tách nhiệm vụ | Có | T (NT-A…D) |
+| Kiểm tra đầu vào/mã hóa đầu ra | lược đồ đầu vào, truy vấn tham số hóa, mã hóa HTML, tải tệp | Có | T + R |
+| Lỗi và nhật ký | không lộ stack/chi tiết; log không PII; audit đủ sự kiện | Có | T + R |
+| Bảo vệ dữ liệu | phân loại PII, TLS, không PII trong repo, tối thiểu hóa | Có | R + T |
+| Mật mã lưu trữ | băm mật khẩu, băm mã phiên/QR; khóa/bí mật ngoài repo | Có | R |
+| Logic nghiệp vụ | lập–duyệt tách, bất biến sổ cái, chống chồng, idempotency | Có | T |
+| Tệp | kiểm loại/kích thước, lưu ngoài web root | Có | T |
+| API | xác thực/ủy quyền mỗi endpoint, giới hạn tốc độ, phiên bản (api-contract) | Có | T |
+| Cấu hình | không secret trong repo, header bảo mật, ghim phiên bản | Có | R |
+| Mật mã khóa công khai/chữ ký số, WebAuthn, OAuth/OIDC | — | Không áp dụng (ngoài phạm vi MVP) | R |
+
+## 16. Lựa chọn kỹ thuật (PROPOSAL, chốt ở Gate 3)
+
+### 16.1. Gói xác thực/phân quyền: `@nestjs/authentication`/`@nestjs/authorization` (0.1.x) hay tự lắp
+
+| Tiêu chí (options §11.2) | Gói chính thức pre-1.0 | Tự lắp (service Policy + guard NestJS + phiên DB) |
+|---|---|---|
+| Phiên thu hồi lưu PostgreSQL; khóa sống sót khởi động lại | UNKNOWN: chưa kiểm khả năng lưu phiên ở DB và mô hình khóa | Có, thiết kế đầy đủ ở §6 |
+| Biểu diễn phạm vi × quan hệ cư trú theo ngày | UNKNOWN (options §4.6: gói còn 0.1.0, bản đầu 29/09/2026) | Có, tự do mô hình hóa |
+| Ghi chú phát hành, lịch sử bảo mật, test | ít (gói mới, FACT: pre-1.0, SOURCE CLAIM options) | tự viết và tự test (ma trận NT-A là cổng) |
+| Công 2 người | thấp nếu phù hợp; rủi ro API đổi khi nâng cấp | trung bình; ổn định API |
+| Thay thế được | Vừa | Vừa |
+
+**Khuyến nghị (PROPOSAL, bằng chứng mỏng):** **tự lắp Policy trung tâm** (một service thuần, dữ liệu là ma trận §5) dùng cơ chế Guard của NestJS cho điểm vào; xem gói chính thức chỉ như thư viện hỗ trợ nếu PoC chứng minh phù hợp phạm vi × ngày hiệu lực. Ghim phiên bản. **Chưa chạy PoC nào ⇒ UNKNOWN.** Băm mật khẩu: chọn thuật toán chậm hiện hành ở implement (không chọn ở đây).
+
+## 17. Điểm mở rộng và mục chưa duyệt
+
+| Chủ đề | Xử lý |
+|---|---|
+| MFA/TOTP | chưa duyệt; điểm mở rộng §6; cần change request SRS; R-13 ghi nhận |
+| Web Push | chưa duyệt; payload không PII nếu có (ADR-P08) |
+| LLM provider/ngân sách/Payload Approval Policy | chưa duyệt; `ai_control_event` có chỗ chừa |
+| Khóa QR theo số lần sai (RV-02) | chưa duyệt (§7) |
+| FR Kill Switch | change request SRS; quyền dựa D-050 |
+| RPO/RTO | chỉ mục tiêu ứng viên |
+| Redis, SSO/OIDC, WebAuthn | DEFERRED; không đưa vào |
+
+## 18. Truy vết
+
+| Nhóm | Mục trong tài liệu |
+|---|---|
+| Yêu cầu: FR-AUTH-01…07 | §2, §3, §5, §6, NT-A…D, NT-I |
+| Yêu cầu: FR-RES-05, FR-RES-15 | §3, §4, NT-C1, NT-I3 |
+| Yêu cầu: FR-AUD-01, 02, 07 | §8, NT-E |
+| Yêu cầu: FR-QR-02, 06…09, 11 | §7, NT-H |
+| Yêu cầu: FR-AI-02, 03, 04, 09 | §11, NT-G |
+| Yêu cầu: FR-PAY-05, FR-FEE-08 | §3, NT-E |
+| Yêu cầu: NFR-01 | §6, NT-F |
+| Yêu cầu: NFR-02 | §3, NT-A, NT-B5 |
+| Yêu cầu: NFR-03 | §10, §15 |
+| Yêu cầu: NFR-04 | §9 |
+| Yêu cầu: SC-109, SC-411, SC-413, SC-305, SC-203 | §14 |
+| Yêu cầu: ADR-P04, P06, P10, P13, P15; D-050 | §3, §6, §8, §11 |
+
+## 19. Open Questions (kèm mặc định)
+
+| ID | Câu hỏi | Mặc định |
+|---|---|---|
+| SEC-01 | Quyền thành viên "ở cùng" (F-12) | Chỉ xem căn + tạo ticket/QR; không đăng ký xe, không duyệt |
+| SEC-02 | Quy trình quên mật khẩu | Quản trị HT đặt lại; không email tự phục vụ |
+| SEC-03 | Ngưỡng khóa/hạn phiên/độ dài mật khẩu (SR-03) | (5 lần, 15 phút), idle (30 phút), tuyệt đối (12 giờ), (12 ký tự) — cấu hình |
+| SEC-04 | BQL_HEAD có được hủy Kill Switch? | Không (D-050: chỉ SYSADMIN) |
+| SEC-05 | Quyền xem PII của BQT trong phạm vi duyệt (BR-784) | Chỉ tổng hợp; PII chi tiết khi cần duyệt hiện tối thiểu hóa |
+| SEC-06 | Che SĐT theo vai trò (mức che) | Che giữa; vai trò liên hệ thấy đủ |
+| SEC-07 | Bảo vệ tài khoản SYSADMIN khi chưa có MFA | Phiên ngắn hơn, audit đầy đủ, mật khẩu mạnh; ghi R-13 |
+
+## 20. Checkpoint
+
+- *Đã xong:* mô hình quyết định Policy, ma trận SRS §3 → quy tắc (sinh tự động), phiên/CSRF/khóa/giới hạn tốc độ, QR, danh mục sự kiện audit, PII, Kill Switch/trạng thái AI (D-050, ADR-P06/P15), DB roles (tham chiếu), mối đe dọa, ca phủ định NT-A…I, danh sách ASVS chọn lọc, lựa chọn gói xác thực (PROPOSAL).
+- *Quyết định:* không có APPROVED mới; Kill Switch vai trò theo D-050 đã duyệt; mọi chi tiết còn lại là PROPOSAL.
+- *Chưa làm/UNKNOWN:* PoC gói chính thức; đối chiếu ASVS với văn bản chuẩn; SC-109 chạy thực.
+- *Câu hỏi mở:* §19 (SEC-01…07).
+- *Bước tiếp:* DỪNG để Codex review chéo #1 và #2; sau đó api-contract (#3).
