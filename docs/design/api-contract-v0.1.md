@@ -97,7 +97,7 @@ Quy tắc phân biệt 403/404: đối tượng cư dân không thuộc quan h�
 
 ## 8. Danh mục endpoint
 
-Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một số endpoint bắt buộc, §5); `-` = không áp dụng (đọc hoặc tự idempotent). Cột **FR** = yêu cầu SRS được thực thi. Tổng cộng 164 endpoint.
+Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một số endpoint bắt buộc, §5); `-` = không áp dụng (đọc hoặc tự idempotent). Cột **FR** = yêu cầu SRS được thực thi. Tổng cộng 165 endpoint.
 
 ### 8.1. Xác thực và tài khoản (AUTH)
 
@@ -167,6 +167,7 @@ Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một s�
 | `POST /meter-readings` | Nhập chỉ số kèm ảnh (chặn giảm), kể cả bản giữa kỳ | `meter_reading.record` | I | FR-MTR-01, FR-MTR-02, FR-MTR-05, FR-MTR-06, FR-MTR-08 |
 | `POST /meter-readings/{id}/verify` | Kiểm lần hai (người ghi ≠ người kiểm) | `meter_reading.verify` | I | FR-MTR-04 |
 | `POST /meter-replacements` | Thay/quay vòng đồng hồ (chờ duyệt BQL) | `meter_reading.record` | I | FR-MTR-03 |
+| `GET /meter-replacements` | Hồ sơ thay/quay vòng đồng hồ (Kỹ thuật: của mình; BQL: bản chờ duyệt) | `meter_reading.record`, `meter_replacement.read_pending` | - | FR-MTR-03 |
 | `POST /meter-replacements/{id}/approve` | Trưởng/phó BQL duyệt thay đồng hồ | `meter_replacement.approve` | I | FR-MTR-03 |
 | `POST /ocr/attempts` | Gửi ảnh OCR (Đợt 4), trả số gợi ý | `meter_reading.record` | I | FR-OCR-01 |
 | `POST /ocr/attempts/{id}/confirm` | Người xác nhận/sửa số trước khi lưu | `meter_reading.record` | I | FR-OCR-01, FR-OCR-02, FR-OCR-03 |
@@ -472,7 +473,7 @@ MFA/TOTP (không có endpoint; thêm `POST /auth/mfa/*` khi được duyệt), W
 
 ## 14. Checkpoint
 
-- *Đã xong:* quy ước chung (lỗi, phân trang, idempotency, đồng thời), danh mục 164 endpoint kèm action/Idem/FR (phủ 141 FR trừ hai quy tắc Policy), hợp đồng chi tiết 7 endpoint rủi ro, lựa chọn kỹ thuật (PROPOSAL, UNKNOWN nêu rõ), Open Questions API-01…07.
+- *Đã xong:* quy ước chung (lỗi, phân trang, idempotency, đồng thời), danh mục 165 endpoint kèm action/Idem/FR (phủ 141 FR trừ hai quy tắc Policy), hợp đồng chi tiết 7 endpoint rủi ro, lựa chọn kỹ thuật (PROPOSAL, UNKNOWN nêu rõ), Open Questions API-01…07.
 - *Quyết định:* không có APPROVED mới.
 - *Sau review Codex #3:* sửa API-RV-01…04 (action đúng mục đích, quét QR hai bước, quyền đọc cho người lập/duyệt, ngữ cảnh căn); chờ Codex re-check.
 - *Chưa làm:* OpenAPI máy đọc được; PoC thư viện kiểm tra đầu vào; lược đồ thân đầy đủ từng endpoint (sinh ở implement); Codex review #3.

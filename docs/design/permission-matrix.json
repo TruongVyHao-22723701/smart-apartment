@@ -449,6 +449,9 @@
   "meter_replacement.approve": [
    "BQL"
   ],
+  "meter_replacement.read_pending": [
+   "BQL"
+  ],
   "contractor_record.write": [
    "BQL"
   ],

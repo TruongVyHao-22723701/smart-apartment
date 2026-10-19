@@ -43,7 +43,7 @@ for r,(sc,d) in zip(rows,A):
         has=r[k+1]!='–'
         if has!=bool(d.get(role)):bad.append((r[0],role,r[k+1],d.get(role)))
 print('inconsistent with SRS letters:',bad)
-extra={'meter_replacement.approve':['BQL'],'contractor_record.write':['BQL'],'ai.control.killswitch_activate':['QT','BQL'],'ai.control.killswitch_release':['QT'],'ai.control.flags_write':['QT']}
+extra={'meter_replacement.approve':['BQL'],'meter_replacement.read_pending':['BQL'],'contractor_record.write':['BQL'],'ai.control.killswitch_activate':['QT','BQL'],'ai.control.killswitch_release':['QT'],'ai.control.flags_write':['QT']}
 acts=sorted({a for _,d in A for l in d.values() for a in l}|set(extra))
 allow=sum(len(l) for _,d in A for l in d.values())+sum(len(v) for v in extra.values())
 total=len(acts)*9
