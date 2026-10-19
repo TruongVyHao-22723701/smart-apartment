@@ -1,0 +1,290 @@
+// Hình v4-ticket-maintenance - SINH TỰ ĐỘNG từ smart-apartment.dbml bằng scripts/dbml_split.py. Không sửa tay.
+
+Enum approval_status {
+  pending
+  approved
+  rejected
+  cancelled
+}
+
+Enum ticket_status {
+  new
+  triaged
+  assigned
+  in_progress
+  waiting_material
+  pending_confirm
+  closed
+  reopened
+}
+
+Enum ticket_scope {
+  internal
+  warranty
+  common
+  outside
+}
+
+Enum task_status {
+  due
+  assigned
+  submitted
+  done
+  overdue
+}
+
+Enum wo_status {
+  assigned
+  in_progress
+  submitted
+  confirmed
+}
+
+Table ticket {
+  id bigint [pk, increment]
+  building_id bigint [not null]
+  unit_id bigint [note: 'null nếu khu vực công cộng']
+  location_text varchar(300)
+  reporter_residency_id bigint [note: 'null khi nhập hộ']
+  entered_by bigint [note: 'nhân viên nhập hộ (FR-TKT-01)']
+  description text [not null, note: 'văn bản tự do: có thể chứa PII']
+  category varchar(40)
+  priority_selected varchar(20) [note: 'mức khẩn do cư dân chọn']
+  priority varchar(20)
+  scope ticket_scope
+  status ticket_status [not null, default: 'new']
+  parent_ticket_id bigint [note: 'ticket gốc (FR-TKT-08)']
+  external_party text [note: 'người phụ trách ngoài, nhà thầu/CĐT (FR-TKT-03)']
+  due_at timestamptz
+  waiting_reason text
+  confirm_deadline_at timestamptz
+  reopen_until timestamptz
+  closed_reason varchar(50)
+  created_at timestamptz [not null, default: `now()`]
+  indexes {
+    (building_id, status, due_at)
+    (unit_id)
+    (parent_ticket_id)
+  }
+  Note: 'FR-TKT-01..09. Lịch sử trạng thái ở ticket_status_history.'
+}
+
+Table ticket_status_history {
+  id bigint [pk, increment]
+  ticket_id bigint [not null]
+  from_status ticket_status
+  to_status ticket_status [not null]
+  actor_id bigint
+  reason text
+  at timestamptz [not null, default: `now()`]
+  indexes {
+    (ticket_id, at)
+  }
+  Note: '[APPEND-ONLY] FR-TKT-04..06.'
+}
+
+Table work_order {
+  id bigint [pk, increment]
+  building_id bigint [not null]
+  ticket_id bigint
+  maintenance_task_id bigint
+  assignee_id bigint [not null]
+  shift varchar(20)
+  status wo_status [not null, default: 'assigned']
+  result text
+  before_file_id bigint
+  after_file_id bigint
+  qr_exception boolean [not null, default: false, note: 'FR-QR-03']
+  qr_exception_confirmed_by bigint
+  confirmed_by bigint [note: 'xác nhận BQL (FR-TKT-07, FR-MNT-05)']
+  created_at timestamptz [not null, default: `now()`]
+  indexes {
+    (assignee_id, status)
+    (ticket_id)
+    (maintenance_task_id)
+  }
+  Note: 'FR-TKT-03, FR-MNT-03..05. CHECK ticket_id IS NOT NULL OR maintenance_task_id IS NOT NULL.'
+}
+
+Table incident {
+  id bigint [pk, increment]
+  building_id bigint [not null]
+  incident_type varchar(40) [not null]
+  location_text varchar(300)
+  lead_user_id bigint [not null, note: 'người phụ trách ngay khi tạo (FR-EMG-01)']
+  status varchar(20) [not null, default: 'open']
+  ticket_id bigint
+  recovery_confirmed_by bigint
+  recovery_confirmed_at timestamptz
+  opened_at timestamptz [not null, default: `now()`]
+  closed_at timestamptz
+  Note: 'FR-EMG-01..04. CHECK (status=closed) => recovery_confirmed_by NOT NULL. Không tham chiếu AI.'
+}
+
+Table incident_log {
+  id bigint [pk, increment]
+  incident_id bigint [not null]
+  step_text text [not null]
+  actor_id bigint [not null]
+  actual_at timestamptz [not null, note: 'thời điểm thực tế (nhập bù)']
+  recorded_at timestamptz [not null, default: `now()`]
+  is_backfill boolean [not null, default: false]
+  indexes {
+    (incident_id, actual_at)
+  }
+  Note: '[APPEND-ONLY] FR-EMG-02/03.'
+}
+
+Table contractor_record {
+  id bigint [pk, increment]
+  work_order_id bigint
+  ticket_id bigint
+  contractor_name varchar(200) [not null, note: 'PII:business']
+  report_file_id bigint [not null]
+  entered_by bigint [not null]
+  entered_at timestamptz [not null, default: `now()`]
+  Note: 'FR-MNT-09, FR-TKT-03: nhà thầu không có tài khoản, BQL nhập hộ.'
+}
+
+Table asset {
+  id bigint [pk, increment]
+  building_id bigint [not null]
+  area varchar(100)
+  code varchar(40) [not null]
+  name varchar(200) [not null]
+  active boolean [not null, default: true]
+  indexes {
+    (building_id, code) [unique]
+  }
+  Note: 'FR-MNT-01.'
+}
+
+Table asset_qr {
+  id bigint [pk, increment]
+  asset_id bigint [not null]
+  token_hash char(64) [not null, unique, note: 'SHA-256 của mã ngẫu nhiên >= 128 bit; tra cứu phía máy chủ']
+  active boolean [not null, default: true]
+  created_at timestamptz [not null, default: `now()`]
+  deactivated_at timestamptz
+  indexes {
+    (asset_id, active)
+  }
+  Note: 'FR-QR-01: thay QR = vô hiệu bản cũ, tạo bản mới.'
+}
+
+Table checklist_template {
+  id bigint [pk, increment]
+  asset_id bigint [not null]
+  name varchar(200) [not null]
+  effective_from date [not null]
+  Note: 'FR-MNT-02: cấu hình có ngày hiệu lực.'
+}
+
+Table checklist_item {
+  id bigint [pk, increment]
+  template_id bigint [not null]
+  seq smallint [not null]
+  text varchar(300) [not null]
+  photo_required boolean [not null, default: false]
+  indexes {
+    (template_id, seq) [unique]
+  }
+}
+
+Table maintenance_plan {
+  id bigint [pk, increment]
+  asset_id bigint [not null]
+  template_id bigint [not null]
+  interval_days integer [not null]
+  effective_from date [not null]
+  status approval_status [not null, default: 'pending']
+  created_by bigint [not null]
+  indexes {
+    (asset_id, effective_from)
+  }
+  Note: 'FR-MNT-02, 06. Duyệt BQL rồi BQT nếu bật (approval_request).'
+}
+
+Table maintenance_task {
+  id bigint [pk, increment]
+  asset_id bigint [not null]
+  plan_id bigint [not null]
+  building_id bigint [not null]
+  due_date date [not null]
+  shift varchar(20)
+  status task_status [not null, default: 'due']
+  assignee_id bigint
+  indexes {
+    (plan_id, due_date) [unique, note: 'job sinh việc idempotent']
+    (building_id, status, due_date)
+  }
+  Note: 'FR-MNT-03, 07. Sinh bởi job nền (job_queue).'
+}
+
+Table checklist_result {
+  id bigint [pk, increment]
+  work_order_id bigint [not null]
+  item_id bigint [not null]
+  passed boolean [not null]
+  photo_file_id bigint
+  linked_ticket_id bigint [note: 'mục lỗi sinh ticket (FR-MNT-08)']
+  note text
+  indexes {
+    (work_order_id, item_id) [unique]
+  }
+  Note: 'FR-MNT-04: CHECK photo_file_id NOT NULL khi item.photo_required (service + trigger).'
+}
+
+Table building [headercolor: #888888] {
+  id bigint [pk]
+  Note: 'tham chiếu - bảng thuộc hình khác'
+}
+
+Table unit [headercolor: #888888] {
+  id bigint [pk]
+  Note: 'tham chiếu - bảng thuộc hình khác'
+}
+
+Table residency [headercolor: #888888] {
+  id bigint [pk]
+  Note: 'tham chiếu - bảng thuộc hình khác'
+}
+
+Ref: ticket.building_id > building.id
+Ref: ticket.unit_id > unit.id
+Ref: ticket.reporter_residency_id > residency.id
+Ref: ticket.parent_ticket_id > ticket.id
+Ref: ticket_status_history.ticket_id > ticket.id
+Ref: work_order.ticket_id > ticket.id
+Ref: work_order.maintenance_task_id > maintenance_task.id
+Ref: incident.building_id > building.id
+Ref: incident.ticket_id > ticket.id
+Ref: incident_log.incident_id > incident.id
+Ref: asset.building_id > building.id
+Ref: asset_qr.asset_id > asset.id
+Ref: checklist_template.asset_id > asset.id
+Ref: checklist_item.template_id > checklist_template.id
+Ref: maintenance_plan.asset_id > asset.id
+Ref: maintenance_plan.template_id > checklist_template.id
+Ref: maintenance_task.asset_id > asset.id
+Ref: maintenance_task.plan_id > maintenance_plan.id
+Ref: checklist_result.work_order_id > work_order.id
+Ref: checklist_result.item_id > checklist_item.id
+Ref: checklist_result.linked_ticket_id > ticket.id
+Ref: contractor_record.work_order_id > work_order.id
+
+TableGroup ticket_maintenance {
+  ticket
+  ticket_status_history
+  work_order
+  incident
+  incident_log
+  contractor_record
+  asset
+  asset_qr
+  checklist_template
+  checklist_item
+  maintenance_plan
+  maintenance_task
+  checklist_result
+}

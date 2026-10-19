@@ -22,6 +22,17 @@
 | N9 | Không xóa vật lý bản ghi nghiệp vụ (cư trú, thông báo, giao dịch…); kết thúc bằng trạng thái/ngày. Ngoại lệ có kiểm soát: dọn dẹp retention (§7). | BR-102, FR-AUD-06 |
 | N10 | Dữ liệu tổng hợp mang `data_origin` ở nơi trộn thật/giả lập có thể xảy ra (chỉ số, cờ A3, tệp, IoT). | D-022, FR-SIM-03, NFR-11 |
 
+### 1.1. Cách trình bày ERD (66 bảng quá lớn cho một hình)
+
+| Hình | Nguồn | Dùng cho |
+|---|---|---|
+| ER tổng quan khái niệm (~20 thực thể, không cột) | `diagrams/er-overview.html` → `docs/diagrams/svg/er-overview.svg` (skill diagram-design) | thân báo cáo, mở đầu chương dữ liệu |
+| 6 hình theo module | `dbml/views/v1…v6-*.dbml` (**sinh tự động** bằng `python scripts/dbml_split.py`, không sửa tay); người dùng nhập từng tệp vào dbdiagram.io và xuất ảnh | thân báo cáo hoặc phụ lục; bảng khác hình chỉ hiện dạng tham chiếu (xám) |
+| Toàn bộ 66 bảng | `dbml/smart-apartment.dbml` (nguồn duy nhất) | phụ lục, bản in lớn/tra cứu |
+| Từ điển dữ liệu | tài liệu này + `.dbml` | phụ lục |
+
+Sửa lược đồ chỉ ở `smart-apartment.dbml`, rồi chạy lại script để sinh các hình con.
+
 ## 2. Ánh xạ thực thể domain-model → bảng
 
 Mỗi thực thể trong glossary domain-model (38 thuật ngữ) có bảng hoặc lý do không có.
@@ -96,7 +107,7 @@ Chỉ mục: `residency(unit_id, status, valid_from)`, `residency(person_id, sta
 - Số còn nợ của khoản = `SUM(amount_vnd)` theo `receivable_id`; công nợ căn = tổng theo `unit_id` và `account`. Cung cấp view `v_receivable_balance`, `v_unit_balance` (mô tả; tạo ở migration).
 - Phân bổ nợ cũ nhất trước (FR-PAY-02) là logic service; thứ tự trong kỳ theo `fee_type.alloc_priority`. Phần dư → `credit_in`. Kỳ sau: `credit_apply`.
 - Kỳ ghi sổ `period_id` = kỳ hiện tại (FR-PAY-14); kỳ gốc ở `adjustment.origin_period_id`.
-- Công nợ âm sau điều chỉnh → chuyển Dư có (FR-PAY-17) bằng cặp `adjustment` (−nợ) + `credit_in`.
+- Công nợ âm sau điều chỉnh → chuyển Dư có (FR-PAY-17): **hai bước**. (1) Bút toán điều chỉnh nguồn (`adjustment`, âm) làm `receivable` âm. (2) Bút toán **tái phân loại dương** đưa `receivable` về 0 và ghi `unit_credit` bằng đúng số âm. Ví dụ: nợ 80.000 đã thu đủ (số còn nợ 0), giảm phí 20.000 ⇒ (1) `adjustment` −20.000 (receivable = −20.000); (2) `adjustment`/reclass **+20.000** trên `receivable` (về 0) và `credit_in` **+20.000** trên `unit_credit`. Không dùng cặp (−nợ, +credit) vì làm receivable thành −40.000. Đảo một tái phân loại = hai bút toán ngược dấu cùng `reverses_entry_id`.
 
 ### 5.3. Bút toán đảo
 
@@ -110,10 +121,10 @@ Chỉ mục: `residency(unit_id, status, valid_from)`, `residency(person_id, sta
 
 ### 5.4. Trigger/ràng buộc bổ sung (mô tả)
 
-- Trigger `BEFORE UPDATE OR DELETE` trên bảng chỉ-thêm → `RAISE EXCEPTION` (lớp phòng thủ thứ hai; lớp chính là quyền DB §7).
+- Trigger `BEFORE UPDATE OR DELETE` trên bảng chỉ-thêm → `RAISE EXCEPTION` (lớp phòng thủ thứ hai; lớp chính là quyền DB §7). **Ngoại lệ hẹp duy nhất (RV-07):** trên `gate_scan_log`, trigger cho phép `DELETE` khi đồng thời (a) `current_user = 'sa_retention'`, (b) `occurred_at < now() - retention_gate_scan` (cấu hình `config_value`, FR-AUD-06; 12 tháng chỉ là giữ chỗ), (c) không phải `UPDATE`. Mọi bảng khác (kể cả `audit_log`, `ledger_entry`, `payment_txn`) không có ngoại lệ; `sa_app` không được quyền đổi trigger hay vai trò. Ca test: xóa quá hạn bằng `sa_retention` được; xóa trước hạn, xóa bởi `sa_app`, xóa `audit_log`/sổ cái đều bị chặn.
 - `fee_notice`/`fee_notice_line`: sau `issued`, UPDATE nội dung và DELETE dòng bị chặn (INV-6); chỉ `status` được chuyển (`issued→replaced`).
 - `CHECK` liên quan: `ledger_entry.amount_vnd <> 0`; `account='receivable'` ⇒ `receivable_id NOT NULL`; `payment_txn.amount_vnd > 0`; `kind='reversal'` ⇒ `reverses_txn_id NOT NULL`; `reason` bắt buộc khi `kind<>'receipt'`.
-- Đối chiếu bất biến (job kiểm tra/ca test): với mỗi `txn_id`, tổng `allocation` + `credit_in` = số tiền giao dịch.
+- Đối chiếu bất biến (job kiểm tra/ca test), **có dấu theo kind/account/entry_type** (sửa RV-06). Với giao dịch `receipt` đã định danh: `−SUM(allocation, account=receivable) + SUM(credit_in, account=unit_credit) − SUM(credit_apply nếu có) = amount_vnd`. Ví dụ thu 100.000, gạch 80.000, dư 20.000: −(−80.000) + 20.000 = 100.000. Ca riêng, không dùng một công thức chung: `receipt` chưa định danh (chưa có dòng sổ cái, tổng = 0 đến khi gán); bù Dư có kỳ sau (`credit_apply` có hai chân đối nhau); `refund` (giảm `unit_credit`); `reversal` (tổng dòng đảo = −tổng dòng gốc).
 
 ### 5.5. Phát lại kỹ thuật tách khỏi trùng nghiệp vụ (FR-PAY-06, SC-422)
 
@@ -128,13 +139,13 @@ Chỉ mục: `residency(unit_id, status, valid_from)`, `residency(person_id, sta
 |---|---|---|
 | **QR giảm lượt** (FR-QR-07, SC-203/421) | `UPDATE access_pass SET remaining_uses=remaining_uses-1 WHERE id=? AND status='active' AND remaining_uses>0 AND now() BETWEEN valid_from AND valid_until AND (gate_id IS NULL OR gate_id=?) RETURNING …`; **0 hàng ⇒ từ chối** (đọc lại lý do để ghi kết quả). `INSERT gate_scan_log` cùng giao dịch. `CHECK remaining_uses>=0`. Chiều ra (FR-QR-08): chỉ `INSERT gate_scan_log`, không UPDATE `access_pass`. | N luồng quét song song cùng pass còn k lượt ⇒ đúng k thành công, N−k `denied_no_uses`; log đủ N dòng. Không lượt âm. |
 | **Giới hạn QR hiệu lực/căn** (FR-QR-04) | giao dịch `SELECT … FROM unit WHERE id=? FOR UPDATE` rồi đếm pass hoạt động | tạo song song 2 pass khi đang 4/5 ⇒ đúng 1 thành công. |
-| **Đặt tiện ích chế độ slot** (FR-AMN-04, SC-407) | `EXCLUDE USING gist (amenity_id WITH =, blocked_range WITH &&) WHERE (status IN ('requested','confirmed'))`; vi phạm ⇒ lỗi 409 "slot đã có". `blocked_range` gồm thời gian đệm tính theo `amenity_rule` hiệu lực lúc đặt. | N người đặt cùng slot ⇒ đúng 1 thành công. |
-| **Đặt tiện ích chế độ sức chứa** | `INSERT … ON CONFLICT DO NOTHING` vào `amenity_slot_load`, rồi `UPDATE … SET booked=booked+n WHERE booked+n<=capacity RETURNING`; 0 hàng ⇒ hết chỗ; hủy: `booked=booked-n` cùng giao dịch trả quota. | sức chứa 10, đặt song song 6+5 ⇒ một bị từ chối (FR-AMN-07). |
+| **Đặt tiện ích chế độ slot** (FR-AMN-04, SC-407) | `amenity_booking.slot_exclusive` (chốt lúc đặt = `rule.mode='slot'`, không đổi sau đó) + `EXCLUDE USING gist (amenity_id WITH =, blocked_range WITH &&) WHERE (slot_exclusive AND status IN ('requested','confirmed'))` — ràng buộc **không** áp cho chế độ sức chứa (sửa RV-04; tránh CHECK/EXCLUDE tham chiếu bảng khác); vi phạm ⇒ lỗi 409 "slot đã có". `blocked_range` gồm thời gian đệm tính theo `amenity_rule` hiệu lực lúc đặt. | N người đặt cùng slot ⇒ đúng 1 thành công. |
+| **Đặt tiện ích chế độ sức chứa** | `INSERT … ON CONFLICT DO NOTHING` vào `amenity_slot_load`, rồi `UPDATE … SET booked=booked+n WHERE booked+n<=capacity RETURNING`; 0 hàng ⇒ hết chỗ; hủy: `booked=booked-n` cùng giao dịch trả quota. | sức chứa 10: nhiều lượt cùng khung giờ được chấp nhận đến khi đủ chỗ (ví dụ 1+1+… ≤ 10), đặt song song 6+5 ⇒ một bị từ chối (FR-AMN-07); chế độ slot vẫn chặn chồng. |
 | **Quota/tuần** | đếm trong giao dịch có khóa hàng `residency` (hoặc `unit`) | đặt song song vượt quota ⇒ từ chối. |
 | **Ghi thu** | một giao dịch DB: insert `payment_txn`, `ledger_entry`, `audit_log`, `job_queue`. Khóa tư vấn theo `unit_id` (`pg_advisory_xact_lock`) để hai thu đồng thời cùng căn phân bổ tuần tự. | kill tiến trình giữa chừng ⇒ đủ hoặc không có gì (NFR-05). |
 | **Phát hành kỳ** | một job; khóa theo `(period_id)`; `UNIQUE(unit_id, period_id)` một phần chống tạo trùng | chạy hai lần ⇒ không nhân đôi. |
 | **Idempotency outbox** | `job_queue.dedupe_key UNIQUE`; consumer idempotent; claim `FOR UPDATE SKIP LOCKED` | lấy một job hai worker ⇒ chỉ một xử lý; chạy lại không gửi trùng (`notice_delivery UNIQUE(announcement_id, residency_id, channel)`). |
-| **Chỉ số nước** | `UNIQUE(meter_id, period_id)`; chặn số giảm bằng `CHECK`/service (trừ `meter_replacement` đã duyệt) | nhập song song hai lần ⇒ một. |
+| **Chỉ số nước** | `UNIQUE(meter_id, period_id) WHERE reading_kind='period_close'` (một điểm chốt mỗi kỳ) và `UNIQUE(meter_id, measured_on)`; bản bổ sung giữa kỳ (`reading_kind='mid_period'`, FR-MTR-08) được phép; chuỗi `prev_reading_id` nối theo `measured_on`, tiêu thụ mỗi đoạn tính giữa hai bản liền kề (không cộng lặp vào tổng kỳ); chặn số giảm bằng `CHECK`/service (trừ `meter_replacement` đã duyệt) | nhập song song hai lần cùng điểm chốt ⇒ một; bản giữa kỳ + bản chốt cùng kỳ ⇒ cả hai được lưu. |
 
 Mức cô lập mặc định `READ COMMITTED`; các điểm cần mạnh hơn dùng ràng buộc khai báo/UPDATE có điều kiện thay vì `SERIALIZABLE` (PROPOSAL, tránh thử lại phức tạp).
 
@@ -194,7 +205,7 @@ Quy tắc: không PII thật trong repo/dữ liệu demo (NFR-04, D-022); log �
 | AUTH (Đ1) | FR-AUTH-01…07 | `user_account, role, role_assignment, approval_request, auth_session` | FR-AUTH-02/03/05/06 chủ yếu là Policy (security-design); dữ liệu cần: `role_assignment`, `residency`, `building_id` |
 | CFG (Đ1) | FR-CFG-01…02 | `config_value, water_tier, audit_log` | |
 | FEE (Đ1) | FR-FEE-01…11 | `fee_type, fee_notice, fee_notice_line, receivable, config_value, water_tier` | FR-FEE-11 là nhãn giao diện (không cột) |
-| MTR (Đ1) | FR-MTR-01…08 | `meter, meter_reading, meter_replacement, billing_period, file_object` | FR-MTR-08 → hai `meter_reading` trong kỳ (tại ngày chuyển); cần mở rộng nếu BQL yêu cầu: ghi Open Questions DM-03 |
+| MTR (Đ1) | FR-MTR-01…08 | `meter, meter_reading, meter_replacement, billing_period, file_object` | FR-MTR-08 → `meter_reading.reading_kind='mid_period'` + `measured_on`; công thức chia phí: DM-03 |
 | PAY (Đ1) | FR-PAY-01…17 | `payment_txn, payment_assignment, adjustment, ledger_entry, receivable, approval_request, statement_import, statement_line, idempotency_key` | FR-PAY-09 → `job_queue`; FR-PAY-10 → view báo cáo; FR-PAY-16 → `announcement` |
 | TKT (Đ1) | FR-TKT-01…10 | `ticket, ticket_status_history, work_order, contractor_record, attachment` | FR-TKT-09 là quy tắc (không tạo khoản thu tự động); FR-TKT-10 → view báo cáo |
 | EMG (Đ1) | FR-EMG-01…04 | `incident, incident_log` | FR-EMG-04: số điện thoại trực lưu `config_value` |
@@ -252,7 +263,7 @@ Ràng buộc bắt buộc (options §11.2, ADR-P02): migration có phiên bản 
 |---|---|---|
 | DM-01 | `building_id` của `access_pass` cổng dùng chung nhiều tòa? | Mỗi cổng thuộc một tòa; cổng chung = hai bản ghi hoặc `gate.building_id NULL` (cần xác nhận) |
 | DM-02 | Retention xóa dữ liệu cá nhân theo luật (SR-06) vs nhật ký chỉ-thêm | audit không chứa giá trị PII; PII chỉ ở `person` (có thể ẩn danh hóa bằng thao tác riêng, chưa thiết kế) |
-| DM-03 | FR-MTR-08 chuyển nhà giữa kỳ: kỳ chia hai đoạn tính phí thế nào (theo ngày?) | Hai `meter_reading` trong kỳ; công thức chia chốt ở api-contract/slice (SRS chỉ nói "chia hai đoạn") |
+| DM-03 | FR-MTR-08 chuyển nhà giữa kỳ: kỳ chia hai đoạn tính phí thế nào (theo ngày?) | Lưu được hai bản đo cùng kỳ (`mid_period` + `period_close`); công thức chia phí chốt ở api-contract/slice |
 | DM-04 | FR cho quyền/audit Kill Switch (change request SRS) | Thiết kế `ai_control_event` theo ADR-P15/D-050; vẫn chờ CR |
 | DM-05 | Cho phép sửa trực tiếp `residency` ở trạng thái `pending` (trước duyệt)? | Cho phép sửa khi `pending`; mọi thay đổi ghi audit |
 | DM-06 | Cổng sổ giấy nhập bù: ai nhập và duyệt? | Bảo vệ nhập; BQL xem báo cáo nhập bù |
@@ -264,4 +275,5 @@ Ràng buộc bắt buộc (options §11.2, ADR-P02): migration có phiên bản 
 - *Quyết định:* không có APPROVED mới; tất cả là PROPOSAL. Khác DM-B2 ở mức vật lý: Phân bổ và Dư có gộp vào `ledger_entry` (ghi tại §2).
 - *Chưa làm:* ERD ảnh (người dùng xuất từ dbdiagram.io); PoC migration/EXCLUDE; kiểm máy FR ↔ bảng đã tự động ở mức mã FR, chưa đối chiếu từng AC.
 - *Câu hỏi mở:* §14 (DM-01…07).
-- *Bước tiếp:* security-design-v0.1 (#2), rồi DỪNG để Codex review chéo (#1 và #2).
+- *Sau review Codex (PR #6):* sửa RV-03…RV-07 (bút toán Dư có hai bước, bất biến có dấu, ngoại lệ retention, EXCLUDE theo `slot_exclusive`, chỉ số giữa kỳ); chờ Codex re-check.
+- *Bước tiếp:* Codex re-check, rồi #3 khi người dùng cho tiếp.

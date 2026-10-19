@@ -517,6 +517,8 @@ Table meter_reading {
   prev_reading_id bigint
   consumption_m3_x1000 bigint [note: 'tính khi kiểm: value - prev; CHECK >= 0 trừ meter_replacement duyệt']
   photo_file_id bigint [note: 'bắt buộc nếu source in (manual, ocr); null chỉ với simulated/device']
+  reading_kind varchar(12) [not null, default: 'period_close', note: 'period_close | mid_period (FR-MTR-08, chuyển nhà giữa kỳ)']
+  measured_on date [not null, note: 'ngày đo thực tế; mid_period = ngày chuyển']
   source reading_source [not null]
   data_origin data_origin [not null, default: 'synthetic']
   status reading_status [not null, default: 'recorded']
@@ -526,7 +528,8 @@ Table meter_reading {
   recorded_at timestamptz [not null, default: `now()`]
   is_backfill boolean [not null, default: false]
   indexes {
-    (meter_id, period_id) [unique]
+    (meter_id, period_id) [unique, note: 'partial: WHERE reading_kind = period_close']
+    (meter_id, measured_on) [unique]
     (building_id, period_id, status)
   }
   Note: 'FR-MTR-01..08. Sau khóa kỳ: UPDATE bị trigger chặn; sửa qua adjustment (FR-MTR-07).'
@@ -1082,6 +1085,7 @@ Table amenity_booking {
   building_id bigint
   start_at timestamptz [not null]
   end_at timestamptz [not null]
+  slot_exclusive boolean [not null, note: 'chốt lúc đặt = (amenity_rule.mode = slot); EXCLUDE chỉ áp khi true (RV-04)']
   blocked_range tstzrange [not null, note: '[start - buffer, end + buffer) tính lúc đặt theo rule hiệu lực']
   guests smallint [not null, default: 0]
   status booking_status [not null, default: 'requested']
@@ -1094,7 +1098,7 @@ Table amenity_booking {
     (residency_id, start_at)
     (unit_id, start_at)
   }
-  Note: '''Chế độ slot: EXCLUDE USING gist (amenity_id WITH =, blocked_range WITH &&) WHERE (status IN ('requested','confirmed')) [btree_gist] (INV-11, FR-AMN-04). Chế độ sức chứa: xem amenity_slot_load. Không có cột phí/cọc (FR-AMN-06).'''
+  Note: '''Chế độ slot: EXCLUDE USING gist (amenity_id WITH =, blocked_range WITH &&) WHERE (slot_exclusive AND status IN ('requested','confirmed')) [btree_gist] (INV-11, FR-AMN-04). Chế độ sức chứa (slot_exclusive=false, không bị EXCLUDE): xem amenity_slot_load. Không có cột phí/cọc (FR-AMN-06).'''
 }
 
 Table amenity_slot_load {

@@ -1,0 +1,319 @@
+// Hình v5-access-notify-amenity - SINH TỰ ĐỘNG từ smart-apartment.dbml bằng scripts/dbml_split.py. Không sửa tay.
+
+Enum approval_status {
+  pending
+  approved
+  rejected
+  cancelled
+}
+
+Enum pass_kind {
+  guest
+  shipper
+  move
+  construction
+}
+
+Enum pass_status {
+  pending
+  active
+  exhausted
+  revoked
+  expired
+}
+
+Enum scan_direction {
+  in
+  out
+}
+
+Enum scan_result {
+  allowed
+  denied_expired
+  denied_no_uses
+  denied_gate
+  denied_revoked
+  denied_unknown
+  denied_by_guard
+  recorded_out
+}
+
+Enum announcement_scope {
+  project
+  building
+  floor
+  unit
+}
+
+Enum delivery_status {
+  queued
+  sent
+  delivered
+  read
+  failed
+}
+
+Enum booking_mode {
+  slot
+  capacity
+  none
+}
+
+Enum booking_status {
+  requested
+  confirmed
+  cancelled
+  rejected
+  completed
+  no_show
+}
+
+Table gate {
+  id bigint [pk, increment]
+  building_id bigint [not null]
+  code varchar(20) [not null]
+  name varchar(100) [not null]
+  indexes {
+    (building_id, code) [unique]
+  }
+  Note: 'Cổng/chốt bảo vệ (FR-QR-07). Chỉ định danh, không điều khiển thiết bị.'
+}
+
+Table move_request {
+  id bigint [pk, increment]
+  residency_id bigint [not null]
+  unit_id bigint [not null]
+  building_id bigint [not null]
+  kind pass_kind [not null, note: 'move hoặc construction']
+  planned_date date [not null]
+  shift varchar(20)
+  gate_id bigint
+  status approval_status [not null, default: 'pending']
+  note text
+  created_at timestamptz [not null, default: `now()`]
+  Note: 'FR-QR-05; duyệt D qua approval_request.'
+}
+
+Table access_pass {
+  id bigint [pk, increment]
+  unit_id bigint [not null]
+  building_id bigint [not null]
+  creator_residency_id bigint [not null]
+  move_request_id bigint
+  kind pass_kind [not null]
+  token_hash char(64) [not null, unique, note: 'SHA-256 của mã ngẫu nhiên >= 128 bit; không đoán/liệt kê được (BR-741)']
+  guest_label varchar(200) [note: 'PII:direct (tên khách)']
+  valid_from timestamptz [not null]
+  valid_until timestamptz [not null]
+  max_uses integer [not null]
+  remaining_uses integer [not null, note: 'CHECK >= 0; giảm nguyên tử (INV-10)']
+  gate_id bigint
+  status pass_status [not null, default: 'active']
+  revoked_at timestamptz
+  revoked_by bigint
+  revoke_reason varchar(100)
+  created_at timestamptz [not null, default: `now()`]
+  indexes {
+    (unit_id, status)
+    (valid_until)
+  }
+  Note: '''Giảm lượt: UPDATE access_pass SET remaining_uses = remaining_uses - 1 WHERE id=? AND status='active' AND remaining_uses>0 AND now() BETWEEN valid_from AND valid_until AND (gate_id IS NULL OR gate_id=?) RETURNING; ghi gate_scan_log cùng giao dịch. Giới hạn QR hiệu lực mỗi căn (cấu hình) kiểm trong giao dịch có khóa hàng unit.'''
+}
+
+Table gate_scan_log {
+  id bigint [pk, increment]
+  pass_id bigint
+  gate_id bigint [not null]
+  building_id bigint [not null]
+  guard_user_id bigint [not null]
+  direction scan_direction [not null]
+  result scan_result [not null]
+  deny_reason text [note: 'bắt buộc khi từ chối bởi bảo vệ (FR-QR-09)']
+  presented_hash char(64) [note: 'băm mã được quét khi không tìm thấy; không lưu mã gốc']
+  occurred_at timestamptz [not null, note: 'thời điểm thực tế']
+  recorded_at timestamptz [not null, default: `now()`]
+  is_backfill boolean [not null, default: false]
+  indexes {
+    (pass_id)
+    (building_id, occurred_at)
+    (guard_user_id, occurred_at)
+  }
+  Note: '[APPEND-ONLY] FR-QR-07..11, NFR-13. Retention 12 tháng (FR-AUD-06) chỉ qua vai trò sa_retention.'
+}
+
+Table announcement {
+  id bigint [pk, increment]
+  kind varchar(20) [not null, note: 'general, urgent, fee, adjustment, correction']
+  scope announcement_scope [not null]
+  building_id bigint
+  floor smallint
+  unit_id bigint
+  title varchar(200) [not null]
+  body text [not null]
+  fee_notice_id bigint
+  corrects_announcement_id bigint [note: 'đính chính (FR-NTF-08)']
+  valid_from timestamptz [not null]
+  valid_until timestamptz
+  status varchar(20) [not null, default: 'draft', note: 'draft, pending_approval, published, expired, withdrawn']
+  paper_posted_at timestamptz [note: 'đã dán giấy tại sảnh (FR-NTF-06)']
+  paper_posted_by bigint
+  created_by bigint [not null]
+  published_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+  indexes {
+    (building_id, status, valid_from)
+  }
+  Note: 'FR-NTF-01..08. Thông báo phí qua duyệt FR-FEE-07; thông báo chung duyệt BQL.'
+}
+
+Table notice_delivery {
+  id bigint [pk, increment]
+  announcement_id bigint [not null]
+  residency_id bigint [not null, note: 'người nhận theo quan hệ hiệu lực tại thời điểm phát hành']
+  person_id bigint [not null]
+  building_id bigint [not null]
+  channel varchar(20) [not null, note: 'in_app, sim_external']
+  status delivery_status [not null, default: 'queued']
+  attempts smallint [not null, default: 0]
+  last_error varchar(300)
+  sent_at timestamptz
+  delivered_at timestamptz
+  read_at timestamptz
+  indexes {
+    (announcement_id, residency_id, channel) [unique]
+    (person_id, status)
+  }
+  Note: 'FR-NTF-03..05: Đã gửi khác Đã đọc, theo từng người nhận (BR-732).'
+}
+
+Table amenity {
+  id bigint [pk, increment]
+  project_id bigint [not null]
+  building_id bigint [note: 'null = dùng chung toàn dự án']
+  name varchar(200) [not null]
+  open_state varchar(20) [not null, default: 'open', note: 'open, maintenance']
+  indexes {
+    (project_id, name) [unique]
+  }
+  Note: 'FR-AMN-01, 08. Danh mục ban đầu rỗng (SR-08).'
+}
+
+Table amenity_rule {
+  id bigint [pk, increment]
+  amenity_id bigint [not null]
+  effective_from date [not null]
+  mode booking_mode [not null]
+  open_time time
+  close_time time
+  slot_minutes smallint
+  capacity integer
+  quota_count integer
+  quota_period varchar(10) [note: 'week, month']
+  buffer_minutes smallint [not null, default: 0]
+  requires_approval boolean [not null, default: false]
+  cancel_before_minutes integer
+  noshow_threshold integer
+  rules_text text
+  indexes {
+    (amenity_id, effective_from) [unique]
+  }
+  Note: '[APPEND-ONLY] Cấu hình có ngày hiệu lực (FR-AMN-01, FR-CFG-01).'
+}
+
+Table amenity_booking {
+  id bigint [pk, increment]
+  amenity_id bigint [not null]
+  residency_id bigint [not null]
+  unit_id bigint [not null]
+  building_id bigint
+  start_at timestamptz [not null]
+  end_at timestamptz [not null]
+  slot_exclusive boolean [not null, note: 'chốt lúc đặt = (amenity_rule.mode = slot); EXCLUDE chỉ áp khi true (RV-04)']
+  blocked_range tstzrange [not null, note: '[start - buffer, end + buffer) tính lúc đặt theo rule hiệu lực']
+  guests smallint [not null, default: 0]
+  status booking_status [not null, default: 'requested']
+  quota_consumed boolean [not null, default: true]
+  rule_id bigint [not null, note: 'amenity_rule đã áp dụng']
+  cancelled_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+  indexes {
+    (amenity_id, start_at)
+    (residency_id, start_at)
+    (unit_id, start_at)
+  }
+  Note: '''Chế độ slot: EXCLUDE USING gist (amenity_id WITH =, blocked_range WITH &&) WHERE (slot_exclusive AND status IN ('requested','confirmed')) [btree_gist] (INV-11, FR-AMN-04). Chế độ sức chứa (slot_exclusive=false, không bị EXCLUDE): xem amenity_slot_load. Không có cột phí/cọc (FR-AMN-06).'''
+}
+
+Table amenity_slot_load {
+  amenity_id bigint [not null]
+  slot_start timestamptz [not null]
+  booked integer [not null, default: 0, note: 'CHECK booked <= capacity (lấy từ rule)']
+  capacity integer [not null]
+  indexes {
+    (amenity_id, slot_start) [pk]
+  }
+  Note: 'Chế độ sức chứa: UPDATE ... SET booked = booked + n WHERE booked + n <= capacity RETURNING; 0 hàng = hết chỗ. Hàng tạo bằng INSERT ... ON CONFLICT DO NOTHING.'
+}
+
+Table building [headercolor: #888888] {
+  id bigint [pk]
+  Note: 'tham chiếu - bảng thuộc hình khác'
+}
+
+Table residency [headercolor: #888888] {
+  id bigint [pk]
+  Note: 'tham chiếu - bảng thuộc hình khác'
+}
+
+Table unit [headercolor: #888888] {
+  id bigint [pk]
+  Note: 'tham chiếu - bảng thuộc hình khác'
+}
+
+Table fee_notice [headercolor: #888888] {
+  id bigint [pk]
+  Note: 'tham chiếu - bảng thuộc hình khác'
+}
+
+Table person [headercolor: #888888] {
+  id bigint [pk]
+  Note: 'tham chiếu - bảng thuộc hình khác'
+}
+
+Table project [headercolor: #888888] {
+  id bigint [pk]
+  Note: 'tham chiếu - bảng thuộc hình khác'
+}
+
+Ref: gate.building_id > building.id
+Ref: move_request.residency_id > residency.id
+Ref: access_pass.unit_id > unit.id
+Ref: access_pass.creator_residency_id > residency.id
+Ref: access_pass.move_request_id > move_request.id
+Ref: access_pass.gate_id > gate.id
+Ref: gate_scan_log.pass_id > access_pass.id
+Ref: gate_scan_log.gate_id > gate.id
+Ref: announcement.fee_notice_id > fee_notice.id
+Ref: announcement.corrects_announcement_id - announcement.id
+Ref: notice_delivery.announcement_id > announcement.id
+Ref: notice_delivery.residency_id > residency.id
+Ref: notice_delivery.person_id > person.id
+Ref: amenity.project_id > project.id
+Ref: amenity_rule.amenity_id > amenity.id
+Ref: amenity_booking.amenity_id > amenity.id
+Ref: amenity_booking.residency_id > residency.id
+Ref: amenity_booking.rule_id > amenity_rule.id
+Ref: amenity_slot_load.amenity_id > amenity.id
+
+TableGroup access_notify_amenity {
+  gate
+  move_request
+  access_pass
+  gate_scan_log
+  announcement
+  notice_delivery
+  amenity
+  amenity_rule
+  amenity_booking
+  amenity_slot_load
+}
