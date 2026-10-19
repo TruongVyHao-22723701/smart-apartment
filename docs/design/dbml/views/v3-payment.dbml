@@ -101,6 +101,22 @@ Table payment_assignment {
   Note: '[APPEND-ONLY] Gán giao dịch chưa định danh vào căn (FR-PAY-04); sau đó mới sinh ledger_entry.'
 }
 
+Table payment_payer_link {
+  id bigint [pk, increment]
+  txn_id bigint [not null]
+  person_id bigint [not null]
+  evidence_file_id bigint [not null]
+  method varchar(20) [not null, note: 'staff_evidence; in_app_confirmation chỉ là bằng chứng bổ sung']
+  status approval_status [not null, default: 'pending', note: 'approved = đã xác minh']
+  requested_by bigint [not null, note: 'KT/TQ']
+  created_at timestamptz [not null, default: `now()`]
+  indexes {
+    (txn_id, status)
+    (person_id, status)
+  }
+  Note: 'Liên kết giao dịch ↔ người nộp, BQL xác minh qua approval_request (CR-001 RES-16, D-070, D-077). Thay cho cột payment_txn.payer_person_id trong CR vì payment_txn là chỉ-thêm (không UPDATE được sau khi ghi).'
+}
+
 Table adjustment {
   id bigint [pk, increment]
   kind adjustment_kind [not null]
@@ -193,6 +209,11 @@ Table fee_notice [headercolor: #888888] {
   Note: 'tham chiếu - bảng thuộc hình khác'
 }
 
+Table person [headercolor: #888888] {
+  id bigint [pk]
+  Note: 'tham chiếu - bảng thuộc hình khác'
+}
+
 Ref: receivable.unit_id > unit.id
 Ref: receivable.period_id > billing_period.id
 Ref: receivable.fee_type_id > fee_type.id
@@ -212,11 +233,14 @@ Ref: ledger_entry.adjustment_id > adjustment.id
 Ref: ledger_entry.reverses_entry_id - ledger_entry.id
 Ref: ledger_entry.period_id > billing_period.id
 Ref: statement_line.import_id > statement_import.id
+Ref: payment_payer_link.txn_id > payment_txn.id
+Ref: payment_payer_link.person_id > person.id
 
 TableGroup payment {
   receivable
   payment_txn
   payment_assignment
+  payment_payer_link
   adjustment
   ledger_entry
   statement_import

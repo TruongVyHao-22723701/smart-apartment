@@ -73,6 +73,8 @@ Table gate {
   building_id bigint [not null]
   code varchar(20) [not null]
   name varchar(100) [not null]
+  active boolean [not null, default: true]
+  ended_on date [note: 'BV đề nghị, BQL duyệt (gate_change)']
   indexes {
     (building_id, code) [unique]
   }

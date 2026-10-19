@@ -193,10 +193,11 @@ Table login_attempt {
 
 Table approval_request {
   id bigint [pk, increment]
-  subject_type varchar(40) [not null, note: 'fee_notice, adjustment, vehicle, residency, maintenance_plan, announcement, kb_document_version, config_change, meter_replacement, payment_refund']
+  subject_type varchar(40) [not null, note: 'fee_batch, fee_notice (thay thế/ngoại lệ), adjustment, vehicle, residency, maintenance_plan, announcement, kb_document_version, config_change_request, meter_replacement, meter_reading_correction, reading_lock, payment_payer_link, asset_change, meter_change, gate_change, incident_downgrade, payment_refund']
   subject_id bigint [not null]
   building_id bigint
   step smallint [not null, note: '1 = BQL, 2 = BQT (nếu bật)']
+  round smallint [not null, default: 1, note: 'lần trình; trình lại sau từ chối/sửa lô = round + 1 (CR-001, D-075)']
   step_role varchar(30) [not null]
   status approval_status [not null, default: 'pending']
   requested_by bigint [not null]
@@ -205,7 +206,7 @@ Table approval_request {
   reason text [note: 'bắt buộc khi rejected']
   created_at timestamptz [not null, default: `now()`]
   indexes {
-    (subject_type, subject_id, step) [unique]
+    (subject_type, subject_id, round, step) [unique]
     (status, step_role, building_id)
   }
   Note: 'FR-AUTH-04: CHECK decided_by <> requested_by khi cấu hình tách quyền bật (kiểm ở service + trigger). BQT bật/tắt = cấu hình (D-018).'

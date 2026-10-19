@@ -40,6 +40,15 @@ Enum wo_status {
   confirmed
 }
 
+Enum incident_status {
+  open
+  in_progress
+  pending_downgrade
+  recovered
+  closed
+  downgraded
+}
+
 Table ticket {
   id bigint [pk, increment]
   building_id bigint [not null]
@@ -54,6 +63,7 @@ Table ticket {
   scope ticket_scope
   status ticket_status [not null, default: 'new']
   parent_ticket_id bigint [note: 'ticket gốc (FR-TKT-08)']
+  incident_id bigint [note: 'liên kết báo cáo/ticket vào hồ sơ sự cố (EMG-05)']
   external_party text [note: 'người phụ trách ngoài, nhà thầu/CĐT (FR-TKT-03)']
   due_at timestamptz
   waiting_reason text
@@ -112,19 +122,39 @@ Table incident {
   incident_type varchar(40) [not null]
   location_text varchar(300)
   lead_user_id bigint [not null, note: 'người phụ trách ngay khi tạo (FR-EMG-01)']
-  status varchar(20) [not null, default: 'open']
-  ticket_id bigint
+  status incident_status [not null, default: 'open']
+  ticket_id bigint [note: 'ticket tạo khi hạ mức']
+  opened_by bigint [not null]
+  recovery_confirmer_id bigint [note: 'người xác nhận phục hồi do BQL chỉ định trên sự cố (D-061)']
+  requires_external_clearance boolean [not null, default: false, note: 'theo loại sự cố cấu hình (PCCC, cứu nạn…)']
+  clearance_file_id bigint [note: 'bằng chứng xác nhận an toàn bên ngoài']
+  downgrade_requested_by bigint
+  downgrade_reason text
   recovery_confirmed_by bigint
   recovery_confirmed_at timestamptz
   opened_at timestamptz [not null, default: `now()`]
   closed_at timestamptz
-  Note: 'FR-EMG-01..04. CHECK (status=closed) => recovery_confirmed_by NOT NULL. Không tham chiếu AI.'
+  Note: 'FR-EMG-01..04. CHECK (status=closed) => recovery_confirmed_by NOT NULL AND (NOT requires_external_clearance OR clearance_file_id NOT NULL); recovery_confirmed_by = recovery_confirmer_id; người đóng là BQL và khác người xác nhận. Hạ mức không được khi requires_external_clearance và chưa có clearance_file_id (EMG-05). Không tham chiếu AI.'
+}
+
+Table incident_responder {
+  id bigint [pk, increment]
+  incident_id bigint [not null]
+  user_id bigint [not null]
+  assigned_by bigint [not null]
+  assigned_reason text [note: 'bắt buộc khi người mở phân công lúc BQL vắng (D-066)']
+  assigned_at timestamptz [not null, default: `now()`]
+  indexes {
+    (incident_id, user_id) [unique]
+  }
+  Note: '[APPEND-ONLY] Người được phân công xử lý sự cố; quyền ghi diễn biến (FR-EMG-02, D-066).'
 }
 
 Table incident_log {
   id bigint [pk, increment]
   incident_id bigint [not null]
   step_text text [not null]
+  evidence_file_id bigint
   actor_id bigint [not null]
   actual_at timestamptz [not null, note: 'thời điểm thực tế (nhập bù)']
   recorded_at timestamptz [not null, default: `now()`]
@@ -153,6 +183,7 @@ Table asset {
   code varchar(40) [not null]
   name varchar(200) [not null]
   active boolean [not null, default: true]
+  ended_on date [note: 'ngừng thay vì xóa; KY đề nghị, BQL duyệt (asset_change)']
   indexes {
     (building_id, code) [unique]
   }
@@ -272,12 +303,15 @@ Ref: checklist_result.work_order_id > work_order.id
 Ref: checklist_result.item_id > checklist_item.id
 Ref: checklist_result.linked_ticket_id > ticket.id
 Ref: contractor_record.work_order_id > work_order.id
+Ref: incident_responder.incident_id > incident.id
+Ref: ticket.incident_id > incident.id
 
 TableGroup ticket_maintenance {
   ticket
   ticket_status_history
   work_order
   incident
+  incident_responder
   incident_log
   contractor_record
   asset

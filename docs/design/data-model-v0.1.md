@@ -1,7 +1,7 @@
 # Mô hình dữ liệu — v0.1 (TASK-007 #1)
 
 **Trạng thái:** DRAFT (chưa Gate 3; chờ Codex review chéo) · **Ngày:** 19/10/2026
-**Nguồn lược đồ:** [smart-apartment.dbml](dbml/smart-apartment.dbml) (66 bảng, 17 TableGroup, 116 quan hệ; đã parse thành công bằng `@dbml/core`). ERD xuất ảnh bằng dbdiagram.io do **người dùng** thực hiện (D-056); tài liệu này là từ điển dữ liệu và quy tắc mà DBML không biểu diễn được.
+**Nguồn lược đồ:** [smart-apartment.dbml](dbml/smart-apartment.dbml) (rev.1: 73 bảng, 17 TableGroup, 141 quan hệ; bản 66 bảng đã parse bằng `@dbml/core`, bản rev.1 chỉ kiểm bằng script nội bộ — parse `@dbml/core` NOT RUN). ERD xuất ảnh bằng dbdiagram.io do **người dùng** thực hiện (D-056); tài liệu này là từ điển dữ liệu và quy tắc mà DBML không biểu diễn được.
 **Cơ sở:** D-053 (ADR-P03, P04, P07, P10, P12), D-054, D-056, D-022; [domain-model](../models/domain-model-v0.1.md), [SRS](../requirements/srs-v0.1.md). Nhãn: FACT · SOURCE CLAIM · ASSUMPTION · PROPOSAL · APPROVED. **Mọi lựa chọn trong tài liệu này là PROPOSAL** trừ ràng buộc nêu rõ là đã duyệt ở ADR.
 **Không có** mã ứng dụng, script migration chạy được, Dockerfile hay dữ liệu thật. SQL dưới đây chỉ là **mô tả** để thiết kế migration ở bước implement.
 
@@ -22,13 +22,13 @@
 | N9 | Không xóa vật lý bản ghi nghiệp vụ (cư trú, thông báo, giao dịch…); kết thúc bằng trạng thái/ngày. Ngoại lệ có kiểm soát: dọn dẹp retention (§7). | BR-102, FR-AUD-06 |
 | N10 | Dữ liệu tổng hợp mang `data_origin` ở nơi trộn thật/giả lập có thể xảy ra (chỉ số, cờ A3, tệp, IoT). | D-022, FR-SIM-03, NFR-11 |
 
-### 1.1. Cách trình bày ERD (66 bảng quá lớn cho một hình)
+### 1.1. Cách trình bày ERD (73 bảng quá lớn cho một hình)
 
 | Hình | Nguồn | Dùng cho |
 |---|---|---|
 | ER tổng quan khái niệm (~20 thực thể, không cột) | `diagrams/er-overview.html` → `docs/diagrams/svg/er-overview.svg` (skill diagram-design) | thân báo cáo, mở đầu chương dữ liệu |
 | 6 hình theo module | `dbml/views/v1…v6-*.dbml` (**sinh tự động** bằng `python scripts/dbml_split.py`, không sửa tay); người dùng nhập từng tệp vào dbdiagram.io và xuất ảnh | thân báo cáo hoặc phụ lục; bảng khác hình chỉ hiện dạng tham chiếu (xám) |
-| Toàn bộ 66 bảng | `dbml/smart-apartment.dbml` (nguồn duy nhất) | phụ lục, bản in lớn/tra cứu |
+| Toàn bộ 73 bảng | `dbml/smart-apartment.dbml` (nguồn duy nhất) | phụ lục, bản in lớn/tra cứu |
 | Từ điển dữ liệu | tài liệu này + `.dbml` | phụ lục |
 
 Sửa lược đồ chỉ ở `smart-apartment.dbml`, rồi chạy lại script để sinh các hình con.
@@ -154,7 +154,7 @@ Mức cô lập mặc định `READ COMMITTED`; các điểm cần mạnh hơn d
 | Vai trò DB | Dùng bởi | Quyền |
 |---|---|---|
 | `sa_owner` | chạy migration (CI/deploy), sở hữu đối tượng | DDL; **không** dùng khi chạy ứng dụng |
-| `sa_app` | tiến trình web và worker | `SELECT, INSERT, UPDATE` bảng thường; **chỉ `SELECT, INSERT`** (không UPDATE/DELETE) trên: `audit_log`, `ledger_entry`, `payment_txn`, `payment_assignment`, `receivable`, `login_attempt`, `ticket_status_history`, `incident_log`, `gate_scan_log`, `config_value`, `water_tier`, `amenity_rule`, `ai_control_event`, `ai_usage_log`, `iot_event`; không `DELETE` ở bất kỳ bảng nghiệp vụ nào (trừ dọn dẹp `auth_session`, `idempotency_key`, `job_queue` đã xong); không quyền DDL, không `TRUNCATE` |
+| `sa_app` | tiến trình web và worker | `SELECT, INSERT, UPDATE` bảng thường; **chỉ `SELECT, INSERT`** (không UPDATE/DELETE) trên: `audit_log`, `ledger_entry`, `payment_txn`, `payment_assignment`, `receivable`, `login_attempt`, `ticket_status_history`, `incident_log`, `gate_scan_log`, `config_value`, `water_tier`, `amenity_rule`, `ai_control_event`, `ai_usage_log`, `iot_event`, `incident_responder`; không `DELETE` ở bất kỳ bảng nghiệp vụ nào (trừ dọn dẹp `auth_session`, `idempotency_key`, `job_queue` đã xong); không quyền DDL, không `TRUNCATE` |
 | `sa_retention` | job retention (kết nối riêng, lịch cố định) | `DELETE` duy nhất trên `gate_scan_log` (quá 12 tháng) và `UPDATE file_object.deleted_at`; **không** đụng `audit_log`/sổ cái (FR-AUD-06) |
 | `sa_report` | báo cáo/xuất (nếu tách) | `SELECT` trên view báo cáo; không PII thừa |
 | `sa_backup` | `pg_dump` | `SELECT` toàn bộ |
@@ -269,7 +269,21 @@ Ràng buộc bắt buộc (options §11.2, ADR-P02): migration có phiên bản 
 | DM-06 | Cổng sổ giấy nhập bù: ai nhập và duyệt? | Bảo vệ nhập; BQL xem báo cáo nhập bù |
 | DM-07 | Làm tròn tiền theo dòng hay theo tổng (BR-306 chỉ nói "làm tròn đồng") | Làm tròn từng dòng, tổng = tổng dòng (không lệch đồng) |
 
-## 15. Checkpoint
+## 15. Sửa đổi rev.1 — áp dụng CR-001 (19/10/2026, D-061…D-077; không phải Gate 3)
+
+| Quyết định | Thay đổi lược đồ / quy tắc | Finding |
+|---|---|---|
+| D-062, D-067 cấu hình | Thêm `config_key` (nhóm `money`/`deadline`/`resident_rights`/`technical`/`unclassified`; `unclassified` xử lý như cần duyệt) và `config_change_request` (vòng đời đề nghị, căn cứ `basis_type` + `basis_file_id`). `config_value`/`water_tier` chỉ nhận dòng **sau duyệt cuối** (`change_request_id`); §3 "giá trị tại ngày D" chỉ đọc các dòng này. Chặn hồi tố: `effective_from` ≥ ngày duyệt. `water_tier.norm_basis` = `per_meter` (D-076 R-2). | AF-002 |
+| D-063, D-068, D-077 đính chính | Thêm `meter_reading_correction` (chỉ-thêm trừ trạng thái duyệt; một bản chờ mỗi điểm đọc). Giá trị hiệu lực của điểm đọc = đính chính đã duyệt mới nhất; chuỗi `prev_reading` dùng giá trị hiệu lực. `fee_notice_line` thêm `source_correction_id`, `consumption_from/to`, `tariff_change_request_id`; UNIQUE một phần `(source_correction_id, adjust_origin_period_id, fee_type_id)` chống ghi trùng. Chênh lệch = tiền đúng − tổng tiền phải thu đã ghi cho (kỳ gốc, phí nước, căn), tính dưới `pg_advisory_xact_lock(meter_id)`. Công thức: CR-001 §5. | AF-001 |
+| D-064, D-069, D-076 kỳ | `billing_period` thêm `period_start`, `kind` (`regular`/`first`/`transition`/`irregular`), `financial_closed_at/by`, `reconciliation_file_id`; khóa chỉ số duyệt qua `approval_request` (`reading_lock`). "Kỳ hiện tại" để ghi điều chỉnh = kỳ chưa đóng sổ sớm nhất. Một ngày chốt cho dự án; `cutoff_date` thuộc tháng của `code`; kỳ liên tiếp không chồng/không hở. `reading_window_days` là khóa cấu hình (giữ chỗ ±3). | AF-005 |
+| D-075 duyệt lô | Thêm `fee_batch` (kỳ × tòa, `version`, `content_hash`); `fee_notice.batch_id`; `approval_request.round` vào khóa duy nhất ⇒ trình lại được. | AF-007, AF-008 |
+| D-061, D-066 sự cố | `incident.status` dùng enum `incident_status`; thêm `opened_by`, `recovery_confirmer_id`, `requires_external_clearance`, `clearance_file_id`, trường đề nghị hạ mức; bảng `incident_responder` (lý do bắt buộc khi người mở phân công lúc BQL vắng); `ticket.incident_id`; `incident_log.evidence_file_id`. | AF-004 |
+| D-070, D-077 người nộp | Thêm `payment_payer_link` (KT/TQ đề nghị kèm chứng từ, BQL xác minh). **Khác CR-001:** không thêm cột `payment_txn.payer_person_id` vì `payment_txn` chỉ-thêm, không UPDATE được khi xác minh sau; liên kết đã duyệt là nguồn cho FR-RES-16. | AF-029 |
+| D-077 danh mục | `asset.ended_on`, `meter.ended_on`, `gate.active/ended_on`: ngừng hiệu lực thay vì xóa; giá trị đề nghị lưu ở `master_data_change`, duyệt qua `approval_request` (`asset_change`, `meter_change`, `gate_change`). | AF-021 |
+
+Vai trò DB (§7): thêm `incident_responder` vào danh sách chỉ `SELECT, INSERT` của `sa_app`; `config_value`, `water_tier` giữ chỉ-thêm. Các finding audit **không** thuộc CR-001 (AF-003, AF-006 phần chuỗi thu hồi, AF-009…AF-014, AF-016, AF-017, P3) vẫn mở.
+
+## 16. Checkpoint
 
 - *Đã xong:* lược đồ DBML 66 bảng/17 nhóm (parse OK), từ điển và quy tắc: hiệu lực cư trú, cấu hình, sổ cái chỉ-thêm + bút toán đảo, tách phát lại kỹ thuật/trùng nghiệp vụ (FR-PAY-06), đồng thời QR/tiện ích/ghi thu/outbox, vai trò DB, PII theo cột, chỉ mục, sao lưu/nhập bù, ma trận FR→bảng, lựa chọn ORM/migration (PROPOSAL, UNKNOWN nêu rõ).
 - *Quyết định:* không có APPROVED mới; tất cả là PROPOSAL. Khác DM-B2 ở mức vật lý: Phân bổ và Dư có gộp vào `ledger_entry` (ghi tại §2).
@@ -277,3 +291,4 @@ Ràng buộc bắt buộc (options §11.2, ADR-P02): migration có phiên bản 
 - *Câu hỏi mở:* §14 (DM-01…07).
 - *Sau review Codex (PR #6):* sửa RV-03…RV-07 (bút toán Dư có hai bước, bất biến có dấu, ngoại lệ retention, EXCLUDE theo `slot_exclusive`, chỉ số giữa kỳ); chờ Codex re-check.
 - *Bước tiếp:* Codex re-check, rồi #3 khi người dùng cho tiếp.
+- *rev.1 (19/10/2026):* áp dụng CR-001 — 73 bảng, 141 quan hệ (§15); views sinh lại bằng `dbml_split.py`; parse `@dbml/core` NOT RUN.

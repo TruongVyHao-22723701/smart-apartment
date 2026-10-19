@@ -1,5 +1,12 @@
 // Hình v6-ai-sim-platform - SINH TỰ ĐỘNG từ smart-apartment.dbml bằng scripts/dbml_split.py. Không sửa tay.
 
+Enum approval_status {
+  pending
+  approved
+  rejected
+  cancelled
+}
+
 Enum job_status {
   queued
   running
@@ -181,6 +188,22 @@ Table audit_log {
   Note: '[APPEND-ONLY] FR-AUD-01/02. Ghi trong cùng giao dịch với nghiệp vụ; không qua hàng đợi (ADR-P03/P10). Không chuỗi băm ở MVP (F-05).'
 }
 
+Table master_data_change {
+  id bigint [pk, increment]
+  object_type varchar(20) [not null, note: 'asset, meter, gate']
+  object_id bigint [note: 'null khi tạo mới']
+  building_id bigint [not null]
+  action varchar(10) [not null, note: 'create, update, end (ngừng hiệu lực, không xóa)']
+  proposed jsonb [not null, note: 'giá trị đề nghị; áp vào bảng đích khi duyệt']
+  status approval_status [not null, default: 'pending']
+  requested_by bigint [not null]
+  created_at timestamptz [not null, default: `now()`]
+  indexes {
+    (object_type, status)
+  }
+  Note: 'Đề nghị thay đổi danh mục thiết bị/đồng hồ/cổng (CR-001, D-073, D-077); duyệt qua approval_request (asset_change, meter_change, gate_change).'
+}
+
 Table job_queue {
   id bigint [pk, increment]
   kind varchar(50) [not null, note: 'notify.deliver, notify.remind, fee.generate, maintenance.generate, ticket.overdue, retention.sweep, ai.a3.run, ticket.autoclose']
@@ -263,6 +286,7 @@ Ref: anomaly_flag.building_id > building.id
 Ref: iot_device.building_id > building.id
 Ref: iot_event.device_id > iot_device.id
 Ref: audit_log.corrects_audit_id - audit_log.id
+Ref: master_data_change.building_id > building.id
 
 TableGroup ai_sim_platform {
   kb_document
@@ -274,6 +298,7 @@ TableGroup ai_sim_platform {
   iot_device
   iot_event
   audit_log
+  master_data_change
   job_queue
   idempotency_key
   file_object

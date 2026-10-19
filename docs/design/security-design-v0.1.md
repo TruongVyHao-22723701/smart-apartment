@@ -81,7 +81,7 @@ Dữ liệu máy đọc được: [permission-matrix.json](permission-matrix.jso
 | Chức năng (SRS §3) | RES | HC | BQL | KT | TQ | KY | BV | QT | BQT |
 |---|---|---|---|---|---|---|---|---|---|
 | Hồ sơ căn hộ/cư dân (tạo, cập nhật) | V (căn mình) | X | X+D | V | – | – | – | – | – |
-| Duyệt/kết thúc quan hệ cư trú | – | D | D | – | – | – | – | – | – |
+| Duyệt/kết thúc quan hệ cư trú | – | X (lập, kết thúc) | D | – | – | – | – | – | – |
 | Đăng ký xe/thẻ | X (căn mình) | D | D | V | – | – | V (tra cứu) | – | – |
 | Cấu hình biểu phí, hạn, ngưỡng | – | – | D | X | – | – | – | X | D (nếu bật) |
 | Ghi chỉ số nước | – | – | – | X | X | X | – | – | – |
@@ -106,6 +106,28 @@ Dữ liệu máy đọc được: [permission-matrix.json](permission-matrix.jso
 | Xem cờ bất thường (A3) | – | – | V | V | – | X (đóng cờ) | – | – | V (tổng hợp) |
 | Xem nhật ký | – | – | V | – | – | – | – | V | V (tổng hợp) |
 | Báo cáo tổng hợp | – | – | V | V | V | V (kỹ thuật) | – | V | V |
+| Duyệt thay/quay vòng đồng hồ (CR-001) | – | – | D | X (đề nghị) | X (đề nghị) | X (đề nghị) | – | – | – |
+| Đề nghị/duyệt đính chính chỉ số (CR-001) | – | – | D | X (đề nghị) | X (đề nghị) | X (đề nghị) | – | – | – |
+| Khóa chỉ số kỳ (CR-001) | – | – | D | X (đề nghị) | X (đề nghị) | X (đề nghị) | – | – | – |
+| Đóng sổ tài chính kỳ (CR-001) | – | – | X+D | X (báo cáo đối soát) | – | – | – | – | V |
+| Xác minh người nộp tiền (CR-001) | – | – | D | X (đề nghị) | X (đề nghị) | – | – | – | – |
+| Nhập biên bản/cập nhật hộ nhà thầu (CR-001) | – | – | X | – | – | – | – | – | – |
+| Báo sự cố khẩn (CR-001) | X (ticket khẩn) | X | X | – | – | X | X | – | – |
+| Mở hồ sơ sự cố, chọn người phụ trách (CR-001) | – | X | X | – | – | X | X | – | – |
+| Ghi diễn biến sự cố (CR-001) | – | X (nếu được phân công) | X | – | – | X (nếu được phân công) | X (nếu được phân công) | – | – |
+| Phân công người xử lý sự cố (CR-001) | – | X (người mở, BQL vắng) | X | – | – | X (người mở, BQL vắng) | X (người mở, BQL vắng) | – | – |
+| Chỉ định người xác nhận phục hồi (CR-001) | – | – | X | – | – | – | – | – | – |
+| Xác nhận phục hồi (CR-001) | – | – | X (nếu được chỉ định) | – | – | X (nếu được chỉ định) | – | – | – |
+| Đề nghị hạ mức sự cố (CR-001) | – | X | X | – | – | – | – | – | – |
+| Quyết định hạ mức, đóng sự cố (CR-001) | – | – | X+D | – | – | – | – | – | V (tổng hợp) |
+| Danh mục thiết bị: tạo/sửa/ngừng (CR-001) | – | – | D | – | – | X (đề nghị) | – | – | – |
+| Danh mục đồng hồ: tạo/sửa/ngừng (CR-001) | – | – | D | X (đề nghị) | X (đề nghị) | X (đề nghị) | – | – | – |
+| Danh mục cổng/chốt: tạo/sửa/ngừng (CR-001) | – | – | D | – | – | – | X (đề nghị) | – | – |
+| Đóng/mở tiện ích để bảo trì (CR-001) | – | – | X | – | – | – | – | – | – |
+| Đính chính nhật ký (bản bổ sung liên kết) (CR-001) | – | – | X | – | – | – | – | – | – |
+| Kích hoạt Kill Switch AI (CR-001, D-050) | – | – | X | – | – | – | – | X | – |
+| Hủy Kill Switch, đổi cờ AI (CR-001, D-050) | – | – | – | – | – | – | – | X | – |
+| Xem lịch sử của chính mình sau khi hết quan hệ (CR-001) | V (bản ghi của mình) | – | – | – | – | – | – | – | – |
 | Quản lý tài khoản, vai trò, cấu hình hệ thống | – | – | – | – | – | – | – | X | – |
 
 ### 5.2. Action được cấp theo vai trò
@@ -113,7 +135,7 @@ Dữ liệu máy đọc được: [permission-matrix.json](permission-matrix.jso
 | Chức năng | Vai trò → action được cấp (còn lại **từ chối**) | Phạm vi |
 |---|---|---|
 | Hồ sơ căn hộ/cư dân (tạo, cập nhật) | **RES**: `unit.read_own`, `person.read_own`<br>**HC**: `unit.read`, `person.read`, `unit.write`, `person.write`, `residency.create`<br>**BQL**: `unit.read`, `person.read`, `unit.write`, `person.write`, `residency.create`, `profile.approve`<br>**KT**: `unit.read`, `person.read_min` | building; cư dân: unit |
-| Duyệt/kết thúc quan hệ cư trú | **HC**: `residency.approve`, `residency.reject`, `residency.end`<br>**BQL**: `residency.approve`, `residency.reject`, `residency.end` | building |
+| Duyệt/kết thúc quan hệ cư trú | **HC**: `residency.end`<br>**BQL**: `residency.approve`, `residency.reject`, `residency.end` | building |
 | Đăng ký xe/thẻ | **RES**: `vehicle.register`, `card.request`, `vehicle.read_own`<br>**HC**: `vehicle.read`, `vehicle.approve`, `card.issue`<br>**BQL**: `vehicle.read`, `vehicle.approve`, `card.issue`<br>**KT**: `vehicle.read`<br>**BV**: `vehicle.lookup` | unit (cư dân); building (staff) |
 | Cấu hình biểu phí, hạn, ngưỡng | **BQL**: `config.fee.read`, `config.fee.approve`<br>**KT**: `config.fee.write`<br>**QT**: `config.fee.write`<br>**BQT**: `config.fee.read`, `config.fee.approve_bqt` | project/building |
 | Ghi chỉ số nước | **KT**: `meter_reading.record`<br>**TQ**: `meter_reading.record`<br>**KY**: `meter_reading.record` | building |
@@ -138,6 +160,28 @@ Dữ liệu máy đọc được: [permission-matrix.json](permission-matrix.jso
 | Xem cờ bất thường (A3) | **BQL**: `anomaly_flag.read`<br>**KT**: `anomaly_flag.read`<br>**KY**: `anomaly_flag.read`, `anomaly_flag.close`<br>**BQT**: `anomaly_summary.read` | building |
 | Xem nhật ký | **BQL**: `audit.read`<br>**QT**: `audit.read`<br>**BQT**: `audit_summary.read` | building/project |
 | Báo cáo tổng hợp | **BQL**: `report.read`<br>**KT**: `report.read`<br>**TQ**: `report.read`<br>**KY**: `report.read_technical`<br>**QT**: `report.read`<br>**BQT**: `report.read_summary` | building/project |
+| Duyệt thay/quay vòng đồng hồ (CR-001) | **BQL**: `meter_replacement.approve`, `meter_replacement.read_pending`<br>**KT**: `meter_replacement.request`<br>**TQ**: `meter_replacement.request`<br>**KY**: `meter_replacement.request` | building |
+| Đề nghị/duyệt đính chính chỉ số (CR-001) | **BQL**: `meter_reading_correction.approve`<br>**KT**: `meter_reading_correction.request`<br>**TQ**: `meter_reading_correction.request`<br>**KY**: `meter_reading_correction.request` | building |
+| Khóa chỉ số kỳ (CR-001) | **BQL**: `billing_period.lock_readings_approve`<br>**KT**: `billing_period.lock_readings_request`<br>**TQ**: `billing_period.lock_readings_request`<br>**KY**: `billing_period.lock_readings_request` | building |
+| Đóng sổ tài chính kỳ (CR-001) | **BQL**: `billing_period.close`<br>**KT**: `billing_period.reconciliation_prepare`<br>**BQT**: `period_close_summary.read` | project |
+| Xác minh người nộp tiền (CR-001) | **BQL**: `payment.payer_verify`<br>**KT**: `payment.payer_link_request`<br>**TQ**: `payment.payer_link_request` | building |
+| Nhập biên bản/cập nhật hộ nhà thầu (CR-001) | **BQL**: `contractor_record.write` | building |
+| Báo sự cố khẩn (CR-001) | **RES**: `incident.report`<br>**HC**: `incident.report`<br>**BQL**: `incident.report`<br>**KY**: `incident.report`<br>**BV**: `incident.report` | unit (cư dân); building (staff) |
+| Mở hồ sơ sự cố, chọn người phụ trách (CR-001) | **HC**: `incident.open`<br>**BQL**: `incident.open`<br>**KY**: `incident.open`<br>**BV**: `incident.open` | building |
+| Ghi diễn biến sự cố (CR-001) | **HC**: `incident.log_assigned`<br>**BQL**: `incident.log`<br>**KY**: `incident.log_assigned`<br>**BV**: `incident.log_assigned` | building; người được phân công |
+| Phân công người xử lý sự cố (CR-001) | **HC**: `incident.assign_when_bql_absent`<br>**BQL**: `incident.assign`<br>**KY**: `incident.assign_when_bql_absent`<br>**BV**: `incident.assign_when_bql_absent` | building; người mở khi BQL vắng |
+| Chỉ định người xác nhận phục hồi (CR-001) | **BQL**: `incident.designate_confirmer` | building |
+| Xác nhận phục hồi (CR-001) | **BQL**: `incident.confirm_recovery`<br>**KY**: `incident.confirm_recovery` | building; người được chỉ định |
+| Đề nghị hạ mức sự cố (CR-001) | **HC**: `incident.downgrade_request`<br>**BQL**: `incident.downgrade_request` | building |
+| Quyết định hạ mức, đóng sự cố (CR-001) | **BQL**: `incident.downgrade_decide`, `incident.close`<br>**BQT**: `incident_summary.read` | building |
+| Danh mục thiết bị: tạo/sửa/ngừng (CR-001) | **BQL**: `asset.approve`<br>**KY**: `asset.request` | building |
+| Danh mục đồng hồ: tạo/sửa/ngừng (CR-001) | **BQL**: `meter.approve`<br>**KT**: `meter.request`<br>**TQ**: `meter.request`<br>**KY**: `meter.request` | building |
+| Danh mục cổng/chốt: tạo/sửa/ngừng (CR-001) | **BQL**: `gate.approve_change`<br>**BV**: `gate.request_change` | building |
+| Đóng/mở tiện ích để bảo trì (CR-001) | **BQL**: `amenity.close_for_maintenance` | project/building |
+| Đính chính nhật ký (bản bổ sung liên kết) (CR-001) | **BQL**: `audit.correct` | building/project |
+| Kích hoạt Kill Switch AI (CR-001, D-050) | **BQL**: `ai.control.killswitch_activate`<br>**QT**: `ai.control.killswitch_activate` | project |
+| Hủy Kill Switch, đổi cờ AI (CR-001, D-050) | **QT**: `ai.control.killswitch_release`, `ai.control.flags_write` | project |
+| Xem lịch sử của chính mình sau khi hết quan hệ (CR-001) | **RES**: `history.read_own` | own records |
 | Quản lý tài khoản, vai trò, cấu hình hệ thống | **QT**: `account.manage`, `role.assign`, `config.system` | project |
 
 Vai trò viết tắt: RES cư dân · HC Hành chính/CSKH · BQL Trưởng/phó BQL · KT Kế toán · TQ Thủ quỹ · KY Kỹ thuật · BV Bảo vệ · QT Quản trị HT · BQT.
@@ -146,19 +190,11 @@ Các action `kb.read`, `config.fee.read`, `*.read_pending`, `*.read_for_approval
 
 Ghi chú diễn giải (cần xác nhận, SEC-08): (a) hàng 1 ô `D` của BQL ánh xạ `profile.approve` (SRS không nêu rõ đối tượng duyệt); (b) hàng 18: `access_pass.revoke` cho BQL lấy từ FR-QR-06 ("người tạo hoặc BQL") dù ô SRS của BQL chỉ là V; (c) hàng 13: `ticket.confirm_handover` của BQL là bước "V+D" (FR-TKT-07).
 
-**Quyền ngoài ma trận SRS (nguồn riêng):**
-
-| Quyền (code) | Vai trò | Nguồn | Trạng thái |
-|---|---|---|---|
-| `meter_replacement.approve` | BQL | FR-MTR-03 ("Trưởng/phó BQL duyệt"; SRS §3 không có hàng) | chỉ BQL (USER DECISION D-060); từ chối vai trò khác kể cả HC; bổ sung ma trận SRS §3 qua change request, chưa làm |
-| `meter_replacement.read_pending` | BQL | đường đọc hồ sơ thay đồng hồ chờ duyệt (API-RV-03) | đi cùng `meter_replacement.approve` (chỉ BQL); chờ change request SRS |
-| `contractor_record.write` | BQL | FR-TKT-03, FR-MNT-09 ("BQL nhập") | chỉ BQL (USER DECISION D-060, API-08); thêm hàng vào SRS §3 qua change request, chưa làm |
-| `ai.control.killswitch_activate` | QT, BQL | ADR-P15 §2.2, D-050 | APPROVED (D-050) về vai trò; **chưa có FR** (CR SRS đang mở) |
-| `ai.control.killswitch_release`, `ai.control.flags_write` (cờ AI cục bộ/External LLM) | QT | D-050 | APPROVED về vai trò; bắt buộc lý do; bật External LLM còn cần duyệt riêng |
+**Quyền trước đây ngoài ma trận SRS:** từ rev.1 (CR-001, 19/10/2026) đã thành hàng riêng ở SRS §3 và nằm trong bảng 5.1/5.2: duyệt thay đồng hồ (`meter_replacement.*`, D-060/D-071), nhập biên bản nhà thầu (`contractor_record.write`), Kill Switch (`ai.control.*`: vai trò theo D-050, APPROVED qua D-053/ADR-P15; FR-AI-16 thêm bởi CR-001 là USER DECISION D-074, chưa Gate 3). `permission-matrix.json` không còn mục `extra`.
 
 **Hai họ AI (RV-02):** `ai.control.*` là action **điều khiển** (đổi trạng thái AI). `ai.run.*` là **thao tác của AI Gateway** (không phải action vai trò): `ai.run.a1` (gợi ý ticket), `ai.run.a2` (hỏi đáp), `ai.run.a3` (cờ bất thường), `ai.run.ocr`. Ánh xạ từ action của người dùng: `ai.faq.ask` → `ai.run.a2`; `ticket.triage` (xem/yêu cầu gợi ý) → `ai.run.a1`; job `/ai/a3/run` và `anomaly_flag.*` → `ai.run.a3`; `meter_reading.record` với OCR → `ai.run.ocr`. Kill Switch được kiểm **ở cổng vào AI Gateway** (sau khi Policy đã cho phép action người dùng), nên mọi đường vào đều bị chặn mà không cần đổi tên action vai trò. Kill Switch chỉ chặn họ `ai.run.*`; **không bao giờ** chặn `ai.control.*`, nếu không SYSADMIN không bật lại được (D-050).
 
-**Quy mô:** 109 action × 9 vai trò = 981 cặp (vai trò, action) trong ma trận; 150 cặp được cấp, 831 cặp bị từ chối.
+**Quy mô:** 140 action × 9 vai trò = 1260 cặp (vai trò, action) trong ma trận; 201 cặp được cấp, 1059 cặp bị từ chối.
 
 ## 6. Phiên, CSRF, mật khẩu, khóa tài khoản (ADR-P04, NFR-01)
 
@@ -294,7 +330,7 @@ Cổng CI: **mọi ca dưới đây phải đạt** trước khi gộp.
 
 ### 14.1. Nhóm A — ma trận action × vai trò (sinh từ dữ liệu, kỳ vọng độc lập)
 
-NT-A1: với **mỗi cặp (vai trò, action)** của §5.2 (882 cặp) sinh một ca: cặp được cấp ⇒ cho phép trong phạm vi hợp lệ; cặp không được cấp ⇒ 403/404 và có `authz.denied`. Cổng này kiểm cả ô có giá trị (không chỉ ô "–"), ví dụ BQT `ticket.close` bị chặn dù BQT có `ticket_summary.read`; Bảo vệ `vehicle.approve` bị chặn dù có `vehicle.lookup`; Kế toán `fee_notice.approve` bị chặn dù có `fee_notice.review`.
+NT-A1: với **mỗi cặp (vai trò, action)** của §5.2 (1.260 cặp ở rev.1; số sinh tự động ở dòng Quy mô) sinh một ca: cặp được cấp ⇒ cho phép trong phạm vi hợp lệ; cặp không được cấp ⇒ 403/404 và có `authz.denied`. Cổng này kiểm cả ô có giá trị (không chỉ ô "–"), ví dụ BQT `ticket.close` bị chặn dù BQT có `ticket_summary.read`; Bảo vệ `vehicle.approve` bị chặn dù có `vehicle.lookup`; Kế toán `fee_notice.approve` bị chặn dù có `fee_notice.review`.
 NT-A2: **kỳ vọng độc lập với Policy:** bảng kỳ vọng nằm trong tệp fixture kiểm thử riêng, tạo từ SRS §3 và được người rà soát đối chiếu từng hàng; test **không** import dữ liệu Policy để tự xác nhận. Một kiểm tự động phụ: ô "–" trong SRS ⇒ vai trò không có action nào trong hàng.
 NT-A3: ca riêng cho phân biệt đọc / tạo / thu hồi / duyệt: người tạo QR và BQL thu hồi được, Hành chính chỉ đọc; V không tự thành quyền revoke (FR-QR-06).
 
@@ -421,7 +457,24 @@ Cơ sở: nhóm chương của OWASP ASVS (**SOURCE CLAIM từ kiến thức nh�
 | SEC-08 | Đối tượng của ô `D` hàng 1 (BQL) và nhóm action của hàng 18 (BQL thu hồi QR) | `profile.approve`; BQL được `access_pass.revoke` theo FR-QR-06 |
 | SEC-07 | Bảo vệ tài khoản SYSADMIN khi chưa có MFA | Phiên ngắn hơn, audit đầy đủ, mật khẩu mạnh; ghi R-13 |
 
-## 20. Checkpoint
+## 20. Sửa đổi rev.1 — áp dụng CR-001 (19/10/2026, D-061…D-077; không phải Gate 3)
+
+Ma trận §5 sinh lại bằng `scripts/perm_build.py` từ SRS §3 rev.1 (49 hàng; 140 action; 201 cặp được cấp). Quy tắc Policy bổ sung:
+
+| Quy tắc | Căn cứ | Ca kiểm (thêm vào §14) |
+|---|---|---|
+| Quan hệ cư trú: HC lập/kết thúc, chỉ BQL `residency.approve/reject`; người lập ≠ người duyệt | D-072, FR-RES-03, FR-AUTH-04 | NT-D5: HC tự duyệt quan hệ ⇒ 403 |
+| Đề nghị ↔ duyệt là hai action và hai người khác nhau: cấu hình, khóa chỉ số, đính chính chỉ số (`meter_reading_correction.*`), đính chính chỉ số, thay đồng hồ, xác minh người nộp, danh mục thiết bị/đồng hồ/cổng | D-067, D-077, FR-AUTH-04 | NT-D6: cùng người đề nghị và duyệt từng loại ⇒ chặn khi tách quyền bật |
+| `incident.assign_when_bql_absent`: chỉ người mở hồ sơ (`incident.opened_by`), cùng tòa, lý do bắt buộc, audit; không cấp `close`/`downgrade_decide`/`confirm_recovery` | D-066 | NT-J1: BV mở rồi phân công khi BQL vắng ⇒ được; BV phân công sự cố người khác mở hoặc tòa khác ⇒ 403/404 |
+| `incident.confirm_recovery`: chỉ người được chỉ định (`recovery_confirmer_id`); người đóng ≠ người xác nhận | D-061, FR-EMG-02 | NT-J2 |
+| `incident.close`, `downgrade_decide`: chặn khi `requires_external_clearance` và thiếu `clearance_file_id` | D-066, EMG-05 | NT-J3 |
+| `incident.log_assigned`: chỉ lead/responder của sự cố | D-066 | NT-J4 |
+| `history.read_own` (cư dân hết quan hệ): chỉ bản ghi liên hệ trực tiếp đã xác minh (ticket `reporter_residency`, đặt chỗ/QR của mình, `notice_delivery.person_id`, giao dịch có `payment_payer_link` approved); không bản ghi sau `valid_to`; số dư là ảnh chụp tại `valid_to`, chỉ chủ/thuê; thời hạn theo retention (SR-10 OPEN) | D-065, D-070, D-077, FR-RES-16 | NT-C4…C6: giao dịch chưa xác minh ⇒ không hiện; hóa đơn sau `valid_to` ⇒ không hiện; còn quan hệ căn khác ⇒ căn đó dùng bình thường |
+| Hết quan hệ: thu hồi theo **từng quan hệ**, không khóa tài khoản; quyền kết thúc 00:00 ngày sau `valid_to` (Asia/Ho_Chi_Minh), kiểm mỗi request | D-065, D-070, FR-RES-05 | NT-C1 cập nhật |
+| Kill Switch: `ai.control.killswitch_release` không đổi `external_llm` (vẫn L0) | D-074, FR-AI-16 | NT-G9 |
+| Quản trị HT không có action nghiệp vụ mới; khóa cấu hình `technical` là phạm vi duy nhất của `config.system` | D-073, D-067 | NT-I5: QT đổi khóa `money`/`unclassified` trực tiếp ⇒ chặn |
+
+## 21. Checkpoint
 
 - *Đã xong:* mô hình quyết định Policy, ma trận SRS §3 → quy tắc (sinh tự động), phiên/CSRF/khóa/giới hạn tốc độ, QR, danh mục sự kiện audit, PII, Kill Switch/trạng thái AI (D-050, ADR-P06/P15), DB roles (tham chiếu), mối đe dọa, ca phủ định NT-A…I, danh sách ASVS chọn lọc, lựa chọn gói xác thực (PROPOSAL).
 - *Quyết định:* không có APPROVED mới; Kill Switch vai trò theo D-050 đã duyệt; mọi chi tiết còn lại là PROPOSAL.
@@ -429,3 +482,4 @@ Cơ sở: nhóm chương của OWASP ASVS (**SOURCE CLAIM từ kiến thức nh�
 - *Câu hỏi mở:* §19 (SEC-01…07).
 - *Sau review Codex (PR #6):* sửa RV-01 (ma trận action tường minh, NT-A1…A3) và RV-02 (`ai.control.*` không bị Kill Switch chặn, NT-G7/G8); chờ Codex re-check.
 - *Bước tiếp:* Codex re-check; api-contract (#3) khi người dùng cho tiếp.
+- *rev.1 (19/10/2026):* áp dụng CR-001 (§20); ma trận §5 sinh lại; ghi rõ: vai trò Kill Switch APPROVED qua D-053 (ADR-P15), FR-AI-16 là USER DECISION D-074.

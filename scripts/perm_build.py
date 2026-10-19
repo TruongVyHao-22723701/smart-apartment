@@ -9,7 +9,7 @@ for l in srs[i+2:]:
     rows.append([c.strip() for c in l.strip().strip('|').split('|')])
 A=[ # (phạm vi, {role:[actions]})
 ("building; cư dân: unit",{'RES':['unit.read_own','person.read_own'],'HC':['unit.read','person.read','unit.write','person.write','residency.create'],'BQL':['unit.read','person.read','unit.write','person.write','residency.create','profile.approve'],'KT':['unit.read','person.read_min']}),
-("building",{'HC':['residency.approve','residency.reject','residency.end'],'BQL':['residency.approve','residency.reject','residency.end']}),
+("building",{'HC':['residency.end'],'BQL':['residency.approve','residency.reject','residency.end']}),  # CR-001 D-072: HC lập/kết thúc, BQL duyệt
 ("unit (cư dân); building (staff)",{'RES':['vehicle.register','card.request','vehicle.read_own'],'HC':['vehicle.read','vehicle.approve','card.issue'],'BQL':['vehicle.read','vehicle.approve','card.issue'],'KT':['vehicle.read'],'BV':['vehicle.lookup']}),
 ("project/building",{'BQL':['config.fee.read','config.fee.approve'],'KT':['config.fee.write'],'QT':['config.fee.write'],'BQT':['config.fee.read','config.fee.approve_bqt']}),
 ("building",{'KT':['meter_reading.record'],'TQ':['meter_reading.record'],'KY':['meter_reading.record']}),
@@ -34,16 +34,39 @@ A=[ # (phạm vi, {role:[actions]})
 ("building",{'BQL':['anomaly_flag.read'],'KT':['anomaly_flag.read'],'KY':['anomaly_flag.read','anomaly_flag.close'],'BQT':['anomaly_summary.read']}),
 ("building/project",{'BQL':['audit.read'],'QT':['audit.read'],'BQT':['audit_summary.read']}),
 ("building/project",{'BQL':['report.read'],'KT':['report.read'],'TQ':['report.read'],'KY':['report.read_technical'],'QT':['report.read'],'BQT':['report.read_summary']}),
+# ---- CR-001 (D-060, D-061, D-064…D-077): mỗi hàng một hành động ----
+("building",{'BQL':['meter_replacement.approve','meter_replacement.read_pending'],'KT':['meter_replacement.request'],'TQ':['meter_replacement.request'],'KY':['meter_replacement.request']}),
+("building",{'BQL':['meter_reading_correction.approve'],'KT':['meter_reading_correction.request'],'TQ':['meter_reading_correction.request'],'KY':['meter_reading_correction.request']}),
+("building",{'BQL':['billing_period.lock_readings_approve'],'KT':['billing_period.lock_readings_request'],'TQ':['billing_period.lock_readings_request'],'KY':['billing_period.lock_readings_request']}),
+("project",{'BQL':['billing_period.close'],'KT':['billing_period.reconciliation_prepare'],'BQT':['period_close_summary.read']}),
+("building",{'BQL':['payment.payer_verify'],'KT':['payment.payer_link_request'],'TQ':['payment.payer_link_request']}),
+("building",{'BQL':['contractor_record.write']}),
+("unit (cư dân); building (staff)",{'RES':['incident.report'],'HC':['incident.report'],'BQL':['incident.report'],'KY':['incident.report'],'BV':['incident.report']}),
+("building",{'HC':['incident.open'],'BQL':['incident.open'],'KY':['incident.open'],'BV':['incident.open']}),
+("building; người được phân công",{'HC':['incident.log_assigned'],'BQL':['incident.log'],'KY':['incident.log_assigned'],'BV':['incident.log_assigned']}),
+("building; người mở khi BQL vắng",{'HC':['incident.assign_when_bql_absent'],'BQL':['incident.assign'],'KY':['incident.assign_when_bql_absent'],'BV':['incident.assign_when_bql_absent']}),
+("building",{'BQL':['incident.designate_confirmer']}),
+("building; người được chỉ định",{'BQL':['incident.confirm_recovery'],'KY':['incident.confirm_recovery']}),
+("building",{'HC':['incident.downgrade_request'],'BQL':['incident.downgrade_request']}),
+("building",{'BQL':['incident.downgrade_decide','incident.close'],'BQT':['incident_summary.read']}),
+("building",{'BQL':['asset.approve'],'KY':['asset.request']}),
+("building",{'BQL':['meter.approve'],'KT':['meter.request'],'TQ':['meter.request'],'KY':['meter.request']}),
+("building",{'BQL':['gate.approve_change'],'BV':['gate.request_change']}),
+("project/building",{'BQL':['amenity.close_for_maintenance']}),
+("building/project",{'BQL':['audit.correct']}),
+("project",{'BQL':['ai.control.killswitch_activate'],'QT':['ai.control.killswitch_activate']}),
+("project",{'QT':['ai.control.killswitch_release','ai.control.flags_write']}),
+("own records",{'RES':['history.read_own']}),
 ("project",{'QT':['account.manage','role.assign','config.system']}),
 ]
-assert len(A)==len(rows)==27
+assert len(A)==len(rows)==49, (len(A),len(rows))
 bad=[]
 for r,(sc,d) in zip(rows,A):
     for k,role in enumerate(R):
         has=r[k+1]!='–'
         if has!=bool(d.get(role)):bad.append((r[0],role,r[k+1],d.get(role)))
 print('inconsistent with SRS letters:',bad)
-extra={'meter_replacement.approve':['BQL'],'meter_replacement.read_pending':['BQL'],'contractor_record.write':['BQL'],'ai.control.killswitch_activate':['QT','BQL'],'ai.control.killswitch_release':['QT'],'ai.control.flags_write':['QT']}
+extra={}  # CR-001: các quyền trước đây ngoài ma trận đã thành hàng SRS §3
 acts=sorted({a for _,d in A for l in d.values() for a in l}|set(extra))
 allow=sum(len(l) for _,d in A for l in d.values())+sum(len(v) for v in extra.values())
 total=len(acts)*9
@@ -56,6 +79,8 @@ for r,(sc,d) in zip(rows,A):
 import pathlib
 SEC=pathlib.Path('docs/design/security-design-v0.1.md')
 s=SEC.read_text(encoding='utf8')
+a=s.index('### 5.2.'); b=s.index('Vai trò viết tắt')
+a1=s.index('### 5.1.'); s=s[:a1]+'### 5.1. Ô gốc SRS §3'+chr(10)*2+chr(10).join(t1)+chr(10)*2+s[s.index('### 5.2.'):]
 a=s.index('### 5.2.'); b=s.index('Vai trò viết tắt')
 s=s[:a]+'### 5.2. Action được cấp theo vai trò'+chr(10)*2+chr(10).join(t2)+chr(10)*2+s[b:]
 import re

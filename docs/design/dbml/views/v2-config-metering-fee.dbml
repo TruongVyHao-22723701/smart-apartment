@@ -1,5 +1,12 @@
 // Hình v2-config-metering-fee - SINH TỰ ĐỘNG từ smart-apartment.dbml bằng scripts/dbml_split.py. Không sửa tay.
 
+Enum approval_status {
+  pending
+  approved
+  rejected
+  cancelled
+}
+
 Enum meter_kind {
   master
   unit
@@ -29,10 +36,53 @@ Enum notice_status {
   cancelled
 }
 
+Enum config_category {
+  money
+  deadline
+  resident_rights
+  technical
+  unclassified
+}
+
+Enum period_kind {
+  regular
+  first
+  transition
+  irregular
+}
+
 Enum data_origin {
   real
   synthetic
   simulated
+}
+
+Table config_key {
+  id bigint [pk, increment]
+  param_key varchar(80) [not null, unique]
+  category config_category [not null, default: 'unclassified', note: 'unclassified xử lý như cần duyệt (D-067)']
+  requires_approval boolean [not null, default: true]
+  basis_required boolean [not null, default: false, note: 'true với nhóm money']
+  scope_level varchar(10) [not null, default: 'project', note: 'project | building; ngày chốt chỉ cấp project (D-076 R-3)']
+  Note: 'Danh mục khóa cấu hình (seed). CR-001 D-062, D-067. Danh mục cụ thể: OPEN (SR-11).'
+}
+
+Table config_change_request {
+  id bigint [pk, increment]
+  param_key varchar(80) [not null]
+  building_id bigint [note: 'null = toàn dự án']
+  value_text varchar(500) [note: 'giá trị đề nghị; bậc nước dùng water_tier gắn request']
+  value_type varchar(20) [not null]
+  effective_from date [not null, note: 'không trước ngày duyệt (chặn hồi tố, D-067)']
+  basis_type varchar(30) [note: 'contract, conference_resolution, tariff_decision, other; bắt buộc nếu basis_required']
+  basis_file_id bigint [note: 'tệp căn cứ']
+  status approval_status [not null, default: 'pending', note: 'draft/withdrawn ở tầng service; approved chỉ sau bước duyệt cuối']
+  requested_by bigint [not null]
+  created_at timestamptz [not null, default: `now()`]
+  indexes {
+    (param_key, status)
+  }
+  Note: 'Vòng đời đề nghị (CR-001 §4.2, D-062, D-067). Duyệt qua approval_request (subject_type=config_change_request). Duyệt cuối mới INSERT config_value/water_tier.'
 }
 
 Table fee_type {
@@ -51,12 +101,13 @@ Table config_value {
   value_text varchar(500) [not null]
   value_type varchar(20) [not null, note: 'int, decimal, bool, text, duration']
   effective_from date [not null]
+  change_request_id bigint [note: 'đề nghị đã duyệt sinh ra dòng này; null chỉ với khóa technical (CR-001)']
   created_by bigint [not null]
   created_at timestamptz [not null, default: `now()`]
   indexes {
     (param_key, building_id, effective_from) [unique, note: 'dùng COALESCE(building_id,0) trong chỉ mục vật lý']
   }
-  Note: '[APPEND-ONLY] Mỗi thay đổi = một dòng mới (FR-CFG-01/02). Lấy giá trị: dòng có effective_from lớn nhất <= ngày áp dụng. Không giá trị nghiệp vụ cứng trong mã (NFR-09).'
+  Note: CR-001: chỉ chứa phiên bản đã duyệt cuối (hoặc khóa technical). '[APPEND-ONLY] Mỗi thay đổi = một dòng mới (FR-CFG-01/02). Lấy giá trị: dòng có effective_from lớn nhất <= ngày áp dụng. Không giá trị nghiệp vụ cứng trong mã (NFR-09).'
 }
 
 Table water_tier {
@@ -66,6 +117,8 @@ Table water_tier {
   from_m3 integer [not null]
   to_m3 integer [note: 'null = vô hạn']
   price_vnd_per_m3 bigint [not null]
+  change_request_id bigint [not null, note: 'bộ bậc duyệt nguyên bộ (CR-001)']
+  norm_basis varchar(12) [not null, default: 'per_meter', note: 'prototype chỉ per_meter; per_person là giới hạn (D-076 R-2)']
   created_by bigint [not null]
   indexes {
     (effective_from, tier_no) [unique]
@@ -78,12 +131,18 @@ Table billing_period {
   project_id bigint [not null]
   code char(7) [not null, note: 'YYYY-MM']
   cutoff_date date [not null, note: 'ngày chốt chỉ số/xe']
-  reading_locked_at timestamptz [note: 'khóa kỳ chỉ số (FR-MTR-07)']
+  period_start date [not null, note: 'ngày sau ngày chốt kỳ trước; kỳ = (period_start - 1, cutoff_date]']
+  kind period_kind [not null, default: 'regular', note: 'first/transition/irregular không tự cấp định mức đầy đủ (D-077)']
+  readings_lock_requested_by bigint
+  financial_closed_at timestamptz [note: 'đóng sổ tài chính (BR-505, O-01, D-064)']
+  financial_closed_by bigint
+  reconciliation_file_id bigint [note: 'báo cáo đối soát bắt buộc khi đóng sổ']
+  reading_locked_at timestamptz [note: 'khóa chỉ số (FR-MTR-07), BQL duyệt qua approval_request reading_lock']
   locked_by bigint
   indexes {
     (project_id, code) [unique]
   }
-  Note: 'FR-MTR-07, FR-PAY-14.'
+  Note: CR-001: ba mốc khóa chỉ số → phát hành (fee_batch) → đóng sổ; kỳ theo lịch chốt hằng tháng, cutoff_date thuộc tháng của code, kỳ liên tiếp không chồng/không hở (D-076 R-5); một ngày chốt cho cả dự án (R-3). 'FR-MTR-07, FR-PAY-14.'
 }
 
 Table meter {
@@ -94,6 +153,7 @@ Table meter {
   serial_no varchar(50)
   digits smallint [not null, default: 6, note: 'số chữ số (quay vòng)']
   active boolean [not null, default: true]
+  ended_on date [note: 'ngừng hiệu lực thay vì xóa; thay đổi duyệt qua approval_request meter_change (D-077)']
   indexes {
     (building_id, kind)
     (unit_id)
@@ -141,6 +201,21 @@ Table meter_replacement {
   Note: 'FR-MTR-03; duyệt qua approval_request (subject_type=meter_replacement).'
 }
 
+Table meter_reading_correction {
+  id bigint [pk, increment]
+  reading_id bigint [not null, note: 'điểm đọc gốc (không sửa)']
+  corrected_value_x1000 bigint [not null]
+  reason text [not null]
+  evidence_file_id bigint [not null]
+  status approval_status [not null, default: 'pending']
+  requested_by bigint [not null]
+  created_at timestamptz [not null, default: `now()`]
+  indexes {
+    reading_id [unique, note: 'partial: WHERE status = pending (một đính chính chờ mỗi điểm đọc)']
+  }
+  Note: '[APPEND-ONLY trừ status] Đính chính chỉ-thêm, BQL duyệt (FR-MTR-07, FR-MTR-09, D-063). Giá trị hiệu lực của điểm đọc = đính chính đã duyệt mới nhất. Xử lý dưới khóa theo meter_id.'
+}
+
 Table ocr_attempt {
   id bigint [pk, increment]
   file_id bigint [not null]
@@ -158,11 +233,28 @@ Table ocr_attempt {
   Note: 'Đợt 4, điều kiện bật FR-OCR-03. Số chưa xác nhận không bao giờ thành meter_reading.'
 }
 
+Table fee_batch {
+  id bigint [pk, increment]
+  period_id bigint [not null]
+  building_id bigint [not null]
+  version integer [not null, default: 1, note: 'tăng khi sửa nội dung/thành viên lô; phải trình lại']
+  status notice_status [not null, default: 'draft']
+  content_hash char(64) [note: 'băm danh sách thông báo + phiên bản lúc trình; khác ⇒ trình lại']
+  submitted_by bigint
+  submitted_at timestamptz
+  issued_at timestamptz
+  indexes {
+    (period_id, building_id, version) [unique]
+  }
+  Note: 'Lô duyệt kỳ × tòa (FR-FEE-07, D-075). Duyệt qua approval_request (subject_type=fee_batch, round).'
+}
+
 Table fee_notice {
   id bigint [pk, increment]
   unit_id bigint [not null]
   building_id bigint [not null]
   period_id bigint [not null]
+  batch_id bigint [note: 'null với bản thay thế/ngoại lệ duyệt riêng (D-075)']
   version integer [not null, default: 1]
   replaces_notice_id bigint [note: 'bản cũ được thay (FR-PAY-12)']
   status notice_status [not null, default: 'draft']
@@ -188,9 +280,14 @@ Table fee_notice_line {
   basis jsonb [not null, note: 'căn cứ tính: diện tích, đơn giá, số xe, tiêu thụ, bậc, id config_value/water_tier đã dùng']
   manual_reason text [note: 'bắt buộc nếu fee_type=manual (FR-FEE-05)']
   adjust_origin_period_id bigint [note: 'dòng điều chỉnh có ghi kỳ gốc (FR-PAY-14)']
+  source_correction_id bigint [note: 'đính chính/bổ sung sinh dòng (FR-MTR-09)']
+  consumption_from date
+  consumption_to date
+  tariff_change_request_id bigint [note: 'phiên bản biểu giá gốc đã dùng']
   created_by bigint [not null]
   indexes {
     notice_id
+    (source_correction_id, adjust_origin_period_id, fee_type_id) [unique, note: 'partial: WHERE source_correction_id IS NOT NULL — chống ghi chênh lệch trùng (D-068)']
   }
   Note: 'Mỗi khoản một dòng, không gộp nước vào phí quản lý (FR-FEE-06). Sửa được khi notice.status=draft.'
 }
@@ -225,8 +322,18 @@ Ref: fee_notice_line.notice_id > fee_notice.id
 Ref: fee_notice_line.fee_type_id > fee_type.id
 Ref: ocr_attempt.meter_id > meter.id
 Ref: ocr_attempt.reading_id > meter_reading.id
+Ref: config_value.change_request_id > config_change_request.id
+Ref: water_tier.change_request_id > config_change_request.id
+Ref: meter_reading_correction.reading_id > meter_reading.id
+Ref: fee_batch.period_id > billing_period.id
+Ref: fee_batch.building_id > building.id
+Ref: fee_notice.batch_id > fee_batch.id
+Ref: fee_notice_line.source_correction_id > meter_reading_correction.id
+Ref: fee_notice_line.tariff_change_request_id > config_change_request.id
 
 TableGroup config_metering_fee {
+  config_key
+  config_change_request
   fee_type
   config_value
   water_tier
@@ -234,7 +341,9 @@ TableGroup config_metering_fee {
   meter
   meter_reading
   meter_replacement
+  meter_reading_correction
   ocr_attempt
+  fee_batch
   fee_notice
   fee_notice_line
 }

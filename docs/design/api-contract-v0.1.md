@@ -77,7 +77,7 @@ Quy tắc phân biệt 403/404: đối tượng cư dân không thuộc quan h�
 | Loại | Cách làm |
 |---|---|
 | **Phát lại kỹ thuật** | Header `Idempotency-Key` (chuỗi ngẫu nhiên do client sinh, ≤ 80 ký tự). Lưu `(key, user, endpoint, request_hash, response)` ở `idempotency_key`, TTL ((24 giờ), cấu hình). Cùng key + cùng nội dung ⇒ **trả đúng phản hồi đã lưu**, không tác dụng phụ. Cùng key + khác nội dung ⇒ 422 `IDEMPOTENCY_MISMATCH`. |
-| **Bắt buộc** | `POST /payments`, `POST /payments/{id}/refund`, `POST /adjustments*`, `POST /gate/scans`, `POST /amenity-bookings`, `POST /access-passes`, `POST /fee-notices/issue-batch`. Thiếu key ⇒ 400. |
+| **Bắt buộc** | `POST /payments`, `POST /payments/{id}/refund`, `POST /adjustments*`, `POST /gate/scans`, `POST /amenity-bookings`, `POST /access-passes`, `POST /fee-batches/{id}/issue`, `POST /meter-reading-corrections/{id}/approve`. Thiếu key ⇒ 400. |
 | **Hỗ trợ** (cột `I` ở §8) | các `POST` ghi khác chấp nhận header và dedupe như trên; không bắt buộc. |
 | **Ingest IoT** | khóa chống trùng là `event_id` trong thân (FR-SIM-02), không dùng header. |
 | **Trùng nghiệp vụ** (khác key, cùng căn/số tiền/tham chiếu/ngày) | `POST /payments` trả **409 `PAYMENT_DUPLICATE_WARNING`** kèm bản ghi nghi trùng; client gửi lại với **key mới** và `"confirm_duplicate": true` + lý do ⇒ ghi `duplicate_confirmed_by`. Phát lại kỹ thuật **không** bao giờ rơi vào nhánh này. |
@@ -97,7 +97,7 @@ Quy tắc phân biệt 403/404: đối tượng cư dân không thuộc quan h�
 
 ## 8. Danh mục endpoint
 
-Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một số endpoint bắt buộc, §5); `-` = không áp dụng (đọc hoặc tự idempotent). Cột **FR** = yêu cầu SRS được thực thi. Tổng cộng 165 endpoint.
+Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một số endpoint bắt buộc, §5); `-` = không áp dụng (đọc hoặc tự idempotent). Cột **FR** = yêu cầu SRS được thực thi. Tổng cộng 191 endpoint (rev.1 CR-001).
 
 ### 8.1. Xác thực và tài khoản (AUTH)
 
@@ -141,16 +141,19 @@ Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một s�
 | `GET /units/{id}/vehicle-counts` | Số xe theo loại tại ngày chốt | `vehicle.read` | - | FR-RES-13 |
 | `POST /cards` | Yêu cầu/cấp thẻ | `card.request`, `card.issue` | I | FR-RES-12 |
 | `PATCH /cards/{id}` | Khóa, báo mất, cấp lại (bản mới liên kết) | `card.issue` | - | FR-RES-12 |
+| `POST /payments/{id}/payer-links` | Đề nghị liên kết giao dịch ↔ người nộp kèm chứng từ (CR-001) | `payment.payer_link_request` | I | FR-RES-16 |
+| `POST /payer-links/{id}/verify` | BQL xác minh/từ chối liên kết người nộp; người đề nghị ≠ người xác minh | `payment.payer_verify` | I | FR-RES-16, FR-AUTH-04 |
+| `GET /me/history` | Lịch sử của chính mình sau khi hết quan hệ (bản ghi liên hệ trực tiếp đã xác minh; số dư ảnh chụp tại `valid_to`) | `history.read_own` | - | FR-RES-16 |
 
 ### 8.3. Cấu hình (CFG)
 
 | Endpoint | Mô tả | Quyền (action) | Idem | FR |
 |---|---|---|---|---|
 | `GET /config/values` | Giá trị cấu hình theo ngày hiệu lực + lịch sử | `config.fee.write`, `config.fee.read`, `config.system` | - | FR-CFG-01, FR-CFG-02 |
-| `POST /config/values` | Thêm phiên bản giá trị (append-only) | `config.fee.write`, `config.system` | I | FR-CFG-01, FR-CFG-02 |
-| `POST /config/values/{id}/approve` | Duyệt thay đổi biểu phí (BQL, BQT nếu bật) | `config.fee.approve`, `config.fee.approve_bqt` | I | FR-CFG-01 |
+| `POST /config/change-requests` | Đề nghị thay đổi cấu hình/bộ bậc nước kèm căn cứ (nhóm `money` bắt buộc); `technical` do QT (CR-001) | `config.fee.write`, `config.system` (chỉ khóa `technical`) | I | FR-CFG-01, FR-CFG-02 |
+| `POST /config/change-requests/{id}/approve` | Duyệt (BQL, rồi BQT nếu bật); duyệt cuối mới INSERT `config_value`/`water_tier`; chặn hồi tố; người lập ≠ người duyệt | `config.fee.approve`, `config.fee.approve_bqt` | I | FR-CFG-01, FR-CFG-02, FR-AUTH-04 |
 | `GET /config/water-tiers` | Bậc nước theo ngày hiệu lực | `config.fee.write` | - | FR-FEE-04 |
-| `POST /config/water-tiers` | Thêm bộ bậc nước mới | `config.fee.write` | I | FR-FEE-04, FR-CFG-01 |
+| `GET /config/change-requests` | Danh sách đề nghị và trạng thái | `config.fee.write`, `config.fee.read`, `config.system` | - | FR-CFG-02 |
 | `GET /fee-types` | Danh mục loại phí | `fee_notice.read` | - | FR-FEE-01 |
 | `PATCH /fee-types/{id}` | Bật/tắt loại phí (điện căn hộ mặc định tắt) | `config.system` | - | FR-FEE-01 |
 
@@ -158,17 +161,23 @@ Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một s�
 
 | Endpoint | Mô tả | Quyền (action) | Idem | FR |
 |---|---|---|---|---|
-| `GET /billing-periods` | Kỳ thanh toán, trạng thái khóa | `meter_reading.record`, `fee_notice.read` | - | FR-MTR-07 |
-| `POST /billing-periods` | Mở kỳ (ngày chốt) | `config.system` | I | FR-MTR-07 |
-| `POST /billing-periods/{id}/lock-readings` | Khóa kỳ chỉ số | `config.system` | I | FR-MTR-07 |
+| `GET /billing-periods` | Kỳ thanh toán, trạng thái khóa | `meter_reading.record`, `fee_notice.read`, `period_close_summary.read` | - | FR-MTR-07 |
+| `POST /billing-periods` | Mở kỳ theo lịch chốt hằng tháng (một ngày chốt cho dự án, `cutoff_date` thuộc tháng của mã kỳ) | `config.system` | I | FR-MTR-07 |
+| `POST /billing-periods/{id}/lock-readings` | Đề nghị khóa chỉ số kỳ (CR-001) | `billing_period.lock_readings_request` | I | FR-MTR-07 |
+| `POST /billing-periods/{id}/lock-readings/approve` | BQL duyệt khóa chỉ số | `billing_period.lock_readings_approve` | I | FR-MTR-07, FR-AUTH-04 |
+| `POST /billing-periods/{id}/reconciliation` | Lập báo cáo đối soát kỳ | `billing_period.reconciliation_prepare` | I | FR-PAY-18 |
+| `POST /billing-periods/{id}/close` | Đóng sổ tài chính (checklist 4 điều kiện; nợ chưa thu không chặn) | `billing_period.close` | I | FR-PAY-14, FR-PAY-18 |
 | `GET /meters` | Đồng hồ (tổng/căn hộ) | `meter_reading.record` | - | FR-MTR-05 |
-| `POST /meters` | Tạo đồng hồ | `config.system` | I | FR-MTR-05 |
+| `POST /meter-changes` | Đề nghị tạo/sửa/ngừng đồng hồ (CR-001) | `meter.request` | I | FR-MTR-05 |
+| `POST /meter-changes/{id}/approve` | BQL duyệt thay đổi đồng hồ | `meter.approve` | I | FR-MTR-05, FR-AUTH-04 |
 | `GET /meter-readings` | Chỉ số theo kỳ, trạng thái | `meter_reading.record`, `meter_reading.verify` | - | FR-MTR-01 |
 | `POST /meter-readings` | Nhập chỉ số kèm ảnh (chặn giảm), kể cả bản giữa kỳ | `meter_reading.record` | I | FR-MTR-01, FR-MTR-02, FR-MTR-05, FR-MTR-06, FR-MTR-08 |
 | `POST /meter-readings/{id}/verify` | Kiểm lần hai (người ghi ≠ người kiểm) | `meter_reading.verify` | I | FR-MTR-04 |
-| `POST /meter-replacements` | Thay/quay vòng đồng hồ (chờ duyệt BQL) | `meter_reading.record` | I | FR-MTR-03 |
-| `GET /meter-replacements` | Hồ sơ thay/quay vòng đồng hồ (Kỹ thuật: của mình; BQL: bản chờ duyệt) | `meter_reading.record`, `meter_replacement.read_pending` | - | FR-MTR-03 |
+| `POST /meter-replacements` | Đề nghị thay/quay vòng đồng hồ (chờ BQL duyệt) | `meter_replacement.request` | I | FR-MTR-03 |
+| `GET /meter-replacements` | Hồ sơ thay/quay vòng đồng hồ (người đề nghị: của mình; BQL: bản chờ duyệt) | `meter_replacement.request`, `meter_replacement.read_pending` | - | FR-MTR-03 |
 | `POST /meter-replacements/{id}/approve` | Trưởng/phó BQL duyệt thay đồng hồ | `meter_replacement.approve` | I | FR-MTR-03 |
+| `POST /meter-reading-corrections` | Đề nghị đính chính chỉ số đã khóa (chỉ-thêm, lý do, chứng cứ; một bản chờ mỗi điểm đọc) | `meter_reading_correction.request` | I | FR-MTR-07, FR-MTR-09 |
+| `POST /meter-reading-corrections/{id}/approve` | BQL duyệt; sinh dòng chênh lệch theo CR-001 §5 dưới khóa đồng hồ, không trùng | `meter_reading_correction.approve` | I | FR-MTR-07, FR-MTR-09, FR-FEE-09 |
 | `POST /ocr/attempts` | Gửi ảnh OCR (Đợt 4), trả số gợi ý | `meter_reading.record` | I | FR-OCR-01 |
 | `POST /ocr/attempts/{id}/confirm` | Người xác nhận/sửa số trước khi lưu | `meter_reading.record` | I | FR-OCR-01, FR-OCR-02, FR-OCR-03 |
 
@@ -177,17 +186,23 @@ Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một s�
 | Endpoint | Mô tả | Quyền (action) | Idem | FR |
 |---|---|---|---|---|
 | `POST /fee-notices/draft-batch` | Lập dự thảo hàng loạt theo kỳ (job) | `fee_notice.draft` | I | FR-FEE-06, FR-FEE-02, FR-FEE-03, FR-FEE-04 |
+| `POST /fee-batches/{id}/submit` | Trình lô kỳ × tòa (cố định danh sách + phiên bản; `round` tăng khi trình lại) | `fee_notice.submit` | I | FR-FEE-07 |
+| `POST /fee-batches/{id}/review` | Kế toán/BQL kiểm lô | `fee_notice.review` | I | FR-FEE-07 |
+| `POST /fee-batches/{id}/approve` | BQL duyệt lô | `fee_notice.approve` | I | FR-FEE-07 |
+| `POST /fee-batches/{id}/approve-bqt` | BQT duyệt lô (nếu bật) | `fee_notice.approve_bqt` | I | FR-FEE-07 |
+| `POST /fee-batches/{id}/reject` | Trả lô về dự thảo kèm lý do | `fee_notice.review`, `fee_notice.approve`, `fee_notice.approve_bqt` | I | FR-FEE-07 |
+| `POST /fee-batches/{id}/issue` | Phát hành lô đã duyệt cuối (sinh khoản phải thu, thông báo) | `fee_notice.approve` | I | FR-FEE-08, FR-FEE-09, FR-FEE-10 |
 | `GET /fee-notices` | Danh sách thông báo phí | `fee_notice.read`, `fee_notice.read_own`, `fee_summary.read`, `fee_notice.read_for_approval` | - | FR-FEE-06, FR-FEE-11 |
 | `GET /fee-notices/{id}` | Chi tiết (có nhãn "không phải hóa đơn thuế") | `fee_notice.read`, `fee_notice.read_own`, `fee_notice.read_for_approval` | - | FR-FEE-11 |
 | `PATCH /fee-notices/{id}` | Sửa dự thảo (chỉ khi draft) | `fee_notice.draft` | - | FR-FEE-06 |
 | `POST /fee-notices/{id}/lines` | Thêm khoản thủ công (lý do) | `fee_notice.draft` | I | FR-FEE-05 |
-| `POST /fee-notices/{id}/submit` | Gửi kiểm/duyệt | `fee_notice.submit` | I | FR-FEE-07 |
+| `POST /fee-notices/{id}/submit` | Trình riêng bản thay thế/ngoại lệ (không thuộc lô) | `fee_notice.submit` | I | FR-FEE-07 |
 | `POST /fee-notices/{id}/review` | Kế toán/BQL kiểm | `fee_notice.review` | I | FR-FEE-07 |
 | `POST /fee-notices/{id}/approve` | BQL duyệt | `fee_notice.approve` | I | FR-FEE-07 |
 | `POST /fee-notices/{id}/approve-bqt` | BQT duyệt nối tiếp (nếu bật) | `fee_notice.approve_bqt` | I | FR-FEE-07 |
 | `POST /fee-notices/{id}/reject` | Trả về dự thảo kèm lý do | `fee_notice.review`, `fee_notice.approve`, `fee_notice.approve_bqt` | I | FR-FEE-07 |
-| `POST /fee-notices/issue-batch` | Phát hành kỳ (khóa, sinh khoản phải thu, tạo thông báo) | `fee_notice.approve` | I | FR-FEE-08, FR-FEE-09, FR-FEE-10 |
-| `POST /fee-notices/{id}/replace` | Chưa có thu: hủy và phát hành bản thay | `fee_notice.approve` | I | FR-PAY-12 |
+| `POST /fee-notices/{id}/issue` | Phát hành bản thay thế/ngoại lệ đã duyệt; cùng giao dịch: kiểm lại chưa có thu dưới khóa căn, đảo receivable cũ, bản cũ → `replaced` | `fee_notice.approve` | I | FR-FEE-08, FR-PAY-12 |
+| `POST /fee-notices/{id}/replacement` | Lập **dự thảo** bản thay thế (chưa có thu); bản cũ giữ `issued` đến khi bản mới duyệt và phát hành (CR-001 D-075; sửa AF-003) | `fee_notice.draft` | I | FR-PAY-12 |
 
 ### 8.6. Thu tiền, công nợ, điều chỉnh (PAY)
 
@@ -226,10 +241,17 @@ Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một s�
 | `POST /tickets/{id}/merge` | Gắn vào ticket gốc | `ticket.triage` | I | FR-TKT-08 |
 | `GET /reports/tickets` | Báo cáo tuần/tháng, quá hạn | `report.read`, `report.read_technical` | - | FR-TKT-10 |
 | `POST /tickets/{id}/contractor-records` | BQL nhập biên bản/cập nhật hộ nhà thầu | `contractor_record.write` | I | FR-TKT-03, FR-MNT-09 |
-| `POST /incidents` | Mở ca khẩn (người phụ trách ngay), không qua AI | `ticket.create_on_behalf`, `ticket.assign` | I | FR-EMG-01 |
-| `POST /incidents/{id}/log` | Thêm bước diễn biến (hỗ trợ nhập bù) | `ticket.update`, `ticket.update_progress` | I | FR-EMG-02, FR-EMG-03 |
-| `POST /incidents/{id}/confirm-recovery` | Người xác nhận phục hồi | `ticket.confirm_handover` | I | FR-EMG-02 |
-| `POST /incidents/{id}/close` | Đóng (chặn nếu chưa xác nhận phục hồi) | `ticket.confirm_handover` | I | FR-EMG-02 |
+| `GET /incidents` | Danh sách/chi tiết sự cố theo phạm vi (BQT: tổng hợp) | `incident.open`, `incident.log`, `incident.log_assigned`, `incident_summary.read` | - | FR-EMG-02 |
+| `POST /incidents` | Mở hồ sơ sự cố, bắt buộc người phụ trách; không qua AI | `incident.open` | I | FR-EMG-01 |
+| `POST /incidents/{id}/log` | Ghi diễn biến (lead/responder/BQL; nhập bù; bằng chứng) | `incident.log`, `incident.log_assigned` | I | FR-EMG-02, FR-EMG-03 |
+| `POST /incidents/{id}/confirm-recovery` | Xác nhận phục hồi (chỉ người được chỉ định) | `incident.confirm_recovery` | I | FR-EMG-02 |
+| `POST /incidents/{id}/close` | Đóng (BQL; chặn nếu chưa xác nhận phục hồi hoặc thiếu bằng chứng xác nhận ngoài) | `incident.close` | I | FR-EMG-02 |
+| `POST /incident-reports` | Cư dân/nhân viên báo khẩn (tạo ticket khẩn + cảnh báo nhân viên), không mở hồ sơ | `incident.report` | I | FR-EMG-01 |
+| `POST /incidents/{id}/responders` | Phân công người xử lý (BQL; người mở khi BQL vắng: cùng tòa, lý do bắt buộc) | `incident.assign`, `incident.assign_when_bql_absent` | I | FR-EMG-02 |
+| `POST /incidents/{id}/recovery-confirmer` | BQL chỉ định người xác nhận phục hồi (có thể từ xa) | `incident.designate_confirmer` | I | FR-EMG-02 |
+| `POST /incidents/{id}/links` | Liên kết ticket/báo cáo vào hồ sơ | `incident.log` | I | FR-EMG-05 |
+| `POST /incidents/{id}/downgrade-request` | Đề nghị hạ mức kèm lý do | `incident.downgrade_request` | I | FR-EMG-05 |
+| `POST /incidents/{id}/downgrade` | BQL quyết định hạ mức (chặn nếu cần xác nhận ngoài mà thiếu bằng chứng) | `incident.downgrade_decide` | I | FR-EMG-05 |
 | `GET /emergency-contact` | Số điện thoại trực (cấu hình) | session | - | FR-EMG-04 |
 
 ### 8.8. Bảo trì (MNT)
@@ -237,7 +259,8 @@ Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một s�
 | Endpoint | Mô tả | Quyền (action) | Idem | FR |
 |---|---|---|---|---|
 | `GET /assets` | Danh mục thiết bị | `work_order.read`, `maintenance_plan.write` | - | FR-MNT-01 |
-| `POST /assets` | Thêm thiết bị theo tòa/khu vực | `maintenance_plan.write` | I | FR-MNT-01 |
+| `POST /asset-changes` | Đề nghị tạo/sửa/ngừng thiết bị (CR-001) | `asset.request` | I | FR-MNT-01 |
+| `POST /asset-changes/{id}/approve` | BQL duyệt thay đổi thiết bị | `asset.approve` | I | FR-MNT-01, FR-AUTH-04 |
 | `POST /assets/{id}/qr` | Sinh/thay QR thiết bị | `maintenance_plan.write` | I | FR-QR-01 |
 | `POST /asset-scans` | Quét QR thiết bị (kiểm giao việc/đúng thiết bị/ca) | `asset_qr.scan` | - | FR-QR-02 |
 | `POST /asset-scans/manual` | QR hỏng: nhập mã + ảnh, chờ BQL xác nhận | `asset_qr.scan` | I | FR-QR-03 |
@@ -265,6 +288,9 @@ Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một s�
 | `POST /gate/scans` | **Quyết định cuối của bảo vệ** (`decision` = admit hoặc deny): admit kiểm lại và giảm lượt nguyên tử + ghi log cùng giao dịch; deny chỉ ghi log kèm lý do, không giảm lượt; chiều ra chỉ ghi | `gate.scan`, `gate.deny` (khi deny) | I (bắt buộc) | FR-QR-07, FR-QR-08, FR-QR-09 |
 | `POST /gate/backfill` | Nhập bù khi mất mạng (đánh dấu) | `gate.scan` | I | FR-QR-10 |
 | `GET /gate/scan-logs` | Nhật ký ra vào (PII theo quyền; bảo vệ: log của chốt mình) | `access_pass.read`, `gate.scan`, `audit.read` | - | FR-QR-11, FR-QR-12 |
+| `GET /gates` | Danh mục cổng/chốt và trạng thái | `gate.scan`, `gate.request_change`, `gate.approve_change` | - | FR-QR-07 |
+| `POST /gate-changes` | Bảo vệ đề nghị thay đổi danh mục/trạng thái cổng | `gate.request_change` | I | FR-QR-07 |
+| `POST /gate-changes/{id}/approve` | BQL duyệt | `gate.approve_change` | I | FR-QR-07, FR-AUTH-04 |
 
 ### 8.10. Thông báo (NTF)
 
@@ -287,7 +313,7 @@ Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một s�
 | `GET /amenities` | Danh mục tiện ích | `amenity_booking.read_own`, `amenity.configure` | - | FR-AMN-01 |
 | `POST /amenities` | Thêm tiện ích | `amenity.configure` | I | FR-AMN-01 |
 | `POST /amenities/{id}/rules` | Thêm phiên bản cấu hình (có ngày hiệu lực) | `amenity.configure` | I | FR-AMN-01 |
-| `PATCH /amenities/{id}` | Đóng/mở bảo trì (hủy lượt tương lai) | `amenity.configure` | - | FR-AMN-08 |
+| `POST /amenities/{id}/maintenance-close` | BQL đóng/mở tiện ích để bảo trì (hủy lượt tương lai, thông báo, trả quota) | `amenity.close_for_maintenance` | I | FR-AMN-08 |
 | `GET /amenities/{id}/availability` | Slot/chỗ trống | `amenity_booking.read_own` | - | FR-AMN-02 |
 | `POST /amenity-bookings` | Đặt chỗ (xác nhận tự động, chống chồng, quota, số khách, không phí) | `amenity_booking.create` | I | FR-AMN-02, FR-AMN-03, FR-AMN-04, FR-AMN-06, FR-AMN-07 |
 | `POST /amenity-bookings/{id}/cancel` | Hủy/đổi trước giờ | `amenity_booking.cancel_own` | I | FR-AMN-05 |
@@ -299,7 +325,7 @@ Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một s�
 | Endpoint | Mô tả | Quyền (action) | Idem | FR |
 |---|---|---|---|---|
 | `GET /audit-logs` | Nhật ký thao tác (chỉ đọc) | `audit.read`, `audit_summary.read` | - | FR-AUD-01, FR-AUD-02 |
-| `POST /audit-logs/{id}/corrections` | Bản ghi đính chính | `audit.read` | I | FR-AUD-07 |
+| `POST /audit-logs/{id}/corrections` | Bản đính chính bổ sung liên kết, không sửa/xóa gốc | `audit.correct` | I | FR-AUD-07 |
 | `GET /reports/{name}` | Báo cáo tổng hợp theo vai trò | `report.read`, `report.read_summary`, `report.read_technical` | - | FR-AUD-03, FR-AUD-04 |
 | `POST /reports/{name}/export` | Xuất tệp (cho Excel), không PII thừa | `report.read` | - | FR-AUD-05 |
 | `POST /retention/run` | Chạy dọn dẹp retention (job, vai trò sa_retention) | `config.system` | I | FR-AUD-06 |
@@ -318,9 +344,9 @@ Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một s�
 | `POST /anomaly-flags/{id}/close` | Đóng cờ kèm kết luận | `anomaly_flag.close` | I | FR-AI-13 |
 | `POST /ai/a3/run` | Chạy A3 (job) | `config.system` | I | FR-AI-12, FR-AI-14, FR-AI-15 |
 | `GET /ai/status` | Trạng thái AI hiện hành | `ai.faq.configure`, `ai.control.killswitch_activate` | - | FR-AI-02 |
-| `POST /ai/control/killswitch` | Kích hoạt Kill Switch (lý do) | `ai.control.killswitch_activate` | I | FR-AI-02 |
-| `DELETE /ai/control/killswitch` | Hủy kích hoạt (chỉ QT, lý do) | `ai.control.killswitch_release` | I | FR-AI-02 |
-| `PUT /ai/control/flags/{key}` | Đổi cờ AI cục bộ/External LLM/tính năng | `ai.control.flags_write` | I | FR-AI-02 |
+| `POST /ai/control/killswitch` | Kích hoạt Kill Switch (lý do) | `ai.control.killswitch_activate` | I | FR-AI-02, FR-AI-16 |
+| `DELETE /ai/control/killswitch` | Hủy kích hoạt (chỉ QT, lý do) | `ai.control.killswitch_release` | I | FR-AI-02, FR-AI-16 |
+| `PUT /ai/control/flags/{key}` | Đổi cờ AI cục bộ/External LLM/tính năng | `ai.control.flags_write` | I | FR-AI-02, FR-AI-16 |
 
 ### 8.14. Giả lập IoT (SIM)
 
@@ -414,7 +440,7 @@ Yêu cầu tạo: `{"kind":"adjust_notice"|"reverse_payment"|"move_payment"|"neg
 
 `{"meter_id","period_id","value_m3_x1000","photo_file_id","reading_kind":"period_close"|"mid_period","measured_on"}`. Không ảnh ⇒ 422 `PHOTO_REQUIRED`; số giảm ⇒ 422 `READING_DECREASE`; kỳ đã khóa ⇒ 409 `PERIOD_LOCKED`. `mid_period` cho chuyển nhà giữa kỳ (FR-MTR-08).
 
-### 9.6. `POST /fee-notices/issue-batch` (FR-FEE-08/09)
+### 9.6. `POST /fee-batches/{id}/issue` (FR-FEE-08/09, rev.1: phát hành theo lô đã duyệt)
 
 Trả `202 {"job_id"}`. Kết quả job: số thông báo phát hành, số căn `missing_reading`, số căn bị chặn do thiếu diện tích/loại diện tích (EX-302). Chạy lại với cùng key hoặc cùng `(period_id)` không nhân đôi (`UNIQUE(unit_id, period_id)` một phần).
 
@@ -449,7 +475,7 @@ Ràng buộc (options §11.2): kiểm tra mọi đầu vào ở biên; lỗi kh�
 
 ## 11. Truy vết
 
-- **FR → endpoint:** cột FR ở §8 phủ **141/141 FR**, trừ FR-AUTH-04 (lập ≠ duyệt) và FR-AUTH-05 (BQT không sửa vận hành), là **quy tắc Policy áp lên nhiều endpoint** (cột Quyền và §7), không có endpoint riêng. (Kiểm bằng script khi soạn.)
+- **FR → endpoint:** cột FR ở §8 phủ **146/146 FR** (rev.1), trừ FR-AUTH-04 (lập ≠ duyệt) và FR-AUTH-05 (BQT không sửa vận hành), là **quy tắc Policy áp lên nhiều endpoint** (cột Quyền và §7), không có endpoint riêng. (Kiểm bằng script khi soạn.)
 - **NFR:** NFR-01 `/auth/*`; NFR-02 cột Quyền; NFR-03 §2–§3, §10; NFR-04 `/files`, che PII; NFR-05 §5, §8 ghi chú; NFR-06 §2; NFR-13 `/gate/backfill`, `/incidents/{id}/log`.
 - **SC:** SC-109 (ma trận → mọi endpoint), SC-203/407/422 (§9.1–9.3), SC-411 (không endpoint sửa nhật ký).
 - **Action ↔ endpoint:** mọi action trong security §5.2 xuất hiện ở ít nhất một endpoint, trừ `profile.approve` (SRS không nói đối tượng duyệt: SEC-08/API-02).
@@ -473,8 +499,9 @@ MFA/TOTP (không có endpoint; thêm `POST /auth/mfa/*` khi được duyệt), W
 
 ## 14. Checkpoint
 
-- *Đã xong:* quy ước chung (lỗi, phân trang, idempotency, đồng thời), danh mục 165 endpoint kèm action/Idem/FR (phủ 141 FR trừ hai quy tắc Policy), hợp đồng chi tiết 7 endpoint rủi ro, lựa chọn kỹ thuật (PROPOSAL, UNKNOWN nêu rõ), Open Questions API-01…07.
+- *Đã xong:* quy ước chung (lỗi, phân trang, idempotency, đồng thời), danh mục 191 endpoint kèm action/Idem/FR (rev.1; phủ 146 FR trừ hai quy tắc Policy), hợp đồng chi tiết 7 endpoint rủi ro, lựa chọn kỹ thuật (PROPOSAL, UNKNOWN nêu rõ), Open Questions API-01…07.
 - *Quyết định:* không có APPROVED mới.
 - *Sau review Codex #3:* sửa API-RV-01…04 (action đúng mục đích, quét QR hai bước, quyền đọc cho người lập/duyệt, ngữ cảnh căn); chờ Codex re-check.
 - *Chưa làm:* OpenAPI máy đọc được; PoC thư viện kiểm tra đầu vào; lược đồ thân đầy đủ từng endpoint (sinh ở implement); Codex review #3.
 - *Bước tiếp:* chờ Codex re-check #1/#2 và review #3; sau đó sequence-detailed (#4) khi người dùng cho tiếp.
+- *rev.1 (19/10/2026):* áp dụng CR-001 (D-061…D-077): 191 endpoint; cấu hình qua đề nghị–duyệt; lô thông báo phí; bản thay thế là dự thảo đi luồng duyệt (sửa AF-003); khóa chỉ số/đóng sổ; đính chính chỉ số; sự cố theo action `incident.*`; liên kết người nộp và lịch sử của chính mình; danh mục thiết bị/đồng hồ/cổng qua đề nghị–duyệt. Không phải Gate 3.

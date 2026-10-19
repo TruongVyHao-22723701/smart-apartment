@@ -32,8 +32,6 @@
    "building",
    {
     "HC": [
-     "residency.approve",
-     "residency.reject",
      "residency.end"
     ],
     "BQL": [
@@ -435,6 +433,290 @@
    }
   ],
   [
+   "building",
+   {
+    "BQL": [
+     "meter_replacement.approve",
+     "meter_replacement.read_pending"
+    ],
+    "KT": [
+     "meter_replacement.request"
+    ],
+    "TQ": [
+     "meter_replacement.request"
+    ],
+    "KY": [
+     "meter_replacement.request"
+    ]
+   }
+  ],
+  [
+   "building",
+   {
+    "BQL": [
+     "meter_reading_correction.approve"
+    ],
+    "KT": [
+     "meter_reading_correction.request"
+    ],
+    "TQ": [
+     "meter_reading_correction.request"
+    ],
+    "KY": [
+     "meter_reading_correction.request"
+    ]
+   }
+  ],
+  [
+   "building",
+   {
+    "BQL": [
+     "billing_period.lock_readings_approve"
+    ],
+    "KT": [
+     "billing_period.lock_readings_request"
+    ],
+    "TQ": [
+     "billing_period.lock_readings_request"
+    ],
+    "KY": [
+     "billing_period.lock_readings_request"
+    ]
+   }
+  ],
+  [
+   "project",
+   {
+    "BQL": [
+     "billing_period.close"
+    ],
+    "KT": [
+     "billing_period.reconciliation_prepare"
+    ],
+    "BQT": [
+     "period_close_summary.read"
+    ]
+   }
+  ],
+  [
+   "building",
+   {
+    "BQL": [
+     "payment.payer_verify"
+    ],
+    "KT": [
+     "payment.payer_link_request"
+    ],
+    "TQ": [
+     "payment.payer_link_request"
+    ]
+   }
+  ],
+  [
+   "building",
+   {
+    "BQL": [
+     "contractor_record.write"
+    ]
+   }
+  ],
+  [
+   "unit (cư dân); building (staff)",
+   {
+    "RES": [
+     "incident.report"
+    ],
+    "HC": [
+     "incident.report"
+    ],
+    "BQL": [
+     "incident.report"
+    ],
+    "KY": [
+     "incident.report"
+    ],
+    "BV": [
+     "incident.report"
+    ]
+   }
+  ],
+  [
+   "building",
+   {
+    "HC": [
+     "incident.open"
+    ],
+    "BQL": [
+     "incident.open"
+    ],
+    "KY": [
+     "incident.open"
+    ],
+    "BV": [
+     "incident.open"
+    ]
+   }
+  ],
+  [
+   "building; người được phân công",
+   {
+    "HC": [
+     "incident.log_assigned"
+    ],
+    "BQL": [
+     "incident.log"
+    ],
+    "KY": [
+     "incident.log_assigned"
+    ],
+    "BV": [
+     "incident.log_assigned"
+    ]
+   }
+  ],
+  [
+   "building; người mở khi BQL vắng",
+   {
+    "HC": [
+     "incident.assign_when_bql_absent"
+    ],
+    "BQL": [
+     "incident.assign"
+    ],
+    "KY": [
+     "incident.assign_when_bql_absent"
+    ],
+    "BV": [
+     "incident.assign_when_bql_absent"
+    ]
+   }
+  ],
+  [
+   "building",
+   {
+    "BQL": [
+     "incident.designate_confirmer"
+    ]
+   }
+  ],
+  [
+   "building; người được chỉ định",
+   {
+    "BQL": [
+     "incident.confirm_recovery"
+    ],
+    "KY": [
+     "incident.confirm_recovery"
+    ]
+   }
+  ],
+  [
+   "building",
+   {
+    "HC": [
+     "incident.downgrade_request"
+    ],
+    "BQL": [
+     "incident.downgrade_request"
+    ]
+   }
+  ],
+  [
+   "building",
+   {
+    "BQL": [
+     "incident.downgrade_decide",
+     "incident.close"
+    ],
+    "BQT": [
+     "incident_summary.read"
+    ]
+   }
+  ],
+  [
+   "building",
+   {
+    "BQL": [
+     "asset.approve"
+    ],
+    "KY": [
+     "asset.request"
+    ]
+   }
+  ],
+  [
+   "building",
+   {
+    "BQL": [
+     "meter.approve"
+    ],
+    "KT": [
+     "meter.request"
+    ],
+    "TQ": [
+     "meter.request"
+    ],
+    "KY": [
+     "meter.request"
+    ]
+   }
+  ],
+  [
+   "building",
+   {
+    "BQL": [
+     "gate.approve_change"
+    ],
+    "BV": [
+     "gate.request_change"
+    ]
+   }
+  ],
+  [
+   "project/building",
+   {
+    "BQL": [
+     "amenity.close_for_maintenance"
+    ]
+   }
+  ],
+  [
+   "building/project",
+   {
+    "BQL": [
+     "audit.correct"
+    ]
+   }
+  ],
+  [
+   "project",
+   {
+    "BQL": [
+     "ai.control.killswitch_activate"
+    ],
+    "QT": [
+     "ai.control.killswitch_activate"
+    ]
+   }
+  ],
+  [
+   "project",
+   {
+    "QT": [
+     "ai.control.killswitch_release",
+     "ai.control.flags_write"
+    ]
+   }
+  ],
+  [
+   "own records",
+   {
+    "RES": [
+     "history.read_own"
+    ]
+   }
+  ],
+  [
    "project",
    {
     "QT": [
@@ -445,25 +727,5 @@
    }
   ]
  ],
- "extra": {
-  "meter_replacement.approve": [
-   "BQL"
-  ],
-  "meter_replacement.read_pending": [
-   "BQL"
-  ],
-  "contractor_record.write": [
-   "BQL"
-  ],
-  "ai.control.killswitch_activate": [
-   "QT",
-   "BQL"
-  ],
-  "ai.control.killswitch_release": [
-   "QT"
-  ],
-  "ai.control.flags_write": [
-   "QT"
-  ]
- }
+ "extra": {}
 }
