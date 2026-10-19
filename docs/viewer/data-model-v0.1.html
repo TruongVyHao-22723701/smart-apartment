@@ -1,0 +1,847 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>data-model-v0.1</title><style>body{font:15px/1.6 system-ui,sans-serif;max-width:1100px;margin:24px auto;padding:0 16px;color:#222}
+table{border-collapse:collapse;display:block;overflow:auto}td,th{border:1px solid #ccc;padding:4px 8px;vertical-align:top}
+th{background:#f3f3f3}pre{background:#f6f6f6;padding:10px;overflow:auto}code{font-size:13px}
+img{max-width:100%;height:auto;background:#fff;border:1px solid #ddd}
+@media (prefers-color-scheme:dark){body{background:#161616;color:#ddd}th{background:#222}td,th{border-color:#444}pre{background:#222}a{color:#8ab4f8}}</style></head><body><h1>Mô hình dữ liệu — v0.1 (TASK-007 #1)</h1>
+<p><strong>Trạng thái:</strong> DRAFT (chưa Gate 3; chờ Codex review chéo) · <strong>Ngày:</strong> 19/10/2026
+<strong>Nguồn lược đồ:</strong> <a href="dbml/smart-apartment.dbml">smart-apartment.dbml</a> (66 bảng, 17 TableGroup, 116 quan hệ; đã parse thành công bằng <code>@dbml/core</code>). ERD xuất ảnh bằng dbdiagram.io do <strong>người dùng</strong> thực hiện (D-056); tài liệu này là từ điển dữ liệu và quy tắc mà DBML không biểu diễn được.
+<strong>Cơ sở:</strong> D-053 (ADR-P03, P04, P07, P10, P12), D-054, D-056, D-022; <a href="domain-model-v0.1.html">domain-model</a>, <a href="srs-v0.1.html">SRS</a>. Nhãn: FACT · SOURCE CLAIM · ASSUMPTION · PROPOSAL · APPROVED. <strong>Mọi lựa chọn trong tài liệu này là PROPOSAL</strong> trừ ràng buộc nêu rõ là đã duyệt ở ADR.
+<strong>Không có</strong> mã ứng dụng, script migration chạy được, Dockerfile hay dữ liệu thật. SQL dưới đây chỉ là <strong>mô tả</strong> để thiết kế migration ở bước implement.</p>
+<hr>
+<h2>1. Nguyên tắc thiết kế</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Nguyên tắc</th>
+<th>Căn cứ</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>N1</td>
+<td>Một PostgreSQL 17, một database, schema logic theo module (17 nhóm trong DBML); module chỉ đọc/ghi bảng của mình, module khác đi qua service công khai (kiểm trong CI).</td>
+<td>ADR-P01, P03</td>
+</tr>
+<tr>
+<td>N2</td>
+<td>Tiền là <code>bigint</code> số nguyên <strong>đồng</strong>, hậu tố <code>_vnd</code>; không <code>numeric</code>/<code>float</code> cho tiền; số đo có phần thập phân (diện tích, m³) lưu số nguyên nhân hệ số (<code>_x100</code>, <code>_x1000</code>).</td>
+<td>ADR-P03, NFR-06</td>
+</tr>
+<tr>
+<td>N3</td>
+<td>Thời điểm <code>timestamptz</code> (UTC lưu trữ, hiển thị Asia/Ho_Chi_Minh); <strong>ngày nghiệp vụ</strong> (hiệu lực, chốt kỳ, hạn) là <code>date</code> theo giờ Việt Nam.</td>
+<td>NFR-06, FR-CFG-01</td>
+</tr>
+<tr>
+<td>N4</td>
+<td>Mọi bảng có phạm vi tòa mang <code>building_id</code> (sao chép từ căn/thiết bị khi tạo, bất biến); Policy lọc theo cột này. Ràng buộc tổng hợp <code>FOREIGN KEY (unit_id, building_id) → unit(id, building_id)</code> (thêm <code>UNIQUE(id, building_id)</code> ở <code>unit</code>) để cột không lệch.</td>
+<td>ADR-P04, FR-AUTH-02</td>
+</tr>
+<tr>
+<td>N5</td>
+<td>Bảng <strong>chỉ-thêm</strong> (<code>[APPEND-ONLY]</code> trong DBML): vai trò ứng dụng chỉ có <code>INSERT</code>+<code>SELECT</code>; sai thì ghi bản ghi đảo/đính chính.</td>
+<td>ADR-P03, P10 (APPROVED)</td>
+</tr>
+<tr>
+<td>N6</td>
+<td>Ghi nghiệp vụ + <code>audit_log</code> + <code>job_queue</code> (outbox) <strong>cùng một giao dịch DB</strong>; audit không đi qua hàng đợi.</td>
+<td>ADR-P03, P07, P10</td>
+</tr>
+<tr>
+<td>N7</td>
+<td>Khóa chính nội bộ <code>bigint identity</code>; không lộ ra ngoài như khả năng đoán quyền: truy cập đối tượng không thuộc phạm vi trả <strong>404</strong> (không lộ tồn tại, FR-AUTH-03). Mã QR/thiết bị là mã ngẫu nhiên ≥ 128 bit, DB chỉ lưu SHA-256.</td>
+<td>FR-AUTH-03, BR-741</td>
+</tr>
+<tr>
+<td>N8</td>
+<td>Enum trong DBML để đọc; PostgreSQL dùng <code>text</code> + <code>CHECK</code> (migration mở rộng/co lại dễ hơn <code>ALTER TYPE</code>).</td>
+<td>ADR-P12</td>
+</tr>
+<tr>
+<td>N9</td>
+<td>Không xóa vật lý bản ghi nghiệp vụ (cư trú, thông báo, giao dịch…); kết thúc bằng trạng thái/ngày. Ngoại lệ có kiểm soát: dọn dẹp retention (§7).</td>
+<td>BR-102, FR-AUD-06</td>
+</tr>
+<tr>
+<td>N10</td>
+<td>Dữ liệu tổng hợp mang <code>data_origin</code> ở nơi trộn thật/giả lập có thể xảy ra (chỉ số, cờ A3, tệp, IoT).</td>
+<td>D-022, FR-SIM-03, NFR-11</td>
+</tr>
+</tbody></table>
+<h3>1.1. Cách trình bày ERD (66 bảng quá lớn cho một hình)</h3>
+<table>
+<thead>
+<tr>
+<th>Hình</th>
+<th>Nguồn</th>
+<th>Dùng cho</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>ER tổng quan khái niệm (~20 thực thể, không cột)</td>
+<td><code>diagrams/er-overview.html</code> → <code>docs/diagrams/svg/er-overview.svg</code> (skill diagram-design)</td>
+<td>thân báo cáo, mở đầu chương dữ liệu</td>
+</tr>
+<tr>
+<td>6 hình theo module</td>
+<td><code>dbml/views/v1…v6-*.dbml</code> (<strong>sinh tự động</strong> bằng <code>python scripts/dbml_split.py</code>, không sửa tay); người dùng nhập từng tệp vào dbdiagram.io và xuất ảnh</td>
+<td>thân báo cáo hoặc phụ lục; bảng khác hình chỉ hiện dạng tham chiếu (xám)</td>
+</tr>
+<tr>
+<td>Toàn bộ 66 bảng</td>
+<td><code>dbml/smart-apartment.dbml</code> (nguồn duy nhất)</td>
+<td>phụ lục, bản in lớn/tra cứu</td>
+</tr>
+<tr>
+<td>Từ điển dữ liệu</td>
+<td>tài liệu này + <code>.dbml</code></td>
+<td>phụ lục</td>
+</tr>
+</tbody></table>
+<p>Sửa lược đồ chỉ ở <code>smart-apartment.dbml</code>, rồi chạy lại script để sinh các hình con.</p>
+<h2>2. Ánh xạ thực thể domain-model → bảng</h2>
+<p>Mỗi thực thể trong glossary domain-model (38 thuật ngữ) có bảng hoặc lý do không có.</p>
+<table>
+<thead>
+<tr>
+<th>Thực thể miền</th>
+<th>Bảng</th>
+<th>Ghi chú</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Dự án, Tòa, Căn hộ</td>
+<td><code>project</code>, <code>building</code>, <code>unit</code></td>
+<td></td>
+</tr>
+<tr>
+<td>Cá nhân, Quan hệ cư trú</td>
+<td><code>person</code>, <code>residency</code></td>
+<td>hiệu lực theo ngày §4</td>
+</tr>
+<tr>
+<td>Tài khoản, Gán vai trò</td>
+<td><code>user_account</code>, <code>role</code>, <code>role_assignment</code></td>
+<td>thêm <code>auth_session</code>, <code>login_attempt</code> (NFR-01)</td>
+</tr>
+<tr>
+<td>Xe, Thẻ</td>
+<td><code>vehicle</code>, <code>card</code></td>
+<td></td>
+</tr>
+<tr>
+<td>Kỳ thanh toán, Loại phí, Tham số cấu hình</td>
+<td><code>billing_period</code>, <code>fee_type</code>, <code>config_value</code>, <code>water_tier</code></td>
+<td>bậc nước dạng bảng vì nhiều dòng</td>
+</tr>
+<tr>
+<td>Đồng hồ, Chỉ số nước kỳ</td>
+<td><code>meter</code>, <code>meter_reading</code>, <code>meter_replacement</code></td>
+<td></td>
+</tr>
+<tr>
+<td>Thông báo phí, Dòng phí</td>
+<td><code>fee_notice</code>, <code>fee_notice_line</code></td>
+<td></td>
+</tr>
+<tr>
+<td>Khoản phải thu</td>
+<td><code>receivable</code></td>
+<td><strong>số còn nợ không lưu</strong>, tính từ <code>ledger_entry</code></td>
+</tr>
+<tr>
+<td>Giao dịch thu</td>
+<td><code>payment_txn</code> (+ <code>payment_assignment</code>)</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>Phân bổ</strong></td>
+<td><em>(không có bảng riêng)</em> → các dòng <code>ledger_entry</code> có <code>entry_type=allocation</code> cùng <code>txn_id</code></td>
+<td>tránh hai nguồn sự thật; PROPOSAL khác DM-B2 ở mức vật lý, vẫn giữ quan hệ 1 giao dịch – nhiều phân bổ</td>
+</tr>
+<tr>
+<td><strong>Dư có</strong></td>
+<td><em>(không có bảng riêng)</em> → <code>ledger_entry</code> với <code>account=unit_credit</code>; số dư = tổng</td>
+<td>như trên</td>
+</tr>
+<tr>
+<td>Điều chỉnh</td>
+<td><code>adjustment</code> (+ <code>approval_request</code>)</td>
+<td></td>
+</tr>
+<tr>
+<td>Ticket, Gợi ý phân loại</td>
+<td><code>ticket</code>, <code>ticket_status_history</code>, <code>ai_suggestion</code></td>
+<td></td>
+</tr>
+<tr>
+<td>Work order, Kết quả checklist</td>
+<td><code>work_order</code>, <code>checklist_result</code> (+ <code>checklist_template</code>, <code>checklist_item</code>)</td>
+<td></td>
+</tr>
+<tr>
+<td>Sự cố khẩn</td>
+<td><code>incident</code>, <code>incident_log</code></td>
+<td></td>
+</tr>
+<tr>
+<td>Thiết bị chung, Kế hoạch, Công việc bảo trì</td>
+<td><code>asset</code> (+<code>asset_qr</code>), <code>maintenance_plan</code>, <code>maintenance_task</code></td>
+<td></td>
+</tr>
+<tr>
+<td>Cờ bất thường</td>
+<td><code>anomaly_flag</code></td>
+<td></td>
+</tr>
+<tr>
+<td>QR cho phép vào, Lượt quét</td>
+<td><code>access_pass</code>, <code>gate_scan_log</code> (+ <code>gate</code>, <code>move_request</code>)</td>
+<td></td>
+</tr>
+<tr>
+<td>Tiện ích, Lượt đặt</td>
+<td><code>amenity</code>, <code>amenity_rule</code>, <code>amenity_booking</code>, <code>amenity_slot_load</code></td>
+<td>cấu hình tiện ích có ngày hiệu lực</td>
+</tr>
+<tr>
+<td>Thông báo, Bản gửi</td>
+<td><code>announcement</code>, <code>notice_delivery</code></td>
+<td>tên <code>announcement</code> để khỏi nhầm <code>fee_notice</code></td>
+</tr>
+<tr>
+<td>Tài liệu nội quy/FAQ</td>
+<td><code>kb_document</code>, <code>kb_document_version</code></td>
+<td></td>
+</tr>
+<tr>
+<td>Nhật ký thao tác</td>
+<td><code>audit_log</code></td>
+<td></td>
+</tr>
+<tr>
+<td><em>Bảng nền tảng thêm (không có thực thể miền)</em></td>
+<td><code>file_object</code>, <code>attachment</code>, <code>approval_request</code>, <code>job_queue</code>, <code>idempotency_key</code>, <code>statement_import/line</code>, <code>contractor_record</code>, <code>ocr_attempt</code>, <code>ai_control_event</code>, <code>ai_usage_log</code>, <code>iot_device</code>, <code>iot_event</code></td>
+<td>cần để thực thi FR/ADR; không thêm yêu cầu</td>
+</tr>
+</tbody></table>
+<h2>3. Cấu hình có ngày hiệu lực (INV-12, FR-CFG-01/02)</h2>
+<ul>
+<li><code>config_value</code> và <code>water_tier</code> là <strong>chỉ-thêm</strong>: đổi giá trị = thêm dòng mới với <code>effective_from</code>. Giá trị áp dụng tại ngày D = dòng có <code>effective_from</code> lớn nhất ≤ D (theo <code>building_id</code> cụ thể, rơi về <code>NULL</code> toàn dự án).</li>
+<li>Chỉ mục duy nhất vật lý: <code>UNIQUE (param_key, COALESCE(building_id,0), effective_from)</code>.</li>
+<li>Bảng <code>amenity_rule</code>, <code>checklist_template</code>, <code>maintenance_plan</code> cùng mô hình (version theo <code>effective_from</code>).</li>
+<li>Khi tính phí, <code>fee_notice_line.basis</code> lưu <strong>id của dòng cấu hình đã dùng</strong> để tái tạo kết quả và đối chiếu SC-104/117.</li>
+<li>Lịch sử + audit: mỗi thêm dòng sinh <code>audit_log</code> (<code>config.change</code>) cùng giao dịch (FR-CFG-02).</li>
+<li>Danh sách khóa <code>param_key</code> (cấu hình, <strong>giữ chỗ</strong>, không phải số liệu nghiệp vụ): đơn giá quản lý, đơn giá xe theo loại, làm tròn, hạn thanh toán (ngày), phí trễ (mặc định không), ngưỡng thay đổi quan hệ nhắc rà soát, hạn xử lý ticket theo ưu tiên, hạn mở lại/tự đóng, ngưỡng và z-score A3, số kỳ tối thiểu A3, hạn/lượt/giới hạn QR mỗi căn, retention, ngưỡng khóa đăng nhập, bật/tắt bước BQT, bật/tắt tách quyền lập–duyệt.</li>
+</ul>
+<h2>4. Quan hệ cư trú hiệu lực theo ngày (INV-1…4, FR-RES-02…07, FR-AUTH-03)</h2>
+<table>
+<thead>
+<tr>
+<th>Quy tắc</th>
+<th>Cách thể hiện</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Hiệu lực tại ngày D</td>
+<td><code>status=&#39;active&#39; AND valid_from &lt;= D AND (valid_to IS NULL OR valid_to &gt;= D)</code>; <code>pending</code> và <code>rejected</code> không cấp quyền.</td>
+</tr>
+<tr>
+<td>Không xóa; đổi chủ/thuê tạo bản mới</td>
+<td><code>replaces_residency_id</code> liên kết bản cũ; bản cũ nhận <code>valid_to</code>, <code>status=&#39;ended&#39;</code>. Không có DELETE (quyền DB).</td>
+</tr>
+<tr>
+<td>Chồng chủ sở hữu chỉ khi ghi chú đồng sở hữu (EX-102/103)</td>
+<td><code>EXCLUDE USING gist (unit_id WITH =, daterange(valid_from, valid_to,&#39;[]&#39;) WITH &amp;&amp;) WHERE (type=&#39;owner&#39; AND co_ownership_note IS NULL AND status IN (&#39;pending&#39;,&#39;active&#39;))</code> (cần <code>btree_gist</code>). Hệ quả chấp nhận: dòng <strong>có</strong> ghi chú được chồng với bất kỳ chủ nào; việc bắt buộc hai bên cùng có ghi chú là kiểm tra ở service.</td>
+</tr>
+<tr>
+<td>Chồng khác loại (thuê, ở cùng) được phép</td>
+<td>không ràng buộc (BR-101).</td>
+</tr>
+<tr>
+<td>Ngày kết thúc hồi tố (FR-RES-10)</td>
+<td>cho phép <code>valid_to</code> quá khứ kèm <code>retro_end_reason</code>; <strong>không</strong> sửa <code>fee_notice</code> đã phát hành; hệ thống đề nghị <code>adjustment</code> (xem §5).</td>
+</tr>
+<tr>
+<td>Thu hồi khi kết thúc (FR-RES-05)</td>
+<td>giao dịch DB duy nhất: đặt <code>valid_to/status</code>, <code>access_pass.status=&#39;revoked&#39;</code> các pass của residency, <code>vehicle</code>/<code>card</code> → <code>ended/expired</code>; ghi audit. Quyền app tắt vì Policy đọc <code>residency</code> (không cache quá phiên ngắn).</td>
+</tr>
+<tr>
+<td>Nợ gắn căn (INV-4)</td>
+<td><code>receivable.unit_id</code>, <code>ledger_entry.unit_id</code>; không có khóa tới <code>person</code>/<code>residency</code>.</td>
+</tr>
+<tr>
+<td>Thông báo theo quan hệ hiệu lực (FR-NTF-04)</td>
+<td><code>notice_delivery.residency_id</code> chốt lúc phát hành.</td>
+</tr>
+</tbody></table>
+<p>Chỉ mục: <code>residency(unit_id, status, valid_from)</code>, <code>residency(person_id, status)</code>, <code>residency(building_id, status)</code>.</p>
+<h2>5. Sổ cái chỉ-thêm và bút toán đảo (INV-6, INV-7, FR-PAY-01…17)</h2>
+<h3>5.1. Bảng và vai trò</h3>
+<table>
+<thead>
+<tr>
+<th>Bảng</th>
+<th>Chỉ-thêm?</th>
+<th>Vai trò</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>payment_txn</code></td>
+<td>Có</td>
+<td>bằng chứng tiền đã nhận (<code>kind</code>: <code>receipt</code>, <code>reversal</code>, <code>refund</code>); số tiền luôn dương, chiều theo <code>kind</code>.</td>
+</tr>
+<tr>
+<td><code>payment_assignment</code></td>
+<td>Có</td>
+<td>gán giao dịch chưa định danh (<code>unit_id IS NULL</code>) vào căn (FR-PAY-04).</td>
+</tr>
+<tr>
+<td><code>receivable</code></td>
+<td>Có</td>
+<td>khoản phải thu phát sinh khi phát hành thông báo (số phải thu ban đầu).</td>
+</tr>
+<tr>
+<td><code>ledger_entry</code></td>
+<td>Có</td>
+<td><strong>nguồn duy nhất</strong> của số còn nợ và Dư có.</td>
+</tr>
+<tr>
+<td><code>adjustment</code></td>
+<td>Không (quy trình)</td>
+<td>đề nghị điều chỉnh; hiệu lực tài chính chỉ qua <code>ledger_entry</code> khi duyệt.</td>
+</tr>
+<tr>
+<td><code>audit_log</code></td>
+<td>Có</td>
+<td>nhật ký thao tác.</td>
+</tr>
+</tbody></table>
+<h3>5.2. Quy ước sổ cái</h3>
+<ul>
+<li><code>ledger_entry.account=&#39;receivable&#39;</code>: số dương = phát sinh nợ, số âm = giảm nợ. <code>account=&#39;unit_credit&#39;</code>: số dương = tăng Dư có.</li>
+<li><code>entry_type</code>: <code>charge</code> (+ khi phát hành), <code>allocation</code> (− gạch nợ từ giao dịch), <code>credit_in</code> (+ Dư có từ tiền dư), <code>credit_apply</code> (hai chân không <code>txn_id</code>: − <code>unit_credit</code> và − <code>receivable</code>), <code>reversal</code> (đối ứng, <code>reverses_entry_id</code> trỏ về dòng gốc), <code>adjustment</code>, <code>refund</code>.</li>
+<li>Số còn nợ của khoản = <code>SUM(amount_vnd)</code> theo <code>receivable_id</code>; công nợ căn = tổng theo <code>unit_id</code> và <code>account</code>. Cung cấp view <code>v_receivable_balance</code>, <code>v_unit_balance</code> (mô tả; tạo ở migration).</li>
+<li>Phân bổ nợ cũ nhất trước (FR-PAY-02) là logic service; thứ tự trong kỳ theo <code>fee_type.alloc_priority</code>. Phần dư → <code>credit_in</code>. Kỳ sau: <code>credit_apply</code>.</li>
+<li>Kỳ ghi sổ <code>period_id</code> = kỳ hiện tại (FR-PAY-14); kỳ gốc ở <code>adjustment.origin_period_id</code>.</li>
+<li>Công nợ âm sau điều chỉnh → chuyển Dư có (FR-PAY-17): <strong>hai bước</strong>. (1) Bút toán điều chỉnh nguồn (<code>adjustment</code>, âm) làm <code>receivable</code> âm. (2) Bút toán <strong>tái phân loại dương</strong> đưa <code>receivable</code> về 0 và ghi <code>unit_credit</code> bằng đúng số âm. Ví dụ: nợ 80.000 đã thu đủ (số còn nợ 0), giảm phí 20.000 ⇒ (1) <code>adjustment</code> −20.000 (receivable = −20.000); (2) <code>adjustment</code>/reclass <strong>+20.000</strong> trên <code>receivable</code> (về 0) và <code>credit_in</code> <strong>+20.000</strong> trên <code>unit_credit</code>. Không dùng cặp (−nợ, +credit) vì làm receivable thành −40.000. Đảo một tái phân loại = hai bút toán ngược dấu cùng <code>reverses_entry_id</code>.</li>
+</ul>
+<h3>5.3. Bút toán đảo</h3>
+<table>
+<thead>
+<tr>
+<th>Tình huống</th>
+<th>Ghi</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Ghi nhầm căn (FR-PAY-15, EX-405)</td>
+<td>(1) <code>payment_txn kind=reversal</code> (<code>reverses_txn_id</code>, <code>reason</code>) + <code>ledger_entry</code> đảo từng dòng gốc (<code>reverses_entry_id</code>); (2) <code>payment_txn kind=receipt</code> mới đúng căn kèm phân bổ mới. Hai giao dịch liên kết qua <code>adjustment</code> (<code>kind=move_payment</code>). Cùng một giao dịch DB.</td>
+</tr>
+<tr>
+<td>Thông báo đã có thu (FR-PAY-12)</td>
+<td>không hủy; <code>adjustment kind=adjust_notice</code> → dòng <code>ledger_entry type=adjustment</code> ghi vào kỳ hiện tại, tham chiếu kỳ gốc.</td>
+</tr>
+<tr>
+<td>Thông báo chưa có thu</td>
+<td><code>fee_notice</code> cũ → <code>replaced/cancelled</code>; bản mới <code>replaces_notice_id</code>; các <code>receivable</code> của bản cũ bị <strong>đảo</strong> bằng <code>ledger_entry type=reversal</code> (không xóa <code>receivable</code>).</td>
+</tr>
+<tr>
+<td>Hoàn tiền (FR-PAY-03)</td>
+<td><code>payment_txn kind=refund</code> + <code>ledger_entry type=refund</code> sau <code>approval_request</code> và chứng từ.</td>
+</tr>
+<tr>
+<td>Sai nhật ký (FR-AUD-07)</td>
+<td><code>audit_log</code> mới với <code>corrects_audit_id</code>.</td>
+</tr>
+</tbody></table>
+<h3>5.4. Trigger/ràng buộc bổ sung (mô tả)</h3>
+<ul>
+<li>Trigger <code>BEFORE UPDATE OR DELETE</code> trên bảng chỉ-thêm → <code>RAISE EXCEPTION</code> (lớp phòng thủ thứ hai; lớp chính là quyền DB §7). <strong>Ngoại lệ hẹp duy nhất (RV-07):</strong> trên <code>gate_scan_log</code>, trigger cho phép <code>DELETE</code> khi đồng thời (a) <code>current_user = &#39;sa_retention&#39;</code>, (b) <code>occurred_at &lt; now() - retention_gate_scan</code> (cấu hình <code>config_value</code>, FR-AUD-06; 12 tháng chỉ là giữ chỗ), (c) không phải <code>UPDATE</code>. Mọi bảng khác (kể cả <code>audit_log</code>, <code>ledger_entry</code>, <code>payment_txn</code>) không có ngoại lệ; <code>sa_app</code> không được quyền đổi trigger hay vai trò. Ca test: xóa quá hạn bằng <code>sa_retention</code> được; xóa trước hạn, xóa bởi <code>sa_app</code>, xóa <code>audit_log</code>/sổ cái đều bị chặn.</li>
+<li><code>fee_notice</code>/<code>fee_notice_line</code>: sau <code>issued</code>, UPDATE nội dung và DELETE dòng bị chặn (INV-6); chỉ <code>status</code> được chuyển (<code>issued→replaced</code>).</li>
+<li><code>CHECK</code> liên quan: <code>ledger_entry.amount_vnd &lt;&gt; 0</code>; <code>account=&#39;receivable&#39;</code> ⇒ <code>receivable_id NOT NULL</code>; <code>payment_txn.amount_vnd &gt; 0</code>; <code>kind=&#39;reversal&#39;</code> ⇒ <code>reverses_txn_id NOT NULL</code>; <code>reason</code> bắt buộc khi <code>kind&lt;&gt;&#39;receipt&#39;</code>.</li>
+<li>Đối chiếu bất biến (job kiểm tra/ca test), <strong>có dấu theo kind/account/entry_type</strong> (RV-06). <code>credit_apply</code> <strong>không mang <code>txn_id</code></strong> vì không dùng tiền mới: nó gồm hai chân đối nhau cùng <code>entry_type=credit_apply</code> (<code>unit_credit</code> −X và <code>receivable</code> −X), nên <strong>không</strong> tham gia công thức tiền của giao dịch. Với giao dịch <code>receipt</code> đã định danh, chỉ tính các dòng mang <code>txn_id</code> của nó: <code>−SUM(allocation, account=receivable) + SUM(credit_in, account=unit_credit) = amount_vnd</code>. Ví dụ thu 100.000, gạch 80.000, dư 20.000: 80.000 + 20.000 = 100.000. Ví dụ bù Dư có: nợ 100.000, Dư có 30.000, thu 70.000 ⇒ <code>credit_apply</code> (−30.000 trên <code>unit_credit</code>, −30.000 trên <code>receivable</code>, không <code>txn_id</code>) và <code>allocation</code> −70.000 của giao dịch: 70.000 + 0 = 70.000 (đúng), nợ còn 100.000 − 30.000 − 70.000 = 0. Bất biến riêng cho <code>credit_apply</code>: tổng hai chân = −2X nhưng mỗi tài khoản giảm đúng X và không vượt số dư <code>unit_credit</code> trước đó. Ca riêng, không dùng một công thức chung: <code>receipt</code> chưa định danh (chưa có dòng sổ cái, tổng = 0 đến khi gán); <code>refund</code> (giảm <code>unit_credit</code>); <code>reversal</code> (tổng dòng đảo = −tổng dòng gốc).</li>
+</ul>
+<h3>5.5. Phát lại kỹ thuật tách khỏi trùng nghiệp vụ (FR-PAY-06, SC-422)</h3>
+<table>
+<thead>
+<tr>
+<th>Loại</th>
+<th>Nhận diện</th>
+<th>Hành vi</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Phát lại kỹ thuật</strong> (retry mạng, nhấn đúp)</td>
+<td>cùng <code>Idempotency-Key</code> (<code>idempotency_key.key</code>, và <code>payment_txn.idempotency_key UNIQUE</code>)</td>
+<td>trả <strong>đúng phản hồi cũ</strong>, không tạo bản ghi, không cảnh báo. Cùng key khác nội dung → lỗi 422.</td>
+</tr>
+<tr>
+<td><strong>Trùng nghiệp vụ</strong> (hai lần thu giống nhau cố ý hoặc nhầm)</td>
+<td>khác key nhưng cùng <code>dup_fingerprint</code> (căn, số tiền, tham chiếu, ngày) hoặc cùng <code>reference_no</code></td>
+<td><strong>cảnh báo + yêu cầu xác nhận</strong>; khi xác nhận lưu <code>duplicate_confirmed_by</code>. Không chặn cứng, không unique.</td>
+</tr>
+</tbody></table>
+<h2>6. Đồng thời và chống chồng (INV-10, INV-11, NFR-05)</h2>
+<table>
+<thead>
+<tr>
+<th>Đối tượng</th>
+<th>Cơ chế (mô tả)</th>
+<th>Ca kiểm thử (SC)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>QR giảm lượt</strong> (FR-QR-07, SC-203/421)</td>
+<td><code>UPDATE access_pass SET remaining_uses=remaining_uses-1 WHERE id=? AND status=&#39;active&#39; AND remaining_uses&gt;0 AND now() BETWEEN valid_from AND valid_until AND (gate_id IS NULL OR gate_id=?) RETURNING …</code>; <strong>0 hàng ⇒ từ chối</strong> (đọc lại lý do để ghi kết quả). <code>INSERT gate_scan_log</code> cùng giao dịch. <code>CHECK remaining_uses&gt;=0</code>. Chiều ra (FR-QR-08): chỉ <code>INSERT gate_scan_log</code>, không UPDATE <code>access_pass</code>.</td>
+<td>N luồng quét song song cùng pass còn k lượt ⇒ đúng k thành công, N−k <code>denied_no_uses</code>; log đủ N dòng. Không lượt âm.</td>
+</tr>
+<tr>
+<td><strong>Giới hạn QR hiệu lực/căn</strong> (FR-QR-04)</td>
+<td>giao dịch <code>SELECT … FROM unit WHERE id=? FOR UPDATE</code> rồi đếm pass hoạt động</td>
+<td>tạo song song 2 pass khi đang 4/5 ⇒ đúng 1 thành công.</td>
+</tr>
+<tr>
+<td><strong>Đặt tiện ích chế độ slot</strong> (FR-AMN-04, SC-407)</td>
+<td><code>amenity_booking.slot_exclusive</code> (chốt lúc đặt = <code>rule.mode=&#39;slot&#39;</code>, không đổi sau đó) + <code>EXCLUDE USING gist (amenity_id WITH =, blocked_range WITH &amp;&amp;) WHERE (slot_exclusive AND status IN (&#39;requested&#39;,&#39;confirmed&#39;))</code> — ràng buộc <strong>không</strong> áp cho chế độ sức chứa (sửa RV-04; tránh CHECK/EXCLUDE tham chiếu bảng khác); vi phạm ⇒ lỗi 409 &quot;slot đã có&quot;. <code>blocked_range</code> gồm thời gian đệm tính theo <code>amenity_rule</code> hiệu lực lúc đặt.</td>
+<td>N người đặt cùng slot ⇒ đúng 1 thành công.</td>
+</tr>
+<tr>
+<td><strong>Đặt tiện ích chế độ sức chứa</strong></td>
+<td><code>INSERT … ON CONFLICT DO NOTHING</code> vào <code>amenity_slot_load</code>, rồi <code>UPDATE … SET booked=booked+n WHERE booked+n&lt;=capacity RETURNING</code>; 0 hàng ⇒ hết chỗ; hủy: <code>booked=booked-n</code> cùng giao dịch trả quota.</td>
+<td>sức chứa 10: nhiều lượt cùng khung giờ được chấp nhận đến khi đủ chỗ (ví dụ 1+1+… ≤ 10), đặt song song 6+5 ⇒ một bị từ chối (FR-AMN-07); chế độ slot vẫn chặn chồng.</td>
+</tr>
+<tr>
+<td><strong>Quota/tuần</strong></td>
+<td>đếm trong giao dịch có khóa hàng <code>residency</code> (hoặc <code>unit</code>)</td>
+<td>đặt song song vượt quota ⇒ từ chối.</td>
+</tr>
+<tr>
+<td><strong>Ghi thu</strong></td>
+<td>một giao dịch DB: insert <code>payment_txn</code>, <code>ledger_entry</code>, <code>audit_log</code>, <code>job_queue</code>. Khóa tư vấn theo <code>unit_id</code> (<code>pg_advisory_xact_lock</code>) để hai thu đồng thời cùng căn phân bổ tuần tự.</td>
+<td>kill tiến trình giữa chừng ⇒ đủ hoặc không có gì (NFR-05).</td>
+</tr>
+<tr>
+<td><strong>Phát hành kỳ</strong></td>
+<td>một job; khóa theo <code>(period_id)</code>; <code>UNIQUE(unit_id, period_id)</code> một phần chống tạo trùng</td>
+<td>chạy hai lần ⇒ không nhân đôi.</td>
+</tr>
+<tr>
+<td><strong>Idempotency outbox</strong></td>
+<td><code>job_queue.dedupe_key UNIQUE</code>; consumer idempotent; claim <code>FOR UPDATE SKIP LOCKED</code></td>
+<td>lấy một job hai worker ⇒ chỉ một xử lý; chạy lại không gửi trùng (<code>notice_delivery UNIQUE(announcement_id, residency_id, channel)</code>).</td>
+</tr>
+<tr>
+<td><strong>Chỉ số nước</strong></td>
+<td><code>UNIQUE(meter_id, period_id) WHERE reading_kind=&#39;period_close&#39;</code> (một điểm chốt mỗi kỳ) và <code>UNIQUE(meter_id, measured_on)</code>; bản bổ sung giữa kỳ (<code>reading_kind=&#39;mid_period&#39;</code>, FR-MTR-08) được phép; chuỗi <code>prev_reading_id</code> nối theo <code>measured_on</code>, tiêu thụ mỗi đoạn tính giữa hai bản liền kề (không cộng lặp vào tổng kỳ); chặn số giảm bằng <code>CHECK</code>/service (trừ <code>meter_replacement</code> đã duyệt)</td>
+<td>nhập song song hai lần cùng điểm chốt ⇒ một; bản giữa kỳ + bản chốt cùng kỳ ⇒ cả hai được lưu.</td>
+</tr>
+</tbody></table>
+<p>Mức cô lập mặc định <code>READ COMMITTED</code>; các điểm cần mạnh hơn dùng ràng buộc khai báo/UPDATE có điều kiện thay vì <code>SERIALIZABLE</code> (PROPOSAL, tránh thử lại phức tạp).</p>
+<h2>7. Vai trò DB và quyền (ADR-P03 APPROVED; chi tiết PROPOSAL)</h2>
+<table>
+<thead>
+<tr>
+<th>Vai trò DB</th>
+<th>Dùng bởi</th>
+<th>Quyền</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>sa_owner</code></td>
+<td>chạy migration (CI/deploy), sở hữu đối tượng</td>
+<td>DDL; <strong>không</strong> dùng khi chạy ứng dụng</td>
+</tr>
+<tr>
+<td><code>sa_app</code></td>
+<td>tiến trình web và worker</td>
+<td><code>SELECT, INSERT, UPDATE</code> bảng thường; <strong>chỉ <code>SELECT, INSERT</code></strong> (không UPDATE/DELETE) trên: <code>audit_log</code>, <code>ledger_entry</code>, <code>payment_txn</code>, <code>payment_assignment</code>, <code>receivable</code>, <code>login_attempt</code>, <code>ticket_status_history</code>, <code>incident_log</code>, <code>gate_scan_log</code>, <code>config_value</code>, <code>water_tier</code>, <code>amenity_rule</code>, <code>ai_control_event</code>, <code>ai_usage_log</code>, <code>iot_event</code>; không <code>DELETE</code> ở bất kỳ bảng nghiệp vụ nào (trừ dọn dẹp <code>auth_session</code>, <code>idempotency_key</code>, <code>job_queue</code> đã xong); không quyền DDL, không <code>TRUNCATE</code></td>
+</tr>
+<tr>
+<td><code>sa_retention</code></td>
+<td>job retention (kết nối riêng, lịch cố định)</td>
+<td><code>DELETE</code> duy nhất trên <code>gate_scan_log</code> (quá 12 tháng) và <code>UPDATE file_object.deleted_at</code>; <strong>không</strong> đụng <code>audit_log</code>/sổ cái (FR-AUD-06)</td>
+</tr>
+<tr>
+<td><code>sa_report</code></td>
+<td>báo cáo/xuất (nếu tách)</td>
+<td><code>SELECT</code> trên view báo cáo; không PII thừa</td>
+</tr>
+<tr>
+<td><code>sa_backup</code></td>
+<td><code>pg_dump</code></td>
+<td><code>SELECT</code> toàn bộ</td>
+</tr>
+</tbody></table>
+<p>Ghi chú: DBML <strong>không</strong> biểu diễn GRANT; migration <code>GRANT/REVOKE</code> + test &quot;sa_app UPDATE <code>ledger_entry</code> bị từ chối&quot; là cổng chấp nhận (ADR-P03 giao TASK-007). Khi <code>sa_app</code> là chủ sở hữu bảng thì quyền bị bỏ qua, vì vậy <strong>bảng thuộc <code>sa_owner</code></strong>.</p>
+<h2>8. Chỉ mục và hiệu năng (NFR-08, PROPOSAL)</h2>
+<ul>
+<li>Mọi khóa ngoại thường dùng để lọc có chỉ mục; chỉ mục đã khai báo trong DBML (<code>indexes</code>).</li>
+<li>Chỉ mục một phần (DBML ghi trong <code>note</code>): <code>fee_notice(unit_id, period_id) WHERE status IN (draft,pending_review,pending_bqt,issued)</code>; <code>access_pass(unit_id) WHERE status=&#39;active&#39;</code>; <code>residency(unit_id) WHERE status=&#39;active&#39;</code>; <code>job_queue(run_at) WHERE status=&#39;queued&#39;</code>.</li>
+<li><code>kb_document_version.body_tsv</code> chỉ mục GIN (FTS cấu hình <code>simple</code> + bỏ dấu; PROPOSAL, chưa đo chất lượng truy xuất tiếng Việt).</li>
+<li>Phát hành 1 kỳ cho toàn bộ căn ≤ ngưỡng cấu hình (NFR-08): tính theo lô theo tòa trong một job, chèn nhiều dòng; số liệu thực đo ở TASK-011 (UNKNOWN).</li>
+<li>Phân vùng bảng: <strong>chưa dùng</strong> (dữ liệu demo nhỏ); điểm mở rộng cho <code>gate_scan_log</code>, <code>audit_log</code> theo tháng.</li>
+</ul>
+<h2>9. Phân loại PII theo cột (NFR-04, FR-AUTH-06, SC-413)</h2>
+<p>Nhãn trong DBML: <code>PII:direct</code> (nhận diện trực tiếp), <code>PII:indirect</code> (nhận diện gián tiếp/kết hợp), <code>PII:image</code>, <code>PII:free-text</code> (văn bản tự do có thể chứa PII), <code>SECRET</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Bảng.cột</th>
+<th>Lớp</th>
+<th>Hiển thị cho (đề xuất)</th>
+<th>Ghi chú</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>person.full_name</code>, <code>phone</code>, <code>email</code></td>
+<td>direct</td>
+<td>chủ thể; Hành chính/CSKH; Trưởng/phó BQL; Kế toán/Thủ quỹ chỉ tên và căn khi cần; <strong>BQT, Bảo vệ, Kỹ thuật: không</strong> (trừ phạm vi đã duyệt)</td>
+<td>xuất báo cáo loại bỏ</td>
+</tr>
+<tr>
+<td><code>vehicle.plate_no</code></td>
+<td>direct</td>
+<td>Hành chính, BQL; <strong>Bảo vệ tra cứu</strong> chỉ biển số + căn (FR-RES-15, FR-AUTH-06)</td>
+<td>không công nợ</td>
+</tr>
+<tr>
+<td><code>access_pass.guest_label</code>; <code>payer_name</code> (<code>payment_txn</code>); <code>statement_line.description</code></td>
+<td>direct</td>
+<td>người tạo; BQL/Bảo vệ theo luồng; Kế toán</td>
+<td>retention 12 tháng với log QR</td>
+</tr>
+<tr>
+<td><code>user_account.login_id</code>, <code>auth_session.ip_hash</code>, <code>login_attempt.*_hash</code></td>
+<td>indirect</td>
+<td>Quản trị HT</td>
+<td>chỉ băm; không IP thô</td>
+</tr>
+<tr>
+<td><code>ticket.description</code>, <code>incident_log.step_text</code>, <code>announcement.body</code>, <code>amenity_booking</code> (liên kết người)</td>
+<td>free-text / indirect</td>
+<td>theo quyền xem đối tượng</td>
+<td>không đưa vào log ứng dụng; không gửi ra AI ngoài (D-022)</td>
+</tr>
+<tr>
+<td><code>file_object</code> (ảnh đồng hồ, ảnh ticket, chứng cứ)</td>
+<td>image</td>
+<td>theo quyền đối tượng</td>
+<td>không gửi ra ngoài; retention</td>
+</tr>
+<tr>
+<td><code>user_account.password_hash</code></td>
+<td>SECRET</td>
+<td>không bao giờ hiển thị/log</td>
+<td></td>
+</tr>
+<tr>
+<td><code>audit_log.before_data/after_data</code></td>
+<td>—</td>
+<td>Trưởng/phó BQL, Quản trị HT, BQT tổng hợp</td>
+<td><strong>không chứa giá trị PII</strong>: trường PII ghi <code>{&quot;changed&quot;:true}</code>; vì nhật ký chỉ-thêm không xóa được, quyết định này tránh vĩnh viễn hóa PII (SR-06 còn mở)</td>
+</tr>
+<tr>
+<td><code>job_queue.payload</code></td>
+<td>—</td>
+<td>—</td>
+<td>chỉ id, không PII</td>
+</tr>
+</tbody></table>
+<p>Quy tắc: không PII thật trong repo/dữ liệu demo (NFR-04, D-022); log ứng dụng không chứa PII (ADR-P10).</p>
+<h2>10. Bảo toàn, khôi phục và nhập bù</h2>
+<table>
+<thead>
+<tr>
+<th>Chủ đề</th>
+<th>Thiết kế</th>
+<th>Căn cứ</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Sao lưu</td>
+<td><code>pg_dump</code> hằng ngày + trước mỗi migrate + sao lưu thư mục tệp (<code>file_object.storage_key</code>); khôi phục vào DB tạm để kiểm tra khớp. <strong>RPO 24h/RTO 4h chỉ là mục tiêu ứng viên, chưa duyệt.</strong></td>
+<td>NFR-12, ADR-P09</td>
+</tr>
+<tr>
+<td>Khôi phục tệp ↔ DB</td>
+<td><code>file_object.sha256</code> cho phép kiểm tệp sau khôi phục; tệp thiếu → báo cáo không tự xóa dòng</td>
+<td>NFR-12</td>
+</tr>
+<tr>
+<td>Nhập bù (NFR-13)</td>
+<td>cột <code>is_backfill</code> + <code>occurred_at/actual_at</code> (thực tế) khác <code>recorded_at</code> ở <code>gate_scan_log</code>, <code>incident_log</code>, <code>payment_txn</code>, <code>meter_reading</code>; không ghi đè bản ghi thật</td>
+<td>FR-QR-10, FR-EMG-03</td>
+</tr>
+<tr>
+<td>Dữ liệu mẫu</td>
+<td>khôi phục trạng thái đầu kịch bản bằng seed tổng hợp; không bao gồm trong thiết kế này</td>
+<td>NFR-07</td>
+</tr>
+<tr>
+<td>Migration</td>
+<td>mở rộng/co lại; bản mã cũ chạy được trên DB đã migrate; sao lưu trước migrate</td>
+<td>ADR-P12</td>
+</tr>
+</tbody></table>
+<h2>11. Ma trận FR/NFR → bảng (141 FR + 13 NFR)</h2>
+<table>
+<thead>
+<tr>
+<th>Nhóm</th>
+<th>FR phủ</th>
+<th>Bảng chính</th>
+<th>Ghi chú / FR không cần thiết kế dữ liệu riêng</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>RES (Đ1)</td>
+<td>FR-RES-01…15</td>
+<td><code>project, building, unit, residency, person, vehicle, card</code></td>
+<td>FR-RES-08 → <code>job_queue</code>+<code>config_value</code>; FR-RES-09 → <code>residency.tenancy_registration_note</code>; FR-RES-15 chỉ là quy tắc Policy/cột hiển thị (không bảng)</td>
+</tr>
+<tr>
+<td>AUTH (Đ1)</td>
+<td>FR-AUTH-01…07</td>
+<td><code>user_account, role, role_assignment, approval_request, auth_session</code></td>
+<td>FR-AUTH-02/03/05/06 chủ yếu là Policy (security-design); dữ liệu cần: <code>role_assignment</code>, <code>residency</code>, <code>building_id</code></td>
+</tr>
+<tr>
+<td>CFG (Đ1)</td>
+<td>FR-CFG-01…02</td>
+<td><code>config_value, water_tier, audit_log</code></td>
+<td></td>
+</tr>
+<tr>
+<td>FEE (Đ1)</td>
+<td>FR-FEE-01…11</td>
+<td><code>fee_type, fee_notice, fee_notice_line, receivable, config_value, water_tier</code></td>
+<td>FR-FEE-11 là nhãn giao diện (không cột)</td>
+</tr>
+<tr>
+<td>MTR (Đ1)</td>
+<td>FR-MTR-01…08</td>
+<td><code>meter, meter_reading, meter_replacement, billing_period, file_object</code></td>
+<td>FR-MTR-08 → <code>meter_reading.reading_kind=&#39;mid_period&#39;</code> + <code>measured_on</code>; công thức chia phí: DM-03</td>
+</tr>
+<tr>
+<td>PAY (Đ1)</td>
+<td>FR-PAY-01…17</td>
+<td><code>payment_txn, payment_assignment, adjustment, ledger_entry, receivable, approval_request, statement_import, statement_line, idempotency_key</code></td>
+<td>FR-PAY-09 → <code>job_queue</code>; FR-PAY-10 → view báo cáo; FR-PAY-16 → <code>announcement</code></td>
+</tr>
+<tr>
+<td>TKT (Đ1)</td>
+<td>FR-TKT-01…10</td>
+<td><code>ticket, ticket_status_history, work_order, contractor_record, attachment</code></td>
+<td>FR-TKT-09 là quy tắc (không tạo khoản thu tự động); FR-TKT-10 → view báo cáo</td>
+</tr>
+<tr>
+<td>EMG (Đ1)</td>
+<td>FR-EMG-01…04</td>
+<td><code>incident, incident_log</code></td>
+<td>FR-EMG-04: số điện thoại trực lưu <code>config_value</code></td>
+</tr>
+<tr>
+<td>MNT (Đ1)</td>
+<td>FR-MNT-01…09</td>
+<td><code>asset, checklist_template, checklist_item, maintenance_plan, maintenance_task, work_order, checklist_result, contractor_record</code></td>
+<td>FR-MNT-07 → view/job</td>
+</tr>
+<tr>
+<td>QR (Đ2)</td>
+<td>FR-QR-01…12</td>
+<td><code>asset_qr, access_pass, move_request, gate, gate_scan_log</code></td>
+<td>FR-QR-12 là nội dung luận văn (R), không bảng</td>
+</tr>
+<tr>
+<td>NTF (Đ1)</td>
+<td>FR-NTF-01…08</td>
+<td><code>announcement, notice_delivery, attachment, job_queue</code></td>
+<td></td>
+</tr>
+<tr>
+<td>AMN (Đ1)</td>
+<td>FR-AMN-01…09</td>
+<td><code>amenity, amenity_rule, amenity_booking, amenity_slot_load</code></td>
+<td>FR-AMN-09 là quy tắc (không cột điều khiển thiết bị)</td>
+</tr>
+<tr>
+<td>AUD (Đ1)</td>
+<td>FR-AUD-01…07</td>
+<td><code>audit_log, file_object.retention_until, job_queue</code></td>
+<td>FR-AUD-03/04/05 → view báo cáo + vai trò <code>sa_report</code></td>
+</tr>
+<tr>
+<td>AI (Đ3)</td>
+<td>FR-AI-01…15</td>
+<td><code>ai_suggestion, kb_document, kb_document_version, anomaly_flag, ai_control_event, ai_usage_log, config_value</code></td>
+<td>FR-AI-02/03/04/05/08/09/11 là hành vi Gateway (không bảng riêng); FR-AI-14 → <code>anomaly_flag.unit_id NULL</code></td>
+</tr>
+<tr>
+<td>OCR (Đ4)</td>
+<td>FR-OCR-01…03</td>
+<td><code>ocr_attempt, meter_reading.source</code></td>
+<td>FR-OCR-03 là điều kiện bật (R)</td>
+</tr>
+<tr>
+<td>SIM (Đ5)</td>
+<td>FR-SIM-01…04</td>
+<td><code>iot_device, iot_event</code></td>
+<td></td>
+</tr>
+</tbody></table>
+<p>NFR: NFR-01 <code>user_account, auth_session, login_attempt</code> · NFR-02 Policy (không bảng) · NFR-03 (không bảng) · NFR-04 §9 · NFR-05 §5, §6 · NFR-06 N2/N3 · NFR-07 §10 · NFR-08 §8 · NFR-09 §3 · NFR-10 (test) · NFR-11 <code>ai_suggestion, ai_usage_log, data_origin</code> · NFR-12 §10 · NFR-13 §10 (<code>is_backfill</code>).</p>
+<p>Kiểm tra máy: danh sách FR trong cột &quot;FR phủ&quot; mở rộng đủ <strong>141</strong> mã SRS (xem checkpoint).</p>
+<h2>12. Lựa chọn kỹ thuật (PROPOSAL, chốt ở Gate 3)</h2>
+<h3>12.1. ORM/truy vấn và công cụ migration</h3>
+<p>Ràng buộc bắt buộc (options §11.2, ADR-P02): migration có phiên bản trên PG 17; thoát được sang SQL thô cho <code>EXCLUDE</code>, unique một phần, <code>CHECK</code>, trigger, <code>GRANT</code>; ranh giới giao dịch tường minh, audit cùng giao dịch; ORM không quyết định quyền; test trên PostgreSQL thật.</p>
+<table>
+<thead>
+<tr>
+<th>Tiêu chí</th>
+<th>Prisma</th>
+<th>Drizzle</th>
+<th>TypeORM</th>
+<th>Truy vấn có kiểu + migration SQL (Kysely/node-pg-migrate hoặc tương đương)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>EXCLUDE / trigger / GRANT</td>
+<td>không khai báo được trong schema; viết SQL thô trong migration (SOURCE CLAIM từ options; tìm web không xác nhận, chưa kiểm docs hiện hành)</td>
+<td>trang ràng buộc không có EXCLUDE (SOURCE CLAIM, options)</td>
+<td>UNKNOWN</td>
+<td><strong>viết thẳng SQL</strong> — không có khoảng cách khai báo/thực tế</td>
+</tr>
+<tr>
+<td>An toàn kiểu</td>
+<td>mạnh (sinh client)</td>
+<td>mạnh</td>
+<td>trung bình</td>
+<td>cần sinh kiểu từ DB hoặc viết tay (chưa kiểm công cụ cụ thể)</td>
+</tr>
+<tr>
+<td>Giao dịch tường minh, audit cùng giao dịch</td>
+<td>được</td>
+<td>được</td>
+<td>được</td>
+<td>được (kiểm soát hoàn toàn)</td>
+</tr>
+<tr>
+<td>Đường cong học cho 2 người</td>
+<td>thấp</td>
+<td>trung bình</td>
+<td>trung bình</td>
+<td>trung bình–cao (nhiều SQL thủ công)</td>
+</tr>
+<tr>
+<td>Rủi ro lệch schema (drift) khi thêm SQL thô</td>
+<td><strong>có</strong> (schema khai báo không biết EXCLUDE)</td>
+<td>có</td>
+<td>có</td>
+<td>thấp (SQL là nguồn)</td>
+</tr>
+</tbody></table>
+<p><strong>Khuyến nghị (PROPOSAL, bằng chứng mỏng):</strong> migration <strong>SQL-first</strong> (tệp <code>.sql</code> có phiên bản, đúng ràng buộc &quot;migration tạo được EXCLUDE + test vi phạm&quot;) + một lớp truy vấn có kiểu mỏng; ORM đầy đủ chỉ nếu PoC chứng minh không drift. Lý do: hơn nửa bất biến (EXCLUDE, GRANT, trigger, partial index) vốn phải là SQL thô, nên nguồn sự thật vật lý là SQL. <strong>Cổng chấp nhận trước khi chọn:</strong> PoC trên PG 17 thật: (1) migration tạo EXCLUDE chồng slot + EXCLUDE cư trú + GRANT; (2) test vi phạm ràng buộc; (3) kiểm sa_app bị từ chối UPDATE sổ cái. Chưa chạy PoC nào ⇒ <strong>UNKNOWN</strong> về tương thích cụ thể từng công cụ; không chốt tên gói ở đây.</p>
+<h3>12.2. Khác</h3>
+<ul>
+<li>Kiểu khóa: <code>bigint identity</code> thay <code>uuid</code> (ít chỉ mục lớn, dễ gỡ lỗi; chống đoán bằng 404 + quyền, mã QR tách riêng). Phương án: UUIDv7 (PostgreSQL 17 chưa có hàm gốc — ASSUMPTION, chưa kiểm).</li>
+<li><code>text</code>+<code>CHECK</code> thay enum PG (N8).</li>
+<li>Số tiền: <code>bigint</code> không <code>numeric</code> (đã duyệt tiền số nguyên đồng).</li>
+</ul>
+<h2>13. Điểm mở rộng và mục chưa duyệt (không đưa vào thiết kế như yêu cầu)</h2>
+<table>
+<thead>
+<tr>
+<th>Chủ đề</th>
+<th>Xử lý trong lược đồ</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>MFA/TOTP (chưa duyệt)</td>
+<td>chưa có cột; điểm mở rộng: bảng <code>user_mfa_factor(user_id, type, secret_encrypted, enabled_at)</code> thêm bằng migration; <code>auth_session</code> có thể thêm <code>mfa_verified_at</code>. Không mô hình hóa ở v0.1.</td>
+</tr>
+<tr>
+<td>LLM provider/ngân sách, Payload Approval Policy</td>
+<td><code>ai_control_event.control_key</code> có giá trị <code>provider</code>, <code>monthly_budget</code> <strong>chỉ là chỗ chừa</strong>; không có bảng payload/chính sách</td>
+</tr>
+<tr>
+<td>FR Kill Switch</td>
+<td><code>ai_control_event</code> là cơ chế lưu theo ADR-P15; chưa có FR ⇒ change request (Open Question DM-04)</td>
+</tr>
+<tr>
+<td>Web Push (chưa duyệt)</td>
+<td>không có <code>push_subscription</code>; thông báo trong ứng dụng + kênh mô phỏng (<code>notice_delivery.channel</code>)</td>
+</tr>
+<tr>
+<td>Khóa QR theo số lần sai (RV-02)</td>
+<td>không có cột đếm lần sai; nếu duyệt thì thêm vào <code>gate_scan_log</code>/<code>access_pass</code></td>
+</tr>
+<tr>
+<td>RPO/RTO</td>
+<td>chỉ mục tiêu ứng viên (§10)</td>
+</tr>
+<tr>
+<td>Chuỗi băm audit (F-05)</td>
+<td>không làm; thêm cột <code>prev_hash</code> sau nếu cần</td>
+</tr>
+<tr>
+<td>Redis/Kafka/K8s/MQTT/Python ML Worker</td>
+<td>không đưa vào</td>
+</tr>
+</tbody></table>
+<h2>14. Open Questions (kèm mặc định; không tự trả lời)</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Câu hỏi</th>
+<th>Mặc định đang dùng</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>DM-01</td>
+<td><code>building_id</code> của <code>access_pass</code> cổng dùng chung nhiều tòa?</td>
+<td>Mỗi cổng thuộc một tòa; cổng chung = hai bản ghi hoặc <code>gate.building_id NULL</code> (cần xác nhận)</td>
+</tr>
+<tr>
+<td>DM-02</td>
+<td>Retention xóa dữ liệu cá nhân theo luật (SR-06) vs nhật ký chỉ-thêm</td>
+<td>audit không chứa giá trị PII; PII chỉ ở <code>person</code> (có thể ẩn danh hóa bằng thao tác riêng, chưa thiết kế)</td>
+</tr>
+<tr>
+<td>DM-03</td>
+<td>FR-MTR-08 chuyển nhà giữa kỳ: kỳ chia hai đoạn tính phí thế nào (theo ngày?)</td>
+<td>Lưu được hai bản đo cùng kỳ (<code>mid_period</code> + <code>period_close</code>); công thức chia phí chốt ở api-contract/slice</td>
+</tr>
+<tr>
+<td>DM-04</td>
+<td>FR cho quyền/audit Kill Switch (change request SRS)</td>
+<td>Thiết kế <code>ai_control_event</code> theo ADR-P15/D-050; vẫn chờ CR</td>
+</tr>
+<tr>
+<td>DM-05</td>
+<td>Cho phép sửa trực tiếp <code>residency</code> ở trạng thái <code>pending</code> (trước duyệt)?</td>
+<td>Cho phép sửa khi <code>pending</code>; mọi thay đổi ghi audit</td>
+</tr>
+<tr>
+<td>DM-06</td>
+<td>Cổng sổ giấy nhập bù: ai nhập và duyệt?</td>
+<td>Bảo vệ nhập; BQL xem báo cáo nhập bù</td>
+</tr>
+<tr>
+<td>DM-07</td>
+<td>Làm tròn tiền theo dòng hay theo tổng (BR-306 chỉ nói &quot;làm tròn đồng&quot;)</td>
+<td>Làm tròn từng dòng, tổng = tổng dòng (không lệch đồng)</td>
+</tr>
+</tbody></table>
+<h2>15. Checkpoint</h2>
+<ul>
+<li><em>Đã xong:</em> lược đồ DBML 66 bảng/17 nhóm (parse OK), từ điển và quy tắc: hiệu lực cư trú, cấu hình, sổ cái chỉ-thêm + bút toán đảo, tách phát lại kỹ thuật/trùng nghiệp vụ (FR-PAY-06), đồng thời QR/tiện ích/ghi thu/outbox, vai trò DB, PII theo cột, chỉ mục, sao lưu/nhập bù, ma trận FR→bảng, lựa chọn ORM/migration (PROPOSAL, UNKNOWN nêu rõ).</li>
+<li><em>Quyết định:</em> không có APPROVED mới; tất cả là PROPOSAL. Khác DM-B2 ở mức vật lý: Phân bổ và Dư có gộp vào <code>ledger_entry</code> (ghi tại §2).</li>
+<li><em>Chưa làm:</em> ERD ảnh (người dùng xuất từ dbdiagram.io); PoC migration/EXCLUDE; kiểm máy FR ↔ bảng đã tự động ở mức mã FR, chưa đối chiếu từng AC.</li>
+<li><em>Câu hỏi mở:</em> §14 (DM-01…07).</li>
+<li><em>Sau review Codex (PR #6):</em> sửa RV-03…RV-07 (bút toán Dư có hai bước, bất biến có dấu, ngoại lệ retention, EXCLUDE theo <code>slot_exclusive</code>, chỉ số giữa kỳ); chờ Codex re-check.</li>
+<li><em>Bước tiếp:</em> Codex re-check, rồi #3 khi người dùng cho tiếp.</li>
+</ul>
+</body></html>

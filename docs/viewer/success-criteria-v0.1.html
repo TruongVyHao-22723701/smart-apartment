@@ -1,21 +1,995 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>success-criteria-v0.1</title>
-<style>body{font:15px/1.6 system-ui,sans-serif;max-width:1100px;margin:24px auto;padding:0 16px;color:#222}
-table{border-collapse:collapse;display:block;overflow:auto}td,th{border:1px solid #ccc;padding:4px 8px}
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>success-criteria-v0.1</title><style>body{font:15px/1.6 system-ui,sans-serif;max-width:1100px;margin:24px auto;padding:0 16px;color:#222}
+table{border-collapse:collapse;display:block;overflow:auto}td,th{border:1px solid #ccc;padding:4px 8px;vertical-align:top}
 th{background:#f3f3f3}pre{background:#f6f6f6;padding:10px;overflow:auto}code{font-size:13px}
-.mermaid{background:#fff;border:1px solid #ddd;padding:8px;margin:12px 0;overflow:auto}
-@media (prefers-color-scheme:dark){body{background:#161616;color:#ddd}th{background:#222}td,th{border-color:#444}pre{background:#222}.mermaid{background:#fafafa}}</style>
-</head><body><div id="c">Đang tải…</div>
-<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
-<script type="module">
-import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs";
-const md = "# Tiêu chí thành công & Kế hoạch đánh giá — v0.1 (TASK-004)\n\n**Trạng thái:** DRAFT — NOT APPROVED · **Ngày:** 18/10/2026\n**Đầu vào:** [process-catalog v0.1](process-catalog-v0.1.md) · [boundary v0.1](business-domain-and-boundary-v0.1.md) (§13–§16) · [proposal](../../research/proposal/de-xuat-pham-vi-v1.md) §3.3, §4.3 · [decision-log](../../research/decision-log.md) (D-009…D-030).\n**Không phải** SRS/ERD/API/kiến trúc/code. Không sinh dữ liệu ở bước này, chỉ mô tả.\n\n> **Điều quan trọng phải nêu trong luận văn (D-029, H-12):** khoa **không có rubric** cụ thể; toàn bộ tiêu chí dưới đây do nhóm **tự xác định** theo cách làm BA → phân tích → thiết kế → prototype có kiểm chứng. Nhóm 2 người, thời gian còn lại chưa biết (D-013: không tự cắt phạm vi).\n\nNhãn: SOURCE CLAIM · ASSUMPTION · PROPOSAL · USER DECISION. **Mọi con số ngưỡng ở đây là PROPOSAL/giữ chỗ**, cần giảng viên hoặc bạn xác nhận (xem §10).\n\n---\n\n## 1. Nguyên tắc đánh giá\n\n| # | Nguyên tắc | Cơ sở |\n|---|---|---|\n| E1 | Ba cấp tiêu chí: **cấp đợt** (tài liệu này, SC-xx) → **cấp yêu cầu** (AC-xx Given/When/Then ở SRS, TASK-005) → **cấp lát** (nghiệm thu từng `slice-NN`, TASK-009). Cấp dưới phải suy ra được cấp trên | workflow §4b |\n| E2 | Mỗi chức năng trong phạm vi có ít nhất một tiêu chí kiểm chứng được và **bằng chứng** (log, ảnh chụp, báo cáo test) | TASK-004 tiêu chí xong |\n| E3 | Mỗi chỉ số AI có **baseline**; so sánh với baseline, không báo một con số \"độ chính xác hệ thống\" | proposal §4.3, §4.3 quy tắc chung |\n| E4 | Tách dữ liệu **tổng hợp / công khai / thật đã ẩn danh**; tách tập học–thử theo thời gian, tránh câu gần trùng | proposal §4.3 |\n| E5 | Mô phỏng không chứng minh thiết bị/mạng thật (IoT, barrier, offline) — ghi rõ phạm vi kết luận | D-012; H-07, H-08 |\n| E6 | Thành công **nghiệp vụ trước, AI sau**: Đợt 1 phải đạt trước khi đánh giá AI | proposal §6, §3.3 |\n| E7 | Mọi thao tác có ảnh hưởng tiền/quyền ra vào/chỉ số phải có **xác nhận người** và nhật ký | proposal §5.4 |\n| E8 | Không dùng PII thật trong repo và demo; dữ liệu tổng hợp gắn nhãn | D-022; BA-14 |\n\n---\n\n## 2. Tiêu chí theo đợt (proposal §3.3)\n\nCột \"Cách kiểm chứng\": **T** = test tự động · **S** = kịch bản demo thủ công có người chấm · **R** = rà soát tài liệu/log. \"Ưu tiên cắt\" theo D-013: chỉ cắt khi người dùng yêu cầu.\n\n### 2.1. Đợt 1 — Lõi (L1–L9, V1, U1 tạm xếp sau V1) — **không cắt**\n\n| ID | Tiêu chí | Quy trình | Cách | Bằng chứng |\n|---|---|---|---|---|\n| SC-101 | **Vòng nghiệp vụ khép kín chạy được:** cư dân → chỉ số nước → thông báo phí → ghi thu → báo cáo nợ (DEMO-01) | P-01…P-05 | S | Kịch bản + ảnh/log |\n| SC-102 | Quan hệ cư trú có hiệu lực theo thời gian; kết thúc giữ lịch sử; kết thúc **tự thu hồi** quyền app/QR/thẻ (BR-102, BR-106, BR-607) | P-01 | T | Test + dữ liệu trước/sau |\n| SC-103 | **Chặn số giảm** chỉ số nước; ngoại lệ thay đồng hồ cần lý do và duyệt (BR-201, EX-201/202) | P-02 | T | Test ca âm |\n| SC-104 | Thông báo phí tính đúng theo biểu phí cấu hình (phí quản lý, xe, nước bậc giá); mỗi khoản một dòng (BR-302…305) | P-03 | T | So kết quả tính tay trên bộ ví dụ (§7) |\n| SC-105 | Luồng duyệt lập–duyệt khác người; BQT duyệt bật/tắt được; thông báo đã phát hành bị khóa (BR-307, 308, 309) | P-03 | T + S | Test quyền + kịch bản |\n| SC-106 | Ghi thu thủ công có chứng từ; gạch nợ **từng phần**; đóng thiếu/dư xử lý đúng (BR-401, 403) | P-04 | T | Test các ca EX-401…407 |\n| SC-107 | **Không xóa/sửa** giao dịch đã ghi; mọi sai sót qua điều chỉnh/đảo có lý do, người duyệt (BR-406, 503) | P-04, P-05 | T | Test cố sửa/xóa bị từ chối |\n| SC-108 | Hủy thông báo chỉ khi chưa có thu; đã có thu thì điều chỉnh (BR-501, 502) | P-05 | T | Test hai nhánh |\n| SC-109 | Phân quyền theo vai trò × tòa/căn × quan hệ hiệu lực (L2): cư dân **không xem được** dữ liệu căn khác; BQT không sửa dữ liệu vận hành (§4) | P-01…P-16 | T | Ma trận kiểm thử quyền |\n| SC-110 | Phản ánh → phân công → xử lý → xác nhận → đóng → mở lại; hạn xử lý và cảnh báo quá hạn (BR-706, 707) | P-06 | T + S | Test + DEMO-02 |\n| SC-111 | Ca khẩn đi luồng riêng, **không phụ thuộc AI** (BR-711) | P-07 | T | Test khi AI tắt |\n| SC-112 | Lịch bảo trì sinh công việc đến hạn; checklist kèm ảnh bắt buộc; BQT duyệt kế hoạch bật/tắt (BR-721…726) | P-08 | T + S | Test + DEMO-03 (phần không QR) |\n| SC-113 | Thông báo theo phạm vi tòa/tầng/căn; lưu trạng thái gửi/nhận/đọc **riêng**; PII chỉ gửi đến người liên quan (BR-731…733) | P-09 | T | Test phạm vi + trạng thái |\n| SC-114 | Nhật ký bất biến cho thao tác trong BR-782; báo cáo công nợ aging, ticket quá hạn, chỉ số bất thường, bảo trì quá hạn xuất được (BR-781, 783, 787) | P-14 | T + R | Log + file báo cáo |\n| SC-115 | Đăng ký xe/thẻ: đăng ký–duyệt–ngừng; thẻ Cấp/Khóa/Mất ở mức bản ghi; số xe theo loại vào phí xe (BR-601…607) | P-15 | T | Test + SC-104 |\n| SC-116 | Đặt tiện ích: xác nhận tự động, quota, thời gian đệm, chống chồng lịch phía máy chủ; không tính phí; không chặn vì nợ (BR-791…798) | P-16 | T | Test đồng thời (SC-407) |\n| SC-117 | Cấu hình (biểu phí, hạn, ngưỡng, quota, danh mục tiện ích) có **ngày hiệu lực**, không gắn cứng trong mã (BR-205, 310, 794) | P-02, P-03, P-16 | R + T | Rà mã/cấu hình + test đổi hiệu lực |\n\n### 2.2. Đợt 2 — QR (Q1–Q3) + U1 hoàn chỉnh — **Q1, Q2 không cắt**\n\n| ID | Tiêu chí | Quy trình | Cách | Bằng chứng |\n|---|---|---|---|---|\n| SC-201 | Quét QR checkpoint chỉ mở **đúng checklist đúng thiết bị đang được giao**; sai người/thiết bị/ca bị từ chối và ghi log (BR-724, EX-721) | P-08 | T | Test + DEMO-03 |\n| SC-202 | QR khách/shipper: hết hạn, hết lượt, thu hồi, sai cổng bị chặn; dùng lại sau hết lượt bị chặn (BR-741, EX-741) | P-10 | T | Test từng ca |\n| SC-203 | **Hai bảo vệ quét cùng QR cùng lượt cuối: chỉ một thành công** (kiểm thử đồng thời) (EX-742) | P-10 | T | Test song song (§4.3) |\n| SC-204 | Chiều vào kiểm soát lượt; chiều ra chỉ ghi nhận (BR-742) | P-10 | T | Test |\n| SC-205 | Chuyển đồ/thi công: yêu cầu → BQL duyệt → QR theo ngày; thu hồi có hiệu lực ngay (BR-744, 748) | P-10 | T + S | DEMO-04 |\n| SC-206 | Màn hình bảo vệ (giả lập): quét, xác nhận, từ chối có lý do; không điều khiển barrier/thiết bị (BR-746; D-010) | P-10 | S | DEMO-04 |\n| SC-207 | Mất mạng giả lập tại chốt: ghi bù và đánh dấu \"nhập bù\" (EX-743) | P-10 | S | Kịch bản + log |\n| SC-208 | Rủi ro **chụp lại QR** được giảm bằng hạn ngắn, giới hạn lượt, thu hồi (BR-747) và được **nêu rõ là còn tồn tại** trong luận văn | P-10 | R | Mục hạn chế |\n\n### 2.3. Đợt 3 — AI A1–A3 (chỉ số ở §5)\n\n| ID | Tiêu chí | Quy trình | Cách | Bằng chứng |\n|---|---|---|---|---|\n| SC-301 | A1 chạy cùng baseline từ khóa; hệ thống **vẫn chạy khi AI tắt**; gợi ý kèm độ tin cậy, người quyết định cuối (BR-751…753) | P-11 | T | Test bật/tắt AI |\n| SC-302 | A1 đạt chỉ số §5.1 so với baseline | P-11 | T | Báo cáo đánh giá |\n| SC-303 | A2 trả lời **kèm nguồn**; từ chối đúng khi thiếu căn cứ; không rò dữ liệu căn khác (BR-761…763) | P-12 | T | Báo cáo §5.2 |\n| SC-304 | A3 gắn cờ \"cần kiểm tra\", **không** gọi là rò rỉ; thiếu lịch sử thì không tính (BR-772, 773) | P-13 | T | Báo cáo §5.3 |\n| SC-305 | Không có PII gửi ra dịch vụ ngoài khi dùng AI (BR-754, 767; D-022) | P-11, P-12 | R + T | Kiểm tra nội dung gọi ra |\n\n### 2.4. Đợt 4 — OCR (A4) — **sau A1–A3**\n\n| ID | Tiêu chí | Cách | Bằng chứng |\n|---|---|---|---|\n| SC-401 | OCR đọc số từ ảnh; **người xác nhận trước khi lưu**; nhập tay (L4) luôn dùng được làm dự phòng | T + S | Test + DEMO-01 biến thể |\n| SC-402 | Không lưu số sai chưa xác nhận | T | Test |\n| SC-403 | Đạt chỉ số §5.4 trên bộ ảnh đã kiểm kê; có giấy phép dùng ảnh và mô hình (A05) | R | Bảng kiểm kê + báo cáo |\n| SC-404 | Điều kiện bắt đầu: **100–200 ảnh có quyền sử dụng**; nếu không có thì A4 **không đánh giá** và ghi rõ vì sao | R | Bảng kiểm kê |\n\n### 2.5. Đợt 5 — IoT giả lập — **cắt đầu tiên nếu thiếu thời gian**\n\n| ID | Tiêu chí | Cách | Bằng chứng |\n|---|---|---|---|\n| SC-501 | Simulator phát sự kiện **lặp, trễ, mất kết nối**; hệ thống có cơ chế **chống tạo trùng** theo định danh sự kiện (EX-713) | T | Test chuỗi sự kiện |\n| SC-502 | Dữ liệu gắn `nguồn = giả lập`; không dùng để kết luận thực tế (EX-774) | R | Dữ liệu mẫu |\n| SC-503 | Không có \"bình thường\" thay cho \"không biết\" khi thiết bị im lặng ([S13] §4.4) | T | Test im lặng |\n| SC-504 | Ghi rõ trong luận văn: simulator **không chứng minh** mạng/cảm biến thật | R | Mục hạn chế |\n\n---\n\n## 3. Kịch bản demo end-to-end\n\nChạy trên dữ liệu tổng hợp 2 tòa (§7). Mỗi kịch bản có người đóng vai, kết quả mong đợi và bằng chứng. Là **đầu vào của sequence diagram ở TASK-005b** và của AC ở TASK-005.\n\n| ID | Kịch bản | Vai | Kết quả mong đợi | Đợt |\n|---|---|---|---|---|\n| DEMO-01 | **Một kỳ phí trọn vẹn:** khai báo cư dân → nhập chỉ số nước (có ảnh) → phát hiện số giảm → lập thông báo phí → BQL duyệt → (BQT duyệt) → phát hành → cư dân xem → ghi thu thiếu → còn nợ → nhắc nợ → báo cáo công nợ | A-05, A-08, A-06, A-04, A-13, A-01 | SC-101, 103…108, 113, 114 | 1 |\n| DEMO-02 | **Phản ánh đến đóng, có mở lại:** cư dân gửi → phân loại (có/không A1) → giao kỹ thuật → sửa → cư dân từ chối → mở lại → đóng; một ca khẩn đi luồng riêng | A-01, A-05, A-10, A-08 | SC-110, 111, 301 | 1, 3 |\n| DEMO-03 | **Bảo trì theo lịch với QR:** kế hoạch được duyệt → đến hạn sinh việc → quét QR → checklist + ảnh → phát hiện lỗi → ticket liên kết; thử người sai ca bị từ chối | A-08, A-04, A-13 | SC-112, 201 | 1, 2 |\n| DEMO-04 | **Ra vào:** cư dân tạo QR khách; bảo vệ quét lượt 1 thành công; lượt hết bị chặn; thu hồi; chuyển đồ cần duyệt; quét đồng thời | A-01, A-09, A-05 | SC-202…207 | 2 |\n| DEMO-05 | **Đặt tiện ích:** đặt sân; đặt trùng slot bị chặn; hết quota; hủy trả quota; tiện ích đóng bảo trì hủy lượt | A-01, A-05 | SC-116, 407 | 1/2 |\n| DEMO-06 | **Điều chỉnh sau phát hành:** phát hiện sai đơn giá; chưa thu → hủy và phát hành thay thế; đã thu → bút toán điều chỉnh; tra nhật ký | A-06, A-04, A-13 | SC-107, 108, 114 | 1 |\n| DEMO-07 | **Chuyển nhà giữa kỳ:** kết thúc quan hệ → quyền app/QR/thẻ thu hồi → quan hệ mới → nợ vẫn gắn căn | A-05, A-04 | SC-102, 115 | 1 |\n| DEMO-08 | **A2 và A3:** hỏi nội quy có nguồn; câu hỏi ngoài tài liệu bị từ chối; hỏi dữ liệu căn khác bị từ chối; chuỗi chỉ số bất thường gắn cờ | cư dân, A-08 | SC-303, 304 | 3 |\n| DEMO-09 | **IoT giả lập (nếu làm):** phát sự kiện trùng/trễ/mất; không tạo trùng | simulator | SC-501…503 | 5 |\n\n---\n\n## 4. Tiêu chí phi chức năng và bảo mật (chọn lọc, mức OWASP ASVS — proposal §4.1)\n\nKhông tuyên bố đạt chứng nhận. Chọn các nhóm phù hợp prototype; mỗi mục có cách kiểm.\n\n### 4.1. Phân quyền (ma trận kiểm thử quyền — SC-109)\n\n| Vai trò | Phải làm được (mẫu) | Phải **bị chặn** (mẫu) |\n|---|---|---|\n| Cư dân (chủ/thuê/thành viên) | Xem phí–công nợ–ticket của **căn mình** theo quan hệ hiệu lực; tạo QR khách; đặt tiện ích | Xem căn khác; xem sau khi quan hệ kết thúc (kỳ mới); sửa thông báo phí |\n| Kế toán | Lập thông báo phí, ghi thu | Tự duyệt thông báo mình lập (BR-308); sửa giao dịch đã ghi |\n| Trưởng/phó BQL | Duyệt phát hành, điều chỉnh, quan hệ cư trú | Sửa nhật ký |\n| BQT | Duyệt L3/L5/L7 (bật); xem báo cáo tổng hợp | Sửa dữ liệu vận hành; xem PII chi tiết ngoài phạm vi duyệt |\n| Kỹ thuật | Ghi/kiểm chỉ số; xử lý work order | Phát hành phí; quan hệ cư trú |\n| Bảo vệ | Quét QR; tra cứu xe/thẻ | Sửa quan hệ cư trú; xem công nợ |\n| Quản trị hệ thống | Cấu hình, tài khoản, nội dung FAQ | Xem/sửa giao dịch tài chính (mặc định) — ASSUMPTION |\n\nKiểm thử: với mỗi vai trò × mỗi nhóm thao tác, có test \"được\" và \"bị chặn\"; chấp nhận khi **không có** ca bị chặn nào đi qua. PROPOSAL (ma trận chính thức ở SRS).\n\n### 4.2. Nhật ký, dữ liệu, tiền tệ\n\n| ID | Tiêu chí | Cách |\n|---|---|---|\n| SC-411 | Nhật ký ghi đủ trường (BR-781), không sửa/xóa được qua giao diện hoặc API | T |\n| SC-412 | Giá trị tiền dùng số thập phân/đồng nguyên không sai số làm tròn; VND, múi giờ Asia/Ho_Chi_Minh; tiếng Việt có dấu | T |\n| SC-413 | Dữ liệu cá nhân: biển số, tên, SĐT chỉ hiển thị theo vai trò; xuất báo cáo không chứa PII thừa | T + R |\n| SC-414 | Không dữ liệu thật trong repo; dữ liệu mẫu gắn nhãn tổng hợp | R |\n\n### 4.3. Đồng thời và toàn vẹn\n\n| ID | Tiêu chí | Cách |\n|---|---|---|\n| SC-421 (≡ SC-203) | QR: N yêu cầu quét đồng thời cùng QR còn k lượt → đúng k thành công | T (song song) |\n| SC-407 | Đặt tiện ích: N người đặt cùng slot sức chứa 1 → đúng 1 thành công | T |\n| SC-422 | Ghi thu hai lần cùng tham chiếu → cảnh báo trùng (EX-404) | T |\n| SC-423 | Thông báo phí đã phát hành bị khóa; sửa trực tiếp bị từ chối (BR-309) | T |\n\n### 4.4. Hiệu năng (chỉ ở mức demo — ASSUMPTION)\n\n| ID | Tiêu chí | Giữ chỗ |\n|---|---|---|\n| SC-431 | Phát hành 1 kỳ cho toàn bộ căn trong dữ liệu 2 tòa | Hoàn tất trong thời gian chấp nhận được khi demo (giữ chỗ ≤ 60 giây); không là yêu cầu vận hành thật |\n| SC-432 | Thao tác thường ngày (xem, quét QR) | Phản hồi cảm nhận tức thời (giữ chỗ ≤ 2 giây) |\n\n---\n\n## 5. Đánh giá AI — chỉ số, baseline, dữ liệu\n\nQuy tắc chung (E3, E4): chỉ số **riêng từng chức năng**; baseline bắt buộc; không gộp một con số; báo cáo kèm cỡ mẫu và loại dữ liệu (tổng hợp/công khai/thật).\n\n### 5.1. A1 — Phân loại phản ánh\n\n| Mục | Nội dung |\n|---|---|\n| Chỉ số | **Macro-F1** theo nhóm; **recall ca khẩn cấp (quan trọng nhất)**; tỷ lệ người sửa gợi ý |\n| Baseline | Quy tắc từ khóa |\n| Dữ liệu | Bộ phản ánh tiếng Việt **tự soạn và gán nhãn** (không có tập chung cư công khai — §13.2 boundary); tách theo thời gian; có tập riêng ca khẩn; loại câu gần trùng giữa học và thử |\n| Tiêu chí đạt (PROPOSAL, giữ chỗ) | Recall khẩn **không thấp hơn baseline** và không có ca khẩn bị chặn bởi AI; macro-F1 **cải thiện so với baseline** hoặc nêu rõ không cải thiện và nguyên nhân. Ngưỡng tuyệt đối do nhóm/giảng viên đặt sau khi biết cỡ dữ liệu |\n| Ghi chú | Kết luận về A1 chỉ áp dụng cho dữ liệu tự soạn; không suy ra hiệu quả thực tế |\n\n### 5.2. A2 — Hỏi đáp có trích dẫn\n\n| Mục | Nội dung |\n|---|---|\n| Chỉ số | **Recall@K**, **MRR** (truy xuất); tỷ lệ trả lời đúng nguồn; tỷ lệ **từ chối đúng** câu không có đáp án; tỷ lệ **rò dữ liệu căn khác** |\n| Baseline | Tìm kiếm từ khóa trong tài liệu |\n| Dữ liệu | Bộ tài liệu nội quy/FAQ mẫu (tự soạn, có ngày hiệu lực) + bộ câu hỏi có đáp án, có câu **không có đáp án**, có câu hỏi **về dữ liệu căn khác** |\n| Tiêu chí đạt | **Rò dữ liệu căn khác = 0** trong bộ thử (điều kiện cứng); từ chối đúng không thấp hơn baseline; Recall@K cải thiện hơn baseline hoặc nêu lý do |\n\n### 5.3. A3 — Bất thường chỉ số nước\n\n| Mục | Nội dung |\n|---|---|\n| Chỉ số | Precision, recall trên sự cố **đã gán nhãn**; **số cảnh báo giả mỗi căn mỗi kỳ** |\n| Baseline | Ngưỡng cố định (ví dụ tăng >200%) — chỉ là baseline thử |\n| Dữ liệu | **Chuỗi tiêu thụ tổng hợp có nhãn** (§7): số giảm, 0 kéo dài, nhảy đột ngột, rò rỉ rỉ rả, thay đồng hồ, căn trống; dữ liệu công khai chỉ để kiểm chéo (boundary §13.1) |\n| Tiêu chí đạt | Cải thiện precision hoặc recall so với baseline **mà không tăng cảnh báo giả đáng kể**; thiếu lịch sử thì **không tính** (không báo cảnh giả) |\n| Ghi chú | Nhãn \"cần kiểm tra\", không phải kết luận rò rỉ |\n\n### 5.4. A4 — OCR số đồng hồ nước (đợt 4)\n\n| Mục | Nội dung |\n|---|---|\n| Chỉ số | Tỷ lệ **khớp đúng toàn chuỗi**; tỷ lệ phải sửa; **không lưu số sai mà không xác nhận** |\n| Baseline | Nhập tay (đo thời gian và lỗi) |\n| Dữ liệu | **100–200 ảnh có quyền sử dụng**; kiểm kê giấy phép; nếu không đủ thì không đánh giá (SC-404) |\n| Tiêu chí đạt | Số chưa xác nhận **không bao giờ** được lưu (điều kiện cứng); khớp đúng/thời gian báo cáo so với nhập tay |\n\n---\n\n## 6. Đo \"tối ưu quy trình\" (boundary §15)\n\n**Giới hạn (H-07):** không có BQL để quan sát trước/sau; đo trên **mô phỏng**. Kết luận chỉ là \"chứng minh khả thi trên dữ liệu mô phỏng\", không phải hiệu quả vận hành thật.\n\n| Chỉ số | Cách đo | Baseline \"công cụ văn phòng\" | Quy trình |\n|---|---|---|---|\n| Số bước thủ công để hoàn thành một tác vụ | Đếm bước theo mô tả quy trình as-reported (S01/S02) so với bước trong hệ thống (từ process-catalog) | Mô tả từ S01 B3–B10, S02 L65–70 (SOURCE CLAIM) | P-02…P-05 |\n| Thời gian hoàn thành tác vụ | 2 thành viên làm cùng bộ ví dụ (§7) trên **bảng tính mẫu** và trên **hệ thống**; ≥ 3 lần mỗi người; ghi thời gian | Bảng tính tự dựng theo mô tả khảo sát (nêu rõ do nhóm dựng, ASSUMPTION) | P-03, P-04 |\n| Số lỗi được hệ thống chặn/phát hiện | Bộ dữ liệu **có lỗi chèn sẵn** (số giảm, trùng ghi thu, sai căn): bao nhiêu lỗi bị bắt so với bảng tính | Bảng tính không kiểm tra | P-02, P-04 |\n| Thời gian tạo báo cáo nợ | Đo từ dữ liệu có sẵn đến báo cáo | Lập thủ công từ bảng tính | P-04 |\n| Tính đúng sau điều chỉnh | Số khoản phải thu/dư sau điều chỉnh khớp tính tay | — | P-05 |\n| Thời gian vòng đời ticket mô phỏng | Chạy kịch bản có trạng thái; so với phiếu giấy mô tả | S02 L315–337 | P-06 |\n| Độ phủ/trạng thái đọc thông báo | Số người nhận được/đọc trong mô phỏng | Thông báo giấy (không có trạng thái) | P-09 |\n\nChấp nhận (PROPOSAL): mỗi chỉ số có **giá trị đo được và phương pháp ghi lại**; không yêu cầu mức cải thiện cụ thể, nhưng **nêu trung thực** nếu không cải thiện.\n\n---\n\n## 7. Mô tả bộ dữ liệu tổng hợp cần có (chưa sinh)\n\n| Bộ | Nội dung | Tham số (giữ chỗ) | Dùng cho |\n|---|---|---|---|\n| DS-1 Cấu trúc | 2 tòa; số tầng, số căn/tầng, diện tích, loại căn; mã căn | 2 tòa × (tầng, căn/tầng) tham số hóa; vài chục đến vài trăm căn | Mọi SC |\n| DS-2 Cư dân | Cá nhân giả (tên, SĐT giả), quan hệ cư trú (chủ/thuê/ở cùng), chuyển nhà giữa kỳ, nhiều căn/người | Tỷ lệ thuê, tỷ lệ biến động (giữ chỗ) | SC-102, DEMO-07 |\n| DS-3 Biểu phí | Phí quản lý/m², phí xe theo loại, bậc nước, hạn thanh toán, ngày hiệu lực | Giá trị giả định gắn nhãn | SC-104 |\n| DS-4 Chỉ số nước | Chuỗi nhiều kỳ theo căn; ảnh giả (hoặc ảnh tự chụp có đồng ý); lỗi chèn: số giảm, 0 kéo dài, nhảy, thay đồng hồ, căn trống, thiếu chỉ số | Số kỳ ≥ 12 (giữ chỗ) | SC-103, A3, SC-401 |\n| DS-5 Giao dịch | Thu đủ/thiếu/dư, chuyển khoản không nội dung, trùng, ghi nhầm căn | Tỷ lệ lỗi chèn | SC-106, 107 |\n| DS-6 Ticket | Phản ánh tiếng Việt, nhóm, mức khẩn, ca khẩn; **tự soạn** | Cỡ mẫu theo nhóm (giữ chỗ vài trăm) | A1 |\n| DS-7 Tài liệu FAQ | Nội quy mẫu có ngày hiệu lực; bộ câu hỏi (có/không đáp án, rò căn khác) | — | A2 |\n| DS-8 Xe/thẻ, tiện ích, QR | Xe theo loại, thẻ, danh mục tiện ích (người dùng cung cấp sau), lượt QR | — | SC-115, 116, 202 |\n| DS-9 Sự kiện IoT giả lập | Chuỗi có lặp/trễ/mất | — | SC-501 |\n\nNguyên tắc: mọi bộ gắn nhãn `tổng hợp`; tách riêng dữ liệu thật đã ẩn danh nếu BQL có (H8); **không PII thật**; sinh dữ liệu là việc ở giai đoạn thực hiện.\n\n---\n\n## 8. Điều kiện hoàn thành (Definition of Done) và cắt phạm vi\n\n### 8.1. Hoàn thành từng đợt\n\n| Đợt | Điều kiện | Bằng chứng tối thiểu |\n|---|---|---|\n| 1 | SC-101…117 đạt; DEMO-01, 02(phần không AI), 03(không QR), 05, 06, 07 chạy được; ma trận quyền không lọt | Báo cáo test + biên bản demo |\n| 2 | SC-201…208 đạt; DEMO-03, 04 chạy; kiểm thử đồng thời đạt | Báo cáo test song song |\n| 3 | SC-301…305 đạt; §5.1–5.3 có số liệu so baseline; rò dữ liệu = 0 | Báo cáo đánh giá AI |\n| 4 | SC-401…404 (hoặc ghi rõ không làm vì thiếu ảnh hợp lệ) | Bảng kiểm kê ảnh |\n| 5 | SC-501…504 | Báo cáo simulator |\n\n### 8.2. Cắt phạm vi khi thiếu thời gian (D-013: chỉ cắt khi người dùng yêu cầu)\n\nThứ tự đề xuất (từ boundary §14.3, proposal §3.3): **IoT → A4 → A3 → A2 → U1 → Q3 → A1**. **Không cắt:** L1–L9, V1, Q1, Q2. Khi cắt một đợt: ghi vào decision-log, cập nhật SC bị bỏ (không xóa, đánh dấu \"không thực hiện\") và đưa vào hạn chế luận văn. Mỗi đợt phải **chạy được độc lập** để cắt không làm hỏng đợt trước (E6).\n\nVới nhóm 2 người và chưa biết thời gian, đề xuất **mốc kiểm tra**: sau Đợt 1 (nghiệp vụ lõi chạy + DEMO-01…07) bạn quyết định tiếp tục Đợt 2–3 hay chỉ hoàn thiện đợt đã có.\n\n---\n\n## 9. Truy vết nhanh\n\n| Quy trình | Tiêu chí |\n|---|---|\n| P-01 | SC-102, 109 · DEMO-01, 07 |\n| P-02 | SC-103, 401 · DEMO-01 |\n| P-03 | SC-104, 105, 117 · DEMO-01 |\n| P-04 | SC-106, 107 · DEMO-01 |\n| P-05 | SC-107, 108 · DEMO-06 |\n| P-06 | SC-110 · DEMO-02 |\n| P-07 | SC-111 · DEMO-02 |\n| P-08 | SC-112, 201 · DEMO-03 |\n| P-09 | SC-113 |\n| P-10 | SC-202…208 · DEMO-04 |\n| P-11 | SC-301, 302, 305 · DEMO-02 |\n| P-12 | SC-303, 305 · DEMO-08 |\n| P-13 | SC-304 · DEMO-08 |\n| P-14 | SC-114, 411 |\n| P-15 | SC-115 |\n| P-16 | SC-116, 407 · DEMO-05 |\n\nKiểm tra phủ: mọi P-01…P-16 có ít nhất một SC (bảng trên); mọi L1–L9, Q1–Q3, A1–A4, V1, U1, IoT giả lập có ít nhất một SC ở §2.\n\n## 10. Mục mở và xác nhận cần có\n\n| ID | Câu hỏi | Mặc định đang dùng |\n|---|---|---|\n| T-01 | Ngưỡng đạt tuyệt đối cho A1–A4 (macro-F1, recall, precision) | Chưa đặt; dùng \"không thấp hơn/ cải thiện so baseline\" + điều kiện cứng (rò = 0, số OCR chưa xác nhận không lưu, recall khẩn không giảm) |\n| T-02 | Tiêu chí hiệu năng (SC-431/432) | Giữ chỗ ≤ 60 giây / ≤ 2 giây cho demo; không phải yêu cầu vận hành |\n| T-03 | Cỡ dữ liệu tổng hợp (số căn, số kỳ, số ticket) | Tham số hóa, chốt ở thiết kế |\n| T-04 | Giảng viên có yêu cầu thêm tiêu chí/định dạng báo cáo? | Chưa có rubric (D-029) |\n| T-05 | Đo thời gian hai người trên bảng tính vs hệ thống — chấp nhận dùng làm bằng chứng tối ưu? | Có, nêu rõ là mô phỏng và do nhóm dựng bảng tính (H-07) |\n| T-06 | Mốc kiểm tra sau Đợt 1 để quyết định tiếp (§8.2) | Có |\n| T-07 | Danh mục tiện ích thật ảnh hưởng SC-116 | Người dùng cung cấp sau; tạm cấu hình |\n| T-08 | Các mục O-11…O-20 của process-catalog chưa xác nhận; ảnh hưởng SC-110, SC-205, SC-116 | Mặc định, giá trị giữ chỗ |\n\n## 11. Checkpoint TASK-004\n\n- *Đã xong:* 5 đợt tiêu chí (~60 SC), 9 kịch bản DEMO, ma trận kiểm thử quyền, tiêu chí đồng thời, chỉ số + baseline A1–A4, phương pháp đo tối ưu quy trình, mô tả 9 bộ dữ liệu tổng hợp, DoD và quy tắc cắt, truy vết P→SC.\n- *Quyết định mới:* không có USER DECISION mới; mọi ngưỡng là PROPOSAL/giữ chỗ.\n- *Chờ:* T-01…T-08; bạn duyệt tiêu chí (cuối giai đoạn BA).\n- *Bước tiếp:* TASK-005 (SRS gọn + AC Given/When/Then) — **cần bạn cho phép gỡ D-002** trước khi bắt đầu.\n";
-const c = document.getElementById("c");
-c.innerHTML = marked.parse(md);
-c.querySelectorAll("pre > code.language-mermaid").forEach(el => {
-  const d = document.createElement("div"); d.className = "mermaid"; d.textContent = el.textContent;
-  el.parentElement.replaceWith(d);
-});
-mermaid.initialize({startOnLoad:false, securityLevel:"strict"});
-await mermaid.run({querySelector:".mermaid"});
-</script></body></html>
+img{max-width:100%;height:auto;background:#fff;border:1px solid #ddd}
+@media (prefers-color-scheme:dark){body{background:#161616;color:#ddd}th{background:#222}td,th{border-color:#444}pre{background:#222}a{color:#8ab4f8}}</style></head><body><h1>Tiêu chí thành công &amp; Kế hoạch đánh giá — v0.1 (TASK-004)</h1>
+<p><strong>Trạng thái:</strong> DRAFT — NOT APPROVED · <strong>Ngày:</strong> 18/10/2026
+<strong>Đầu vào:</strong> <a href="process-catalog-v0.1.html">process-catalog v0.1</a> · <a href="business-domain-and-boundary-v0.1.html">boundary v0.1</a> (§13–§16) · <a href="../../research/proposal/de-xuat-pham-vi-v1.md">proposal</a> §3.3, §4.3 · <a href="../../research/decision-log.md">decision-log</a> (D-009…D-030).
+<strong>Không phải</strong> SRS/ERD/API/kiến trúc/code. Không sinh dữ liệu ở bước này, chỉ mô tả.</p>
+<blockquote>
+<p><strong>Điều quan trọng phải nêu trong luận văn (D-029, H-12):</strong> khoa <strong>không có rubric</strong> cụ thể; toàn bộ tiêu chí dưới đây do nhóm <strong>tự xác định</strong> theo cách làm BA → phân tích → thiết kế → prototype có kiểm chứng. Nhóm 2 người, thời gian còn lại chưa biết (D-013: không tự cắt phạm vi).</p>
+</blockquote>
+<p>Nhãn: SOURCE CLAIM · ASSUMPTION · PROPOSAL · USER DECISION. <strong>Mọi con số ngưỡng ở đây là PROPOSAL/giữ chỗ</strong>, cần giảng viên hoặc bạn xác nhận (xem §10).</p>
+<hr>
+<h2>1. Nguyên tắc đánh giá</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Nguyên tắc</th>
+<th>Cơ sở</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>E1</td>
+<td>Ba cấp tiêu chí: <strong>cấp đợt</strong> (tài liệu này, SC-xx) → <strong>cấp yêu cầu</strong> (AC-xx Given/When/Then ở SRS, TASK-005) → <strong>cấp lát</strong> (nghiệm thu từng <code>slice-NN</code>, TASK-009). Cấp dưới phải suy ra được cấp trên</td>
+<td>workflow §4b</td>
+</tr>
+<tr>
+<td>E2</td>
+<td>Mỗi chức năng trong phạm vi có ít nhất một tiêu chí kiểm chứng được và <strong>bằng chứng</strong> (log, ảnh chụp, báo cáo test)</td>
+<td>TASK-004 tiêu chí xong</td>
+</tr>
+<tr>
+<td>E3</td>
+<td>Mỗi chỉ số AI có <strong>baseline</strong>; so sánh với baseline, không báo một con số &quot;độ chính xác hệ thống&quot;</td>
+<td>proposal §4.3, §4.3 quy tắc chung</td>
+</tr>
+<tr>
+<td>E4</td>
+<td>Tách dữ liệu <strong>tổng hợp / công khai / thật đã ẩn danh</strong>; tách tập học–thử theo thời gian, tránh câu gần trùng</td>
+<td>proposal §4.3</td>
+</tr>
+<tr>
+<td>E5</td>
+<td>Mô phỏng không chứng minh thiết bị/mạng thật (IoT, barrier, offline) — ghi rõ phạm vi kết luận</td>
+<td>D-012; H-07, H-08</td>
+</tr>
+<tr>
+<td>E6</td>
+<td>Thành công <strong>nghiệp vụ trước, AI sau</strong>: Đợt 1 phải đạt trước khi đánh giá AI</td>
+<td>proposal §6, §3.3</td>
+</tr>
+<tr>
+<td>E7</td>
+<td>Mọi thao tác có ảnh hưởng tiền/quyền ra vào/chỉ số phải có <strong>xác nhận người</strong> và nhật ký</td>
+<td>proposal §5.4</td>
+</tr>
+<tr>
+<td>E8</td>
+<td>Không dùng PII thật trong repo và demo; dữ liệu tổng hợp gắn nhãn</td>
+<td>D-022; BA-14</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>2. Tiêu chí theo đợt (proposal §3.3)</h2>
+<p>Cột &quot;Cách kiểm chứng&quot;: <strong>T</strong> = test tự động · <strong>S</strong> = kịch bản demo thủ công có người chấm · <strong>R</strong> = rà soát tài liệu/log. &quot;Ưu tiên cắt&quot; theo D-013: chỉ cắt khi người dùng yêu cầu.</p>
+<h3>2.1. Đợt 1 — Lõi (L1–L9, V1, U1 tạm xếp sau V1) — <strong>không cắt</strong></h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Tiêu chí</th>
+<th>Quy trình</th>
+<th>Cách</th>
+<th>Bằng chứng</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>SC-101</td>
+<td><strong>Vòng nghiệp vụ khép kín chạy được:</strong> cư dân → chỉ số nước → thông báo phí → ghi thu → báo cáo nợ (DEMO-01)</td>
+<td>P-01…P-05</td>
+<td>S</td>
+<td>Kịch bản + ảnh/log</td>
+</tr>
+<tr>
+<td>SC-102</td>
+<td>Quan hệ cư trú có hiệu lực theo thời gian; kết thúc giữ lịch sử; kết thúc <strong>tự thu hồi</strong> quyền app/QR/thẻ (BR-102, BR-106, BR-607)</td>
+<td>P-01</td>
+<td>T</td>
+<td>Test + dữ liệu trước/sau</td>
+</tr>
+<tr>
+<td>SC-103</td>
+<td><strong>Chặn số giảm</strong> chỉ số nước; ngoại lệ thay đồng hồ cần lý do và duyệt (BR-201, EX-201/202)</td>
+<td>P-02</td>
+<td>T</td>
+<td>Test ca âm</td>
+</tr>
+<tr>
+<td>SC-104</td>
+<td>Thông báo phí tính đúng theo biểu phí cấu hình (phí quản lý, xe, nước bậc giá); mỗi khoản một dòng (BR-302…305)</td>
+<td>P-03</td>
+<td>T</td>
+<td>So kết quả tính tay trên bộ ví dụ (§7)</td>
+</tr>
+<tr>
+<td>SC-105</td>
+<td>Luồng duyệt lập–duyệt khác người; BQT duyệt bật/tắt được; thông báo đã phát hành bị khóa (BR-307, 308, 309)</td>
+<td>P-03</td>
+<td>T + S</td>
+<td>Test quyền + kịch bản</td>
+</tr>
+<tr>
+<td>SC-106</td>
+<td>Ghi thu thủ công có chứng từ; gạch nợ <strong>từng phần</strong>; đóng thiếu/dư xử lý đúng (BR-401, 403)</td>
+<td>P-04</td>
+<td>T</td>
+<td>Test các ca EX-401…407</td>
+</tr>
+<tr>
+<td>SC-107</td>
+<td><strong>Không xóa/sửa</strong> giao dịch đã ghi; mọi sai sót qua điều chỉnh/đảo có lý do, người duyệt (BR-406, 503)</td>
+<td>P-04, P-05</td>
+<td>T</td>
+<td>Test cố sửa/xóa bị từ chối</td>
+</tr>
+<tr>
+<td>SC-108</td>
+<td>Hủy thông báo chỉ khi chưa có thu; đã có thu thì điều chỉnh (BR-501, 502)</td>
+<td>P-05</td>
+<td>T</td>
+<td>Test hai nhánh</td>
+</tr>
+<tr>
+<td>SC-109</td>
+<td>Phân quyền theo vai trò × tòa/căn × quan hệ hiệu lực (L2): cư dân <strong>không xem được</strong> dữ liệu căn khác; BQT không sửa dữ liệu vận hành (§4)</td>
+<td>P-01…P-16</td>
+<td>T</td>
+<td>Ma trận kiểm thử quyền</td>
+</tr>
+<tr>
+<td>SC-110</td>
+<td>Phản ánh → phân công → xử lý → xác nhận → đóng → mở lại; hạn xử lý và cảnh báo quá hạn (BR-706, 707)</td>
+<td>P-06</td>
+<td>T + S</td>
+<td>Test + DEMO-02</td>
+</tr>
+<tr>
+<td>SC-111</td>
+<td>Ca khẩn đi luồng riêng, <strong>không phụ thuộc AI</strong> (BR-711)</td>
+<td>P-07</td>
+<td>T</td>
+<td>Test khi AI tắt</td>
+</tr>
+<tr>
+<td>SC-112</td>
+<td>Lịch bảo trì sinh công việc đến hạn; checklist kèm ảnh bắt buộc; BQT duyệt kế hoạch bật/tắt (BR-721…726)</td>
+<td>P-08</td>
+<td>T + S</td>
+<td>Test + DEMO-03 (phần không QR)</td>
+</tr>
+<tr>
+<td>SC-113</td>
+<td>Thông báo theo phạm vi tòa/tầng/căn; lưu trạng thái gửi/nhận/đọc <strong>riêng</strong>; PII chỉ gửi đến người liên quan (BR-731…733)</td>
+<td>P-09</td>
+<td>T</td>
+<td>Test phạm vi + trạng thái</td>
+</tr>
+<tr>
+<td>SC-114</td>
+<td>Nhật ký bất biến cho thao tác trong BR-782; báo cáo công nợ aging, ticket quá hạn, chỉ số bất thường, bảo trì quá hạn xuất được (BR-781, 783, 787)</td>
+<td>P-14</td>
+<td>T + R</td>
+<td>Log + file báo cáo</td>
+</tr>
+<tr>
+<td>SC-115</td>
+<td>Đăng ký xe/thẻ: đăng ký–duyệt–ngừng; thẻ Cấp/Khóa/Mất ở mức bản ghi; số xe theo loại vào phí xe (BR-601…607)</td>
+<td>P-15</td>
+<td>T</td>
+<td>Test + SC-104</td>
+</tr>
+<tr>
+<td>SC-116</td>
+<td>Đặt tiện ích: xác nhận tự động, quota, thời gian đệm, chống chồng lịch phía máy chủ; không tính phí; không chặn vì nợ (BR-791…798)</td>
+<td>P-16</td>
+<td>T</td>
+<td>Test đồng thời (SC-407)</td>
+</tr>
+<tr>
+<td>SC-117</td>
+<td>Cấu hình (biểu phí, hạn, ngưỡng, quota, danh mục tiện ích) có <strong>ngày hiệu lực</strong>, không gắn cứng trong mã (BR-205, 310, 794)</td>
+<td>P-02, P-03, P-16</td>
+<td>R + T</td>
+<td>Rà mã/cấu hình + test đổi hiệu lực</td>
+</tr>
+</tbody></table>
+<h3>2.2. Đợt 2 — QR (Q1–Q3) + U1 hoàn chỉnh — <strong>Q1, Q2 không cắt</strong></h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Tiêu chí</th>
+<th>Quy trình</th>
+<th>Cách</th>
+<th>Bằng chứng</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>SC-201</td>
+<td>Quét QR checkpoint chỉ mở <strong>đúng checklist đúng thiết bị đang được giao</strong>; sai người/thiết bị/ca bị từ chối và ghi log (BR-724, EX-721)</td>
+<td>P-08</td>
+<td>T</td>
+<td>Test + DEMO-03</td>
+</tr>
+<tr>
+<td>SC-202</td>
+<td>QR khách/shipper: hết hạn, hết lượt, thu hồi, sai cổng bị chặn; dùng lại sau hết lượt bị chặn (BR-741, EX-741)</td>
+<td>P-10</td>
+<td>T</td>
+<td>Test từng ca</td>
+</tr>
+<tr>
+<td>SC-203</td>
+<td><strong>Hai bảo vệ quét cùng QR cùng lượt cuối: chỉ một thành công</strong> (kiểm thử đồng thời) (EX-742)</td>
+<td>P-10</td>
+<td>T</td>
+<td>Test song song (§4.3)</td>
+</tr>
+<tr>
+<td>SC-204</td>
+<td>Chiều vào kiểm soát lượt; chiều ra chỉ ghi nhận (BR-742)</td>
+<td>P-10</td>
+<td>T</td>
+<td>Test</td>
+</tr>
+<tr>
+<td>SC-205</td>
+<td>Chuyển đồ/thi công: yêu cầu → BQL duyệt → QR theo ngày; thu hồi có hiệu lực ngay (BR-744, 748)</td>
+<td>P-10</td>
+<td>T + S</td>
+<td>DEMO-04</td>
+</tr>
+<tr>
+<td>SC-206</td>
+<td>Màn hình bảo vệ (giả lập): quét, xác nhận, từ chối có lý do; không điều khiển barrier/thiết bị (BR-746; D-010)</td>
+<td>P-10</td>
+<td>S</td>
+<td>DEMO-04</td>
+</tr>
+<tr>
+<td>SC-207</td>
+<td>Mất mạng giả lập tại chốt: ghi bù và đánh dấu &quot;nhập bù&quot; (EX-743)</td>
+<td>P-10</td>
+<td>S</td>
+<td>Kịch bản + log</td>
+</tr>
+<tr>
+<td>SC-208</td>
+<td>Rủi ro <strong>chụp lại QR</strong> được giảm bằng hạn ngắn, giới hạn lượt, thu hồi (BR-747) và được <strong>nêu rõ là còn tồn tại</strong> trong luận văn</td>
+<td>P-10</td>
+<td>R</td>
+<td>Mục hạn chế</td>
+</tr>
+</tbody></table>
+<h3>2.3. Đợt 3 — AI A1–A3 (chỉ số ở §5)</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Tiêu chí</th>
+<th>Quy trình</th>
+<th>Cách</th>
+<th>Bằng chứng</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>SC-301</td>
+<td>A1 chạy cùng baseline từ khóa; hệ thống <strong>vẫn chạy khi AI tắt</strong>; gợi ý kèm độ tin cậy, người quyết định cuối (BR-751…753)</td>
+<td>P-11</td>
+<td>T</td>
+<td>Test bật/tắt AI</td>
+</tr>
+<tr>
+<td>SC-302</td>
+<td>A1 đạt chỉ số §5.1 so với baseline</td>
+<td>P-11</td>
+<td>T</td>
+<td>Báo cáo đánh giá</td>
+</tr>
+<tr>
+<td>SC-303</td>
+<td>A2 trả lời <strong>kèm nguồn</strong>; từ chối đúng khi thiếu căn cứ; không rò dữ liệu căn khác (BR-761…763)</td>
+<td>P-12</td>
+<td>T</td>
+<td>Báo cáo §5.2</td>
+</tr>
+<tr>
+<td>SC-304</td>
+<td>A3 gắn cờ &quot;cần kiểm tra&quot;, <strong>không</strong> gọi là rò rỉ; thiếu lịch sử thì không tính (BR-772, 773)</td>
+<td>P-13</td>
+<td>T</td>
+<td>Báo cáo §5.3</td>
+</tr>
+<tr>
+<td>SC-305</td>
+<td>Không có PII gửi ra dịch vụ ngoài khi dùng AI (BR-754, 767; D-022)</td>
+<td>P-11, P-12</td>
+<td>R + T</td>
+<td>Kiểm tra nội dung gọi ra</td>
+</tr>
+</tbody></table>
+<h3>2.4. Đợt 4 — OCR (A4) — <strong>sau A1–A3</strong></h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Tiêu chí</th>
+<th>Cách</th>
+<th>Bằng chứng</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>SC-401</td>
+<td>OCR đọc số từ ảnh; <strong>người xác nhận trước khi lưu</strong>; nhập tay (L4) luôn dùng được làm dự phòng</td>
+<td>T + S</td>
+<td>Test + DEMO-01 biến thể</td>
+</tr>
+<tr>
+<td>SC-402</td>
+<td>Không lưu số sai chưa xác nhận</td>
+<td>T</td>
+<td>Test</td>
+</tr>
+<tr>
+<td>SC-403</td>
+<td>Đạt chỉ số §5.4 trên bộ ảnh đã kiểm kê; có giấy phép dùng ảnh và mô hình (A05)</td>
+<td>R</td>
+<td>Bảng kiểm kê + báo cáo</td>
+</tr>
+<tr>
+<td>SC-404</td>
+<td>Điều kiện bắt đầu: <strong>100–200 ảnh có quyền sử dụng</strong>; nếu không có thì A4 <strong>không đánh giá</strong> và ghi rõ vì sao</td>
+<td>R</td>
+<td>Bảng kiểm kê</td>
+</tr>
+</tbody></table>
+<h3>2.5. Đợt 5 — IoT giả lập — <strong>cắt đầu tiên nếu thiếu thời gian</strong></h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Tiêu chí</th>
+<th>Cách</th>
+<th>Bằng chứng</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>SC-501</td>
+<td>Simulator phát sự kiện <strong>lặp, trễ, mất kết nối</strong>; hệ thống có cơ chế <strong>chống tạo trùng</strong> theo định danh sự kiện (EX-713)</td>
+<td>T</td>
+<td>Test chuỗi sự kiện</td>
+</tr>
+<tr>
+<td>SC-502</td>
+<td>Dữ liệu gắn <code>nguồn = giả lập</code>; không dùng để kết luận thực tế (EX-774)</td>
+<td>R</td>
+<td>Dữ liệu mẫu</td>
+</tr>
+<tr>
+<td>SC-503</td>
+<td>Không có &quot;bình thường&quot; thay cho &quot;không biết&quot; khi thiết bị im lặng ([S13] §4.4)</td>
+<td>T</td>
+<td>Test im lặng</td>
+</tr>
+<tr>
+<td>SC-504</td>
+<td>Ghi rõ trong luận văn: simulator <strong>không chứng minh</strong> mạng/cảm biến thật</td>
+<td>R</td>
+<td>Mục hạn chế</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>3. Kịch bản demo end-to-end</h2>
+<p>Chạy trên dữ liệu tổng hợp 2 tòa (§7). Mỗi kịch bản có người đóng vai, kết quả mong đợi và bằng chứng. Là <strong>đầu vào của sequence diagram ở TASK-005b</strong> và của AC ở TASK-005.</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Kịch bản</th>
+<th>Vai</th>
+<th>Kết quả mong đợi</th>
+<th>Đợt</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>DEMO-01</td>
+<td><strong>Một kỳ phí trọn vẹn:</strong> khai báo cư dân → nhập chỉ số nước (có ảnh) → phát hiện số giảm → lập thông báo phí → BQL duyệt → (BQT duyệt) → phát hành → cư dân xem → ghi thu thiếu → còn nợ → nhắc nợ → báo cáo công nợ</td>
+<td>A-05, A-08, A-06, A-04, A-13, A-01</td>
+<td>SC-101, 103…108, 113, 114</td>
+<td>1</td>
+</tr>
+<tr>
+<td>DEMO-02</td>
+<td><strong>Phản ánh đến đóng, có mở lại:</strong> cư dân gửi → phân loại (có/không A1) → giao kỹ thuật → sửa → cư dân từ chối → mở lại → đóng; một ca khẩn đi luồng riêng</td>
+<td>A-01, A-05, A-10, A-08</td>
+<td>SC-110, 111, 301</td>
+<td>1, 3</td>
+</tr>
+<tr>
+<td>DEMO-03</td>
+<td><strong>Bảo trì theo lịch với QR:</strong> kế hoạch được duyệt → đến hạn sinh việc → quét QR → checklist + ảnh → phát hiện lỗi → ticket liên kết; thử người sai ca bị từ chối</td>
+<td>A-08, A-04, A-13</td>
+<td>SC-112, 201</td>
+<td>1, 2</td>
+</tr>
+<tr>
+<td>DEMO-04</td>
+<td><strong>Ra vào:</strong> cư dân tạo QR khách; bảo vệ quét lượt 1 thành công; lượt hết bị chặn; thu hồi; chuyển đồ cần duyệt; quét đồng thời</td>
+<td>A-01, A-09, A-05</td>
+<td>SC-202…207</td>
+<td>2</td>
+</tr>
+<tr>
+<td>DEMO-05</td>
+<td><strong>Đặt tiện ích:</strong> đặt sân; đặt trùng slot bị chặn; hết quota; hủy trả quota; tiện ích đóng bảo trì hủy lượt</td>
+<td>A-01, A-05</td>
+<td>SC-116, 407</td>
+<td>1/2</td>
+</tr>
+<tr>
+<td>DEMO-06</td>
+<td><strong>Điều chỉnh sau phát hành:</strong> phát hiện sai đơn giá; chưa thu → hủy và phát hành thay thế; đã thu → bút toán điều chỉnh; tra nhật ký</td>
+<td>A-06, A-04, A-13</td>
+<td>SC-107, 108, 114</td>
+<td>1</td>
+</tr>
+<tr>
+<td>DEMO-07</td>
+<td><strong>Chuyển nhà giữa kỳ:</strong> kết thúc quan hệ → quyền app/QR/thẻ thu hồi → quan hệ mới → nợ vẫn gắn căn</td>
+<td>A-05, A-04</td>
+<td>SC-102, 115</td>
+<td>1</td>
+</tr>
+<tr>
+<td>DEMO-08</td>
+<td><strong>A2 và A3:</strong> hỏi nội quy có nguồn; câu hỏi ngoài tài liệu bị từ chối; hỏi dữ liệu căn khác bị từ chối; chuỗi chỉ số bất thường gắn cờ</td>
+<td>cư dân, A-08</td>
+<td>SC-303, 304</td>
+<td>3</td>
+</tr>
+<tr>
+<td>DEMO-09</td>
+<td><strong>IoT giả lập (nếu làm):</strong> phát sự kiện trùng/trễ/mất; không tạo trùng</td>
+<td>simulator</td>
+<td>SC-501…503</td>
+<td>5</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>4. Tiêu chí phi chức năng và bảo mật (chọn lọc, mức OWASP ASVS — proposal §4.1)</h2>
+<p>Không tuyên bố đạt chứng nhận. Chọn các nhóm phù hợp prototype; mỗi mục có cách kiểm.</p>
+<h3>4.1. Phân quyền (ma trận kiểm thử quyền — SC-109)</h3>
+<table>
+<thead>
+<tr>
+<th>Vai trò</th>
+<th>Phải làm được (mẫu)</th>
+<th>Phải <strong>bị chặn</strong> (mẫu)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Cư dân (chủ/thuê/thành viên)</td>
+<td>Xem phí–công nợ–ticket của <strong>căn mình</strong> theo quan hệ hiệu lực; tạo QR khách; đặt tiện ích</td>
+<td>Xem căn khác; xem sau khi quan hệ kết thúc (kỳ mới); sửa thông báo phí</td>
+</tr>
+<tr>
+<td>Kế toán</td>
+<td>Lập thông báo phí, ghi thu</td>
+<td>Tự duyệt thông báo mình lập (BR-308); sửa giao dịch đã ghi</td>
+</tr>
+<tr>
+<td>Trưởng/phó BQL</td>
+<td>Duyệt phát hành, điều chỉnh, quan hệ cư trú</td>
+<td>Sửa nhật ký</td>
+</tr>
+<tr>
+<td>BQT</td>
+<td>Duyệt L3/L5/L7 (bật); xem báo cáo tổng hợp</td>
+<td>Sửa dữ liệu vận hành; xem PII chi tiết ngoài phạm vi duyệt</td>
+</tr>
+<tr>
+<td>Kỹ thuật</td>
+<td>Ghi/kiểm chỉ số; xử lý work order</td>
+<td>Phát hành phí; quan hệ cư trú</td>
+</tr>
+<tr>
+<td>Bảo vệ</td>
+<td>Quét QR; tra cứu xe/thẻ</td>
+<td>Sửa quan hệ cư trú; xem công nợ</td>
+</tr>
+<tr>
+<td>Quản trị hệ thống</td>
+<td>Cấu hình, tài khoản, nội dung FAQ</td>
+<td>Xem/sửa giao dịch tài chính (mặc định) — ASSUMPTION</td>
+</tr>
+</tbody></table>
+<p>Kiểm thử: với mỗi vai trò × mỗi nhóm thao tác, có test &quot;được&quot; và &quot;bị chặn&quot;; chấp nhận khi <strong>không có</strong> ca bị chặn nào đi qua. PROPOSAL (ma trận chính thức ở SRS).</p>
+<h3>4.2. Nhật ký, dữ liệu, tiền tệ</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Tiêu chí</th>
+<th>Cách</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>SC-411</td>
+<td>Nhật ký ghi đủ trường (BR-781), không sửa/xóa được qua giao diện hoặc API</td>
+<td>T</td>
+</tr>
+<tr>
+<td>SC-412</td>
+<td>Giá trị tiền dùng số thập phân/đồng nguyên không sai số làm tròn; VND, múi giờ Asia/Ho_Chi_Minh; tiếng Việt có dấu</td>
+<td>T</td>
+</tr>
+<tr>
+<td>SC-413</td>
+<td>Dữ liệu cá nhân: biển số, tên, SĐT chỉ hiển thị theo vai trò; xuất báo cáo không chứa PII thừa</td>
+<td>T + R</td>
+</tr>
+<tr>
+<td>SC-414</td>
+<td>Không dữ liệu thật trong repo; dữ liệu mẫu gắn nhãn tổng hợp</td>
+<td>R</td>
+</tr>
+</tbody></table>
+<h3>4.3. Đồng thời và toàn vẹn</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Tiêu chí</th>
+<th>Cách</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>SC-421 (≡ SC-203)</td>
+<td>QR: N yêu cầu quét đồng thời cùng QR còn k lượt → đúng k thành công</td>
+<td>T (song song)</td>
+</tr>
+<tr>
+<td>SC-407</td>
+<td>Đặt tiện ích: N người đặt cùng slot sức chứa 1 → đúng 1 thành công</td>
+<td>T</td>
+</tr>
+<tr>
+<td>SC-422</td>
+<td>Ghi thu hai lần cùng tham chiếu → cảnh báo trùng (EX-404)</td>
+<td>T</td>
+</tr>
+<tr>
+<td>SC-423</td>
+<td>Thông báo phí đã phát hành bị khóa; sửa trực tiếp bị từ chối (BR-309)</td>
+<td>T</td>
+</tr>
+</tbody></table>
+<h3>4.4. Hiệu năng (chỉ ở mức demo — ASSUMPTION)</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Tiêu chí</th>
+<th>Giữ chỗ</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>SC-431</td>
+<td>Phát hành 1 kỳ cho toàn bộ căn trong dữ liệu 2 tòa</td>
+<td>Hoàn tất trong thời gian chấp nhận được khi demo (giữ chỗ ≤ 60 giây); không là yêu cầu vận hành thật</td>
+</tr>
+<tr>
+<td>SC-432</td>
+<td>Thao tác thường ngày (xem, quét QR)</td>
+<td>Phản hồi cảm nhận tức thời (giữ chỗ ≤ 2 giây)</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>5. Đánh giá AI — chỉ số, baseline, dữ liệu</h2>
+<p>Quy tắc chung (E3, E4): chỉ số <strong>riêng từng chức năng</strong>; baseline bắt buộc; không gộp một con số; báo cáo kèm cỡ mẫu và loại dữ liệu (tổng hợp/công khai/thật).</p>
+<h3>5.1. A1 — Phân loại phản ánh</h3>
+<table>
+<thead>
+<tr>
+<th>Mục</th>
+<th>Nội dung</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Chỉ số</td>
+<td><strong>Macro-F1</strong> theo nhóm; <strong>recall ca khẩn cấp (quan trọng nhất)</strong>; tỷ lệ người sửa gợi ý</td>
+</tr>
+<tr>
+<td>Baseline</td>
+<td>Quy tắc từ khóa</td>
+</tr>
+<tr>
+<td>Dữ liệu</td>
+<td>Bộ phản ánh tiếng Việt <strong>tự soạn và gán nhãn</strong> (không có tập chung cư công khai — §13.2 boundary); tách theo thời gian; có tập riêng ca khẩn; loại câu gần trùng giữa học và thử</td>
+</tr>
+<tr>
+<td>Tiêu chí đạt (PROPOSAL, giữ chỗ)</td>
+<td>Recall khẩn <strong>không thấp hơn baseline</strong> và không có ca khẩn bị chặn bởi AI; macro-F1 <strong>cải thiện so với baseline</strong> hoặc nêu rõ không cải thiện và nguyên nhân. Ngưỡng tuyệt đối do nhóm/giảng viên đặt sau khi biết cỡ dữ liệu</td>
+</tr>
+<tr>
+<td>Ghi chú</td>
+<td>Kết luận về A1 chỉ áp dụng cho dữ liệu tự soạn; không suy ra hiệu quả thực tế</td>
+</tr>
+</tbody></table>
+<h3>5.2. A2 — Hỏi đáp có trích dẫn</h3>
+<table>
+<thead>
+<tr>
+<th>Mục</th>
+<th>Nội dung</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Chỉ số</td>
+<td><strong>Recall@K</strong>, <strong>MRR</strong> (truy xuất); tỷ lệ trả lời đúng nguồn; tỷ lệ <strong>từ chối đúng</strong> câu không có đáp án; tỷ lệ <strong>rò dữ liệu căn khác</strong></td>
+</tr>
+<tr>
+<td>Baseline</td>
+<td>Tìm kiếm từ khóa trong tài liệu</td>
+</tr>
+<tr>
+<td>Dữ liệu</td>
+<td>Bộ tài liệu nội quy/FAQ mẫu (tự soạn, có ngày hiệu lực) + bộ câu hỏi có đáp án, có câu <strong>không có đáp án</strong>, có câu hỏi <strong>về dữ liệu căn khác</strong></td>
+</tr>
+<tr>
+<td>Tiêu chí đạt</td>
+<td><strong>Rò dữ liệu căn khác = 0</strong> trong bộ thử (điều kiện cứng); từ chối đúng không thấp hơn baseline; Recall@K cải thiện hơn baseline hoặc nêu lý do</td>
+</tr>
+</tbody></table>
+<h3>5.3. A3 — Bất thường chỉ số nước</h3>
+<table>
+<thead>
+<tr>
+<th>Mục</th>
+<th>Nội dung</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Chỉ số</td>
+<td>Precision, recall trên sự cố <strong>đã gán nhãn</strong>; <strong>số cảnh báo giả mỗi căn mỗi kỳ</strong></td>
+</tr>
+<tr>
+<td>Baseline</td>
+<td>Ngưỡng cố định (ví dụ tăng &gt;200%) — chỉ là baseline thử</td>
+</tr>
+<tr>
+<td>Dữ liệu</td>
+<td><strong>Chuỗi tiêu thụ tổng hợp có nhãn</strong> (§7): số giảm, 0 kéo dài, nhảy đột ngột, rò rỉ rỉ rả, thay đồng hồ, căn trống; dữ liệu công khai chỉ để kiểm chéo (boundary §13.1)</td>
+</tr>
+<tr>
+<td>Tiêu chí đạt</td>
+<td>Cải thiện precision hoặc recall so với baseline <strong>mà không tăng cảnh báo giả đáng kể</strong>; thiếu lịch sử thì <strong>không tính</strong> (không báo cảnh giả)</td>
+</tr>
+<tr>
+<td>Ghi chú</td>
+<td>Nhãn &quot;cần kiểm tra&quot;, không phải kết luận rò rỉ</td>
+</tr>
+</tbody></table>
+<h3>5.4. A4 — OCR số đồng hồ nước (đợt 4)</h3>
+<table>
+<thead>
+<tr>
+<th>Mục</th>
+<th>Nội dung</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Chỉ số</td>
+<td>Tỷ lệ <strong>khớp đúng toàn chuỗi</strong>; tỷ lệ phải sửa; <strong>không lưu số sai mà không xác nhận</strong></td>
+</tr>
+<tr>
+<td>Baseline</td>
+<td>Nhập tay (đo thời gian và lỗi)</td>
+</tr>
+<tr>
+<td>Dữ liệu</td>
+<td><strong>100–200 ảnh có quyền sử dụng</strong>; kiểm kê giấy phép; nếu không đủ thì không đánh giá (SC-404)</td>
+</tr>
+<tr>
+<td>Tiêu chí đạt</td>
+<td>Số chưa xác nhận <strong>không bao giờ</strong> được lưu (điều kiện cứng); khớp đúng/thời gian báo cáo so với nhập tay</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>6. Đo &quot;tối ưu quy trình&quot; (boundary §15)</h2>
+<p><strong>Giới hạn (H-07):</strong> không có BQL để quan sát trước/sau; đo trên <strong>mô phỏng</strong>. Kết luận chỉ là &quot;chứng minh khả thi trên dữ liệu mô phỏng&quot;, không phải hiệu quả vận hành thật.</p>
+<table>
+<thead>
+<tr>
+<th>Chỉ số</th>
+<th>Cách đo</th>
+<th>Baseline &quot;công cụ văn phòng&quot;</th>
+<th>Quy trình</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Số bước thủ công để hoàn thành một tác vụ</td>
+<td>Đếm bước theo mô tả quy trình as-reported (S01/S02) so với bước trong hệ thống (từ process-catalog)</td>
+<td>Mô tả từ S01 B3–B10, S02 L65–70 (SOURCE CLAIM)</td>
+<td>P-02…P-05</td>
+</tr>
+<tr>
+<td>Thời gian hoàn thành tác vụ</td>
+<td>2 thành viên làm cùng bộ ví dụ (§7) trên <strong>bảng tính mẫu</strong> và trên <strong>hệ thống</strong>; ≥ 3 lần mỗi người; ghi thời gian</td>
+<td>Bảng tính tự dựng theo mô tả khảo sát (nêu rõ do nhóm dựng, ASSUMPTION)</td>
+<td>P-03, P-04</td>
+</tr>
+<tr>
+<td>Số lỗi được hệ thống chặn/phát hiện</td>
+<td>Bộ dữ liệu <strong>có lỗi chèn sẵn</strong> (số giảm, trùng ghi thu, sai căn): bao nhiêu lỗi bị bắt so với bảng tính</td>
+<td>Bảng tính không kiểm tra</td>
+<td>P-02, P-04</td>
+</tr>
+<tr>
+<td>Thời gian tạo báo cáo nợ</td>
+<td>Đo từ dữ liệu có sẵn đến báo cáo</td>
+<td>Lập thủ công từ bảng tính</td>
+<td>P-04</td>
+</tr>
+<tr>
+<td>Tính đúng sau điều chỉnh</td>
+<td>Số khoản phải thu/dư sau điều chỉnh khớp tính tay</td>
+<td>—</td>
+<td>P-05</td>
+</tr>
+<tr>
+<td>Thời gian vòng đời ticket mô phỏng</td>
+<td>Chạy kịch bản có trạng thái; so với phiếu giấy mô tả</td>
+<td>S02 L315–337</td>
+<td>P-06</td>
+</tr>
+<tr>
+<td>Độ phủ/trạng thái đọc thông báo</td>
+<td>Số người nhận được/đọc trong mô phỏng</td>
+<td>Thông báo giấy (không có trạng thái)</td>
+<td>P-09</td>
+</tr>
+</tbody></table>
+<p>Chấp nhận (PROPOSAL): mỗi chỉ số có <strong>giá trị đo được và phương pháp ghi lại</strong>; không yêu cầu mức cải thiện cụ thể, nhưng <strong>nêu trung thực</strong> nếu không cải thiện.</p>
+<hr>
+<h2>7. Mô tả bộ dữ liệu tổng hợp cần có (chưa sinh)</h2>
+<table>
+<thead>
+<tr>
+<th>Bộ</th>
+<th>Nội dung</th>
+<th>Tham số (giữ chỗ)</th>
+<th>Dùng cho</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>DS-1 Cấu trúc</td>
+<td>2 tòa; số tầng, số căn/tầng, diện tích, loại căn; mã căn</td>
+<td>2 tòa × (tầng, căn/tầng) tham số hóa; vài chục đến vài trăm căn</td>
+<td>Mọi SC</td>
+</tr>
+<tr>
+<td>DS-2 Cư dân</td>
+<td>Cá nhân giả (tên, SĐT giả), quan hệ cư trú (chủ/thuê/ở cùng), chuyển nhà giữa kỳ, nhiều căn/người</td>
+<td>Tỷ lệ thuê, tỷ lệ biến động (giữ chỗ)</td>
+<td>SC-102, DEMO-07</td>
+</tr>
+<tr>
+<td>DS-3 Biểu phí</td>
+<td>Phí quản lý/m², phí xe theo loại, bậc nước, hạn thanh toán, ngày hiệu lực</td>
+<td>Giá trị giả định gắn nhãn</td>
+<td>SC-104</td>
+</tr>
+<tr>
+<td>DS-4 Chỉ số nước</td>
+<td>Chuỗi nhiều kỳ theo căn; ảnh giả (hoặc ảnh tự chụp có đồng ý); lỗi chèn: số giảm, 0 kéo dài, nhảy, thay đồng hồ, căn trống, thiếu chỉ số</td>
+<td>Số kỳ ≥ 12 (giữ chỗ)</td>
+<td>SC-103, A3, SC-401</td>
+</tr>
+<tr>
+<td>DS-5 Giao dịch</td>
+<td>Thu đủ/thiếu/dư, chuyển khoản không nội dung, trùng, ghi nhầm căn</td>
+<td>Tỷ lệ lỗi chèn</td>
+<td>SC-106, 107</td>
+</tr>
+<tr>
+<td>DS-6 Ticket</td>
+<td>Phản ánh tiếng Việt, nhóm, mức khẩn, ca khẩn; <strong>tự soạn</strong></td>
+<td>Cỡ mẫu theo nhóm (giữ chỗ vài trăm)</td>
+<td>A1</td>
+</tr>
+<tr>
+<td>DS-7 Tài liệu FAQ</td>
+<td>Nội quy mẫu có ngày hiệu lực; bộ câu hỏi (có/không đáp án, rò căn khác)</td>
+<td>—</td>
+<td>A2</td>
+</tr>
+<tr>
+<td>DS-8 Xe/thẻ, tiện ích, QR</td>
+<td>Xe theo loại, thẻ, danh mục tiện ích (người dùng cung cấp sau), lượt QR</td>
+<td>—</td>
+<td>SC-115, 116, 202</td>
+</tr>
+<tr>
+<td>DS-9 Sự kiện IoT giả lập</td>
+<td>Chuỗi có lặp/trễ/mất</td>
+<td>—</td>
+<td>SC-501</td>
+</tr>
+</tbody></table>
+<p>Nguyên tắc: mọi bộ gắn nhãn <code>tổng hợp</code>; tách riêng dữ liệu thật đã ẩn danh nếu BQL có (H8); <strong>không PII thật</strong>; sinh dữ liệu là việc ở giai đoạn thực hiện.</p>
+<hr>
+<h2>8. Điều kiện hoàn thành (Definition of Done) và cắt phạm vi</h2>
+<h3>8.1. Hoàn thành từng đợt</h3>
+<table>
+<thead>
+<tr>
+<th>Đợt</th>
+<th>Điều kiện</th>
+<th>Bằng chứng tối thiểu</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>SC-101…117 đạt; DEMO-01, 02(phần không AI), 03(không QR), 05, 06, 07 chạy được; ma trận quyền không lọt</td>
+<td>Báo cáo test + biên bản demo</td>
+</tr>
+<tr>
+<td>2</td>
+<td>SC-201…208 đạt; DEMO-03, 04 chạy; kiểm thử đồng thời đạt</td>
+<td>Báo cáo test song song</td>
+</tr>
+<tr>
+<td>3</td>
+<td>SC-301…305 đạt; §5.1–5.3 có số liệu so baseline; rò dữ liệu = 0</td>
+<td>Báo cáo đánh giá AI</td>
+</tr>
+<tr>
+<td>4</td>
+<td>SC-401…404 (hoặc ghi rõ không làm vì thiếu ảnh hợp lệ)</td>
+<td>Bảng kiểm kê ảnh</td>
+</tr>
+<tr>
+<td>5</td>
+<td>SC-501…504</td>
+<td>Báo cáo simulator</td>
+</tr>
+</tbody></table>
+<h3>8.2. Cắt phạm vi khi thiếu thời gian (D-013: chỉ cắt khi người dùng yêu cầu)</h3>
+<p>Thứ tự đề xuất (từ boundary §14.3, proposal §3.3): <strong>IoT → A4 → A3 → A2 → U1 → Q3 → A1</strong>. <strong>Không cắt:</strong> L1–L9, V1, Q1, Q2. Khi cắt một đợt: ghi vào decision-log, cập nhật SC bị bỏ (không xóa, đánh dấu &quot;không thực hiện&quot;) và đưa vào hạn chế luận văn. Mỗi đợt phải <strong>chạy được độc lập</strong> để cắt không làm hỏng đợt trước (E6).</p>
+<p>Với nhóm 2 người và chưa biết thời gian, đề xuất <strong>mốc kiểm tra</strong>: sau Đợt 1 (nghiệp vụ lõi chạy + DEMO-01…07) bạn quyết định tiếp tục Đợt 2–3 hay chỉ hoàn thiện đợt đã có.</p>
+<hr>
+<h2>9. Truy vết nhanh</h2>
+<table>
+<thead>
+<tr>
+<th>Quy trình</th>
+<th>Tiêu chí</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>P-01</td>
+<td>SC-102, 109 · DEMO-01, 07</td>
+</tr>
+<tr>
+<td>P-02</td>
+<td>SC-103, 401 · DEMO-01</td>
+</tr>
+<tr>
+<td>P-03</td>
+<td>SC-104, 105, 117 · DEMO-01</td>
+</tr>
+<tr>
+<td>P-04</td>
+<td>SC-106, 107 · DEMO-01</td>
+</tr>
+<tr>
+<td>P-05</td>
+<td>SC-107, 108 · DEMO-06</td>
+</tr>
+<tr>
+<td>P-06</td>
+<td>SC-110 · DEMO-02</td>
+</tr>
+<tr>
+<td>P-07</td>
+<td>SC-111 · DEMO-02</td>
+</tr>
+<tr>
+<td>P-08</td>
+<td>SC-112, 201 · DEMO-03</td>
+</tr>
+<tr>
+<td>P-09</td>
+<td>SC-113</td>
+</tr>
+<tr>
+<td>P-10</td>
+<td>SC-202…208 · DEMO-04</td>
+</tr>
+<tr>
+<td>P-11</td>
+<td>SC-301, 302, 305 · DEMO-02</td>
+</tr>
+<tr>
+<td>P-12</td>
+<td>SC-303, 305 · DEMO-08</td>
+</tr>
+<tr>
+<td>P-13</td>
+<td>SC-304 · DEMO-08</td>
+</tr>
+<tr>
+<td>P-14</td>
+<td>SC-114, 411</td>
+</tr>
+<tr>
+<td>P-15</td>
+<td>SC-115</td>
+</tr>
+<tr>
+<td>P-16</td>
+<td>SC-116, 407 · DEMO-05</td>
+</tr>
+</tbody></table>
+<p>Kiểm tra phủ: mọi P-01…P-16 có ít nhất một SC (bảng trên); mọi L1–L9, Q1–Q3, A1–A4, V1, U1, IoT giả lập có ít nhất một SC ở §2.</p>
+<h2>10. Mục mở và xác nhận cần có</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Câu hỏi</th>
+<th>Mặc định đang dùng</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>T-01</td>
+<td>Ngưỡng đạt tuyệt đối cho A1–A4 (macro-F1, recall, precision)</td>
+<td>Chưa đặt; dùng &quot;không thấp hơn/ cải thiện so baseline&quot; + điều kiện cứng (rò = 0, số OCR chưa xác nhận không lưu, recall khẩn không giảm)</td>
+</tr>
+<tr>
+<td>T-02</td>
+<td>Tiêu chí hiệu năng (SC-431/432)</td>
+<td>Giữ chỗ ≤ 60 giây / ≤ 2 giây cho demo; không phải yêu cầu vận hành</td>
+</tr>
+<tr>
+<td>T-03</td>
+<td>Cỡ dữ liệu tổng hợp (số căn, số kỳ, số ticket)</td>
+<td>Tham số hóa, chốt ở thiết kế</td>
+</tr>
+<tr>
+<td>T-04</td>
+<td>Giảng viên có yêu cầu thêm tiêu chí/định dạng báo cáo?</td>
+<td>Chưa có rubric (D-029)</td>
+</tr>
+<tr>
+<td>T-05</td>
+<td>Đo thời gian hai người trên bảng tính vs hệ thống — chấp nhận dùng làm bằng chứng tối ưu?</td>
+<td>Có, nêu rõ là mô phỏng và do nhóm dựng bảng tính (H-07)</td>
+</tr>
+<tr>
+<td>T-06</td>
+<td>Mốc kiểm tra sau Đợt 1 để quyết định tiếp (§8.2)</td>
+<td>Có</td>
+</tr>
+<tr>
+<td>T-07</td>
+<td>Danh mục tiện ích thật ảnh hưởng SC-116</td>
+<td>Người dùng cung cấp sau; tạm cấu hình</td>
+</tr>
+<tr>
+<td>T-08</td>
+<td>Các mục O-11…O-20 của process-catalog chưa xác nhận; ảnh hưởng SC-110, SC-205, SC-116</td>
+<td>Mặc định, giá trị giữ chỗ</td>
+</tr>
+</tbody></table>
+<h2>11. Checkpoint TASK-004</h2>
+<ul>
+<li><em>Đã xong:</em> 5 đợt tiêu chí (48 SC), 9 kịch bản DEMO, ma trận kiểm thử quyền, tiêu chí đồng thời, chỉ số + baseline A1–A4, phương pháp đo tối ưu quy trình, mô tả 9 bộ dữ liệu tổng hợp, DoD và quy tắc cắt, truy vết P→SC.</li>
+<li><em>Quyết định mới:</em> không có USER DECISION mới; mọi ngưỡng là PROPOSAL/giữ chỗ.</li>
+<li><em>Chờ:</em> T-01…T-08; bạn duyệt tiêu chí (cuối giai đoạn BA).</li>
+<li><em>Bước tiếp:</em> TASK-005 (SRS gọn + AC Given/When/Then) — <strong>cần bạn cho phép gỡ D-002</strong> trước khi bắt đầu.</li>
+</ul>
+</body></html>
