@@ -146,6 +146,7 @@ Theo [03-gaps-and-decisions.md](gptwork-synthesis/03-gaps-and-decisions.md) — 
 - 19/10/2026 — TASK-006 rev.5: ghi USER SELECTION phương án B; kiểm lại thư viện NestJS theo tài liệu chính thức (§4.6); phân loại ADR (§11.1–11.3); git init local (chưa commit).
 - 19/10/2026 — TASK-006: soạn architecture-decision-v0.1 (ADR-P06/P15), vẽ lại AR-08 hybrid, đồng bộ options §6.2/§6.4/§11.4.
 - 19/10/2026 — TASK-006: Gate 2 APPROVED (D-053). Chưa bắt đầu TASK-007.
+- 19/10/2026 — Review TASK-006 (Codex): 7 findings (1 High, 5 Medium, 1 Low), doi chieu SRS/SC va D-053; bao cao docs/reviews/codex-task-006.md tren nhanh codex/review-architecture. Khong sua tai lieu APPROVED, khong bat dau TASK-007; cho tac gia phan hoi va nguoi dung quyet dinh.
 
 ## E. Ghi chú mâu thuẫn nguồn (chưa quyết định)
 
