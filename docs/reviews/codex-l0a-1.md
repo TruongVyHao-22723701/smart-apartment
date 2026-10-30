@@ -15,8 +15,10 @@ trên điện thoại, CI chưa tạo và khả năng khai thác advisory bằng
 Không dùng kết quả review này để chấp nhận toàn bộ L0A hoặc thiết kế Gate 3.
 
 **Rule:** không sửa mã PR nguồn hoặc tài liệu APPROVED. Tác giả trả lời từng
-finding ở đây; người dùng quyết định. **Kết luận:** cần xử lý RV-01/RV-02 trước
-khi đề xuất merge PR nguồn; không có thay đổi APPROVED nào được tự quyết.
+finding ở đây; người dùng quyết định. **Kết luận lượt đầu:** cần xử lý RV-01/RV-02.
+**Kết luận re-check 30/10/2026:** cả hai finding đã được kiểm chứng sửa xong trên
+phiên bản nêu ở mục Re-check; các mục dependency/phạm vi bên dưới vẫn mở.
+Không có thay đổi APPROVED nào được tự quyết hoặc thao tác merge.
 
 ## Findings
 
@@ -131,30 +133,55 @@ Phản hồi tác giả cho các mục ngoài bảng finding:
 
 ## Re-check (reviewer, after fixes)
 
+**Branch + commit SHA re-checked:**
+`claude/l0a-1-skeleton@8c1106e96da5d15266d56e0329b2c6d3871c1efb`
+(30/10/2026). Đã đọc phản hồi ACCEPT của tác giả trên nhánh `codex/review-l0a-1`
+và tự đối chiếu diff: bản sửa chỉ thay logger, test và `.prettierrc.json`.
+
 | ID | Verified fixed? (YES / NO) | Note |
 |---|---|---|
-| RV-01 | NO | Chưa có bản sửa để re-check; giữ finding mở. |
-| RV-02 | NO | Chưa có bản sửa để re-check; giữ finding mở. |
+| RV-01 | YES | PASS regression 404 `never logs a client-supplied path, even for an unknown route (RV-01)`: request chứa `synthetic-path-marker-ntlog` trả 404, có dòng log theo request id, marker không xuất hiện trong toàn bộ log thu được. Đối chiếu logger: serializer chỉ giữ id/method; route lấy từ template server khi response kết thúc, không từ raw URL. Nhóm test không cần DB đạt 4/4, gồm ca kiểm cookie/authorization/query. |
+| RV-02 | YES | PASS lệnh nguyên bản `npm run format:check` (exit 0), không cờ bổ sung hoặc formatter ghi tệp. Chạy trên worktree Windows mới detached đúng SHA, `core.autocrlf=true`; `git ls-files --eol` xác nhận `i/lf w/crlf`. `.prettierrc.json` đặt `endOfLine: auto`; tracked diff vẫn sạch sau kiểm tra. |
+
+### Bằng chứng của lượt re-check
+
+Checkout mới: `E:/SmartApartment-recheck-l0a-1`, tạo bằng
+`git worktree add --detach ../SmartApartment-recheck-l0a-1 8c1106e`.
+Máy Windows, Node **22.18.0**, npm **10.9.3**; không tái sử dụng checkout hoặc
+`node_modules` của tác giả, không chạy `format --write` trước khi kiểm.
+
+| Trạng thái | Lệnh/kiểm tra | Kết quả thực tế và giới hạn |
+|---|---|---|
+| PASS | `npm ci` | Cài 399 gói theo lockfile; không sửa manifest/lockfile. Cảnh báo engine do Node host thấp hơn brief và hai báo cáo high dependency vẫn còn; không nâng runtime/gói trong re-check. |
+| PASS | `npm test -w apps/api -- --reporter=verbose -t 'probes without a database'` | 4 passed, gồm regression 404 RV-01; 1 test PostgreSQL bị skip. Không kết luận đã chạy lại test DB thật trong lượt này. |
+| PASS | `git config --show-origin --get core.autocrlf`; `git ls-files --eol` | `true`; cấu hình Prettier, logger, test API và App web đều `i/lf w/crlf` trước khi chạy format check. |
+| PASS | `npm run format:check` | Exit 0 trên checkout mới, đúng script gốc, không thêm `--end-of-line auto`. |
+| PASS | `git diff --exit-code`; `git status --short` | Không thay đổi tracked hoặc có tệp untracked sau kiểm tra; dependency được Git ignore. |
+| NOT RUN | DB thật, Compose, build, CI và audit đầy đủ | Không chạy lại trong lượt re-check giới hạn hai finding. Các kết quả lượt đầu ở trên được giữ làm lịch sử, không coi là đã chạy lại trên SHA mới. |
+
+Không gọi Advisor trong lượt này theo yêu cầu người dùng. Phần tham vấn ở lượt
+review đầu được giữ nguyên như lịch sử, không phải bước kiểm chứng mới.
 
 ## Needs the user
 
-- **Bảo mật/riêng tư — RV-01:** mặc định đề xuất yêu cầu tác giả sửa cách log và
-  chạy regression trước merge, giữ nguyên ràng buộc không PII đã duyệt.
+- RV-01/RV-02 đã đóng về mặt kỹ thuật theo bằng chứng re-check, không thay quyền
+  duyệt/merge của người dùng hoặc ràng buộc không PII đã duyệt.
 - **Gói đã duyệt — advisory Multer:** mặc định đề xuất xử lý trước L0A-9; nếu
   cần đổi bản ghim/override dependency, tác giả trình phương án và xin duyệt
   riêng. Chưa triển khai workaround hoặc cập nhật package trong review này.
 - **Ngoại lệ phạm vi:** đề xuất xác nhận rõ ba script nêu trên là phần hỗ trợ
   L0A-1 trong PR nguồn; không diễn giải sự đồng ý này cho các task khác.
-- RV-02 có thể sửa trong cấu hình Prettier đang thuộc phạm vi; thêm
-  `.gitattributes` cần được xác nhận phạm vi nếu tác giả chọn cách đó.
+- RV-02 dùng cấu hình Prettier trong phạm vi hiện có; không thêm `.gitattributes`,
+  nên không còn câu hỏi mở về việc bổ sung tệp này.
 
 ## Checkpoint
 
-- **Đã xong:** review đúng phiên bản PR #22, chạy kiểm tra ở host/container và
-  thử DB thật dừng/phục hồi; hai finding có ca tái lập; chỉ tạo tệp review này.
+- **Đã xong:** review lượt đầu và re-check bản sửa được ghim ở trên; regression
+  404 và format check trên checkout Windows mới đạt; RV-01/RV-02 đều YES.
+  Lượt re-check chỉ cập nhật tệp review này, giữ nguyên Author response.
 - **Quyết định:** không đổi APPROVED, không cài thêm gói, không sửa code nguồn,
   không merge. Không sửa STATE vì queue §3.1 giới hạn PR review chỉ chứa tệp này.
-- **Câu hỏi mở:** phản hồi tác giả RV-01/RV-02, ngoại lệ phạm vi và cách xử lý
-  dependency trước FILE. CI chưa được chạy ở task này.
-- **Bước tiếp:** tác giả trả lời từng finding trong cùng tệp, sửa ở PR nguồn;
-  Codex re-check trên SHA mới; người dùng duyệt và merge khi đủ điều kiện.
+- **Câu hỏi mở:** ngoại lệ phạm vi và cách xử lý dependency trước FILE; chưa có
+  phê duyệt mới cho các mục này. CI/DB thật không chạy lại trong lượt re-check.
+- **Bước tiếp:** push cập nhật lên `codex/review-l0a-1` (PR #25); người dùng
+  xem bằng chứng, xử lý các mục mở và duyệt/merge khi đủ điều kiện.
