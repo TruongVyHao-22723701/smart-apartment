@@ -188,7 +188,7 @@ Cấp dự án/toàn cục (không phải lỗi): `project`, `building`, `person
 
 - Chặn = không ghi gì, trả **409 `CREDIT_ALREADY_APPLIED`** (kèm `credit_in_vnd = C`, `consumed_vnd`; không PII); `move_payment` không ghi giao dịch `receipt` mới (không nửa chừng). Kiểm hai lần: lúc `POST /adjustments` (tư vấn, không khóa; chặn ⇒ 409, chưa tạo đề nghị) và ở bước duyệt cuối (quyết định, dưới khóa; đề nghị vẫn `pending`, người duyệt có thể `reject` kèm lý do).
 - **Xử lý tay (mặc định D-081):** thu hồi/đối trừ ngoài hệ thống với căn nhận nhầm, ghi vào lý do từ chối; hệ thống không tự điều chỉnh. Phương án (b) bút toán "thu hồi Dư có" (tăng lại `receivable` đã nhận `credit_apply`, truy FIFO) là **tùy chọn sau, DEFER**. Bất biến: `unit_credit` không bao giờ âm (job đối chiếu).
-- **Đề xuất (PROPOSAL, cần xác nhận; chưa áp):** đảo một tái phân loại FR-PAY-17 cũng làm giảm `unit_credit` qua đảo một dòng `credit_in`, nên dùng cùng quy tắc với `N_T` = dòng `credit_in` có `adjustment_id` của tái phân loại đó. D-081 chỉ nêu đảo giao dịch/`move_payment`.
+- **Đã chọn (USER DECISION 30/10/2026, D-083: dùng mặc định "có"):** đảo một tái phân loại FR-PAY-17 cũng làm giảm `unit_credit` qua đảo một dòng `credit_in`, nên dùng cùng quy tắc với `N_T` = dòng `credit_in` có `adjustment_id` của tái phân loại đó. D-081 chỉ nêu đảo giao dịch/`move_payment`.
 
 Ca kiểm (PostgreSQL thật; số là đồng, id theo thứ tự ghi trong căn):
 
@@ -461,7 +461,7 @@ Số bảng giữ 74 (không thêm bảng); quan hệ 142 → 144 (`job_queue.pa
 
 Số liệu: 74 → **75 bảng** (`staff_alert`), 144 → **147 quan hệ** (`staff_alert.user_id`, `staff_alert.building_id`, `work_order.replaces_work_order_id`), 17 TableGroup. Cột phạm vi: §4A. Parse `@dbml/core` 11.0.0: 7/7 tệp OK.
 ## 15C. Sửa đổi rev.5 — theo review Codex Gate 3 (30/10/2026; PROPOSAL, không phải Gate 3)
-G3-RV-01: quy tắc AF-009 §5.3.1 viết lại trên nguồn còn hiệu lực (loại cặp gốc/đảo, 13 ca số); §5.4 thêm ràng buộc dòng đảo (UNIQUE `reverses_entry_id`, số tiền bằng −gốc, cùng căn và tài khoản, không đảo một dòng đảo). AF-023: ghi chú binding ở §5.5. Chưa quyết: đảo một tái phân loại FR-PAY-17 có dùng cùng kiểm (mặc định: có).
+G3-RV-01: quy tắc AF-009 §5.3.1 viết lại trên nguồn còn hiệu lực (loại cặp gốc/đảo, 13 ca số); §5.4 thêm ràng buộc dòng đảo (UNIQUE `reverses_entry_id`, số tiền bằng −gốc, cùng căn và tài khoản, không đảo một dòng đảo). AF-023: ghi chú binding ở §5.5. Đã quyết D-083: đảo tái phân loại FR-PAY-17 dùng cùng kiểm.
 
 ## 16. Checkpoint
 
