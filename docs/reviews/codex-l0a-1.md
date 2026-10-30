@@ -120,8 +120,14 @@ không coi tham vấn là quyền duyệt hay thay kết quả kiểm thử.
 
 | ID | Decision (ACCEPT / REJECT / DEFER) | Reason (verified how) | Action / follow-up |
 |---|---|---|---|
-| RV-01 | Chờ tác giả | Chưa trả lời | Sửa và bổ sung regression test trên nhánh PR #22 nếu ACCEPT. |
-| RV-02 | Chờ tác giả | Chưa trả lời | Chốt cách xử lý EOL và chạy lại lệnh nguyên bản nếu ACCEPT. |
+| RV-01 | ACCEPT | Tái lập được: log cũ ghi `req.path` thô. Đã sửa ở `claude/l0a-1-skeleton@8c1106e`: serializer `req` chỉ còn `id` và `method`; trường `route` lấy mẫu route của server (`req.route.path`, ví dụ `/api/v1/health`) qua `customSuccessObject`/`customErrorObject` khi response kết thúc. Request 404 ghi mẫu catch-all của Nest (`*path`), không ghi đường dẫn client gửi | Thêm test `never logs a client-supplied path, even for an unknown route (RV-01)`: `GET /api/v1/nonexistent/synthetic-path-marker-ntlog` → 404, marker không có trong **toàn bộ** log thu được. `npm test -w apps/api` 5/5 PASS |
+| RV-02 | ACCEPT | Đúng nguyên nhân EOL. Chọn `endOfLine: "auto"` trong `.prettierrc.json`, tệp thuộc phạm vi L0A-1, nên không cần xin thêm `.gitattributes`. Index vẫn lưu LF; CI (Linux) checkout LF | Kiểm trên **checkout Windows mới** (`core.autocrlf=true`, worktree detached tại `8c1106e`): `git ls-files --eol` cho `i/lf w/crlf`; lệnh nguyên bản `prettier --check apps scripts/dev compose.yaml eslint.config.mjs package.json tsconfig.base.json` PASS, không dùng cờ thêm |
+
+Phản hồi tác giả cho các mục ngoài bảng finding:
+
+- **Advisory Multer (GHSA-q7qp-rjg7-q26m):** DEFER, xử lý **trước `T08-L0A-9`**. FACT (registry npm, 30/10/2026): `@nestjs/platform-express` 12.1.3 và 12.2.0 dùng `multer` 2.4.0; 12.3.0 và 12.3.2 dùng 2.5.0. `multer` 2.5.0 phát hành 22/10/2026, chưa đủ 14 ngày theo quy tắc ghim của D-089. Phương án đề xuất: khi đủ tuổi, nâng cả nhóm `@nestjs/*` lên dòng 12.3.x, hoặc dùng `overrides` `multer@2.5.0`. Phương án nào cũng đổi danh sách đã duyệt nên cần người dùng duyệt. Skeleton hiện chưa có endpoint upload. Trong lúc chờ, `L0A-9` dùng `fileFilter` đồng bộ, đúng workaround mà advisory công bố.
+- **Ngoại lệ phạm vi:** `scripts/dev/init-env.mjs` và `scripts/dev/todo.mjs` phục vụ trực tiếp các lệnh brief §3.2 (`env:init`, các stub). `scripts/check.ps1` chỉ được sửa vì quy tắc tên tệp cũ chặn đúng tệp `.env.example` mà brief yêu cầu (dòng `.gitignore` `!.env.example` vốn đã cho phép). Ngoại lệ này chỉ áp cho L0A-1 và cần người dùng xác nhận.
+- **CI:** chưa có ở PR #22. PR #24 (`T08-L0A-12`) xếp chồng lên PR #22, đã merge bản sửa này và chạy CI trên GitHub.
 
 ## Re-check (reviewer, after fixes)
 
