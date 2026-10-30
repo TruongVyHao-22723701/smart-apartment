@@ -41,9 +41,11 @@ export async function applyRoles(admin, database, passwords) {
     'ALTER DEFAULT PRIVILEGES FOR ROLE sa_owner REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC',
   );
   // Backups read everything sa_owner creates (data-model §7); pg_dump also reads sequences.
+  // The GRANT covers objects of a database migrated before this rule existed.
   for (const kind of ['TABLES', 'SEQUENCES']) {
     await admin.query(
       `ALTER DEFAULT PRIVILEGES FOR ROLE sa_owner IN SCHEMA public GRANT SELECT ON ${kind} TO sa_backup`,
     );
+    await admin.query(`GRANT SELECT ON ALL ${kind} IN SCHEMA public TO sa_backup`);
   }
 }

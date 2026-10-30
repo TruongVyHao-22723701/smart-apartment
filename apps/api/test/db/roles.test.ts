@@ -110,6 +110,15 @@ describe.skipIf(!hasDb)('DB roles and append-only tables (T08-L0A-2)', () => {
     expect(bad).toEqual([]);
   });
 
+  it('sa_backup can read every table and sequence (pg_dump, data-model §7)', async () => {
+    const { rows } = await owner.query<{ name: string }>(
+      `SELECT c.relname AS name FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p', 'S')
+          AND NOT has_table_privilege('sa_backup', c.oid, 'SELECT')`,
+    );
+    expect(rows).toEqual([]);
+  });
+
   it('sa_app is a member of no other role', async () => {
     const { rowCount } = await owner.query(
       `SELECT 1 FROM pg_auth_members m JOIN pg_roles r ON r.oid = m.member WHERE r.rolname = 'sa_app'`,

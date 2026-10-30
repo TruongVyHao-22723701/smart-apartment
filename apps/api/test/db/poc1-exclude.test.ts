@@ -1,41 +1,34 @@
-import { randomUUID } from 'node:crypto';
+import { join } from 'node:path';
+import { runner } from 'node-pg-migrate';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { appUrl, hasDb, ownerUrl, sqlState } from './db-urls';
 
-// PoC-1 (plan §5.3): SQL-first migrations can express the EXCLUDE constraints the design needs.
-// Runs in a throwaway schema; the real tables arrive in S01 (residency) and S12 (amenity booking).
+// PoC-1 (plan §5.3): SQL-first migrations, run by the same node-pg-migrate runner as db/migrations,
+// can express the EXCLUDE constraints and grants the design needs. Runs in the throwaway schema poc1.
 const EXCLUSION_VIOLATION = '23P01';
 const INSUFFICIENT_PRIVILEGE = '42501';
 
 describe.skipIf(!hasDb)('PoC-1: EXCLUDE constraints and grants on PostgreSQL 17', () => {
-  const schema = `poc_l0a2_${randomUUID().slice(0, 8)}`;
+  const schema = 'poc1';
   let owner: Pool;
   let app: Pool;
 
   beforeAll(async () => {
     owner = new Pool({ connectionString: ownerUrl });
     app = new Pool({ connectionString: appUrl });
-    await owner.query(`
-      CREATE SCHEMA ${schema};
-      CREATE TABLE ${schema}.slot_booking (
-        id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-        amenity_id bigint NOT NULL,
-        during tstzrange NOT NULL,
-        CONSTRAINT slot_no_overlap EXCLUDE USING gist (amenity_id WITH =, during WITH &&)
-      );
-      CREATE TABLE ${schema}.residency (
-        id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-        unit_id bigint NOT NULL,
-        person_id bigint NOT NULL,
-        relation varchar(20) NOT NULL,
-        valid daterange NOT NULL,
-        CONSTRAINT one_owner_per_period EXCLUDE USING gist (unit_id WITH =, valid WITH &&)
-          WHERE (relation = 'owner')
-      );
-      GRANT USAGE ON SCHEMA ${schema} TO sa_app;
-      GRANT SELECT, INSERT ON ${schema}.slot_booking TO sa_app;
-    `);
+    await owner.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
+    const applied = await runner({
+      databaseUrl: ownerUrl!,
+      dir: join(__dirname, 'poc1-migrations'),
+      migrationsTable: 'pgmigrations',
+      schema,
+      createSchema: true,
+      direction: 'up',
+      checkOrder: true,
+      log: () => undefined,
+    });
+    expect(applied.map((m) => m.name)).toEqual(['20261030160000_poc1_exclude']);
   });
 
   afterAll(async () => {
