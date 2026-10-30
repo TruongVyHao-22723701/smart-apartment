@@ -96,6 +96,7 @@
 | D-088 | Mở rộng D-086: gỡ D-002 cho cả T08-L0A-15 (nền giao diện dùng chung, plan rev.1); lát L0A gồm T08-L0A-1…15. Gói bên thứ ba vẫn cần đồng ý riêng. | USER DECISION (30/10/2026) | Tin nhắn người dùng 30/10/2026 ('merge và extend đi') | Plan rev.1 merge qua PR #20. |
 | D-089 | Duyệt brief TASK-009 docs/handoff/codex/slice-00-l0a.md theo mặc định Q1–Q4: (Q1) đồng ý cài các gói và công cụ ở mục 4.1–4.4 theo bản ghim, quy tắc ghim bản chính xác, phát hành ≥ 14 ngày, commit lockfile; gói ngoài danh sách vẫn cần đồng ý riêng; (Q2) dùng Node ≥ 22.22.2 (dòng 22 LTS); (Q3) cấu trúc thư mục và tên lệnh mục 3.1–3.2; (Q4) băm mật khẩu argon2id, dự phòng node:crypto scrypt. Chưa đồng ý mục 4.5 (Playwright, vite-plugin-pwa, zxing-wasm, gói dự phòng) và Dockerfile/pipeline phát hành (L0B-10). | USER DECISION (30/10/2026) | Tin nhắn người dùng 30/10/2026 ('Duyệt') | Áp dụng cho slice L0A (D-086, D-088). PR #21. |
 | D-090 | Thành viên nhóm (AS-01): Trương Vỹ Hào (người dùng) và Nguyễn Nhật Minh Quang. Gán làn mặc định: Thành viên A (Integration Owner, làn A) = Trương Vỹ Hào; Thành viên B (làn B) = Nguyễn Nhật Minh Quang. | USER DECISION (30/10/2026) + PROPOSAL (gán A/B) | Tin nhắn người dùng 30/10/2026 | Gán A/B là mặc định do Claude đề xuất, đổi được; Merge Approver vẫn là người dùng (AS-02). |
+| D-091 | (a) Ngoại lệ phạm vi cho T08-L0A-1: chấp nhận scripts/dev/init-env.mjs, scripts/dev/todo.mjs và sửa scripts/check.ps1 (cho .env.example qua quy tắc tên tệp, nội dung vẫn quét); chỉ áp cho L0A-1. (b) Advisory Multer GHSA-q7qp-rjg7-q26m (multer 2.4.0 qua @nestjs/platform-express 12.1.3): hoãn, xử lý trước T08-L0A-9 bằng cách nâng @nestjs/* lên 12.3.x (multer 2.5.0) hoặc overrides multer 2.5.0 khi bản đủ 14 ngày; bản nâng cụ thể trình người dùng duyệt riêng; L0A-9 dùng fileFilter đồng bộ. | USER DECISION (30/10/2026) | Tin nhắn người dùng 30/10/2026 ('Xác nhận cả hai'); review docs/reviews/codex-l0a-1.md (PR #25) | Không đổi danh sách gói D-089 ở bước này. |
 
 ## B. Quyết định đang mở
 
@@ -215,6 +216,7 @@ Theo [03-gaps-and-decisions.md](gptwork-synthesis/03-gaps-and-decisions.md) — 
 - 30/10/2026 — 30/10/2026 — D-087: đồng ý Compose (L0A-1) và GitHub Actions (L0A-12); gói bên thứ ba vẫn chờ. Plan rev.1 bổ sung task nền giao diện, HTTPS demo, NFR, ASVS, E2E.
 - 30/10/2026 — 30/10/2026 — D-088: D-086 áp cho cả T08-L0A-15; PR #20 (plan rev.1, D-087) merge.
 - 30/10/2026 — D-089: duyệt brief TASK-009 L0A và danh sách gói; D-090: tên 2 thành viên, gán A/B mặc định.
+- 30/10/2026 — D-091: xác nhận ngoại lệ phạm vi L0A-1 và hoãn advisory Multer đến trước L0A-9.
 
 ## E. Ghi chú mâu thuẫn nguồn (chưa quyết định)
 
