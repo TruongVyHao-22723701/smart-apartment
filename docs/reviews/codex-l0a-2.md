@@ -16,8 +16,10 @@ HTTP của stack Compose và dọn stack bị giới hạn bởi Docker không p
 nêu cụ thể bên dưới. Không gọi Advisor theo yêu cầu người dùng.
 
 **Rule:** không sửa code tác giả hoặc tài liệu APPROVED; tác giả trả lời từng
-finding trong cùng tệp. **Kết luận:** còn ba finding Medium, chưa đề xuất merge
-hoặc chấp nhận đầy đủ PoC-1 chỉ dựa vào CI xanh.
+finding trong cùng tệp. **Kết luận lượt đầu:** ba Medium và một Low.
+**Re-check 30/10/2026:** DB-RV-01/02/03 đã kiểm chứng sửa xong; DB-RV-04 sửa một
+phần nhưng còn mất biến hợp lệ có chữ số trong tên. Không còn Medium mở trong
+bốn finding này; Low vẫn mở. Không merge hoặc tự phê duyệt thay đổi thiết kế.
 
 ## Findings
 
@@ -86,7 +88,7 @@ Reviewer gọi CLI đã cài bằng Node, giữ cùng dialect/URL/exclude-patter
 
 Không chạy `db:types` ghi đè tệp tracked để biến phép kiểm thất bại thành đạt.
 
-### Các kiểm tra đã chạy
+### Các kiểm tra đã chạy ở lượt đầu
 
 | Trạng thái | Lệnh/kiểm tra | Kết quả thực tế và giới hạn |
 |---|---|---|
@@ -136,33 +138,87 @@ Ngoài ra PR #28 đã xử lý review của opus-architect (F1–F10, xem bình 
 
 ## Re-check (reviewer, after fixes)
 
+**Branch + commit SHA re-checked:**
+`claude/l0a-2-db-roles@72989204fec19b49e1f33a268ba5725fc704c40b`
+(30/10/2026). Đã đọc bốn phản hồi ACCEPT, giữ nguyên phần Author response và
+đối chiếu diff của hai commit sửa với snapshot lượt đầu.
+
 | ID | Verified fixed? (YES / NO) | Note |
 |---|---|---|
-| DB-RV-01 | NO | Chưa có bản sửa để kiểm. |
-| DB-RV-02 | NO | Chưa có bản sửa để kiểm. |
-| DB-RV-03 | NO | Chưa có bằng chứng qua migration runner để kiểm. |
-| DB-RV-04 | NO | Chưa có bản sửa để kiểm. |
+| DB-RV-01 | YES | `pg_dump --role=sa_backup` exit 0 trên PG 17.10 thật. Kiểm thêm đường nâng cấp: thu hồi SELECT trên sequence của DB review để tái lập lỗi cũ, chạy lại migration rồi dump đạt. Cả bốn sequence có SELECT=true, USAGE/UPDATE=false; không cần đổi NOLOGIN hoặc cấp quyền ghi. |
+| DB-RV-02 | YES | Checkout Windows mới có core.autocrlf=true, schema.ts `i/lf w/lf attr/text eol=lf`; `db:types:check` nguyên bản exit 0. Thêm cột thử vào DB riêng làm check exit 1, diff có tên cột; xóa cột trong finally thì check lại exit 0. Không dùng chuẩn hóa để che thay đổi kiểu thật. |
+| DB-RV-03 | YES | Test PoC nay gọi node-pg-migrate runner bằng sa_owner, áp dụng đúng SQL fixture `20261030160000_poc1_exclude`, rồi kiểm EXCLUDE/GRANT với các mã 23P01/42501. Chạy test DB thật đạt, schema `poc1` không còn sau cleanup. Hai reset có schema dump 0 lệch, migration lần sau không có thay đổi. |
+| DB-RV-04 | NO | Đã giữ PORT/REVIEW_EXTRA qua hai lần chạy và lần hai không đổi file. Tuy nhiên ca `REVIEW_EXTRA2=synthetic-only` vẫn bị xóa: Node đọc tên biến này hợp lệ, nhưng parser của env:init chỉ nhận `[A-Z_]+`, nên không đưa nó vào danh sách extra để giữ lại. Còn mở mức Low; xem ca tái lập dưới. |
+
+### Bằng chứng của lượt re-check
+
+Checkout Windows mới `E:/SmartApartment-recheck-l0a-2`, detached đúng SHA;
+Node host **22.18.0**, npm **10.9.3**. Không nâng runtime/gói hoặc sửa code nguồn.
+Stack riêng `smart-apartment-recheck-l0a-2`, PostgreSQL **17.10**, cổng host DB
+**55435**, API **53002**, web **55175**; biến môi trường tổng hợp riêng, không
+dùng DB/volume/cấu hình tác giả. Container API chạy Node **22.23.2**.
+
+| Trạng thái | Lệnh/kiểm tra | Kết quả thực tế và giới hạn |
+|---|---|---|
+| PASS | `npm ci` | 458 gói từ lockfile; cảnh báo engine host và hai advisory đã biết vẫn còn, không tự nâng gói. |
+| PASS | `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run build` | Cả hai workspace trên checkout mới; không chạy formatter ghi tệp. |
+| PASS | `npm run db:reset` hai lần + so schema dump | Cùng cụm PG review; pg_dump cùng bản server, bao gồm owner/quyền; bỏ khóa ngẫu nhiên restrict/unrestrict, 0 lệch. |
+| PASS | `npm run db:migrate` sau reset | Không có migration mới. |
+| PASS | `pg_dump --role=sa_backup` và ca quyền cũ | Dump exit 0; sau khi thu hồi quyền sequence ở DB review, dump bị chặn đúng lỗi cũ; chạy lại migration khôi phục quyền và dump đạt. |
+| PASS | `npm run db:types:check` trên Windows mới | Tệp sinh LF nhờ .gitattributes; exit 0. Ca thêm cột `review_recheck_probe` bị phát hiện (exit 1, diff có tên cột), khôi phục thì exit 0. |
+| PASS | `npm test` | API **21/21**, web **1/1**, không skip test DB; gồm **16** test vai/PoC trên PG thật. Runner assertion và các mã lỗi ràng buộc đạt; kiểm catalog sau test cho schema poc1 còn 0. |
+| PASS | Scratch env:init hai lần với PORT/REVIEW_EXTRA | Hai khóa ngoài template và DB_PORT còn nguyên; lần hai nội dung file giống hệt và báo “đã đủ, không đổi”. |
+| FAIL | Scratch env:init với tên khóa chứa chữ số | Node --env-file nhận REVIEW_EXTRA2, nhưng chạy init-env.mjs thì biến này biến mất; DB-RV-04 còn mở. |
+| PASS | Full Compose, readiness và vai runtime | Sau khi deps/migrate/API khởi chạy xong, API `/api/v1/ready` trả 200; proxy qua web cũng 200. Truy vấn bằng DATABASE_URL bên trong container API trả current_user=sa_app, quyền CREATE trên public=false. |
+| PASS | Cleanup stack re-check | `down -v` exit 0, xóa đúng container/volume review; giữ stack tác giả. Tracked diff source sạch sau kiểm. |
+| PASS | `scripts/check.ps1` trên source | 0 ERROR, 2 WARN; decision-log 0 lỗi; scanner không báo lỗi trong 564 tệp tracked. |
+| PASS | CI source của đúng SHA | [Run 41073200434](https://github.com/TruongVyHao-22723701/smart-apartment/actions/runs/41073200434) thành công; không thay cho ca scratch thất bại. |
+
+Probe HTTP đầu tiên bắt đầu khi Compose còn cài deps nên hết thời gian chờ;
+đã đợi `up -d` hoàn thành và chạy lại đạt. Không coi lần chờ trước khi API khởi
+động là finding. Smoke Compose thiếu ở lượt đầu nay đã có bằng chứng đạt.
+
+**Phần còn lại của DB-RV-04:** `scripts/dev/init-env.mjs:11` dùng biểu thức
+`^([A-Z_]+)=(.*)$` để đọc tệp cũ. Bản sửa chỉ giữ các khóa parser đã đọc được,
+nên tên hợp lệ có chữ số vẫn bị bỏ. Ca tái lập trên bản sao script/template trong
+thư mục tạm, không trên `.env` tác giả:
+
+```dotenv
+DB_PORT=55435
+PORT=53123
+REVIEW_EXTRA2=synthetic-only
+```
+
+Kết quả kiểm độc lập:
+
+```json
+{"nodeRecognizesKey":true,"portPreserved":true,"extraKeyPreserved":false}
+```
+
+Đề nghị parser nhận tên biến hợp lệ có chữ số sau ký tự đầu và bổ sung ca này;
+không tăng severity, không tự sửa source hoặc đổi phản hồi ACCEPT của tác giả.
 
 ## Needs the user
 
-- Không đề nghị đổi quyết định APPROVED hoặc chọn dự phòng ORM: các ca PG thật
-  hiện có chạy được; DB-RV-03 là thiếu bằng chứng qua runner, chưa chứng minh PoC
-  không đạt. Mặc định đề xuất tác giả bổ sung ca kiểm đúng đường đi trước merge.
-- DB-RV-01 đề nghị thực hiện quyền đọc của vai backup đã nêu ở thiết kế, không
-  tự cấp quyền ghi hoặc đổi LOGIN. DB-RV-02/04 là sửa công cụ trong phạm vi task;
-  nếu cần thêm tệp ngoài brief, tác giả ghi rõ ngoại lệ và thẩm quyền áp dụng.
+- Ba Medium đã đóng về kỹ thuật; bằng chứng qua runner đã được bổ sung, không
+  cần đề nghị đổi lựa chọn ORM/migration. Không tự gắn APPROVED cho baseline.
+- `.gitattributes` là tệp ngoài danh sách gốc, tác giả đã ghi rõ ở PR #28; review
+  xác nhận hiệu quả kỹ thuật, không tự thay quyền quyết định ngoại lệ phạm vi.
+- DB-RV-04 còn Low: mặc định đề xuất tác giả hoàn thiện parser và ca kiểm; nếu
+  DEFER, ghi rõ giới hạn và lý do trong cùng tệp theo quy trình D-092.
 - Mọi gate yêu cầu quyết định người dùng vẫn giữ nguyên; không suy ra quyền duyệt
   thay đổi thiết kế từ việc hai agent đồng ý hay từ CI xanh.
-- Docker đã phản hồi lại và project review đã dọn; smoke readiness/runtime vẫn
-  cần được xác minh ở lượt sửa/re-check, không coi cleanup là bằng chứng runtime.
+- Smoke readiness/runtime Compose và cleanup nay đều đã được kiểm trong re-check,
+  không còn mục Docker chưa kiểm của lượt đầu.
 
 ## Checkpoint
 
-- **Đã xong:** review đúng SHA PR #28, kiểm DB thật/độ lặp reset, ba finding
-  Medium và một Low có vị trí/bằng chứng; chỉ tạo tệp review này.
+- **Đã xong:** review và re-check các SHA được ghim; DB-RV-01/02/03 YES,
+  DB-RV-04 NO do ca tên biến có chữ số; đã kiểm full Compose và cleanup.
+  Chỉ cập nhật tệp review này, giữ nguyên Author response.
 - **Quyết định:** không sửa source/APPROVED/queue, không dùng Advisor, không
   merge. Không sửa STATE vì đầu ra review chỉ cho phép tệp này.
-- **Còn mở:** phản hồi tác giả, re-check các bản sửa và smoke Compose. Cleanup
-  project review đã xác nhận; các test NOT RUN không được tính là đạt.
-- **Bước tiếp:** tác giả trả lời từng finding trong cùng tệp và sửa trên PR #28;
-  Codex re-check phiên bản mới. Xử lý các Medium trước đề xuất merge theo D-092.
+- **Còn mở:** phần còn lại mức Low của DB-RV-04 và xử lý theo quy trình; không
+  tự suy ra quyền merge hoặc thay quyết định đã duyệt từ kết quả kỹ thuật.
+- **Bước tiếp:** push cập nhật PR #30; tác giả xử lý hoặc DEFER rõ DB-RV-04,
+  Codex kiểm lại bản sửa tiếp theo nếu có. Không merge trong lượt re-check này.
