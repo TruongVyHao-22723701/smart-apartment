@@ -1,6 +1,7 @@
 # Project state (short) — update at the end of every task
 
 **Updated:** 30/10/2026 · **Phase:** slice L0A sẵn sàng code (brief TASK-009 APPROVED, D-089) · **Next:** merge PR #21 → nâng Node ≥ 22.22.2 trên máy → T08-L0A-1 (khung + Compose), làn A = Trương Vỹ Hào, làn B = Nguyễn Nhật Minh Quang (D-090). Các ASK khác ở mục 14 dòng 10 của kế hoạch vẫn mở.
+30/10/2026: hàng việc Codex `docs/handoff/codex/queue-l0a.md` (nhánh `claude/codex-task-queue`): Codex làm làn B + review PR làn A theo một prompt cố định; Claude làm làn A và review PR của Codex.
 30/10/2026: TASK-009 DRAFT brief `L0A` (nhánh `claude/task-009-l0a-brief`): 15 task, gói ghim từ registry npm (TS 6.0.3, không 7.x; Node ≥ 22.22.2, máy hiện 22.18.0); chưa cài gói, chưa viết mã.
 30/10/2026: PR #18 (kế hoạch TASK-008) đã merge; người dùng duyệt Gate 4 (D-085). D-087: đồng ý Compose (L0A-1) và GitHub Actions (L0A-12). Plan rev.1 (nhánh `claude/plan-rev1`): 80 task (+`L0A-15` nền giao diện, `L0B-11` HTTPS demo, `L0B-12` ASVS, `L0B-13` E2E), NFR → lát, 50/50 UC → lát; 5 FR của CR-001 chưa có UC (tài liệu use case cần cập nhật riêng).
 Trước đó: Gate 3 APPROVED (D-084). Còn mở: Codex re-check 5 mục Gate 3, ERD ảnh, AF-019…024/AF-026/P3 chưa rà, PoC ở lát 0, CR-002 chưa duyệt. Lịch sử trước đó: CR-001 áp dụng (D-078), SRS rev.1 = 146 FR.
