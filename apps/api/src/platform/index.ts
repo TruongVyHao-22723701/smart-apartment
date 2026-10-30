@@ -11,6 +11,7 @@ export {
   type IdempotencyClaim,
   type IdempotencyRequest,
 } from './idempotency/idempotency.service';
+export { ACTION_KEY, SESSION_ONLY, SessionOnly } from './http/route-access';
 export { cronDedupeKey, cronSlot, type SlotUnit } from './jobs/cron-slot';
 export { JobWorker, type JobHandler, type WorkerOptions } from './jobs/job-worker';
 export { assertIdOnlyPayload, type JobPayload } from './jobs/job-payload';

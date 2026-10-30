@@ -5,3 +5,19 @@ export { AuthModule } from './auth.module';
 export { AuthService, type Me } from './auth.service';
 export { ARGON2_OPTIONS, hashPassword } from './password';
 export { type SessionInfo } from './session.service';
+export {
+  type Actor,
+  CurrentActor,
+  type Decision,
+  type DenyReason,
+  InMemoryResidencyReader,
+  PolicyEnforcer,
+  PolicyPort,
+  RequireAction,
+  type Resource,
+  ResidencyReader,
+  type ResidencyView,
+  type RoleCode,
+  SessionOnly,
+  presentPii,
+} from './policy';

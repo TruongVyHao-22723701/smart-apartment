@@ -4,6 +4,7 @@ import { ApiProblemResponses } from '../platform';
 import { LoginDto, LoginResponseDto, MeDto } from './auth.dto';
 import { type AuthRequest, CSRF_COOKIE, Public, SESSION_COOKIE, sessionToken } from './auth.guard';
 import { AuthService, type LoginResult, type Me } from './auth.service';
+import { SessionOnly } from './policy';
 
 interface CookieOptions {
   httpOnly: boolean;
@@ -55,6 +56,7 @@ export class AuthController {
     return { user: result.user, csrf_token: result.csrfToken };
   }
 
+  @SessionOnly()
   @Post('logout')
   @ApiOperation({ summary: 'Đăng xuất, thu hồi phiên' })
   @ApiNoContentResponse()
@@ -69,6 +71,7 @@ export class AuthController {
     res.clearCookie(CSRF_COOKIE, cookieOptions(false));
   }
 
+  @SessionOnly()
   @Get('me')
   @ApiOperation({ summary: 'Thông tin phiên, vai trò, căn hiệu lực' })
   @ApiOkResponse({ type: MeDto })

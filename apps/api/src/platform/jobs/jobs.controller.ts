@@ -2,6 +2,7 @@ import { Controller, Get, Param, Req } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AppError } from '../errors/app-error';
 import { ApiProblemResponses } from '../errors/problem.dto';
+import { SessionOnly } from '../http/route-access';
 import { TxRunner } from '../tx/tx-context';
 import { JobResponseDto } from './jobs.dto';
 import { JobQueuePort, type JobResult, type JobStatus } from './job-queue.port';
@@ -21,8 +22,9 @@ export interface JobResponse {
 }
 
 /**
- * api-contract §8.17. The global AuthGuard has already required a session.
- * PROPOSAL until Policy (T08-L0A-6) exists: only the user who requested the job may read it; any
+ * api-contract §8.17. The global AuthGuard has already required a session; the action catalogue
+ * has no job action, so the route is session-only and the check below is the object check.
+ * PROPOSAL: only the user who requested the job may read it; any
  * other caller, and jobs without a requester (cron), get 404 so job ids are not probeable.
  */
 @ApiTags('jobs')
@@ -33,6 +35,7 @@ export class JobsController {
     private readonly tx: TxRunner,
   ) {}
 
+  @SessionOnly()
   @Get(':id')
   @ApiOperation({ summary: 'Trạng thái việc nền (chỉ người yêu cầu)' })
   @ApiOkResponse({ type: JobResponseDto })

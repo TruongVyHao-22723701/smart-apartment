@@ -71,6 +71,11 @@ jobs:
       - name: OpenAPI and typed client are not stale (T08-L0A-8)
         run: npm run openapi:check
       - run: npm test
+      - name: Authorization gate (PoC-3, NT-A)
+        run: npm run test:authz
+        env:
+          # Remove when L0A-14 (the NT-A fixture) merges: then a missing fixture must fail the gate.
+          AUTHZ_ALLOW_MISSING_FIXTURE: '1'
       - name: Repo check (doc lint, decision log, secret scan)
         shell: pwsh
         run: ./scripts/check.ps1

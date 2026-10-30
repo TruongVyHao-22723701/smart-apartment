@@ -12,10 +12,10 @@
   },
   "scripts": {
     "build": "npm run build --workspaces",
-    "lint": "eslint apps scripts/dev db",
-    "format": "prettier --write apps scripts/dev db compose.yaml eslint.config.mjs package.json tsconfig.base.json",
-    "format:check": "prettier --check apps scripts/dev db compose.yaml eslint.config.mjs package.json tsconfig.base.json",
-    "typecheck": "npm run typecheck --workspaces",
+    "lint": "eslint apps scripts/dev db tests",
+    "format": "prettier --write apps scripts/dev db tests compose.yaml eslint.config.mjs package.json tsconfig.base.json",
+    "format:check": "prettier --check apps scripts/dev db tests compose.yaml eslint.config.mjs package.json tsconfig.base.json",
+    "typecheck": "npm run typecheck --workspaces && tsc --noEmit -p tests/authz/harness/tsconfig.json",
     "test": "npm run test --workspaces",
     "env:init": "node scripts/dev/init-env.mjs",
     "db:migrate": "node db/tools/migrate.mjs",
@@ -26,7 +26,7 @@
     "deps:check": "depcruise apps/api/src --config .dependency-cruiser.cjs && node scripts/deps/check-tables.mjs apps/api/src",
     "openapi": "npm run openapi -w apps/api",
     "api:client": "npm run api:client -w apps/web",
-    "test:authz": "node scripts/dev/todo.mjs T08-L0A-6",
+    "test:authz": "node tests/authz/harness/preflight.mjs && vitest run --config tests/authz/harness/vitest.config.mts",
     "api:client:check": "npm run api:client:check -w apps/web",
     "openapi:check": "npm run openapi:check -w apps/api && npm run api:client:check"
   },

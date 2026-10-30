@@ -16,9 +16,9 @@ export const SESSION_COOKIE = '__Host-sa_sid';
 export const CSRF_COOKIE = '__Host-sa_csrf';
 export const CSRF_HEADER = 'x-csrf-token';
 
-const PUBLIC = 'sa:public';
+export const PUBLIC_KEY = 'sa:public';
 /** Marks a route that needs no session (login, health probes). */
-export const Public = () => SetMetadata(PUBLIC, true);
+export const Public = () => SetMetadata(PUBLIC_KEY, true);
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -61,7 +61,7 @@ export class AuthGuard implements CanActivate {
     const unsafe = !SAFE_METHODS.has(req.method.toUpperCase());
     if (unsafe) this.checkOrigin(req);
 
-    const isPublic = this.reflector.getAllAndOverride<boolean>(PUBLIC, [
+    const isPublic = this.reflector.getAllAndOverride<boolean>(PUBLIC_KEY, [
       context.getHandler(),
       context.getClass(),
     ]);
