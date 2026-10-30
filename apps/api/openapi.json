@@ -157,6 +157,57 @@
           "auth"
         ]
       }
+    },
+    "/jobs/{id}": {
+      "get": {
+        "operationId": "JobsController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Trạng thái việc nền (chỉ người yêu cầu)",
+        "tags": [
+          "jobs"
+        ]
+      }
     }
   },
   "info": {
@@ -269,6 +320,82 @@
           "id",
           "login_id",
           "roles"
+        ]
+      },
+      "JobChildrenDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "active": {
+            "type": "number"
+          },
+          "done": {
+            "type": "number"
+          },
+          "failed": {
+            "type": "number"
+          },
+          "dead": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "total",
+          "active",
+          "done",
+          "failed",
+          "dead"
+        ]
+      },
+      "JobResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "42"
+          },
+          "kind": {
+            "type": "string",
+            "example": "fee.generate"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "done",
+              "failed",
+              "dead"
+            ]
+          },
+          "result": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true
+          },
+          "children": {
+            "$ref": "#/components/schemas/JobChildrenDto"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finished_at": {
+            "type": "object",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "result",
+          "children",
+          "created_at",
+          "finished_at"
         ]
       },
       "FieldErrorDto": {

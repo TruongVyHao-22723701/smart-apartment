@@ -83,6 +83,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/jobs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trạng thái việc nền (chỉ người yêu cầu) */
+        get: operations["JobsController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -113,6 +130,29 @@ export interface components {
             id: string;
             login_id: string;
             roles: components["schemas"]["RoleDto"][];
+        };
+        JobChildrenDto: {
+            total: number;
+            active: number;
+            done: number;
+            failed: number;
+            dead: number;
+        };
+        JobResponseDto: {
+            /** @example 42 */
+            id: string;
+            /** @example fee.generate */
+            kind: string;
+            /** @enum {string} */
+            status: "queued" | "running" | "done" | "failed" | "dead";
+            result: {
+                [key: string]: unknown;
+            } | null;
+            children: components["schemas"]["JobChildrenDto"];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            finished_at: Record<string, never> | null;
         };
         FieldErrorDto: {
             /** @example login_id */
@@ -279,6 +319,45 @@ export interface operations {
             };
             /** @description Lỗi (application/problem+json, api-contract §3) */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    JobsController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobResponseDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
