@@ -37,7 +37,9 @@ const out = template
     return m ? `${m[1]}=${v[m[1]]}` : line;
   })
   .join('\n');
-writeFileSync(target, out);
+// Keys a developer added that the template does not know are kept at the end.
+const extra = Object.keys(existing).filter((k) => !(k in parse(template)));
+writeFileSync(target, out + extra.map((k) => `\n${k}=${existing[k]}`).join(''));
 console.log(
   changed.length
     ? `.env: đã điền ${changed.join(', ')} (chỉ dùng trên máy dev, không commit).`

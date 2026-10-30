@@ -45,8 +45,16 @@ jobs:
       - run: npm run typecheck
       - run: npm run format:check
       - run: npm run build
-      - name: Migrations forward on a clean database
-        run: npm run db:reset
+      - name: Migrations forward on a clean database, twice, same schema (PoC-1)
+        run: |
+          dump() {
+            docker exec ${{ job.services.postgres.id }} pg_dump -U sa_ci --schema-only smart_apartment \
+              | grep -Ev '^[\\](un)?restrict '
+          }
+          npm run db:reset && dump > /tmp/schema-1.sql
+          npm run db:reset && dump > /tmp/schema-2.sql
+          diff -u /tmp/schema-1.sql /tmp/schema-2.sql
+          grep -q 'CREATE TABLE public.audit_log' /tmp/schema-1.sql
       - name: Migrations are idempotent (second run applies nothing)
         run: npm run db:migrate
       - name: Kysely types match the migrated schema (PoC-1 drift check)

@@ -73,6 +73,14 @@ describe.skipIf(!hasDb)('DB roles and append-only tables (T08-L0A-2)', () => {
   });
 
   describe('NT-E3: the trigger stops even the table owner', () => {
+    // Row triggers fire only when a row matches, so make sure one exists.
+    beforeAll(async () => {
+      await app.query(
+        `INSERT INTO audit_log (action, object_type, correlation_id) VALUES ('test.probe', 'test', $1)`,
+        [randomUUID()],
+      );
+    });
+
     it.each([
       ['UPDATE', `UPDATE audit_log SET reason = 'x'`],
       ['DELETE', 'DELETE FROM audit_log'],
@@ -83,23 +91,39 @@ describe.skipIf(!hasDb)('DB roles and append-only tables (T08-L0A-2)', () => {
   });
 
   it('grant audit: no DELETE/TRUNCATE for sa_app, no UPDATE on append-only tables', async () => {
+    // Effective privileges (direct, via PUBLIC or role membership) on every non-system schema.
     const { rows } = await owner.query<{ table_name: string; privilege_type: string }>(
-      `SELECT table_name, privilege_type FROM information_schema.role_table_grants
-        WHERE grantee = 'sa_app' AND table_schema = 'public'`,
+      `SELECT c.relname AS table_name, p.priv AS privilege_type
+         FROM pg_class c
+         JOIN pg_namespace n ON n.oid = c.relnamespace
+         CROSS JOIN unnest(ARRAY['UPDATE', 'DELETE', 'TRUNCATE', 'TRIGGER', 'REFERENCES']) AS p(priv)
+        WHERE c.relkind IN ('r', 'p')
+          AND n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname NOT LIKE 'pg_toast%'
+          AND has_table_privilege('sa_app', c.oid, p.priv)`,
     );
     const bad = rows.filter(
       (r) =>
-        r.privilege_type === 'TRUNCATE' ||
+        ['TRUNCATE', 'TRIGGER', 'REFERENCES'].includes(r.privilege_type) ||
         (r.privilege_type === 'DELETE' && !SA_APP_MAY_DELETE.includes(r.table_name)) ||
         (r.privilege_type === 'UPDATE' && APPEND_ONLY.includes(r.table_name)),
     );
     expect(bad).toEqual([]);
   });
 
-  it('every existing append-only table has both append-only triggers', async () => {
+  it('sa_app is a member of no other role', async () => {
+    const { rowCount } = await owner.query(
+      `SELECT 1 FROM pg_auth_members m JOIN pg_roles r ON r.oid = m.member WHERE r.rolname = 'sa_app'`,
+    );
+    expect(rowCount).toBe(0);
+  });
+
+  // sa_owner owns the tables, so it could still DISABLE or DROP the trigger: a known limit of NT-E3,
+  // which this test catches if a migration ever does it.
+  it('every existing append-only table has both append-only triggers enabled', async () => {
     const { rows } = await owner.query<{ table_name: string; triggers: string[] }>(
       `SELECT c.relname AS table_name,
-              array(SELECT t.tgname::text FROM pg_trigger t WHERE t.tgrelid = c.oid ORDER BY 1) AS triggers
+              array(SELECT t.tgname::text FROM pg_trigger t
+                     WHERE t.tgrelid = c.oid AND t.tgenabled = 'O' ORDER BY 1) AS triggers
          FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
         WHERE n.nspname = 'public' AND c.relkind = 'r' AND c.relname = ANY($1)`,
       [APPEND_ONLY],

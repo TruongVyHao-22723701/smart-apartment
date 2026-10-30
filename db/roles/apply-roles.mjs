@@ -23,6 +23,9 @@ export async function applyRoles(admin, database, passwords) {
     const auth = login ? `LOGIN PASSWORD ${admin.escapeLiteral(password)}` : 'NOLOGIN';
     const { rowCount } = await admin.query('SELECT 1 FROM pg_roles WHERE rolname = $1', [role]);
     await admin.query(`${rowCount ? 'ALTER' : 'CREATE'} ROLE ${role} ${ATTRS} ${auth}`);
+    // Pin name resolution: sa_owner may create schemas, so a schema named after a role must never
+    // shadow public.
+    await admin.query(`ALTER ROLE ${role} SET search_path = public`);
   }
 
   await admin.query(`REVOKE ALL ON DATABASE ${db} FROM PUBLIC`);
@@ -32,10 +35,15 @@ export async function applyRoles(admin, database, passwords) {
   await admin.query('REVOKE CREATE ON SCHEMA public FROM PUBLIC');
   await admin.query('GRANT USAGE, CREATE ON SCHEMA public TO sa_owner');
   await admin.query(`GRANT USAGE ON SCHEMA public TO ${NOLOGIN_ROLES.concat('sa_app').join(', ')}`);
-  // EXCLUDE constraints that mix = and && (overlapping slots, owner periods) need btree_gist.
-  await admin.query('CREATE EXTENSION IF NOT EXISTS btree_gist');
-  // Backups read everything sa_owner creates (data-model §7).
+  // Functions sa_owner creates are not callable by everyone by default; a migration grants EXECUTE
+  // where a role needs it.
   await admin.query(
-    'ALTER DEFAULT PRIVILEGES FOR ROLE sa_owner IN SCHEMA public GRANT SELECT ON TABLES TO sa_backup',
+    'ALTER DEFAULT PRIVILEGES FOR ROLE sa_owner REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC',
   );
+  // Backups read everything sa_owner creates (data-model §7); pg_dump also reads sequences.
+  for (const kind of ['TABLES', 'SEQUENCES']) {
+    await admin.query(
+      `ALTER DEFAULT PRIVILEGES FOR ROLE sa_owner IN SCHEMA public GRANT SELECT ON ${kind} TO sa_backup`,
+    );
+  }
 }

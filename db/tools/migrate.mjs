@@ -13,6 +13,16 @@ export async function migrate() {
   const app = new URL(appUrl());
   const database = databaseName(ownerUrl());
 
+  // Compose builds the URLs from SA_*_PASSWORD; refuse to set a role password that disagrees with it.
+  for (const [url, key] of [
+    [owner, 'SA_OWNER_PASSWORD'],
+    [app, 'SA_APP_PASSWORD'],
+  ]) {
+    if (process.env[key] && process.env[key] !== decodeURIComponent(url.password)) {
+      throw new Error(`${key} does not match the password in the ${url.username} URL`);
+    }
+  }
+
   const admin = new pg.Client({ connectionString: adminUrl() });
   await admin.connect();
   try {

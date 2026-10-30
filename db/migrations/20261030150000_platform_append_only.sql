@@ -1,4 +1,8 @@
 -- Up Migration
+-- EXCLUDE constraints that mix = and && (overlapping slots, owner periods) need btree_gist. A trusted
+-- extension, so sa_owner creates it here and the schema rebuilds from migrations alone.
+CREATE EXTENSION IF NOT EXISTS btree_gist;
+
 -- Second line of defence for append-only tables (data-model §5.4, INV-6/7, NT-E3). The first line is
 -- privileges: sa_app gets only SELECT, INSERT on these tables (data-model §7, NT-E1). The trigger also
 -- stops roles that bypass privileges, such as the table owner sa_owner.
