@@ -112,22 +112,8 @@ Do not hand-edit `research/decision-log.md`. Run `check` before finishing.
 - Before ending a task, leave a short checkpoint at the end of the output file:
   done, decisions, open questions, next step.
 
-## Advisor cho Codex (không áp dụng cho Claude Code)
-- Với vấn đề trọng tâm về thiết kế hệ thống, luồng nghiệp vụ hoặc kiến trúc,
-  Codex tự tham vấn Advisor **GPT-6 Astra** (`gpt-6-astra`) trước khi chốt nhận xét
-  hoặc đề xuất quan trọng. Bao gồm phân quyền/bảo mật, luồng tài chính, bất biến
-  dữ liệu, xử lý đồng thời và ranh giới/tương tác giữa các module; không cần gọi
-  Advisor cho sửa câu chữ hoặc thao tác cơ học không đổi thiết kế.
-- Dùng một Advisor độc lập, mặc định chỉ đọc, không giao viết file hoặc tạo
-  agent con. Cung cấp câu hỏi cụ thể, phiên bản nhánh/commit và tài liệu tối
-  thiểu cần thiết; không gửi bí mật, PII hoặc ảnh cư dân.
-- Codex chính kiểm chứng phản hồi bằng nguồn/ca kiểm tra, ghi kết luận và giới
-  hạn thực tế; không mặc định tin Advisor. Hai agent đồng ý không thay quyền
-  duyệt của người dùng, không cho phép sửa APPROVED, mở rộng phạm vi hoặc merge.
-- Nếu không gọi được đúng model, báo rõ; không âm thầm đổi model hoặc nhận là
-  đã hỏi Advisor. Hỏi người dùng trước khi thay model hoặc bỏ bước tham vấn cho
-  kết luận thiết kế quan trọng. Quy tắc này là quyền tham vấn, không phải quyền
-  tự commit/push, triển khai hay bắt đầu task mới.
+- **Codex (D-091):** không dùng Advisor, không tự động gọi model khác để tham vấn.
+  Codex trực tiếp kiểm chứng bằng tài liệu nguồn và kiểm thử; quyền duyệt của người dùng không đổi.
 
 ## Commit and branch naming (short and readable)
 - Commit subject: `type(scope): short summary` — imperative, lowercase, no full stop, **max ~60 characters**.

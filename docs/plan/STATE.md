@@ -1,5 +1,8 @@
 # Project state (short) — update at the end of every task
 
+30/10/2026: D-091 — người dùng bỏ Advisor của Codex; xóa mục bắt buộc tham vấn trong `AGENTS.md`.
+Codex trực tiếp đối chiếu nguồn và kiểm thử, không tự gọi model khác để tham vấn; quyền duyệt không đổi.
+
 **Updated:** 30/10/2026 · **Phase:** slice L0A sẵn sàng code (brief TASK-009 APPROVED, D-089) · **Next:** merge PR #21 → nâng Node ≥ 22.22.2 trên máy → T08-L0A-1 (khung + Compose), làn A = Trương Vỹ Hào, làn B = Nguyễn Nhật Minh Quang (D-090). Các ASK khác ở mục 14 dòng 10 của kế hoạch vẫn mở.
 30/10/2026: hàng việc Codex `docs/handoff/codex/queue-l0a.md` (nhánh `claude/codex-task-queue`): Codex làm làn B + review PR làn A theo một prompt cố định; Claude làm làn A và review PR của Codex.
 30/10/2026: TASK-009 DRAFT brief `L0A` (nhánh `claude/task-009-l0a-brief`): 15 task, gói ghim từ registry npm (TS 6.0.3, không 7.x; Node ≥ 22.22.2, máy hiện 22.18.0); chưa cài gói, chưa viết mã.

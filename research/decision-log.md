@@ -96,6 +96,7 @@
 | D-088 | Mở rộng D-086: gỡ D-002 cho cả T08-L0A-15 (nền giao diện dùng chung, plan rev.1); lát L0A gồm T08-L0A-1…15. Gói bên thứ ba vẫn cần đồng ý riêng. | USER DECISION (30/10/2026) | Tin nhắn người dùng 30/10/2026 ('merge và extend đi') | Plan rev.1 merge qua PR #20. |
 | D-089 | Duyệt brief TASK-009 docs/handoff/codex/slice-00-l0a.md theo mặc định Q1–Q4: (Q1) đồng ý cài các gói và công cụ ở mục 4.1–4.4 theo bản ghim, quy tắc ghim bản chính xác, phát hành ≥ 14 ngày, commit lockfile; gói ngoài danh sách vẫn cần đồng ý riêng; (Q2) dùng Node ≥ 22.22.2 (dòng 22 LTS); (Q3) cấu trúc thư mục và tên lệnh mục 3.1–3.2; (Q4) băm mật khẩu argon2id, dự phòng node:crypto scrypt. Chưa đồng ý mục 4.5 (Playwright, vite-plugin-pwa, zxing-wasm, gói dự phòng) và Dockerfile/pipeline phát hành (L0B-10). | USER DECISION (30/10/2026) | Tin nhắn người dùng 30/10/2026 ('Duyệt') | Áp dụng cho slice L0A (D-086, D-088). PR #21. |
 | D-090 | Thành viên nhóm (AS-01): Trương Vỹ Hào (người dùng) và Nguyễn Nhật Minh Quang. Gán làn mặc định: Thành viên A (Integration Owner, làn A) = Trương Vỹ Hào; Thành viên B (làn B) = Nguyễn Nhật Minh Quang. | USER DECISION (30/10/2026) + PROPOSAL (gán A/B) | Tin nhắn người dùng 30/10/2026 | Gán A/B là mặc định do Claude đề xuất, đổi được; Merge Approver vẫn là người dùng (AS-02). |
+| D-091 | Bỏ Advisor của Codex: xóa quy tắc bắt buộc tham vấn GPT-6 Astra trong AGENTS.md; Codex không dùng Advisor hoặc tự động gọi model khác để tham vấn. | USER DECISION (30/10/2026) | Tin nhắn người dùng ngày 30/10/2026: bỏ advisor, xóa nó, không dùng nữa | Có hiệu lực ngay; Codex trực tiếp kiểm chứng bằng nguồn và kiểm thử. Không đổi quyền duyệt, phạm vi triển khai hoặc lịch sử review; không thay cấu hình agent của Claude Code. |
 
 ## B. Quyết định đang mở
 
@@ -215,6 +216,7 @@ Theo [03-gaps-and-decisions.md](gptwork-synthesis/03-gaps-and-decisions.md) — 
 - 30/10/2026 — 30/10/2026 — D-087: đồng ý Compose (L0A-1) và GitHub Actions (L0A-12); gói bên thứ ba vẫn chờ. Plan rev.1 bổ sung task nền giao diện, HTTPS demo, NFR, ASVS, E2E.
 - 30/10/2026 — 30/10/2026 — D-088: D-086 áp cho cả T08-L0A-15; PR #20 (plan rev.1, D-087) merge.
 - 30/10/2026 — D-089: duyệt brief TASK-009 L0A và danh sách gói; D-090: tên 2 thành viên, gán A/B mặc định.
+- 30/10/2026 — Bỏ quy tắc Advisor cho Codex theo yêu cầu người dùng (D-091); cập nhật AGENTS.md và STATE, giữ lịch sử review và quyền duyệt hiện có.
 
 ## E. Ghi chú mâu thuẫn nguồn (chưa quyết định)
 
