@@ -137,7 +137,7 @@ TASK-005b — UML BUSINESS MODELS. Đầu vào: srs-v0.1, process-catalog, bound
 #### 7.1. Phạm vi
 | Trong phạm vi | Ngoài phạm vi |
 |---|---|
-| Mô hình dữ liệu cho **141 FR / 13 NFR của SRS**; hợp đồng API; sequence mức thành phần; luồng màn hình (wireframe văn bản); thiết kế phân quyền, nhật ký, PII, QR; thiết kế xử lý đồng thời | Mã ứng dụng, Dockerfile/Compose, pipeline CI, script migration chạy được, mockup đồ họa (K1), sinh dữ liệu mẫu |
+| Mô hình dữ liệu cho **146 FR / 13 NFR của SRS (rev.1 sau CR-001)**; hợp đồng API; sequence mức thành phần; luồng màn hình (wireframe văn bản); thiết kế phân quyền, nhật ký, PII, QR; thiết kế xử lý đồng thời | Mã ứng dụng, Dockerfile/Compose, pipeline CI, script migration chạy được, mockup đồ họa (K1), sinh dữ liệu mẫu |
 | Đề xuất lựa chọn kỹ thuật còn mở, kèm tiêu chí (mục 7.3) | Chọn thư viện mà **không** có Gate 3; thêm yêu cầu mới ngoài SRS (đi qua change request, ghi Open Questions) |
 
 #### 7.2. Công cụ ERD (USER DECISION 19/10/2026, D-056)
@@ -156,6 +156,8 @@ TASK-005b — UML BUSINESS MODELS. Đầu vào: srs-v0.1, process-catalog, bound
 | 4 | `sequence-detailed-v0.1.md` | api-contract, data-model | Sequence mức thành phần: QR giảm lượt nguyên tử, đặt tiện ích chống chồng, ghi thu và cảnh báo trùng (FR-PAY-06), đảo giao dịch (FR-PAY-15), outbox/thông báo, phát hành phí, luồng AI qua Gateway | **Hàng đợi/outbox trong PostgreSQL** (thư viện hay tự dựng; tiêu chí options §11.2) |
 | 5 | `ui-flows-v0.1.md` | api-contract, security-design | Luồng màn hình theo vai trò (cư dân, BQL, BQT, bảo vệ, kỹ thuật), wireframe văn bản, trạng thái lỗi/ngoại tuyến nhập bù, PWA và quét QR | **Công cụ build frontend, thư viện giải mã QR**; Web Push ghi **chưa duyệt** |
 
+**Cập nhật 30/10/2026 (rev.3 của kế hoạch):** #1–#4 đã có DRAFT và qua review Codex (#4 ở PR #9); #5 đang làm. Thêm bước **đóng Gate 3** sau #5, soạn trong `docs/design/gate3-closure-v0.1.md`: bảng 9 tiêu chí, xử lý finding còn mở (FIX/DEFER/hỏi người dùng), tóm tắt 6 lựa chọn kỹ thuật, ma trận FR → thiết kế gộp (146 FR). Quyết định người dùng: MVP chỉ là thứ tự ưu tiên đợt 1 trước, không cắt FR (D-079); PoC ORM/EXCLUDE và pg-boss dời sang lát 0 (D-080), Gate 3 không viết mã.
+
 **Kiểm tra chéo sớm:** sau khi xong #1 và #2 (khó sửa nhất), nhờ Codex review trên worktree riêng (quy trình `AGENTS.md`), xử lý finding trước khi làm #3–#5.
 
 #### 7.4. Đã duyệt và chưa duyệt (ranh giới khi thiết kế)
@@ -168,7 +170,7 @@ Quy tắc: thiết kế **không thêm yêu cầu**. Chỗ lệch SRS hoặc ADR
 
 #### 7.5. Tiêu chí hoàn thành Gate 3 (tất cả phải đạt trước khi trình duyệt)
 1. **Đủ năm đầu ra**, trạng thái DRAFT, mỗi tài liệu có checkpoint ở cuối.
-2. **Truy vết:** mọi bảng/endpoint/màn hình/sequence truy về FR/NFR/SC và đợt (1–5), **không tự cắt 141 FR thành phạm vi MVP mới**; ma trận FR → thiết kế phủ **141 FR** (không FR nào bị bỏ sót, hoặc ghi lý do "không cần thiết kế"); `trace_lint` 0 ERROR.
+2. **Truy vết:** mọi bảng/endpoint/màn hình/sequence truy về FR/NFR/SC và đợt (1–5), **không tự cắt 146 FR thành phạm vi MVP mới**; ma trận FR → thiết kế phủ **146 FR** (không FR nào bị bỏ sót, hoặc ghi lý do "không cần thiết kế"); `trace_lint` 0 ERROR.
 3. **ERD:** `smart-apartment.dbml` nhập vào dbdiagram.io không lỗi, đã xuất ảnh; mỗi thực thể của domain-model có bảng hoặc lý do không có; có đủ: hiệu lực theo ngày, chỉ-thêm + bút toán đảo, tiền số nguyên đồng, cột tòa, cột PII, chỉ mục, mô tả ràng buộc chống chồng slot, vai trò DB.
 4. **Đồng thời và bất biến:** thiết kế và đặc tả ca kiểm thử cho QR giảm lượt, đặt tiện ích chống chồng, **phát lại kỹ thuật tách khỏi trùng nghiệp vụ** (cảnh báo + xác nhận, FR-PAY-06), đảo giao dịch, idempotency outbox; bất biến sổ cái/audit **ghi cùng giao dịch**; ngày hiệu lực; nhập bù (NFR-13) và lưu tệp/khôi phục.
 5. **Bảo mật:** ma trận quyền → Policy đầy đủ cho mọi vai trò; danh sách ca phủ định (SC-109); sự kiện nhật ký; phân loại PII theo cột; Kill Switch và trạng thái AI khớp ADR-P06/P15 và D-050.

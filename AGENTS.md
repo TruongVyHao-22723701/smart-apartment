@@ -20,7 +20,7 @@ PR's "Constraint delta". Do not copy this list into other files; point here.
 - **Scope of current work:** TASK-007 started 19/10/2026 (D-058) for design outputs only (DRAFT in
   `docs/design/`, not Gate 3; D-002 lifted for design only, D-054). Do not scaffold code, add
   Dockerfiles or pipelines until the user says so; new design outputs (#4, #5) also wait for the user.
-- **Still NOT approved** (do not implement as if decided): MVP scope, MFA/TOTP, LLM provider and
+- **Still NOT approved** (do not implement as if decided): detailed MVP cut list (D-079 only orders waves: wave 1 first; no FR is cut), MFA/TOTP, LLM provider and
   budget, Payload Approval Policy, requirement changes outside the SRS (including a FR for the kill
   switch), Web Push, RPO/RTO (candidate 24h/4h only), and every PROPOSAL / TASK-007 detail inside an ADR.
 - **D-022:** never send resident PII or images to an external AI service. Synthetic data only.
