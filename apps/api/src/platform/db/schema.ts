@@ -5,6 +5,8 @@
 
 import type { ColumnType } from "kysely";
 
+export type AccountStatus = "active" | "disabled" | "locked";
+
 export type Generated<T> = T extends ColumnType<infer S, infer I, infer U>
   ? ColumnType<S, I | undefined, U>
   : ColumnType<T, T | undefined, T>;
@@ -22,6 +24,8 @@ export type JsonObject = {
 export type JsonPrimitive = boolean | number | string | null;
 
 export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
+
+export type ScopeType = "building" | "global" | "unit";
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
@@ -46,6 +50,23 @@ export interface AuditLog {
   reason: string | null;
 }
 
+export interface AuthSession {
+  absolute_expires_at: Timestamp;
+  created_at: Generated<Timestamp>;
+  csrf_secret_hash: string;
+  /**
+   * SHA-256 của mã phiên; mã gốc chỉ ở cookie
+   */
+  id_hash: string;
+  idle_expires_at: Timestamp;
+  ip_hash: string | null;
+  last_seen_at: Timestamp;
+  revoked_at: Timestamp | null;
+  revoked_reason: string | null;
+  user_agent: string | null;
+  user_id: Int8;
+}
+
 export interface Building {
   code: string;
   id: Generated<Int8>;
@@ -64,15 +85,71 @@ export interface IdempotencyKey {
   user_id: Int8;
 }
 
+export interface LoginAttempt {
+  id: Generated<Int8>;
+  ip_hash: string | null;
+  login_id_hash: string;
+  occurred_at: Generated<Timestamp>;
+  success: boolean;
+}
+
 export interface Project {
   created_at: Generated<Timestamp>;
   id: Generated<Int8>;
   name: string;
 }
 
+export interface Role {
+  code: string;
+  name: string;
+}
+
+export interface RoleAssignment {
+  building_id: Int8 | null;
+  created_at: Generated<Timestamp>;
+  granted_by: Int8;
+  id: Generated<Int8>;
+  role_code: string;
+  scope: Generated<ScopeType>;
+  unit_id: Int8 | null;
+  user_id: Int8;
+  valid_from: Timestamp;
+  /**
+   * ngày kết thúc, có tính (hiệu lực [valid_from, valid_to], như residency; D-093)
+   */
+  valid_to: Timestamp | null;
+}
+
+export interface UserAccount {
+  created_at: Generated<Timestamp>;
+  created_by: Int8 | null;
+  /**
+   * khóa tạm lưu DB (ADR-P04, NFR-01)
+   */
+  failed_count: Generated<number>;
+  id: Generated<Int8>;
+  locked_until: Timestamp | null;
+  /**
+   * PII:indirect; khớp không phân biệt hoa thường
+   */
+  login_id: string;
+  password_changed_at: Generated<Timestamp>;
+  /**
+   * SECRET: argon2id; không bao giờ log
+   */
+  password_hash: string;
+  person_id: Int8;
+  status: Generated<AccountStatus>;
+}
+
 export interface DB {
   audit_log: AuditLog;
+  auth_session: AuthSession;
   building: Building;
   idempotency_key: IdempotencyKey;
+  login_attempt: LoginAttempt;
   project: Project;
+  role: Role;
+  role_assignment: RoleAssignment;
+  user_account: UserAccount;
 }

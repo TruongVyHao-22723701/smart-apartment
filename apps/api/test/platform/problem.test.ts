@@ -5,12 +5,14 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../../src/app.module';
+import { Public } from '../../src/auth';
 import { configureApp } from '../../src/app.setup';
 import { AppError } from '../../src/platform/errors/app-error';
 
 // A secret-looking value that must never reach the client.
 const LEAK = 'SELECT * FROM person WHERE phone = 0900000099';
 
+@Public()
 @Controller('test-errors')
 class ErrorsController {
   @Get('business')
