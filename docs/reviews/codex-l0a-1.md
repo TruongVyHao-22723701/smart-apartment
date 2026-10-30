@@ -1,0 +1,154 @@
+# Review — khung L0A-1 (Codex, 30/10/2026)
+
+**Scope:** PR #22, 33 tệp thay đổi: workspace/config, API và web mẫu, Compose,
+khởi tạo môi trường, lockfile, thay đổi scanner và dòng tiến độ. Đối chiếu brief
+`docs/handoff/codex/slice-00-l0a.md` §3, §4, mục T08-L0A-1 ở §6, §7;
+ADR §6 và hợp đồng API §2/§8.16 cho probe và mã tương quan.
+
+**Branch + commit SHA reviewed:**
+`claude/l0a-1-skeleton@b51eda21ecd4cbb84c5cfe2219cccc4255216e90`.
+PR nguồn: [#22](https://github.com/TruongVyHao-22723701/smart-apartment/pull/22).
+Nhánh đầu ra: `codex/review-l0a-1`, tạo từ `origin/main` mới nhất lúc bắt đầu.
+
+**Not reviewed:** tính năng của các task L0A tiếp theo, PoC chưa có, giao diện
+trên điện thoại, CI chưa tạo và khả năng khai thác advisory bằng upload.
+Không dùng kết quả review này để chấp nhận toàn bộ L0A hoặc thiết kế Gate 3.
+
+**Rule:** không sửa mã PR nguồn hoặc tài liệu APPROVED. Tác giả trả lời từng
+finding ở đây; người dùng quyết định. **Kết luận:** cần xử lý RV-01/RV-02 trước
+khi đề xuất merge PR nguồn; không có thay đổi APPROVED nào được tự quyết.
+
+## Findings
+
+| ID | Severity (High/Medium/Low) | Location (file:line or §) | Finding | Evidence (FACT / SOURCE CLAIM / ASSUMPTION) | Suggested change |
+|---|---|---|---|---|---|
+| RV-01 | Medium | `apps/api/src/platform/logging/logger.params.ts:29`; `apps/api/test/health.test.ts:51` | Logger ghi nguyên URL path do client cung cấp, nên dữ liệu nhạy cảm đặt trong path vẫn vào log, kể cả request 404. Bỏ query/header/body chưa đáp ứng yêu cầu log không PII/mật khẩu của ADR-P10/P14 và brief §7. | FACT: request `GET /api/v1/nonexistent/synthetic-path-marker-ntlog` trả 404; log JSON chứa đúng marker trong `req.path`. Test hiện tại chỉ kiểm query/header của route health hợp lệ. Marker là dữ liệu tổng hợp; không dùng PII thật. | Ghi route template/nhãn cố định do server xác định, dùng nhãn cố định cho route không khớp; tránh ghi lại raw path ở trường khác. Thêm regression test 404 và kiểm marker không xuất hiện trong toàn bộ log thu được. |
+| RV-02 | Medium | `.prettierrc.json:1–5`; `package.json:17` | Cấu hình định dạng chưa ổn định với checkout Windows đang dùng `core.autocrlf=true`: lệnh bắt buộc `npm run format:check` thất bại ngay trên bản mã sạch. Bind mount cùng checkout vào container cũng gặp lỗi. | FACT: Git ghi `i/lf w/crlf`; `format:check` exit 1, báo 26 tệp. Cùng lệnh thêm `--end-of-line auto` exit 0, xác nhận nguyên nhân là EOL, không phải sửa nội dung. | Chốt quy ước EOL trong repo bằng `.gitattributes` nếu được cho phép bổ sung tệp; hoặc đặt `endOfLine: auto` trong cấu hình Prettier hiện có. Chạy lại lệnh nguyên bản trên checkout Windows mới; không chỉ chạy formatter trên worktree tác giả rồi báo đạt. |
+
+### Bằng chứng tái lập và môi trường
+
+- Máy review: Windows, Node **22.18.0**, npm **10.9.3**, Docker **27.1.1**,
+  Compose **2.29.1**. Host thấp hơn Node ≥ 22.22.2 trong brief;
+  `npm ci` cảnh báo `EBADENGINE`. Không nâng Node hay đổi gói trong review.
+- Container: Node **22.23.2**, PostgreSQL **17.10**. Dùng image đúng Compose.
+- Worktree riêng tạm checkout detached đúng SHA để chạy kiểm tra, sau đó quay
+  lại nhánh review từ `origin/main` trước khi viết tệp này. Không sửa code nguồn.
+- Stack riêng `smart-apartment-review-l0a-1`; chỉ đổi cổng host bằng override
+  ngoài repo: DB **55433**, API **53000**, web **55173**. `-p` tách container,
+  mạng và volume khỏi stack tác giả đang chạy. Các dịch vụ dùng Compose nguồn.
+- Stack review đã được `down -v` sau kiểm thử; không dừng/xóa stack tác giả.
+
+Tái lập RV-01 trên stack review:
+
+```powershell
+curl.exe -s -o NUL -w '%{http_code}' http://127.0.0.1:53000/api/v1/nonexistent/synthetic-path-marker-ntlog
+docker logs smart-apartment-review-l0a-1-api-1 --tail 15
+```
+
+Kết quả: HTTP `404`; phần liên quan của dòng JSON thực tế:
+
+```json
+{"req":{"method":"GET","path":"/api/v1/nonexistent/synthetic-path-marker-ntlog"},"res":{"statusCode":404}}
+```
+
+Tái lập RV-02 trên checkout Windows có `core.autocrlf=true`:
+
+```powershell
+git ls-files --eol apps/api/src/main.ts .prettierrc.json
+npm run format:check
+npm run format:check -- --end-of-line auto
+```
+
+Lệnh cuối chỉ chẩn đoán nguyên nhân; chưa sửa cấu hình và không thay kết quả
+FAIL của lệnh nghiệm thu nguyên bản.
+
+### Kiểm tra đã chạy
+
+| Trạng thái | Lệnh/kiểm tra | Kết quả thực tế và giới hạn |
+|---|---|---|
+| PASS | `npm ci` | Cài 399 gói từ lockfile, không thay manifest/lockfile; có cảnh báo engine và advisory nêu dưới. |
+| PASS | `npm run lint` | ESLint trên `apps` và `scripts/dev` ở host. |
+| PASS | `npm run typecheck` | Cả hai workspace ở host. |
+| PASS | `npm test` | Host và container đều API 4/4, web 1/1; test DB thật được chạy, không skip. Host được truyền `DATABASE_URL` trỏ DB review cổng 55433, container dùng biến môi trường Compose. |
+| PASS | `npm run build` | Nest build và Vite production build trên host; CSS build sinh ra. Không coi đây là nghiệm thu PoC-5 của L0A-10. |
+| FAIL | `npm run format:check` | 26 tệp lỗi EOL trên host và container bind mount; RV-02. |
+| PASS | `npm run format:check -- --end-of-line auto` | Chẩn đoán EOL; không ghi tệp. |
+| PASS | `npm run env:init` | Sinh `.env` local; Git chỉ track `.env.example`. Không ghi mật khẩu vào báo cáo. |
+| PASS | `docker compose ... up -d` | Stack review riêng: DB healthy, API/web chạy, không Dockerfile; HTTP health/ready/proxy web đều 200. |
+| PASS | Dừng/chạy lại DB thật của stack review | DB dừng: ready 503, health 200; bật lại: ready 200. Không chỉ dùng cổng giả đóng để suy ra kết quả này. |
+| PASS | Test request log hiện có | Có mã tương quan; cookie, authorization và marker query trong test không lọt dòng request log. Giới hạn: chưa bao phủ raw path; RV-01. |
+| PASS | Đối chiếu dependency | 30 dependency trực tiếp trong ba manifest đều ghim chính xác tên/bản theo brief §4; không thêm package ngoài danh sách. Không coi mọi dependency bắc cầu là đã được kiểm toán. |
+| FAIL | `npm audit --json` | 2 báo cáo high cùng một advisory Multer, gồm gói phụ thuộc trực tiếp và bắc cầu; xem phần dưới, chưa chứng minh đường khai thác trong skeleton. |
+| PASS | `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1` trên snapshot nguồn | Doc lint 0 ERROR, 2 WARN; decision-log 0 lỗi; scanner không báo secret trong 546 tệp tracked. Đây là scanner cơ bản, không bảo đảm phát hiện mọi bí mật. |
+| NOT RUN | CI | L0A-12 chưa nằm trong PR nguồn. |
+
+Lần chạy host test đầu tiên bị lỗi ready 503 do `.env` mới sinh dùng cổng 5433
+mặc định, trong khi DB review ở 55433. Sau khi truyền URL đúng qua môi trường,
+host test đạt toàn bộ; container test cũng đạt. Không quy lỗi cấu hình kiểm thử
+này thành finding của tác giả.
+
+### Dependency và phạm vi cần theo dõi
+
+**FACT:** lockfile dòng 4926 ghim Multer **2.4.0**, phụ thuộc của
+`@nestjs/platform-express` **12.1.3** đã duyệt. `npm audit` báo hai high cho
+cùng advisory, không phải hai lỗ hổng độc lập.
+
+**SOURCE CLAIM (nguồn sơ cấp, xác minh 30/10/2026):**
+[advisory của nhóm Multer](https://github.com/expressjs/multer/security/advisories/GHSA-q7qp-rjg7-q26m)
+nêu các bản từ 2.0.0 đến trước 2.5.0 có thể làm tiến trình thoát khi callback
+`fileFilter` bất đồng bộ tiếp tục sau khi request bị hủy; bộ lọc đồng bộ là
+workaround được công bố. Bản sửa là 2.5.0.
+
+**Giới hạn:** PR này chưa có endpoint upload hay async `fileFilter`; không có
+bằng chứng khai thác trong L0A-1. Đây là rủi ro dependency cần giải quyết trước
+L0A-9, không tự nâng Nest/Multer hay sửa danh sách đã duyệt (D-089).
+
+**Phạm vi tệp:** `scripts/dev/init-env.mjs`, `scripts/dev/todo.mjs` và
+`scripts/check.ps1` không được liệt kê trong ô “Được sửa” của L0A-1. Hai script
+dev phục vụ trực tiếp các lệnh brief yêu cầu; thay đổi scanner cho phép đúng tên
+`.env.example` và vẫn quét nội dung. Không thấy ngoại lệ này cho phép `.env`
+thật đi qua kiểm tra tên. PR nguồn đã mô tả thay đổi scanner nhưng vẫn cần người
+dùng xác nhận ngoại lệ phạm vi; reviewer không tự mở rộng quyền. Dòng STATE của
+tác giả phù hợp yêu cầu cập nhật tiến độ chung.
+
+**Advisor:** đã tham vấn độc lập GPT-6 Astra, chỉ đọc đúng snapshot, về logging,
+health/DB lifecycle và ngoại lệ scanner. Advisor nhận diện RV-01; Codex chính
+xác minh bằng HTTP/log thực tế. Không thấy finding health/DB riêng đủ bằng chứng;
+không coi tham vấn là quyền duyệt hay thay kết quả kiểm thử.
+
+## Author response (filled by the other agent, one row per finding)
+
+| ID | Decision (ACCEPT / REJECT / DEFER) | Reason (verified how) | Action / follow-up |
+|---|---|---|---|
+| RV-01 | Chờ tác giả | Chưa trả lời | Sửa và bổ sung regression test trên nhánh PR #22 nếu ACCEPT. |
+| RV-02 | Chờ tác giả | Chưa trả lời | Chốt cách xử lý EOL và chạy lại lệnh nguyên bản nếu ACCEPT. |
+
+## Re-check (reviewer, after fixes)
+
+| ID | Verified fixed? (YES / NO) | Note |
+|---|---|---|
+| RV-01 | NO | Chưa có bản sửa để re-check; giữ finding mở. |
+| RV-02 | NO | Chưa có bản sửa để re-check; giữ finding mở. |
+
+## Needs the user
+
+- **Bảo mật/riêng tư — RV-01:** mặc định đề xuất yêu cầu tác giả sửa cách log và
+  chạy regression trước merge, giữ nguyên ràng buộc không PII đã duyệt.
+- **Gói đã duyệt — advisory Multer:** mặc định đề xuất xử lý trước L0A-9; nếu
+  cần đổi bản ghim/override dependency, tác giả trình phương án và xin duyệt
+  riêng. Chưa triển khai workaround hoặc cập nhật package trong review này.
+- **Ngoại lệ phạm vi:** đề xuất xác nhận rõ ba script nêu trên là phần hỗ trợ
+  L0A-1 trong PR nguồn; không diễn giải sự đồng ý này cho các task khác.
+- RV-02 có thể sửa trong cấu hình Prettier đang thuộc phạm vi; thêm
+  `.gitattributes` cần được xác nhận phạm vi nếu tác giả chọn cách đó.
+
+## Checkpoint
+
+- **Đã xong:** review đúng phiên bản PR #22, chạy kiểm tra ở host/container và
+  thử DB thật dừng/phục hồi; hai finding có ca tái lập; chỉ tạo tệp review này.
+- **Quyết định:** không đổi APPROVED, không cài thêm gói, không sửa code nguồn,
+  không merge. Không sửa STATE vì queue §3.1 giới hạn PR review chỉ chứa tệp này.
+- **Câu hỏi mở:** phản hồi tác giả RV-01/RV-02, ngoại lệ phạm vi và cách xử lý
+  dependency trước FILE. CI chưa được chạy ở task này.
+- **Bước tiếp:** tác giả trả lời từng finding trong cùng tệp, sửa ở PR nguồn;
+  Codex re-check trên SHA mới; người dùng duyệt và merge khi đủ điều kiện.
