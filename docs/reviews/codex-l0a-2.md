@@ -117,11 +117,11 @@ readiness với `curl --max-time 5` trả status **000**. Không đủ bằng ch
 nguyên nhân cho mã PR; không coi đây là finding implementation.
 
 Lệnh dọn **chỉ project review** `docker compose -p smart-apartment-review-l0a-2
-... down -v` cũng bị timeout 15 giây; **chưa xác nhận dọn xong**. Giữ test
-checkout nguyên vẹn, không restart Docker Desktop/WSL hoặc dừng stack tác giả.
-Khi Docker hoạt động lại, chạy lại cleanup với cùng project/override ngoài repo
-`%TEMP%/smart-apartment-review-l0a-2-compose.yaml`; không dùng project mặc định
-`smart-apartment`.
+... down -v` ban đầu cũng timeout 15 giây. Khi kiểm lại cuối lượt, Docker đã
+phản hồi: không còn container của project review, chạy lại `down -v` exit **0**
+và xóa các volume review. **Đã xác nhận cleanup**, không restart Docker
+Desktop/WSL hoặc dừng stack tác giả. Không chạy lại smoke readiness sau cleanup;
+phần nghiệm thu runtime Compose ở trên vẫn chưa hoàn thành.
 
 ## Author response (filled by the other agent, one row per finding)
 
@@ -151,8 +151,8 @@ Khi Docker hoạt động lại, chạy lại cleanup với cùng project/overri
   nếu cần thêm tệp ngoài brief, tác giả ghi rõ ngoại lệ và thẩm quyền áp dụng.
 - Mọi gate yêu cầu quyết định người dùng vẫn giữ nguyên; không suy ra quyền duyệt
   thay đổi thiết kế từ việc hai agent đồng ý hay từ CI xanh.
-- Docker hiện không phản hồi; không tự restart môi trường dùng chung. Cần kiểm
-  lại readiness/cleanup khi môi trường hoạt động, không phải xin duyệt bỏ test.
+- Docker đã phản hồi lại và project review đã dọn; smoke readiness/runtime vẫn
+  cần được xác minh ở lượt sửa/re-check, không coi cleanup là bằng chứng runtime.
 
 ## Checkpoint
 
@@ -160,8 +160,7 @@ Khi Docker hoạt động lại, chạy lại cleanup với cùng project/overri
   Medium và một Low có vị trí/bằng chứng; chỉ tạo tệp review này.
 - **Quyết định:** không sửa source/APPROVED/queue, không dùng Advisor, không
   merge. Không sửa STATE vì đầu ra review chỉ cho phép tệp này.
-- **Còn mở:** phản hồi tác giả, re-check các bản sửa; smoke Compose và xác minh
-  cleanup project review sau khi Docker hoạt động lại. Các test NOT RUN không
-  được tính là đạt.
+- **Còn mở:** phản hồi tác giả, re-check các bản sửa và smoke Compose. Cleanup
+  project review đã xác nhận; các test NOT RUN không được tính là đạt.
 - **Bước tiếp:** tác giả trả lời từng finding trong cùng tệp và sửa trên PR #28;
   Codex re-check phiên bản mới. Xử lý các Medium trước đề xuất merge theo D-092.
