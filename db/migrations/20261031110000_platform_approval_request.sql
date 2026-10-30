@@ -38,14 +38,27 @@ CREATE UNIQUE INDEX approval_request_subject_uq ON approval_request (subject_typ
 CREATE INDEX approval_request_queue_idx ON approval_request (status, step_role, building_id);
 
 -- State machine and maker-checker (PROPOSAL, DBML note "kiểm ở service + trigger"):
---  * identity columns never change; only pending rows change; pending moves to approved/rejected/cancelled;
---  * decided_by = requested_by is refused (SEPARATION_OF_DUTIES) unless the transaction declared
---    sa.separation_disabled = 'on' (set by the service only when the configuration turns separation
---    off, NT-D3). The setting is second line of defence against a service bug, not an access control:
---    sa_app can set it, as it can write the table.
+--  * INSERT: a new row is always pending, with no decision fields;
+--  * UPDATE: identity columns never change; only pending rows change and they must leave pending
+--    (approved/rejected/cancelled); a later step is decided only after every earlier step is approved;
+--  * maker-checker (security-design §3.7, D-018): decided_by = requested_by, or a decider who already
+--    approved an earlier step of the same round, is refused (SEPARATION_OF_DUTIES) for approve and
+--    reject, unless the transaction declared sa.separation_disabled = 'on' (set by the service only
+--    around the update, when the configuration turns separation off, NT-D3). Cancelling is the way the
+--    maker withdraws a request. The setting is a second line of defence against a code bug, not an
+--    access control: sa_app can set it, as it can write the table.
 CREATE FUNCTION sa_approval_request_guard() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.status <> 'pending' OR NEW.decided_by IS NOT NULL OR NEW.decided_at IS NOT NULL
+       OR NEW.reason IS NOT NULL THEN
+      RAISE EXCEPTION 'approval_request: dòng mới phải ở trạng thái pending, chưa có quyết định'
+        USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+  END IF;
+
   IF NEW.id <> OLD.id OR NEW.subject_type <> OLD.subject_type OR NEW.subject_id <> OLD.subject_id
      OR NEW.building_id IS DISTINCT FROM OLD.building_id OR NEW.step <> OLD.step
      OR NEW.round <> OLD.round OR NEW.step_role <> OLD.step_role
@@ -56,17 +69,41 @@ BEGIN
     RAISE EXCEPTION 'approval_request %: đã ở trạng thái %, không đổi nữa', OLD.id, OLD.status
       USING ERRCODE = 'restrict_violation';
   END IF;
-  IF NEW.status = 'approved' AND NEW.decided_by = NEW.requested_by
-     AND coalesce(current_setting('sa.separation_disabled', true), '') <> 'on' THEN
-    RAISE EXCEPTION 'SEPARATION_OF_DUTIES: người duyệt trùng người đề nghị (approval_request %)', OLD.id
-      USING ERRCODE = 'check_violation';
+  IF NEW.status = 'pending' THEN
+    RAISE EXCEPTION 'approval_request %: dòng pending chỉ được chuyển sang trạng thái quyết định', OLD.id
+      USING ERRCODE = 'restrict_violation';
+  END IF;
+
+  IF NEW.status IN ('approved', 'rejected') THEN
+    IF EXISTS (
+      SELECT 1 FROM approval_request e
+      WHERE e.subject_type = NEW.subject_type AND e.subject_id = NEW.subject_id
+        AND e.round = NEW.round AND e.step < NEW.step AND e.status <> 'approved'
+    ) THEN
+      RAISE EXCEPTION 'approval_request %: bước trước chưa được duyệt', OLD.id
+        USING ERRCODE = 'restrict_violation';
+    END IF;
+    IF coalesce(current_setting('sa.separation_disabled', true), '') <> 'on' THEN
+      IF NEW.decided_by = NEW.requested_by THEN
+        RAISE EXCEPTION 'SEPARATION_OF_DUTIES: người duyệt trùng người đề nghị (approval_request %)', OLD.id
+          USING ERRCODE = 'check_violation';
+      END IF;
+      IF EXISTS (
+        SELECT 1 FROM approval_request e
+        WHERE e.subject_type = NEW.subject_type AND e.subject_id = NEW.subject_id
+          AND e.round = NEW.round AND e.step < NEW.step AND e.decided_by = NEW.decided_by
+      ) THEN
+        RAISE EXCEPTION 'SEPARATION_OF_DUTIES: người duyệt đã duyệt bước trước (approval_request %)', OLD.id
+          USING ERRCODE = 'check_violation';
+      END IF;
+    END IF;
   END IF;
   RETURN NEW;
 END;
 $$;
 REVOKE EXECUTE ON FUNCTION sa_approval_request_guard() FROM PUBLIC;
 
-CREATE TRIGGER sa_approval_request_guard BEFORE UPDATE ON approval_request
+CREATE TRIGGER sa_approval_request_guard BEFORE INSERT OR UPDATE ON approval_request
   FOR EACH ROW EXECUTE FUNCTION sa_approval_request_guard();
 -- No DELETE: a request is history (FR-AUD-01); cancel instead.
 CREATE TRIGGER sa_approval_request_no_delete BEFORE DELETE OR TRUNCATE ON approval_request

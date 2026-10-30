@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { randomInt, randomUUID } from 'node:crypto';
 import { Test } from '@nestjs/testing';
+import { sql } from 'kysely';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -36,6 +37,7 @@ describe.skipIf(!hasDb)('approval service (NT-D1…D3)', { timeout: 30_000 }, ()
   let txr: TxRunner;
   let maker: string;
   let checker: string;
+  let bqtUser: string;
   let buildingId: string;
 
   const actor = (userId: string, ...roles: string[]): ApprovalActor => ({ userId, roles });
@@ -103,6 +105,7 @@ describe.skipIf(!hasDb)('approval service (NT-D1…D3)', { timeout: 30_000 }, ()
     txr = app.get(TxRunner);
     maker = await makeUser();
     checker = await makeUser();
+    bqtUser = await makeUser();
     const project = await owner.query(`INSERT INTO project (name) VALUES ($1) RETURNING id`, [
       `appr-${run}`,
     ]);
@@ -142,10 +145,40 @@ describe.skipIf(!hasDb)('approval service (NT-D1…D3)', { timeout: 30_000 }, ()
     const [step1] = await create(s);
     expect(step1).toMatchObject({ step: 1, round: 1, status: 'pending', requestedBy: maker });
     expect((await audits('approval.request', step1!.id)).length).toBe(1);
-    expect(await codeOf(() => create(s))).toBe('APPROVAL_DUPLICATE');
-    // Resubmission is round + 1.
-    const [again] = await create(s, { round: 2 });
+    // L7-05: one open chain per subject.
+    expect(await codeOf(() => create(s))).toBe('APPROVAL_PENDING');
+    expect(await codeOf(() => create(s, { round: 2 }))).toBe('APPROVAL_PENDING');
+    await decide(step1!.id, 'rejected', actor(checker, ...BQL), 'sai số liệu');
+    // Resubmission after the rejection is round + 1 by default; an existing round is a duplicate.
+    const [again] = await create(s);
     expect(again!.round).toBe(2);
+    await decide(again!.id, 'rejected', actor(checker, ...BQL), 'sai tiếp');
+    expect(await codeOf(() => create(s, { round: 1 }))).toBe('APPROVAL_DUPLICATE');
+  });
+
+  it('L7-05: concurrent creates for one subject, exactly one wins', async () => {
+    const s = subject();
+    const results = await Promise.allSettled([create(s), create(s), create(s)]);
+    expect(results.filter((x) => x.status === 'fulfilled').length).toBe(1);
+    for (const x of results) {
+      if (x.status === 'rejected') expect((x.reason as AppError).code).toBe('APPROVAL_PENDING');
+    }
+  });
+
+  it('L7-02: a row inserted already decided is refused by the table', async () => {
+    const ins = (cols: string, vals: string) =>
+      sqlState(() =>
+        owner.query(
+          `INSERT INTO approval_request (subject_type, subject_id, step, step_role, requested_by, ${cols})
+           VALUES ($1, $2, 1, 'BQL_HEAD', $3, ${vals})`,
+          [subjectType, subject(), maker],
+        ),
+      );
+    expect(await ins('status', "'approved'")).toBe(CHECK_VIOLATION);
+    expect(await ins('reason', "'x'")).toBe(CHECK_VIOLATION);
+    expect(await ins('status, decided_by, decided_at', `'approved', ${checker}, now()`)).toBe(
+      CHECK_VIOLATION,
+    );
   });
 
   it('NT-D1/D2: the maker cannot approve their own request while separation is on', async () => {
@@ -173,9 +206,60 @@ describe.skipIf(!hasDb)('approval service (NT-D1…D3)', { timeout: 30_000 }, ()
     const sql = `UPDATE approval_request SET status = 'approved', decided_by = requested_by,
                  decided_at = now() WHERE id = $1`;
     expect(await sqlState(() => owner.query(sql, [r!.id]))).toBe(CHECK_VIOLATION);
-    // Rejecting your own request (withdrawal) is allowed.
-    const own = await decide(r!.id, 'rejected', actor(maker, ...BQL), 'rút lại');
-    expect(own.approval.status).toBe('rejected');
+    // L7-03: the maker may not reject either; the withdrawal is cancelPending.
+    expect(await codeOf(() => decide(r!.id, 'rejected', actor(maker, ...BQL), 'rút lại'))).toBe(
+      'SEPARATION_OF_DUTIES',
+    );
+    const rej = `UPDATE approval_request SET status = 'rejected', decided_by = requested_by,
+                 decided_at = now(), reason = 'x' WHERE id = $1`;
+    expect(await sqlState(() => owner.query(rej, [r!.id]))).toBe(CHECK_VIOLATION);
+    const n = await txr.run((tx) =>
+      approval.cancelPending(
+        tx,
+        { subjectType, subjectId: r!.subjectId },
+        { userId: maker, reason: 'rút đề nghị' },
+      ),
+    );
+    expect(n).toBe(1);
+    expect((await audits('approval.cancel', r!.id)).length).toBe(1);
+  });
+
+  it('L7-03: separation off lets the maker reject, audited separation_disabled', async () => {
+    settings.separation = false;
+    try {
+      const [r] = await create(subject());
+      const res = await decide(r!.id, 'rejected', actor(maker, ...BQL), 'tự từ chối');
+      expect(res.separationWaived).toBe(true);
+      expect((await audits('separation_disabled', r!.id)).length).toBe(1);
+    } finally {
+      settings.separation = true;
+    }
+  });
+
+  it('L7-06: the waiver ends right after the waived update, inside the same transaction', async () => {
+    settings.separation = false;
+    try {
+      const [a] = await create(subject());
+      const [b] = await create(subject());
+      const code = await codeOf(async () => {
+        await txr.run(async (tx) => {
+          await approval.decide(tx, {
+            approvalId: a!.id,
+            decision: 'approved',
+            actor: actor(maker, ...BQL),
+          });
+          // Same transaction, other request, raw self-approval: the trigger must refuse it.
+          await sql`UPDATE approval_request SET status = 'approved', decided_by = requested_by,
+                    decided_at = now() WHERE id = ${b!.id}`.execute(tx.db);
+        });
+      });
+      // A raw pg error is not an AppError, so codeOf rethrows it; reaching here means no error.
+      expect(code).toBe('unreachable');
+    } catch (err) {
+      expect((err as { code?: string }).code).toBe(CHECK_VIOLATION);
+    } finally {
+      settings.separation = true;
+    }
   });
 
   it('NT-D3: separation off lets the maker approve and writes separation_disabled', async () => {
@@ -278,7 +362,7 @@ describe.skipIf(!hasDb)('approval service (NT-D1…D3)', { timeout: 30_000 }, ()
     try {
       const [s1, s2] = await create(subject());
       expect([s1!.step, s2!.step, s2!.stepRole]).toEqual([1, 2, 'BQT_REP']);
-      const bqt = actor(checker, 'BQT_REP');
+      const bqt = actor(bqtUser, 'BQT_REP');
       expect(await codeOf(() => decide(s2!.id, 'approved', bqt))).toBe('APPROVAL_STEP_ORDER');
       const first = await decide(s1!.id, 'approved', actor(checker, ...BQL));
       expect(first.chainApproved).toBe(false);
@@ -293,6 +377,89 @@ describe.skipIf(!hasDb)('approval service (NT-D1…D3)', { timeout: 30_000 }, ()
     } finally {
       settings.bqt = false;
     }
+  });
+
+  it('L7-01: BQT on, step 1 and step 2 decided at the same time: one success, no deadlock', async () => {
+    settings.bqt = true;
+    try {
+      for (let i = 0; i < 5; i++) {
+        const [s1, s2] = await create(subject());
+        const results = await Promise.allSettled([
+          decide(s1!.id, 'approved', actor(checker, ...BQL)),
+          decide(s2!.id, 'approved', actor(bqtUser, 'BQT_REP')),
+        ]);
+        // Step 1 wins always; step 2 either runs after it (success) or sees step 1 pending (409).
+        expect(results[0]!.status).toBe('fulfilled');
+        if (results[1]!.status === 'rejected') {
+          expect((results[1].reason as AppError).code).toBe('APPROVAL_STEP_ORDER');
+        }
+      }
+    } finally {
+      settings.bqt = false;
+    }
+  });
+
+  it('L7-04: one person cannot decide two steps of a round while separation is on', async () => {
+    settings.bqt = true;
+    try {
+      const [s1, s2] = await create(subject());
+      await decide(s1!.id, 'approved', actor(checker, ...BQL));
+      const both = actor(checker, 'BQT_REP');
+      expect(await codeOf(() => decide(s2!.id, 'approved', both))).toBe('SEPARATION_OF_DUTIES');
+      const sql2 = `UPDATE approval_request SET status = 'approved', decided_by = ${checker},
+                    decided_at = now() WHERE id = $1`;
+      expect(await sqlState(() => owner.query(sql2, [s2!.id]))).toBe(CHECK_VIOLATION);
+      // With separation off it is allowed and audited.
+      settings.separation = false;
+      const res = await decide(s2!.id, 'approved', both);
+      expect(res.separationWaived).toBe(true);
+      expect((await audits('separation_disabled', s2!.id)).length).toBe(1);
+    } finally {
+      settings.bqt = false;
+      settings.separation = true;
+    }
+  });
+
+  it('L7-08: a pending row cannot be edited in place; step 2 cannot be decided first in the DB', async () => {
+    settings.bqt = true;
+    try {
+      const [s1, s2] = await create(subject());
+      expect(
+        await sqlState(() =>
+          owner.query(`UPDATE approval_request SET reason = 'x' WHERE id = $1`, [s1!.id]),
+        ),
+      ).toBe(RESTRICT_VIOLATION);
+      expect(
+        await sqlState(() =>
+          owner.query(
+            `UPDATE approval_request SET status = 'approved', decided_by = $2, decided_at = now()
+             WHERE id = $1`,
+            [s2!.id, bqtUser],
+          ),
+        ),
+      ).toBe(RESTRICT_VIOLATION);
+    } finally {
+      settings.bqt = false;
+    }
+  });
+
+  it('L7-09/10: reasons are bounded; cancelPending needs one', async () => {
+    const [r] = await create(subject());
+    const long = 'x'.repeat(501);
+    expect(await codeOf(() => decide(r!.id, 'rejected', actor(checker, ...BQL), long))).toBe(
+      'VALIDATION',
+    );
+    const cancel = (reason: string) =>
+      txr.run((tx) =>
+        approval.cancelPending(
+          tx,
+          { subjectType, subjectId: r!.subjectId },
+          { userId: null, reason },
+        ),
+      );
+    expect(await codeOf(() => cancel('  '))).toBe('VALIDATION');
+    expect(await codeOf(() => cancel(long))).toBe('VALIDATION');
+    expect(await cancel('ok')).toBe(1);
   });
 
   it('cancelPending: system cancel, audited, idempotent', async () => {

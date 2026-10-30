@@ -20,7 +20,7 @@ import {
 const ID = /^[0-9]{1,18}$/;
 const SUBJECT_MAX = 40;
 const ROLE_MAX = 30;
-const REASON_MAX = 1000;
+const REASON_MAX = 500;
 
 type Row = Selectable<ApprovalRequest>;
 
@@ -69,7 +69,7 @@ export class PgApprovalService extends ApprovalPort {
   }
 
   async create(tx: TxContext, request: CreateApprovalRequest): Promise<ApprovalView[]> {
-    const round = request.round ?? 1;
+    let round = request.round ?? 1;
     if (
       request.subjectType.length === 0 ||
       request.subjectType.length > SUBJECT_MAX ||
@@ -85,6 +85,35 @@ export class PgApprovalService extends ApprovalPort {
       throw invalid('create');
     }
     const buildingId = request.buildingId ?? null;
+    // One chain per subject at a time (PROPOSAL, not a DBML index): serialise creators of the same
+    // subject with an advisory lock, then refuse while any round is still pending.
+    const lockKey = `approval:${request.subjectType}:${request.subjectId}`;
+    await sql`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`.execute(tx.db);
+    const open = await tx.db
+      .selectFrom('approval_request')
+      .select('id')
+      .where('subject_type', '=', request.subjectType)
+      .where('subject_id', '=', request.subjectId)
+      .where('status', '=', 'pending')
+      .limit(1)
+      .executeTakeFirst();
+    if (open) {
+      throw new AppError(
+        409,
+        'APPROVAL_PENDING',
+        'Đối tượng này đang có yêu cầu duyệt chờ xử lý',
+        request.subjectType,
+      );
+    }
+    if (request.round === undefined) {
+      const last = await tx.db
+        .selectFrom('approval_request')
+        .select((eb) => eb.fn.max('round').as('max'))
+        .where('subject_type', '=', request.subjectType)
+        .where('subject_id', '=', request.subjectId)
+        .executeTakeFirst();
+      round = Number(last?.max ?? 0) + 1;
+    }
     const steps: { step: 1 | 2; role: string }[] = [{ step: 1, role: request.stepRole }];
     if (await this.settings.bqtStepEnabled(tx, buildingId)) {
       steps.push({ step: 2, role: BQT_STEP_ROLE });
@@ -140,12 +169,24 @@ export class PgApprovalService extends ApprovalPort {
     if (decision === 'rejected' && !reason) throw validation('reason', 'REQUIRED');
     if (reason && reason.length > REASON_MAX) throw validation('reason', 'TOO_LONG');
 
-    const row = await tx.db
+    // Lock every row of the round in one statement, in step order, so decide(step 1) and decide(step 2)
+    // never lock in opposite orders (no deadlock); the row is read again under the lock.
+    const head = await tx.db
+      .selectFrom('approval_request')
+      .select(['subject_type', 'subject_id', 'round'])
+      .where('id', '=', request.approvalId)
+      .executeTakeFirst();
+    if (!head) throw new AppError(404, 'APPROVAL_NOT_FOUND', 'Không tìm thấy yêu cầu duyệt');
+    const chain = await tx.db
       .selectFrom('approval_request')
       .selectAll()
-      .where('id', '=', request.approvalId)
+      .where('subject_type', '=', head.subject_type)
+      .where('subject_id', '=', head.subject_id)
+      .where('round', '=', head.round)
+      .orderBy('step')
       .forUpdate()
-      .executeTakeFirst();
+      .execute();
+    const row = chain.find((r) => String(r.id) === request.approvalId);
     if (!row) throw new AppError(404, 'APPROVAL_NOT_FOUND', 'Không tìm thấy yêu cầu duyệt');
     if (row.status !== 'pending') {
       throw new AppError(
@@ -155,24 +196,12 @@ export class PgApprovalService extends ApprovalPort {
         `trạng thái ${row.status}`,
       );
     }
-    // The role set comes from the caller's verified session; Policy has already checked the action.
+    // The role set comes from the caller's session; see the contract on ApprovalPort.decide.
     if (!actor.roles.includes(row.step_role)) {
       throw new AppError(403, 'FORBIDDEN', 'Không đủ quyền thực hiện thao tác này');
     }
-
-    // Steps decide in order. Sibling rows of the same subject/round are locked in id order after the
-    // row itself; step 2 is only ever locked after step 1 by every path, so no deadlock cycle.
-    const siblings = await tx.db
-      .selectFrom('approval_request')
-      .selectAll()
-      .where('subject_type', '=', row.subject_type)
-      .where('subject_id', '=', row.subject_id)
-      .where('round', '=', row.round)
-      .where('id', '<>', row.id)
-      .orderBy('step')
-      .forUpdate()
-      .execute();
-    if (siblings.some((s) => s.step < row.step && s.status !== 'approved')) {
+    const siblings = chain.filter((r) => r.id !== row.id);
+    if (siblings.some((x) => x.step < row.step && x.status !== 'approved')) {
       throw new AppError(
         409,
         'APPROVAL_STEP_ORDER',
@@ -181,14 +210,18 @@ export class PgApprovalService extends ApprovalPort {
       );
     }
 
-    // Only an approval by the maker is a conflict of interest; rejecting your own request is a withdrawal.
+    // Maker-checker (security-design §3.7, D-018): neither approve nor reject by the maker, and no
+    // later step by someone who decided an earlier step of the round. A maker withdraws with cancelPending.
+    const conflict =
+      String(row.requested_by) === actor.userId ||
+      siblings.some((x) => x.step < row.step && String(x.decided_by) === actor.userId);
     let waived = false;
-    if (decision === 'approved' && String(row.requested_by) === actor.userId) {
+    if (conflict) {
       if (await this.settings.separationOfDuties(tx, buildingIdOf(row))) {
         throw new SeparationOfDutiesError();
       }
       waived = true;
-      // Tell the table trigger this transaction runs with separation off (NT-D3).
+      // Tell the table trigger the next statement runs with separation off (NT-D3); reset below.
       await sql`SELECT set_config('sa.separation_disabled', 'on', true)`.execute(tx.db);
     }
 
@@ -204,6 +237,9 @@ export class PgApprovalService extends ApprovalPort {
       .where('status', '=', 'pending')
       .returningAll()
       .executeTakeFirstOrThrow();
+    if (waived) {
+      await sql`SELECT set_config('sa.separation_disabled', 'off', true)`.execute(tx.db);
+    }
 
     const base = {
       actorUserId: actor.userId,
@@ -255,19 +291,28 @@ export class PgApprovalService extends ApprovalPort {
     subject: { subjectType: string; subjectId: string },
     actor: { userId: string | null; reason: string },
   ): Promise<number> {
-    if (!ID.test(subject.subjectId) || (actor.userId !== null && !ID.test(actor.userId))) {
+    const reason = actor.reason.trim();
+    if (
+      !ID.test(subject.subjectId) ||
+      subject.subjectType.length === 0 ||
+      subject.subjectType.length > SUBJECT_MAX ||
+      (actor.userId !== null && !ID.test(actor.userId))
+    ) {
       throw invalid('cancelPending');
     }
+    if (!reason) throw validation('reason', 'REQUIRED');
+    if (reason.length > REASON_MAX) throw validation('reason', 'TOO_LONG');
     const rows = await tx.db
       .selectFrom('approval_request')
       .selectAll()
       .where('subject_type', '=', subject.subjectType)
       .where('subject_id', '=', subject.subjectId)
       .where('status', '=', 'pending')
-      .orderBy('id')
+      .orderBy('round')
+      .orderBy('step')
       .forUpdate()
       .execute();
-    for (const r of rows) await this.cancelRow(tx, r, actor.userId, actor.reason);
+    for (const r of rows) await this.cancelRow(tx, r, actor.userId, reason);
     return rows.length;
   }
 
@@ -303,12 +348,13 @@ export class PgApprovalService extends ApprovalPort {
     userId: string | null,
     reason: string,
   ): Promise<void> {
-    await tx.db
+    const res = await tx.db
       .updateTable('approval_request')
       .set({ status: 'cancelled', decided_by: userId, decided_at: this.clock.now(), reason })
       .where('id', '=', row.id)
       .where('status', '=', 'pending')
-      .execute();
+      .executeTakeFirst();
+    if (Number(res.numUpdatedRows) !== 1) return;
     await this.audit.record(tx, {
       actorUserId: userId,
       action: 'approval.cancel',

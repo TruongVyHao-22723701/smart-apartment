@@ -56,7 +56,10 @@ export interface DecideRequest {
   approvalId: string;
   decision: 'approved' | 'rejected';
   actor: ApprovalActor;
-  /** Required (non-blank) when rejecting. */
+  /**
+   * Required (non-blank) when rejecting; at most 500 characters. Stored in `approval_request` and in the
+   * append-only `audit_log`: it must not contain personal data (D-022); UIs should say so.
+   */
   reason?: string;
 }
 
@@ -87,12 +90,18 @@ export class SeparationOfDutiesError extends AppError {
 export abstract class ApprovalPort {
   /**
    * Creates the pending step 1 row, and the pending step 2 (BQT) row when the BQT step is on.
-   * 409 `APPROVAL_DUPLICATE` when (subject, round) already has a request.
+   * 409 `APPROVAL_PENDING` while any round of the subject is pending (PROPOSAL, advisory lock); 409
+   * `APPROVAL_DUPLICATE` when an explicit round already exists. Default round = last round + 1.
    */
   abstract create(tx: TxContext, request: CreateApprovalRequest): Promise<ApprovalView[]>;
 
   /**
-   * Approves or rejects one pending step under a row lock. Errors: 404 `APPROVAL_NOT_FOUND`,
+   * Approves or rejects one pending step; locks all rows of the round in step order. The service does
+   * not know buildings: the caller must first authorize the action on the loaded row (`get`, with its
+   * `buildingId`) through Policy, and pass only the roles the user holds in that building (L7-07).
+   * While separation is on, the maker cannot approve or reject (withdraw with `cancelPending`), and a
+   * later step cannot be decided by someone who decided an earlier step of the round. With separation
+   * off these are allowed and audited as `separation_disabled`. Errors: 404 `APPROVAL_NOT_FOUND`,
    * 409 `APPROVAL_NOT_PENDING` (no double decision), 409 `APPROVAL_STEP_ORDER` (step 2 before step 1),
    * 403 `FORBIDDEN` (actor lacks the step role), 403 `SEPARATION_OF_DUTIES`, 422 `VALIDATION` (no reason).
    * Rejecting step 1 cancels a pending step 2.
@@ -100,7 +109,8 @@ export abstract class ApprovalPort {
   abstract decide(tx: TxContext, request: DecideRequest): Promise<DecideResult>;
 
   /**
-   * Cancels every pending step of a subject (for example the residency ended). `actor` null = system.
+   * Cancels every pending step of a subject (a maker's withdrawal, or the residency ended). `actor` null =
+   * system. `reason` is required (non-blank, at most 500 characters, no personal data).
    * Returns the number of cancelled rows.
    */
   abstract cancelPending(
