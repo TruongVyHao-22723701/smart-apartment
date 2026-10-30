@@ -36,6 +36,7 @@ const deny = (reason: DenyReason): Decision => ({ effect: 'deny', reason, status
 const [NO_OBJECT_ACTION, HISTORY, ...PERSON_OWNED_LIST] =
   'ai.faq.ask history.read_own announcement.read_own person.read_own'.split(' ');
 const PERSON_OWNED = new Set(PERSON_OWNED_LIST);
+const NONE: ScopeFilter = { kind: 'none' };
 /** Resident actions with no object at all: any effective residency is enough (FR-AI-09 scopes the data). */
 
 /**
@@ -96,16 +97,21 @@ export class PolicyService extends PolicyPort {
       COLLECT[g.scope](g, buildings, units);
     }
     if (rule.roles.includes('RESIDENT') && actor.personId) {
-      const mine = (await this.residencies.forPerson(actor.personId)).filter(
-        (r) => r.personId === actor.personId,
+      const personId = actor.personId;
+      const mine = (await this.residencies.forPerson(personId)).filter(
+        (r) => r.personId === personId,
       );
-      for (const r of mine) {
-        const counts =
-          action === HISTORY
-            ? r.status === 'active' || r.status === 'ended'
-            : isEffective(r, today);
-        if (counts) units.add(r.unitId);
+      // Person-owned reads list the caller's own rows only, never the whole unit (review L6-15).
+      if (PERSON_OWNED.has(action)) {
+        return mine.some((r) => isEffective(r, today)) ? { kind: 'self', personId } : NONE;
       }
+      if (action === HISTORY) {
+        const relations = mine
+          .filter((r) => r.status === 'active' || r.status === 'ended')
+          .map((r) => ({ unitId: r.unitId, from: r.validFrom, to: r.validTo ?? null }));
+        return relations.length > 0 ? { kind: 'history', personId, relations } : NONE;
+      }
+      for (const r of mine) if (isEffective(r, today)) units.add(r.unitId);
     }
     if (buildings.size > 0) {
       return {
