@@ -1,0 +1,71 @@
+@startuml seq-04-payment-reversal-move
+' Trace: FR-PAY-11, FR-PAY-12, FR-PAY-13, FR-PAY-14, FR-PAY-15, FR-PAY-16, FR-PAY-17, EX-405, NFR-05
+' Nguồn: api-contract §9.4; data-model §5.3, §6; security-design §3 bước 7. DRAFT.
+title SEQ-04 Chuyển giao dịch sai căn: đảo + ghi lại (adjustment move_payment, maker-checker)
+skinparam shadowing false
+actor "Người lập (KT)" as M
+actor "Người duyệt (BQL)" as A
+participant "AdjustmentController" as Ctl
+participant "Policy" as P
+participant "AdjustmentService" as S
+database "PostgreSQL" as DB
+queue "job_queue\n(JobQueuePort, PROPOSAL)" as Q
+
+== Tạo đề nghị ==
+M -> Ctl: POST /adjustments {kind=move_payment, target_txn_id, unit_id (căn đúng),\nreason, evidence_file_id} + Idempotency-Key
+Ctl -> P: authorize(KT|TQ, adjustment.request, building)
+P --> Ctl: ALLOW
+Ctl -> S: request(cmd)
+opt thiếu reason hoặc evidence_file_id
+  S --> M: 422 (REASON_REQUIRED / EVIDENCE_REQUIRED)
+end
+S -> DB: BEGIN
+S -> DB: INSERT adjustment (kind=move_payment, status=pending, requested_by)
+S -> DB: INSERT approval_request (subject_type=adjustment, step=1)
+S -> DB: INSERT audit_log (adjustment.request)
+S -> DB: COMMIT
+S --> M: 201 {id, status: pending}
+
+== Duyệt cuối (một giao dịch DB) ==
+A -> Ctl: POST /adjustments/{id}/approve + Idempotency-Key
+Ctl -> P: authorize(BQL, adjustment.approve, adjustment)
+alt actor = requested_by và separation_of_duties = true
+  P --> A: 403 SEPARATION_OF_DUTIES
+else hợp lệ
+  P --> Ctl: ALLOW
+  opt bật bước BQT (step=2)
+    note over S: Bước BQT chỉ khi cấu hình bật; hiệu lực tài chính chỉ ở bước duyệt cuối
+  end
+  Ctl -> S: approve(id)
+  S -> DB: BEGIN
+  S -> DB: SELECT adjustment, approval_request WHERE id=? AND status='pending' FOR UPDATE
+  S -> DB: SELECT pg_advisory_xact_lock(u) cho u IN (căn cũ, căn mới) theo unit_id TĂNG DẦN
+  note right: Thứ tự khóa: lô/kỳ -> căn tăng dần -> đồng hồ. Tránh deadlock
+  S -> DB: SELECT payment_txn, ledger_entry gốc (đọc SAU khi giữ khóa)
+  note over S, DB: Giao dịch A: đảo giao dịch gốc
+  S -> DB: INSERT payment_txn (kind=reversal, reverses_txn_id, reason)
+  loop từng dòng ledger_entry gốc của giao dịch
+    S -> DB: INSERT ledger_entry (entry_type=reversal, amount = -gốc, reverses_entry_id)
+  end
+  note over S, DB: Giao dịch B: ghi lại đúng căn (kỳ ghi sổ = kỳ hiện tại, FR-PAY-14)
+  S -> DB: INSERT payment_txn (kind=receipt, unit_id=căn đúng, reason)
+  S -> DB: SELECT khoản còn nợ của căn đúng, cũ nhất trước
+  S -> DB: INSERT ledger_entry (allocation) cho từng khoản; credit_in nếu có dư
+  S -> DB: UPDATE approval_request SET status='approved', decided_by; UPDATE adjustment SET status='approved'
+  note right: Các ledger_entry mang adjustment_id để liên kết hai payment_txn
+  S -> DB: INSERT audit_log (payment.reverse, adjustment.approve)
+  S -> Q: enqueue(tx, kind=notify.deliver, dedupe_key=adj:{id}, payload chỉ id)
+  Q -> DB: INSERT job_queue (cùng giao dịch)
+  S -> DB: COMMIT
+  S --> Ctl: id các bút toán đã sinh
+  Ctl --> A: 200 {status: approved, ledger_entry_ids}
+end
+opt từ chối
+  A -> Ctl: POST /adjustments/{id}/reject {reason}
+  note over S, DB: Chỉ UPDATE adjustment + audit_log; không sinh bút toán
+end
+note over S, DB
+  EX-405: công nợ hai căn đúng sau khi duyệt; hai payment_txn liên kết qua adjustment_id trên ledger_entry.
+  NFR-05: kill giữa chừng => đủ hoặc không có gì. Trigger chặn UPDATE/DELETE ledger_entry, payment_txn.
+end note
+@enduml

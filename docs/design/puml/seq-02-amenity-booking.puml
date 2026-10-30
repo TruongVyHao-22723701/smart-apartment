@@ -1,0 +1,67 @@
+@startuml seq-02-amenity-booking
+' Trace: FR-AMN-02, FR-AMN-03, FR-AMN-04, FR-AMN-05, FR-AMN-06, FR-AMN-07, SC-407, NFR-05
+' Nguồn: api-contract §9.3; data-model §6 (đặt tiện ích, quota/tuần). DRAFT.
+title SEQ-02 Đặt tiện ích: nhánh slot và nhánh sức chứa
+skinparam shadowing false
+actor "Cư dân (PWA)" as C
+participant "AmenityController" as Ctl
+participant "Policy" as P
+participant "AmenityService" as S
+database "PostgreSQL" as DB
+
+C -> Ctl: POST /amenity-bookings {amenity_id, unit_id, start_at, end_at, guests}\n+ Idempotency-Key
+Ctl -> P: authorize(resident, amenity_booking.create, unit)
+note right: Bước 6 Policy: quan hệ cư trú active hôm nay trên unit_id
+P --> Ctl: ALLOW (hoặc 404)
+Ctl -> S: book(cmd)
+S -> DB: BEGIN
+S -> DB: SELECT residency WHERE unit_id=? AND person=? FOR UPDATE
+note right: Khóa hàng residency: đếm quota/tuần tuần tự
+S -> DB: SELECT amenity_rule hiệu lực (mode, buffer, capacity, quota)
+S -> DB: SELECT count(*) amenity_booking trong tuần WHERE quota_consumed
+opt vượt quota tuần
+  S -> DB: ROLLBACK
+  S --> C: 422 QUOTA_EXCEEDED
+end
+note over S: Không có phí/cọc; căn đang nợ KHÔNG bị chặn (FR-AMN-06)
+
+alt rule.mode = slot (FR-AMN-04)
+  S -> DB: INSERT amenity_booking (slot_exclusive=true, blocked_range=[start-đệm, end+đệm), status=confirmed)
+  note right: EXCLUDE USING gist (amenity_id WITH =, blocked_range WITH &&)\nWHERE slot_exclusive AND status IN (requested,confirmed)
+  opt vi phạm EXCLUDE (SQLSTATE 23P01)
+    S -> DB: ROLLBACK
+    S --> C: 409 SLOT_TAKEN
+  end
+else rule.mode = capacity (FR-AMN-07)
+  S -> DB: INSERT amenity_slot_load (amenity_id, slot_start, booked=0, capacity)\nON CONFLICT DO NOTHING
+  S -> DB: UPDATE amenity_slot_load SET booked = booked + n\nWHERE amenity_id=? AND slot_start=? AND booked + n <= capacity RETURNING booked
+  alt 0 hàng
+    S -> DB: ROLLBACK
+    S --> C: 409 CAPACITY_FULL
+  else 1 hàng
+    S -> DB: INSERT amenity_booking (slot_exclusive=false, status=confirmed)
+  end
+end
+S -> DB: INSERT audit_log (amenity.book)
+S -> DB: INSERT idempotency_key (key, request_hash, response)
+S -> DB: COMMIT
+S --> Ctl: booking
+Ctl --> C: 201 {id, status: confirmed}
+
+== Hủy đặt: trả quota (FR-AMN-05) ==
+C -> Ctl: POST /amenity-bookings/{id}/cancel
+Ctl -> P: authorize(owner, amenity_booking.cancel_own, booking)
+Ctl -> S: cancel(id)
+S -> DB: BEGIN
+S -> DB: UPDATE amenity_booking SET status='cancelled', cancelled_at=now(), quota_consumed=false
+opt chế độ sức chứa
+  S -> DB: UPDATE amenity_slot_load SET booked = booked - n WHERE amenity_id=? AND slot_start=?
+end
+S -> DB: INSERT audit_log (amenity.cancel)
+S -> DB: COMMIT
+Ctl --> C: 200
+note over S, DB
+  SC-407: N người đặt cùng slot => đúng 1 thành công; sức chứa 10, đặt song song 6+5 => một bị 409 CAPACITY_FULL.
+  Mức cô lập READ COMMITTED; dùng ràng buộc / UPDATE có điều kiện, không SERIALIZABLE.
+end note
+@enduml

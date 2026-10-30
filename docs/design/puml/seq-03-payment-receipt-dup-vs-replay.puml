@@ -1,0 +1,67 @@
+@startuml seq-03-payment-receipt-dup-vs-replay
+' Trace: FR-PAY-01, FR-PAY-02, FR-PAY-03, FR-PAY-04, FR-PAY-05, FR-PAY-06, SC-422, NFR-05
+' Nguồn: api-contract §5, §9.1; data-model §5.2, §5.5, §6. DRAFT. JobQueuePort = PROPOSAL.
+title SEQ-03 Ghi thu: phát lại kỹ thuật (Idempotency-Key) khác trùng nghiệp vụ
+skinparam shadowing false
+actor "Kế toán (PWA)" as C
+participant "PaymentController" as Ctl
+participant "Policy" as P
+participant "PaymentService" as S
+database "PostgreSQL" as DB
+queue "job_queue\n(JobQueuePort, PROPOSAL)" as Q
+
+C -> Ctl: POST /payments {unit_id?, amount_vnd, method, reference_no, received_date}\n+ Idempotency-Key
+Ctl -> P: authorize(KT|TQ, payment.record, building)
+P --> Ctl: ALLOW
+Ctl -> S: record(key, cmd)
+
+== Bước 1: tra Idempotency-Key trước (phát lại kỹ thuật) ==
+S -> DB: SELECT idempotency_key WHERE key = ?
+alt cùng key, cùng request_hash
+  S --> C: 200/201 trả đúng phản hồi cũ (không bản ghi mới, không cảnh báo)
+else cùng key, khác request_hash
+  S --> C: 422 IDEMPOTENCY_MISMATCH
+else key mới
+  opt thiếu reference_no
+    S --> C: 422 REFERENCE_REQUIRED
+  end
+  == Bước 2: trùng nghiệp vụ (khác key) ==
+  S -> DB: SELECT payment_txn WHERE dup_fingerprint = ? OR reference_no = ?
+  note right: dup_fingerprint = (căn, số tiền, tham chiếu, ngày). Không UNIQUE, không chặn cứng
+  opt có bản nghi trùng và confirm_duplicate != true
+    S --> C: 409 PAYMENT_DUPLICATE_WARNING (kèm bản nghi trùng)
+    note over C: Client gửi lại với KEY MỚI + confirm_duplicate=true + lý do
+  end
+
+  == Bước 3: ghi trong một giao dịch ==
+  S -> DB: BEGIN
+  opt unit_id có giá trị
+    S -> DB: SELECT pg_advisory_xact_lock(unit_id)
+    note right: Khóa tiền chung của căn; hai thu cùng căn phân bổ tuần tự
+  end
+  S -> DB: INSERT payment_txn (kind=receipt, idempotency_key UNIQUE, dup_fingerprint,\nduplicate_confirmed_by nếu đã xác nhận, unit_id | NULL)
+  alt không có unit_id (FR-PAY-04)
+    note over S, DB: status=unidentified; không ledger_entry, không phân bổ đến khi gán
+  else có unit_id
+    S -> DB: SELECT receivable + SUM(ledger_entry) còn nợ, cũ nhất trước (alloc_priority)
+    loop từng khoản còn nợ đến hết tiền (FR-PAY-02)
+      S -> DB: INSERT ledger_entry (entry_type=allocation, amount_vnd = -x, txn_id)
+    end
+    opt còn phần dư
+      S -> DB: INSERT ledger_entry (entry_type=credit_in, account=unit_credit, +dư, txn_id)
+    end
+    note over S, DB: Bất biến: -SUM(allocation) + SUM(credit_in) = amount_vnd
+  end
+  S -> DB: INSERT audit_log (payment.record [, payment.duplicate_confirmed])
+  S -> Q: enqueue(tx, kind=notify.deliver, dedupe_key=payment:{id}, payload chỉ id)
+  Q -> DB: INSERT job_queue (cùng giao dịch)
+  S -> DB: INSERT idempotency_key (key, request_hash, response)
+  S -> DB: COMMIT
+  S --> Ctl: receipt
+  Ctl --> C: 201 {id, receipt_no, status, allocations, credit_in_vnd, unit_balance_vnd}
+end
+note over S, DB
+  NFR-05: kill tiến trình giữa chừng => đủ hoặc không có gì (ROLLBACK toàn bộ).
+  SC-422: phát lại kỹ thuật KHÔNG bao giờ rơi vào nhánh 409; nhập nhầm căn không sửa tại chỗ, dùng /adjustments (SEQ-04).
+end note
+@enduml

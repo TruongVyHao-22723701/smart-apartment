@@ -1,0 +1,85 @@
+@startuml seq-06-fee-batch-issue-job
+' Trace: FR-FEE-08, FR-FEE-09, EX-302, NFR-05
+' Nguồn: api-contract §9.6, §8.17; data-model §6 (Phát hành kỳ, Idempotency outbox). DRAFT.
+' PROPOSAL (đã tham vấn opus-architect 30/10/2026, chờ Gate 3): hàng đợi tự dựng poll trên bảng job_queue qua JobQueuePort
+' (enqueue(tx,...), claim, complete, fail) để đổi được thư viện (ADR-P07 chỉ duyệt hướng PostgreSQL).
+title SEQ-06 Phát hành lô phí: job CHA + job CON theo chunk
+skinparam shadowing false
+actor "BQL (PWA)" as C
+participant "FeeBatchController" as Ctl
+participant "Policy" as P
+participant "FeeService" as S
+queue "JobQueuePort\n(PROPOSAL)" as Q
+database "PostgreSQL" as DB
+participant "Worker" as W
+
+== Giao dịch ngắn: kiểm duyệt + enqueue ==
+C -> Ctl: POST /fee-batches/{id}/issue + Idempotency-Key
+Ctl -> P: authorize(BQL, fee_notice.approve, batch)
+P --> Ctl: ALLOW
+Ctl -> S: issue(id, key)
+S -> DB: BEGIN
+S -> DB: SELECT fee_batch, approval_request (approved, content_hash khớp version) FOR UPDATE
+opt chưa duyệt / nội dung đổi
+  S -> DB: ROLLBACK
+  S --> C: 409 (lô chưa được duyệt)
+end
+S -> Q: enqueue(tx, kind=fee.generate [CHA], dedupe_key=fee.generate:{batch}:{version})
+Q -> DB: INSERT job_queue ... ON CONFLICT (dedupe_key) DO NOTHING
+S -> DB: COMMIT
+S --> C: 202 {job_id}
+
+== Job CHA: tạo job con (khóa lô) ==
+W -> DB: claim: UPDATE job_queue SET status='running', locked_by=me, locked_until=now()+lease, attempts=attempts+1\nWHERE id IN (SELECT id FROM job_queue WHERE status='queued' AND run_at<=now()\nORDER BY run_at FOR UPDATE SKIP LOCKED LIMIT n) RETURNING *
+W -> DB: BEGIN
+W -> DB: SELECT pg_advisory_xact_lock_shared(period, building)
+W -> DB: SELECT căn của lô, unit_id tăng dần; chia chunk ~50 căn
+loop mỗi chunk
+  W -> Q: enqueue(tx, kind=fee.generate [CON], dedupe_key=fee.generate:{batch}:{version}:{chunk})
+end
+W -> DB: UPDATE job_queue SET status='done' WHERE id=? AND locked_by=me AND status='running'
+alt 0 hàng (mất lease)
+  W -> DB: ROLLBACK
+else 1 hàng
+  W -> DB: COMMIT
+end
+
+== Job CON: xử lý một chunk (một giao dịch) ==
+W -> DB: claim (như trên) ; heartbeat: UPDATE locked_until=now()+lease WHERE locked_by=me
+W -> DB: BEGIN
+W -> DB: SELECT pg_advisory_xact_lock_shared(period, building)
+note right: Hủy lô / đóng kỳ lấy cùng khóa lô ở chế độ EXCLUSIVE => chờ job con xong
+loop từng căn, unit_id TĂNG DẦN
+  W -> DB: SELECT pg_advisory_xact_lock(unit_id)
+  alt thiếu diện tích / loại diện tích (EX-302)
+    note over W, DB: Căn bị chặn: không tạo thông báo; đếm vào kết quả job
+  else thiếu chỉ số nước (FR-FEE-09)
+    W -> DB: INSERT fee_notice (missing_reading=true, không dòng nước) ON CONFLICT DO NOTHING
+  else đủ dữ liệu
+    W -> DB: INSERT fee_notice (status=issued) ON CONFLICT (unit_id, period_id) WHERE ... DO NOTHING RETURNING id
+    opt có hàng mới (chạy lại thì 0 hàng => bỏ qua, không nhân đôi)
+      W -> DB: INSERT fee_notice_line ..., receivable, ledger_entry (entry_type=charge, +)
+    end
+  end
+end
+W -> DB: INSERT audit_log (fee.issue chunk); enqueue notify.deliver (dedupe_key theo notice)
+W -> DB: UPDATE job_queue SET status='done', payload=kết quả WHERE id=? AND locked_by=me AND status='running'
+alt 0 hàng (mất lease)
+  W -> DB: ROLLBACK
+else 1 hàng
+  W -> DB: COMMIT
+end
+note over C, DB: Kết quả cộng dồn các job con: số thông báo phát hành, số căn missing_reading, số căn bị chặn.\nClient poll GET /jobs/{job_id}. (PROPOSAL: kết quả để trong payload vì job_queue chưa có cột result.)
+
+== Lỗi, retry và worker chết ==
+opt lỗi trong job
+  W -> DB: ROLLBACK
+  W -> Q: fail(job, error)
+  Q -> DB: UPDATE job_queue SET last_error=?, status = CASE WHEN attempts>=max_attempts THEN 'dead' ELSE 'queued' END,\nrun_at = now() + min(30s * 2^(attempts-1), 1h) + jitter WHERE id=? AND locked_by=me
+  note right: Vượt max_attempts => dead, hiển thị ở GET /jobs/{id} cho BQL
+end
+group Reaper (định kỳ)
+  W -> DB: UPDATE job_queue SET status = (attempts>=max_attempts ? 'dead' : 'queued'), locked_by=NULL\nWHERE status='running' AND locked_until < now()
+  note right: Worker chết => lease hết hạn => job được claim lại; tiến trình cũ nếu sống lại\ncomplete 0 hàng => ROLLBACK. Chạy lại an toàn nhờ UNIQUE(unit_id, period_id)
+end
+@enduml

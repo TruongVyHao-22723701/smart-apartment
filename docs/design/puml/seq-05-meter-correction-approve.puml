@@ -1,0 +1,62 @@
+@startuml seq-05-meter-correction-approve
+' Trace: FR-MTR-01, FR-MTR-02, FR-MTR-08, FR-PAY-12, D-063, D-068, D-077, REV1-03
+' Nguồn: api-contract §5, §8.4; data-model §5.3, §6 (khóa tiền chung của căn). DRAFT.
+title SEQ-05 Duyệt đính chính chỉ số nước dưới khóa chung theo căn
+skinparam shadowing false
+actor "BQL (PWA)" as A
+participant "MeterCorrectionController" as Ctl
+participant "Policy" as P
+participant "MeterCorrectionService" as S
+database "PostgreSQL" as DB
+
+A -> Ctl: POST /meter-reading-corrections/{id}/approve\n+ Idempotency-Key (bắt buộc; thiếu => 400)
+Ctl -> P: authorize(BQL, meter_reading_correction.approve, correction)
+alt actor = requested_by (separation_of_duties)
+  P --> A: 403 SEPARATION_OF_DUTIES
+else ALLOW
+  Ctl -> S: approve(id, key)
+  S -> DB: SELECT idempotency_key WHERE key=?
+  opt key đã có
+    S --> A: cùng hash: trả phản hồi cũ; khác hash: 422 IDEMPOTENCY_MISMATCH
+  end
+  S -> DB: BEGIN
+  == Khóa theo thứ tự thống nhất (chống deadlock) ==
+  S -> DB: (1) khóa lô/kỳ nếu có: pg_advisory_xact_lock_shared(period, building)
+  S -> DB: (2) pg_advisory_xact_lock(unit_id) theo unit_id TĂNG DẦN
+  S -> DB: (3) SELECT meter ... FOR UPDATE theo meter_id TĂNG DẦN
+  note right: Khóa căn = khóa tiền chung (cùng khóa với ghi thu, SEQ-03)
+  == Đọc lại SAU khi giữ khóa ==
+  S -> DB: SELECT correction WHERE id=? AND status='pending' (kiểm trạng thái)
+  S -> DB: SELECT tổng tiền đã ghi: kỳ gốc, phí nước (fee_notice_line), ledger_entry của căn
+  S -> DB: SELECT các điểm đọc cuối của MỌI đồng hồ cùng căn/kỳ (kể cả đính chính vừa duyệt)
+  S -> S: tính lượng cuối = tổng các đồng hồ; tiền đúng = bậc giá(tổng lượng cuối)
+  S -> S: chênh = tiền đúng - tổng tiền đã ghi
+  note right: Ví dụ 11 m3 => 120.000 (không phải 110.000 do cộng chênh từng đồng hồ)
+  alt chênh <> 0
+    == Ghi vào kỳ hiện tại, tham chiếu kỳ gốc ==
+    S -> DB: INSERT fee_notice_line (source_correction_id, adjust_origin_period_id, fee_type_id, amount_vnd=chênh)
+    note right: UNIQUE (source_correction_id, adjust_origin_period_id, fee_type_id)\nWHERE source_correction_id IS NOT NULL: chống ghi trùng (D-068)
+    S -> DB: INSERT ledger_entry (entry_type=adjustment, account=receivable, period_id=kỳ hiện tại,\namount=chênh, adjustment_id)
+    opt công nợ âm sau điều chỉnh (FR-PAY-17)
+      S -> DB: INSERT ledger_entry tái phân loại + (receivable về 0) và credit_in + (unit_credit)
+    end
+  else chênh = 0
+    note over S: Chỉ cập nhật trạng thái, không sinh dòng tiền
+  end
+  S -> DB: UPDATE meter_reading_correction SET status='approved'; UPDATE approval_request
+  S -> DB: INSERT audit_log (meter.correction_approve)
+  S -> DB: INSERT idempotency_key (key, request_hash, response)
+  S -> DB: COMMIT
+  S --> Ctl: id dòng đã sinh
+  Ctl --> A: 200 {status: approved, entry_ids}
+end
+== Hai đính chính đồng thời của hai đồng hồ cùng căn ==
+participant "Phiên duyệt B" as B #LightGray
+A -> DB: duyệt đính chính đồng hồ M1 (giữ khóa căn)
+B -> DB: duyệt đính chính đồng hồ M2: chờ khóa căn (tuần tự)
+DB --> B: có khóa sau COMMIT của A; đọc lại tổng đã ghi (gồm phần của A)
+note over A, B
+  Kết quả: tổng tiền cuối = tiền tính trên tổng lượng cuối (11 m3 => 120.000), không lệch do chạy đua.
+  Không UPDATE/DELETE điểm đọc gốc hay sổ cái (chỉ-thêm).
+end note
+@enduml

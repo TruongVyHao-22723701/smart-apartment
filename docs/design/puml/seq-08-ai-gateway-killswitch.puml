@@ -1,0 +1,87 @@
+@startuml seq-08-ai-gateway-killswitch
+' Trace: FR-AI-02, FR-AI-03, FR-AI-08, FR-AI-09, ADR-P06, ADR-P15, D-050, D-022
+' Nguồn: security-design §3, §11; api-contract §9.7. DRAFT. External LLM mặc định L0 (tắt).
+title SEQ-08 AI Gateway: Kill Switch, cờ, Policy, định tuyến; điều khiển Kill Switch
+skinparam shadowing false
+actor "Người dùng (PWA)" as C
+actor "SYSADMIN / BQL_HEAD" as AD
+participant "AiController" as Ctl
+participant "Policy" as P
+participant "AI Gateway" as G
+participant "AI cục bộ" as L
+participant "External LLM\n(L0 tắt)" as X
+database "PostgreSQL" as DB
+
+== Yêu cầu chạy AI (A1 phân loại / A2 hỏi đáp / A3 cờ bất thường) ==
+C -> Ctl: POST /ai/... (ai.run.*)
+Ctl -> P: authorize(principal, ai.run.*, resource)
+P -> P: 1. phiên hợp lệ (401 nếu không)
+P -> DB: SELECT v_ai_control_state (kill_switch, flags)
+alt 2. Kill Switch kích hoạt
+  P -> DB: INSERT ai_usage_log (status=refused_kill_switch, siêu dữ liệu, không nội dung)
+  P --> C: DENY ai_stopped
+  note over C: Nghiệp vụ thủ công tiếp tục: phân loại tay, tìm tài liệu, kiểm chỉ số tay
+else không kích hoạt
+  alt cờ tính năng a1/a2/a3 tắt
+    G --> C: bỏ qua tính năng (không gọi mô hình)
+  else cờ bật
+    P -> P: 3-7. vai trò, luật theo action, phạm vi, quan hệ cư trú
+    note right: Policy kiểm quyền TRƯỚC khi dựng ngữ cảnh (FR-AI-09: A2 không lấy dữ liệu căn khác)
+    opt không đủ quyền
+      P --> C: DENY (403/404)
+    end
+    P --> Ctl: ALLOW
+    Ctl -> G: run(feature, principal)
+    G -> DB: SELECT dữ liệu theo id, chỉ phạm vi đã cấp; dựng ngữ cảnh có dấu phân cách
+    note right: LLM không có công cụ/ghi (chống prompt injection)
+    opt ca khẩn (FR-AI-03, FR-EMG-01)
+      G --> C: không qua AI, đi luồng khẩn trực tiếp
+    end
+    G -> G: định tuyến: cục bộ (mặc định)
+    alt external_llm = L0 (mặc định)
+      G -> L: suy luận cục bộ
+    else L1/L2 (CHƯA DUYỆT)
+      note over G, X
+        Bật cần Payload Approval Policy + nhà cung cấp + ngân sách: CHƯA DUYỆT.
+        PayloadGuard chỉ là điểm chừa (lược đồ + dò PII). Không PII/ảnh ra ngoài (D-022).
+      end note
+      G -> X: (điểm chừa) sau PayloadGuard
+      alt lỗi / timeout / PayloadGuard chặn
+        G -> DB: INSERT ai_usage_log (branch=external, status=error|timeout|blocked_by_guard)
+        G -> L: rơi về cục bộ
+      end
+    end
+    alt AI cục bộ lỗi (FR-AI-02, FR-AI-08)
+      G -> DB: INSERT ai_usage_log (branch=local, status=error)
+      G --> C: phương án thủ công (A1: phân loại tay; A2: chuyển BQL; A3: không sinh cờ)
+    else thành công
+      G -> DB: INSERT ai_usage_log (feature, branch, model, latency_ms, status=ok)
+      G --> C: gợi ý (con người quyết định)
+    end
+  end
+end
+
+== Điều khiển Kill Switch (ai.control.*, KHÔNG bị Kill Switch chặn) ==
+AD -> Ctl: POST /ai/control/killswitch {reason}  [kích hoạt: SYSADMIN hoặc BQL_HEAD]
+Ctl -> P: authorize(ai.control.killswitch_activate)
+P --> Ctl: ALLOW
+opt thiếu reason
+  Ctl --> AD: 422 REASON_REQUIRED
+end
+Ctl -> G: setControl(kill_switch, on, reason)
+G -> DB: BEGIN
+G -> DB: INSERT ai_control_event (control_key=kill_switch, old_value, new_value=on, changed_by, reason)
+G -> DB: INSERT audit_log (ai.control_change)
+G -> DB: COMMIT
+Ctl --> AD: 200 trạng thái mới
+AD -> Ctl: DELETE /ai/control/killswitch {reason}  [hủy: chỉ SYSADMIN]
+Ctl -> P: authorize(ai.control.killswitch_release)
+alt BQL_HEAD
+  P --> AD: 403 (chỉ SYSADMIN được hủy)
+else SYSADMIN
+  Ctl -> G: setControl(kill_switch, off, reason)
+  G -> DB: BEGIN; INSERT ai_control_event; INSERT audit_log (ai.control_change); COMMIT
+  note right: Không đổi external_llm (vẫn L0). PUT flags: chỉ SYSADMIN; external_llm khác L0 => 422 NOT_APPROVED
+  Ctl --> AD: 200
+end
+@enduml

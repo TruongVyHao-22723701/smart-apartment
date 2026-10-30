@@ -1,0 +1,70 @@
+@startuml seq-01-qr-scan-two-step
+' Trace: FR-QR-07, FR-QR-08, FR-QR-09, FR-QR-11, SC-203, SC-421, NFR-03, NFR-05
+' Nguồn: api-contract §9.2; data-model §6; security-design §7. DRAFT (TASK-007), chưa phải Gate 3.
+title SEQ-01 Quét QR tại chốt: kiểm tra (không tác dụng phụ) rồi quyết định
+skinparam shadowing false
+actor "Bảo vệ (PWA)" as C
+participant "GateController" as Ctl
+participant "Policy" as P
+participant "GateService" as S
+database "PostgreSQL" as DB
+
+== Bước 1: check (chỉ đọc, không ghi log, có giới hạn tốc độ) ==
+C -> Ctl: POST /gate/scans/check {token, gate_id, direction}
+Ctl -> Ctl: giới hạn tốc độ theo bảo vệ/cổng/IP (NFR-03)
+alt vượt giới hạn
+  Ctl --> C: 429 RATE_LIMITED
+else trong giới hạn
+  Ctl -> P: authorize(guard, gate.scan, gate)
+  P --> Ctl: ALLOW
+  Ctl -> S: check(token, gate_id)
+  S -> DB: SELECT access_pass WHERE token_hash = sha256(token)
+  note right: Không UPDATE, không INSERT gate_scan_log
+  S --> Ctl: would_allow, reason, guest_label, unit_label
+  Ctl --> C: 200 {would_allow, reason} (thông tin tối thiểu)
+end
+
+== Bước 2: quyết định POST /gate/scans (Idempotency-Key bắt buộc) ==
+C -> Ctl: POST /gate/scans {token, gate_id, direction, decision, deny_reason}
+Ctl -> P: authorize(guard, gate.scan, gate)
+P --> Ctl: ALLOW
+Ctl -> S: decide(key, request)
+S -> DB: SELECT idempotency_key WHERE key = ?
+alt key đã có, cùng request_hash
+  S --> C: trả đúng kết quả cũ (không ghi dòng thứ hai)
+else key đã có, khác request_hash
+  S --> C: 422 IDEMPOTENCY_MISMATCH
+else key mới
+  S -> DB: BEGIN
+  alt decision = deny
+    opt deny_reason rỗng
+      S -> DB: ROLLBACK
+      S --> C: 422 REASON_REQUIRED
+    end
+    S -> DB: INSERT gate_scan_log (result=denied_by_guard, deny_reason)
+    note right: KHÔNG UPDATE access_pass; lượt không đổi
+  else decision = admit, direction = in
+    S -> DB: UPDATE access_pass SET remaining_uses = remaining_uses - 1\nWHERE id=? AND status='active' AND remaining_uses>0\nAND now() BETWEEN valid_from AND valid_until\nAND (gate_id IS NULL OR gate_id=?) RETURNING remaining_uses
+    alt 1 hàng
+      S -> DB: INSERT gate_scan_log (result=allowed)
+    else 0 hàng
+      S -> DB: SELECT access_pass (đọc lại lý do)
+      S -> DB: INSERT gate_scan_log (result=denied_expired|no_uses|gate|revoked|unknown)
+      note right: Không tìm thấy mã: chỉ lưu presented_hash
+    end
+  else decision = admit, direction = out
+    S -> DB: INSERT gate_scan_log (result=recorded_out)
+    note right: Chiều ra chỉ INSERT log, không UPDATE access_pass (FR-QR-08)
+  end
+  S -> DB: INSERT idempotency_key (key, request_hash, response)
+  S -> DB: INSERT audit_log (gate.scan)
+  S -> DB: COMMIT
+  S --> Ctl: kết quả
+  Ctl --> C: 200 {decision: allowed|denied, reason}
+  note over Ctl, C: "Bị từ chối" trả 200, không dùng 4xx. Không điều khiển thiết bị (FR-QR-09)
+end
+note over S, DB
+  SC-203/421: N luồng quét cùng pass còn k lượt => đúng k allowed, N-k denied_no_uses; log đủ N dòng.
+  Mỗi lần quét có ĐÚNG MỘT dòng gate_scan_log kết quả cuối (bảng chỉ-thêm).
+end note
+@enduml

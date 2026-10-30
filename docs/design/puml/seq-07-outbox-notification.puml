@@ -1,0 +1,72 @@
+@startuml seq-07-outbox-notification
+' Trace: FR-NTF-02, FR-NTF-03, FR-NTF-04, FR-NTF-05, NFR-05
+' Nguồn: data-model §6 (Idempotency outbox); dbml job_queue, notice_delivery. DRAFT.
+' PROPOSAL (đã tham vấn opus-architect 30/10/2026, chờ Gate 3): hàng đợi tự dựng poll trên bảng job_queue qua JobQueuePort
+' (enqueue(tx,...), claim, complete, fail) để đổi được thư viện.
+title SEQ-07 Outbox thông báo: enqueue cùng giao dịch, worker gửi idempotent
+skinparam shadowing false
+actor "BQL (PWA)" as C
+participant "AnnouncementController" as Ctl
+participant "Policy" as P
+participant "NotificationService" as S
+queue "JobQueuePort\n(PROPOSAL)" as Q
+database "PostgreSQL" as DB
+participant "Worker 1" as W1
+participant "Worker 2" as W2
+
+== Nghiệp vụ: publish + outbox cùng một giao dịch ==
+C -> Ctl: POST /announcements/{id}/publish + Idempotency-Key
+Ctl -> P: authorize(BQL, announcement.publish, announcement)
+P --> Ctl: ALLOW
+Ctl -> S: publish(id)
+S -> DB: BEGIN
+S -> DB: UPDATE announcement SET status='published', published_at=now() WHERE status='approved' (khẩn: không cần duyệt)
+S -> Q: enqueue(tx, kind=notify.deliver, dedupe_key=announce:{id}, payload={announcement_id})
+Q -> DB: INSERT job_queue ... ON CONFLICT (dedupe_key) DO NOTHING
+note right: Payload chỉ chứa id, không PII
+S -> DB: INSERT audit_log (announcement.publish)
+S -> DB: COMMIT
+S --> C: 200 (hoặc 202)
+note over S, DB: Rollback nghiệp vụ => không còn job. Commit => chắc chắn có job (NFR-05).
+
+== Worker: poll, claim bằng SKIP LOCKED ==
+W1 -> DB: claim: UPDATE job_queue SET status='running', locked_by=w1, locked_until=now()+lease, attempts=attempts+1\nWHERE id IN (SELECT id FROM job_queue WHERE status='queued' AND run_at<=now()\nORDER BY run_at FOR UPDATE SKIP LOCKED LIMIT n) RETURNING *
+W2 -> DB: claim (cùng lúc)
+DB --> W2: không trả job đã bị W1 giữ (SKIP LOCKED)
+note over W1, W2: Hai worker cùng một job => chỉ một xử lý
+
+W1 -> DB: BEGIN
+W1 -> DB: SELECT announcement, residency hiệu lực theo id (FR-NTF-04: chỉ người có quan hệ hiệu lực)
+loop từng người nhận / kênh
+  W1 -> DB: INSERT notice_delivery (announcement_id, residency_id, person_id, channel, status=queued)\nON CONFLICT (announcement_id, residency_id, channel) DO NOTHING RETURNING id
+  alt có hàng mới
+    alt channel = in_app
+      W1 -> DB: UPDATE notice_delivery SET status='sent', sent_at=now() WHERE id=?
+    else channel = sim_external (kênh ngoài mô phỏng)
+      W1 -> W1: gửi mô phỏng
+      note right: Web Push CHƯA duyệt: chỉ ghi chú, không triển khai
+      opt gửi lỗi
+        W1 -> DB: UPDATE notice_delivery SET status='failed', attempts=attempts+1, last_error=?
+        note right: Ghi "Gửi lỗi", không báo đã gửi (FR-NTF-05); retry theo job
+      end
+    end
+  else 0 hàng (đã có từ lần chạy trước)
+    note over W1: bỏ qua, không gửi trùng
+  end
+end
+W1 -> DB: UPDATE job_queue SET status='done' WHERE id=? AND locked_by=w1 AND status='running'
+alt 0 hàng (mất lease)
+  W1 -> DB: ROLLBACK
+else 1 hàng
+  W1 -> DB: COMMIT
+end
+
+== Lỗi và retry ==
+opt lỗi cả job
+  W1 -> DB: ROLLBACK
+  W1 -> Q: fail(job, error)
+  Q -> DB: UPDATE job_queue SET last_error, run_at = now() + min(30s*2^(attempts-1), 1h) + jitter,\nstatus = (attempts>=max_attempts ? 'dead' : 'queued')
+  note right: Retry chạy lại cùng job: notice_delivery UNIQUE chặn gửi trùng
+end
+note over S, DB: Đã gửi khác đã đọc: read_at ghi riêng khi người nhận mở (POST /announcements/{id}/read, FR-NTF-03).
+@enduml
