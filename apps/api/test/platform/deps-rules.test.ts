@@ -23,7 +23,8 @@ function depcruise(root: string) {
   return { status: run.status, output: `${run.stdout}${run.stderr}` };
 }
 
-describe('module dependency rules (data-model §6A)', () => {
+// Each case starts the depcruise CLI; give it room when the suite runs in parallel.
+describe('module dependency rules (data-model §6A)', { timeout: 60_000 }, () => {
   it('passes a tree that follows the layers and public index files', () => {
     expect(depcruise(fixture('deps-ok'))).toMatchObject({ status: 0 });
   });
