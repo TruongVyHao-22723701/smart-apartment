@@ -23,13 +23,14 @@
     "db:types": "node db/tools/types.mjs",
     "db:types:check": "node db/tools/types.mjs --verify",
     "seed": "node scripts/dev/todo.mjs T08-L0A-11",
-    "deps:check": "node scripts/dev/todo.mjs T08-L0A-3",
+    "deps:check": "depcruise apps/api/src --config .dependency-cruiser.cjs && node scripts/deps/check-tables.mjs apps/api/src",
     "openapi": "node scripts/dev/todo.mjs T08-L0A-8",
     "api:client": "node scripts/dev/todo.mjs T08-L0A-8",
     "test:authz": "node scripts/dev/todo.mjs T08-L0A-6"
   },
   "devDependencies": {
     "@types/node": "22.20.5",
+    "dependency-cruiser": "18.6.0",
     "eslint": "10.12.0",
     "prettier": "3.9.10",
     "typescript": "6.0.3",

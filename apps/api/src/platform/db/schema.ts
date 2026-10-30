@@ -53,6 +53,17 @@ export interface Building {
   project_id: Int8;
 }
 
+export interface IdempotencyKey {
+  created_at: Generated<Timestamp>;
+  endpoint: string;
+  expires_at: Timestamp;
+  key: string;
+  request_hash: string;
+  response_body: Json | null;
+  response_status: number | null;
+  user_id: Int8;
+}
+
 export interface Project {
   created_at: Generated<Timestamp>;
   id: Generated<Int8>;
@@ -62,5 +73,6 @@ export interface Project {
 export interface DB {
   audit_log: AuditLog;
   building: Building;
+  idempotency_key: IdempotencyKey;
   project: Project;
 }
