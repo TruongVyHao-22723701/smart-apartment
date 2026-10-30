@@ -48,6 +48,8 @@ Ngược lại, PR của Claude do Codex review: việc loại "Review" trong m�
 | 4 | `l0a-11` | Implement | `T08-L0A-6` đã merge | `codex/l0a-11-seed` |
 | 5 | `l0a-10` | Implement | `T08-L0A-5` và `T08-L0A-8` đã merge; Node trên máy ≥ 22.22.2 | `codex/l0a-10-web-shell` |
 | 6 | `l0a-15` | Implement | `T08-L0A-10` đã merge | `codex/l0a-15-ui-kit` |
+| 1 | `review-l0a-2` | Review | PR #28 đang mở (xem §3.1, dòng `l0a-2`) | `codex/review-l0a-2` |
+| 1 | `review-l0a-3` | Review | PR #31 đang mở (xem §3.1, dòng `l0a-3`) | `codex/review-l0a-3` |
 | — | `review-<task>` | Review | mỗi PR mới của làn A (Claude sẽ thêm dòng) | `codex/review-<task>` |
 
 Nếu không việc nào đủ điều kiện, Codex báo "chưa có việc" và dừng, không tự chọn việc khác.
@@ -63,6 +65,14 @@ Với PR làn A khác: thay số PR, nhánh và mục brief tương ứng; tệp
 | Đối chiếu | Brief §3, §4, mục `T08-L0A-1` ở §6, §7. Kiểm: phạm vi tệp; gói đúng bản ghim (D-089); log không có PII; `/api/v1/health` và `/api/v1/ready`; `compose.yaml` không cần Dockerfile; `.env` thật không bị commit; các lệnh ở §3.2 |
 | Chạy | `npm ci`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`; `npm run env:init` + `docker compose up -d` nếu chạy được Docker (ghi NOT RUN nếu không) |
 | Đầu ra | `docs/reviews/codex-l0a-1.md` theo `docs/reviews/_template.md`, ghi nhánh và SHA đã review; mở PR riêng chỉ chứa tệp này |
+
+**`review-l0a-2` (PR #28, nhánh `claude/l0a-2-db-roles`):** đối chiếu brief mục `T08-L0A-2` ở §6, data-model §5.4 và §7, plan §5.3 (PoC-1).
+Kiểm thêm: thuộc tính và quyền của 5 vai DB; không có default privilege nào cho `sa_app`; trigger chỉ-thêm (NT-E1, NT-E3); `db:reset` chỉ chạy trên host local/CI; mật khẩu không lọt vào log hay repo.
+Chạy thêm `npm run db:reset`, `npm run db:migrate` (lần hai không có migration mới) và `npm run db:types:check`. Đầu ra: `docs/reviews/codex-l0a-2.md`.
+
+**`review-l0a-3` (PR #31, nhánh `claude/l0a-3-platform`, xếp chồng trên PR #28; chỉ review commit `e6da3ca`):** đối chiếu brief mục `T08-L0A-3` ở §6, data-model §5.5, §6A, §9, api-contract §3, §5, security NT-J1…J6.
+Kiểm thêm: binding Idempotency theo AF-023 (khác user, khác id, khác action đều → 422, không lộ phản hồi cũ); hành vi đồng thời NT-J5; rollback toàn luồng ở PoC-7; luật lớp trong `scripts/deps/modules.cjs` khớp §6A; khung lỗi không lộ nguyên nhân của 5xx.
+Chạy thêm `npm run deps:check`; thử thêm một import ngược vào `apps/api/src` (không commit) để xác nhận lệnh đỏ. Đầu ra: `docs/reviews/codex-l0a-3.md`.
 
 ### 3.2. `l0a-14` — fixture kỳ vọng NT-A (T08-L0A-14)
 
@@ -81,6 +91,8 @@ Với PR làn A khác: thay số PR, nhánh và mục brief tương ứng; tệp
 
 Theo đúng mục tương ứng ở brief §6. Claude sẽ bổ sung ghi chú riêng ở đây khi việc gần tới lượt, ví dụ tên tệp hoặc lệnh làn A đã chốt.
 Nếu ghi chú chưa có thì làm theo brief.
+
+- `l0a-11` (seed): test DB của L0A-2/L0A-3 ghi vào DB dev các dòng chỉ-thêm không xóa được (`audit_log`). Vì vậy seed tất định phải chạy ngay sau `db:reset`: `db:reset` = drop → migrate → seed. Không seed chồng lên DB đã chạy test (finding F4 của opus ở PR #28).
 
 ## 4. Prompt cố định gửi Codex
 
