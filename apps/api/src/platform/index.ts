@@ -1,4 +1,16 @@
 // Public surface of L0 (data-model §6A). Modules import from here, not from the files below.
+export {
+  ApprovalPort,
+  ApprovalSettingsPort,
+  BQT_STEP_ROLE,
+  SeparationOfDutiesError,
+  type ApprovalActor,
+  type ApprovalStatus,
+  type ApprovalView,
+  type CreateApprovalRequest,
+  type DecideRequest,
+  type DecideResult,
+} from './approval/approval.port';
 export { AuditService, type AuditEntry } from './audit/audit.service';
 export { BUSINESS_TZ, Clock, FixedClock, SystemClock, businessDate } from './clock/clock';
 export { AppError, type FieldError } from './errors/app-error';

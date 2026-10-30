@@ -7,6 +7,8 @@ import type { ColumnType } from "kysely";
 
 export type AccountStatus = "active" | "disabled" | "locked";
 
+export type ApprovalStatus = "approved" | "cancelled" | "pending" | "rejected";
+
 export type Generated<T> = T extends ColumnType<infer S, infer I, infer U>
   ? ColumnType<S, I | undefined, U>
   : ColumnType<T, T | undefined, T>;
@@ -30,6 +32,31 @@ export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
 export type ScopeType = "building" | "global" | "unit";
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
+
+export interface ApprovalRequest {
+  building_id: Int8 | null;
+  created_at: Generated<Timestamp>;
+  decided_at: Timestamp | null;
+  decided_by: Int8 | null;
+  id: Generated<Int8>;
+  /**
+   * Bắt buộc khi rejected
+   */
+  reason: string | null;
+  requested_by: Int8;
+  /**
+   * Lần trình; trình lại sau từ chối = round + 1 (CR-001, D-075)
+   */
+  round: Generated<number>;
+  status: Generated<ApprovalStatus>;
+  step: number;
+  step_role: string;
+  /**
+   * Id đối tượng cần duyệt trong bảng của module sở hữu; không có FK (đa hình)
+   */
+  subject_id: Int8;
+  subject_type: string;
+}
 
 export interface AuditLog {
   action: string;
@@ -173,6 +200,7 @@ export interface UserAccount {
 }
 
 export interface DB {
+  approval_request: ApprovalRequest;
   audit_log: AuditLog;
   auth_session: AuthSession;
   building: Building;
