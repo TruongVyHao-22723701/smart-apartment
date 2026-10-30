@@ -10,5 +10,19 @@ export {
   type IdempotencyClaim,
   type IdempotencyRequest,
 } from './idempotency/idempotency.service';
+export { cronDedupeKey, cronSlot, type SlotUnit } from './jobs/cron-slot';
+export { JobWorker, type JobHandler, type WorkerOptions } from './jobs/job-worker';
+export { assertIdOnlyPayload, type JobPayload } from './jobs/job-payload';
+export {
+  JobFailedError,
+  JobLeaseLostError,
+  JobQueuePort,
+  type ClaimedJob,
+  type EnqueueRequest,
+  type EnqueueResult,
+  type JobResult,
+  type JobStatus,
+  type JobView,
+} from './jobs/job-queue.port';
 export { PlatformModule } from './platform.module';
 export { TxRunner, type TxContext } from './tx/tx-context';
