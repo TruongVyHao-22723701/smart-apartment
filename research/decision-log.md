@@ -195,6 +195,9 @@ Theo [03-gaps-and-decisions.md](gptwork-synthesis/03-gaps-and-decisions.md) — 
 - 30/10/2026 — TASK-007 #4: sequence-detailed v0.1 (DRAFT, 8 puml). Đề xuất (PROPOSAL, chưa duyệt) hàng đợi tự dựng SKIP LOCKED sau JobQueuePort; phát hành lô job cha/con chunk 50; tham vấn opus-architect. PlantUML NOT RUN (Java 8).
 - 30/10/2026 — TASK-007 #4: sequence-detailed v0.1 (DRAFT, 8 puml). Đề xuất (PROPOSAL, chưa duyệt) hàng đợi tự dựng SKIP LOCKED sau JobQueuePort; phát hành lô job cha/con chunk 50; tham vấn opus-architect. PlantUML NOT RUN (Java 8).
 - 30/10/2026 — Gate 3 closure nhóm 2 (DRAFT/PROPOSAL): AF-006, AF-009…AF-014, AF-017 vào data-model rev.4/security/API/DBML (75 bảng, 200 endpoint, 145 action); AF-016 chờ CR-002; ranh giới module là PROPOSAL (D-081).
+- 30/10/2026 — TASK-007 #5: ui-flows-v0.1 (DRAFT, claude/design-ui-flows): luồng màn hình theo vai trò, wireframe văn bản, quét QR hai bước, nhập bù NFR-13, PWA; PROPOSAL công cụ build + thư viện QR; Web Push CHƯA DUYỆT; Open Questions UI-01…15. Không có APPROVED mới.
+- 30/10/2026 — TASK-007 #5: người dùng chọn UI-03 = mặc định deny (bước 2 gửi deny kèm lý do hệ thống khi bước 1 báo không cho vào); ghi trong ui-flows-v0.1 §11.
+- 30/10/2026 — TASK-007 #5: sửa theo review Codex UI-RV-01..03 (trạng thái CHƯA RÕ/đối soát trước nhập bù, re-auth gắn người ban đầu, RS-21→RS-23); thêm UI-16..18; UI-03 giữ deny. Không APPROVED mới.
 
 ## E. Ghi chú mâu thuẫn nguồn (chưa quyết định)
 
