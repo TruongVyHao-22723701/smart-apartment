@@ -471,7 +471,7 @@ DB chỉ lưu SHA-256 của mã (security §7), nên mã **chỉ có thể hiể
 | Hiển thị bản ghi nhập bù | Mọi danh sách (nhật ký chốt, diễn biến sự cố) hiển thị nhãn **"Nhập bù"** và hai mốc: "xảy ra lúc" và "ghi lúc"; báo cáo/xuất tệp có cột đánh dấu nhập bù |
 | Điều kiện được nhập bù | Chỉ cho sự kiện **đã đối soát là chưa có bản ghi** (§3.9) hoặc sự kiện chưa bao giờ được gửi đi vì không có mạng từ đầu. Biểu mẫu GD-06 hiển thị các dòng nhật ký gần thời điểm thực tế đã nhập và buộc xác nhận "Đã đối soát, chưa có bản ghi" trước khi gửi. Hiện api-contract **không** nối lệnh nhập bù với lệnh quét gốc nên không tự khử trùng ở máy chủ (UI-16) |
 | Không nhập bù thay quét | Nhập bù **không** trừ lượt QR và không thay quyết định ở bước 2; chỉ là bản ghi sự kiện đã xảy ra (xem UI-04) |
-| Dữ liệu cục bộ | Bản nháp chỉ giữ trong bộ nhớ trang; đóng tab thì mất, có cảnh báo `beforeunload` ("Bạn chưa nhập bù N bản ghi"). Không dùng IndexedDB/`localStorage` cho PII (U7; UI-06) |
+| Dữ liệu cục bộ | Bản nháp chỉ giữ trong bộ nhớ trang; đóng tab thì mất, có cảnh báo `beforeunload` ("Còn N thao tác chưa rõ kết quả; đóng tab sẽ mất, hãy kiểm nhật ký trước"). Không dùng IndexedDB/`localStorage` cho PII (U7; UI-06) |
 | Ca kiểm thử nghiệm thu | Giả lập mất mạng (tắt mạng trong trình duyệt) → quét không gửi được → trạng thái CHƯA RÕ → có mạng, thử lại cùng key hoặc đối soát nhật ký → chỉ khi thật sự chưa có bản ghi mới nhập bù, bản ghi đánh dấu nhập bù có `occurred_at` thực tế; ca lost-ACK (đã commit, mất phản hồi) chỉ để lại **một** dòng log (NFR-13, SC-207) |
 
 ---
