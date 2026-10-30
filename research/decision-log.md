@@ -149,6 +149,8 @@ Theo [03-gaps-and-decisions.md](gptwork-synthesis/03-gaps-and-decisions.md) — 
 | A27 | Khung pháp lý dữ liệu cá nhân hiện hành là Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 (hiệu lực 01/01/2026) và Nghị định 356/2025/NĐ-CP, thay Nghị định 13/2023; Điều 4 ghi quyền xem và đề nghị cung cấp dữ liệu của chủ thể. | SOURCE CLAIM — nguồn thứ cấp (LSVN, VCCI, thuvienphapluat, công ty luật), chưa đối chiếu Công báo; làm rõ A09 |
 | A28 | Căn cứ áp giá cho phí trông giữ xe và tiền nước sinh hoạt tại chung cư khác với giá dịch vụ quản lý vận hành (Điều 151 Luật Nhà ở 2023 loại các khoản này khỏi giá dịch vụ); cơ quan/văn bản quyết định từng loại chưa xác định. | ASSUMPTION — chưa kiểm văn bản gốc (D-062) |
 | A29 | Thông tư 145/2025/TT-BTC (ban hành 31/12/2025, hiệu lực 15/02/2026) hướng dẫn định giá nước sạch và làm Thông tư 44/2021/TT-BTC hết hiệu lực; bậc giá theo m³/đồng hồ/tháng; không quy định chia theo ngày trong kỳ. Giá bán lẻ cụ thể theo quyết định của UBND tỉnh nơi có chung cư. | FACT về số hiệu/ngày hiệu lực (Cổng văn bản Chính phủ, kiểm 19/10/2026); SOURCE CLAIM về Điều 7, Điều 9.2 (trích qua LuatVietnam, người dùng đối chiếu VBPL) |
+| A30 | Kế toán/Thủ quỹ không thấy SĐT/email cư dân (chỉ tên + căn) khi security §9 và data-model §9 lệch nhau; Kế toán không thấy biển số, Thủ quỹ không thấy payer_name (L0A-6, review L6-05). | PROPOSAL — chờ người dùng |
+| A31 | AF-024: authz.denied ghi tối đa 1 hàng audit/(người dùng, action, loại đối tượng)/5 phút kèm số lần bị gộp (suppressed); mọi lần từ chối vẫn có dòng log (L0A-6). | PROPOSAL — chờ người dùng |
 
 ## D. Nhật ký thay đổi
 
@@ -221,6 +223,7 @@ Theo [03-gaps-and-decisions.md](gptwork-synthesis/03-gaps-and-decisions.md) — 
 - 30/10/2026 — D-089: duyệt brief TASK-009 L0A và danh sách gói; D-090: tên 2 thành viên, gán A/B mặc định.
 - 30/10/2026 — D-091: xác nhận ngoại lệ phạm vi L0A-1 và hoãn advisory Multer đến trước L0A-9.
 - 30/10/2026 — D-092: người dùng ủy quyền Claude tự làm và tự merge các task L0A trong giới hạn ghi ở D-092.
+- 31/10/2026 — T08-L0A-13 (nháp, 31/10/2026): docs/poc/poc-results-v0.1.md đề xuất PoC-1 ĐẠT; PoC-2 ĐẠT bằng dự phòng đã duyệt (pg-boss 12.38.0 hỏng điều kiện 5, 7; DBML không đổi, không cần CR DN-4); PoC-3 CHƯA ĐẠT ĐỦ (chờ fixture L0A-14, gỡ AUTHZ_ALLOW_MISSING_FIXTURE); PoC-4 ĐẠT CÓ ĐIỀU KIỆN (lỗi kiểm tra = 400 theo api §3); PoC-5 chỉ phần build; PoC-6 chưa chạy; PoC-7 ĐẠT. Toàn bộ là PROPOSAL, chờ người dùng; L0A chưa đóng.
 
 ## E. Ghi chú mâu thuẫn nguồn (chưa quyết định)
 
