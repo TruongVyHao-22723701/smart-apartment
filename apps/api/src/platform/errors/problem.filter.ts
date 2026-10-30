@@ -65,6 +65,12 @@ export class ProblemFilter implements ExceptionFilter {
   }
 
   private toProblem(exception: unknown): Problem {
+    if (exception instanceof AppError && exception.status >= 500) {
+      // A 5xx AppError may wrap an internal cause: keep its status, never its title/detail/errors.
+      this.logger.error({ err: { name: 'AppError', code: exception.code } }, 'server error');
+      const [code, title] = BY_STATUS[exception.status] ?? INTERNAL;
+      return { type: TYPE_BASE + slug(code), title, status: exception.status, code };
+    }
     if (exception instanceof AppError) {
       return {
         type: TYPE_BASE + slug(exception.code),
