@@ -419,8 +419,12 @@ describe.skipIf(!hasDb)('job queue (PoC-2)', { timeout: 30_000 }, () => {
       worker.register(k, async (_tx, job) => {
         if (job.id !== first.id) return;
         clock.advance(LEASE);
-        await new Promise((resolve) => setTimeout(resolve, 150)); // heartbeats every 30 ms
-        waitingLease = (await row(second.id)).locked_until;
+        // Heartbeats run every 30 ms; wait (up to 5 s on a busy machine) until one has landed.
+        for (let i = 0; i < 100; i += 1) {
+          await new Promise((resolve) => setTimeout(resolve, 50));
+          waitingLease = (await row(second.id)).locked_until;
+          if (waitingLease!.getTime() > clock.now().getTime()) break;
+        }
       });
       try {
         expect(await worker.runOnce()).toBeGreaterThanOrEqual(2); // earlier kinds may be due too

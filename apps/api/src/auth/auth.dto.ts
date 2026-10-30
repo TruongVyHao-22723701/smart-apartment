@@ -1,0 +1,62 @@
+import { ApiProperty } from '@nestjs/swagger';
+import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
+
+/**
+ * Body of `POST /auth/login` (api-contract §8.1). Limits match the former hand-written check.
+ * Decorators run bottom-up and the pipe stops at the first failure per field: type, then empty,
+ * then length (a PROPOSAL convention, so each field reports one code).
+ */
+export class LoginDto {
+  @ApiProperty({ maxLength: 100, example: 'Test.0001' })
+  @MaxLength(100)
+  @IsNotEmpty()
+  @IsString()
+  login_id!: string;
+
+  @ApiProperty({ maxLength: 1024, format: 'password' })
+  @MaxLength(1024)
+  @IsNotEmpty()
+  @IsString()
+  password!: string;
+}
+
+export class UserRefDto {
+  @ApiProperty({ example: '1' })
+  id!: string;
+
+  @ApiProperty()
+  login_id!: string;
+}
+
+export class LoginResponseDto {
+  @ApiProperty({ type: UserRefDto })
+  user!: UserRefDto;
+
+  @ApiProperty({ description: 'Mã CSRF, gửi lại trong header X-CSRF-Token' })
+  csrf_token!: string;
+}
+
+export class RoleDto {
+  @ApiProperty()
+  role_code!: string;
+
+  @ApiProperty()
+  scope!: string;
+
+  @ApiProperty({ type: String, nullable: true })
+  building_id!: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  unit_id!: string | null;
+}
+
+export class MeDto {
+  @ApiProperty()
+  id!: string;
+
+  @ApiProperty()
+  login_id!: string;
+
+  @ApiProperty({ type: [RoleDto] })
+  roles!: RoleDto[];
+}
