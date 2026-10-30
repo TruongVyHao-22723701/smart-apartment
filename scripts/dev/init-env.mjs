@@ -8,7 +8,7 @@ const parse = (text) =>
   Object.fromEntries(
     text
       .split(/\r?\n/)
-      .map((line) => /^([A-Z_]+)=(.*)$/.exec(line))
+      .map((line) => /^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/.exec(line))
       .filter(Boolean)
       .map((m) => [m[1], m[2]]),
   );
@@ -33,7 +33,7 @@ const changed = Object.keys(parse(template)).filter((k) => existing[k] !== v[k])
 const out = template
   .split(/\r?\n/)
   .map((line) => {
-    const m = /^([A-Z_]+)=/.exec(line);
+    const m = /^([A-Za-z_][A-Za-z0-9_]*)=/.exec(line);
     return m ? `${m[1]}=${v[m[1]]}` : line;
   })
   .join('\n');
