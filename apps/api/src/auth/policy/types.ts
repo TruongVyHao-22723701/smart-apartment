@@ -116,10 +116,21 @@ export class ClosedBqtStepFlag extends BqtStepFlag {
 /**
  * Which objects a caller may list for an action. List queries MUST filter with this in the
  * repository (security §4, last paragraph), or the count and paging leak other buildings.
- * `buildings` carries `unitIds` when the caller is also a resident of those units.
+ * - `buildings`: `building_id IN ids`, OR `unit_id IN unitIds` when the caller is also a
+ *   resident of those units (review L6-16).
+ * - `self`: the caller's own rows only (`person_id = personId`), for `*.read_own` actions owned
+ *   by a person (`person.read_own`, `announcement.read_own`).
+ * - `history`: `history.read_own`: rows of `personId` whose day lies inside one of `relations`
+ *   (unit plus inclusive dates); retention and "directly verified" are still checked per row.
  */
 export type ScopeFilter =
   | { kind: 'all' }
   | { kind: 'buildings'; ids: string[]; unitIds?: string[] }
   | { kind: 'units'; ids: string[] }
+  | { kind: 'self'; personId: string }
+  | {
+      kind: 'history';
+      personId: string;
+      relations: { unitId: string; from: string; to: string | null }[];
+    }
   | { kind: 'none' };

@@ -401,10 +401,21 @@ describe('L6-03: scopeFor for list queries', () => {
     });
     const ended = policy(at('2026-11-02T17:00:00Z'), relation({ validTo: '2026-11-02' }));
     expect(await ended.scopeFor(resident(), 'fee_notice.read_own')).toEqual({ kind: 'none' });
-    expect(await ended.scopeFor(resident(), 'history.read_own')).toEqual({
-      kind: 'units',
-      ids: ['101'],
-    });
+    const history = await ended.scopeFor(resident(), 'history.read_own');
+    expect(history).toMatchObject({ kind: 'history', personId: resident().personId });
+    expect(history.kind === 'history' && history.relations.map((r) => [r.unitId, r.to])).toEqual([
+      ['101', '2026-11-02'],
+    ]);
+  });
+  it('person-owned reads list the caller only, not the whole unit (L6-15)', async () => {
+    for (const action of ['person.read_own', 'announcement.read_own']) {
+      expect(await p.scopeFor(resident(), action)).toEqual({
+        kind: 'self',
+        personId: resident().personId,
+      });
+    }
+    const ended = policy(at('2026-11-02T17:00:00Z'), relation({ validTo: '2026-11-02' }));
+    expect(await ended.scopeFor(resident(), 'person.read_own')).toEqual({ kind: 'none' });
   });
   it('a staff member who is also a resident gets both', async () => {
     const both: Actor = {

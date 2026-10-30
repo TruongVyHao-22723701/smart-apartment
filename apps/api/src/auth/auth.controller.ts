@@ -1,5 +1,7 @@
 import { Body, Controller, Get, Header, HttpCode, Post, Req, Res } from '@nestjs/common';
-import { AppError } from '../platform';
+import { ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiProblemResponses } from '../platform';
+import { LoginDto, LoginResponseDto, MeDto } from './auth.dto';
 import { type AuthRequest, CSRF_COOKIE, Public, SESSION_COOKIE, sessionToken } from './auth.guard';
 import { AuthService, type LoginResult, type Me } from './auth.service';
 import { SessionOnly } from './policy';
@@ -22,26 +24,24 @@ const cookieOptions = (httpOnly: boolean): CookieOptions => ({
   path: '/',
 });
 
-const text = (value: unknown, max: number): value is string =>
-  typeof value === 'string' && value.length > 0 && value.length <= max;
-
 /** api-contract §8.1. Answers carry the CSRF token or account data: never cached. */
+@ApiTags('auth')
 @Controller('auth')
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
   @Public()
+  @ApiOperation({ summary: 'Đăng nhập, cấp phiên + CSRF' })
+  @ApiOkResponse({ type: LoginResponseDto })
+  @ApiProblemResponses(400, 401, 429)
   @Post('login')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   async login(
-    @Body() body: { login_id?: unknown; password?: unknown } | undefined,
+    @Body() body: LoginDto,
     @Req() req: AuthRequest,
     @Res({ passthrough: true }) res: CookieResponse,
   ): Promise<{ user: LoginResult['user']; csrf_token: string }> {
-    if (!text(body?.login_id, 100) || !text(body?.password, 1024)) {
-      throw new AppError(400, 'BAD_REQUEST', 'Thiếu tên đăng nhập hoặc mật khẩu');
-    }
     const result = await this.auth.login({
       loginId: body.login_id,
       password: body.password,
@@ -58,6 +58,9 @@ export class AuthController {
 
   @SessionOnly()
   @Post('logout')
+  @ApiOperation({ summary: 'Đăng xuất, thu hồi phiên' })
+  @ApiNoContentResponse()
+  @ApiProblemResponses(401, 403)
   @HttpCode(204)
   async logout(
     @Req() req: AuthRequest,
@@ -70,6 +73,9 @@ export class AuthController {
 
   @SessionOnly()
   @Get('me')
+  @ApiOperation({ summary: 'Thông tin phiên, vai trò, căn hiệu lực' })
+  @ApiOkResponse({ type: MeDto })
+  @ApiProblemResponses(401)
   @Header('Cache-Control', 'no-store')
   me(@Req() req: AuthRequest): Promise<Me> {
     return this.auth.me(req.session!);
