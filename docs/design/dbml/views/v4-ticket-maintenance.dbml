@@ -38,6 +38,8 @@ Enum wo_status {
   in_progress
   submitted
   confirmed
+  on_hold [note: 'CHỜ CR-002 (đổi SD-08/mô hình, AF-016, D-081): tạm hoãn kèm lý do; chưa áp vào SRS/docs/models']
+  cancelled [note: 'CHỜ CR-002 (AF-016): hủy kèm cancel_reason; giao lại ticket hủy WO mở (replaces_work_order_id)']
 }
 
 Enum incident_status {
@@ -107,13 +109,20 @@ Table work_order {
   qr_exception boolean [not null, default: false, note: 'FR-QR-03']
   qr_exception_confirmed_by bigint
   confirmed_by bigint [note: 'xác nhận BQL (FR-TKT-07, FR-MNT-05)']
+  hold_reason text [note: 'CHỜ CR-002 (AF-016): bắt buộc khi status=on_hold']
+  cancel_reason varchar(200) [note: 'CHỜ CR-002 (AF-016): bắt buộc khi status=cancelled; vd reassigned, ticket_closed, plan_cancelled']
+  cancelled_by bigint [note: 'CHỜ CR-002 (AF-016)']
+  cancelled_at timestamptz [note: 'CHỜ CR-002 (AF-016)']
+  replaces_work_order_id bigint [note: 'CHỜ CR-002 (AF-016): WO mới trỏ WO bị hủy khi giao lại ticket']
   created_at timestamptz [not null, default: `now()`]
   indexes {
     (assignee_id, status)
     (ticket_id)
     (maintenance_task_id)
   }
-  Note: 'FR-TKT-03, FR-MNT-03..05. CHECK ticket_id IS NOT NULL OR maintenance_task_id IS NOT NULL.'
+  Note: '''FR-TKT-03, FR-MNT-03..05. CHECK ticket_id IS NOT NULL OR maintenance_task_id IS NOT NULL.
+  AF-012 (PROPOSAL, D-081 AQ-09): shift = mã ca; "đúng ca" khi quét QR thiết bị = thời điểm quét (Asia/Ho_Chi_Minh) nằm trong cửa sổ giờ của ca đó (config_value khóa shift.<mã>) vào ngày maintenance_task.due_date; không có lịch trực theo người, chỉ so assignee_id với người quét.
+  AF-016 (PROPOSAL, CHỜ CR-002 - đổi SD-08/mô hình, chưa áp vào SRS): (1) thêm trạng thái on_hold, cancelled(reason); (2) giao lại ticket hủy mọi WO mở của ticket (cancelled, cancel_reason=reassigned) trong cùng giao dịch rồi tạo WO mới (replaces_work_order_id), không để hai WO in_progress; (3) QR thiết bị chỉ bắt buộc khi maintenance_task_id IS NOT NULL (WO bảo trì có thiết bị); WO sửa chữa trong căn (chỉ ticket_id) chuyển in_progress không cần QR.'''
 }
 
 Table incident {
@@ -303,6 +312,7 @@ Ref: checklist_result.work_order_id > work_order.id
 Ref: checklist_result.item_id > checklist_item.id
 Ref: checklist_result.linked_ticket_id > ticket.id
 Ref: contractor_record.work_order_id > work_order.id
+Ref: work_order.replaces_work_order_id - work_order.id
 Ref: incident_responder.incident_id > incident.id
 Ref: ticket.incident_id > incident.id
 

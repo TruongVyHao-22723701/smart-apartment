@@ -193,6 +193,7 @@ Theo [03-gaps-and-decisions.md](gptwork-synthesis/03-gaps-and-decisions.md) — 
 - 30/10/2026 — TASK-007 rev.2: sửa REV1-01…05 (review Codex rev.1) trên claude/task-007-close; DBML 74 bảng parse OK
 - 30/10/2026 — TASK-007 #4: sequence-detailed v0.1 (DRAFT, 8 puml). Đề xuất (PROPOSAL, chưa duyệt) hàng đợi tự dựng SKIP LOCKED sau JobQueuePort; phát hành lô job cha/con chunk 50; tham vấn opus-architect. PlantUML NOT RUN (Java 8).
 - 30/10/2026 — TASK-007 #4: sequence-detailed v0.1 (DRAFT, 8 puml). Đề xuất (PROPOSAL, chưa duyệt) hàng đợi tự dựng SKIP LOCKED sau JobQueuePort; phát hành lô job cha/con chunk 50; tham vấn opus-architect. PlantUML NOT RUN (Java 8).
+- 30/10/2026 — Gate 3 closure nhóm 2 (DRAFT/PROPOSAL): AF-006, AF-009…AF-014, AF-017 vào data-model rev.4/security/API/DBML (75 bảng, 200 endpoint, 145 action); AF-016 chờ CR-002; ranh giới module là PROPOSAL (D-081).
 
 ## E. Ghi chú mâu thuẫn nguồn (chưa quyết định)
 

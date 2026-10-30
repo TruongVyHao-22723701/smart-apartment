@@ -39,6 +39,7 @@ Enum adjustment_kind {
   reverse_payment
   move_payment
   negative_to_credit
+  refund [note: 'AF-010 (PROPOSAL, D-081 mặc định): đề nghị hoàn tiền từ Dư có; amount_vnd <= Dư có, evidence_file_id bắt buộc; duyệt cuối sinh payment_txn kind=refund + ledger_entry type=refund']
 }
 
 Table receivable {

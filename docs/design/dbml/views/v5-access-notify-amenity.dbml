@@ -188,6 +188,23 @@ Table notice_delivery {
   Note: 'FR-NTF-03..05: Đã gửi khác Đã đọc, theo từng người nhận (BR-732). status/attempts/last_error đã có (khớp seq-07). Điều kiện thử lại: status IN (queued, failed) AND attempts < max_delivery_attempts; max_delivery_attempts là khóa cấu hình kỹ thuật trong config_key (PROPOSAL rev.3, mặc định 5, chưa duyệt).'
 }
 
+Table staff_alert {
+  id bigint [pk, increment]
+  user_id bigint [not null, note: 'người nhận (nhân viên); một dòng mỗi người nhận, chọn lúc tạo theo role_assignment hiệu lực + tòa; read_at là của riêng người đó']
+  building_id bigint [note: 'tòa của đối tượng; null = cấp dự án (chỉ người nhận vai trò global, AF-013)']
+  kind varchar(40) [not null, note: 'ticket_overdue (FR-TKT-05), urgent_report (FR-EMG-01), ai_urgent_hint (FR-AI-03), maintenance_overdue (FR-MNT-07), residency_review_due (FR-RES-08), booking_debt_warning (FR-AMN-06)']
+  object_type varchar(40) [not null]
+  object_id bigint [not null]
+  dedupe_key varchar(150) [not null, unique, note: 'chống tạo lại khi job chạy lại: kind:object_type:object_id:slot:user_id']
+  created_at timestamptz [not null, default: `now()`]
+  read_at timestamptz
+  indexes {
+    (user_id, read_at, created_at)
+    (object_type, object_id)
+  }
+  Note: 'AF-011 (PROPOSAL): kênh cảnh báo cho nhân viên (notice_delivery chỉ cho cư dân). Chỉ chứa id + loại, không PII/nội dung. Sinh bởi job nền (job_queue) hoặc sự kiện nghiệp vụ cùng giao dịch; đọc qua GET /me/alerts (chỉ dòng của người gọi). Cho phép UPDATE read_at.'
+}
+
 Table amenity {
   id bigint [pk, increment]
   project_id bigint [not null]
@@ -227,7 +244,7 @@ Table amenity_booking {
   amenity_id bigint [not null]
   residency_id bigint [not null]
   unit_id bigint [not null]
-  building_id bigint
+  building_id bigint [not null, note: 'AF-013 (PROPOSAL): sao chép từ unit lúc đặt, bất biến; FK tổng hợp (unit_id, building_id) -> unit(id, building_id)']
   start_at timestamptz [not null]
   end_at timestamptz [not null]
   slot_exclusive boolean [not null, note: 'chốt lúc đặt = (amenity_rule.mode = slot); EXCLUDE chỉ áp khi true (RV-04)']
@@ -298,6 +315,7 @@ Ref: gate_scan_log.gate_id > gate.id
 Ref: announcement.fee_notice_id > fee_notice.id
 Ref: announcement.corrects_announcement_id - announcement.id
 Ref: notice_delivery.announcement_id > announcement.id
+Ref: staff_alert.building_id > building.id
 Ref: notice_delivery.residency_id > residency.id
 Ref: notice_delivery.person_id > person.id
 Ref: amenity.project_id > project.id
@@ -314,6 +332,7 @@ TableGroup access_notify_amenity {
   gate_scan_log
   announcement
   notice_delivery
+  staff_alert
   amenity
   amenity_rule
   amenity_booking

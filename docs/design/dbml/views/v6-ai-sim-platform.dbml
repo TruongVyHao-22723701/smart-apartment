@@ -166,6 +166,27 @@ Table iot_event {
   Note: '[APPEND-ONLY] Đợt 5. Gắn nguồn = giả lập (FR-SIM-03).'
 }
 
+Table approval_request {
+  id bigint [pk, increment]
+  subject_type varchar(40) [not null, note: 'fee_batch, fee_notice (thay thế/ngoại lệ), adjustment (gồm kind=refund, AF-010), vehicle, residency, maintenance_plan, announcement, kb_document_version, config_change_request, meter_replacement, meter_reading_correction, reading_lock, payment_payer_link, asset_change, meter_change, gate_change, incident_downgrade']
+  subject_id bigint [not null]
+  building_id bigint
+  step smallint [not null, note: '1 = BQL, 2 = BQT (nếu bật)']
+  round smallint [not null, default: 1, note: 'lần trình; trình lại sau từ chối/sửa lô = round + 1 (CR-001, D-075)']
+  step_role varchar(30) [not null]
+  status approval_status [not null, default: 'pending']
+  requested_by bigint [not null]
+  decided_by bigint
+  decided_at timestamptz
+  reason text [note: 'bắt buộc khi rejected']
+  created_at timestamptz [not null, default: `now()`]
+  indexes {
+    (subject_type, subject_id, round, step) [unique]
+    (status, step_role, building_id)
+  }
+  Note: 'FR-AUTH-04: CHECK decided_by <> requested_by khi cấu hình tách quyền bật (kiểm ở service + trigger). BQT bật/tắt = cấu hình (D-018).'
+}
+
 Table audit_log {
   id bigint [pk, increment]
   actor_user_id bigint [note: 'null = hệ thống (job)']
@@ -206,7 +227,7 @@ Table master_data_change {
 
 Table job_queue {
   id bigint [pk, increment]
-  kind varchar(50) [not null, note: 'notify.deliver, notify.remind, fee.generate, maintenance.generate, ticket.overdue, retention.sweep, ai.a3.run, ticket.autoclose']
+  kind varchar(50) [not null, note: 'notify.deliver, notify.remind, fee.generate, maintenance.generate, ticket.overdue, retention.sweep, ai.a3.run, ticket.autoclose, residency.apply_end, residency.sweep_end (AF-006), alert.generate (AF-011)']
   payload jsonb [not null]
   parent_job_id bigint [note: 'PROPOSAL rev.3 (SEQ-F1): job con trỏ job cha (fee.generate chunk ~50 căn); GET /jobs/{cha} tổng hợp từ con']
   dedupe_key varchar(150) [unique, note: 'chống tạo việc trùng; consumer idempotent. Quy ước chứa slot/kỳ (SEQ-F5): cron:<kind>:<slot>, fee.generate:{batch}:{version} (cha), fee.generate:{batch}:{version}:{chunk} (con). Không xóa dòng done trước hạn khử trùng (retention cấu hình): xóa dòng done = mất chống trùng']
@@ -304,6 +325,7 @@ TableGroup ai_sim_platform {
   ai_usage_log
   iot_device
   iot_event
+  approval_request
   audit_log
   master_data_change
   job_queue

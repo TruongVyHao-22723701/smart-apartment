@@ -64,6 +64,7 @@ Dạng `application/problem+json` (RFC 9457; SOURCE CLAIM, chưa đối chiếu 
 | 5xx | lỗi hệ thống; chi tiết chỉ trong log (không PII) | `INTERNAL` |
 
 Ba mã `EVIDENCE_REQUIRED`, `BATCH_NOT_APPROVED`, `CAPACITY_FULL` được suy ra từ sequence-detailed §7.1 và bổ sung ở rev.3 (PROPOSAL, SQ-5); `BATCH_REVOKED` chỉ là mã lỗi nội bộ của job (`last_error`), không phải mã HTTP.
+Rev.4 (PROPOSAL) thêm: 409 `CREDIT_ALREADY_APPLIED` (đảo/chuyển khi `credit_in` đã tiêu, AF-009); `REFUND_EXCEEDS_CREDIT` (422 lúc đề nghị, 409 lúc duyệt, AF-010).
 
 Quy tắc phân biệt 403/404: đối tượng cư dân không thuộc quan hệ hiệu lực, hoặc ngoài tòa được gán ⇒ **404** (FR-AUTH-03); đã thấy được đối tượng nhưng thiếu action ⇒ **403**. Cả hai ghi `authz.denied` (không nội dung).
 
@@ -79,7 +80,7 @@ Quy tắc phân biệt 403/404: đối tượng cư dân không thuộc quan h�
 | Loại | Cách làm |
 |---|---|
 | **Phát lại kỹ thuật** | Header `Idempotency-Key` (chuỗi ngẫu nhiên do client sinh, ≤ 80 ký tự). Lưu `(key, user, endpoint, request_hash, response)` ở `idempotency_key`, TTL ((24 giờ), cấu hình). Cùng key + cùng nội dung ⇒ **trả đúng phản hồi đã lưu**, không tác dụng phụ. Cùng key + khác nội dung ⇒ 422 `IDEMPOTENCY_MISMATCH`. |
-| **Bắt buộc** | `POST /payments`, `POST /payments/{id}/refund`, `POST /adjustments*`, `POST /gate/scans`, `POST /amenity-bookings`, `POST /access-passes`, `POST /fee-batches/{id}/issue`, `POST /meter-reading-corrections/{id}/approve`. Thiếu key ⇒ 400. |
+| **Bắt buộc** | `POST /payments`, `POST /units/{id}/refund-requests`, `POST /adjustments*`, `POST /gate/scans`, `POST /amenity-bookings`, `POST /access-passes`, `POST /fee-batches/{id}/issue`, `POST /meter-reading-corrections/{id}/approve`. Thiếu key ⇒ 400. |
 | **Hỗ trợ** (cột `I` ở §8) | các `POST` ghi khác chấp nhận header và dedupe như trên; không bắt buộc. |
 | **Ingest IoT** | khóa chống trùng là `event_id` trong thân (FR-SIM-02), không dùng header. |
 | **Trùng nghiệp vụ** (khác key, cùng căn/số tiền/tham chiếu/ngày) | `POST /payments` trả **409 `PAYMENT_DUPLICATE_WARNING`** kèm bản ghi nghi trùng; client gửi lại với **key mới** và `"confirm_duplicate": true` + lý do ⇒ ghi `duplicate_confirmed_by`. Phát lại kỹ thuật **không** bao giờ rơi vào nhánh này. |
@@ -99,7 +100,7 @@ Quy tắc phân biệt 403/404: đối tượng cư dân không thuộc quan h�
 
 ## 8. Danh mục endpoint
 
-Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một số endpoint bắt buộc, §5); `-` = không áp dụng (đọc hoặc tự idempotent). Cột **FR** = yêu cầu SRS được thực thi. Tổng cộng 198 endpoint (rev.1 CR-001).
+Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một số endpoint bắt buộc, §5); `-` = không áp dụng (đọc hoặc tự idempotent). Cột **FR** = yêu cầu SRS được thực thi. Tổng cộng 200 endpoint (rev.1: 198; rev.4 +3 −1: `POST /units/{id}/refund-requests` thay `POST /payments/{id}/refund`, `GET /me/alerts`, `POST /me/alerts/{id}/read`).
 
 ### 8.1. Xác thực và tài khoản (AUTH)
 
@@ -223,7 +224,7 @@ Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một s�
 | `POST /statement-lines/{id}/confirm` | Xác nhận ghép dòng sao kê → ghi thu | `payment.record` | I | FR-PAY-07 |
 | `GET /receivables` | Khoản phải thu, số còn nợ (view) | `receivable.read`, `receivable.read_own` | - | FR-RES-07, FR-PAY-10 |
 | `GET /units/{id}/credit` | Dư có | `receivable.read`, `receivable.read_own` | - | FR-PAY-03, FR-PAY-17 |
-| `POST /payments/{id}/refund` | Đề nghị hoàn tiền (duyệt BQL) | `adjustment.request` | I | FR-PAY-03 |
+| `POST /units/{id}/refund-requests` | Đề nghị hoàn tiền từ Dư có (`adjustment kind=refund`, số tiền ≤ Dư có, chứng từ; duyệt cuối sinh `payment_txn kind=refund`); thay `POST /payments/{id}/refund` (AF-010, PROPOSAL) | `adjustment.request` | I | FR-PAY-03 |
 | `POST /adjustments` | Đề nghị điều chỉnh/đảo/chuyển căn (lý do + chứng cứ) | `adjustment.request` | I | FR-PAY-11, FR-PAY-12, FR-PAY-15, FR-PAY-17 |
 | `POST /adjustments/{id}/approve` | Duyệt (BQL), rồi BQT nếu bật; sinh bút toán | `adjustment.approve`, `adjustment.approve_bqt` | I | FR-PAY-13, FR-PAY-14, FR-PAY-15, FR-PAY-16 |
 | `POST /adjustments/{id}/reject` | Từ chối kèm lý do | `adjustment.approve`, `adjustment.approve_bqt` | I | FR-PAY-13 |
@@ -270,7 +271,7 @@ Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một s�
 | `GET /asset-changes` | Đề nghị thay đổi thiết bị (người đề nghị: của mình; BQL: bản chờ) | `asset.change_read` | - | FR-MNT-01 |
 | `POST /asset-changes/{id}/approve` | BQL duyệt thay đổi thiết bị | `asset.approve` | I | FR-MNT-01, FR-AUTH-04 |
 | `POST /assets/{id}/qr` | Sinh/thay QR thiết bị | `maintenance_plan.write` | I | FR-QR-01 |
-| `POST /asset-scans` | Quét QR thiết bị (kiểm giao việc/đúng thiết bị/ca) | `asset_qr.scan` | - | FR-QR-02 |
+| `POST /asset-scans` | Quét QR thiết bị (kiểm giao việc/đúng thiết bị/đúng ca = cửa sổ giờ `shift.<mã>`, AF-012); sai ca ⇒ từ chối + audit | `asset_qr.scan` | - | FR-QR-02 |
 | `POST /asset-scans/manual` | QR hỏng: nhập mã + ảnh, chờ BQL xác nhận | `asset_qr.scan` | I | FR-QR-03 |
 | `GET /maintenance-plans` | Kế hoạch bảo trì | `maintenance_plan.write`, `maintenance_plan.approve`, `maintenance_plan.read_for_approval` | - | FR-MNT-02 |
 | `POST /maintenance-plans` | Lập kế hoạch (chu kỳ, checklist, hiệu lực) | `maintenance_plan.write` | I | FR-MNT-02 |
@@ -314,6 +315,8 @@ Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một s�
 | `POST /announcements/{id}/read` | Ghi nhận đã đọc | `announcement.read_own` | - | FR-NTF-03 |
 | `POST /announcements/{id}/paper-posted` | Ghi nhận đã dán giấy tại sảnh | `announcement.publish` | I | FR-NTF-06 |
 | `GET /me/notifications` | Thông báo của tôi, chưa đọc | `announcement.read_own` | - | FR-NTF-03, FR-NTF-05 |
+| `GET /me/alerts` | Cảnh báo cho nhân viên của tôi (AF-011): quá hạn ticket/bảo trì, báo khẩn, gợi ý AI, nhắc rà soát, cảnh báo nợ đặt chỗ; chỉ dòng của người gọi | session | - | FR-TKT-05, FR-MNT-07, FR-RES-08, FR-AMN-06, FR-AI-03 |
+| `POST /me/alerts/{id}/read` | Đánh dấu đã đọc cảnh báo của mình | session | - | FR-TKT-05 |
 
 ### 8.11. Tiện ích (AMN)
 
@@ -371,6 +374,7 @@ Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một s�
 | `POST /files` | Tải tệp (kiểm loại/kích thước) | session | I | FR-MTR-01, FR-TKT-01 |
 | `GET /files/{id}` | Tải xuống qua kiểm quyền đối tượng | theo đối tượng | - | NFR-04 |
 
+Quy tắc id tham chiếu (AF-014): `file_id` trong thân yêu cầu chỉ gắn được khi `uploaded_by` = người gọi và tệp chưa gắn; sai ⇒ 404 (không phân biệt). `POST /gate/scans` kiểm `access_pass.building_id = gate.building_id`.
 ### 8.16. Vận hành
 
 | Endpoint | Mô tả | Quyền (action) | Idem | FR |
@@ -445,6 +449,9 @@ Retry cùng `Idempotency-Key` trả đúng kết quả cũ (không ghi dòng th�
 
 Yêu cầu tạo: `{"kind":"adjust_notice"|"reverse_payment"|"move_payment"|"negative_to_credit","unit_id","target_notice_id"|"target_txn_id","amount_vnd","reason","evidence_file_id"}`; thiếu `reason`/`evidence_file_id` ⇒ 422. Duyệt: người duyệt ≠ người đề nghị (403 `SEPARATION_OF_DUTIES` khi tách quyền bật); bước BQT chỉ khi bật. Hiệu lực tài chính = các `ledger_entry` sinh **cùng giao dịch** với bước duyệt cuối; phản hồi liệt kê id bút toán.
 
+### 9.4a. Hoàn tiền và chặn đảo (rev.4, AF-009/AF-010; PROPOSAL)
+
+`POST /units/{id}/refund-requests` `{"amount_vnd","reason","evidence_file_id","target_txn_id"?}` + `Idempotency-Key` ⇒ tạo `adjustment kind=refund` (`pending`). 422 `REFUND_EXCEEDS_CREDIT` nếu `amount_vnd` > Dư có − hoàn đang chờ; 422 `EVIDENCE_REQUIRED`/`REASON_REQUIRED`. Duyệt qua `POST /adjustments/{id}/approve`: bước cuối đọc lại Dư có dưới khóa căn, vượt ⇒ 409 `REFUND_EXCEEDS_CREDIT`, đủ ⇒ sinh `payment_txn kind=refund` + `ledger_entry type=refund`. `POST /adjustments` với `reverse_payment`/`move_payment` mà phần `credit_in` của giao dịch gốc đã tiêu ⇒ **409 `CREDIT_ALREADY_APPLIED`** (cả lúc đề nghị và lúc duyệt), xử lý tay (data-model §5.3.1).
 ### 9.5. `POST /meter-readings` (FR-MTR-01/02/08)
 
 `{"meter_id","period_id","value_m3_x1000","photo_file_id","reading_kind":"period_close"|"mid_period","measured_on"}`. Không ảnh ⇒ 422 `PHOTO_REQUIRED`; số giảm ⇒ 422 `READING_DECREASE`; kỳ đã khóa ⇒ 409 `PERIOD_LOCKED`. `mid_period` cho chuyển nhà giữa kỳ (FR-MTR-08).
@@ -501,6 +508,7 @@ Ràng buộc (options §11.2): kiểm tra mọi đầu vào ở biên; lỗi kh�
 | API-06 | `DELETE` có thân (Kill Switch release) | Giữ, hoặc đổi sang `POST …/release` nếu proxy/Client không hỗ trợ |
 | API-08 | `contractor_record.write` và `meter_replacement.approve` chưa có trong SRS §3: có cho Hành chính/CSKH nhập biên bản nhà thầu? | **ĐÃ CHỌN (USER DECISION 19/10/2026, D-060): chỉ Trưởng/phó BQL** (theo chữ FR-TKT-03/FR-MNT-09/FR-MTR-03). Vẫn cần thêm hàng vào SRS §3 qua change request (chưa làm; SRS chưa đổi) |
 | API-07 | OCR (Đợt 4) và A2/A1 qua LLM ngoài | Chỉ cục bộ; LLM ngoài chưa duyệt |
+| API-09 | Giữ `POST /payments/{id}/refund` song song endpoint mới? | Không: thay bằng `POST /units/{id}/refund-requests` (hoàn trừ vào Dư có của căn) |
 
 ## 13. Điểm mở rộng và mục chưa duyệt
 
@@ -515,3 +523,4 @@ MFA/TOTP (không có endpoint; thêm `POST /auth/mfa/*` khi được duyệt), W
 - *Bước tiếp:* chờ Codex re-check #1/#2 và review #3; sau đó sequence-detailed (#4) khi người dùng cho tiếp.
 - *rev.1 (19/10/2026):* áp dụng CR-001 (D-061…D-077): 191 endpoint; cấu hình qua đề nghị–duyệt; lô thông báo phí; bản thay thế là dự thảo đi luồng duyệt (sửa AF-003); khóa chỉ số/đóng sổ; đính chính chỉ số; sự cố theo action `incident.*`; liên kết người nộp và lịch sử của chính mình; danh mục thiết bị/đồng hồ/cổng qua đề nghị–duyệt. Không phải Gate 3.
 - *rev.2 (30/10/2026):* REV1-05 thêm đường đọc cho payer-link, đính chính chỉ số, đề nghị đồng hồ/thiết bị/cổng; bộ bậc nước dự thảo trong `POST /config/change-requests`; duyệt đính chính dưới khóa chung theo căn (REV1-03). Tổng 198 endpoint.
+- *rev.4 (30/10/2026, D-081):* 200 endpoint (+`refund-requests`, `GET /me/alerts`, `POST /me/alerts/{id}/read`, −`POST /payments/{id}/refund`); mã lỗi `CREDIT_ALREADY_APPLIED`, `REFUND_EXCEEDS_CREDIT`; không thêm action.
