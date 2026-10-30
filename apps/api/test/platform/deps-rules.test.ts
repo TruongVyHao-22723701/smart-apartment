@@ -38,7 +38,11 @@ describe('module dependency rules (data-model §6A)', { timeout: 60_000 }, () =>
   });
 
   it('flags SQL naming a table of another module, and nothing in a clean tree', () => {
-    expect(findViolations(join(REPO, fixture('deps-bad')))).toEqual([
+    // Bare, double-quoted and schema-qualified spellings all count (L0-RV-02).
+    expect(findViolations(join(REPO, fixture('deps-bad'))).sort()).toEqual([
+      'modules/res/res.quoted.ts: res names table ledger_entry of module pay',
+      'modules/res/res.schema-kysely.ts: res names table ledger_entry of module pay',
+      'modules/res/res.schema-sql.ts: res names table ledger_entry of module pay',
       'modules/res/res.service.ts: res names table ledger_entry of module pay',
     ]);
     expect(findViolations(join(REPO, fixture('deps-ok')))).toEqual([]);

@@ -22,10 +22,15 @@ export function tableOwners(dbml = readFileSync(DBML, 'utf8')) {
 
 const LITERAL = /'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`/g;
 const COMMENT = /\/\*[\s\S]*?\*\/|(^|[^:])\/\/.*$/gm;
-// A Kysely table argument ('ledger_entry', 'ledger_entry.amount', 'ledger_entry as l') or a table
-// after an SQL keyword in raw SQL. Plain words in messages ("unit", "role") do not count.
-const KYSELY_REF = /^([a-z_][a-z0-9_]*)(?:\.[a-z_][a-z0-9_]*|\s+as\s+\w+)?$/;
-const SQL_REF = /\b(?:from|join|into|update|table|truncate)\s+(?:only\s+)?(?:public\.)?([a-z_][a-z0-9_]*)/gi;
+// A Kysely table argument ('ledger_entry', 'public.ledger_entry', 'ledger_entry.amount',
+// 'ledger_entry as l') or a table after an SQL keyword in raw SQL, bare or double-quoted
+// ("ledger_entry", "public"."ledger_entry"). Plain words in messages ("unit", "role") do not count.
+const KYSELY_REF = /^(?:public\.)?([a-z_][a-z0-9_]*)(?:\.[a-z_][a-z0-9_]*|\s+as\s+\w+)?$/;
+const Q = String.raw`\\?"?`; // optional identifier quote, possibly escaped inside a JS string
+const SQL_REF = new RegExp(
+  String.raw`\b(?:from|join|into|update|table|truncate)\s+(?:only\s+)?(?:${Q}public${Q}\.)?${Q}([a-z_][a-z0-9_]*)`,
+  'gi',
+);
 
 /** Table names a string literal refers to. */
 function tablesIn(text) {

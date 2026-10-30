@@ -35,6 +35,16 @@ class ErrorsController {
   validation(): never {
     throw new BadRequestException(LEAK);
   }
+
+  @Get('app-500')
+  app500(): never {
+    throw new AppError(500, 'INTERNAL', LEAK, LEAK, [{ field: LEAK, code: LEAK }]);
+  }
+
+  @Get('app-503')
+  app503(): never {
+    throw new AppError(503, 'DB_DOWN', LEAK, LEAK);
+  }
 }
 
 describe('errors as application/problem+json (api-contract §3)', () => {
@@ -86,6 +96,24 @@ describe('errors as application/problem+json (api-contract §3)', () => {
       request_id: res.headers['x-request-id'],
     });
     expect(logLines.some((l) => l.includes('unhandled error'))).toBe(true);
+    expect(logLines.filter((l) => l.includes('0900000099'))).toEqual([]);
+  });
+
+  it('a 5xx AppError keeps its status but not its title, detail or errors (L0-RV-01)', async () => {
+    const server = app.getHttpServer();
+    const r500 = await request(server).get('/api/v1/test-errors/app-500').expect(500);
+    expect(r500.body).toEqual({
+      type: 'https://smart-apartment.local/errors/internal',
+      title: 'Lỗi hệ thống',
+      status: 500,
+      code: 'INTERNAL',
+      request_id: r500.headers['x-request-id'],
+    });
+    const r503 = await request(server).get('/api/v1/test-errors/app-503').expect(503);
+    expect(r503.body).toMatchObject({ status: 503, code: 'INTERNAL' });
+    for (const body of [r500.body, r503.body]) {
+      expect(JSON.stringify(body)).not.toContain('0900000099');
+    }
     expect(logLines.filter((l) => l.includes('0900000099'))).toEqual([]);
   });
 
