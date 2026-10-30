@@ -29,7 +29,7 @@ là PROPOSAL cho đến Gate 4. Không có quyết định APPROVED mới trong 
 
 | Id | Giả định | Nhãn | Hệ quả nếu sai |
 |---|---|---|---|
-| AS-01 | Nhóm 2 người gọi là **Thành viên A** (Integration Owner, thiên BE/DB, giữ chuỗi migration và Policy) và **Thành viên B** (thiên FE, seed, kiểm thử E2E). Tên, thế mạnh, số giờ/tuần chưa có trong repo; D-045 ghi kỹ năng nhóm UNKNOWN | ASSUMPTION | Đổi người chủ làn ở mục 7; không đổi thứ tự lát |
+| AS-01 | Nhóm 2 người gọi là **Thành viên A** (Integration Owner, thiên BE/DB, giữ chuỗi migration và Policy) và **Thành viên B** (thiên FE, seed, kiểm thử E2E). Tên (D-090, 30/10/2026): A = Trương Vỹ Hào, B = Nguyễn Nhật Minh Quang; thế mạnh, số giờ/tuần chưa có; D-045 ghi kỹ năng nhóm UNKNOWN | USER DECISION (tên) + ASSUMPTION (vai) | Đổi người chủ làn ở mục 7; không đổi thứ tự lát |
 | AS-02 | **Merge Approver = người dùng** (workflow TASK-008/010: "PR do bạn merge"). Nếu người dùng cũng là A hoặc B, thành viên còn lại là người review người | FACT (workflow) + ASSUMPTION (vai trò) | — |
 | AS-03 | Agent implement mặc định là **Codex**, review chéo là **Claude Code** (workflow TASK-010); đảo vai được theo task | PROPOSAL | Đổi cột agent ở mục 7 |
 | AS-04 | Kích thước: **S** = một phiên agent, review < 1 giờ; **M** = 1–2 phiên, review 1–2 giờ; **L** = ≥ 3 phiên, phải xem xét tách. Điểm tương đối S=1, M=2, L=4 chỉ để so sánh tải | ASSUMPTION | Ước lượng lại sau `L0A` bằng số liệu thật |

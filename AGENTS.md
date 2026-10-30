@@ -26,10 +26,11 @@ PR's "Constraint delta". Do not copy this list into other files; point here.
   baseline (slices, tasks, PoC gates). The separate ASKs in its §14 row 10 (lift D-002 for L0A, package
   list, Compose/Actions/Dockerfile, PROPOSAL thresholds, U1 conflict, DN-1…DN-4, §2.3 defaults) are not
   approved by it.
-- **Scope of current work:** TASK-009 (handoff for L0A) is next. D-002 is lifted for slice L0A only
-  (D-086, D-088): code is allowed for tasks T08-L0A-1…15 of the plan, including Docker Compose (L0A-1) and
-  GitHub Actions (L0A-12) (D-087). Before installing any third-party package, get the user's consent to
-  the listed packages; Dockerfiles and release pipelines (L0B-10) and all code outside L0A still wait.
+- **Scope of current work:** slice L0A, following the approved brief `docs/handoff/codex/slice-00-l0a.md`
+  (D-089). D-002 is lifted for slice L0A only (D-086, D-088): code is allowed for tasks T08-L0A-1…15 of the
+  plan, including Docker Compose (L0A-1) and GitHub Actions (L0A-12) (D-087). Only the packages and pinned
+  versions in the brief §4.1–4.4 are approved (D-089); any other package, the §4.5 list, Dockerfiles and
+  release pipelines (L0B-10), and all code outside L0A still need the user's consent.
 - **Still NOT approved** (do not implement as if decided): detailed MVP cut list (D-079 only orders waves: wave 1 first; no FR is cut), MFA/TOTP, LLM provider and
   budget, Payload Approval Policy, requirement changes outside the SRS (including a FR for the kill
   switch), Web Push, RPO/RTO (candidate 24h/4h only), and every PROPOSAL / TASK-007 detail inside an ADR.
