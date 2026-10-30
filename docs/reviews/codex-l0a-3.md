@@ -113,8 +113,8 @@ chỉ chứa tệp này; trạng thái và bước tiếp được ghi trong che
 
 | ID | Decision (ACCEPT / REJECT / DEFER) | Reason (verified how) | Action / follow-up |
 |---|---|---|---|
-| L0-RV-01 | | | |
-| L0-RV-02 | | | |
+| L0-RV-01 | ACCEPT | **FACT:** đúng như mô tả; filter trả nguyên nội dung `AppError` với mọi status, trái cam kết che 5xx của api-contract §3. Không đổi chính sách, chỉ làm filter đúng cam kết đã có. | Sửa ở `claude/l0a-3-platform@b9dd9ee`: mọi `AppError` có status ≥ 500 giữ status, trả khung `INTERNAL` mặc định (bỏ `title`/`detail`/`errors`), log chỉ ghi `name` + `code`. Test mới trong `problem.test.ts`: `AppError(500)` có marker ở title/detail/errors và `AppError(503)` → body không chứa marker, log không chứa marker; lỗi nghiệp vụ 4xx giữ nguyên nội dung (test sẵn có vẫn đạt). |
+| L0-RV-02 | ACCEPT | **FACT:** đúng; `SQL_REF` không cho dấu `"`, `KYSELY_REF` lấy `public` làm tên bảng. Không cần gói mới. | Sửa ở `b9dd9ee`: `SQL_REF` nhận identifier có/không ngoặc kép (kể cả `\"` trong chuỗi JS) và tiền tố `public.`/`"public".`; `KYSELY_REF` nhận `public.<bảng>`. Fixture `deps-bad` thêm 3 tệp (quoted, schema SQL, schema Kysely) → 4 vi phạm; fixture `deps-ok` thêm control: bảng RES viết theo cả ba cách và một câu văn nhắc `ledger_entry` → 0 vi phạm. `vitest run test/platform` 30/30, `deps:check` đạt trên source thật. Giới hạn: chỉ nhận schema `public` (DB hiện chỉ dùng `public`); SQL dựng động từ biến vẫn ngoài tầm quét tĩnh. |
 
 ## Re-check (reviewer, after fixes)
 
