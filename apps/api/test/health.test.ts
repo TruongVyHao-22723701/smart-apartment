@@ -45,7 +45,8 @@ describe('probes without a database', () => {
 
   it('GET /api/v1/ready is 503 when the DB is down', async () => {
     const res = await request(app.getHttpServer()).get('/api/v1/ready').expect(503);
-    expect(res.body).toMatchObject({ status: 'unavailable' });
+    // Problem format (api-contract §3); nothing about the DB failure is exposed.
+    expect(res.body).toMatchObject({ status: 503, code: 'INTERNAL' });
   });
 
   it('logs the request id but no headers, query string or secrets', async () => {

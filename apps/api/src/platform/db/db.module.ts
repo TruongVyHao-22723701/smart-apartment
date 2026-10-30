@@ -1,7 +1,11 @@
 import { type DynamicModule, Global, Inject, Module, type OnModuleDestroy } from '@nestjs/common';
+import { Kysely, PostgresDialect } from 'kysely';
 import { Pool } from 'pg';
+import type { DB } from './schema';
 
 export const PG_POOL = Symbol('PG_POOL');
+/** Typed query builder over the same pool (ADR-P05, Gate 3 §3). */
+export const KYSELY = Symbol('KYSELY');
 
 @Global()
 @Module({})
@@ -25,8 +29,13 @@ export class DbModule implements OnModuleDestroy {
             return pool;
           },
         },
+        {
+          provide: KYSELY,
+          inject: [PG_POOL],
+          useFactory: (pool: Pool) => new Kysely<DB>({ dialect: new PostgresDialect({ pool }) }),
+        },
       ],
-      exports: [PG_POOL],
+      exports: [PG_POOL, KYSELY],
     };
   }
 

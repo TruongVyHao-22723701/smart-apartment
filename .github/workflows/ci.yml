@@ -44,6 +44,8 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run format:check
+      - name: Module dependency rules (data-model §6A, PoC-7)
+        run: npm run deps:check
       - run: npm run build
       - name: Migrations forward on a clean database, twice, same schema (PoC-1)
         run: |
