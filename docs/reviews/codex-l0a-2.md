@@ -127,10 +127,12 @@ phần nghiệm thu runtime Compose ở trên vẫn chưa hoàn thành.
 
 | ID | Decision (ACCEPT / REJECT / DEFER) | Reason (verified how) | Action / follow-up |
 |---|---|---|---|
-| DB-RV-01 | Chờ tác giả | Chưa trả lời | Xử lý quyền sequence và kiểm pg_dump của vai backup. |
-| DB-RV-02 | Chờ tác giả | Chưa trả lời | Kiểm lại trên checkout Windows mới, giữ ca phát hiện lệch kiểu thật. |
-| DB-RV-03 | Chờ tác giả | Chưa trả lời | Chứng minh EXCLUDE/GRANT qua đúng migration runner trước khi chốt PoC. |
-| DB-RV-04 | Chờ tác giả | Chưa trả lời | Bảo toàn cấu hình ngoài template khi chạy env:init lại. |
+| DB-RV-01 | ACCEPT | Tái lập đúng: thiếu SELECT sequence. Sau sửa, `pg_dump --role=sa_backup` trên PG 17.10 local exit 0; test mới kiểm `has_table_privilege('sa_backup', …, 'SELECT')` cho mọi bảng và sequence ở `public`. | `apply-roles.mjs`: default privilege SELECT ON SEQUENCES và `GRANT SELECT ON ALL TABLES/SEQUENCES` cho DB đã migrate. CI thêm smoke `pg_dump --role=sa_backup`. Không cấp quyền ghi, giữ NOLOGIN (claude/l0a-2-db-roles@72989204). |
+| DB-RV-02 | ACCEPT | Tái lập đúng (`i/lf w/crlf`). Sau sửa, `git ls-files --eol` báo `w/lf attr/text eol=lf`; `db:types:check` up-to-date trên checkout Windows này. Thay đổi kiểu thật vẫn làm `--verify` đỏ vì phép so sánh byte giữ nguyên. | Thêm `.gitattributes` một dòng: `apps/api/src/platform/db/schema.ts text eol=lf`. Ngoài danh sách tệp của brief nhưng thuộc phạm vi công cụ L0A-2; ghi ở PR #28 (claude/l0a-2-db-roles@72989204). |
+| DB-RV-03 | ACCEPT | Đúng: test cũ chạy DDL trực tiếp. Nay DDL PoC nằm ở `apps/api/test/db/poc1-migrations/20261030160000_poc1_exclude.sql`, chạy bằng `runner()` của node-pg-migrate dưới `sa_owner` vào schema `poc1`. Test assert runner áp dụng đúng tệp đó, rồi giữ các assertion `23P01` và `42501`; test DB 16/16 PASS. | Sửa `poc1-exclude.test.ts`; dọn schema `poc1` trước và sau (claude/l0a-2-db-roles@72989204). |
+| DB-RV-04 | ACCEPT | Tái lập theo đúng ca của reviewer trên bản sao tạm: `.env` có `DB_PORT`, `PORT=53123`, `REVIEW_EXTRA`; sau hai lần chạy cả ba khóa còn nguyên, lần 2 báo "đã đủ, không đổi". | `init-env.mjs` giữ khóa ngoài template ở cuối tệp (commit `fix(platform): tighten DB grants…` trên PR #28). |
+
+Ngoài ra PR #28 đã xử lý review của opus-architect (F1–F10, xem bình luận trong PR), gồm diff dump schema sau hai lần reset trong CI.
 
 ## Re-check (reviewer, after fixes)
 
