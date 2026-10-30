@@ -185,7 +185,7 @@ Table notice_delivery {
     (announcement_id, residency_id, channel) [unique]
     (person_id, status)
   }
-  Note: 'FR-NTF-03..05: Đã gửi khác Đã đọc, theo từng người nhận (BR-732).'
+  Note: 'FR-NTF-03..05: Đã gửi khác Đã đọc, theo từng người nhận (BR-732). status/attempts/last_error đã có (khớp seq-07). Điều kiện thử lại: status IN (queued, failed) AND attempts < max_delivery_attempts; max_delivery_attempts là khóa cấu hình kỹ thuật trong config_key (PROPOSAL rev.3, mặc định 5, chưa duyệt).'
 }
 
 Table amenity {

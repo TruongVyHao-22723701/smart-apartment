@@ -33,9 +33,10 @@ end
 S -> DB: SELECT fee_batch, approval_request (approved, content_hash khớp version) FOR UPDATE
 break chưa duyệt / nội dung đổi
   S -> DB: ROLLBACK
-  S --> C: 409 (lô chưa được duyệt), không enqueue
+  S --> C: 409 BATCH_NOT_APPROVED (lô chưa được duyệt), không enqueue
 end
 S -> Q: enqueue(tx, kind=fee.generate [CHA], dedupe_key=fee.generate:{batch}:{version}, payload={batch_id, version, content_hash})
+S -> DB: UPDATE fee_batch SET issue_state='issuing', issue_job_id=cha WHERE id=? AND issue_state='not_started'
 Q -> DB: INSERT job_queue ... ON CONFLICT (dedupe_key) DO NOTHING
 S -> DB: SELECT id FROM job_queue WHERE dedupe_key=? (job mới hoặc job đã có)
 S -> DB: UPDATE idempotency_key SET response_status=202, response_body={job_id}
@@ -53,7 +54,7 @@ break lô bị thu hồi / sửa (version hoặc content_hash khác payload)
 end
 W -> DB: chia chunk ~50 căn theo unit_id tăng dần; mỗi chunk giữ danh sách (notice_id, version)
 loop mỗi chunk
-  W -> Q: enqueue(tx, kind=fee.generate [CON], dedupe_key=fee.generate:{batch}:{version}:{chunk},\npayload={batch_id, version, content_hash, notices:[id,version]})
+  W -> Q: enqueue(tx, kind=fee.generate [CON], parent_job_id=cha, dedupe_key=fee.generate:{batch}:{version}:{chunk},\npayload={batch_id, version, content_hash, notices:[id,version]})
 end
 W -> DB: UPDATE job_queue SET status='done' WHERE id=? AND locked_by=me AND status='running'
 note right: 'done' của CHA nghĩa là "đã chia việc", KHÔNG phải kết quả của lô (xem trạng thái tổng hợp bên dưới)
@@ -96,7 +97,7 @@ loop từng căn của chunk, unit_id TĂNG DẦN
   end
 end
 W -> DB: INSERT audit_log (fee.issue chunk); enqueue notify.deliver (dedupe_key theo notice, chỉ cho bản vừa issued)
-W -> DB: UPDATE job_queue SET status='done', payload=kết quả WHERE id=? AND locked_by=me AND status='running'
+W -> DB: UPDATE job_queue SET status='done', result=kết quả, finished_at=now(), updated_at=now() WHERE id=? AND locked_by=me AND status='running'
 alt 0 hàng (mất lease)
   W -> DB: ROLLBACK
 else 1 hàng
@@ -105,11 +106,11 @@ end
 
 == Trạng thái tổng hợp của job CHA (PROPOSAL) ==
 C -> Ctl: GET /jobs/{job_id_cha}
-Ctl -> DB: SELECT trạng thái các job con WHERE dedupe_key LIKE 'fee.generate:{batch}:{version}:%'
+Ctl -> DB: SELECT trạng thái các job con WHERE parent_job_id=cha
 Ctl --> C: running nếu còn con queued/running; failed/dead nếu có con failed/dead (kèm số lỗi);\ndone CHỈ KHI mọi con done; kết quả = cộng dồn: số phát hành, missing_reading, bị chặn
 note over C, DB
-  PROPOSAL, OPEN: cần cột parent_job_id hoặc quy ước dedupe_key để truy vấn con (job_queue chưa có cột result/parent);
-  fee_batch chỉ đặt issued_at khi mọi con done (con cuối kiểm lại dưới khóa lô). Kết quả hiện để trong payload.
+  PROPOSAL (rev.3, SEQ-F1/F3): job_queue.parent_job_id + result; con cuối kiểm lại dưới khóa lô rồi đặt
+  fee_batch.issue_state='issued' + issued_at (hoặc 'partially_failed' nếu có con failed/dead). Kết quả để trong job_queue.result.
 end note
 
 == Lỗi, retry và worker chết ==

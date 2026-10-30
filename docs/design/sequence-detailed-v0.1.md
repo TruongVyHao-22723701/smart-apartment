@@ -59,16 +59,16 @@ Mã FR/SC/EX trong các `.puml` được tác giả sơ đồ grep lại trong S
 
 **Bằng chứng / UNKNOWN:** README pg-boss đọc 30/10/2026 (FACT cho các ý trên). **UNKNOWN:** hành vi tạo schema/quyền DDL của pg-boss, thời gian chunk 50 căn với ~1.000 căn dữ liệu tổng hợp, kích thước chunk tối ưu. Cả hai cần thử nghiệm trước khi chốt.
 
-## 4. Phát hiện cho tài liệu đã duyệt/nháp trước (chưa sửa ở PR này)
+## 4. Phát hiện cho tài liệu đã duyệt/nháp trước (rev.3, 30/10/2026: đã xử lý ở bản nháp, cột "Xử lý rev.3")
 
-| Id | Vị trí | Vấn đề | Đề xuất |
-|---|---|---|---|
-| SEQ-F1 | data-model §6 "Phát hành kỳ: một job" | Lệch với thiết kế job cha/con theo chunk | Sửa ở rev sau (cần người dùng đồng ý) |
-| SEQ-F2 | DBML `fee_batch.status` | Dùng `notice_status`, không có trạng thái "đang phát hành"/bộ đếm tiến độ ⇒ lô nửa chừng không nhìn thấy | Thêm trạng thái hoặc bảng tiến độ |
-| SEQ-F3 | DBML `job_queue` | Thiếu chỉ mục reaper `(locked_until) WHERE status='running'`, thiếu `updated_at/finished_at`, không có cột kết quả (seq-06 tạm ghi vào `payload`) | Thêm cột/chỉ mục |
-| SEQ-F4 | `job_status` có `failed` và `dead` | Chưa rõ ngữ nghĩa | Đề xuất: `failed` = lỗi nghiệp vụ không thử lại, `dead` = hết lần thử |
-| SEQ-F5 | `dedupe_key UNIQUE` toàn cục | Dọn job `done` sẽ xóa luôn chống trùng; job định kỳ cần slot trong key | Key chứa slot/kỳ; không xóa dòng `done` trước thời hạn khử trùng |
-| SEQ-F6 | `adjustment` (DBML) | Không có cột nối hai giao dịch `move_payment` | seq-04 nối qua `ledger_entry.adjustment_id` + `approval_request`; xác nhận |
+| Id | Vị trí | Vấn đề | Đề xuất | Xử lý rev.3 (PROPOSAL) |
+|---|---|---|---|---|
+| SEQ-F1 | data-model §6 "Phát hành kỳ: một job" | Lệch với thiết kế job cha/con theo chunk | Sửa ở rev sau (cần người dùng đồng ý) | data-model §6 viết lại: job cha/con theo chunk ~50 căn, `parent_job_id` |
+| SEQ-F2 | DBML `fee_batch.status` | Dùng `notice_status`, không có trạng thái "đang phát hành"/bộ đếm tiến độ ⇒ lô nửa chừng không nhìn thấy | Thêm trạng thái hoặc bảng tiến độ | DBML: enum `batch_issue_state`, `fee_batch.issue_state/issue_job_id`; tiến độ cộng dồn từ `job_queue.result` của con (không thêm bảng) |
+| SEQ-F3 | DBML `job_queue` | Thiếu chỉ mục reaper `(locked_until) WHERE status='running'`, thiếu `updated_at/finished_at`, không có cột kết quả (seq-06 tạm ghi vào `payload`) | Thêm cột/chỉ mục | DBML: `parent_job_id`, `updated_at`, `finished_at`, `result`, `ix_job_reaper`; seq-06/07 ghi `result` thay `payload` |
+| SEQ-F4 | `job_status` có `failed` và `dead` | Chưa rõ ngữ nghĩa | Đề xuất: `failed` = lỗi nghiệp vụ không thử lại, `dead` = hết lần thử | Ghi chú `job_queue.status` (DBML) + data-model §6 |
+| SEQ-F5 | `dedupe_key UNIQUE` toàn cục | Dọn job `done` sẽ xóa luôn chống trùng; job định kỳ cần slot trong key | Key chứa slot/kỳ; không xóa dòng `done` trước thời hạn khử trùng | Quy ước `dedupe_key` trong DBML + data-model §6 |
+| SEQ-F6 | `adjustment` (DBML) | Không có cột nối hai giao dịch `move_payment` | seq-04 nối qua `ledger_entry.adjustment_id` + `approval_request`; xác nhận | Đã đủ, không thêm cột; ghi chú ở `adjustment` (DBML); chờ Codex xác nhận |
 
 ## 5. Truy vết tổng hợp
 
@@ -87,7 +87,7 @@ Phủ toàn bộ FR (SRS rev.1: 146 FR) là việc của Gate 3 (workflow §7.5-
 Mỗi sơ đồ: `' Trace:` ở dòng đầu, `BEGIN`/`COMMIT` đánh dấu ranh giới giao dịch, nhãn tiếng Việt, id ASCII; không dùng tên action ngoài `permission-matrix.json` (đã đối chiếu `gate.scan`, `amenity_booking.create`, `payment.record`, `adjustment.*`, `meter_reading_correction.approve`, `fee_notice.approve`, `ai.control.*`; `ai.run.*` là thao tác của Gateway, không phải action vai trò — security §5).
 
 ## 7. Điều chưa chắc / suy ra trong sơ đồ
-1. Mã lỗi `EVIDENCE_REQUIRED`, `RATE_LIMITED`, và 409 khi lô chưa duyệt **suy ra**, không có trong api-contract §3 — cần bổ sung hoặc đổi tên.
+1. Mã lỗi `EVIDENCE_REQUIRED`, `RATE_LIMITED`, và 409 khi lô chưa duyệt: rev.3 đã đưa vào api-contract §3 (`RATE_LIMITED` đã có sẵn; 409 đặt tên `BATCH_NOT_APPROVED`, PROPOSAL).
 2. Seq-06: cả job cha lẫn con lấy khóa lô shared; cha tạo job con chứ không xử lý căn.
 3. Seq-05: participant "Phiên duyệt B" khai báo muộn để minh họa hai phiên đồng thời; có thể phải chuyển lên đầu khi render.
 4. `FR-EMG-01` (seq-08) lấy từ security §11.2, đã có trong SRS.
@@ -100,10 +100,10 @@ External LLM ngoài L0, Payload Approval Policy, PayloadGuard (chỉ điểm ch�
 | # | Câu hỏi | Mặc định đề xuất |
 |---|---|---|
 | SQ-1 | Tự dựng hay pg-boss? | Giữ `JobQueuePort`; PoC pg-boss trước (migration bằng vai riêng, runtime không DDL, enqueue/complete cùng giao dịch nghiệp vụ, kill/reclaim, stale completion). PoC **NOT RUN**, cài gói bên thứ ba cần người dùng đồng ý. Chỉ khi PoC không đạt mới tự dựng tối thiểu |
-| SQ-2 | Sửa DBML cho SEQ-F2/F3 và data-model §6 (SEQ-F1) | Có, ở rev kế tiếp, kèm Codex re-check |
+| SQ-2 | Sửa DBML cho SEQ-F2/F3 và data-model §6 (SEQ-F1) | **Đã xử lý rev.3** (DBML, view sinh lại, parse 7 tệp OK, data-model §6/§15A, api §3/§8.17/§9.6); chờ Codex re-check |
 | SQ-3 | Cỡ chunk phát hành lô | 50 căn, đo lại trên dữ liệu tổng hợp |
-| SQ-4 | `failed` vs `dead` | Như SEQ-F4 |
-| SQ-5 | Mã lỗi suy ra ở §7.1 | Thêm vào api-contract §3 |
+| SQ-4 | `failed` vs `dead` | **Đã xử lý rev.3** như SEQ-F4 |
+| SQ-5 | Mã lỗi suy ra ở §7.1 | **Đã xử lý rev.3**: thêm vào api-contract §3 |
 
 ## 10. Kiểm tra
 - PlantUML: 8/8 `-checkonly` và render SVG/PNG thành công (Java 17.0.8 tại `C:/Program Files/Java/jdk-17`, PATH mặc định là Java 8; PlantUML MIT 1.2026.9; chạy ngoài repo, đầu ra ở `E:/CodexScratch/author-render/`). Codex đã kiểm độc lập bản trước sửa; đã xem PNG seq-05/06/08 sau sửa, các sơ đồ còn lại chưa xem. Cú pháp đúng không chứng minh đúng nghiệp vụ; bố cục in A4 chưa xác nhận. Chưa kiểm PostgreSQL đồng thời/PoC pg-boss/benchmark chunk (NOT RUN).
@@ -111,7 +111,7 @@ External LLM ngoài L0, Payload Approval Policy, PayloadGuard (chỉ điểm ch�
 
 ## 12. Sửa theo review Codex (30/10/2026, snapshot e7a10dc)
 8 finding SQ-RV-01…08 đều ACCEPT và đã sửa trong `.puml`; trả lời từng finding ở `docs/reviews/codex-task-007-sequence.md`. Thay đổi chính: (01) job con phát hành đúng bản `fee_notice` đã duyệt (id/version/hash), không INSERT mới; (02) Policy xét action thật của endpoint, Gateway ánh xạ sang `ai.run.*`; (03) mọi nhánh từ chối/rollback dùng `break`; (04) đính chính tính lại mọi kỳ bị ảnh hưởng; (05) đọc lại nghi trùng dưới khóa; (06) delivery có trạng thái, retry được; (07) hủy là CAS, hoàn counter một lần; (08) publisher là HC. Idempotency chiếm key trong giao dịch nghiệp vụ (PROPOSAL).
-Còn OPEN: job cha chỉ "đã chia việc", cần `parent_job_id` hoặc quy ước `dedupe_key` để trả trạng thái tổng hợp (mở rộng SEQ-F1…F3); `receivable_id` đích của bút toán điều chỉnh đính chính; người nhận thông báo chụp lúc publish (mặc định theo DBML, chưa có quy tắc duyệt); `max_delivery_attempts`; n = 1 + guests ở đặt chỗ (giả định); AF-009; lease cần định nghĩa `locked_by` duy nhất theo lần claim/fencing trước khi chốt tự dựng.
+Rev.3: đã có `parent_job_id`/trạng thái tổng hợp job cha (SEQ-F1…F3) và `max_delivery_attempts` (khóa cấu hình, mặc định 5). Còn OPEN: `receivable_id` đích của bút toán điều chỉnh đính chính; người nhận thông báo chụp lúc publish (mặc định theo DBML, chưa có quy tắc duyệt); n = 1 + guests ở đặt chỗ (giả định); AF-009; lease cần định nghĩa `locked_by` duy nhất theo lần claim/fencing trước khi chốt tự dựng.
 
 ## 11. Checkpoint
 - **Done:** 8 sơ đồ nguồn, bất biến/ca kiểm thử, lựa chọn hàng đợi (PROPOSAL), danh sách phát hiện SEQ-F1…F6.
