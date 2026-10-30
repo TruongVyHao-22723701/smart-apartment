@@ -1,8 +1,10 @@
 import { Controller, Get, Inject, ServiceUnavailableException } from '@nestjs/common';
 import type { Pool } from 'pg';
+import { Public } from '../auth';
 import { PG_POOL } from '../platform/db/db.module';
 
 /** Public probes (api-contract §8.16, ADR-P14). */
+@Public()
 @Controller()
 export class HealthController {
   constructor(@Inject(PG_POOL) private readonly pool: Pool) {}

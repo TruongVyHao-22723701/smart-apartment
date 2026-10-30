@@ -54,6 +54,8 @@ services:
       HOST: 0.0.0.0
       PORT: '3000'
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      AUTH_HASH_KEY: ${AUTH_HASH_KEY:?chạy npm run env:init}
+      APP_ORIGINS: ${APP_ORIGINS:-http://localhost:5173}
       TSC_WATCHFILE: DynamicPriorityPolling
     ports:
       - '127.0.0.1:3000:3000'

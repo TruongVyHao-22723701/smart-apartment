@@ -20,6 +20,7 @@ const v = { ...parse(template), ...existing };
 for (const key of ['POSTGRES_PASSWORD', 'SA_OWNER_PASSWORD', 'SA_APP_PASSWORD']) {
   if (!v[key]) v[key] = randomBytes(18).toString('hex');
 }
+v.AUTH_HASH_KEY ||= randomBytes(32).toString('hex');
 const url = (user, password) =>
   `postgres://${user}:${password}@127.0.0.1:${v.DB_PORT}/${v.POSTGRES_DB}`;
 v.ADMIN_DATABASE_URL ||= url(v.POSTGRES_USER, v.POSTGRES_PASSWORD);

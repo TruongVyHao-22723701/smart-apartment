@@ -1,6 +1,7 @@
 import { type DynamicModule, Module } from '@nestjs/common';
 import { LoggerModule } from 'nestjs-pino';
 import type { DestinationStream } from 'pino';
+import { type AuthConfig, AuthModule, authConfigFromEnv } from './auth';
 import { HealthController } from './health/health.controller';
 import { DbModule } from './platform/db/db.module';
 import { loggerParams } from './platform/logging/logger.params';
@@ -10,6 +11,8 @@ export interface AppOptions {
   databaseUrl: string;
   /** Tests capture log lines here; default is stdout. */
   logStream?: DestinationStream;
+  /** Default: read from the environment (AUTH_HASH_KEY, session placeholders). */
+  auth?: AuthConfig;
 }
 
 @Module({})
@@ -21,6 +24,7 @@ export class AppModule {
         LoggerModule.forRoot(loggerParams(options.logStream)),
         DbModule.forRoot(options.databaseUrl),
         PlatformModule,
+        AuthModule.forRoot(options.auth ?? authConfigFromEnv()),
       ],
       controllers: [HealthController],
     };
