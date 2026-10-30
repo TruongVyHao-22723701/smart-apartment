@@ -577,7 +577,7 @@ MFA/TOTP (không có màn hình mã xác thực; thêm khi được duyệt) · 
 - **Lỗi → giao diện:** §5 phủ mọi `code` trong api-contract §3 và các mã ở §9 (`CAPACITY_FULL`, `REFERENCE_REQUIRED`, `RESIDENCY_AMBIGUOUS`, `NOT_APPROVED`).
 - **NFR:** NFR-01 (UF-R1, QT), NFR-02 (§1 U1), NFR-03 (§7.3), NFR-04 (U7, §3.5), NFR-05 (U4), NFR-06 (§1), NFR-08 (§1), NFR-13 (§8), NFR-12/RPO/RTO không có màn hình.
 - **SC chính:** SC-109 (phân quyền → §2, UF-R1, UF-T1), SC-203/204/206/207/208 (§7, §8), SC-407/422 (UF-R7, UF-K2), SC-411 (UF-B10, không có nút sửa/xóa), SC-423 (UF-B2).
-- **FR không có màn hình riêng (đã được thực thi ở máy chủ hoặc là quy tắc áp lên nhiều màn hình):** FR-AUTH-04, FR-AUTH-05 (quy tắc Policy, hiển thị ở §3), FR-FEE-02/03/04/10 (tính toán), FR-AUD-01/02/06 (ghi nhật ký/retention), FR-SIM-01 và FR-SIM-02 (simulator, ingest bằng khóa dịch vụ), FR-AI-04, FR-AI-06 (nằm sau màn hình đã nêu), FR-MNT-08 nằm trong KY-03.
+- **FR không có màn hình riêng:** danh sách chính xác do `scripts/fr_matrix.py` sinh ra ở [fr-design-matrix-v0.1](fr-design-matrix-v0.1.md) (hiện chỉ FR-AI-04, FR-SIM-01, FR-SIM-02). Các FR dưới đây là quy tắc hoặc tính toán phía máy chủ nhưng vẫn được nêu ở luồng liên quan: FR-AUTH-04, FR-AUTH-05 (quy tắc Policy, hiển thị ở §3), FR-FEE-02/03/04/10 (tính toán), FR-AUD-01/02/06 (ghi nhật ký/retention), FR-SIM-01 và FR-SIM-02 (simulator, ingest bằng khóa dịch vụ), FR-AI-04, FR-AI-06 (nằm sau màn hình đã nêu), FR-MNT-08 nằm trong KY-03.
 
 ---
 
