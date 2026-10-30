@@ -1,0 +1,101 @@
+@startuml seq-05-meter-correction-approve
+' Trace: FR-MTR-01, FR-MTR-02, FR-MTR-07, FR-MTR-08, FR-MTR-09, FR-PAY-12, D-063, D-068, D-077, REV1-03
+' Nguồn: api-contract §5, §8.4; data-model §5.3, §6 (khóa tiền chung của căn); srs FR-MTR-09; CR-001 §5 (by_days, quy tắc 2-8). DRAFT.
+' Rà soát Codex 30/10/2026 (SQ-RV-03, SQ-RV-04): tính lại MỌI kỳ gốc bị ảnh hưởng; break cho nhánh từ chối.
+title SEQ-05 Duyệt đính chính chỉ số nước: tính lại mọi kỳ gốc bị ảnh hưởng, dưới khóa chung theo căn
+skinparam shadowing false
+participant "Phiên duyệt B" as B #LightGray
+actor "BQL (PWA)" as A
+participant "MeterCorrectionController" as Ctl
+participant "Policy" as P
+participant "MeterCorrectionService" as S
+database "PostgreSQL" as DB
+
+A -> Ctl: POST /meter-reading-corrections/{id}/approve\n+ Idempotency-Key (bắt buộc; thiếu => 400)
+Ctl -> P: authorize(BQL, meter_reading_correction.approve, correction)
+break DENY
+  P --> A: 403/404
+end
+break actor = requested_by (separation_of_duties)
+  P --> A: 403 SEPARATION_OF_DUTIES
+end
+P --> Ctl: ALLOW
+Ctl -> S: approve(id, key)
+S -> DB: BEGIN
+S -> DB: INSERT idempotency_key (key, user_id, endpoint, request_hash) ON CONFLICT (key) DO NOTHING RETURNING key
+note right: PROPOSAL (tiểu luồng idempotency chung): chiếm key trong giao dịch nghiệp vụ
+break 0 hàng (key đã có)
+  S -> DB: SELECT request_hash, response_* WHERE key=?
+  S -> DB: ROLLBACK
+  S --> A: cùng hash: trả phản hồi cũ; khác hash: 422 IDEMPOTENCY_MISMATCH
+end
+== Khóa theo thứ tự thống nhất (chống deadlock) ==
+S -> DB: (1) khóa lô/kỳ nếu có: pg_advisory_xact_lock_shared(period, building)
+S -> DB: (2) pg_advisory_xact_lock(unit_id) theo unit_id TĂNG DẦN
+S -> DB: (3) SELECT meter ... FOR UPDATE theo meter_id TĂNG DẦN
+note right: Khóa căn = khóa tiền chung (cùng khóa với ghi thu, SEQ-03)
+== Đọc lại SAU khi giữ khóa ==
+S -> DB: SELECT correction WHERE id=? AND status='pending'
+break không còn pending
+  S -> DB: ROLLBACK
+  S --> A: 409 (đã xử lý)
+end
+
+== Xác định MỌI kỳ gốc bị ảnh hưởng (CR-001 §5) ==
+S -> DB: SELECT điểm đọc hiệu lực của đồng hồ M (đã áp đính chính đã duyệt, kể cả điểm bổ sung chuyển nhà)
+S -> S: ứng viên = tập điểm đọc của M thay giá trị điểm d bằng GIÁ TRỊ ĐANG DUYỆT
+S -> S: tìm điểm đọc liền kề hai phía: (d_prev, d] và (d, d_next]; kiểm d1>d0, Q>=0 (§5 quy tắc 1)
+S -> S: chia lượng by_days (quy tắc 2) => tập kỳ gốc K = các kỳ giao hai khoảng đó
+note right
+  Ví dụ minh họa (KHÔNG phải biểu giá thật): chỉ số 100 -> 200 -> 300, sửa điểm giữa thành 190:
+  khoảng trái 100 -> 90 m3 (kỳ k1), khoảng phải 100 -> 110 m3 (kỳ k2). Cả HAI kỳ đổi.
+  Giá minh họa: 100 m3 đầu 1.000 đ/m3, phần vượt 2.000 đ/m3.
+end note
+
+loop mỗi kỳ gốc k thuộc K, theo thứ tự thời gian
+  S -> DB: SELECT lượng đã áp đính chính của MỌI đồng hồ cùng căn trong k
+  S -> S: L_k = tổng lượng (gộp trước khi tính bậc, quy tắc 3); tiền đúng = bậc(L_k) theo BIỂU GIÁ KỲ GỐC k (quy tắc 4, 5)
+  S -> DB: SELECT SUM(fee_notice_line.amount_vnd) phí nước, căn, kỳ gốc k\n(dòng trên thông báo kỳ k + mọi dòng có adjust_origin_period_id=k, fee_type nước)
+  note right: Nguồn DUY NHẤT của "tổng đã ghi" là fee_notice_line; ledger_entry là bản phản chiếu của chính các dòng đó\nnên KHÔNG cộng thêm (tránh cộng đúp). Thanh toán/reclass không phải khoản thu phí mới.
+  S -> S: delta_k = tiền đúng - tổng đã ghi (quy tắc 6, không trừ tiền đã thanh toán)
+end
+note over S
+  Ví dụ trên: kỳ k1 100 -> 90 m3: 100.000 -> 90.000, delta = -10.000.
+  Kỳ k2 100 -> 110 m3: 100.000 -> 100.000 + 10 x 2.000 = 120.000, delta = +20.000. Tổng đúng 210.000.
+  Ghi chỉ một trong hai delta là SAI.
+end note
+
+alt có ít nhất một delta_k <> 0
+  == Ghi mọi delta trong CÙNG giao dịch, dưới khóa căn ==
+  note over S, DB
+    Đích: chứng từ/dòng của kỳ hiện tại CHƯA issued (draft/pending), tham chiếu kỳ gốc k.
+    KHÔNG INSERT dòng vào fee_notice đã issued (INV-6, trigger chặn).
+    OPEN: receivable đích của ledger_entry adjustment (receivable gốc kỳ k hay receivable mới của kỳ hiện tại) - đồng bộ data-model §5.3.
+  end note
+  loop mỗi k có delta_k <> 0
+    S -> DB: INSERT fee_notice_line (notice kỳ hiện tại chưa issued, source_correction_id, adjust_origin_period_id=k, fee_type_id, amount_vnd=delta_k)
+    note right: UNIQUE (source_correction_id, adjust_origin_period_id, fee_type_id)\nWHERE source_correction_id IS NOT NULL: chống ghi trùng (D-068)
+    S -> DB: INSERT ledger_entry (entry_type=adjustment, account=receivable, period_id=kỳ hiện tại,\namount=delta_k, adjustment_id)
+    opt công nợ âm sau điều chỉnh (FR-PAY-17)
+      S -> DB: INSERT ledger_entry tái phân loại + (receivable về 0) và credit_in + (unit_credit)
+    end
+  end
+else mọi delta_k = 0
+  note over S: Chỉ cập nhật trạng thái, không sinh dòng tiền
+end
+S -> DB: UPDATE meter_reading_correction SET status='approved'; UPDATE approval_request
+S -> DB: INSERT audit_log (meter.correction_approve)
+S -> DB: UPDATE idempotency_key SET response_status, response_body WHERE key=?
+S -> DB: COMMIT
+S --> Ctl: id dòng đã sinh
+Ctl --> A: 200 {status: approved, entry_ids}
+
+== Hai đính chính đồng thời của hai đồng hồ cùng căn ==
+A -> DB: duyệt đính chính đồng hồ M1 (giữ khóa căn)
+B -> DB: duyệt đính chính đồng hồ M2: chờ khóa căn (tuần tự)
+DB --> B: có khóa sau COMMIT của A; đọc lại tổng đã ghi (gồm phần của A)
+note over A, B
+  Kết quả: tổng tiền cuối = tiền tính trên tổng lượng cuối (11 m3 => 120.000), không lệch do chạy đua.
+  Không UPDATE/DELETE điểm đọc gốc hay sổ cái (chỉ-thêm).
+end note
+@enduml

@@ -1,0 +1,82 @@
+@startuml seq-03-payment-receipt-dup-vs-replay
+' Trace: FR-PAY-01, FR-PAY-02, FR-PAY-03, FR-PAY-04, FR-PAY-05, FR-PAY-06, SC-422, NFR-05
+' Nguồn: api-contract §5, §9.1; data-model §5.2, §5.5, §6. DRAFT. JobQueuePort = PROPOSAL.
+' Rà soát Codex 30/10/2026 (SQ-RV-03, SQ-RV-05): kiểm trùng nghiệp vụ ĐỌC LẠI dưới khóa; nhánh từ chối dùng break.
+title SEQ-03 Ghi thu: phát lại kỹ thuật (Idempotency-Key) khác trùng nghiệp vụ
+skinparam shadowing false
+actor "Kế toán (PWA)" as C
+participant "PaymentController" as Ctl
+participant "Policy" as P
+participant "PaymentService" as S
+database "PostgreSQL" as DB
+queue "job_queue\n(JobQueuePort, PROPOSAL)" as Q
+
+C -> Ctl: POST /payments {unit_id?, amount_vnd, method, reference_no, received_date, confirm_duplicate?}\n+ Idempotency-Key
+Ctl -> P: authorize(KT|TQ, payment.record, building)
+break DENY
+  P --> C: 403/404
+end
+P --> Ctl: ALLOW
+Ctl -> S: record(key, cmd)
+break thiếu reference_no
+  S --> C: 422 REFERENCE_REQUIRED (chưa mở giao dịch, chưa chiếm key)
+end
+
+== Bước 1: idempotency (phát lại kỹ thuật) - PROPOSAL tiểu luồng chung ==
+S -> DB: BEGIN
+S -> DB: INSERT idempotency_key (key, user_id, endpoint, request_hash) ON CONFLICT (key) DO NOTHING RETURNING key
+note right: Chiếm key trong CHÍNH giao dịch ghi thu (cùng COMMIT/ROLLBACK).\nHai request cùng key đồng thời: request sau chờ unique index, rồi thấy kết quả của request trước.
+break 0 hàng (key đã có)
+  S -> DB: SELECT request_hash, response_status, response_body WHERE key=?
+  alt cùng request_hash
+    S -> DB: ROLLBACK
+    S --> C: 200/201 trả đúng phản hồi cũ (không bản ghi mới, không cảnh báo)
+  else khác request_hash
+    S -> DB: ROLLBACK
+    S --> C: 422 IDEMPOTENCY_MISMATCH
+  end
+end
+
+== Bước 2: khóa, rồi kiểm trùng nghiệp vụ (khác key) ĐỌC TRONG KHÓA ==
+alt unit_id có giá trị
+  S -> DB: SELECT pg_advisory_xact_lock(unit_id)
+  note right: Khóa tiền chung của căn; hai thu cùng căn kiểm trùng và phân bổ tuần tự
+else chưa định danh căn (FR-PAY-04)
+  S -> DB: SELECT pg_advisory_xact_lock(hashtext('pay-dup:' || building_id))
+  note right: PROPOSAL: khóa phạm vi tòa cho tập nghi trùng chưa gắn căn.\nOPEN: trùng reference_no giữa hai căn khác nhau chỉ được tuần tự hóa nếu dùng khóa phạm vi tòa; mặc định khóa căn.
+end
+S -> DB: SELECT payment_txn WHERE dup_fingerprint = ? OR reference_no = ?
+note right: dup_fingerprint = (căn, số tiền, tham chiếu, ngày). Không UNIQUE, không chặn cứng.\nĐọc LẠI sau khi có khóa: giao dịch trùng vừa commit của request khác được nhìn thấy
+break có bản nghi trùng và confirm_duplicate != true
+  S -> DB: ROLLBACK (nhả key, nhả khóa)
+  S --> C: 409 PAYMENT_DUPLICATE_WARNING (kèm bản nghi trùng)
+  note over C: Client gửi lại với KEY MỚI + confirm_duplicate=true + lý do (không chặn cứng)
+end
+
+== Bước 3: ghi trong cùng giao dịch ==
+S -> DB: INSERT payment_txn (kind=receipt, idempotency_key UNIQUE, dup_fingerprint,\nduplicate_confirmed_by nếu đã xác nhận, unit_id | NULL)
+alt không có unit_id (FR-PAY-04)
+  note over S, DB: status=unidentified; không ledger_entry, không phân bổ đến khi gán
+else có unit_id
+  S -> DB: SELECT receivable + SUM(ledger_entry) còn nợ, cũ nhất trước (alloc_priority)
+  loop từng khoản còn nợ đến hết tiền (FR-PAY-02)
+    S -> DB: INSERT ledger_entry (entry_type=allocation, amount_vnd = -x, txn_id)
+  end
+  opt còn phần dư
+    S -> DB: INSERT ledger_entry (entry_type=credit_in, account=unit_credit, +dư, txn_id)
+  end
+  note over S, DB: Bất biến: -SUM(allocation) + SUM(credit_in) = amount_vnd
+end
+S -> DB: INSERT audit_log (payment.record [, payment.duplicate_confirmed])
+S -> Q: enqueue(tx, kind=notify.deliver, dedupe_key=payment:{id}, payload chỉ id)
+Q -> DB: INSERT job_queue (cùng giao dịch)
+S -> DB: UPDATE idempotency_key SET response_status, response_body WHERE key=?
+S -> DB: COMMIT
+S --> Ctl: receipt
+Ctl --> C: 201 {id, receipt_no, status, allocations, credit_in_vnd, unit_balance_vnd}
+note over S, DB
+  NFR-05: kill tiến trình giữa chừng => đủ hoặc không có gì (ROLLBACK toàn bộ, kể cả key).
+  SC-422: phát lại kỹ thuật KHÔNG bao giờ rơi vào nhánh 409; nhập nhầm căn không sửa tại chỗ, dùng /adjustments (SEQ-04).
+  Hai ghi thu khác key cùng lúc: khóa tuần tự hóa, request sau đọc lại thấy bản trước => 409 cảnh báo, chỉ ghi khi xác nhận.
+end note
+@enduml

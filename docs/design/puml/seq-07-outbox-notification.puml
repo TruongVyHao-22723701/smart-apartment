@@ -1,0 +1,113 @@
+@startuml seq-07-outbox-notification
+' Trace: FR-NTF-02, FR-NTF-03, FR-NTF-04, FR-NTF-05, NFR-05
+' Nguồn: data-model §6 (Idempotency outbox); dbml job_queue, notice_delivery; permission-matrix.json (announcement.*). DRAFT.
+' PROPOSAL (đã tham vấn opus-architect 30/10/2026, chờ Gate 3): hàng đợi tự dựng poll trên bảng job_queue qua JobQueuePort
+' (enqueue(tx,...), claim, complete, fail) để đổi được thư viện.
+' Rà soát Codex 30/10/2026 (SQ-RV-06, SQ-RV-08): publisher là HC (BQL chỉ duyệt); delivery failed được retry.
+title SEQ-07 Outbox thông báo: enqueue cùng giao dịch, gửi theo từng người nhận, retry bản failed
+skinparam shadowing false
+actor "BQL (duyệt)" as B
+actor "Hành chính HC (phát hành)" as C
+participant "AnnouncementController" as Ctl
+participant "Policy" as P
+participant "NotificationService" as S
+queue "JobQueuePort\n(PROPOSAL)" as Q
+database "PostgreSQL" as DB
+participant "Worker 1" as W1
+participant "Worker 2" as W2
+
+== Duyệt (BQL) rồi phát hành (HC) ==
+B -> Ctl: POST /announcements/{id}/approve
+Ctl -> P: authorize(BQL, announcement.approve, announcement)
+note right: Ma trận: BQL chỉ read_pending/approve; announcement.write/publish chỉ cấp cho HC. Không đổi ma trận.
+break DENY
+  P --> B: 403/404
+end
+P --> Ctl: ALLOW (chuyển status='approved'; thông báo khẩn không cần bước này)
+
+== Nghiệp vụ: publish + outbox cùng một giao dịch ==
+C -> Ctl: POST /announcements/{id}/publish + Idempotency-Key
+Ctl -> P: authorize(HC, announcement.publish, announcement)
+break DENY
+  P --> C: 403/404
+end
+P --> Ctl: ALLOW
+Ctl -> S: publish(id, key)
+S -> DB: BEGIN
+S -> DB: INSERT idempotency_key (key, user_id, endpoint, request_hash) ON CONFLICT (key) DO NOTHING RETURNING key
+break 0 hàng (key đã có)
+  S -> DB: SELECT request_hash, response_* WHERE key=?
+  S -> DB: ROLLBACK
+  S --> C: cùng hash: trả phản hồi cũ; khác hash: 422 IDEMPOTENCY_MISMATCH
+end
+S -> DB: UPDATE announcement SET status='published', published_at=now() WHERE id=? AND status='approved' (khẩn: không cần duyệt) RETURNING id
+break 0 hàng (chưa duyệt / đã phát hành)
+  S -> DB: ROLLBACK
+  S --> C: 409
+end
+S -> DB: SELECT residency hiệu lực tại thời điểm publish theo phạm vi (FR-NTF-04)
+S -> DB: INSERT notice_delivery (announcement_id, residency_id, person_id, channel, status=queued) ON CONFLICT DO NOTHING
+note right
+  Người nhận được CHỤP lúc publish (theo DBML notice_delivery.residency_id).
+  OPEN QUESTION: hay xác định lúc worker chạy? Mặc định: lúc publish; cư dân chuyển đi/đến sau đó
+  không tự đổi tập nhận. Chưa có quy tắc nghiệp vụ được duyệt.
+end note
+S -> Q: enqueue(tx, kind=notify.deliver, dedupe_key=announce:{id}, payload={announcement_id})
+Q -> DB: INSERT job_queue ... ON CONFLICT (dedupe_key) DO NOTHING
+note right: Payload chỉ chứa id, không PII
+S -> DB: INSERT audit_log (announcement.publish)
+S -> DB: UPDATE idempotency_key SET response_status, response_body WHERE key=?
+S -> DB: COMMIT
+S --> C: 200 (hoặc 202)
+note over S, DB: Rollback nghiệp vụ => không còn job và không còn delivery. Commit => chắc chắn có job (NFR-05).
+
+== Worker: poll, claim bằng SKIP LOCKED ==
+W1 -> DB: claim: UPDATE job_queue SET status='running', locked_by=w1, locked_until=now()+lease, attempts=attempts+1\nWHERE id IN (SELECT id FROM job_queue WHERE status='queued' AND run_at<=now()\nORDER BY run_at FOR UPDATE SKIP LOCKED LIMIT n) RETURNING *
+W2 -> DB: claim (cùng lúc)
+DB --> W2: không trả job đã bị W1 giữ (SKIP LOCKED)
+note over W1, W2: Một lần claim: một worker xử lý. Cả vòng lease cần fencing (locked_by duy nhất theo lần claim) - xem SEQ-06 / OPEN SQ-1.
+
+== Gửi theo từng người nhận (retry claim lại queued/failed) ==
+W1 -> DB: SELECT notice_delivery WHERE announcement_id=? AND status IN ('queued','failed') AND attempts < max_delivery_attempts
+note right: Chạy lại CHỈ bỏ qua bản đã sent/delivered/read. failed đủ điều kiện (còn lần thử) được claim lại.\nmax_delivery_attempts: giá trị OPEN.
+loop từng delivery (một giao dịch ngắn mỗi bản)
+  W1 -> DB: BEGIN; SELECT notice_delivery WHERE id=? AND status IN ('queued','failed') FOR UPDATE SKIP LOCKED
+  alt channel = in_app
+    W1 -> DB: UPDATE notice_delivery SET status='sent', sent_at=now(), attempts=attempts+1 WHERE id=?
+  else channel = sim_external (kênh ngoài mô phỏng)
+    W1 -> W1: gửi mô phỏng
+    note right: Web Push CHƯA duyệt: chỉ ghi chú, không triển khai
+    alt gửi lỗi
+      W1 -> DB: UPDATE notice_delivery SET status='failed', attempts=attempts+1, last_error=?
+      note right: Ghi "Gửi lỗi", không báo đã gửi (FR-NTF-05)
+    else gửi được
+      W1 -> DB: UPDATE notice_delivery SET status='sent', sent_at=now(), attempts=attempts+1 WHERE id=?
+    end
+  end
+  W1 -> DB: COMMIT
+end
+note over W1, DB
+  Gửi mô phỏng nằm ngoài DB: chết giữa "gửi" và "ghi sent" => có thể gửi lại (at-least-once).
+  UNIQUE delivery chỉ chống tạo bản ghi trùng, KHÔNG bảo đảm exactly-once ở kênh ngoài.
+end note
+W1 -> DB: SELECT count(*) notice_delivery WHERE announcement_id=? AND status IN ('queued','failed') AND attempts < max_delivery_attempts
+alt còn delivery chưa xong và còn lần thử
+  W1 -> Q: fail(job) => status='queued', run_at = now() + backoff + jitter (KHÔNG đặt done)
+else mọi delivery đã xong hoặc hết lần thử
+  W1 -> DB: BEGIN; UPDATE job_queue SET status='done', payload=tóm tắt (số sent, số failed hết lần thử) WHERE id=? AND locked_by=w1 AND status='running'
+  alt 0 hàng (mất lease)
+    W1 -> DB: ROLLBACK
+  else 1 hàng
+    W1 -> DB: COMMIT
+  end
+end
+
+== Lỗi và retry ==
+opt lỗi cả job
+  W1 -> DB: ROLLBACK
+  W1 -> Q: fail(job, error)
+  Q -> DB: UPDATE job_queue SET last_error, run_at = now() + min(30s*2^(attempts-1), 1h) + jitter,\nstatus = (attempts>=max_attempts ? 'dead' : 'queued')
+  note right: Retry chạy lại cùng job: chỉ delivery queued/failed còn lần thử được xử lý lại; bản sent bị bỏ qua
+end
+note over S, DB: Đã gửi khác đã đọc: read_at ghi riêng khi người nhận mở (POST /announcements/{id}/read, FR-NTF-03).
+@enduml
