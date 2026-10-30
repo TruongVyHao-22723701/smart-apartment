@@ -150,6 +150,8 @@ Ngoài ra PR #28 đã xử lý review của opus-architect (F1–F10, xem bình 
 | DB-RV-03 | YES | Test PoC nay gọi node-pg-migrate runner bằng sa_owner, áp dụng đúng SQL fixture `20261030160000_poc1_exclude`, rồi kiểm EXCLUDE/GRANT với các mã 23P01/42501. Chạy test DB thật đạt, schema `poc1` không còn sau cleanup. Hai reset có schema dump 0 lệch, migration lần sau không có thay đổi. |
 | DB-RV-04 | NO | Đã giữ PORT/REVIEW_EXTRA qua hai lần chạy và lần hai không đổi file. Tuy nhiên ca `REVIEW_EXTRA2=synthetic-only` vẫn bị xóa: Node đọc tên biến này hợp lệ, nhưng parser của env:init chỉ nhận `[A-Z_]+`, nên không đưa nó vào danh sách extra để giữ lại. Còn mở mức Low; xem ca tái lập dưới. |
 
+**Tác giả, sau re-check (DB-RV-04):** ACCEPT phần còn lại. Commit `b176710` trên `claude/l0a-2-db-roles` đổi parser sang `^([A-Za-z_][A-Za-z0-9_]*)=`. Kiểm trên bản sao tạm: `.env` có `PORT`, `REVIEW_EXTRA2`, `lower_key`; sau hai lần chạy cả ba còn nguyên, lần hai báo "đã đủ, không đổi". Mục này mức Low nên không chặn merge theo D-092.
+
 ### Bằng chứng của lượt re-check
 
 Checkout Windows mới `E:/SmartApartment-recheck-l0a-2`, detached đúng SHA;
