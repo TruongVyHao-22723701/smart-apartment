@@ -13,6 +13,7 @@ import { configureApp } from '../../../apps/api/src/app.setup';
 import { type AuthConfig, hashPassword, Public } from '../../../apps/api/src/auth';
 import {
   type Actor,
+  ActorLoader,
   CurrentActor,
   PolicyEnforcer,
   RequireAction,
@@ -223,5 +224,14 @@ describe.skipIf(!hasDb)('PolicyGuard and authz.denied (L0A-6)', { timeout: 60_00
       .where('user_id', '=', u.id)
       .execute();
     await get('read', u.cookie).expect(403);
+  });
+
+  it('L6-07: a user whose account is no longer active gets no Actor (401)', async () => {
+    const u = await createUser([['BQL_HEAD', 'global']]);
+    const loader = app.get(ActorLoader, { strict: false });
+    const session = { userId: u.id, idHash: '', csrfHash: '' };
+    expect((await loader.load(session)).assignments).toHaveLength(1);
+    await db.updateTable('user_account').set({ status: 'locked' }).where('id', '=', u.id).execute();
+    await expect(loader.load(session)).rejects.toMatchObject({ status: 401 });
   });
 });

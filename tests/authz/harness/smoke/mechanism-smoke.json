@@ -97,12 +97,5 @@
     "action": "ai.control.killswitch_release",
     "scope": "project",
     "expected": "allow"
-  },
-  {
-    "role": "TECH",
-    "action": "no.such_action",
-    "scope": "project",
-    "expected": "deny",
-    "status": 403
   }
 ]

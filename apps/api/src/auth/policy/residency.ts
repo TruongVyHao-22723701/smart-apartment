@@ -2,8 +2,16 @@ import { Injectable } from '@nestjs/common';
 import { type DateText, ResidencyReader, type ResidencyView } from './types';
 
 /** `from <= day` and (`to` is open or `day <= to`): both ends included (D-093, FR-RES-05). */
-export const dayInRange = (day: DateText, from: DateText, to: DateText | null): boolean =>
-  from <= day && (to === null || day <= to);
+export function dayInRange(day: DateText, from: DateText, to: DateText | null): boolean {
+  // Text comparison is right only for plain dates. A Date or ISO timestamp from a reader would
+  // move a boundary by a day without any error (L6-09), so refuse anything else.
+  for (const d of [day, from, to]) {
+    if (d !== null && !/^\d{4}-\d{2}-\d{2}$/.test(d)) {
+      throw new Error(`not a YYYY-MM-DD date: ${String(d)}`);
+    }
+  }
+  return from <= day && (to === null || day <= to);
+}
 
 /**
  * A relation that gives rights on `today`: status `active` and today inside [valid_from, valid_to].

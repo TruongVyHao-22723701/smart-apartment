@@ -66,8 +66,11 @@ jobs:
       - name: Kysely types match the migrated schema (PoC-1 drift check)
         run: npm run db:types:check
       - run: npm test
-      - name: Authorization gate (PoC-3, NT-A mechanism; set AUTHZ_REQUIRE_FIXTURE=1 once L0A-14 is merged)
+      - name: Authorization gate (PoC-3, NT-A)
         run: npm run test:authz
+        env:
+          # Remove when L0A-14 (the NT-A fixture) merges: then a missing fixture must fail the gate.
+          AUTHZ_ALLOW_MISSING_FIXTURE: '1'
       - name: Repo check (doc lint, decision log, secret scan)
         shell: pwsh
         run: ./scripts/check.ps1

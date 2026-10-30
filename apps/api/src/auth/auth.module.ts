@@ -6,6 +6,8 @@ import { AuthGuard } from './auth.guard';
 import { AuthService } from './auth.service';
 import {
   ActorLoader,
+  BqtStepFlag,
+  ClosedBqtStepFlag,
   NoResidencyReader,
   PolicyEnforcer,
   PolicyGuard,
@@ -32,6 +34,8 @@ export class AuthModule {
         ActorLoader,
         PolicyEnforcer,
         { provide: PolicyPort, useClass: PolicyService },
+        // Replaced by the approval service of L0A-7; until then every *_bqt action is refused.
+        { provide: BqtStepFlag, useClass: ClosedBqtStepFlag },
         // Replaced by the RES module's reader in S01-2; until then residents are denied.
         { provide: ResidencyReader, useClass: NoResidencyReader },
       ],

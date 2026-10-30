@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { AppError, AuditService, Clock, TxRunner } from '../../platform';
-import { type Actor, type Decision, PolicyPort, type Resource } from './types';
+import { type Actor, type Decision, PolicyPort, type Resource, type ScopeFilter } from './types';
 
 /**
  * Window for `authz.denied` audit rows (AF-024, PROPOSAL; placeholder, not an approved figure).
@@ -21,8 +21,8 @@ const notFound = () => new AppError(404, 'NOT_FOUND', 'Không tìm thấy');
 @Injectable()
 export class PolicyEnforcer {
   private readonly log = new Logger('authz');
-  /** key → time of the last audit row; bounded, oldest first. */
-  private readonly lastAudit = new Map<string, number>();
+  /** key → time of the last audit row and denials swallowed since; bounded, oldest first. */
+  private readonly lastAudit = new Map<string, { at: number; suppressed: number }>();
 
   constructor(
     @Inject(PolicyPort) private readonly policy: PolicyPort,
@@ -33,6 +33,15 @@ export class PolicyEnforcer {
     @Inject(AUTHZ_DENIED_WINDOW_MS)
     private readonly windowMs: number = DEFAULT_AUTHZ_DENIED_WINDOW_MS,
   ) {}
+
+  /**
+   * Which objects the caller may list for the action. Every list query MUST filter by this in the
+   * repository (security §4): a check after reading would leak other buildings through counts and
+   * paging. `{kind:'none'}` means an empty result, not an error.
+   */
+  scopeFor(actor: Actor, action: string): Promise<ScopeFilter> {
+    return this.policy.scopeFor(actor, action);
+  }
 
   /** Role-level check (route guard): throws 403 when no role held today grants the action. */
   async authorizeAction(actor: Actor, action: string, requestId?: string): Promise<void> {
@@ -80,9 +89,10 @@ export class PolicyEnforcer {
   ): Promise<never> {
     const roles = [...new Set(actor.assignments.map((a) => a.role))].sort();
     this.log.warn(
-      `authz.denied user=${actor.userId} action=${action} reason=${decision.reason} status=${decision.status}`,
+      `authz.denied user=${actor.userId} action=${action} type=${resource?.type ?? 'route'} reason=${decision.reason} status=${decision.status}`,
     );
-    if (this.shouldAudit(actor.userId, action, resource?.type)) {
+    const gate = this.shouldAudit(actor.userId, action, resource?.type);
+    if (gate.write) {
       try {
         await this.tx.run((tx) =>
           this.audit.record(tx, {
@@ -92,7 +102,13 @@ export class PolicyEnforcer {
             objectId: numericId(resource?.id),
             buildingId: numericId(resource?.buildingId),
             // The pair role/action/object and the reason; no content of the object (security §8).
-            after: { attempted_action: action, roles, reason: decision.reason },
+            after: {
+              attempted_action: action,
+              roles,
+              reason: decision.reason,
+              // Denials swallowed by the window since the last row (probing shows up here).
+              ...(gate.suppressed > 0 ? { suppressed: gate.suppressed } : {}),
+            },
             reason: `status ${decision.status}`,
             correlationId: requestId,
           }),
@@ -105,18 +121,25 @@ export class PolicyEnforcer {
     throw decision.status === 404 ? notFound() : forbidden();
   }
 
-  private shouldAudit(userId: string, action: string, objectType = 'route'): boolean {
+  private shouldAudit(
+    userId: string,
+    action: string,
+    objectType = 'route',
+  ): { write: boolean; suppressed: number } {
     const now = this.clock.now().getTime();
     const key = `${userId}|${action}|${objectType}`;
     const last = this.lastAudit.get(key);
-    if (last !== undefined && now - last < this.windowMs) return false;
+    if (last !== undefined && now - last.at < this.windowMs) {
+      last.suppressed += 1;
+      return { write: false, suppressed: 0 };
+    }
     this.lastAudit.delete(key);
-    this.lastAudit.set(key, now);
+    this.lastAudit.set(key, { at: now, suppressed: 0 });
     if (this.lastAudit.size > MAX_TRACKED) {
       const oldest = this.lastAudit.keys().next().value;
       if (oldest !== undefined) this.lastAudit.delete(oldest);
     }
-    return true;
+    return { write: true, suppressed: last?.suppressed ?? 0 };
   }
 }
 

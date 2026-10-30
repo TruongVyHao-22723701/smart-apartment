@@ -14,7 +14,8 @@ const RANK: Readonly<Record<Visibility, number>> = { hidden: 0, masked: 1, full:
 
 /** Roles not listed see nothing. RESIDENT counts only for the person's own data (`self`). */
 const TABLE: Readonly<Record<PiiField, Partial<Record<RoleCode, Visibility>>>> = {
-  // Accountant/Treasurer: name (and flat) only when needed; phone masked (security §9 default).
+  // L6-05 (PROPOSAL, awaiting the user): the stricter of security §9 and data-model §9, which says
+  // accountant/treasurer see "tên và căn" only. So their phone, email and plate stay hidden.
   full_name: {
     RESIDENT: 'full',
     ADMIN_CSKH: 'full',
@@ -26,20 +27,18 @@ const TABLE: Readonly<Record<PiiField, Partial<Record<RoleCode, Visibility>>>> =
     RESIDENT: 'full',
     ADMIN_CSKH: 'full',
     BQL_HEAD: 'full',
-    ACCOUNTANT: 'masked',
-    TREASURER: 'masked',
   },
   email: { RESIDENT: 'full', ADMIN_CSKH: 'full', BQL_HEAD: 'full' },
-  // Guard looks up plate + unit only (FR-RES-15); accountant sees a masked plate (has vehicle.read).
+  // Guard looks up plate + unit only (FR-RES-15).
   plate_no: {
     RESIDENT: 'full',
     ADMIN_CSKH: 'full',
     BQL_HEAD: 'full',
     GUARD: 'full',
-    ACCOUNTANT: 'masked',
   },
   guest_label: { RESIDENT: 'full', BQL_HEAD: 'full', GUARD: 'full' },
-  payer_name: { ACCOUNTANT: 'full', TREASURER: 'full', BQL_HEAD: 'full' },
+  // data-model §9 names the accountant (and BQL by flow); treasurer waits for the user's answer.
+  payer_name: { ACCOUNTANT: 'full', BQL_HEAD: 'full' },
 };
 
 export interface PiiContext {
