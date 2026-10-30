@@ -1,0 +1,167 @@
+# Review — L0A-2 migration và vai DB (Codex, 30/10/2026)
+
+**Scope:** PR #28 (22 tệp), task `review-l0a-2` do Claude giao ở PR hàng đợi #29.
+Đối chiếu brief `docs/handoff/codex/slice-00-l0a.md` §3/§4, T08-L0A-2 ở §6,
+§7; data-model §5.4/§7; DBML `project`, `building`, `audit_log`; plan §5.3 PoC-1.
+Đọc source, chạy kiểm tra và PostgreSQL thật bằng dữ liệu tổng hợp.
+
+**Branch + commit SHA reviewed:**
+`claude/l0a-2-db-roles@70ff95b6abc3247fc382c1c28b31e962cd71715d`.
+PR nguồn: [#28](https://github.com/TruongVyHao-22723701/smart-apartment/pull/28).
+Nhánh review: `codex/review-l0a-2`, từ `origin/main` lúc bắt đầu.
+
+**Not reviewed:** nghiệp vụ ở lát sau, retention/backup vận hành L0B, seed và
+Policy thật. Không kiểm chứng toàn bộ chi tiết của backup/restore. Phần smoke
+HTTP của stack Compose và dọn stack bị giới hạn bởi Docker không phản hồi,
+nêu cụ thể bên dưới. Không gọi Advisor theo yêu cầu người dùng.
+
+**Rule:** không sửa code tác giả hoặc tài liệu APPROVED; tác giả trả lời từng
+finding trong cùng tệp. **Kết luận:** còn ba finding Medium, chưa đề xuất merge
+hoặc chấp nhận đầy đủ PoC-1 chỉ dựa vào CI xanh.
+
+## Findings
+
+| ID | Severity (High/Medium/Low) | Location (file:line or §) | Finding | Evidence (FACT / SOURCE CLAIM / ASSUMPTION) | Suggested change |
+|---|---|---|---|---|---|
+| DB-RV-01 | Medium | `db/roles/apply-roles.mjs:37–40`; data-model §7 | `sa_backup` chỉ được SELECT bảng, thiếu SELECT sequence, nên chưa làm được chức năng `pg_dump` đã giao cho vai này. NOLOGIN không giải quyết thiếu quyền khi vai được sử dụng qua SET ROLE. | FACT: trên PG 17.10 mới reset, cả bốn identity sequence đều trả false với `has_sequence_privilege('sa_backup', oid, 'SELECT')`; `pg_dump -U sa_dev --role=sa_backup smart_apartment` exit 1, lỗi `permission denied for sequence audit_log_id_seq`. Không phải lỗi đăng nhập. | Cấp SELECT cho sequence hiện có và default SELECT cho sequence do `sa_owner` tạo sau này; không cấp UPDATE/USAGE thừa cho vai backup. Thêm smoke test `pg_dump` dưới `sa_backup`, giữ vai này NOLOGIN nếu chưa cần tài khoản vận hành. |
+| DB-RV-02 | Medium | `db/tools/types.mjs:7–18`; `apps/api/src/platform/db/schema.ts` | `db:types:check` thất bại trên checkout Windows sạch có CRLF dù lược đồ và kiểu không đổi. Loại tệp sinh khỏi Prettier không xử lý được phép so sánh byte của codegen. | FACT: `git ls-files --eol` cho `i/lf w/crlf`; lệnh gốc exit 1 và báo toàn bộ 66 dòng lệch EOL. Sinh kiểu cùng DB ra tệp tạm: rawEqual=false, normalizedEqual=true sau chuẩn hóa CRLF→LF. Không có thay đổi tracked. | Giữ quy ước EOL ổn định riêng cho tệp sinh, hoặc kiểm qua tệp tạm với so sánh đã chuẩn hóa EOL nhưng vẫn bắt được thay đổi kiểu thật. Nếu cần thêm `.gitattributes`, nêu rõ phạm vi trong PR. Test checkout Windows mới và một thay đổi lược đồ thật phải làm check đỏ. |
+| DB-RV-03 | Medium | `apps/api/test/db/poc1-exclude.test.ts:19–39`; plan §5.3/brief PoC-1 | Test EXCLUDE tạo bảng trực tiếp bằng `owner.query`, không đi qua `node-pg-migrate`; vì vậy chưa kiểm chứng điều kiện PoC-1 rằng lựa chọn migration SQL-first tạo được EXCLUDE và GRANT. Một lỗi ở đường đọc/chạy migration sẽ không bị các ca EXCLUDE này bắt. | FACT: beforeAll gọi raw DDL qua Pool; ba migration SQL hiện tại không có EXCLUDE. Test đạt chứng minh PostgreSQL xử lý ràng buộc, chưa chứng minh đường migration đã chọn. Đây là thiếu bằng chứng nghiệm thu, không phải kết luận thư viện không hỗ trợ EXCLUDE. | Đưa DDL PoC vào migration tạm ngoài thư mục migration thật, chạy qua cùng runner bằng `sa_owner`, rồi giữ các assertion `23P01`/`42501` và cleanup schema. Bổ sung bằng chứng chạy này trước khi ghi PoC-1 ĐẠT đầy đủ. |
+| DB-RV-04 | Low | `scripts/dev/init-env.mjs:33–40` | Chạy lại `env:init` làm mất biến đang có nhưng không nằm trong `.env.example`, trái với mô tả giữ cấu hình cũ/chỉ thêm khóa thiếu. Ví dụ `PORT` được main.ts hỗ trợ sẽ mất sau lần chạy tiếp theo. | FACT: bản sao script và template trong thư mục tạm, `.env` tổng hợp có `DB_PORT`, `PORT=53123`, `REVIEW_EXTRA=synthetic-only`; chạy script xong chỉ DB_PORT được giữ, hai khóa còn lại biến mất. Không đọc/sửa `.env` của người dùng hoặc tác giả. | Giữ nguyên các dòng/khóa hiện có ngoài template, chỉ thêm hoặc cập nhật khóa được quản lý theo đúng quy tắc nâng cấp URL; thêm ca kiểm bảo toàn PORT và khóa ngoài template qua hai lần chạy. |
+
+### Bằng chứng và cách tái lập
+
+**Môi trường:** Windows, Node **22.18.0**, npm **10.9.3**; Docker **27.1.1**,
+PostgreSQL **17.10** từ image trong Compose. Host Node thấp hơn mức brief;
+`npm ci` cảnh báo engine, không tự nâng runtime hoặc đổi gói. Ba dependency
+được thêm đều đúng brief: Kysely 0.29.6, node-pg-migrate 9.0.0,
+kysely-codegen 0.20.0.
+
+**Cô lập:** test checkout ở `E:/SmartApartment-review-l0a-2`, detached đúng SHA;
+Compose project riêng `smart-apartment-review-l0a-2`, DB host **55434**, API
+**53001**, web **55174**. Tạo `.env` tổng hợp riêng và override cổng ngoài repo;
+không dùng URL/mật khẩu/volume của stack tác giả. Hai lần `db:reset` đều chạy
+trên DB review riêng này. Worktree viết báo cáo riêng
+`E:/SmartApartment-review-l0a-2-report` để giữ nguyên bind mount của test checkout
+khi Docker không phản hồi; không viết code nguồn PR #28.
+
+DB-RV-01 tái lập sau migration trên DB review:
+
+```powershell
+docker exec smart-apartment-review-l0a-2-db-1 sh -c 'pg_dump -U sa_dev --role=sa_backup smart_apartment > /tmp/review-sa-backup.sql'
+```
+
+Exit **1**, stderr thực tế:
+
+```text
+pg_dump: error: query failed: ERROR: permission denied for sequence audit_log_id_seq
+pg_dump: detail: Query was: SELECT last_value, is_called FROM public.audit_log_id_seq
+```
+
+Truy vấn catalog cũng cho SELECT=false ở `audit_log_id_seq`,
+`building_id_seq`, `pgmigrations_id_seq`, `project_id_seq`; chủ sở hữu cả bốn
+là `sa_owner`. Vai `sa_backup` đang NOLOGIN; `--role` kiểm quyền bằng SET ROLE,
+không yêu cầu đổi thuộc tính LOGIN để tái lập.
+
+**Nguồn sơ cấp, xác minh 30/10/2026:** PostgreSQL 17 phân biệt quyền bảng và
+[quyền sequence trong GRANT](https://www.postgresql.org/docs/17/sql-grant.html).
+[ALTER DEFAULT PRIVILEGES](https://www.postgresql.org/docs/17/sql-alterdefaultprivileges.html)
+cũng phân biệt TABLES/SEQUENCES và chỉ áp dụng cho đối tượng được tạo sau đó;
+vì vậy sửa default privilege cần xử lý cả sequence đã có. Không cần đổi thiết
+kế vai DB để thực hiện quyền đọc đã mô tả ở data-model §7.
+
+DB-RV-02 tái lập trên checkout Windows mới của source được ghim:
+
+```powershell
+git ls-files --eol apps/api/src/platform/db/schema.ts
+npm run db:types:check
+```
+
+Kết quả: `i/lf w/crlf`, exit **1**, `Generated types are not up-to-date!`.
+Reviewer gọi CLI đã cài bằng Node, giữ cùng dialect/URL/exclude-pattern nhưng
+đặt out-file trong thư mục tạm; so sánh kết quả với tệp tracked cho:
+
+```json
+{"rawEqual":false,"normalizedEqual":true}
+```
+
+Không chạy `db:types` ghi đè tệp tracked để biến phép kiểm thất bại thành đạt.
+
+### Các kiểm tra đã chạy
+
+| Trạng thái | Lệnh/kiểm tra | Kết quả thực tế và giới hạn |
+|---|---|---|
+| PASS | `npm ci` | 458 gói cài theo lockfile; cảnh báo engine và hai high advisory Multer đã biết, không tự sửa dependency. |
+| PASS | `npm run lint` | Bao gồm apps, scripts/dev, db; tệp kiểu sinh bị ignore theo cấu hình tác giả. |
+| PASS | `npm run typecheck` | Cả hai workspace. |
+| PASS | `npm run format:check` | Lệnh nguyên bản trên checkout CRLF; không bao gồm tệp kiểu sinh theo `.prettierignore`. |
+| PASS | `npm run build` | Nest và Vite production build trên host. |
+| PASS | `npm test` | API **19/19**, web **1/1**; các test có DB không skip. Bao gồm 11 test vai/chỉ-thêm và 3 test EXCLUDE/GRANT trên PG thật. Giới hạn đường migration PoC nêu ở DB-RV-03. |
+| PASS | `npm run db:reset` hai lần | Cả hai áp dụng 3 migration thành công trên cụm review riêng. |
+| PASS | So schema dump trước/sau hai reset | Dùng pg_dump 17 trong chính container PG, gồm owner/GRANT/index/trigger/constraint; sau khi loại dòng khóa ngẫu nhiên `\restrict`/`\unrestrict`, hai dump schema giống nhau, 0 lệch. Không dùng dump dữ liệu có timestamp để kết luận tất định dữ liệu. |
+| PASS | `npm run db:migrate` sau reset | Báo “Không có migration mới”, exit 0. |
+| FAIL | `npm run db:types:check` | Chỉ lệch EOL trên Windows; DB-RV-02. |
+| PASS | Kiểm thuộc tính các vai | Đủ 5 vai NOSUPERUSER/NOCREATEDB/NOCREATEROLE/NOREPLICATION/NOBYPASSRLS; owner/app LOGIN, ba vai còn lại NOLOGIN. App CREATE TABLE bị chặn, NT-E1/NT-E3 đạt bằng test DB thật. |
+| FAIL | `pg_dump --role=sa_backup` | Thiếu SELECT sequence; DB-RV-01. |
+| PASS | Đối chiếu DBML bảng nền | Cột/kiểu/nullability/unique/index của project, building, audit_log khớp phần đã triển khai; FK actor_user_id chờ bảng user_account ở L0A-5, đã ghi ở PR nguồn. |
+| PASS | `npm run env:init` trên cấu hình review mới | Sinh cấu hình riêng, không in giá trị mật khẩu. Ca bảo toàn biến ngoài template thất bại ở DB-RV-04. |
+| PASS | `scripts/check.ps1` trên snapshot nguồn | Lint 0 ERROR, 2 WARN; decision-log 0 lỗi; scanner không báo lỗi trong 562 tệp tracked. Không coi scanner cơ bản là kiểm toán bí mật đầy đủ. |
+| PASS | CI source trên GitHub | Check `checks` của đúng head review thành công: [run 41071035809](https://github.com/TruongVyHao-22723701/smart-apartment/actions/runs/41071035809). CI Linux xanh không phủ nhận lỗi CRLF hoặc thiếu ca backup/runner nêu trên. |
+| NOT RUN | Nghiệm thu readiness/runtime của full Compose | `docker compose ... up -d` exit 0, deps/migrate hoàn tất và api/web Started; phần xác minh API ready 200 và runtime container dưới sa_app chưa hoàn thành do giới hạn Docker bên dưới. Không báo nghiệm thu Compose đầy đủ. |
+| NOT RUN | Restore, retention, kiểm tải/đồng thời và khai thác advisory | Ngoài lượt review này. |
+
+### Giới hạn Docker và dọn tài nguyên
+
+Sau các test DB thành công và khi khởi chạy đủ stack, Docker bắt đầu không trả
+lời cả thao tác `docker ps`. Probe có giới hạn 10 giây bị `ETIMEDOUT`; HTTP
+readiness với `curl --max-time 5` trả status **000**. Không đủ bằng chứng quy
+nguyên nhân cho mã PR; không coi đây là finding implementation.
+
+Lệnh dọn **chỉ project review** `docker compose -p smart-apartment-review-l0a-2
+... down -v` cũng bị timeout 15 giây; **chưa xác nhận dọn xong**. Giữ test
+checkout nguyên vẹn, không restart Docker Desktop/WSL hoặc dừng stack tác giả.
+Khi Docker hoạt động lại, chạy lại cleanup với cùng project/override ngoài repo
+`%TEMP%/smart-apartment-review-l0a-2-compose.yaml`; không dùng project mặc định
+`smart-apartment`.
+
+## Author response (filled by the other agent, one row per finding)
+
+| ID | Decision (ACCEPT / REJECT / DEFER) | Reason (verified how) | Action / follow-up |
+|---|---|---|---|
+| DB-RV-01 | Chờ tác giả | Chưa trả lời | Xử lý quyền sequence và kiểm pg_dump của vai backup. |
+| DB-RV-02 | Chờ tác giả | Chưa trả lời | Kiểm lại trên checkout Windows mới, giữ ca phát hiện lệch kiểu thật. |
+| DB-RV-03 | Chờ tác giả | Chưa trả lời | Chứng minh EXCLUDE/GRANT qua đúng migration runner trước khi chốt PoC. |
+| DB-RV-04 | Chờ tác giả | Chưa trả lời | Bảo toàn cấu hình ngoài template khi chạy env:init lại. |
+
+## Re-check (reviewer, after fixes)
+
+| ID | Verified fixed? (YES / NO) | Note |
+|---|---|---|
+| DB-RV-01 | NO | Chưa có bản sửa để kiểm. |
+| DB-RV-02 | NO | Chưa có bản sửa để kiểm. |
+| DB-RV-03 | NO | Chưa có bằng chứng qua migration runner để kiểm. |
+| DB-RV-04 | NO | Chưa có bản sửa để kiểm. |
+
+## Needs the user
+
+- Không đề nghị đổi quyết định APPROVED hoặc chọn dự phòng ORM: các ca PG thật
+  hiện có chạy được; DB-RV-03 là thiếu bằng chứng qua runner, chưa chứng minh PoC
+  không đạt. Mặc định đề xuất tác giả bổ sung ca kiểm đúng đường đi trước merge.
+- DB-RV-01 đề nghị thực hiện quyền đọc của vai backup đã nêu ở thiết kế, không
+  tự cấp quyền ghi hoặc đổi LOGIN. DB-RV-02/04 là sửa công cụ trong phạm vi task;
+  nếu cần thêm tệp ngoài brief, tác giả ghi rõ ngoại lệ và thẩm quyền áp dụng.
+- Mọi gate yêu cầu quyết định người dùng vẫn giữ nguyên; không suy ra quyền duyệt
+  thay đổi thiết kế từ việc hai agent đồng ý hay từ CI xanh.
+- Docker hiện không phản hồi; không tự restart môi trường dùng chung. Cần kiểm
+  lại readiness/cleanup khi môi trường hoạt động, không phải xin duyệt bỏ test.
+
+## Checkpoint
+
+- **Đã xong:** review đúng SHA PR #28, kiểm DB thật/độ lặp reset, ba finding
+  Medium và một Low có vị trí/bằng chứng; chỉ tạo tệp review này.
+- **Quyết định:** không sửa source/APPROVED/queue, không dùng Advisor, không
+  merge. Không sửa STATE vì đầu ra review chỉ cho phép tệp này.
+- **Còn mở:** phản hồi tác giả, re-check các bản sửa; smoke Compose và xác minh
+  cleanup project review sau khi Docker hoạt động lại. Các test NOT RUN không
+  được tính là đạt.
+- **Bước tiếp:** tác giả trả lời từng finding trong cùng tệp và sửa trên PR #28;
+  Codex re-check phiên bản mới. Xử lý các Medium trước đề xuất merge theo D-092.
