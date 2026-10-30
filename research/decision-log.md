@@ -188,6 +188,8 @@ Theo [03-gaps-and-decisions.md](gptwork-synthesis/03-gaps-and-decisions.md) — 
 - 19/10/2026 — CR-001 §5 và bảng mặc định §6 được phê duyệt mức đặc tả (D-077); sửa câu điều kiện §5 theo D-076; CR chưa áp dụng, không phải Gate 3.
 - 19/10/2026 — Áp dụng CR-001 (D-078): SRS rev.1, SD-02/03/13/14 + SVG, permission-matrix, DBML/data-model/security/api rev.1; sửa CLAUDE.md, AGENTS.md (TASK-007 đã bắt đầu ở mức thiết kế), skill-sources-review.
 - 30/10/2026 — TASK-007 rev.2: sửa REV1-01…05 (review Codex rev.1) trên claude/task-007-close; DBML 74 bảng parse OK
+- 30/10/2026 — TASK-007 #4: sequence-detailed v0.1 (DRAFT, 8 puml). Đề xuất (PROPOSAL, chưa duyệt) hàng đợi tự dựng SKIP LOCKED sau JobQueuePort; phát hành lô job cha/con chunk 50; tham vấn opus-architect. PlantUML NOT RUN (Java 8).
+- 30/10/2026 — TASK-007 #4: sequence-detailed v0.1 (DRAFT, 8 puml). Đề xuất (PROPOSAL, chưa duyệt) hàng đợi tự dựng SKIP LOCKED sau JobQueuePort; phát hành lô job cha/con chunk 50; tham vấn opus-architect. PlantUML NOT RUN (Java 8).
 
 ## E. Ghi chú mâu thuẫn nguồn (chưa quyết định)
 
