@@ -1,6 +1,6 @@
 # Project state (short) — update at the end of every task
 
-**Updated:** 30/10/2026 · **Phase:** Gate 4 APPROVED (D-085) · **Next:** người dùng gỡ D-002 cho L0A và trả lời các ASK ở mục 14 dòng 10 của kế hoạch → TASK-009 cho L0A → T08-L0A-1 (chưa viết mã).
+**Updated:** 30/10/2026 · **Phase:** Gate 4 APPROVED (D-085); D-002 gỡ cho L0A (D-086) · **Next:** TASK-009 brief cho L0A (kèm danh sách gói để người dùng đồng ý; xin đồng ý Compose/Actions) → T08-L0A-1. Các ASK khác ở mục 14 dòng 10 của kế hoạch vẫn mở.
 30/10/2026: PR #18 (kế hoạch TASK-008) đã merge; người dùng duyệt Gate 4 (D-085).
 Trước đó: Gate 3 APPROVED (D-084). Còn mở: Codex re-check 5 mục Gate 3, ERD ảnh, AF-019…024/AF-026/P3 chưa rà, PoC ở lát 0, CR-002 chưa duyệt. Lịch sử trước đó: CR-001 áp dụng (D-078), SRS rev.1 = 146 FR.
 30/10/2026: TASK-008 DRAFT `docs/plan/implementation-plan-v0.1.md` (nhánh `claude/task-008-plan`): 22 lát (L0A/L0B + S01…S20), 76 task, 7 PoC ở lát 0, 146/146 FR có lát chủ (script); chờ người dùng duyệt Gate 4, chưa viết mã (D-002). Bước tiếp: Gate 4 → TASK-009 cho L0A → T08-L0A-1.
