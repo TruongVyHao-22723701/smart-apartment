@@ -30,8 +30,10 @@ jobs:
           --health-cmd "pg_isready -U sa_ci -d smart_apartment"
           --health-interval 5s --health-timeout 3s --health-retries 20
     env:
-      # Throwaway database inside the CI runner; not a secret.
-      DATABASE_URL: postgres://sa_ci:ci_only_not_secret@127.0.0.1:5432/smart_apartment
+      # Throwaway database and roles inside the CI runner; not secrets.
+      ADMIN_DATABASE_URL: postgres://sa_ci:ci_only_not_secret@127.0.0.1:5432/smart_apartment
+      OWNER_DATABASE_URL: postgres://sa_owner:ci_owner_not_secret@127.0.0.1:5432/smart_apartment
+      DATABASE_URL: postgres://sa_app:ci_app_not_secret@127.0.0.1:5432/smart_apartment
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -44,8 +46,11 @@ jobs:
       - run: npm run format:check
       - run: npm run build
       - name: Migrations forward on a clean database
-        if: hashFiles('db/migrations/**') != ''
+        run: npm run db:reset
+      - name: Migrations are idempotent (second run applies nothing)
         run: npm run db:migrate
+      - name: Kysely types match the migrated schema (PoC-1 drift check)
+        run: npm run db:types:check
       - run: npm test
       - name: Repo check (doc lint, decision log, secret scan)
         shell: pwsh

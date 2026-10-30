@@ -1,24 +1,45 @@
-// Creates a local .env (git-ignored) from .env.example with a random dev-only DB password.
+// Creates or completes the local .env (git-ignored) from .env.example, with random dev-only
+// passwords. Existing values are kept; only keys missing from .env are added.
 import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 const target = new URL('../../.env', import.meta.url);
-if (existsSync(target)) {
-  console.log('.env đã có, không ghi đè.');
-  process.exit(0);
+const parse = (text) =>
+  Object.fromEntries(
+    text
+      .split(/\r?\n/)
+      .map((line) => /^([A-Z_]+)=(.*)$/.exec(line))
+      .filter(Boolean)
+      .map((m) => [m[1], m[2]]),
+  );
+
+const template = readFileSync(new URL('../../.env.example', import.meta.url), 'utf8');
+const existing = existsSync(target) ? parse(readFileSync(target, 'utf8')) : {};
+const v = { ...parse(template), ...existing };
+
+for (const key of ['POSTGRES_PASSWORD', 'SA_OWNER_PASSWORD', 'SA_APP_PASSWORD']) {
+  if (!v[key]) v[key] = randomBytes(18).toString('hex');
+}
+const url = (user, password) =>
+  `postgres://${user}:${password}@127.0.0.1:${v.DB_PORT}/${v.POSTGRES_DB}`;
+v.ADMIN_DATABASE_URL ||= url(v.POSTGRES_USER, v.POSTGRES_PASSWORD);
+v.OWNER_DATABASE_URL ||= url('sa_owner', v.SA_OWNER_PASSWORD);
+// An .env from T08-L0A-1 pointed DATABASE_URL at the superuser; the app now runs as sa_app.
+if (!v.DATABASE_URL || v.DATABASE_URL.startsWith(`postgres://${v.POSTGRES_USER}:`)) {
+  v.DATABASE_URL = url('sa_app', v.SA_APP_PASSWORD);
 }
 
-const values = { POSTGRES_PASSWORD: randomBytes(18).toString('hex') };
-const lines = readFileSync(new URL('../../.env.example', import.meta.url), 'utf8').split(/\r?\n/);
-for (const line of lines) {
-  const m = /^([A-Z_]+)=(.*)$/.exec(line);
-  if (m && !(m[1] in values)) values[m[1]] = m[2];
-}
-values.DATABASE_URL = `postgres://${values.POSTGRES_USER}:${values.POSTGRES_PASSWORD}@127.0.0.1:${values.DB_PORT}/${values.POSTGRES_DB}`;
-
-const out = lines.map((line) => {
-  const m = /^([A-Z_]+)=/.exec(line);
-  return m ? `${m[1]}=${values[m[1]]}` : line;
-});
-writeFileSync(target, out.join('\n'));
-console.log('Đã tạo .env (chỉ dùng trên máy dev, không commit).');
+const changed = Object.keys(parse(template)).filter((k) => existing[k] !== v[k]);
+const out = template
+  .split(/\r?\n/)
+  .map((line) => {
+    const m = /^([A-Z_]+)=/.exec(line);
+    return m ? `${m[1]}=${v[m[1]]}` : line;
+  })
+  .join('\n');
+writeFileSync(target, out);
+console.log(
+  changed.length
+    ? `.env: đã điền ${changed.join(', ')} (chỉ dùng trên máy dev, không commit).`
+    : '.env đã đủ, không đổi.',
+);

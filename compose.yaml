@@ -32,11 +32,25 @@ services:
     <<: *node
     command: npm ci
 
+  # Roles + pending migrations (sa_owner) before the api starts; the api itself runs as sa_app.
+  migrate:
+    <<: *node
+    command: npm run db:migrate
+    environment:
+      ADMIN_DATABASE_URL: postgres://${POSTGRES_USER:-sa_dev}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-smart_apartment}
+      OWNER_DATABASE_URL: postgres://sa_owner:${SA_OWNER_PASSWORD:?chạy npm run env:init}@db:5432/${POSTGRES_DB:-smart_apartment}
+      DATABASE_URL: postgres://sa_app:${SA_APP_PASSWORD:?chạy npm run env:init}@db:5432/${POSTGRES_DB:-smart_apartment}
+    depends_on:
+      db:
+        condition: service_healthy
+      deps:
+        condition: service_completed_successfully
+
   api:
     <<: *node
     command: npm run dev -w apps/api
     environment:
-      DATABASE_URL: postgres://${POSTGRES_USER:-sa_dev}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-smart_apartment}
+      DATABASE_URL: postgres://sa_app:${SA_APP_PASSWORD}@db:5432/${POSTGRES_DB:-smart_apartment}
       HOST: 0.0.0.0
       PORT: '3000'
       LOG_LEVEL: ${LOG_LEVEL:-info}
@@ -44,9 +58,7 @@ services:
     ports:
       - '127.0.0.1:3000:3000'
     depends_on:
-      db:
-        condition: service_healthy
-      deps:
+      migrate:
         condition: service_completed_successfully
 
   web:

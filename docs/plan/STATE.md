@@ -1,6 +1,7 @@
 # Project state (short) — update at the end of every task
 
 **Updated:** 30/10/2026 · **Phase:** slice L0A sẵn sàng code (brief TASK-009 APPROVED, D-089) · **Next:** merge PR #21 → nâng Node ≥ 22.22.2 trên máy → T08-L0A-1 (khung + Compose), làn A = Trương Vỹ Hào, làn B = Nguyễn Nhật Minh Quang (D-090). Các ASK khác ở mục 14 dòng 10 của kế hoạch vẫn mở.
+30/10/2026: T08-L0A-2 (nhánh `claude/l0a-2-db-roles`): migration SQL-first (`node-pg-migrate`), 5 vai DB (`sa_owner`/`sa_app` LOGIN; 3 vai còn lại NOLOGIN đến L0B), `project`/`building` (DN-2), `audit_log` chỉ-thêm (quyền + trigger), Kysely + `kysely-codegen`; NT-E1/E3 và PoC-1 đạt trên PG 17.10; chờ opus + Codex review.
 30/10/2026: T08-L0A-12 (nhánh `claude/l0a-12-ci`, xếp chồng trên PR #22): `.github/workflows/ci.yml` (lint, typecheck, format, build, test với service PG 17.10, migration khi có, `check.ps1`); action ghim SHA.
 30/10/2026: T08-L0A-1 (nhánh `claude/l0a-1-skeleton`, Claude làm): khung npm workspaces `apps/api` (NestJS 12.1.3) + `apps/web` (Vite 8 + React 19 + Tailwind 4), Compose PG 17.10 (cổng máy 5433 vì máy có PG ở 5432), `/api/v1/health`, `/api/v1/ready`, log JSON không PII; chờ Codex review. Song song: Codex làm T08-L0A-14 (fixture NT-A).
 30/10/2026: hàng việc Codex `docs/handoff/codex/queue-l0a.md` (nhánh `claude/codex-task-queue`): Codex làm làn B + review PR làn A theo một prompt cố định; Claude làm làn A và review PR của Codex.
