@@ -18,7 +18,7 @@ Không mục nào trong tài liệu này là APPROVED. Số đo lấy từ nội
 | PoC-6 | Giải mã QR | CHƯA CHẠY | - |
 | PoC-7 | Ranh giới module | ĐẠT | #31 |
 
-Điều kiện đóng `L0A` (brief §8) còn thiếu: đủ 15 task merge (còn L0A-7 đang review #41, L0A-9/10/11/14/15 làn B, và L0A-13 này), cờ `AUTHZ_ALLOW_MISSING_FIXTURE` còn trong CI, người dùng xác nhận.
+Điều kiện đóng `L0A` (brief §8) còn thiếu: đủ 15 task merge (còn L0A-9/10/11/14/15 làn B, và L0A-13 này), cờ `AUTHZ_ALLOW_MISSING_FIXTURE` còn trong CI, người dùng xác nhận.
 
 ## PoC-1 — SQL-first + lớp truy vấn có kiểu
 
@@ -141,7 +141,7 @@ Tất cả là PROPOSAL; sửa tài liệu thiết kế cần người dùng đ�
 
 ## Checkpoint
 
-- **Đã xong:** tổng hợp bằng chứng PoC-1…7 từ PR #22, #28, #31, #34, #38, #39, #40, #41 (đang review).
+- **Đã xong:** tổng hợp bằng chứng PoC-1…7 từ PR #22, #28, #31, #34, #38, #39, #40, #41 (L0A-7, đã merge sau review opus).
 - **Quyết định:** không có; mọi kết luận là PROPOSAL.
 - **Câu hỏi mở:** Q1…Q8 ở trên.
-- **Bước tiếp:** người dùng duyệt; merge #41; L0A-14 → gỡ cờ fixture; L0A-9/10/11/15 làn B; sau đó trình đóng `L0A`.
+- **Bước tiếp:** người dùng duyệt; L0A-14 → gỡ cờ fixture; L0A-9/10/11/15 làn B; sau đó trình đóng `L0A`.
