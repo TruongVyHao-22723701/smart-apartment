@@ -1,0 +1,313 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ai-workflow-tooling-review-v0.1</title><style>body{font:15px/1.6 system-ui,sans-serif;max-width:1100px;margin:24px auto;padding:0 16px;color:#222}
+table{border-collapse:collapse;display:block;overflow:auto}td,th{border:1px solid #ccc;padding:4px 8px;vertical-align:top}
+th{background:#f3f3f3}pre{background:#f6f6f6;padding:10px;overflow:auto}code{font-size:13px}
+img{max-width:100%;height:auto;background:#fff;border:1px solid #ddd}
+@media (prefers-color-scheme:dark){body{background:#161616;color:#ddd}th{background:#222}td,th{border-color:#444}pre{background:#222}a{color:#8ab4f8}}</style></head><body><h1>Đánh giá workflow đa agent và công cụ (Superpowers, Graphify, ECC, Ponytail) — v0.1</h1>
+<p><strong>Trạng thái:</strong> DRAFT — PROPOSAL (Research/Advisory only) · <strong>Ngày kiểm:</strong> 30/10/2026 · Không cài, không sửa cấu hình.
+Bổ sung cho <a href="skill-sources-review-v0.1.html">skill-sources-review-v0.1.md</a> (19/10/2026). README tải về để đọc nằm ở scratchpad, không đưa vào repo.</p>
+<h2>0. Nguồn đã kiểm (FACT, <code>gh api</code> + tài liệu chính thức, 30/10/2026)</h2>
+<table>
+<thead>
+<tr>
+<th>Nguồn</th>
+<th>Phiên bản / cập nhật</th>
+<th>Giấy phép</th>
+<th>Quy mô thực tế</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>obra/superpowers</code></td>
+<td>v7.0.1 (21/10/2026), push 29/10</td>
+<td>MIT</td>
+<td>15 skill + hook <code>session-start</code>; skill lớn: subagent-driven-development 19,5 KB, brainstorming 13,6 KB, writing-plans 10,3 KB</td>
+</tr>
+<tr>
+<td><code>Graphify-Labs/graphify</code></td>
+<td>v0.9.97 (27/10/2026), 1.661 issue mở</td>
+<td>Apache-2.0</td>
+<td>CLI Python (<code>graphifyy</code>), tree-sitter ~40 ngôn ngữ; docs/PDF cần LLM pass; có upsell Graphify Cloud</td>
+</tr>
+<tr>
+<td><code>affaan-m/ECC</code></td>
+<td>v2.2.3 (01/10/2026), push 30/10</td>
+<td>MIT</td>
+<td>314 skill, 71 agent, 98 command, 23 rule, hooks, Memory Vault, dashboard</td>
+</tr>
+<tr>
+<td><code>DietrichGebert/ponytail</code></td>
+<td>v5.3.3 (29/10/2026)</td>
+<td>MIT</td>
+<td><strong>Một prompt</strong> (SKILL.md 3,5 KB / AGENTS.md 2,7 KB) + 5 lệnh review/audit/debt + statusline &quot;band&quot; + hooks</td>
+</tr>
+<tr>
+<td>Claude Code memory docs</td>
+<td>code.claude.com/docs/en/memory</td>
+<td>—</td>
+<td>xem §1</td>
+</tr>
+<tr>
+<td>Codex AGENTS.md docs</td>
+<td>learn.chatgpt.com/docs/agent-configuration/agents-md</td>
+<td>—</td>
+<td>xem §1</td>
+</tr>
+</tbody></table>
+<p>Số liệu benchmark trong README (Ponytail &quot;-45% tokens&quot;, Graphify &quot;cut 80%&quot;) là <strong>SOURCE CLAIM</strong> do tác giả tự đo, chưa kiểm độc lập.</p>
+<h2>1. CLAUDE.md phân cấp</h2>
+<p><strong>Cơ chế (FACT, docs chính thức):</strong></p>
+<ul>
+<li><em>Nạp ngay khi khởi động:</em> <code>CLAUDE.md</code>/<code>CLAUDE.local.md</code> ở cwd và mọi thư mục cha; <code>.claude/rules/*.md</code> <strong>không</strong> có <code>paths:</code>; file <code>@import</code> (đệ quy tối đa 4 bước); auto memory (200 dòng / 25 KB đầu của MEMORY.md).</li>
+<li><em>Nạp khi truy cập:</em> <code>CLAUDE.md</code> ở thư mục con — nạp khi Claude đọc/ghi/sửa một file trong thư mục đó; <code>.claude/rules/*.md</code> có <code>paths:</code> — nạp khi làm việc với file khớp glob.</li>
+<li>Các file <strong>ghép nối</strong>, không ghi đè; mâu thuẫn thì Claude &quot;có thể chọn tùy ý&quot;. Docs khuyên &lt; 200 dòng/file. CLAUDE.md là <em>ngữ cảnh</em>, không phải cưỡng chế — muốn chặn thật phải dùng hook (PreToolUse).</li>
+<li><strong>AGENTS.md:</strong> Claude Code chỉ tự đọc AGENTS.md khi <strong>không có</strong> CLAUDE.md; nếu có CLAUDE.md thì phải <code>@AGENTS.md</code> để nạp.</li>
+<li><strong>Codex:</strong> đọc <code>AGENTS.override.md</code>/<code>AGENTS.md</code> từ git root <strong>xuống tới cwd, một lần lúc khởi động</strong> (không nạp lười theo file như Claude); giới hạn gộp 32 KiB; <strong>không đọc CLAUDE.md</strong> trừ khi thêm vào <code>project_doc_fallback_filenames</code>.</li>
+</ul>
+<p><strong>Phát hiện thực tế trong repo (FACT):</strong></p>
+<ol>
+<li><code>CLAUDE.md</code> <strong>không import</strong> <code>AGENTS.md</code>. Phiên Claude chính vì vậy <strong>không được nạp</strong> các hard rule chỉ nằm ở AGENTS.md: D-022 (không PII ra AI ngoài), cấm Redis/Kafka/K8s, không commit <code>research/orginal/</code>, quy tắc chỉ ghi decision-log qua <code>declog.py</code>, quy ước commit/branch, cross-review. Chỉ subagent mới được dặn đọc AGENTS.md. Đây là lỗ hổng lớn nhất, sửa bằng 1 dòng.</li>
+<li>Ngược lại, Codex chỉ thấy CLAUDE.md nếu tự mở theo lời dặn &quot;Read CLAUDE.md too&quot; — không chắc chắn.</li>
+<li>Trùng lặp: danh sách &quot;NOT approved&quot; có ở <strong>ba</strong> nơi (CLAUDE.md, AGENTS.md, STATE.md); dòng trạng thái (&quot;Phase: Discovery…&quot;, &quot;Current state 19/10/2026&quot;) đã cũ → rủi ro lệch.</li>
+<li>Chưa có code → chưa có thư mục backend/frontend để đặt file con.</li>
+</ol>
+<p><strong>Đề xuất (PROPOSAL):</strong></p>
+<ul>
+<li><strong>Chưa phân cấp bây giờ.</strong> Làm phẳng lại 2 file gốc:<ul>
+<li><code>AGENTS.md</code> = <strong>nguồn chung duy nhất</strong> cho mọi agent (hard rules, stack, read order, git/PR, lệnh kiểm). Codex đọc tự nhiên.</li>
+<li><code>CLAUDE.md</code> = dòng <code>@AGENTS.md</code> + phần <strong>chỉ của Claude</strong> (routing project agents, skill, chính sách sơ đồ/PlantUML, Grill-me). Bỏ phần trùng.</li>
+<li>Danh sách ràng buộc đang hiệu lực chỉ ở <code>AGENTS.md</code> (được cả hai agent tự nạp); tiến độ chỉ ở <code>docs/plan/STATE.md</code>. Không chép giữa các file.</li>
+<li>Mục tiêu: hai file gộp &lt; ~200 dòng.</li>
+</ul>
+</li>
+<li><strong>Khi Lát 0 tạo <code>apps/api</code>, <code>apps/web</code>:</strong> thêm <code>apps/api/AGENTS.md</code>, <code>apps/web/AGENTS.md</code> (quy ước riêng ngắn, &lt; 60 dòng) và <code>apps/*/CLAUDE.md</code> chứa đúng <code>@AGENTS.md</code>. Vì Codex chỉ nạp file con khi cwd nằm trong đó, root AGENTS.md ghi 1 dòng: &quot;trước khi sửa <code>apps/api/**</code> đọc <code>apps/api/AGENTS.md</code>&quot;.</li>
+<li><strong>Không</strong> làm CLAUDE.md theo từng module NestJS: ràng buộc module đặt trong <strong>slice brief</strong> (TASK-009) và <strong>trong code</strong> (test, lint ranh giới module, CI).</li>
+<li>Phân tầng nội dung: luôn cần → AGENTS.md; quy trình nhiều bước → skill (đã có decision-log-keeper, doc-trace-lint); chi tiết dài → tài liệu tham chiếu, trỏ bằng đường dẫn; quy tắc <em>phải</em> đúng → máy kiểm.</li>
+<li><strong>Đảm bảo agent khác tuân thủ:</strong> đừng dựa vào prose. Lớp cưỡng chế trung lập với agent là <strong>git hooks + <code>scripts/check.ps1</code> + CI + test</strong> (đã có hooks/check, thiếu CI). Hook riêng Claude chỉ dùng cho việc chặn đọc/ghi nhạy cảm (đã có <code>ask</code> cho <code>research/orginal</code>).</li>
+</ul>
+<h2>2. Shared context và structured handoff</h2>
+<p><strong>Hiện trạng (FACT):</strong> đã giải quyết khoảng 70%: STATE.md (trạng thái ngắn), decision-log D-/A- qua <code>declog.py</code> (decision state), checkpoint cuối file, handoff-task-00x.md, review files có ghi SHA, PR template, quy tắc một owner/file + worktree, slice brief đã lên kế hoạch ở TASK-009.
+<strong>Thiếu:</strong> (a) không ghi <em>phương án đã thử và vì sao bỏ</em>; (b) ràng buộc hiệu lực rải ở 3 file; (c) handoff không có khuôn cố định; (d) không có kiểm &quot;thay đổi ràng buộc&quot; lúc đóng task.</p>
+<p><strong>Phân loại trạng thái → nơi lưu (PROPOSAL, không thêm kho mới):</strong></p>
+<table>
+<thead>
+<tr>
+<th>Trạng thái</th>
+<th>Nơi lưu duy nhất</th>
+<th>Git kiểm được</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Artifact</td>
+<td>file + commit</td>
+<td>có</td>
+</tr>
+<tr>
+<td>Task</td>
+<td>STATE.md (dòng Next) + PR mở</td>
+<td>có</td>
+</tr>
+<tr>
+<td>Decision</td>
+<td><code>research/decision-log.md</code> (qua declog)</td>
+<td>có</td>
+</tr>
+<tr>
+<td>Active constraints</td>
+<td><code>AGENTS.md</code> § Active constraints (chỉ ID + 1 dòng) — <em>sửa 30/10/2026: không đặt ở STATE.md vì STATE.md không được agent nào tự nạp</em></td>
+<td>có</td>
+</tr>
+<tr>
+<td>Attempt / failure</td>
+<td>mục &quot;Đã thử – bỏ&quot; trong PR description (hoặc handoff file nếu task kéo dài nhiều phiên)</td>
+<td>có</td>
+</tr>
+<tr>
+<td>Session context</td>
+<td>không lưu (tạm thời); auto memory của Claude chỉ cho sở thích cá nhân</td>
+<td>—</td>
+</tr>
+</tbody></table>
+<p><strong>Handoff protocol tối giản:</strong> mở rộng <code>.github/pull_request_template.md</code> thêm 5 mục: <em>Intent (TASK/FR)</em> · <em>Đã thử – bỏ (lý do)</em> · <em>Constraint delta: none | D-xxx…</em> · <em>Validation: PASS/FAIL/NOT RUN + lệnh</em> · <em>Next / câu hỏi mở</em>. PR là handoff — không cần thư mục <code>handoff/</code> cho task một phiên. Task nhiều phiên chưa có PR mới dùng <code>docs/plan/handoff-&lt;task&gt;.md</code> theo cùng khuôn.</p>
+<ul>
+<li><strong>Constraint delta bắt buộc nhưng rẻ:</strong> một dòng &quot;none&quot; là đủ trong đa số task. Nếu khác &quot;none&quot; thì phải có D-xxx (declog) và cập nhật STATE.md trong cùng PR. Có thể thêm vào <code>check.ps1</code> một kiểm: STATE.md đổi mục ràng buộc mà decision-log không đổi → FAIL.</li>
+<li><strong>Xung đột hai agent:</strong> giữ quy tắc một owner/file + worktree; STATE.md và decision-log <strong>chỉ được sửa ở PR của phiên tích hợp</strong> (người dùng hoặc agent được giao), không sửa song song. Ràng buộc mâu thuẫn → agent dừng, ghi &quot;Needs the user&quot;, không tự chọn; decision-log là trọng tài.</li>
+<li><strong>Tự động hóa:</strong> dùng git hook/check/CI (cả hai agent đều chịu). <strong>Không</strong> viết Stop hook/skill handoff riêng cho Claude lúc này (Codex không thấy, tăng bảo trì). Cân nhắc một lệnh nhỏ sinh khung PR sau Lát 0 nếu thấy hay quên.</li>
+</ul>
+<h2>3. Superpowers</h2>
+<ul>
+<li><strong>Có gì:</strong> brainstorming → worktree → writing-plans (task 2–5 phút, kèm code đầy đủ) → subagent-driven-development (mỗi task một subagent + 2 lượt review) → TDD (xóa code viết trước test) → code review → finishing-branch; cùng systematic-debugging, verification-before-completion. Hook <code>session-start</code> ép &quot;Mandatory workflows, not suggestions&quot;.</li>
+<li><strong>So với quy trình hiện tại:</strong> brainstorming/spec trùng với BA→SRS→Architecture→API (đã có Gate 1–2); writing-plans chia nhỏ hơn và kèm code ngay trong plan — xung đột với TASK-008 lát dọc + DoD theo FR; finishing-branch đề xuất merge/discard — xung đột &quot;người dùng merge&quot;; quy ước worktree/branch riêng. Brainstorming tải logo từ website tác giả (telemetry mặc định).</li>
+<li><strong>Token:</strong> cao — skill tự kích hoạt mỗi task, subagent-per-task nhân số lượt gọi và review.</li>
+<li><strong>Kết luận:</strong> <strong>không cài toàn bộ, không làm lại plan.</strong> Chỉ mượn ý (MIT): kỷ luật TDD red-green cho logic có nhánh/tiền/quyền, systematic-debugging 4 bước, &quot;verification before completion&quot; (đã có tương đương ở skill-router §7). Viết lại ngắn bằng lời của dự án vào AGENTS.md mục conventions khi làm Lát 0.</li>
+</ul>
+<h2>4. Graphify</h2>
+<ul>
+<li><strong>Hoạt động:</strong> tree-sitter AST (~40 ngôn ngữ, local, không LLM) cho code → <code>calls/imports/inherits</code>; docs/PDF/ảnh cần <strong>LLM pass</strong> (dùng model của assistant hoặc API key); xuất <code>graph.json</code>, <code>graph.html</code>, <code>GRAPH_REPORT.md</code>; có query/path/explain.</li>
+<li><strong>Bây giờ:</strong> repo gần như toàn Markdown/DBML/PlantUML/JSON → phần miễn phí (code) không có gì để map; phần docs tốn token và trùng với hệ ID + <code>trace_lint.py</code> đã là một đồ thị truy vết xác định.</li>
+<li><strong>So với rg/LSP:</strong> khi code còn nhỏ, <code>rg</code> + ranh giới module NestJS + công cụ kiểm phụ thuộc trong CI (vd. dependency-cruiser — PROPOSAL) cho impact analysis xác định, rẻ hơn. Graphify thêm chi phí index, phải tái tạo sau mỗi thay đổi, v0.9.x thay đổi nhanh.</li>
+<li><strong>Kết luận:</strong> <strong>Adopt Later — có điều kiện:</strong> cân nhắc lại khi code &gt; ~30k LOC hoặc khi thấy agent tốn nhiều lượt khám phá/hiểu sai phụ thuộc chéo module. Chỉ dùng phần AST local, <code>graphify-out/</code> cho vào <code>.gitignore</code>.</li>
+</ul>
+<h2>5. ECC</h2>
+<ul>
+<li><strong>Có gì:</strong> 314 skill, 71 agent, 98 command, 23 rule, hook runtime, Memory Vault (<code>.ecc/memory/</code>, có handoff giữa harness), dashboard, gợi ý token settings. Có profile <code>minimal</code>/<code>--no-hooks</code>.</li>
+<li><strong>Đã có sẵn ở Claude Code / dự án:</strong> subagent với model/effort riêng (đã cấu hình 3 agent), skill, hooks, auto memory, <code>/compact</code>, <code>/context</code>, worktree, <code>/code-review</code>, <code>/security-review</code>, check.ps1.</li>
+<li><strong>Xung đột:</strong> Memory Vault = kho ngữ cảnh thứ tư (đã bác ở review 19/10); hook runtime đè/chồng hook; hàng trăm mô tả skill làm tăng context và gây kích hoạt nhầm; trùng trách nhiệm với Superpowers (TDD, planning, review, verification) → hai bộ cùng trigger một việc.</li>
+<li><strong>Kết luận:</strong> <strong>Reject cài đặt</strong> (giữ kết luận 19/10/2026). Chỉ đọc tham khảo từng file khi gặp nhu cầu cụ thể, không cài.</li>
+</ul>
+<h2>6. Ponytail</h2>
+<ul>
+<li><strong>Thực chất (FACT):</strong> <strong>không phải orchestration.</strong> Là một prompt &quot;lazy senior dev&quot;: thang ưu tiên trước khi viết code (có cần không → đã có trong repo → stdlib → tính năng nền tảng → dependency sẵn có → …), không bao giờ cắt validation/bảo mật/a11y, logic rủi ro phải có test nhỏ, mỗi câu trả lời kết bằng điều chưa kiểm. Kèm <code>/ponytail-review</code>, <code>/ponytail-audit</code>, <code>/ponytail-debt</code> (gom comment <code>shortcut:</code>), statusline chi phí.</li>
+<li><strong>Không có</strong> (đã kiểm README, danh sách skill/hooks): chia task, điều phối agent, chạy song song, workflow automation, session handoff.</li>
+<li><strong>Rủi ro:</strong> hooks nạp prompt mỗi phiên (Codex phải trust 2 hook); <code>band import</code> đọc toàn bộ lịch sử phiên (lưu local); prompt chèn vào mọi phiên dù đang làm tài liệu.</li>
+<li><strong>Kết luận:</strong> <strong>Reject như công cụ điều phối.</strong> Nguyên tắc của nó trùng tinh thần dự án (YAGNI, không overengineering) → <strong>Optional:</strong> tự viết 5–8 dòng tương đương vào AGENTS.md mục coding conventions ở Lát 0, không cài plugin.</li>
+</ul>
+<h2>7. Tổng hợp</h2>
+<h3>B. Bảng so sánh</h3>
+<table>
+<thead>
+<tr>
+<th>Tiêu chí</th>
+<th>Native Claude Code + Git/Codex</th>
+<th>Superpowers</th>
+<th>Graphify</th>
+<th>ECC</th>
+<th>Ponytail</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Giải quyết</td>
+<td>Instructions, subagent, worktree, hook, PR</td>
+<td>Quy trình plan/TDD/review</td>
+<td>Bản đồ code</td>
+<td>Đủ thứ: rule/skill/memory/hook</td>
+<td>Tối giản code + review</td>
+</tr>
+<tr>
+<td>Phù hợp giai đoạn hiện tại</td>
+<td>Cao</td>
+<td>Thấp (đã qua spec/plan)</td>
+<td>Thấp (chưa có code)</td>
+<td>Thấp</td>
+<td>Thấp (chưa code)</td>
+</tr>
+<tr>
+<td>Lợi ích thực</td>
+<td>Cao, đã dùng</td>
+<td>Trung bình (vài skill)</td>
+<td>Thấp → TB khi code lớn</td>
+<td>Thấp</td>
+<td>TB (nguyên tắc)</td>
+</tr>
+<tr>
+<td>Chi phí token</td>
+<td>Thấp</td>
+<td>Cao</td>
+<td>TB (index + LLM docs)</td>
+<td>Cao</td>
+<td>Thấp–TB (prompt mỗi phiên)</td>
+</tr>
+<tr>
+<td>Độ phức tạp/bảo trì</td>
+<td>Thấp</td>
+<td>TB–cao</td>
+<td>TB</td>
+<td>Cao</td>
+<td>Thấp</td>
+</tr>
+<tr>
+<td>Nguy cơ xung đột</td>
+<td>—</td>
+<td>Cao (plan, merge, worktree)</td>
+<td>Thấp</td>
+<td>Cao (memory, hooks, trigger)</td>
+<td>Thấp</td>
+</tr>
+<tr>
+<td>Đa agent Claude+Codex</td>
+<td>Tốt qua AGENTS.md + Git</td>
+<td>Có plugin cả hai</td>
+<td>Có</td>
+<td>Có</td>
+<td>Có</td>
+</tr>
+<tr>
+<td>Ưu tiên</td>
+<td><strong>1</strong></td>
+<td>3</td>
+<td>4</td>
+<td>5</td>
+<td>4</td>
+</tr>
+</tbody></table>
+<h3>C. Quyết định đề xuất</h3>
+<table>
+<thead>
+<tr>
+<th>Nhóm</th>
+<th>Mục</th>
+<th>Lý do · điều kiện · tác động</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Adopt Now</strong></td>
+<td>Native Claude Code + Codex + Git/PR/worktree (giữ nguyên)</td>
+<td>Đã đủ cho nhóm 2 người; không thêm phụ thuộc</td>
+</tr>
+<tr>
+<td><strong>Adopt Now</strong></td>
+<td>Sửa instruction: <code>@AGENTS.md</code> trong CLAUDE.md, khử trùng, ràng buộc chỉ ở STATE.md</td>
+<td>Vá lỗ hổng hard rule không được nạp; giảm context; ~30 phút</td>
+</tr>
+<tr>
+<td><strong>Adopt Now</strong></td>
+<td>Thêm 5 mục handoff vào PR template</td>
+<td>Ghi được &quot;đã thử – bỏ&quot; và constraint delta, kiểm bằng Git</td>
+</tr>
+<tr>
+<td><strong>Adopt Later</strong></td>
+<td>CI GitHub Actions tối thiểu + kiểm constraint delta trong <code>check.ps1</code></td>
+<td>Khi người dùng cho phép pipeline (Lát 0)</td>
+</tr>
+<tr>
+<td><strong>Adopt Later</strong></td>
+<td>AGENTS.md con ở <code>apps/api</code>, <code>apps/web</code></td>
+<td>Khi Lát 0 tạo thư mục</td>
+</tr>
+<tr>
+<td><strong>Adopt Later</strong></td>
+<td>Graphify (chỉ AST local)</td>
+<td>Code &gt; ~30k LOC hoặc có dấu hiệu agent khám phá tốn kém</td>
+</tr>
+<tr>
+<td><strong>Optional</strong></td>
+<td>Mượn ý Superpowers (TDD, systematic-debugging) và Ponytail (thang &quot;reuse trước&quot;) viết thành vài dòng conventions</td>
+<td>Ở Lát 0; không cài plugin</td>
+</tr>
+<tr>
+<td><strong>Reject</strong></td>
+<td>Cài Superpowers toàn bộ, ECC, Ponytail plugin, bất kỳ orchestration framework</td>
+<td>Trùng chức năng, tăng token, xung đột quy trình đã duyệt</td>
+</tr>
+</tbody></table>
+<h3>D. Implementation readiness</h3>
+<p><strong>Bắt buộc trước khi code:</strong></p>
+<ol>
+<li><strong>Phạm vi MVP được duyệt</strong> (hiện NOT approved) — không có thì không lập được TASK-008.</li>
+<li><strong>Đóng Gate 3:</strong> xử lý finding audit còn mở (P1 trước), SR-10…SR-14; api-contract/data-model/security từ DRAFT → duyệt. PROPOSAL: xuất API contract thành <strong>OpenAPI</strong> để cả hai agent và test dùng chung một hợp đồng máy kiểm được.</li>
+<li><strong>TASK-008 Implementation Plan (Gate 4):</strong> lát dọc, phụ thuộc, DoD + AC theo FR/SC (đã có khung ở workflow doc — không cần làm lại bằng framework khác).</li>
+<li><strong>Brief Lát 0 + coding conventions:</strong> cấu trúc repo, TS strict, ESLint/Prettier, ranh giới module NestJS, định dạng lỗi, validation DTO, migration, seed tổng hợp.</li>
+<li><strong>Test strategy:</strong> unit cho logic; integration với PostgreSQL thật (Compose); ca phủ định phân quyền bắt buộc cho mỗi endpoint; contract test từ OpenAPI.</li>
+<li><strong>CI tối thiểu:</strong> lint, typecheck, test, <code>check.ps1</code>, secret scan; bật required status checks + PR cho <code>main</code>.</li>
+<li><strong>Instruction/handoff fix</strong> ở mục C (Adopt Now).</li>
+</ol>
+<p><strong>Tối ưu làm sau:</strong> Graphify, CD/deploy pipeline, ngưỡng coverage, statusline chi phí, lệnh sinh khung handoff, skill <code>design-security-review</code>.</p>
+<h2>Checkpoint</h2>
+<ul>
+<li><strong>Xong:</strong> kiểm 4 repo (README, cấu trúc, phiên bản) và tài liệu chính thức cơ chế CLAUDE.md/AGENTS.md; đối chiếu workflow hiện có.</li>
+<li><strong>Quyết định:</strong> USER DECISION 30/10/2026: làm 3 mục Adopt Now. Đã làm trên nhánh <code>claude/instructions-cleanup</code>:
+CLAUDE.md <code>@AGENTS.md</code> + chỉ giữ phần riêng Claude; AGENTS.md có § Active constraints (nguồn duy nhất),
+§ Decisions and evidence, chính sách sơ đồ, quy tắc handoff = PR; STATE.md trỏ về AGENTS.md; PR template thêm
+Tried and dropped / Constraint delta / Validation / Next. Các mục khác vẫn là PROPOSAL; không cài công cụ.</li>
+<li><strong>Câu hỏi mở:</strong> thời điểm duyệt phạm vi MVP; CI và kiểm constraint delta trong <code>check.ps1</code> (Adopt Later).</li>
+<li><strong>Bước tiếp:</strong> người dùng review PR; mở phiên Claude mới để kiểm <code>@AGENTS.md</code> được nạp (<code>/memory</code>).</li>
+</ul>
+</body></html>

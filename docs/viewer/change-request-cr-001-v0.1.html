@@ -1,21 +1,497 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>change-request-cr-001-v0.1</title>
-<style>body{font:15px/1.6 system-ui,sans-serif;max-width:1100px;margin:24px auto;padding:0 16px;color:#222}
-table{border-collapse:collapse;display:block;overflow:auto}td,th{border:1px solid #ccc;padding:4px 8px}
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>change-request-cr-001-v0.1</title><style>body{font:15px/1.6 system-ui,sans-serif;max-width:1100px;margin:24px auto;padding:0 16px;color:#222}
+table{border-collapse:collapse;display:block;overflow:auto}td,th{border:1px solid #ccc;padding:4px 8px;vertical-align:top}
 th{background:#f3f3f3}pre{background:#f6f6f6;padding:10px;overflow:auto}code{font-size:13px}
-.mermaid{background:#fff;border:1px solid #ddd;padding:8px;margin:12px 0;overflow:auto}
-@media (prefers-color-scheme:dark){body{background:#161616;color:#ddd}th{background:#222}td,th{border-color:#444}pre{background:#222}.mermaid{background:#fafafa}}</style>
-</head><body><div id="c">Đang tải…</div>
-<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
-<script type="module">
-import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs";
-const md = "# Change request SRS gộp CR-001 — v0.3\n\n**Trạng thái:** **ĐÃ ÁP DỤNG 19/10/2026 (D-078)** vào SRS rev.1, PlantUML, ma trận quyền và DRAFT TASK-007 — không phải Gate 3. Trước đó: DRAFT v0.3 — §5 và bảng mặc định §6 **đã phê duyệt (D-077)**, Q-1 đã chốt (D-076); mục OPEN chưa duyệt; **chưa áp dụng** CR vào SRS/PlantUML/DRAFT (chờ lệnh riêng); không phải Gate 3. v0.2: người dùng đã xem xét v0.1 và **chấp nhận có điều kiện** mục 01–07, chọn phương án cho mục 08 (19/10/2026; D-066…D-075). **Chưa sửa** `srs-v0.1.md` (APPROVED Gate 1, D-036/D-039): việc sửa SRS, PlantUML và các DRAFT TASK-007 chỉ làm khi người dùng cho lệnh áp dụng CR.\n**Nguồn:** audit [docs/audit/](../audit/00-summary-and-readiness.md); D-060…D-075; A27…A29.\n**Nhãn:** USER DECISION = người dùng đã chọn; PROPOSAL = câu chữ/đặc tả đề xuất; OPEN = chưa quyết định. Mã FR mới chỉ là **mã đề xuất** viết không tiền tố (ví dụ \"RES-16\").\n**Lịch sử:** v0.1 (19/10/2026) bản đầu · v0.2 (19/10/2026) áp điều kiện của người dùng; sửa căn cứ giá nước (TT 44/2021 đã hết hiệu lực); sửa quy tắc chênh lệch lũy kế ở mục 04 · v0.3 (19/10/2026) đưa đề xuất của người dùng vào §5 (`by_days`, phương án i, 8 quy tắc) và §6 (mặc định cho điểm mở); nêu xung đột kỳ ↔ tháng lịch (Q-1).\n\n---\n\n## 1. Tóm tắt\n\n| Mục | Phần SRS bị ảnh hưởng | Kết quả xem xét | Quyết định | Finding |\n|---|---|---|---|---|\n| CR-001-01 | §3 thêm hàng \"Sự cố khẩn\" | Đồng ý sau chỉnh sửa | D-061, D-066 | AF-004 |\n| CR-001-02 | FR-EMG-01, FR-EMG-02, thêm EMG-05 | Đồng ý sau chỉnh sửa | D-061, D-066 | AF-004 |\n| CR-001-03 | FR-CFG-01, FR-CFG-02; §3 \"Cấu hình biểu phí\" | Đồng ý nguyên tắc | D-062, D-067 | AF-002 |\n| CR-001-04 | FR-FEE-09, FR-MTR-07, thêm MTR-09 | Đồng ý cơ chế; **công thức chưa duyệt** | D-063, D-068 | AF-001 |\n| CR-001-05 | FR-MTR-07, FR-PAY-14, FR-PAY-15; §3 thêm hàng | Đồng ý sau làm rõ | D-064, D-069 | AF-005 |\n| CR-001-06 | FR-RES-05, FR-AUTH-03, thêm RES-16 | Đồng ý thu hồi; lịch sử có điều kiện | D-065, D-070 | AF-006, AF-029 |\n| CR-001-07 | §3 hàng thay đồng hồ, nhà thầu | Giữ BQL-only theo D-060 | D-060, D-071 | API-08 |\n| CR-001-08 | FR-RES-03/§3; hàng quyền thiếu; FR Kill Switch; FR-FEE-07 | Đã chọn phương án | D-072…D-075 | AF-015, AF-021, AF-008, DM-04 |\n\n## 2. Chi tiết\n\n### CR-001-01 — §3: hàng \"Sự cố khẩn\" (D-061, D-066)\nMỗi dòng là một hành động riêng (D-073: không gộp một hàng quyền chung).\n\n| Hành động | Cư dân | HC | BQL | KT | TQ | KY | BV | QT | BQT |\n|---|---|---|---|---|---|---|---|---|---|\n| Báo sự cố khẩn | X (ticket khẩn/hotline) | X | X | – | – | X | X | – | – |\n| Mở hồ sơ, chọn người phụ trách | – | X | X | – | – | X | X | – | – |\n| Ghi diễn biến | – | X¹ | X | – | – | X¹ | X¹ | – | – |\n| Phân công người xử lý | – | X² | X | – | – | X² | X² | – | – |\n| Chỉ định người xác nhận phục hồi | – | – | X | – | – | – | – | – | – |\n| Xác nhận phục hồi | – | – | X³ | – | – | X³ | – | – | – |\n| Đề nghị hạ mức | – | X | X | – | – | – | – | – | – |\n| Quyết định hạ mức | – | – | D | – | – | – | – | – | – |\n| Đóng sự cố | – | – | X+D | – | – | – | – | – | V (tổng hợp) |\n\n¹ chỉ khi là người phụ trách hoặc được phân công trên sự cố đó. ² **chỉ người mở hồ sơ, khi BQL vắng**: giao người xử lý trong **phạm vi tòa** của sự cố, bắt buộc lý do, ghi audit; quy tắc áp như nhau cho HC/KY/BV; không vì thế được đóng, hạ mức hay xác nhận phục hồi. ³ chỉ người được BQL chỉ định trên sự cố đó; người xác nhận phục hồi ≠ người đóng. \"Người xác nhận phục hồi\" không phải vai trò cố định (D-061).\nKhi BQL vắng: vẫn Trưởng/phó BQL chỉ định (có thể từ xa); chưa liên hệ được thì xử lý và ghi diễn biến, chưa đóng (đề xuất §6, chưa phê duyệt).\n\n### CR-001-02 — FR-EMG-01, FR-EMG-02, thêm EMG-05 (D-066)\n- FR-EMG-01 thêm AC: \"**Given** Bảo vệ hoặc Kỹ thuật đang trực **When** mở hồ sơ sự cố **Then** hồ sơ tạo được, bắt buộc chọn người phụ trách; cư dân không mở hồ sơ trực tiếp, báo qua ticket khẩn hoặc hotline và báo cáo được liên kết vào hồ sơ.\"\n- FR-EMG-02 thêm: \"Người xác nhận phục hồi do BQL chỉ định trên từng sự cố; chỉ Trưởng/phó BQL đóng; loại sự cố cấu hình cần xác nhận bên ngoài (PCCC, cứu nạn, nguy cơ nghiêm trọng) bị chặn đóng nếu chưa đính kèm bằng chứng. Hệ thống **chỉ ghi nhận bằng chứng**, không tự kết luận an toàn.\"\n- **EMG-05 (mã đề xuất):** \"Liên kết nhiều báo cáo/ticket vào một hồ sơ sự cố. Hạ mức thành ticket (EX-712): HC hoặc BQL đề nghị, **Trưởng/phó BQL quyết định**, có lý do; hồ sơ gốc, liên kết ticket và lịch sử được giữ. Sự cố thuộc loại cần xác nhận bên ngoài **không** được hạ mức khi chưa có bằng chứng xác nhận an toàn (hạ mức không là đường vòng né bước này).\" AC dạng T.\n\n### CR-001-03 — FR-CFG-01, FR-CFG-02 (D-062, D-067)\n- FR-CFG-01 thêm: \"Giá trị áp dụng tại ngày D là phiên bản **đã duyệt cuối** có ngày hiệu lực lớn nhất ≤ D. Nhóm `money`, `deadline`, `resident_rights` cần duyệt; `technical` do Quản trị HT đổi, có audit. **Khóa chưa phân loại xử lý như khóa cần duyệt** (không mặc nhiên là `technical`).\" AC: đề nghị chưa duyệt không được dùng khi lập dự thảo.\n- FR-CFG-02 thêm: \"Mỗi đề nghị lưu người lập, người duyệt, căn cứ (bắt buộc với `money`), lịch sử trạng thái; người lập ≠ người duyệt khi tách quyền bật. **Chặn hồi tố**: ngày hiệu lực không được trước ngày duyệt; không tính lại thông báo đã phát hành. Quy trình ngoại lệ hồi tố chưa có thì không được mở bằng cờ hay lý do.\"\n- Hàng §3 \"Cấu hình biểu phí\": giữ X/D; ghi chú \"BQL/BQT kiểm soát, xác nhận căn cứ và duyệt áp dụng nội bộ; không mặc nhiên là cơ quan quyết định mức phí\". Quản trị HT **không** mặc nhiên sửa nội dung nghiệp vụ (D-073).\n- **OPEN:** danh mục khóa cụ thể; căn cứ cho phí xe và tiền nước (A28, A29); quy trình ngoại lệ hồi tố (nếu sau này cần).\n\n### CR-001-04 — FR-FEE-09, FR-MTR-07, thêm MTR-09 (D-063, D-068)\n- FR-FEE-09 thêm: \"Căn thiếu chỉ số không tính tiền nước trong kỳ (BR-206). Khi có chỉ số bổ sung, lượng tiêu thụ giữa hai điểm đọc hợp lệ được chia cho các kỳ theo quy tắc cấu hình **đã duyệt**; phần thuộc kỳ đã phát hành ghi thành dòng riêng ở kỳ tài chính chưa đóng sớm nhất, tham chiếu kỳ gốc, chỉ số gốc, biểu giá gốc, đi luồng lập–duyệt.\"\n- FR-MTR-07 thay \"sửa sau khóa chỉ qua điều chỉnh\" bằng: \"Sau khóa chỉ số, không sửa bản ghi gốc; sai thì tạo **bản đính chính chỉ-thêm** có Trưởng/phó BQL duyệt; bản đính chính là giá trị hiệu lực của điểm đọc cho mọi tính toán sau.\"\n- **MTR-09 (mã đề xuất), sửa theo người dùng:**\n  - Xét **toàn bộ khoảng tiêu thụ bị ảnh hưởng** (mọi kỳ có đoạn ngày nằm giữa các điểm đọc liên quan), không giới hạn hai kỳ.\n  - Với mỗi (kỳ, loại phí, căn): **chênh lệch = số tiền đúng tính lại − tổng tiền hiệu lực đã ghi**, trong đó tổng hiệu lực = tiền trên thông báo + mọi dòng điều chỉnh/bổ sung đã ghi trước cho cùng (kỳ gốc, loại phí, căn). Ví dụ: đã giảm 30.000 đồng; tính lại cho thấy cần giảm tổng 40.000 đồng ⇒ chỉ ghi thêm −10.000 đồng.\n  - **Chống ghi trùng:** mỗi bản đính chính chỉ sinh dòng một lần cho mỗi (kỳ gốc, loại phí, căn); chạy lại hoặc bấm lại không tạo dòng mới (khóa duy nhất theo bản đính chính).\n  - Không sửa thông báo đã phát hành; nợ vẫn gắn căn (D-026, phương án a); dòng ghi khoảng tiêu thụ.\n  - AC: (i) đính chính khi nhiều kỳ đã phát hành; (ii) đính chính lần hai sau một điều chỉnh trước; (iii) chạy lặp không sinh dòng thứ hai.\n- **Chưa duyệt — điều kiện trước khi áp dụng tính tiền:** công thức `by_days`, định mức cho kỳ ngắn/dài, làm tròn, đổi giá giữa các kỳ (§5). Đến khi duyệt, hệ thống chỉ ghi nhận chỉ số/đính chính và **không tự sinh tiền** cho phần phải chia.\n\n### CR-001-05 — Ba mốc của kỳ (D-064, D-069)\n- Thứ tự: **khóa chỉ số → phát hành → đóng sổ tài chính** (ba mốc độc lập).\n- FR-MTR-07: khóa chỉ số do KT/TQ/KY đề nghị, Trưởng/phó BQL duyệt.\n- FR-FEE-08 nhấn mạnh: **đã phát hành thì không sửa chứng từ gốc, kể cả khi chưa đóng sổ**; sai thì thay thế (chưa có thu, FR-PAY-12) hoặc điều chỉnh.\n- FR-PAY-14 thay \"Sau khóa kỳ\" bằng \"Sau **đóng sổ tài chính** (BR-505, O-01), điều chỉnh ghi vào kỳ chưa đóng sổ sớm nhất, tham chiếu kỳ gốc, có audit\".\n- FR-PAY-15: \"duyệt theo mức (trước/sau **đóng sổ tài chính**)\".\n- §3 thêm hàng \"Khóa chỉ số kỳ\" (KT, TQ, KY: X đề nghị; BQL: D) và \"Đóng sổ tài chính kỳ\" (BQL: X+D; KT: X lập báo cáo đối soát; BQT: V).\n- Đóng sổ (mã đề xuất PAY-18): checklist 4 điều kiện (D-064); **nợ chưa thu không chặn đóng sổ**; sau đóng sổ vẫn ghi thu, phân bổ vào nợ của kỳ đã đóng trong kỳ đang mở.\n\n### CR-001-06 — FR-RES-05, FR-AUTH-03, thêm RES-16 (D-065, D-070)\n- FR-RES-05 AC thay \"từ ngày kết thúc…\" bằng: \"Quan hệ hiệu lực đến hết ngày `valid_to`; từ 00:00 ngày kế tiếp (Asia/Ho_Chi_Minh) thu hồi quyền hiện hành **của quan hệ đó**; tài khoản **không bị khóa** nếu người đó còn quan hệ hiệu lực ở căn khác. Kiểm ở máy chủ mỗi yêu cầu.\" Chuỗi thu hồi thêm: lượt đặt tương lai, yêu cầu chuyển đồ chờ, đăng ký xe chờ.\n- FR-AUTH-03 bỏ \"từ kỳ sau\", tham chiếu FR-RES-05 và RES-16.\n- **RES-16 (mã đề xuất):** \"Sau khi hết quan hệ, chỉ đọc bản ghi có **liên hệ trực tiếp đã xác minh** với chính mình: ticket đã gửi, lượt đặt và QR đã tạo, thông báo đã nhận, giao dịch có người nộp **đã xác minh**; giới hạn trường và tệp hiển thị; trong thời hạn cấu hình và retention. Số dư nợ của kỳ cư trú chỉ cho chủ sở hữu/người thuê, là **ảnh chụp tại `valid_to`**. Không thấy dữ liệu người khác, cư dân mới hay phát sinh sau `valid_to`.\"\n- Xác minh người nộp: khớp tên hoặc chỉ nhập `payer_person_id` **không đủ**; giao dịch chưa xác minh không hiển thị trong lịch sử. Phương thức xác minh: đề xuất §6 (KT/TQ đề nghị kèm chứng từ, BQL xác minh; xác nhận trong ứng dụng chỉ là bằng chứng bổ sung); ghi `verified_by`, `verified_at`, phương thức, audit. Thời hạn xem lịch sử: OPEN.\n- AC: ma trận loại quan hệ (chủ/thuê/ở cùng) × loại dữ liệu × trạng thái xác minh × retention; người còn căn khác vẫn dùng bình thường căn đó.\n\n### CR-001-07 — §3 theo D-060 (D-071)\n- \"Đề nghị thay/quay vòng đồng hồ\" (FR-MTR-03): KT, TQ, KY: X (giữ phạm vi đề nghị hiện có); \"Duyệt\" và \"đọc hồ sơ chờ duyệt\": chỉ BQL.\n- \"Nhập biên bản/cập nhật hộ nhà thầu\" (FR-TKT-03, FR-MNT-09): chỉ BQL.\n- Sửa câu v0.1 \"KY: X đề nghị; còn lại –\" vì đó là thu hẹp mới D-060 không quyết định.\n\n### CR-001-08 — Lựa chọn của người dùng\n| Mục | Quyết định | Ảnh hưởng SRS |\n|---|---|---|\n| Duyệt quan hệ cư trú (D-072) | HC lập – **Trưởng/phó BQL duyệt**, tách người lập/duyệt; không mở \"HC khác duyệt\" | §3 hàng \"Duyệt/kết thúc quan hệ cư trú\": HC đổi từ D sang X (lập/đề nghị), BQL giữ D; FR-AUTH-04 thêm \"quan hệ cư trú\" vào danh sách tách quyền |\n| Chức năng thiếu hàng quyền (D-073) | Mỗi hành động một dòng riêng; BQL đóng/mở tiện ích bảo trì; đính chính nhật ký là bản bổ sung liên kết, không sửa/xóa gốc; QT không mặc nhiên sửa nội dung nghiệp vụ | §3 thêm dòng: thiết bị, đồng hồ, mở kỳ, cổng, đóng tiện ích (BQL), đính chính nhật ký; vai trò cho thiết bị/đồng hồ/cổng: đề xuất §6 (KY / KT-TQ-KY / BV đề nghị, BQL duyệt; ngừng hiệu lực thay vì xóa) |\n| FR Kill Switch (D-074) | Đúng D-050: QT/BQL kích hoạt; chỉ QT hủy kích hoạt và đổi cờ; lý do + audit; hủy Kill Switch **không** bật External LLM | Thêm AI-16 (mã đề xuất) |\n| Duyệt thông báo phí (D-075) | Theo **lô kỳ × tòa**; danh sách và phiên bản chứng từ cố định khi trình; sửa nội dung/thành viên lô phải trình lại; bản thay thế/ngoại lệ duyệt riêng; giữ bước BQT nếu bật | FR-FEE-07 sửa câu chữ; SD-03 cập nhật (đối tượng duyệt là lô) |\n\n## 3. Ảnh hưởng truy vết khi áp dụng\n- SRS §7: P-07 + EMG-05; P-02 + MTR-09; P-01 + RES-16; P-04/P-05 + PAY-18; P-11/P-12 + AI-16.\n- PlantUML: SD-03 (lô), SD-13 (ba mốc), SD-14 (hạ mức có quyết định BQL, xác nhận ngoài), SD-02 (đính chính).\n- Thiết kế TASK-007: `perm_build.py` → `permission-matrix.json`; DBML thêm `config_change_request`, `config_key`, `meter_reading_correction` (+ khóa duy nhất chống ghi trùng), `incident_responder`, `fee_batch`, `billing_period.financial_closed_at`, `payment_txn.payer_person_id` + trường xác minh.\n- Kiểm: `trace_lint.py` 0 ERROR; `declog.py check` 0 lỗi.\n\n## 4. Căn cứ đã kiểm (19/10/2026)\n| Nội dung | Loại | Nguồn |\n|---|---|---|\n| Thông tư 145/2025/TT-BTC (Bộ Tài chính) hướng dẫn nội dung đặc thù khi định giá nước sạch; ban hành 31/12/2025, **hiệu lực 15/02/2026** | FACT (nguồn chính thống) | [Cổng văn bản Chính phủ](https://vanban.chinhphu.vn/?docid=216468&pageid=27160) |\n| TT 145/2025 Điều 9.2: **Thông tư 44/2021/TT-BTC hết hiệu lực** từ 15/02/2026; Điều 7 bậc giá theo m³/đồng hồ/tháng; không có quy tắc chia theo ngày trong kỳ | SOURCE CLAIM (trích văn bản qua [LuatVietnam](https://luatvietnam.vn/tai-nguyen/thong-tu-145-2025-tt-btc-huong-dan-dinh-gia-nuoc-sach-do-nha-nuoc-dinh-gia-423159-d1.html)); người dùng đối chiếu CSDL VBPL cùng kết quả | chưa đọc toàn văn bản chính thống |\n| v0.1 dẫn TT 44/2021 là căn cứ hiện hành | **Đính chính: lỗi thời** | thay bằng TT 145/2025 + quyết định giá của UBND tỉnh nơi có chung cư (chưa xác định địa phương) |\n| Điều 151 Luật Nhà ở 2023 (giá dịch vụ QLVH; không gồm trông giữ xe, nước sinh hoạt) | SOURCE CLAIM (thứ cấp) | thuvienphapluat — cần đối chiếu vbpl.vn |\n| Luật 91/2025/QH15 Điều 4 (quyền xem, đề nghị cung cấp dữ liệu) | SOURCE CLAIM (thứ cấp) — A27 | thuvienphapluat |\n| Chia theo ngày (`by_days`) | **Không phải quy định pháp luật**; PROPOSAL thiết kế | không tìm thấy quy định |\nHệ quả: căn cứ biểu giá nước trong hệ thống là **quyết định giá của UBND tỉnh** (và hợp đồng/văn bản liên quan) được đính kèm khi duyệt cấu hình; prototype dùng dữ liệu tổng hợp nên chỉ cần ghi loại căn cứ, không khẳng định mức giá thật.\n\n## 5. Đặc tả `by_days` — **ĐÃ PHÊ DUYỆT ở mức đặc tả (D-077, 19/10/2026)**; chưa áp dụng vào SRS/PlantUML/DRAFT; không phải Gate 3\nPhạm vi: phân bổ **lượng** nước đã đo cho các kỳ khi thiếu chỉ số hoặc khi có bản đính chính. Đây là quy tắc thiết kế, **không** phải quy định pháp luật (A29: TT 145/2025 không có quy tắc chia theo ngày).\n\n**Đầu vào:** hai điểm đọc hợp lệ liền kề của cùng một đồng hồ, đã áp bản đính chính đã duyệt: `(d0, v0)`, `(d1, v1)`; `Q = v1 − v0` (đơn vị nguyên 0,001 m³); các kỳ `k` có đoạn ngày giao `(d0, d1]`.\n\n1. **Kiểm tra đầu vào (chặn):** `d1 > d0`; `Q ≥ 0`. Số giảm, thay đồng hồ hoặc quay vòng **không** đi công thức này mà đi luồng thay/quay vòng (FR-MTR-03); đoạn qua điểm thay đồng hồ được tách thành hai đoạn của hai đồng hồ.\n2. **Chia lượng theo ngày:** `n = d1 − d0`; `n_k` = số ngày của `(d0, d1]` thuộc kỳ `k`; `q_k = floor(Q × n_k / n)` (số nguyên 0,001 m³); phần dư `Q − Σ q_k` dồn vào kỳ cuối. Kiểm: `Σ q_k = Q` chính xác.\n3. **Gộp trước khi tính bậc:** với mỗi (căn, kỳ), cộng mọi lượng thuộc kỳ đó — các đoạn đọc trong kỳ, đoạn của đồng hồ cũ và đồng hồ mới khi thay giữa kỳ, đoạn đọc bổ sung chuyển nhà (FR-MTR-08) — thành `L_k`, rồi tính bậc **một lần** trên `L_k`. Ví dụ hai đoạn 8 và 7 m³ ⇒ tính bậc trên 15 m³. Thay đồng hồ giữa kỳ không đặt lại định mức.\n4. **Định mức — phương án (i):** mỗi kỳ dùng định mức bậc **tháng đầy đủ**; `by_days` chỉ phân bổ lượng, không chia hay cấp lại định mức cho từng đoạn. Biểu giá là bộ bậc **đã duyệt** hiệu lực tại ngày chốt của kỳ `k` (kỳ gốc); lưu id phiên bản biểu giá đã dùng (`fee_notice_line.basis`).\n5. **Làm tròn:** tính bằng số nguyên: `T_k_milli = Σ_bậc (lượng_bậc[0,001 m³] × đơn giá[đồng/m³])`; tiền dòng nước kỳ `k` = `floor((T_k_milli + 500) / 1000)` (làm tròn tới đồng, từ 0,5 lên), **sau khi** cộng các bậc; không làm tròn từng đoạn đọc hay từng bậc.\n6. **Chênh lệch (MTR-09):** `Δ_k = tiền đúng tính lại − tổng tiền phải thu đã ghi cho (kỳ gốc k, loại phí nước, căn)`, trong đó tổng đã ghi = dòng trên thông báo + mọi dòng điều chỉnh/bổ sung trước. **Không** trừ tiền cư dân đã thanh toán (thanh toán chỉ ảnh hưởng số còn nợ qua sổ cái). `Δ_k = 0` ⇒ không ghi dòng.\n7. **Chống trùng và đồng thời:** xử lý đính chính/bổ sung trong một giao dịch có khóa theo đồng hồ (và căn); tối đa **một** bản đính chính đang chờ duyệt cho mỗi điểm đọc; mỗi bản đính chính sinh dòng tối đa một lần cho mỗi (kỳ gốc, loại phí, căn) (khóa duy nhất). Vì `Δ_k` tính lại so với tổng đã ghi tại thời điểm giữ khóa, hai bản đính chính khác nhau xử lý nối tiếp không tạo chênh lệch trùng.\n8. **Ghi sổ:** dòng `Δ_k` ghi vào kỳ tài chính chưa đóng sổ sớm nhất, tham chiếu kỳ gốc, điểm đọc gốc, bản đính chính, phiên bản biểu giá, khoảng tiêu thụ; đi luồng lập–duyệt; nợ gắn căn (D-026).\n\n**Điều kiện áp dụng phương án (i) (sửa theo D-076):** \"tháng tính bậc\" là **kỳ theo lịch chốt hằng tháng đã duyệt** (sau ngày chốt tháng trước đến hết ngày chốt tháng này), **không bắt buộc trùng tháng lịch**; độ dài 28–31 ngày chỉ là **kiểm tra bổ sung**. Định mức tháng đầy đủ chỉ cấp cho **kỳ thường**. **Kỳ đầu, kỳ chuyển lịch và kỳ bất thường không tự được cấp định mức tháng đầy đủ** khi chưa có quy tắc được duyệt; các kỳ đó không tự sinh tiền nước, chờ quy tắc (không nhập tiền tùy ý). Ở prototype, kỳ đầu thành kỳ thường khi có chỉ số nền tại ngày chốt trước (D-076 R-4).\n\n**Ca kiểm thử tối thiểu:** (a) thiếu một kỳ, cùng giá; (b) thiếu một kỳ, đổi biểu giá giữa hai kỳ; (c) gộp vượt bậc nhưng chia không vượt; (d) nhiều đoạn cùng kỳ (8 + 7 m³ tính trên 15 m³); (e) thay đồng hồ giữa kỳ, không reset định mức; (f) đính chính khi nhiều kỳ đã phát hành; (g) đính chính lần hai sau điều chỉnh trước (lũy kế); (h) hai bản đính chính đồng thời ⇒ không trùng; (i) chạy lặp ⇒ không trùng; (j) đính chính sau đóng sổ; (k) đổi chủ trong khoảng tiêu thụ; (l) phần dư chia hết/không chia hết; (m) làm tròn đúng 0,5 đồng; (n) đầu vào không hợp lệ bị chặn (`d1 ≤ d0`, `Q < 0`). Người dùng đã kiểm các ví dụ toán tổng hợp; **chưa** kiểm trên ứng dụng hay biểu giá thật.\n\n## 6. Mặc định cho các điểm mở — **bảng mặc định ĐÃ PHÊ DUYỆT (D-077)**; các mục ghi OPEN **không** thuộc lần phê duyệt này\n| Điểm | Mặc định đề xuất | Ghi chú |\n|---|---|---|\n| BQL vắng: ai chỉ định người xác nhận phục hồi (mục 01) | Vẫn Trưởng/phó BQL, có thể chỉ định từ xa; chưa liên hệ được thì tiếp tục xử lý, ghi diễn biến nhưng chưa đóng; **không** chuyển quyền cho HC/BV/người mở | khớp D-066 |\n| Xác minh người nộp (mục 06) | KT/TQ đề nghị liên kết giao dịch ↔ người nộp kèm chứng từ; Trưởng/phó BQL xác minh (người đề nghị ≠ người xác minh); xác nhận trong ứng dụng chỉ là bằng chứng bổ sung; chưa đủ bằng chứng ⇒ giữ \"chưa xác minh\", không hiện trong lịch sử cá nhân | khớp D-070 |\n| Thiết bị (mục 08) | KY đề nghị tạo/sửa/ngừng; BQL duyệt | |\n| Đồng hồ (mục 08) | KT/TQ/KY đề nghị; BQL duyệt và đọc hồ sơ chờ | khớp D-071 |\n| Cổng (mục 08) | BV đề nghị thay đổi danh mục/trạng thái vận hành; BQL duyệt; QT chỉ cấu hình kỹ thuật | khớp D-073 |\n| Quy tắc chung | Đối tượng đã có lịch sử thì **ngừng hiệu lực**, không xóa; người lập không tự duyệt khi tách quyền bật | |\n\n**Câu hỏi cần người dùng quyết định trước khi phê duyệt §5:**\n- **Q-1 (kỳ và định mức) — ĐÃ CHỐT D-076, xem §8:** coi \"tháng tính bậc\" là **một kỳ giữa hai ngày chốt liên tiếp** khi độ dài kỳ nằm trong khoảng cấu hình (đề xuất 28–31 ngày); ngoài khoảng ⇒ không tự tính, chuyển nhập/duyệt tay. Phương án khác: buộc ngày chốt là ngày cuối tháng ở prototype. Mặc định đề xuất: phương án đầu.\n\n**Còn OPEN (chưa có đề xuất chốt):**\n| Điểm | Trạng thái |\n|---|---|\n| Thời hạn được xem lịch sử sau khi hết quan hệ (RES-16) | OPEN; đề xuất tạm: bằng thời hạn retention của loại dữ liệu, cấu hình theo nhóm `resident_rights` |\n| Danh mục khóa cấu hình cụ thể (`money`, `deadline`, `resident_rights`, `technical`) | OPEN; khóa chưa phân loại xử lý như cần duyệt (D-067) |\n| Căn cứ biểu giá nước | OPEN: quyết định giá của UBND tỉnh nơi có chung cư (chưa xác định địa phương); TT 145/2025 (A29) |\n| Căn cứ phí trông giữ xe | OPEN (A28); chưa tìm văn bản |\n| Định nghĩa kỳ khi không là tháng lịch | đã chốt D-076 |\n| Quy tắc kỳ chuyển tiếp khi đổi ngày chốt | OPEN, chỉ cần nếu sau này cho phép đổi ngày neo (D-076 R-4) |\n\n## 8. Đối chiếu đề xuất trả lời Q-1 của Codex (19/10/2026)\nNgười đối chiếu: Claude. Đề xuất Codex (khuyến nghị thiết kế, chưa phê duyệt): tháng tính bậc = **kỳ theo lịch chốt hằng tháng đã duyệt** `(ngày chốt tháng trước, ngày chốt tháng này]`; 28–31 ngày chỉ là **kiểm tra**, không phải định nghĩa; sinh kỳ theo lịch tháng (không cộng 28/30 ngày); ngày neo 29/30/31 lấy ngày cuối tháng rồi quay lại ngày neo; tính bậc một lần/căn/kỳ; thiếu hai kỳ vẫn chia về hai kỳ; kỳ đầu/đổi ngày chốt/kỳ bất thường không tự cấp định mức; nhập muộn không đổi ranh giới kỳ.\n\n**Đánh giá: đồng ý phần lõi**, có căn cứ trong dự án: ngày chốt là cấu hình (FR-CFG-01 `srs:123`, BR-205); kỳ tạo theo `billing_period.cutoff_date` (DBML `:486`); lập luận \"cộng 28 ngày ⇒ 13 kỳ/364 ngày\" đúng số học. Việc \"Advisor Astra đồng ý\" không phải bằng chứng; hai agent đồng ý không thay phê duyệt của người dùng (AGENTS.md).\n\n**Phản biện — cần thêm trước khi chốt:**\n| # | Mức | Vấn đề | Bằng chứng | Đề xuất |\n|---|---|---|---|---|\n| R-1 | Cao | **Thiếu quy tắc ngày đọc lệch ngày chốt.** Đọc chỉ số thường diễn ra trong vài ngày quanh ngày chốt. Nếu ranh giới kỳ là đúng ngày chốt, gần như mọi căn có `measured_on ≠ cutoff` sẽ phải chia `by_days` hằng tháng — trái với câu \"by_days chỉ dùng khi thiếu điểm đọc\". | Không có \"cửa sổ đọc\" trong SRS/process-catalog (tìm BR-201…207, P-02); DBML chỉ có `reading_kind=period_close` + `measured_on` (`:520–521`) | Thêm tham số `reading_window_days` (giữ chỗ, ví dụ ±3 ngày): bản `period_close` có `measured_on` trong cửa sổ được coi là tại ngày chốt, không chia; ngoài cửa sổ ⇒ chia `by_days` hoặc gắn cờ cần kiểm. PROPOSE |\n| R-2 | Cao | **Định mức có thể theo nhân khẩu, không theo căn.** Ít nhất TP.HCM tính định mức 4 m³/người/tháng theo nhân khẩu đăng ký trên một đồng hồ; khi đó \"một định mức tháng đầy đủ mỗi căn\" sai, và số người đổi giữa kỳ lại ảnh hưởng ngưỡng bậc. TT 145/2025 (qua LuatVietnam) ghi bậc theo m³/đồng hồ/tháng ⇒ cách tính phụ thuộc biểu giá địa phương. | SOURCE CLAIM báo chí: [SGGP](https://www.sggp.org.vn/don-gia-nuoc-sinh-hoat-ho-gia-dinh-tinh-theo-dinh-muc-post787873.html), [PLO](https://plo.vn/dau-nam-2022-tphcm-dieu-chinh-gia-nuoc-sinh-hoat-va-dich-vu-thoat-nuoc-post660809.html) (QĐ 25/2019/QĐ-UBND TP.HCM, chưa đọc văn bản gốc); A29 | Biểu giá có thuộc tính `norm_basis` (`per_meter` hoặc `per_person`). Prototype chỉ hỗ trợ `per_meter` với dữ liệu tổng hợp; `per_person` ghi là **giới hạn** trong luận văn (thiết kế hiện không lưu số nhân khẩu đăng ký định mức). ASK (phạm vi) |\n| R-3 | Trung bình | **Ngày chốt cấp tòa vs kỳ cấp dự án.** `config_value` cho phép giá trị theo `building_id`, nhưng `billing_period` chỉ có một `cutoff_date` theo dự án; hai tòa chốt khác ngày sẽ không biểu diễn được. | data-model §3 `:68`; DBML `:482–493` | Prototype: một ngày chốt cho cả dự án (khóa cấu hình cấp dự án). AUTO/PROPOSE |\n| R-4 | Trung bình | **Kỳ đầu và đổi ngày chốt không có đường tính.** \"Không tự cấp định mức, cần quy tắc ngoại lệ\" nhưng chưa có quy tắc ⇒ kỳ đó không lập được tiền nước. | — | Kỳ đầu: bắt buộc chỉ số nền tại ngày chốt trước (seed) ⇒ kỳ đầu là kỳ thường. Đổi ngày chốt: prototype **không cho đổi** ngày neo sau khi đã có kỳ phát hành; nếu sau này cần, kỳ chuyển tiếp chọn một trong hai quy tắc định sẵn (một định mức đủ / định mức theo tỷ lệ ngày) và BQL duyệt. ASK (chỉ phần cho đổi ngày chốt) |\n| R-5 | Thấp | Chống 13 kỳ/năm phần lớn đã có (`UNIQUE(project_id, code 'YYYY-MM')`), nhưng chưa ràng buộc `cutoff_date` thuộc tháng của `code`. | DBML `:485–490` | Thêm CHECK/kiểm service: `cutoff_date` = ngày neo (hoặc cuối tháng) của tháng `code`; kỳ liên tiếp không chồng/không hở. AUTO |\n| R-6 | Thấp | Chuyển nhà giữa kỳ: \"không nhân định mức\" khớp D-026, nhưng EX-205 (ASSUMPTION) ghi \"phí tính theo từng quan hệ\". Hai cách hiểu cần một câu thống nhất. | process-catalog `:129` | Một định mức/căn/kỳ; phần tiền theo quan hệ chỉ để tham chiếu cho BQL (D-063 a). PROPOSE, ghi vào CR khi áp dụng |\n\n**Kết quả (19/10/2026): người dùng chấp nhận — D-076** (Codex + R-1, R-3, R-4, R-5; R-2: prototype chỉ `per_meter`, `per_person` là giới hạn luận văn). Phần dưới giữ để truy vết.\n\n**Khuyến nghị trả lời Q-1 (trước khi chốt):** chấp nhận đề xuất Codex **kèm R-1, R-3, R-4, R-5** (mặc định nêu trên) và quyết định phạm vi R-2 (đề xuất: prototype chỉ `per_meter`, ghi giới hạn). Vẫn là khuyến nghị; chưa ghi decision log, chưa áp dụng CR.\n\n## 7. Việc còn cần người dùng\n1. ~~Phê duyệt §5 và §6~~ — xong (D-077); câu điều kiện §5 đã sửa theo D-076. Còn: quyết định các mục OPEN ở §6 (khi đó ghi decision log).\n2. ~~Lệnh áp dụng CR-001~~ — đã áp dụng (D-078). Ghi chú áp dụng: thêm hàng §3 \"đề nghị/duyệt đính chính chỉ số\" (thiếu ở v0.3, trong phạm vi D-063); dùng bảng `payment_payer_link` thay cột `payment_txn.payer_person_id` (bảng chỉ-thêm); đề nghị thay đổi thiết bị/đồng hồ/cổng lưu ở `master_data_change`. Phê duyệt các lựa chọn **không** đồng nghĩa sửa SRS/PlantUML hay duyệt Gate 3.\n";
-const c = document.getElementById("c");
-c.innerHTML = marked.parse(md);
-c.querySelectorAll("pre > code.language-mermaid").forEach(el => {
-  const d = document.createElement("div"); d.className = "mermaid"; d.textContent = el.textContent;
-  el.parentElement.replaceWith(d);
-});
-mermaid.initialize({startOnLoad:false, securityLevel:"strict"});
-await mermaid.run({querySelector:".mermaid"});
-</script></body></html>
+img{max-width:100%;height:auto;background:#fff;border:1px solid #ddd}
+@media (prefers-color-scheme:dark){body{background:#161616;color:#ddd}th{background:#222}td,th{border-color:#444}pre{background:#222}a{color:#8ab4f8}}</style></head><body><h1>Change request SRS gộp CR-001 — v0.3</h1>
+<p><strong>Trạng thái:</strong> <strong>ĐÃ ÁP DỤNG 19/10/2026 (D-078)</strong> vào SRS rev.1, PlantUML, ma trận quyền và DRAFT TASK-007 — không phải Gate 3. Trước đó: DRAFT v0.3 — §5 và bảng mặc định §6 <strong>đã phê duyệt (D-077)</strong>, Q-1 đã chốt (D-076); mục OPEN chưa duyệt; <strong>chưa áp dụng</strong> CR vào SRS/PlantUML/DRAFT (chờ lệnh riêng); không phải Gate 3. v0.2: người dùng đã xem xét v0.1 và <strong>chấp nhận có điều kiện</strong> mục 01–07, chọn phương án cho mục 08 (19/10/2026; D-066…D-075). <strong>Chưa sửa</strong> <code>srs-v0.1.md</code> (APPROVED Gate 1, D-036/D-039): việc sửa SRS, PlantUML và các DRAFT TASK-007 chỉ làm khi người dùng cho lệnh áp dụng CR.
+<strong>Nguồn:</strong> audit <a href="../audit/00-summary-and-readiness.md">docs/audit/</a>; D-060…D-075; A27…A29.
+<strong>Nhãn:</strong> USER DECISION = người dùng đã chọn; PROPOSAL = câu chữ/đặc tả đề xuất; OPEN = chưa quyết định. Mã FR mới chỉ là <strong>mã đề xuất</strong> viết không tiền tố (ví dụ &quot;RES-16&quot;).
+<strong>Lịch sử:</strong> v0.1 (19/10/2026) bản đầu · v0.2 (19/10/2026) áp điều kiện của người dùng; sửa căn cứ giá nước (TT 44/2021 đã hết hiệu lực); sửa quy tắc chênh lệch lũy kế ở mục 04 · v0.3 (19/10/2026) đưa đề xuất của người dùng vào §5 (<code>by_days</code>, phương án i, 8 quy tắc) và §6 (mặc định cho điểm mở); nêu xung đột kỳ ↔ tháng lịch (Q-1).</p>
+<hr>
+<h2>1. Tóm tắt</h2>
+<table>
+<thead>
+<tr>
+<th>Mục</th>
+<th>Phần SRS bị ảnh hưởng</th>
+<th>Kết quả xem xét</th>
+<th>Quyết định</th>
+<th>Finding</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>CR-001-01</td>
+<td>§3 thêm hàng &quot;Sự cố khẩn&quot;</td>
+<td>Đồng ý sau chỉnh sửa</td>
+<td>D-061, D-066</td>
+<td>AF-004</td>
+</tr>
+<tr>
+<td>CR-001-02</td>
+<td>FR-EMG-01, FR-EMG-02, thêm EMG-05</td>
+<td>Đồng ý sau chỉnh sửa</td>
+<td>D-061, D-066</td>
+<td>AF-004</td>
+</tr>
+<tr>
+<td>CR-001-03</td>
+<td>FR-CFG-01, FR-CFG-02; §3 &quot;Cấu hình biểu phí&quot;</td>
+<td>Đồng ý nguyên tắc</td>
+<td>D-062, D-067</td>
+<td>AF-002</td>
+</tr>
+<tr>
+<td>CR-001-04</td>
+<td>FR-FEE-09, FR-MTR-07, thêm MTR-09</td>
+<td>Đồng ý cơ chế; <strong>công thức chưa duyệt</strong></td>
+<td>D-063, D-068</td>
+<td>AF-001</td>
+</tr>
+<tr>
+<td>CR-001-05</td>
+<td>FR-MTR-07, FR-PAY-14, FR-PAY-15; §3 thêm hàng</td>
+<td>Đồng ý sau làm rõ</td>
+<td>D-064, D-069</td>
+<td>AF-005</td>
+</tr>
+<tr>
+<td>CR-001-06</td>
+<td>FR-RES-05, FR-AUTH-03, thêm RES-16</td>
+<td>Đồng ý thu hồi; lịch sử có điều kiện</td>
+<td>D-065, D-070</td>
+<td>AF-006, AF-029</td>
+</tr>
+<tr>
+<td>CR-001-07</td>
+<td>§3 hàng thay đồng hồ, nhà thầu</td>
+<td>Giữ BQL-only theo D-060</td>
+<td>D-060, D-071</td>
+<td>API-08</td>
+</tr>
+<tr>
+<td>CR-001-08</td>
+<td>FR-RES-03/§3; hàng quyền thiếu; FR Kill Switch; FR-FEE-07</td>
+<td>Đã chọn phương án</td>
+<td>D-072…D-075</td>
+<td>AF-015, AF-021, AF-008, DM-04</td>
+</tr>
+</tbody></table>
+<h2>2. Chi tiết</h2>
+<h3>CR-001-01 — §3: hàng &quot;Sự cố khẩn&quot; (D-061, D-066)</h3>
+<p>Mỗi dòng là một hành động riêng (D-073: không gộp một hàng quyền chung).</p>
+<table>
+<thead>
+<tr>
+<th>Hành động</th>
+<th>Cư dân</th>
+<th>HC</th>
+<th>BQL</th>
+<th>KT</th>
+<th>TQ</th>
+<th>KY</th>
+<th>BV</th>
+<th>QT</th>
+<th>BQT</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Báo sự cố khẩn</td>
+<td>X (ticket khẩn/hotline)</td>
+<td>X</td>
+<td>X</td>
+<td>–</td>
+<td>–</td>
+<td>X</td>
+<td>X</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Mở hồ sơ, chọn người phụ trách</td>
+<td>–</td>
+<td>X</td>
+<td>X</td>
+<td>–</td>
+<td>–</td>
+<td>X</td>
+<td>X</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Ghi diễn biến</td>
+<td>–</td>
+<td>X¹</td>
+<td>X</td>
+<td>–</td>
+<td>–</td>
+<td>X¹</td>
+<td>X¹</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Phân công người xử lý</td>
+<td>–</td>
+<td>X²</td>
+<td>X</td>
+<td>–</td>
+<td>–</td>
+<td>X²</td>
+<td>X²</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Chỉ định người xác nhận phục hồi</td>
+<td>–</td>
+<td>–</td>
+<td>X</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Xác nhận phục hồi</td>
+<td>–</td>
+<td>–</td>
+<td>X³</td>
+<td>–</td>
+<td>–</td>
+<td>X³</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Đề nghị hạ mức</td>
+<td>–</td>
+<td>X</td>
+<td>X</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Quyết định hạ mức</td>
+<td>–</td>
+<td>–</td>
+<td>D</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Đóng sự cố</td>
+<td>–</td>
+<td>–</td>
+<td>X+D</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>V (tổng hợp)</td>
+</tr>
+</tbody></table>
+<p>¹ chỉ khi là người phụ trách hoặc được phân công trên sự cố đó. ² <strong>chỉ người mở hồ sơ, khi BQL vắng</strong>: giao người xử lý trong <strong>phạm vi tòa</strong> của sự cố, bắt buộc lý do, ghi audit; quy tắc áp như nhau cho HC/KY/BV; không vì thế được đóng, hạ mức hay xác nhận phục hồi. ³ chỉ người được BQL chỉ định trên sự cố đó; người xác nhận phục hồi ≠ người đóng. &quot;Người xác nhận phục hồi&quot; không phải vai trò cố định (D-061).
+Khi BQL vắng: vẫn Trưởng/phó BQL chỉ định (có thể từ xa); chưa liên hệ được thì xử lý và ghi diễn biến, chưa đóng (đề xuất §6, chưa phê duyệt).</p>
+<h3>CR-001-02 — FR-EMG-01, FR-EMG-02, thêm EMG-05 (D-066)</h3>
+<ul>
+<li>FR-EMG-01 thêm AC: &quot;<strong>Given</strong> Bảo vệ hoặc Kỹ thuật đang trực <strong>When</strong> mở hồ sơ sự cố <strong>Then</strong> hồ sơ tạo được, bắt buộc chọn người phụ trách; cư dân không mở hồ sơ trực tiếp, báo qua ticket khẩn hoặc hotline và báo cáo được liên kết vào hồ sơ.&quot;</li>
+<li>FR-EMG-02 thêm: &quot;Người xác nhận phục hồi do BQL chỉ định trên từng sự cố; chỉ Trưởng/phó BQL đóng; loại sự cố cấu hình cần xác nhận bên ngoài (PCCC, cứu nạn, nguy cơ nghiêm trọng) bị chặn đóng nếu chưa đính kèm bằng chứng. Hệ thống <strong>chỉ ghi nhận bằng chứng</strong>, không tự kết luận an toàn.&quot;</li>
+<li><strong>EMG-05 (mã đề xuất):</strong> &quot;Liên kết nhiều báo cáo/ticket vào một hồ sơ sự cố. Hạ mức thành ticket (EX-712): HC hoặc BQL đề nghị, <strong>Trưởng/phó BQL quyết định</strong>, có lý do; hồ sơ gốc, liên kết ticket và lịch sử được giữ. Sự cố thuộc loại cần xác nhận bên ngoài <strong>không</strong> được hạ mức khi chưa có bằng chứng xác nhận an toàn (hạ mức không là đường vòng né bước này).&quot; AC dạng T.</li>
+</ul>
+<h3>CR-001-03 — FR-CFG-01, FR-CFG-02 (D-062, D-067)</h3>
+<ul>
+<li>FR-CFG-01 thêm: &quot;Giá trị áp dụng tại ngày D là phiên bản <strong>đã duyệt cuối</strong> có ngày hiệu lực lớn nhất ≤ D. Nhóm <code>money</code>, <code>deadline</code>, <code>resident_rights</code> cần duyệt; <code>technical</code> do Quản trị HT đổi, có audit. <strong>Khóa chưa phân loại xử lý như khóa cần duyệt</strong> (không mặc nhiên là <code>technical</code>).&quot; AC: đề nghị chưa duyệt không được dùng khi lập dự thảo.</li>
+<li>FR-CFG-02 thêm: &quot;Mỗi đề nghị lưu người lập, người duyệt, căn cứ (bắt buộc với <code>money</code>), lịch sử trạng thái; người lập ≠ người duyệt khi tách quyền bật. <strong>Chặn hồi tố</strong>: ngày hiệu lực không được trước ngày duyệt; không tính lại thông báo đã phát hành. Quy trình ngoại lệ hồi tố chưa có thì không được mở bằng cờ hay lý do.&quot;</li>
+<li>Hàng §3 &quot;Cấu hình biểu phí&quot;: giữ X/D; ghi chú &quot;BQL/BQT kiểm soát, xác nhận căn cứ và duyệt áp dụng nội bộ; không mặc nhiên là cơ quan quyết định mức phí&quot;. Quản trị HT <strong>không</strong> mặc nhiên sửa nội dung nghiệp vụ (D-073).</li>
+<li><strong>OPEN:</strong> danh mục khóa cụ thể; căn cứ cho phí xe và tiền nước (A28, A29); quy trình ngoại lệ hồi tố (nếu sau này cần).</li>
+</ul>
+<h3>CR-001-04 — FR-FEE-09, FR-MTR-07, thêm MTR-09 (D-063, D-068)</h3>
+<ul>
+<li>FR-FEE-09 thêm: &quot;Căn thiếu chỉ số không tính tiền nước trong kỳ (BR-206). Khi có chỉ số bổ sung, lượng tiêu thụ giữa hai điểm đọc hợp lệ được chia cho các kỳ theo quy tắc cấu hình <strong>đã duyệt</strong>; phần thuộc kỳ đã phát hành ghi thành dòng riêng ở kỳ tài chính chưa đóng sớm nhất, tham chiếu kỳ gốc, chỉ số gốc, biểu giá gốc, đi luồng lập–duyệt.&quot;</li>
+<li>FR-MTR-07 thay &quot;sửa sau khóa chỉ qua điều chỉnh&quot; bằng: &quot;Sau khóa chỉ số, không sửa bản ghi gốc; sai thì tạo <strong>bản đính chính chỉ-thêm</strong> có Trưởng/phó BQL duyệt; bản đính chính là giá trị hiệu lực của điểm đọc cho mọi tính toán sau.&quot;</li>
+<li><strong>MTR-09 (mã đề xuất), sửa theo người dùng:</strong><ul>
+<li>Xét <strong>toàn bộ khoảng tiêu thụ bị ảnh hưởng</strong> (mọi kỳ có đoạn ngày nằm giữa các điểm đọc liên quan), không giới hạn hai kỳ.</li>
+<li>Với mỗi (kỳ, loại phí, căn): <strong>chênh lệch = số tiền đúng tính lại − tổng tiền hiệu lực đã ghi</strong>, trong đó tổng hiệu lực = tiền trên thông báo + mọi dòng điều chỉnh/bổ sung đã ghi trước cho cùng (kỳ gốc, loại phí, căn). Ví dụ: đã giảm 30.000 đồng; tính lại cho thấy cần giảm tổng 40.000 đồng ⇒ chỉ ghi thêm −10.000 đồng.</li>
+<li><strong>Chống ghi trùng:</strong> mỗi bản đính chính chỉ sinh dòng một lần cho mỗi (kỳ gốc, loại phí, căn); chạy lại hoặc bấm lại không tạo dòng mới (khóa duy nhất theo bản đính chính).</li>
+<li>Không sửa thông báo đã phát hành; nợ vẫn gắn căn (D-026, phương án a); dòng ghi khoảng tiêu thụ.</li>
+<li>AC: (i) đính chính khi nhiều kỳ đã phát hành; (ii) đính chính lần hai sau một điều chỉnh trước; (iii) chạy lặp không sinh dòng thứ hai.</li>
+</ul>
+</li>
+<li><strong>Chưa duyệt — điều kiện trước khi áp dụng tính tiền:</strong> công thức <code>by_days</code>, định mức cho kỳ ngắn/dài, làm tròn, đổi giá giữa các kỳ (§5). Đến khi duyệt, hệ thống chỉ ghi nhận chỉ số/đính chính và <strong>không tự sinh tiền</strong> cho phần phải chia.</li>
+</ul>
+<h3>CR-001-05 — Ba mốc của kỳ (D-064, D-069)</h3>
+<ul>
+<li>Thứ tự: <strong>khóa chỉ số → phát hành → đóng sổ tài chính</strong> (ba mốc độc lập).</li>
+<li>FR-MTR-07: khóa chỉ số do KT/TQ/KY đề nghị, Trưởng/phó BQL duyệt.</li>
+<li>FR-FEE-08 nhấn mạnh: <strong>đã phát hành thì không sửa chứng từ gốc, kể cả khi chưa đóng sổ</strong>; sai thì thay thế (chưa có thu, FR-PAY-12) hoặc điều chỉnh.</li>
+<li>FR-PAY-14 thay &quot;Sau khóa kỳ&quot; bằng &quot;Sau <strong>đóng sổ tài chính</strong> (BR-505, O-01), điều chỉnh ghi vào kỳ chưa đóng sổ sớm nhất, tham chiếu kỳ gốc, có audit&quot;.</li>
+<li>FR-PAY-15: &quot;duyệt theo mức (trước/sau <strong>đóng sổ tài chính</strong>)&quot;.</li>
+<li>§3 thêm hàng &quot;Khóa chỉ số kỳ&quot; (KT, TQ, KY: X đề nghị; BQL: D) và &quot;Đóng sổ tài chính kỳ&quot; (BQL: X+D; KT: X lập báo cáo đối soát; BQT: V).</li>
+<li>Đóng sổ (mã đề xuất PAY-18): checklist 4 điều kiện (D-064); <strong>nợ chưa thu không chặn đóng sổ</strong>; sau đóng sổ vẫn ghi thu, phân bổ vào nợ của kỳ đã đóng trong kỳ đang mở.</li>
+</ul>
+<h3>CR-001-06 — FR-RES-05, FR-AUTH-03, thêm RES-16 (D-065, D-070)</h3>
+<ul>
+<li>FR-RES-05 AC thay &quot;từ ngày kết thúc…&quot; bằng: &quot;Quan hệ hiệu lực đến hết ngày <code>valid_to</code>; từ 00:00 ngày kế tiếp (Asia/Ho_Chi_Minh) thu hồi quyền hiện hành <strong>của quan hệ đó</strong>; tài khoản <strong>không bị khóa</strong> nếu người đó còn quan hệ hiệu lực ở căn khác. Kiểm ở máy chủ mỗi yêu cầu.&quot; Chuỗi thu hồi thêm: lượt đặt tương lai, yêu cầu chuyển đồ chờ, đăng ký xe chờ.</li>
+<li>FR-AUTH-03 bỏ &quot;từ kỳ sau&quot;, tham chiếu FR-RES-05 và RES-16.</li>
+<li><strong>RES-16 (mã đề xuất):</strong> &quot;Sau khi hết quan hệ, chỉ đọc bản ghi có <strong>liên hệ trực tiếp đã xác minh</strong> với chính mình: ticket đã gửi, lượt đặt và QR đã tạo, thông báo đã nhận, giao dịch có người nộp <strong>đã xác minh</strong>; giới hạn trường và tệp hiển thị; trong thời hạn cấu hình và retention. Số dư nợ của kỳ cư trú chỉ cho chủ sở hữu/người thuê, là <strong>ảnh chụp tại <code>valid_to</code></strong>. Không thấy dữ liệu người khác, cư dân mới hay phát sinh sau <code>valid_to</code>.&quot;</li>
+<li>Xác minh người nộp: khớp tên hoặc chỉ nhập <code>payer_person_id</code> <strong>không đủ</strong>; giao dịch chưa xác minh không hiển thị trong lịch sử. Phương thức xác minh: đề xuất §6 (KT/TQ đề nghị kèm chứng từ, BQL xác minh; xác nhận trong ứng dụng chỉ là bằng chứng bổ sung); ghi <code>verified_by</code>, <code>verified_at</code>, phương thức, audit. Thời hạn xem lịch sử: OPEN.</li>
+<li>AC: ma trận loại quan hệ (chủ/thuê/ở cùng) × loại dữ liệu × trạng thái xác minh × retention; người còn căn khác vẫn dùng bình thường căn đó.</li>
+</ul>
+<h3>CR-001-07 — §3 theo D-060 (D-071)</h3>
+<ul>
+<li>&quot;Đề nghị thay/quay vòng đồng hồ&quot; (FR-MTR-03): KT, TQ, KY: X (giữ phạm vi đề nghị hiện có); &quot;Duyệt&quot; và &quot;đọc hồ sơ chờ duyệt&quot;: chỉ BQL.</li>
+<li>&quot;Nhập biên bản/cập nhật hộ nhà thầu&quot; (FR-TKT-03, FR-MNT-09): chỉ BQL.</li>
+<li>Sửa câu v0.1 &quot;KY: X đề nghị; còn lại –&quot; vì đó là thu hẹp mới D-060 không quyết định.</li>
+</ul>
+<h3>CR-001-08 — Lựa chọn của người dùng</h3>
+<table>
+<thead>
+<tr>
+<th>Mục</th>
+<th>Quyết định</th>
+<th>Ảnh hưởng SRS</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Duyệt quan hệ cư trú (D-072)</td>
+<td>HC lập – <strong>Trưởng/phó BQL duyệt</strong>, tách người lập/duyệt; không mở &quot;HC khác duyệt&quot;</td>
+<td>§3 hàng &quot;Duyệt/kết thúc quan hệ cư trú&quot;: HC đổi từ D sang X (lập/đề nghị), BQL giữ D; FR-AUTH-04 thêm &quot;quan hệ cư trú&quot; vào danh sách tách quyền</td>
+</tr>
+<tr>
+<td>Chức năng thiếu hàng quyền (D-073)</td>
+<td>Mỗi hành động một dòng riêng; BQL đóng/mở tiện ích bảo trì; đính chính nhật ký là bản bổ sung liên kết, không sửa/xóa gốc; QT không mặc nhiên sửa nội dung nghiệp vụ</td>
+<td>§3 thêm dòng: thiết bị, đồng hồ, mở kỳ, cổng, đóng tiện ích (BQL), đính chính nhật ký; vai trò cho thiết bị/đồng hồ/cổng: đề xuất §6 (KY / KT-TQ-KY / BV đề nghị, BQL duyệt; ngừng hiệu lực thay vì xóa)</td>
+</tr>
+<tr>
+<td>FR Kill Switch (D-074)</td>
+<td>Đúng D-050: QT/BQL kích hoạt; chỉ QT hủy kích hoạt và đổi cờ; lý do + audit; hủy Kill Switch <strong>không</strong> bật External LLM</td>
+<td>Thêm AI-16 (mã đề xuất)</td>
+</tr>
+<tr>
+<td>Duyệt thông báo phí (D-075)</td>
+<td>Theo <strong>lô kỳ × tòa</strong>; danh sách và phiên bản chứng từ cố định khi trình; sửa nội dung/thành viên lô phải trình lại; bản thay thế/ngoại lệ duyệt riêng; giữ bước BQT nếu bật</td>
+<td>FR-FEE-07 sửa câu chữ; SD-03 cập nhật (đối tượng duyệt là lô)</td>
+</tr>
+</tbody></table>
+<h2>3. Ảnh hưởng truy vết khi áp dụng</h2>
+<ul>
+<li>SRS §7: P-07 + EMG-05; P-02 + MTR-09; P-01 + RES-16; P-04/P-05 + PAY-18; P-11/P-12 + AI-16.</li>
+<li>PlantUML: SD-03 (lô), SD-13 (ba mốc), SD-14 (hạ mức có quyết định BQL, xác nhận ngoài), SD-02 (đính chính).</li>
+<li>Thiết kế TASK-007: <code>perm_build.py</code> → <code>permission-matrix.json</code>; DBML thêm <code>config_change_request</code>, <code>config_key</code>, <code>meter_reading_correction</code> (+ khóa duy nhất chống ghi trùng), <code>incident_responder</code>, <code>fee_batch</code>, <code>billing_period.financial_closed_at</code>, <code>payment_txn.payer_person_id</code> + trường xác minh.</li>
+<li>Kiểm: <code>trace_lint.py</code> 0 ERROR; <code>declog.py check</code> 0 lỗi.</li>
+</ul>
+<h2>4. Căn cứ đã kiểm (19/10/2026)</h2>
+<table>
+<thead>
+<tr>
+<th>Nội dung</th>
+<th>Loại</th>
+<th>Nguồn</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Thông tư 145/2025/TT-BTC (Bộ Tài chính) hướng dẫn nội dung đặc thù khi định giá nước sạch; ban hành 31/12/2025, <strong>hiệu lực 15/02/2026</strong></td>
+<td>FACT (nguồn chính thống)</td>
+<td><a href="https://vanban.chinhphu.vn/?docid=216468&pageid=27160">Cổng văn bản Chính phủ</a></td>
+</tr>
+<tr>
+<td>TT 145/2025 Điều 9.2: <strong>Thông tư 44/2021/TT-BTC hết hiệu lực</strong> từ 15/02/2026; Điều 7 bậc giá theo m³/đồng hồ/tháng; không có quy tắc chia theo ngày trong kỳ</td>
+<td>SOURCE CLAIM (trích văn bản qua <a href="https://luatvietnam.vn/tai-nguyen/thong-tu-145-2025-tt-btc-huong-dan-dinh-gia-nuoc-sach-do-nha-nuoc-dinh-gia-423159-d1.html">LuatVietnam</a>); người dùng đối chiếu CSDL VBPL cùng kết quả</td>
+<td>chưa đọc toàn văn bản chính thống</td>
+</tr>
+<tr>
+<td>v0.1 dẫn TT 44/2021 là căn cứ hiện hành</td>
+<td><strong>Đính chính: lỗi thời</strong></td>
+<td>thay bằng TT 145/2025 + quyết định giá của UBND tỉnh nơi có chung cư (chưa xác định địa phương)</td>
+</tr>
+<tr>
+<td>Điều 151 Luật Nhà ở 2023 (giá dịch vụ QLVH; không gồm trông giữ xe, nước sinh hoạt)</td>
+<td>SOURCE CLAIM (thứ cấp)</td>
+<td>thuvienphapluat — cần đối chiếu vbpl.vn</td>
+</tr>
+<tr>
+<td>Luật 91/2025/QH15 Điều 4 (quyền xem, đề nghị cung cấp dữ liệu)</td>
+<td>SOURCE CLAIM (thứ cấp) — A27</td>
+<td>thuvienphapluat</td>
+</tr>
+<tr>
+<td>Chia theo ngày (<code>by_days</code>)</td>
+<td><strong>Không phải quy định pháp luật</strong>; PROPOSAL thiết kế</td>
+<td>không tìm thấy quy định</td>
+</tr>
+<tr>
+<td>Hệ quả: căn cứ biểu giá nước trong hệ thống là <strong>quyết định giá của UBND tỉnh</strong> (và hợp đồng/văn bản liên quan) được đính kèm khi duyệt cấu hình; prototype dùng dữ liệu tổng hợp nên chỉ cần ghi loại căn cứ, không khẳng định mức giá thật.</td>
+<td></td>
+<td></td>
+</tr>
+</tbody></table>
+<h2>5. Đặc tả <code>by_days</code> — <strong>ĐÃ PHÊ DUYỆT ở mức đặc tả (D-077, 19/10/2026)</strong>; chưa áp dụng vào SRS/PlantUML/DRAFT; không phải Gate 3</h2>
+<p>Phạm vi: phân bổ <strong>lượng</strong> nước đã đo cho các kỳ khi thiếu chỉ số hoặc khi có bản đính chính. Đây là quy tắc thiết kế, <strong>không</strong> phải quy định pháp luật (A29: TT 145/2025 không có quy tắc chia theo ngày).</p>
+<p><strong>Đầu vào:</strong> hai điểm đọc hợp lệ liền kề của cùng một đồng hồ, đã áp bản đính chính đã duyệt: <code>(d0, v0)</code>, <code>(d1, v1)</code>; <code>Q = v1 − v0</code> (đơn vị nguyên 0,001 m³); các kỳ <code>k</code> có đoạn ngày giao <code>(d0, d1]</code>.</p>
+<ol>
+<li><strong>Kiểm tra đầu vào (chặn):</strong> <code>d1 &gt; d0</code>; <code>Q ≥ 0</code>. Số giảm, thay đồng hồ hoặc quay vòng <strong>không</strong> đi công thức này mà đi luồng thay/quay vòng (FR-MTR-03); đoạn qua điểm thay đồng hồ được tách thành hai đoạn của hai đồng hồ.</li>
+<li><strong>Chia lượng theo ngày:</strong> <code>n = d1 − d0</code>; <code>n_k</code> = số ngày của <code>(d0, d1]</code> thuộc kỳ <code>k</code>; <code>q_k = floor(Q × n_k / n)</code> (số nguyên 0,001 m³); phần dư <code>Q − Σ q_k</code> dồn vào kỳ cuối. Kiểm: <code>Σ q_k = Q</code> chính xác.</li>
+<li><strong>Gộp trước khi tính bậc:</strong> với mỗi (căn, kỳ), cộng mọi lượng thuộc kỳ đó — các đoạn đọc trong kỳ, đoạn của đồng hồ cũ và đồng hồ mới khi thay giữa kỳ, đoạn đọc bổ sung chuyển nhà (FR-MTR-08) — thành <code>L_k</code>, rồi tính bậc <strong>một lần</strong> trên <code>L_k</code>. Ví dụ hai đoạn 8 và 7 m³ ⇒ tính bậc trên 15 m³. Thay đồng hồ giữa kỳ không đặt lại định mức.</li>
+<li><strong>Định mức — phương án (i):</strong> mỗi kỳ dùng định mức bậc <strong>tháng đầy đủ</strong>; <code>by_days</code> chỉ phân bổ lượng, không chia hay cấp lại định mức cho từng đoạn. Biểu giá là bộ bậc <strong>đã duyệt</strong> hiệu lực tại ngày chốt của kỳ <code>k</code> (kỳ gốc); lưu id phiên bản biểu giá đã dùng (<code>fee_notice_line.basis</code>).</li>
+<li><strong>Làm tròn:</strong> tính bằng số nguyên: <code>T_k_milli = Σ_bậc (lượng_bậc[0,001 m³] × đơn giá[đồng/m³])</code>; tiền dòng nước kỳ <code>k</code> = <code>floor((T_k_milli + 500) / 1000)</code> (làm tròn tới đồng, từ 0,5 lên), <strong>sau khi</strong> cộng các bậc; không làm tròn từng đoạn đọc hay từng bậc.</li>
+<li><strong>Chênh lệch (MTR-09):</strong> <code>Δ_k = tiền đúng tính lại − tổng tiền phải thu đã ghi cho (kỳ gốc k, loại phí nước, căn)</code>, trong đó tổng đã ghi = dòng trên thông báo + mọi dòng điều chỉnh/bổ sung trước. <strong>Không</strong> trừ tiền cư dân đã thanh toán (thanh toán chỉ ảnh hưởng số còn nợ qua sổ cái). <code>Δ_k = 0</code> ⇒ không ghi dòng.</li>
+<li><strong>Chống trùng và đồng thời:</strong> xử lý đính chính/bổ sung trong một giao dịch có khóa theo đồng hồ (và căn); tối đa <strong>một</strong> bản đính chính đang chờ duyệt cho mỗi điểm đọc; mỗi bản đính chính sinh dòng tối đa một lần cho mỗi (kỳ gốc, loại phí, căn) (khóa duy nhất). Vì <code>Δ_k</code> tính lại so với tổng đã ghi tại thời điểm giữ khóa, hai bản đính chính khác nhau xử lý nối tiếp không tạo chênh lệch trùng.</li>
+<li><strong>Ghi sổ:</strong> dòng <code>Δ_k</code> ghi vào kỳ tài chính chưa đóng sổ sớm nhất, tham chiếu kỳ gốc, điểm đọc gốc, bản đính chính, phiên bản biểu giá, khoảng tiêu thụ; đi luồng lập–duyệt; nợ gắn căn (D-026).</li>
+</ol>
+<p><strong>Điều kiện áp dụng phương án (i) (sửa theo D-076):</strong> &quot;tháng tính bậc&quot; là <strong>kỳ theo lịch chốt hằng tháng đã duyệt</strong> (sau ngày chốt tháng trước đến hết ngày chốt tháng này), <strong>không bắt buộc trùng tháng lịch</strong>; độ dài 28–31 ngày chỉ là <strong>kiểm tra bổ sung</strong>. Định mức tháng đầy đủ chỉ cấp cho <strong>kỳ thường</strong>. <strong>Kỳ đầu, kỳ chuyển lịch và kỳ bất thường không tự được cấp định mức tháng đầy đủ</strong> khi chưa có quy tắc được duyệt; các kỳ đó không tự sinh tiền nước, chờ quy tắc (không nhập tiền tùy ý). Ở prototype, kỳ đầu thành kỳ thường khi có chỉ số nền tại ngày chốt trước (D-076 R-4).</p>
+<p><strong>Ca kiểm thử tối thiểu:</strong> (a) thiếu một kỳ, cùng giá; (b) thiếu một kỳ, đổi biểu giá giữa hai kỳ; (c) gộp vượt bậc nhưng chia không vượt; (d) nhiều đoạn cùng kỳ (8 + 7 m³ tính trên 15 m³); (e) thay đồng hồ giữa kỳ, không reset định mức; (f) đính chính khi nhiều kỳ đã phát hành; (g) đính chính lần hai sau điều chỉnh trước (lũy kế); (h) hai bản đính chính đồng thời ⇒ không trùng; (i) chạy lặp ⇒ không trùng; (j) đính chính sau đóng sổ; (k) đổi chủ trong khoảng tiêu thụ; (l) phần dư chia hết/không chia hết; (m) làm tròn đúng 0,5 đồng; (n) đầu vào không hợp lệ bị chặn (<code>d1 ≤ d0</code>, <code>Q &lt; 0</code>). Người dùng đã kiểm các ví dụ toán tổng hợp; <strong>chưa</strong> kiểm trên ứng dụng hay biểu giá thật.</p>
+<h2>6. Mặc định cho các điểm mở — <strong>bảng mặc định ĐÃ PHÊ DUYỆT (D-077)</strong>; các mục ghi OPEN <strong>không</strong> thuộc lần phê duyệt này</h2>
+<table>
+<thead>
+<tr>
+<th>Điểm</th>
+<th>Mặc định đề xuất</th>
+<th>Ghi chú</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>BQL vắng: ai chỉ định người xác nhận phục hồi (mục 01)</td>
+<td>Vẫn Trưởng/phó BQL, có thể chỉ định từ xa; chưa liên hệ được thì tiếp tục xử lý, ghi diễn biến nhưng chưa đóng; <strong>không</strong> chuyển quyền cho HC/BV/người mở</td>
+<td>khớp D-066</td>
+</tr>
+<tr>
+<td>Xác minh người nộp (mục 06)</td>
+<td>KT/TQ đề nghị liên kết giao dịch ↔ người nộp kèm chứng từ; Trưởng/phó BQL xác minh (người đề nghị ≠ người xác minh); xác nhận trong ứng dụng chỉ là bằng chứng bổ sung; chưa đủ bằng chứng ⇒ giữ &quot;chưa xác minh&quot;, không hiện trong lịch sử cá nhân</td>
+<td>khớp D-070</td>
+</tr>
+<tr>
+<td>Thiết bị (mục 08)</td>
+<td>KY đề nghị tạo/sửa/ngừng; BQL duyệt</td>
+<td></td>
+</tr>
+<tr>
+<td>Đồng hồ (mục 08)</td>
+<td>KT/TQ/KY đề nghị; BQL duyệt và đọc hồ sơ chờ</td>
+<td>khớp D-071</td>
+</tr>
+<tr>
+<td>Cổng (mục 08)</td>
+<td>BV đề nghị thay đổi danh mục/trạng thái vận hành; BQL duyệt; QT chỉ cấu hình kỹ thuật</td>
+<td>khớp D-073</td>
+</tr>
+<tr>
+<td>Quy tắc chung</td>
+<td>Đối tượng đã có lịch sử thì <strong>ngừng hiệu lực</strong>, không xóa; người lập không tự duyệt khi tách quyền bật</td>
+<td></td>
+</tr>
+</tbody></table>
+<p><strong>Câu hỏi cần người dùng quyết định trước khi phê duyệt §5:</strong></p>
+<ul>
+<li><strong>Q-1 (kỳ và định mức) — ĐÃ CHỐT D-076, xem §8:</strong> coi &quot;tháng tính bậc&quot; là <strong>một kỳ giữa hai ngày chốt liên tiếp</strong> khi độ dài kỳ nằm trong khoảng cấu hình (đề xuất 28–31 ngày); ngoài khoảng ⇒ không tự tính, chuyển nhập/duyệt tay. Phương án khác: buộc ngày chốt là ngày cuối tháng ở prototype. Mặc định đề xuất: phương án đầu.</li>
+</ul>
+<p><strong>Còn OPEN (chưa có đề xuất chốt):</strong></p>
+<table>
+<thead>
+<tr>
+<th>Điểm</th>
+<th>Trạng thái</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Thời hạn được xem lịch sử sau khi hết quan hệ (RES-16)</td>
+<td>OPEN; đề xuất tạm: bằng thời hạn retention của loại dữ liệu, cấu hình theo nhóm <code>resident_rights</code></td>
+</tr>
+<tr>
+<td>Danh mục khóa cấu hình cụ thể (<code>money</code>, <code>deadline</code>, <code>resident_rights</code>, <code>technical</code>)</td>
+<td>OPEN; khóa chưa phân loại xử lý như cần duyệt (D-067)</td>
+</tr>
+<tr>
+<td>Căn cứ biểu giá nước</td>
+<td>OPEN: quyết định giá của UBND tỉnh nơi có chung cư (chưa xác định địa phương); TT 145/2025 (A29)</td>
+</tr>
+<tr>
+<td>Căn cứ phí trông giữ xe</td>
+<td>OPEN (A28); chưa tìm văn bản</td>
+</tr>
+<tr>
+<td>Định nghĩa kỳ khi không là tháng lịch</td>
+<td>đã chốt D-076</td>
+</tr>
+<tr>
+<td>Quy tắc kỳ chuyển tiếp khi đổi ngày chốt</td>
+<td>OPEN, chỉ cần nếu sau này cho phép đổi ngày neo (D-076 R-4)</td>
+</tr>
+</tbody></table>
+<h2>8. Đối chiếu đề xuất trả lời Q-1 của Codex (19/10/2026)</h2>
+<p>Người đối chiếu: Claude. Đề xuất Codex (khuyến nghị thiết kế, chưa phê duyệt): tháng tính bậc = <strong>kỳ theo lịch chốt hằng tháng đã duyệt</strong> <code>(ngày chốt tháng trước, ngày chốt tháng này]</code>; 28–31 ngày chỉ là <strong>kiểm tra</strong>, không phải định nghĩa; sinh kỳ theo lịch tháng (không cộng 28/30 ngày); ngày neo 29/30/31 lấy ngày cuối tháng rồi quay lại ngày neo; tính bậc một lần/căn/kỳ; thiếu hai kỳ vẫn chia về hai kỳ; kỳ đầu/đổi ngày chốt/kỳ bất thường không tự cấp định mức; nhập muộn không đổi ranh giới kỳ.</p>
+<p><strong>Đánh giá: đồng ý phần lõi</strong>, có căn cứ trong dự án: ngày chốt là cấu hình (FR-CFG-01 <code>srs:123</code>, BR-205); kỳ tạo theo <code>billing_period.cutoff_date</code> (DBML <code>:486</code>); lập luận &quot;cộng 28 ngày ⇒ 13 kỳ/364 ngày&quot; đúng số học. Việc &quot;Advisor Astra đồng ý&quot; không phải bằng chứng; hai agent đồng ý không thay phê duyệt của người dùng (AGENTS.md).</p>
+<p><strong>Phản biện — cần thêm trước khi chốt:</strong></p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Mức</th>
+<th>Vấn đề</th>
+<th>Bằng chứng</th>
+<th>Đề xuất</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>R-1</td>
+<td>Cao</td>
+<td><strong>Thiếu quy tắc ngày đọc lệch ngày chốt.</strong> Đọc chỉ số thường diễn ra trong vài ngày quanh ngày chốt. Nếu ranh giới kỳ là đúng ngày chốt, gần như mọi căn có <code>measured_on ≠ cutoff</code> sẽ phải chia <code>by_days</code> hằng tháng — trái với câu &quot;by_days chỉ dùng khi thiếu điểm đọc&quot;.</td>
+<td>Không có &quot;cửa sổ đọc&quot; trong SRS/process-catalog (tìm BR-201…207, P-02); DBML chỉ có <code>reading_kind=period_close</code> + <code>measured_on</code> (<code>:520–521</code>)</td>
+<td>Thêm tham số <code>reading_window_days</code> (giữ chỗ, ví dụ ±3 ngày): bản <code>period_close</code> có <code>measured_on</code> trong cửa sổ được coi là tại ngày chốt, không chia; ngoài cửa sổ ⇒ chia <code>by_days</code> hoặc gắn cờ cần kiểm. PROPOSE</td>
+</tr>
+<tr>
+<td>R-2</td>
+<td>Cao</td>
+<td><strong>Định mức có thể theo nhân khẩu, không theo căn.</strong> Ít nhất TP.HCM tính định mức 4 m³/người/tháng theo nhân khẩu đăng ký trên một đồng hồ; khi đó &quot;một định mức tháng đầy đủ mỗi căn&quot; sai, và số người đổi giữa kỳ lại ảnh hưởng ngưỡng bậc. TT 145/2025 (qua LuatVietnam) ghi bậc theo m³/đồng hồ/tháng ⇒ cách tính phụ thuộc biểu giá địa phương.</td>
+<td>SOURCE CLAIM báo chí: <a href="https://www.sggp.org.vn/don-gia-nuoc-sinh-hoat-ho-gia-dinh-tinh-theo-dinh-muc-post787873.html">SGGP</a>, <a href="https://plo.vn/dau-nam-2022-tphcm-dieu-chinh-gia-nuoc-sinh-hoat-va-dich-vu-thoat-nuoc-post660809.html">PLO</a> (QĐ 25/2019/QĐ-UBND TP.HCM, chưa đọc văn bản gốc); A29</td>
+<td>Biểu giá có thuộc tính <code>norm_basis</code> (<code>per_meter</code> hoặc <code>per_person</code>). Prototype chỉ hỗ trợ <code>per_meter</code> với dữ liệu tổng hợp; <code>per_person</code> ghi là <strong>giới hạn</strong> trong luận văn (thiết kế hiện không lưu số nhân khẩu đăng ký định mức). ASK (phạm vi)</td>
+</tr>
+<tr>
+<td>R-3</td>
+<td>Trung bình</td>
+<td><strong>Ngày chốt cấp tòa vs kỳ cấp dự án.</strong> <code>config_value</code> cho phép giá trị theo <code>building_id</code>, nhưng <code>billing_period</code> chỉ có một <code>cutoff_date</code> theo dự án; hai tòa chốt khác ngày sẽ không biểu diễn được.</td>
+<td>data-model §3 <code>:68</code>; DBML <code>:482–493</code></td>
+<td>Prototype: một ngày chốt cho cả dự án (khóa cấu hình cấp dự án). AUTO/PROPOSE</td>
+</tr>
+<tr>
+<td>R-4</td>
+<td>Trung bình</td>
+<td><strong>Kỳ đầu và đổi ngày chốt không có đường tính.</strong> &quot;Không tự cấp định mức, cần quy tắc ngoại lệ&quot; nhưng chưa có quy tắc ⇒ kỳ đó không lập được tiền nước.</td>
+<td>—</td>
+<td>Kỳ đầu: bắt buộc chỉ số nền tại ngày chốt trước (seed) ⇒ kỳ đầu là kỳ thường. Đổi ngày chốt: prototype <strong>không cho đổi</strong> ngày neo sau khi đã có kỳ phát hành; nếu sau này cần, kỳ chuyển tiếp chọn một trong hai quy tắc định sẵn (một định mức đủ / định mức theo tỷ lệ ngày) và BQL duyệt. ASK (chỉ phần cho đổi ngày chốt)</td>
+</tr>
+<tr>
+<td>R-5</td>
+<td>Thấp</td>
+<td>Chống 13 kỳ/năm phần lớn đã có (<code>UNIQUE(project_id, code &#39;YYYY-MM&#39;)</code>), nhưng chưa ràng buộc <code>cutoff_date</code> thuộc tháng của <code>code</code>.</td>
+<td>DBML <code>:485–490</code></td>
+<td>Thêm CHECK/kiểm service: <code>cutoff_date</code> = ngày neo (hoặc cuối tháng) của tháng <code>code</code>; kỳ liên tiếp không chồng/không hở. AUTO</td>
+</tr>
+<tr>
+<td>R-6</td>
+<td>Thấp</td>
+<td>Chuyển nhà giữa kỳ: &quot;không nhân định mức&quot; khớp D-026, nhưng EX-205 (ASSUMPTION) ghi &quot;phí tính theo từng quan hệ&quot;. Hai cách hiểu cần một câu thống nhất.</td>
+<td>process-catalog <code>:129</code></td>
+<td>Một định mức/căn/kỳ; phần tiền theo quan hệ chỉ để tham chiếu cho BQL (D-063 a). PROPOSE, ghi vào CR khi áp dụng</td>
+</tr>
+</tbody></table>
+<p><strong>Kết quả (19/10/2026): người dùng chấp nhận — D-076</strong> (Codex + R-1, R-3, R-4, R-5; R-2: prototype chỉ <code>per_meter</code>, <code>per_person</code> là giới hạn luận văn). Phần dưới giữ để truy vết.</p>
+<p><strong>Khuyến nghị trả lời Q-1 (trước khi chốt):</strong> chấp nhận đề xuất Codex <strong>kèm R-1, R-3, R-4, R-5</strong> (mặc định nêu trên) và quyết định phạm vi R-2 (đề xuất: prototype chỉ <code>per_meter</code>, ghi giới hạn). Vẫn là khuyến nghị; chưa ghi decision log, chưa áp dụng CR.</p>
+<h2>7. Việc còn cần người dùng</h2>
+<ol>
+<li><del>Phê duyệt §5 và §6</del> — xong (D-077); câu điều kiện §5 đã sửa theo D-076. Còn: quyết định các mục OPEN ở §6 (khi đó ghi decision log).</li>
+<li><del>Lệnh áp dụng CR-001</del> — đã áp dụng (D-078). Ghi chú áp dụng: thêm hàng §3 &quot;đề nghị/duyệt đính chính chỉ số&quot; (thiếu ở v0.3, trong phạm vi D-063); dùng bảng <code>payment_payer_link</code> thay cột <code>payment_txn.payer_person_id</code> (bảng chỉ-thêm); đề nghị thay đổi thiết bị/đồng hồ/cổng lưu ở <code>master_data_change</code>. Phê duyệt các lựa chọn <strong>không</strong> đồng nghĩa sửa SRS/PlantUML hay duyệt Gate 3.</li>
+</ol>
+</body></html>

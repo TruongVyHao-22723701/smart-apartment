@@ -41,7 +41,7 @@ Quản trị hệ thống (SYSADMIN) **không** tự động có quyền nghiệ
 3. **Tập vai trò hiệu lực** tại hôm nay (`role_assignment` trong `valid_from/valid_to`).
 4. **Luật theo action**: action phải nằm trong danh sách action tường minh của vai trò đó (bảng 5.2); hàng/ô cùng nhóm chức năng **không** đủ; nếu không có → DENY (mặc định).
 5. **Phạm vi**: nếu vai trò gắn tòa (`scope=building`) thì `resource.building_id` phải thuộc tập tòa được gán; vai trò toàn dự án (`global`) qua; nếu sai → DENY dạng 404.
-6. **Quan hệ cư trú** (chỉ RESIDENT, hoặc staff hành động với tư cách cư dân như tạo QR/đặt tiện ích): tồn tại `residency` `active`, hôm nay trong khoảng hiệu lực, `unit_id = resource.unit_id`; nếu không → DENY 404. Quyền chi tiết theo `residency.type` (chủ/thuê/ở cùng) **chưa xác định** (F-12): mặc định chủ và thuê = như nhau; ở cùng = chỉ xem + tạo ticket/QR, không đăng ký xe/duyệt (ASSUMPTION cần xác nhận, SR-nâng).
+6. **Quan hệ cư trú** (chỉ RESIDENT, hoặc staff hành động với tư cách cư dân như tạo QR/đặt tiện ích): tồn tại `residency` `active`, hôm nay trong khoảng hiệu lực, `unit_id = resource.unit_id`; nếu không → DENY 404. **Nhánh riêng cho `history.read_own` (REV1-04):** thay điều kiện "active hôm nay" bằng: người gọi có một quan hệ (kể cả `ended`) với căn của bản ghi, bản ghi **liên hệ trực tiếp đã xác minh** với người đó (§20) và nằm trong [`valid_from`, `valid_to`] của quan hệ đó, chưa quá thời hạn lưu (SR-10 OPEN); không thỏa → 404. Nhánh này chỉ áp cho action `history.read_own`; mọi action khác vẫn đòi quan hệ active. Quyền chi tiết theo `residency.type` (chủ/thuê/ở cùng) **chưa xác định** (F-12): mặc định chủ và thuê = như nhau; ở cùng = chỉ xem + tạo ticket/QR, không đăng ký xe/duyệt (ASSUMPTION cần xác nhận, SR-nâng).
 7. **Tách lập/duyệt** (maker-checker): với action có bước duyệt, `actor ≠ requested_by` khi `separation_of_duties=true` (cấu hình, mặc định bật, FR-AUTH-04). Bước BQT (`step=2`) chỉ tồn tại khi cấu hình bật (D-018); BQT chỉ thực hiện bước duyệt đó.
 8. **Điều kiện trạng thái đối tượng** (ví dụ chỉ duyệt khi `pending`, không sửa khi `issued`) — thuộc nghiệp vụ nhưng vi phạm cũng trả lỗi nghiệp vụ, không 403.
 9. **Ghi audit** quyết định từ chối bất thường (§8); ALLOW ghi audit ở sự kiện nghiệp vụ.
@@ -161,10 +161,10 @@ Dữ liệu máy đọc được: [permission-matrix.json](permission-matrix.jso
 | Xem nhật ký | **BQL**: `audit.read`<br>**QT**: `audit.read`<br>**BQT**: `audit_summary.read` | building/project |
 | Báo cáo tổng hợp | **BQL**: `report.read`<br>**KT**: `report.read`<br>**TQ**: `report.read`<br>**KY**: `report.read_technical`<br>**QT**: `report.read`<br>**BQT**: `report.read_summary` | building/project |
 | Duyệt thay/quay vòng đồng hồ (CR-001) | **BQL**: `meter_replacement.approve`, `meter_replacement.read_pending`<br>**KT**: `meter_replacement.request`<br>**TQ**: `meter_replacement.request`<br>**KY**: `meter_replacement.request` | building |
-| Đề nghị/duyệt đính chính chỉ số (CR-001) | **BQL**: `meter_reading_correction.approve`<br>**KT**: `meter_reading_correction.request`<br>**TQ**: `meter_reading_correction.request`<br>**KY**: `meter_reading_correction.request` | building |
+| Đề nghị/duyệt đính chính chỉ số (CR-001) | **BQL**: `meter_reading_correction.read`, `meter_reading_correction.approve`<br>**KT**: `meter_reading_correction.read`, `meter_reading_correction.request`<br>**TQ**: `meter_reading_correction.read`, `meter_reading_correction.request`<br>**KY**: `meter_reading_correction.read`, `meter_reading_correction.request` | building |
 | Khóa chỉ số kỳ (CR-001) | **BQL**: `billing_period.lock_readings_approve`<br>**KT**: `billing_period.lock_readings_request`<br>**TQ**: `billing_period.lock_readings_request`<br>**KY**: `billing_period.lock_readings_request` | building |
 | Đóng sổ tài chính kỳ (CR-001) | **BQL**: `billing_period.close`<br>**KT**: `billing_period.reconciliation_prepare`<br>**BQT**: `period_close_summary.read` | project |
-| Xác minh người nộp tiền (CR-001) | **BQL**: `payment.payer_verify`<br>**KT**: `payment.payer_link_request`<br>**TQ**: `payment.payer_link_request` | building |
+| Xác minh người nộp tiền (CR-001) | **BQL**: `payment.payer_link_read`, `payment.payer_verify`<br>**KT**: `payment.payer_link_read`, `payment.payer_link_request`<br>**TQ**: `payment.payer_link_read`, `payment.payer_link_request` | building |
 | Nhập biên bản/cập nhật hộ nhà thầu (CR-001) | **BQL**: `contractor_record.write` | building |
 | Báo sự cố khẩn (CR-001) | **RES**: `incident.report`<br>**HC**: `incident.report`<br>**BQL**: `incident.report`<br>**KY**: `incident.report`<br>**BV**: `incident.report` | unit (cư dân); building (staff) |
 | Mở hồ sơ sự cố, chọn người phụ trách (CR-001) | **HC**: `incident.open`<br>**BQL**: `incident.open`<br>**KY**: `incident.open`<br>**BV**: `incident.open` | building |
@@ -174,9 +174,9 @@ Dữ liệu máy đọc được: [permission-matrix.json](permission-matrix.jso
 | Xác nhận phục hồi (CR-001) | **BQL**: `incident.confirm_recovery`<br>**KY**: `incident.confirm_recovery` | building; người được chỉ định |
 | Đề nghị hạ mức sự cố (CR-001) | **HC**: `incident.downgrade_request`<br>**BQL**: `incident.downgrade_request` | building |
 | Quyết định hạ mức, đóng sự cố (CR-001) | **BQL**: `incident.downgrade_decide`, `incident.close`<br>**BQT**: `incident_summary.read` | building |
-| Danh mục thiết bị: tạo/sửa/ngừng (CR-001) | **BQL**: `asset.approve`<br>**KY**: `asset.request` | building |
-| Danh mục đồng hồ: tạo/sửa/ngừng (CR-001) | **BQL**: `meter.approve`<br>**KT**: `meter.request`<br>**TQ**: `meter.request`<br>**KY**: `meter.request` | building |
-| Danh mục cổng/chốt: tạo/sửa/ngừng (CR-001) | **BQL**: `gate.approve_change`<br>**BV**: `gate.request_change` | building |
+| Danh mục thiết bị: tạo/sửa/ngừng (CR-001) | **BQL**: `asset.change_read`, `asset.approve`<br>**KY**: `asset.change_read`, `asset.request` | building |
+| Danh mục đồng hồ: tạo/sửa/ngừng (CR-001) | **BQL**: `meter.change_read`, `meter.approve`<br>**KT**: `meter.change_read`, `meter.request`<br>**TQ**: `meter.change_read`, `meter.request`<br>**KY**: `meter.change_read`, `meter.request` | building |
+| Danh mục cổng/chốt: tạo/sửa/ngừng (CR-001) | **BQL**: `gate.change_read`, `gate.approve_change`<br>**BV**: `gate.change_read`, `gate.request_change` | building |
 | Đóng/mở tiện ích để bảo trì (CR-001) | **BQL**: `amenity.close_for_maintenance` | project/building |
 | Đính chính nhật ký (bản bổ sung liên kết) (CR-001) | **BQL**: `audit.correct` | building/project |
 | Kích hoạt Kill Switch AI (CR-001, D-050) | **BQL**: `ai.control.killswitch_activate`<br>**QT**: `ai.control.killswitch_activate` | project |
@@ -194,7 +194,7 @@ Ghi chú diễn giải (cần xác nhận, SEC-08): (a) hàng 1 ô `D` của BQL
 
 **Hai họ AI (RV-02):** `ai.control.*` là action **điều khiển** (đổi trạng thái AI). `ai.run.*` là **thao tác của AI Gateway** (không phải action vai trò): `ai.run.a1` (gợi ý ticket), `ai.run.a2` (hỏi đáp), `ai.run.a3` (cờ bất thường), `ai.run.ocr`. Ánh xạ từ action của người dùng: `ai.faq.ask` → `ai.run.a2`; `ticket.triage` (xem/yêu cầu gợi ý) → `ai.run.a1`; job `/ai/a3/run` và `anomaly_flag.*` → `ai.run.a3`; `meter_reading.record` với OCR → `ai.run.ocr`. Kill Switch được kiểm **ở cổng vào AI Gateway** (sau khi Policy đã cho phép action người dùng), nên mọi đường vào đều bị chặn mà không cần đổi tên action vai trò. Kill Switch chỉ chặn họ `ai.run.*`; **không bao giờ** chặn `ai.control.*`, nếu không SYSADMIN không bật lại được (D-050).
 
-**Quy mô:** 140 action × 9 vai trò = 1260 cặp (vai trò, action) trong ma trận; 201 cặp được cấp, 1059 cặp bị từ chối.
+**Quy mô:** 145 action × 9 vai trò = 1305 cặp (vai trò, action) trong ma trận; 216 cặp được cấp, 1089 cặp bị từ chối.
 
 ## 6. Phiên, CSRF, mật khẩu, khóa tài khoản (ADR-P04, NFR-01)
 
@@ -459,7 +459,7 @@ Cơ sở: nhóm chương của OWASP ASVS (**SOURCE CLAIM từ kiến thức nh�
 
 ## 20. Sửa đổi rev.1 — áp dụng CR-001 (19/10/2026, D-061…D-077; không phải Gate 3)
 
-Ma trận §5 sinh lại bằng `scripts/perm_build.py` từ SRS §3 rev.1 (49 hàng; 140 action; 201 cặp được cấp). Quy tắc Policy bổ sung:
+Ma trận §5 sinh lại bằng `scripts/perm_build.py` từ SRS §3 rev.1 (49 hàng; rev.2: 145 action, 216 cặp được cấp — thêm action đọc tường minh cho quy trình đề nghị/duyệt theo REV1-05; rev.1: 140 action; 201 cặp được cấp). Quy tắc Policy bổ sung:
 
 | Quy tắc | Căn cứ | Ca kiểm (thêm vào §14) |
 |---|---|---|
@@ -483,3 +483,4 @@ Ma trận §5 sinh lại bằng `scripts/perm_build.py` từ SRS §3 rev.1 (49 h
 - *Sau review Codex (PR #6):* sửa RV-01 (ma trận action tường minh, NT-A1…A3) và RV-02 (`ai.control.*` không bị Kill Switch chặn, NT-G7/G8); chờ Codex re-check.
 - *Bước tiếp:* Codex re-check; api-contract (#3) khi người dùng cho tiếp.
 - *rev.1 (19/10/2026):* áp dụng CR-001 (§20); ma trận §5 sinh lại; ghi rõ: vai trò Kill Switch APPROVED qua D-053 (ADR-P15), FR-AI-16 là USER DECISION D-074.
+- *rev.2 (30/10/2026):* REV1-04 tách nhánh Policy cho `history.read_own` ở bước 6 (quan hệ đã hết vẫn đọc được bản ghi liên hệ trực tiếp đã xác minh, trong khoảng hiệu lực và thời hạn lưu); REV1-05 thêm `payment.payer_link_read`, `meter_reading_correction.read`, `asset.change_read`, `meter.change_read`, `gate.change_read`.

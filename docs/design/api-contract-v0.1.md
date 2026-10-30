@@ -97,7 +97,7 @@ Quy tắc phân biệt 403/404: đối tượng cư dân không thuộc quan h�
 
 ## 8. Danh mục endpoint
 
-Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một số endpoint bắt buộc, §5); `-` = không áp dụng (đọc hoặc tự idempotent). Cột **FR** = yêu cầu SRS được thực thi. Tổng cộng 191 endpoint (rev.1 CR-001).
+Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một số endpoint bắt buộc, §5); `-` = không áp dụng (đọc hoặc tự idempotent). Cột **FR** = yêu cầu SRS được thực thi. Tổng cộng 198 endpoint (rev.1 CR-001).
 
 ### 8.1. Xác thực và tài khoản (AUTH)
 
@@ -142,6 +142,8 @@ Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một s�
 | `POST /cards` | Yêu cầu/cấp thẻ | `card.request`, `card.issue` | I | FR-RES-12 |
 | `PATCH /cards/{id}` | Khóa, báo mất, cấp lại (bản mới liên kết) | `card.issue` | - | FR-RES-12 |
 | `POST /payments/{id}/payer-links` | Đề nghị liên kết giao dịch ↔ người nộp kèm chứng từ (CR-001) | `payment.payer_link_request` | I | FR-RES-16 |
+| `GET /payer-links` | Danh sách/chi tiết đề nghị liên kết người nộp (người đề nghị: của mình; BQL: bản chờ cùng tòa), gồm giao dịch, người nộp đề nghị, chứng từ, lý do | `payment.payer_link_read` | - | FR-RES-16 |
+| `GET /payer-links/{id}` | Chi tiết một đề nghị (cùng giới hạn) | `payment.payer_link_read` | - | FR-RES-16 |
 | `POST /payer-links/{id}/verify` | BQL xác minh/từ chối liên kết người nộp; người đề nghị ≠ người xác minh | `payment.payer_verify` | I | FR-RES-16, FR-AUTH-04 |
 | `GET /me/history` | Lịch sử của chính mình sau khi hết quan hệ (bản ghi liên hệ trực tiếp đã xác minh; số dư ảnh chụp tại `valid_to`) | `history.read_own` | - | FR-RES-16 |
 
@@ -150,10 +152,10 @@ Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một s�
 | Endpoint | Mô tả | Quyền (action) | Idem | FR |
 |---|---|---|---|---|
 | `GET /config/values` | Giá trị cấu hình theo ngày hiệu lực + lịch sử | `config.fee.write`, `config.fee.read`, `config.system` | - | FR-CFG-01, FR-CFG-02 |
-| `POST /config/change-requests` | Đề nghị thay đổi cấu hình/bộ bậc nước kèm căn cứ (nhóm `money` bắt buộc); `technical` do QT (CR-001) | `config.fee.write`, `config.system` (chỉ khóa `technical`) | I | FR-CFG-01, FR-CFG-02 |
+| `POST /config/change-requests` | Đề nghị thay đổi cấu hình/bộ bậc nước kèm căn cứ; bộ bậc gửi trong thân (`tiers[]`) và lưu ở `water_tier_draft`, bất biến sau khi trình (nhóm `money` bắt buộc); `technical` do QT (CR-001) | `config.fee.write`, `config.system` (chỉ khóa `technical`) | I | FR-CFG-01, FR-CFG-02 |
 | `POST /config/change-requests/{id}/approve` | Duyệt (BQL, rồi BQT nếu bật); duyệt cuối mới INSERT `config_value`/`water_tier`; chặn hồi tố; người lập ≠ người duyệt | `config.fee.approve`, `config.fee.approve_bqt` | I | FR-CFG-01, FR-CFG-02, FR-AUTH-04 |
 | `GET /config/water-tiers` | Bậc nước theo ngày hiệu lực | `config.fee.write` | - | FR-FEE-04 |
-| `GET /config/change-requests` | Danh sách đề nghị và trạng thái | `config.fee.write`, `config.fee.read`, `config.system` | - | FR-CFG-02 |
+| `GET /config/change-requests` | Danh sách/chi tiết đề nghị và trạng thái, gồm bộ bậc nước dự thảo (`water_tier_draft`) và căn cứ | `config.fee.write`, `config.fee.read`, `config.system` | - | FR-CFG-02 |
 | `GET /fee-types` | Danh mục loại phí | `fee_notice.read` | - | FR-FEE-01 |
 | `PATCH /fee-types/{id}` | Bật/tắt loại phí (điện căn hộ mặc định tắt) | `config.system` | - | FR-FEE-01 |
 
@@ -169,6 +171,7 @@ Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một s�
 | `POST /billing-periods/{id}/close` | Đóng sổ tài chính (checklist 4 điều kiện; nợ chưa thu không chặn) | `billing_period.close` | I | FR-PAY-14, FR-PAY-18 |
 | `GET /meters` | Đồng hồ (tổng/căn hộ) | `meter_reading.record` | - | FR-MTR-05 |
 | `POST /meter-changes` | Đề nghị tạo/sửa/ngừng đồng hồ (CR-001) | `meter.request` | I | FR-MTR-05 |
+| `GET /meter-changes` | Đề nghị thay đổi đồng hồ (người đề nghị: của mình; BQL: bản chờ) | `meter.change_read` | - | FR-MTR-05 |
 | `POST /meter-changes/{id}/approve` | BQL duyệt thay đổi đồng hồ | `meter.approve` | I | FR-MTR-05, FR-AUTH-04 |
 | `GET /meter-readings` | Chỉ số theo kỳ, trạng thái | `meter_reading.record`, `meter_reading.verify` | - | FR-MTR-01 |
 | `POST /meter-readings` | Nhập chỉ số kèm ảnh (chặn giảm), kể cả bản giữa kỳ | `meter_reading.record` | I | FR-MTR-01, FR-MTR-02, FR-MTR-05, FR-MTR-06, FR-MTR-08 |
@@ -177,7 +180,9 @@ Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một s�
 | `GET /meter-replacements` | Hồ sơ thay/quay vòng đồng hồ (người đề nghị: của mình; BQL: bản chờ duyệt) | `meter_replacement.request`, `meter_replacement.read_pending` | - | FR-MTR-03 |
 | `POST /meter-replacements/{id}/approve` | Trưởng/phó BQL duyệt thay đồng hồ | `meter_replacement.approve` | I | FR-MTR-03 |
 | `POST /meter-reading-corrections` | Đề nghị đính chính chỉ số đã khóa (chỉ-thêm, lý do, chứng cứ; một bản chờ mỗi điểm đọc) | `meter_reading_correction.request` | I | FR-MTR-07, FR-MTR-09 |
-| `POST /meter-reading-corrections/{id}/approve` | BQL duyệt; sinh dòng chênh lệch theo CR-001 §5 dưới khóa đồng hồ, không trùng | `meter_reading_correction.approve` | I | FR-MTR-07, FR-MTR-09, FR-FEE-09 |
+| `GET /meter-reading-corrections` | Danh sách/chi tiết đính chính: điểm đọc gốc, giá trị đề nghị, phạm vi ảnh hưởng (kỳ, căn, số tiền chênh dự kiến), lý do, chứng cứ (người đề nghị: của mình; BQL: bản chờ cùng tòa) | `meter_reading_correction.read` | - | FR-MTR-09 |
+| `GET /meter-reading-corrections/{id}` | Chi tiết một đính chính (cùng giới hạn) | `meter_reading_correction.read` | - | FR-MTR-09 |
+| `POST /meter-reading-corrections/{id}/approve` | BQL duyệt; sinh dòng chênh lệch theo CR-001 §5 dưới **khóa chung theo căn** (data-model §6), không trùng | `meter_reading_correction.approve` | I | FR-MTR-07, FR-MTR-09, FR-FEE-09 |
 | `POST /ocr/attempts` | Gửi ảnh OCR (Đợt 4), trả số gợi ý | `meter_reading.record` | I | FR-OCR-01 |
 | `POST /ocr/attempts/{id}/confirm` | Người xác nhận/sửa số trước khi lưu | `meter_reading.record` | I | FR-OCR-01, FR-OCR-02, FR-OCR-03 |
 
@@ -260,6 +265,7 @@ Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một s�
 |---|---|---|---|---|
 | `GET /assets` | Danh mục thiết bị | `work_order.read`, `maintenance_plan.write` | - | FR-MNT-01 |
 | `POST /asset-changes` | Đề nghị tạo/sửa/ngừng thiết bị (CR-001) | `asset.request` | I | FR-MNT-01 |
+| `GET /asset-changes` | Đề nghị thay đổi thiết bị (người đề nghị: của mình; BQL: bản chờ) | `asset.change_read` | - | FR-MNT-01 |
 | `POST /asset-changes/{id}/approve` | BQL duyệt thay đổi thiết bị | `asset.approve` | I | FR-MNT-01, FR-AUTH-04 |
 | `POST /assets/{id}/qr` | Sinh/thay QR thiết bị | `maintenance_plan.write` | I | FR-QR-01 |
 | `POST /asset-scans` | Quét QR thiết bị (kiểm giao việc/đúng thiết bị/ca) | `asset_qr.scan` | - | FR-QR-02 |
@@ -290,6 +296,7 @@ Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một s�
 | `GET /gate/scan-logs` | Nhật ký ra vào (PII theo quyền; bảo vệ: log của chốt mình) | `access_pass.read`, `gate.scan`, `audit.read` | - | FR-QR-11, FR-QR-12 |
 | `GET /gates` | Danh mục cổng/chốt và trạng thái | `gate.scan`, `gate.request_change`, `gate.approve_change` | - | FR-QR-07 |
 | `POST /gate-changes` | Bảo vệ đề nghị thay đổi danh mục/trạng thái cổng | `gate.request_change` | I | FR-QR-07 |
+| `GET /gate-changes` | Đề nghị thay đổi cổng (người đề nghị: của mình; BQL: bản chờ) | `gate.change_read` | - | FR-QR-07 |
 | `POST /gate-changes/{id}/approve` | BQL duyệt | `gate.approve_change` | I | FR-QR-07, FR-AUTH-04 |
 
 ### 8.10. Thông báo (NTF)
@@ -499,9 +506,10 @@ MFA/TOTP (không có endpoint; thêm `POST /auth/mfa/*` khi được duyệt), W
 
 ## 14. Checkpoint
 
-- *Đã xong:* quy ước chung (lỗi, phân trang, idempotency, đồng thời), danh mục 191 endpoint kèm action/Idem/FR (rev.1; phủ 146 FR trừ hai quy tắc Policy), hợp đồng chi tiết 7 endpoint rủi ro, lựa chọn kỹ thuật (PROPOSAL, UNKNOWN nêu rõ), Open Questions API-01…07.
+- *Đã xong:* quy ước chung (lỗi, phân trang, idempotency, đồng thời), danh mục 198 endpoint kèm action/Idem/FR (rev.1; phủ 146 FR trừ hai quy tắc Policy), hợp đồng chi tiết 7 endpoint rủi ro, lựa chọn kỹ thuật (PROPOSAL, UNKNOWN nêu rõ), Open Questions API-01…07.
 - *Quyết định:* không có APPROVED mới.
 - *Sau review Codex #3:* sửa API-RV-01…04 (action đúng mục đích, quét QR hai bước, quyền đọc cho người lập/duyệt, ngữ cảnh căn); chờ Codex re-check.
 - *Chưa làm:* OpenAPI máy đọc được; PoC thư viện kiểm tra đầu vào; lược đồ thân đầy đủ từng endpoint (sinh ở implement); Codex review #3.
 - *Bước tiếp:* chờ Codex re-check #1/#2 và review #3; sau đó sequence-detailed (#4) khi người dùng cho tiếp.
 - *rev.1 (19/10/2026):* áp dụng CR-001 (D-061…D-077): 191 endpoint; cấu hình qua đề nghị–duyệt; lô thông báo phí; bản thay thế là dự thảo đi luồng duyệt (sửa AF-003); khóa chỉ số/đóng sổ; đính chính chỉ số; sự cố theo action `incident.*`; liên kết người nộp và lịch sử của chính mình; danh mục thiết bị/đồng hồ/cổng qua đề nghị–duyệt. Không phải Gate 3.
+- *rev.2 (30/10/2026):* REV1-05 thêm đường đọc cho payer-link, đính chính chỉ số, đề nghị đồng hồ/thiết bị/cổng; bộ bậc nước dự thảo trong `POST /config/change-requests`; duyệt đính chính dưới khóa chung theo căn (REV1-03). Tổng 198 endpoint.

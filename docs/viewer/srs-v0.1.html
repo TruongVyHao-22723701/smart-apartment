@@ -1,21 +1,2420 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>srs-v0.1</title>
-<style>body{font:15px/1.6 system-ui,sans-serif;max-width:1100px;margin:24px auto;padding:0 16px;color:#222}
-table{border-collapse:collapse;display:block;overflow:auto}td,th{border:1px solid #ccc;padding:4px 8px}
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>srs-v0.1</title><style>body{font:15px/1.6 system-ui,sans-serif;max-width:1100px;margin:24px auto;padding:0 16px;color:#222}
+table{border-collapse:collapse;display:block;overflow:auto}td,th{border:1px solid #ccc;padding:4px 8px;vertical-align:top}
 th{background:#f3f3f3}pre{background:#f6f6f6;padding:10px;overflow:auto}code{font-size:13px}
-.mermaid{background:#fff;border:1px solid #ddd;padding:8px;margin:12px 0;overflow:auto}
-@media (prefers-color-scheme:dark){body{background:#161616;color:#ddd}th{background:#222}td,th{border-color:#444}pre{background:#222}.mermaid{background:#fafafa}}</style>
-</head><body><div id="c">Đang tải…</div>
-<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
-<script type="module">
-import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs";
-const md = "# Đặc tả yêu cầu hệ thống (SRS gọn) — v0.1 (TASK-005)\n\n**Trạng thái:** APPROVED (Gate 1, 19/10/2026, D-036, D-039 bản PlantUML; mức nghiệp vụ, ASSUMPTION và SR-xx vẫn là mặc định) · **Ngày:** 18/10/2026\n**Sửa đổi:** rev.1 — áp dụng [CR-001](change-request-cr-001-v0.1.md) ngày 19/10/2026 theo lệnh người dùng (D-061…D-077). Các mục CR-001 là USER DECISION; **không** phải phê duyệt Gate 3. Dòng có \"(CR-001)\" là nội dung mới/sửa; mục OPEN của CR-001 ghi ở §8 (SR-10…SR-14).\n**Cơ sở cho phép:** D-031 (gỡ D-002 chỉ cho SRS + AC). **Chưa** kiến trúc, stack, ERD, API, code.\n**Đầu vào:** [process-catalog](../analysis/process-catalog-v0.1.md) (P, BR, EX, ST) · [success-criteria](../analysis/success-criteria-v0.1.md) (SC, DEMO) · [boundary](../analysis/business-domain-and-boundary-v0.1.md) · [decision-log](../../research/decision-log.md) (D-009…D-032).\n**Cấu trúc tham chiếu (PROPOSAL):** ISO/IEC/IEEE 29148 (mức chọn lọc) và ISO/IEC 25010 cho NFR; chưa đối chiếu văn bản chuẩn.\n\nNhãn: SOURCE CLAIM · ASSUMPTION · PROPOSAL · USER DECISION. Giá trị trong ngoặc đơn kiểu (7 ngày) là **giữ chỗ cấu hình**, không phải số liệu nghiệp vụ.\n\n---\n\n## 1. Mục đích, phạm vi, nguyên tắc\n\n**Mục đích:** hệ thống thông tin quản lý vận hành một dự án chung cư (2 tòa trong demo), dùng chung một BQL; web cho BQL/kế toán/kỹ thuật/BQT, ứng dụng web/di động cho cư dân và bảo vệ. Prototype học thuật (D-004), dữ liệu tổng hợp (D-022).\n\n**Trong phạm vi (đợt):** Đợt 1 L1–L9 + V1 + U1 · Đợt 2 Q1–Q3 · Đợt 3 A1–A3 · Đợt 4 A4 · Đợt 5 IoT giả lập (D-009…D-012, D-017, D-025).\n\n**Ngoài phạm vi:** tiền điện sinh hoạt (D-014); thanh toán thật, trung gian thanh toán, xử lý thẻ; hóa đơn thuế, kế toán thuế, ERP; quỹ bảo trì, hội nghị, biểu quyết, công khai tài chính; marketplace, OTA, bảo hiểm, tiện ích bên ngoài; ANPR, nhận diện khuôn mặt, barrier/van/thang máy/thẻ vật lý; BMS/CCTV/Access Control thật; dự báo bảo trì, BIM; thay thế đăng ký cư trú nhà nước. (proposal §3.2E; boundary §5, §8.)\n\n**Nguyên tắc ràng buộc yêu cầu (D-xxx, proposal §5):**\n1. Multi-tòa ngay từ mô hình nghiệp vụ.\n2. Phân quyền = vai trò × phạm vi × quan hệ hiệu lực; BQT ≠ BQL.\n3. Tài chính **không xóa, chỉ đảo**.\n4. QR và AI **không thay quyền người duyệt**; thao tác ảnh hưởng tiền/quyền ra vào/chỉ số cần người xác nhận.\n5. \"Đã gửi\" ≠ \"đã đọc\"; không gửi nợ qua kênh không kiểm soát.\n6. Tiếng Việt, VND, Asia/Ho_Chi_Minh; mọi giá trị phí/SLA/quota là **cấu hình có ngày hiệu lực**.\n\n## 2. Quy ước và cách đọc\n\n| Mã | Ý nghĩa |\n|---|---|\n| **FR-xxx-nn** | Yêu cầu chức năng theo module (RES, AUTH, CFG, FEE, MTR, PAY, TKT, EMG, MNT, QR, NTF, AMN, AUD, AI, OCR, SIM) |\n| **AC-xxx-nn** | Acceptance Criteria của FR cùng số (Given/When/Then); kiểm chứng bằng T (test tự động), S (kịch bản demo), R (rà soát) |\n| **NFR-nn / AC-NFR-nn** | Yêu cầu phi chức năng |\n| Đợt | 1–5 theo proposal §3.3; \"Đ1\" … \"Đ5\" |\n| Ưu tiên | **M** (phải) · **S** (nên) ; Đ1 lõi mặc định M |\n| Truy vết | P-xx (quy trình), BR/EX (quy tắc/ngoại lệ), SC (tiêu chí thành công); chi tiết ở §10 |\n\nMột FR = một hành vi kiểm chứng được. AC cấp lát (`slice-NN`) sẽ suy ra từ đây ở TASK-009.\n\n---\n\n## 3. Vai trò và ma trận quyền (L2)\n\n**PROPOSAL** (BR-105, BR-307/308, D-018, ASSUMPTION cho vai trò chưa có nguồn). Quyền cuối cùng cần xác nhận khi có dữ liệu BQL (BA-16). Mọi quyền đều **bị giới hạn theo phạm vi tòa/căn và quan hệ cư trú hiệu lực** khi liên quan cư dân.\n\nKý hiệu: **X** = thực hiện (tạo/sửa theo luồng) · **D** = duyệt · **V** = xem (trong phạm vi) · **–** = không.\n\n| Chức năng | Cư dân | Hành chính/CSKH | Trưởng/phó BQL | Kế toán | Thủ quỹ | Kỹ thuật | Bảo vệ | Quản trị HT | BQT |\n|---|---|---|---|---|---|---|---|---|---|\n| Hồ sơ căn hộ/cư dân (tạo, cập nhật) | V (căn mình) | X | X+D | V | – | – | – | – | – |\n| Duyệt/kết thúc quan hệ cư trú | – | X (lập, kết thúc) | D | – | – | – | – | – | – |\n| Đăng ký xe/thẻ | X (căn mình) | D | D | V | – | – | V (tra cứu) | – | – |\n| Cấu hình biểu phí, hạn, ngưỡng | – | – | D | X | – | – | – | X | D (nếu bật) |\n| Ghi chỉ số nước | – | – | – | X | X | X | – | – | – |\n| Kiểm tra chỉ số nước | – | – | – | – | – | X | – | – | – |\n| Lập thông báo phí | – | – | – | X | X | – | – | – | – |\n| Kiểm tra + duyệt phát hành | – | – | X+D | X (kiểm) | – | – | – | – | D (nếu bật) |\n| Xem thông báo phí/công nợ | V (căn mình) | V | V | V | V | – | – | – | V (tổng hợp) |\n| Ghi thu / phiếu thu | – | – | – | X | X | – | – | – | – |\n| Đảo/điều chỉnh (đề nghị) | – | – | – | X | X | – | – | – | – |\n| Duyệt điều chỉnh/đảo | – | – | D | – | – | – | – | – | D (nếu bật) |\n| Gửi/xem/đóng phản ánh | X (căn mình) | X | V+D | – | – | X | – | – | V (tổng hợp) |\n| Phân loại/phân công ticket | – | X (điều phối) | D | – | – | – | – | – | – |\n| Xử lý work order, checklist | – | – | V | – | – | X | – | – | – |\n| Lập/duyệt kế hoạch bảo trì | – | – | X+D | – | – | X (lập) | – | – | D (nếu bật) |\n| Quét QR thiết bị | – | – | – | – | – | X | – | – | – |\n| Tạo QR khách/shipper | X (căn mình) | V | V | – | – | – | V | – | – |\n| Duyệt chuyển đồ/thi công | X (yêu cầu) | D | D | – | – | – | V | – | – |\n| Quét/xác nhận tại chốt | – | – | – | – | – | – | X | – | – |\n| Soạn/phát thông báo | V (nhận) | X | D (thông báo chung) | – | – | – | – | – | – |\n| Đặt tiện ích | X (căn mình) | D (nếu cần) | V | – | – | – | – | X (cấu hình) | – |\n| Hỏi đáp FAQ (A2) | X | X (quản tài liệu) | D (tài liệu) | – | – | – | – | X (cấu hình) | – |\n| Xem cờ bất thường (A3) | – | – | V | V | – | X (đóng cờ) | – | – | V (tổng hợp) |\n| Xem nhật ký | – | – | V | – | – | – | – | V | V (tổng hợp) |\n| Báo cáo tổng hợp | – | – | V | V | V | V (kỹ thuật) | – | V | V |\n| Duyệt thay/quay vòng đồng hồ (CR-001) | – | – | D | X (đề nghị) | X (đề nghị) | X (đề nghị) | – | – | – |\n| Đề nghị/duyệt đính chính chỉ số (CR-001) | – | – | D | X (đề nghị) | X (đề nghị) | X (đề nghị) | – | – | – |\n| Khóa chỉ số kỳ (CR-001) | – | – | D | X (đề nghị) | X (đề nghị) | X (đề nghị) | – | – | – |\n| Đóng sổ tài chính kỳ (CR-001) | – | – | X+D | X (báo cáo đối soát) | – | – | – | – | V |\n| Xác minh người nộp tiền (CR-001) | – | – | D | X (đề nghị) | X (đề nghị) | – | – | – | – |\n| Nhập biên bản/cập nhật hộ nhà thầu (CR-001) | – | – | X | – | – | – | – | – | – |\n| Báo sự cố khẩn (CR-001) | X (ticket khẩn) | X | X | – | – | X | X | – | – |\n| Mở hồ sơ sự cố, chọn người phụ trách (CR-001) | – | X | X | – | – | X | X | – | – |\n| Ghi diễn biến sự cố (CR-001) | – | X (nếu được phân công) | X | – | – | X (nếu được phân công) | X (nếu được phân công) | – | – |\n| Phân công người xử lý sự cố (CR-001) | – | X (người mở, BQL vắng) | X | – | – | X (người mở, BQL vắng) | X (người mở, BQL vắng) | – | – |\n| Chỉ định người xác nhận phục hồi (CR-001) | – | – | X | – | – | – | – | – | – |\n| Xác nhận phục hồi (CR-001) | – | – | X (nếu được chỉ định) | – | – | X (nếu được chỉ định) | – | – | – |\n| Đề nghị hạ mức sự cố (CR-001) | – | X | X | – | – | – | – | – | – |\n| Quyết định hạ mức, đóng sự cố (CR-001) | – | – | X+D | – | – | – | – | – | V (tổng hợp) |\n| Danh mục thiết bị: tạo/sửa/ngừng (CR-001) | – | – | D | – | – | X (đề nghị) | – | – | – |\n| Danh mục đồng hồ: tạo/sửa/ngừng (CR-001) | – | – | D | X (đề nghị) | X (đề nghị) | X (đề nghị) | – | – | – |\n| Danh mục cổng/chốt: tạo/sửa/ngừng (CR-001) | – | – | D | – | – | – | X (đề nghị) | – | – |\n| Đóng/mở tiện ích để bảo trì (CR-001) | – | – | X | – | – | – | – | – | – |\n| Đính chính nhật ký (bản bổ sung liên kết) (CR-001) | – | – | X | – | – | – | – | – | – |\n| Kích hoạt Kill Switch AI (CR-001, D-050) | – | – | X | – | – | – | – | X | – |\n| Hủy Kill Switch, đổi cờ AI (CR-001, D-050) | – | – | – | – | – | – | – | X | – |\n| Xem lịch sử của chính mình sau khi hết quan hệ (CR-001) | V (bản ghi của mình) | – | – | – | – | – | – | – | – |\n| Quản lý tài khoản, vai trò, cấu hình hệ thống | – | – | – | – | – | – | – | X | – |\n\nQuy tắc: **chưa có chức năng nào** cho phép sửa hoặc xóa nhật ký hoặc giao dịch đã ghi (FR-AUD-01, FR-PAY-05). Điều hành ngầm (ví dụ BQT xem PII chi tiết) **không** được mặc định (BR-784).\n\nQuy tắc bổ sung (CR-001): mỗi dòng (CR-001) là **một hành động riêng**, không suy rộng thành quyền cả nhóm. \"Đề nghị\" và \"duyệt\" trên cùng đối tượng do hai người khác nhau khi tách quyền bật. Đối tượng đã có lịch sử thì **ngừng hiệu lực**, không xóa. BQL/BQT ở hàng \"Cấu hình biểu phí\" kiểm soát, xác nhận căn cứ và duyệt áp dụng nội bộ; **không** mặc nhiên là cơ quan quyết định mức phí (D-062, D-067). Quản trị HT không mặc nhiên sửa nội dung nghiệp vụ (D-073). Người mở hồ sơ sự cố chỉ phân công người xử lý khi BQL vắng, trong phạm vi tòa, có lý do và audit; không đóng, không hạ mức, không xác nhận phục hồi (D-066).\n\n---\n\n## 4. Yêu cầu chức năng và Acceptance Criteria\n\nMỗi bảng: **ID · Yêu cầu · Đợt · Ưu tiên · Truy vết · AC (Given/When/Then)**. Cách kiểm: T/S/R ghi trong cuối AC.\n\n### 4.1. RES — Cư dân, căn hộ, xe/thẻ (L1, V1; P-01, P-15)\n\n| ID | Yêu cầu | Đ | Ưu | Truy vết | AC |\n|---|---|---|---|---|---|\n| FR-RES-01 | Quản lý dự án → tòa → tầng → căn hộ; căn hộ có diện tích, **loại diện tích**, tình trạng sử dụng | 1 | M | P-01; BR-110, 302; SC-109 | **Given** dự án có 2 tòa **When** BQL tạo căn hộ kèm diện tích và loại diện tích **Then** căn thuộc đúng tòa/tầng; căn thiếu loại diện tích bị chặn khi phát hành phí (EX-302). **T** |\n| FR-RES-02 | Tạo quan hệ cư trú (chủ/thuê/ở cùng) với ngày bắt đầu, trạng thái Chờ duyệt | 1 | M | P-01; BR-101; ST-01; SC-102; EX-101, EX-107 | **Given** hồ sơ hợp lệ **When** Hành chính tạo quan hệ **Then** quan hệ ở trạng thái Chờ duyệt và chưa cấp quyền app. **T** |\n| FR-RES-03 | Duyệt hoặc từ chối quan hệ; từ chối bắt buộc lý do; Hành chính lập, **Trưởng/phó BQL duyệt**, người lập ≠ người duyệt (CR-001, D-072) | 1 | M | BR-104, 105; SC-102 | **Given** quan hệ Chờ duyệt do HC lập **When** Trưởng/phó BQL duyệt **Then** quan hệ Hiệu lực từ ngày hiệu lực và quyền theo quan hệ được cấp; **When** chính người lập duyệt hoặc từ chối không lý do **Then** bị chặn. **T** |\n| FR-RES-04 | Kết thúc quan hệ bằng ngày kết thúc, **giữ lịch sử**, liên kết hồ sơ mới khi đổi chủ/thuê; không xóa | 1 | M | BR-102; SC-102; DEMO-07 | **Given** quan hệ Hiệu lực **When** ghi ngày kết thúc **Then** quan hệ chuyển Kết thúc, vẫn truy vấn được trong lịch sử, và không có thao tác xóa. **T** |\n| FR-RES-05 | Khi quan hệ kết thúc, **tự thu hồi** quyền app gắn với quan hệ đó, QR đang hiệu lực, xe/thẻ gắn quan hệ, lượt đặt tiện ích tương lai, yêu cầu chuyển đồ và đăng ký xe đang chờ (CR-001) | 1 | M | BR-106, 607; SC-102 | **Given** người thuê có QR khách hiệu lực, 1 xe, 1 lượt đặt tương lai, quan hệ hiệu lực đến hết ngày `valid_to` **When** sang 00:00 ngày kế tiếp (Asia/Ho_Chi_Minh) **Then** máy chủ từ chối dữ liệu hiện hành của căn, QR bị thu hồi, xe/thẻ Hết hiệu lực, lượt đặt bị hủy; tài khoản **không bị khóa** nếu người đó còn quan hệ hiệu lực ở căn khác (D-065, D-070). **T** |\n| FR-RES-06 | Một căn có nhiều quan hệ cùng lúc; một người có nhiều căn; đồng sở hữu cho phép nếu có ghi chú; chồng chủ sở hữu khác bị chặn | 1 | M | BR-101; EX-102, 103; O-02 | **Given** căn đã có chủ **When** thêm chủ thứ hai không có ghi chú đồng sở hữu **Then** bị chặn và chuyển Trưởng/phó BQL; có ghi chú thì cho phép. **T** |\n| FR-RES-07 | **Nợ gắn với căn hộ**, không gắn cá nhân; đổi quan hệ không đổi lịch sử nợ | 1 | M | BR-107, 409 | **Given** căn còn nợ **When** đổi chủ **Then** nợ vẫn thuộc căn và hiển thị cho quan hệ mới theo quyền. **T** |\n| FR-RES-08 | Nhắc rà soát danh sách cư dân định kỳ ((3 tháng)) và khi có thay đổi | 1 | S | BR-108; O-01 | **Given** chu kỳ cấu hình **When** đến hạn **Then** hệ thống tạo nhắc cho Hành chính; hoàn thành rà soát ghi nhật ký. **T** |\n| FR-RES-09 | Ghi trạng thái hướng dẫn/xác nhận tạm trú trong phạm vi BQL; **không** thay thế đăng ký nhà nước | 1 | S | BR-109 | **Given** cư dân mới **When** BQL ghi \"đã hướng dẫn tạm trú\" **Then** trạng thái lưu kèm ngày và người; hệ thống không gọi dịch vụ nhà nước. **R** |\n| FR-RES-10 | Cho phép ngày kết thúc hồi tố có lý do; **không** tự sửa thông báo phí đã phát hành, chuyển sang điều chỉnh | 1 | M | EX-104, 105 | **Given** thông báo đã phát hành **When** nhập ngày kết thúc hồi tố **Then** thông báo giữ nguyên và hệ thống đề nghị tạo điều chỉnh. **T** |\n| FR-RES-11 | Đăng ký xe/thẻ: loại xe, biển số, căn, chủ xe (thuộc quan hệ hiệu lực), ngày hiệu lực; qua duyệt | 1 | M | P-15; BR-601…603; SC-115; EX-603 (xe thuê bao ngoài phạm vi: EX-604) | **Given** người đăng ký có quan hệ hiệu lực **When** gửi đăng ký xe **Then** Chờ duyệt; người đăng ký không tự duyệt; người không còn quan hệ bị từ chối (EX-601). **T** |\n| FR-RES-12 | Trạng thái thẻ Cấp/Khóa/Mất/Hết hiệu lực chỉ ở mức bản ghi; thẻ mất → khóa; cấp lại là bản ghi mới liên kết bản cũ | 1 | M | BR-604, 609 | **Given** thẻ Cấp **When** báo mất **Then** thẻ Mất, tạo bản ghi cấp lại liên kết thẻ cũ; hệ thống không gọi thiết bị. **T** |\n| FR-RES-13 | Cung cấp số xe theo loại đang hiệu lực tại **ngày chốt kỳ** cho tính phí xe | 1 | M | BR-605; SC-104, 115 | **Given** căn có 2 xe hiệu lực và 1 xe ngừng sau ngày chốt **When** phát hành kỳ **Then** phí xe tính 2 xe đúng loại; xe ngừng áp dụng từ kỳ sau. **T** |\n| FR-RES-14 | Cảnh báo biển số trùng; giới hạn số xe/căn cấu hình (cảnh báo, không chặn cứng) | 1 | S | EX-602; BR-606 | **Given** biển số đã tồn tại ở căn khác **When** đăng ký **Then** cảnh báo trùng cho Hành chính xử lý. **T** |\n| FR-RES-15 | Bảo vệ tra cứu xe/thẻ **chỉ đọc** | 1 | S | BR-608 | **Given** vai Bảo vệ **When** mở xe/thẻ **Then** xem được và không có nút sửa/xóa; sửa bị từ chối. **T** |\n| FR-RES-16 | Sau khi hết quan hệ, người dùng chỉ **đọc** bản ghi có liên hệ trực tiếp **đã xác minh** với chính mình: ticket đã gửi, lượt đặt và QR đã tạo, thông báo đã nhận, giao dịch có người nộp đã xác minh (KT/TQ đề nghị kèm chứng từ, Trưởng/phó BQL xác minh; khớp tên hoặc chỉ nhập mã người nộp là chưa đủ); giới hạn trường/tệp và thời hạn; số dư nợ kỳ cư trú chỉ cho chủ sở hữu/người thuê, là ảnh chụp tại `valid_to` (CR-001, D-065, D-070, D-077) | 1 | M | BR-106, 784; SC-109, 413 | **Given** người thuê đã hết quan hệ **When** xem lịch sử **Then** thấy ticket mình gửi và giao dịch đã xác minh do mình nộp; không thấy hóa đơn phát sinh sau `valid_to`, dữ liệu cư dân mới hay giao dịch chưa xác minh. **T** |\n\n### 4.2. AUTH — Tài khoản, vai trò, phân quyền (L2)\n\n| ID | Yêu cầu | Đ | Ưu | Truy vết | AC |\n|---|---|---|---|---|---|\n| FR-AUTH-01 | Tài khoản ứng dụng tách khỏi cá nhân và quan hệ cư trú | 1 | M | BR-103 | **Given** một cá nhân có 2 quan hệ ở 2 căn **When** đăng nhập **Then** một tài khoản truy cập đúng hai căn theo quan hệ hiệu lực. **T** |\n| FR-AUTH-02 | Quyền theo vai trò × phạm vi (tòa/căn) × quan hệ hiệu lực (ma trận §3) | 1 | M | SC-109 | **Given** vai/thao tác trong ma trận **When** người dùng thực hiện **Then** thao tác \"được\" thành công; thao tác \"–\" bị từ chối và ghi log. **T** (ma trận kiểm thử quyền) |\n| FR-AUTH-03 | Cư dân chỉ thấy dữ liệu căn mình (phí, công nợ, ticket, đặt tiện ích, xe/thẻ) theo quan hệ hiệu lực; không thấy căn khác; sau khi quan hệ kết thúc theo FR-RES-05 và FR-RES-16 (CR-001) | 1 | M | BR-709c, 106; SC-109 | **Given** cư dân căn A **When** mở/đoán mã dữ liệu của căn B **Then** bị từ chối (không lộ tồn tại). **T** |\n| FR-AUTH-04 | Tách người lập và người duyệt trên cùng đối tượng (thông báo phí, điều chỉnh, đăng ký xe, **quan hệ cư trú, đề nghị cấu hình, đính chính chỉ số, xác minh người nộp**); cấu hình bật/tắt (mặc định bật) (CR-001) | 1 | M | BR-308, 407, 603; O-07, O-20 | **Given** Kế toán lập thông báo **When** chính họ duyệt **Then** bị chặn khi tách quyền bật. **T** |\n| FR-AUTH-05 | BQT không sửa dữ liệu vận hành; chỉ xem tổng hợp và thực hiện bước duyệt đã bật | 1 | M | D-018; BR-784 | **Given** vai BQT **When** cố sửa chỉ số, giao dịch, ticket **Then** bị từ chối; duyệt L3/L5/L7 thành công. **T** |\n| FR-AUTH-06 | Hiển thị PII (tên, SĐT, biển số) theo vai trò; báo cáo xuất không chứa PII thừa | 1 | M | BR-784, 602; SC-413; EX-707 | **Given** vai Bảo vệ **When** xem danh sách xe **Then** chỉ trường cần cho tra cứu; không thấy công nợ. **T** |\n| FR-AUTH-07 | Quản trị hệ thống tạo tài khoản, gán vai trò và phạm vi; mọi thay đổi vai trò ghi nhật ký | 1 | M | BR-782 | **Given** vai Quản trị **When** gán vai **Then** có hiệu lực và có bản ghi nhật ký; người khác không gán được. **T** |\n\n### 4.3. CFG — Cấu hình có ngày hiệu lực\n\n| ID | Yêu cầu | Đ | Ưu | Truy vết | AC |\n|---|---|---|---|---|---|\n| FR-CFG-01 | Mọi tham số nghiệp vụ là cấu hình **có ngày hiệu lực**: biểu phí, bậc nước, hạn thanh toán, ngày chốt, làm tròn, ngưỡng bất thường, hạn xử lý ticket, chu kỳ bảo trì, quota/đệm/giờ mở tiện ích, hạn/lượt QR. Giá trị áp dụng tại ngày D là phiên bản **đã duyệt cuối** có ngày hiệu lực lớn nhất ≤ D; nhóm `money`, `deadline`, `resident_rights` cần duyệt, `technical` do Quản trị HT đổi có audit; khóa chưa phân loại xử lý như khóa cần duyệt (CR-001, D-062, D-067) | 1 | M | BR-205, 306, 310, 707, 723, 794; SC-117; EX-303 | **Given** đơn giá đã duyệt có hiệu lực từ ngày D **When** phát hành kỳ có ngày chốt trước D **Then** áp đơn giá cũ; sau D áp đơn giá mới; **Given** đề nghị đổi đơn giá chưa được duyệt **When** lập dự thảo **Then** dùng đơn giá đã duyệt trước đó; không có giá trị cứng trong mã. **T + R** |\n| FR-CFG-02 | Thay đổi cấu hình qua **đề nghị** (người lập, người duyệt, căn cứ — bắt buộc với nhóm `money`, lịch sử trạng thái), ghi nhật ký giá trị trước/sau; **chặn hồi tố** (ngày hiệu lực không trước ngày duyệt); không tính lại thông báo đã phát hành (CR-001, D-062, D-067) | 1 | M | BR-782 | **Given** đổi đơn giá **When** duyệt **Then** lịch sử có hai phiên bản, bản ghi nhật ký và căn cứ; **When** ngày hiệu lực trước ngày duyệt **Then** bị chặn. **T** |\n\n### 4.4. FEE — Biểu phí và thông báo phí (L3; P-03)\n\n| ID | Yêu cầu | Đ | Ưu | Truy vết | AC |\n|---|---|---|---|---|---|\n| FR-FEE-01 | Danh mục loại phí: quản lý vận hành, gửi xe, nước, **khoản thủ công** (tiện ích/thi công/cấp lại thẻ), khác theo nghị quyết; loại \"điện căn hộ\" có sẵn nhưng **tắt** | 1 | M | BR-301; D-014, D-025 | **Given** danh mục mặc định **When** xem loại phí **Then** \"điện căn hộ\" tắt và không xuất hiện trên thông báo; bật được bằng cấu hình. **T** |\n| FR-FEE-02 | Phí quản lý = diện tích × đơn giá/m² theo cấu hình | 1 | M | BR-302; SC-104 | **Given** căn 70 m² và đơn giá X **When** tính **Then** tiền = 70 × X làm tròn theo cấu hình; khớp tính tay. **T** |\n| FR-FEE-03 | Phí gửi xe = số lượng × đơn giá theo loại | 1 | M | BR-303; SC-104 | **Given** 2 ô tô, 1 xe máy **When** tính **Then** tổng đúng theo loại. **T** |\n| FR-FEE-04 | Tiền nước = tiêu thụ × đơn giá theo bậc cấu hình; căn trống vẫn tính phí cố định | 1 | M | BR-304; O-04, O-05; EX-106 | **Given** tiêu thụ vượt 2 bậc **When** tính **Then** tiền theo từng bậc cộng dồn; căn trống tính phí quản lý. **T** |\n| FR-FEE-05 | Ghi khoản thủ công (có lý do, người ghi) vào kỳ | 1 | M | BR-301, 609, 749a, 795 | **Given** BQL cần thu phí cấp lại thẻ **When** Kế toán thêm khoản thủ công **Then** khoản hiện thành dòng riêng trên thông báo. **T** |\n| FR-FEE-06 | Lập dự thảo hàng loạt theo kỳ cho toàn bộ căn; sửa dự thảo trước phát hành | 1 | M | P-03; BR-305; EX-306 | **Given** chỉ số kỳ đã chốt **When** tạo dự thảo **Then** mỗi căn một thông báo nháp, mỗi khoản một dòng (không gộp nước vào phí quản lý). **T** |\n| FR-FEE-07 | Luồng kiểm tra và duyệt theo **lô kỳ × tòa**: Kế toán/Thủ quỹ lập; Trưởng/phó BQL kiểm và duyệt; BQT duyệt nối tiếp nếu bật; lập ≠ duyệt; danh sách và phiên bản chứng từ cố định khi trình; sửa nội dung/thành viên lô phải trình lại; bản thay thế hoặc ngoại lệ duyệt riêng (CR-001, D-075) | 1 | M | BR-307, 308; D-018; SC-105 | **Given** bước BQT bật **When** BQL duyệt lô **Then** trạng thái Chờ duyệt BQT, chưa phát hành; BQT từ chối trả về dự thảo kèm lý do (EX-304); **When** sửa một thông báo trong lô đã trình **Then** lô phải trình lại. **T** |\n| FR-FEE-08 | Phát hành khóa nội dung; tạo khoản phải thu theo căn; hạn thanh toán theo cấu hình; gửi thông báo L8; đã phát hành thì không sửa chứng từ gốc **kể cả khi chưa đóng sổ** (CR-001, D-069) | 1 | M | BR-309; SC-423 | **Given** thông báo Đã phát hành **When** sửa trực tiếp **Then** bị từ chối; chỉ qua thay thế (FR-PAY-12) hoặc điều chỉnh (FR-PAY-11…17). **T** |\n| FR-FEE-09 | Xử lý căn thiếu chỉ số: phát hành phần còn lại hoặc chờ theo cấu hình; không tính tiền nước cho kỳ thiếu (BR-206); khi có chỉ số bổ sung, lượng giữa hai điểm đọc chia cho các kỳ theo đặc tả `by_days` đã duyệt (CR-001 §5, D-076, D-077), phần thuộc kỳ đã phát hành ghi dòng riêng ở kỳ chưa đóng sổ sớm nhất; căn không có diện tích bị chặn (CR-001) | 1 | M | BR-206; EX-301, 302 | **Given** 1 căn chưa có chỉ số **When** phát hành **Then** căn đó được đánh dấu Thiếu chỉ số và xử lý đúng cấu hình; các căn còn lại không bị ảnh hưởng; **When** có chỉ số bổ sung **Then** sinh dòng bổ sung tham chiếu kỳ gốc, chỉ số gốc, biểu giá gốc qua luồng lập–duyệt. **T** |\n| FR-FEE-10 | Làm tròn, thuế/VAT, miễn giảm, phí trễ hạn là tham số cấu hình (mặc định: làm tròn đồng; không phí trễ tự động) | 1 | S | BR-306 | **Given** mặc định **When** tính **Then** không có phí trễ hạn tự động. **T** |\n| FR-FEE-11 | Thông báo phí gắn nhãn không phải hóa đơn thuế/biên nhận | 1 | S | BR-311 | **Given** thông báo phát hành **When** xem **Then** có ghi chú rõ loại chứng từ. **R** |\n\n### 4.5. MTR — Chỉ số nước (L4; P-02)\n\n| ID | Yêu cầu | Đ | Ưu | Truy vết | AC |\n|---|---|---|---|---|---|\n| FR-MTR-01 | Nhập chỉ số kỳ kèm **ảnh bắt buộc**; ghi `nguồn dữ liệu` (nhập tay/OCR/giả lập/thiết bị) | 1 | M | BR-202; EX-206 | **Given** Kỹ thuật nhập số **When** lưu không ảnh **Then** bị chặn. **T** |\n| FR-MTR-02 | Tính tiêu thụ = kỳ này − kỳ trước; **chặn số giảm** | 1 | M | BR-201; SC-103 | **Given** kỳ trước 120 **When** nhập 110 không lý do **Then** bị chặn (EX-201). **T** |\n| FR-MTR-03 | Ngoại lệ thay/quay vòng đồng hồ: ghi số cuối cũ, số đầu mới, lý do; Trưởng/phó BQL duyệt | 1 | M | EX-202 | **Given** thay đồng hồ **When** nhập đủ trường và BQL duyệt **Then** tiêu thụ tính đúng qua hai đồng hồ. **T** |\n| FR-MTR-04 | Kiểm tra lần hai bởi Kỹ thuật; người ghi ≠ người kiểm (khi tách quyền bật) | 1 | M | BR-203 | **Given** Kỹ thuật A ghi **When** A tự kiểm **Then** bị chặn nếu tách quyền bật. **T** |\n| FR-MTR-05 | Phân biệt đồng hồ tổng và căn hộ; cho phép nhập đồng hồ tổng | 1 | S | BR-204 | **Given** tòa có đồng hồ tổng **When** nhập chỉ số tổng **Then** lưu riêng, dùng cho đối chiếu A3. **T** |\n| FR-MTR-06 | Căn không có chỉ số kỳ này: đánh dấu Thiếu chỉ số, **không tự tính bằng 0** | 1 | M | BR-206; EX-204 | **Given** căn không tiếp cận được **When** chốt kỳ **Then** trạng thái Thiếu chỉ số, không có tiêu thụ 0 ngầm. **T** |\n| FR-MTR-07 | Khóa chỉ số kỳ (người phụ trách đề nghị, Trưởng/phó BQL duyệt); sau khóa không sửa bản ghi gốc — sai thì tạo **bản đính chính chỉ-thêm** có Trưởng/phó BQL duyệt, là giá trị hiệu lực của điểm đọc cho mọi tính toán sau (CR-001, D-063, D-064) | 1 | M | BR-207, 505; O-01 | **Given** kỳ đã khóa chỉ số **When** sửa trực tiếp **Then** bị từ chối; **When** tạo đính chính và BQL duyệt **Then** bản gốc giữ nguyên, bản đính chính được dùng. **T** |\n| FR-MTR-08 | Chuyển nhà giữa kỳ: nhập chỉ số bổ sung tại ngày chuyển | 1 | S | EX-205; O-08 | **Given** quan hệ kết thúc giữa kỳ **When** nhập chỉ số tại ngày kết thúc **Then** kỳ chia hai đoạn; nợ vẫn gắn căn. **T** |\n| FR-MTR-09 | Bản đính chính chỉ số hoặc chỉ số bổ sung sinh chênh lệch cho **toàn bộ khoảng tiêu thụ bị ảnh hưởng**; với mỗi (kỳ gốc, loại phí, căn): chênh lệch = tiền đúng tính lại theo biểu giá gốc − tổng tiền phải thu đã ghi (gồm điều chỉnh trước), không trừ tiền đã thanh toán; mỗi bản đính chính sinh dòng tối đa một lần; tính theo đặc tả `by_days` (CR-001 §5) với kỳ theo lịch chốt hằng tháng (D-076) (CR-001, D-063, D-068, D-077) | 1 | M | BR-201, 207, 505; SC-103, 108 | **Given** đã điều chỉnh giảm 30.000 đồng **When** đính chính mới cho thấy cần giảm tổng 40.000 đồng **Then** chỉ ghi thêm −10.000 đồng; **When** chạy lại hoặc hai đính chính đồng thời **Then** không sinh dòng trùng. **T** |\n\n### 4.6. PAY — Thu tiền, công nợ, điều chỉnh (L5; P-04, P-05)\n\n| ID | Yêu cầu | Đ | Ưu | Truy vết | AC |\n|---|---|---|---|---|---|\n| FR-PAY-01 | Ghi nhận thu thủ công (tiền mặt, chuyển khoản, QR ngân hàng) **kèm chứng từ/tham chiếu** | 1 | M | BR-404; SC-106 | **Given** thu tiền mặt **When** Thủ quỹ ghi **Then** có phiếu thu và tham chiếu; thiếu chứng từ bị chặn. **T** |\n| FR-PAY-02 | Gạch nợ từng phần; thứ tự phân bổ: nợ cũ nhất trước, trong kỳ nước → xe → phí quản lý → khác (cấu hình) | 1 | M | BR-401, 402 | **Given** nợ 3 khoản và thu thiếu **When** ghi thu **Then** gạch theo thứ tự, còn nợ đúng từng khoản. **T** |\n| FR-PAY-03 | Đóng dư thành Dư có; tự bù kỳ sau; hoàn/bù khoản khác khi có đề nghị và được Trưởng/phó BQL xác nhận | 1 | M | BR-403; EX-402, 406 | **Given** thu dư **When** phát hành kỳ sau **Then** Dư có tự bù; hoàn trả cần đề nghị + duyệt + chứng từ. **T** |\n| FR-PAY-04 | Hàng chờ **giao dịch chưa định danh**, không tự gạch nợ; gán sau khi có bằng chứng | 1 | M | BR-405; EX-401 | **Given** chuyển khoản không nội dung **When** ghi nhận **Then** vào hàng chờ, không đổi công nợ; sau khi gán thì gạch nợ. **T** |\n| FR-PAY-05 | Giao dịch đã ghi **không sửa, không xóa**; sai → đảo/điều chỉnh | 1 | M | BR-406; SC-107 | **Given** giao dịch đã ghi **When** cố sửa/xóa qua giao diện hoặc API **Then** bị từ chối. **T** |\n| FR-PAY-06 | Cảnh báo giao dịch trùng (căn, số tiền, thời điểm, tham chiếu) | 1 | S | EX-404; SC-422 | **Given** hai giao dịch giống nhau **When** ghi lần hai **Then** cảnh báo trùng, cần xác nhận. **T** |\n| FR-PAY-07 | Nhập dòng sao kê từ file **thủ công** để đối chiếu; adapter thanh toán là **mô phỏng**; không xử lý thẻ | 1 | S | BR-404, 411; BA-05 | **Given** file sao kê mẫu **When** nhập **Then** dòng khớp gợi ý ghép; người xác nhận mới ghi; không có kết nối ngân hàng thật. **T** |\n| FR-PAY-08 | Phát biên nhận cho mỗi giao dịch ghi | 1 | S | P-04 | **Given** giao dịch đã ghi **When** xem **Then** có biên nhận in/xuất được. **T** |\n| FR-PAY-09 | Nhắc nợ theo lịch cấu hình (trong ứng dụng + kênh mô phỏng); **không tự cắt dịch vụ** (không có chức năng khóa nước) | 1 | M | BR-408, 737; C06 | **Given** quá hạn **When** đến lịch nhắc **Then** gửi nhắc; hệ thống không có thao tác khóa dịch vụ. **T + R** |\n| FR-PAY-10 | Báo cáo công nợ (aging theo kỳ, theo tòa/căn) | 1 | M | BR-410; SC-114 | **Given** dữ liệu mẫu **When** chạy báo cáo **Then** số nợ khớp tính tay theo kỳ. **T** |\n| FR-PAY-11 | Đề nghị điều chỉnh kèm lý do và chứng cứ | 1 | M | BR-503; DEMO-06; EX-503 | **Given** phát hiện sai đơn giá **When** Kế toán đề nghị thiếu lý do **Then** bị chặn. **T** |\n| FR-PAY-12 | Thông báo **chưa có thu**: hủy và phát hành thay thế (phiên bản mới liên kết); **đã có thu**: không hủy, dùng bút toán điều chỉnh | 1 | M | BR-501, 502; SC-108; EX-501 | **Given** thông báo đã có 1 khoản thu **When** chọn hủy **Then** bị từ chối, đề nghị điều chỉnh. **T** |\n| FR-PAY-13 | Duyệt điều chỉnh: Trưởng/phó BQL, sau đó BQT nếu bật; người đề nghị không tự duyệt | 1 | M | BR-504; D-018; EX-504 | **Given** BQT bật **When** BQL duyệt **Then** chờ BQT; từ chối ghi lý do. **T** |\n| FR-PAY-14 | Sau **đóng sổ tài chính** của kỳ (BR-505, O-01), điều chỉnh ghi vào kỳ chưa đóng sổ sớm nhất như dòng điều chỉnh có ghi kỳ gốc, có audit; khóa chỉ số, phát hành và đóng sổ là ba mốc độc lập (CR-001, D-064, D-069) | 1 | M | BR-505; O-01 | **Given** kỳ cũ đã đóng sổ **When** duyệt điều chỉnh **Then** dòng nằm ở kỳ chưa đóng sổ sớm nhất, tham chiếu kỳ gốc. **T** |\n| FR-PAY-15 | Ghi nhầm căn: **đảo** giao dịch và ghi lại đúng căn, cả hai có lý do; duyệt theo mức (trước/sau **đóng sổ tài chính**) (CR-001) | 1 | M | EX-405; O-03 | **Given** giao dịch sai căn **When** đảo và ghi lại **Then** công nợ hai căn đúng; có liên kết giữa các bản ghi. **T** |\n| FR-PAY-16 | Thông báo cư dân về điều chỉnh, hiển thị liên kết với bản cũ | 1 | S | BR-506 | **Given** điều chỉnh được thực hiện **When** gửi **Then** cư dân thấy thông báo kèm liên kết tới bản gốc. **T** |\n| FR-PAY-17 | Công nợ âm sau điều chỉnh chuyển thành Dư có | 1 | S | EX-502 | **Given** điều chỉnh làm nợ < 0 **When** ghi **Then** phần âm thành Dư có. **T** |\n| FR-PAY-18 | Đóng sổ tài chính kỳ do Trưởng/phó BQL sau checklist: thông báo đã phát hành hoặc hoãn có lý do; không còn điều chỉnh chờ gắn với kỳ; hàng chờ chưa định danh đã rà soát; báo cáo đối soát đính kèm; nợ chưa thu **không** chặn đóng sổ và vẫn được thu trong kỳ đang mở (CR-001, D-064, D-069) | 1 | M | BR-505; O-01; SC-107 | **Given** còn điều chỉnh chờ gắn với kỳ **When** đóng sổ **Then** bị chặn; **Given** còn nợ chưa thu **When** đóng sổ đủ checklist **Then** đóng được, nợ vẫn mở. **T** |\n\n### 4.7. TKT & EMG — Phản ánh, sửa chữa, sự cố khẩn (L6; P-06, P-07)\n\n| ID | Yêu cầu | Đ | Ưu | Truy vết | AC |\n|---|---|---|---|---|---|\n| FR-TKT-01 | Cư dân tạo phản ánh (mô tả, vị trí, ảnh, mức khẩn chọn); A-05 nhập hộ khi báo qua điện thoại | 1 | M | BR-701; P-06; EX-705, EX-706 | **Given** cư dân căn A **When** gửi phản ánh **Then** ticket Mới gắn căn A và người gửi. **T** |\n| FR-TKT-02 | Phân loại phạm vi: nội bộ điện nước cơ bản / bảo hành CĐT-nhà thầu / công cộng / không thuộc BQL (hướng dẫn rồi đóng) | 1 | M | BR-702; R09 | **Given** ticket đã tiếp nhận **When** A-10 chọn \"không thuộc BQL\" **Then** ticket đóng kèm câu trả lời hướng dẫn. **T** |\n| FR-TKT-03 | Phân công và tạo work order cho Kỹ thuật; BQL cập nhật hộ cho nhà thầu/đội CĐT (không tài khoản) | 1 | M | BR-710; BA-13 | **Given** ticket bảo hành CĐT **When** BQL chuyển đội thi công **Then** ghi người phụ trách ngoài và thời gian dự kiến; nhà thầu không đăng nhập. **T** |\n| FR-TKT-04 | Vòng đời ticket (ST-07) gồm Chờ vật tư và **Mở lại** trong hạn ((7 ngày)) khi cư dân không đạt | 1 | M | BR-706; ST-07 | **Given** ticket Chờ xác nhận **When** cư dân không đạt **Then** Mở lại về Đã phân công; quá hạn mở lại bị từ chối. **T** |\n| FR-TKT-05 | Hạn xử lý theo mức ưu tiên (cấu hình) và **cảnh báo quá hạn** cho điều phối viên/BQL | 1 | M | BR-707; O-11; EX-702 | **Given** ticket thường quá hạn **When** đến hạn **Then** cảnh báo gửi; ticket có lý do Chờ vật tư không tính quá hạn. **T** |\n| FR-TKT-06 | Ảnh trước/sau và xác nhận cư dân; không phản hồi sau hạn ((3 ngày)) tự đóng có ghi chú, mở lại được | 1 | M | BR-704; EX-703 | **Given** Chờ xác nhận **When** hết hạn không phản hồi **Then** Đóng \"chưa có phản hồi\"; có thể Mở lại. **T** |\n| FR-TKT-07 | BQL kiểm tra sơ bộ và xác nhận trước khi bàn giao lại | 1 | S | BR-705 | **Given** Đang xử lý xong **When** chuyển Chờ xác nhận **Then** cần bản ghi xác nhận của BQL. **T** |\n| FR-TKT-08 | Gắn ticket trùng vào ticket gốc; đóng gốc đóng con và thông báo | 1 | S | BR-709b; EX-704; O-13 | **Given** 5 ticket cùng sự cố **When** gắn vào ticket gốc và đóng gốc **Then** 5 ticket đóng kèm thông báo. **T** |\n| FR-TKT-09 | Chi phí/miễn phí không tự quyết; chỉ ghi \"phạm vi xử lý\"; khoản thu thủ công qua FR-FEE-05 | 1 | S | BR-703 | **Given** ticket ngoài phạm vi miễn phí **When** đóng **Then** hệ thống không tự tạo khoản thu. **T** |\n| FR-TKT-10 | Báo cáo tuần/tháng: số ticket theo nhóm, thời gian xử lý, quá hạn, lỗi bảo hành tồn đọng | 1 | S | BR-709; SC-114 | **Given** dữ liệu mẫu **When** xuất báo cáo **Then** số liệu khớp. **T** |\n| FR-EMG-01 | Ca khẩn đi luồng riêng, **không phụ thuộc AI**; có người phụ trách ngay khi tạo; Bảo vệ, Kỹ thuật, Hành chính/CSKH, Trưởng/phó BQL mở được hồ sơ; cư dân/khách báo qua ticket khẩn hoặc hotline, không mở hồ sơ trực tiếp (CR-001, D-061) | 1 | M | BR-711; SC-111; EX-712 | **Given** AI tắt hoặc lỗi **When** tạo ca khẩn **Then** ca khẩn tạo và gán người phụ trách bình thường; **Given** Bảo vệ đang trực **When** mở hồ sơ **Then** tạo được, bắt buộc chọn người phụ trách. **T** |\n| FR-EMG-02 | Nhật ký diễn biến sự cố (bước, thời điểm, người, bằng chứng); thông báo cư dân; kết thúc cần **người xác nhận phục hồi** do Trưởng/phó BQL chỉ định trên từng sự cố (có thể từ xa); chỉ Trưởng/phó BQL đóng; loại cần xác nhận bên ngoài (PCCC, cứu nạn, nguy cơ nghiêm trọng) bị chặn đóng nếu thiếu bằng chứng; hệ thống chỉ ghi nhận bằng chứng, không tự kết luận an toàn (CR-001, D-061, D-066, D-077) | 1 | M | BR-712, 713, 716; P-07; BR-714, 717 | **Given** sự cố mất điện **When** đóng sự cố mà chưa xác nhận phục hồi **Then** bị chặn; **When** BQL chưa chỉ định người xác nhận **Then** sự cố vẫn xử lý và ghi diễn biến nhưng chưa đóng. **T** |\n| FR-EMG-03 | Nhập bù khi mất mạng, đánh dấu \"nhập bù\" | 1 | S | EX-711 | **Given** bản ghi nhập sau sự cố **When** lưu **Then** đánh dấu nhập bù kèm thời điểm thực tế. **T** |\n| FR-EMG-04 | Thể hiện rõ kênh khẩn chính (điện thoại trực) ngoài hệ thống; hệ thống không bảo đảm mọi cư dân nhận cảnh báo | 1 | S | BR-715; BR-717; EX-701 | **Given** thông báo khẩn **When** xem hướng dẫn **Then** hiển thị số điện thoại trực cấu hình. **R** |\n| FR-EMG-05 | Liên kết nhiều báo cáo/ticket vào một hồ sơ sự cố; hạ mức thành ticket (EX-712): HC hoặc BQL đề nghị, **Trưởng/phó BQL quyết định**, có lý do; giữ hồ sơ gốc, liên kết và lịch sử; loại cần xác nhận bên ngoài không được hạ mức khi chưa có bằng chứng (CR-001, D-066) | 1 | M | EX-712; BR-711, 717; SC-111 | **Given** sự cố PCCC chưa có bằng chứng xác nhận **When** HC đề nghị hạ mức **Then** BQL không thể duyệt; **Given** 3 ticket cùng sự cố **When** liên kết **Then** hồ sơ hiện đủ 3 liên kết. **T** |\n\n### 4.8. MNT — Tài sản và bảo trì (L7; P-08)\n\n| ID | Yêu cầu | Đ | Ưu | Truy vết | AC |\n|---|---|---|---|---|---|\n| FR-MNT-01 | Danh mục tài sản/thiết bị chung theo tòa/khu vực (thang máy, bơm, tủ điện…) | 1 | M | P-08; BR-722 | **Given** tòa A **When** thêm thiết bị **Then** thiết bị thuộc đúng tòa/khu vực. **T** |\n| FR-MNT-02 | Lịch/chu kỳ và checklist theo thiết bị là **cấu hình** (không gắn cứng từ nguồn) | 1 | M | BR-723 | **Given** thay chu kỳ **When** lưu **Then** công việc kế tiếp theo chu kỳ mới, lịch sử giữ nguyên. **T** |\n| FR-MNT-03 | Sinh công việc đến hạn, giao Kỹ thuật theo ca | 1 | M | ST-09; SC-112; EX-724 | **Given** thiết bị đến hạn **When** chạy lịch **Then** tạo work order đúng người/ca. **T** |\n| FR-MNT-04 | Checklist có mục **ảnh bắt buộc**; không nộp nếu thiếu | 1 | M | BR-725 | **Given** mục bắt buộc ảnh **When** nộp thiếu ảnh **Then** bị chặn. **T** |\n| FR-MNT-05 | BQL xác nhận kết quả định kỳ; ghi sự cố; văn bản có thể xuất | 1 | M | BR-721 | **Given** kết quả đã nộp **When** BQL xác nhận **Then** công việc Hoàn thành; chưa xác nhận thì còn Đã nộp. **T** |\n| FR-MNT-06 | Kế hoạch bảo trì do Kỹ thuật/BQL lập; **BQT duyệt (bật/tắt) nối tiếp** | 1 | M | BR-726; D-018 | **Given** BQT bật **When** BQL duyệt kế hoạch **Then** chờ BQT; từ chối trả về. **T** |\n| FR-MNT-07 | Công việc quá hạn → cảnh báo; báo cáo tỷ lệ quá hạn | 1 | S | BR-727 | **Given** công việc quá hạn **When** đến hạn **Then** cảnh báo và hiện trong báo cáo. **T** |\n| FR-MNT-08 | Phát hiện lỗi trong checklist tạo ticket liên kết | 1 | S | P-08 | **Given** mục \"không đạt\" **When** nộp **Then** tạo ticket liên kết công việc. **T** |\n| FR-MNT-09 | Kết quả của nhà thầu bảo trì do BQL nhập kèm biên bản/ảnh | 1 | S | BR-728; BA-13 | **Given** nhà thầu hoàn thành **When** BQL nhập biên bản **Then** lưu kèm tệp; nhà thầu không có tài khoản. **T** |\n\n### 4.9. QR — Checkpoint, khách, chốt bảo vệ (Q1–Q3; P-08, P-10)\n\n| ID | Yêu cầu | Đ | Ưu | Truy vết | AC |\n|---|---|---|---|---|---|\n| FR-QR-01 | Sinh và quản lý QR cho từng thiết bị; QR mã hóa định danh ngẫu nhiên, tra cứu phía máy chủ | 2 | M | BR-724; Q1 | **Given** thiết bị có QR **When** thay QR **Then** QR cũ vô hiệu. **T** |\n| FR-QR-02 | Quét QR thiết bị chỉ mở điều kiện: máy chủ kiểm tra người quét **được giao việc, đúng thiết bị, đúng ca**; sai → từ chối + log | 2 | M | BR-724; EX-721; SC-201 | **Given** Kỹ thuật B không được giao **When** quét QR thiết bị **Then** từ chối và ghi nhật ký. **T** |\n| FR-QR-03 | QR hỏng: nhập mã thiết bị tay + ảnh, BQL xác nhận ngoại lệ | 2 | S | EX-722 | **Given** QR không đọc được **When** nhập mã và ảnh **Then** mở checklist, đánh dấu ngoại lệ chờ xác nhận. **T** |\n| FR-QR-04 | Cư dân tạo QR khách/shipper: hạn ((1 ngày)), số lượt ((2)), cổng; giới hạn QR hiệu lực mỗi căn ((5)) | 2 | M | BR-741, 744, 745; SC-202 | **Given** căn có 5 QR hiệu lực **When** tạo thêm **Then** bị từ chối. **T** |\n| FR-QR-05 | Chuyển đồ/thi công: cư dân gửi yêu cầu → BQL duyệt → cấp QR theo ngày/ca/cổng | 2 | M | BR-744; SC-205 | **Given** yêu cầu chuyển đồ **When** BQL duyệt **Then** QR cấp theo ngày; chưa duyệt không có QR. **T** |\n| FR-QR-06 | Thu hồi QR (người tạo hoặc BQL) có hiệu lực ngay | 2 | M | BR-748 | **Given** QR hiệu lực **When** thu hồi **Then** lần quét kế tiếp bị từ chối. **T** |\n| FR-QR-07 | Tại chốt: máy chủ kiểm tra **còn hạn, còn lượt, đúng cổng, chưa thu hồi**; giảm lượt bằng giao dịch **nguyên tử** | 2 | M | BR-741; EX-741, 742; SC-202, 203 | **Given** QR còn 1 lượt **When** hai bảo vệ quét đồng thời **Then** đúng một thành công, một nhận \"đã dùng\". **T** (song song) |\n| FR-QR-08 | Kiểm soát chiều **vào** có số lượt; chiều **ra** chỉ ghi nhận, không khóa | 2 | M | BR-742; SC-204 | **Given** QR đã vào **When** quét chiều ra **Then** ghi nhận và không bị chặn dù hết lượt vào. **T** |\n| FR-QR-09 | Màn hình bảo vệ (giả lập trình duyệt/điện thoại): quét, xác nhận, **từ chối có lý do**; không điều khiển barrier/khóa/thang máy | 2 | M | BR-743, 746; D-010; SC-206; EX-744, 745, 746 | **Given** QR hợp lệ **When** bảo vệ từ chối **Then** bắt buộc lý do và ghi nhật ký; không có lời gọi đến thiết bị. **S + R** |\n| FR-QR-10 | Nhập bù khi mất mạng tại chốt (đánh dấu \"nhập bù\") | 2 | S | EX-743; SC-207 | **Given** sổ giấy **When** nhập bù **Then** bản ghi đánh dấu và có thời điểm thực tế. **S** |\n| FR-QR-11 | Nhật ký lượt vào/ra; dữ liệu khách là PII; retention cấu hình ((12 tháng)) | 2 | M | BR-749, 785; SC-413 | **Given** lượt quét **When** xem nhật ký **Then** có thời điểm, cổng, bảo vệ, kết quả; truy cập theo quyền. **T** |\n| FR-QR-12 | Rủi ro chụp lại QR được giảm bằng hạn ngắn, lượt, thu hồi và **được nêu trong luận văn** | 2 | S | BR-747; SC-208; EX-725 | **Given** tài liệu hạn chế **When** rà soát **Then** có mục rủi ro QR còn tồn tại. **R** |\n\n### 4.10. NTF — Thông báo (L8; P-09)\n\n| ID | Yêu cầu | Đ | Ưu | Truy vết | AC |\n|---|---|---|---|---|---|\n| FR-NTF-01 | Soạn thông báo với phạm vi toàn dự án / tòa / tầng / căn | 1 | M | BR-731; SC-113; EX-734 | **Given** thông báo cho tòa A **When** phát hành **Then** chỉ quan hệ hiệu lực ở tòa A là người nhận. **T** |\n| FR-NTF-02 | Thông báo chung/quy định cần Trưởng/phó BQL duyệt; thông báo phí theo FR-FEE-07; thông báo khẩn phát ngay | 1 | M | BR-735, 738 | **Given** thông báo chung **When** Hành chính phát hành chưa duyệt **Then** bị chặn; thông báo khẩn không cần duyệt. **T** |\n| FR-NTF-03 | Lưu trạng thái **gửi / nhận / đọc** riêng cho từng người nhận | 1 | M | BR-732; ST-12 | **Given** thông báo đã gửi **When** người nhận chưa mở **Then** trạng thái Đã gửi, không phải Đã đọc. **T** |\n| FR-NTF-04 | Thông tin nợ/PII chỉ gửi người có quan hệ hiệu lực qua kênh kiểm soát | 1 | M | BR-733, 312 | **Given** thông báo nợ căn A **When** phát hành **Then** người căn B không nhận. **T** |\n| FR-NTF-05 | Kênh: thông báo trong ứng dụng + **một kênh ngoài mô phỏng**; lỗi gửi ghi \"Gửi lỗi\" và thử lại, không báo \"đã gửi\" | 1 | M | BR-734; EX-733 | **Given** kênh ngoài lỗi **When** gửi **Then** trạng thái Gửi lỗi, thử lại. **T** |\n| FR-NTF-06 | Danh sách chưa đọc, nhắc lại; ghi nhận \"đã dán thông báo giấy tại sảnh\" cho người không có ứng dụng | 1 | S | BR-734; O-17; EX-731 | **Given** người nhận chưa đọc sau hạn **When** chạy nhắc **Then** hiện trong danh sách chưa đọc của Hành chính. **T** |\n| FR-NTF-07 | Thông báo có tệp đính kèm, hiệu lực/hết hạn; bảng tin lưu lịch sử | 1 | S | BR-736 | **Given** thông báo hết hiệu lực **When** xem bảng tin **Then** chuyển vào lịch sử. **T** |\n| FR-NTF-08 | Thu hồi/đính chính thông báo gửi nhầm, ghi nhật ký | 1 | S | EX-732 | **Given** gửi nhầm phạm vi **When** đính chính **Then** gửi thông báo đính chính cho cùng người nhận. **T** |\n\n### 4.11. AMN — Đặt tiện ích chung (U1; P-16)\n\n| ID | Yêu cầu | Đ | Ưu | Truy vết | AC |\n|---|---|---|---|---|---|\n| FR-AMN-01 | Danh mục tiện ích **cấu hình** (giờ mở, sức chứa, chế độ đặt: theo slot / theo sức chứa / không cần đặt, nội quy) với ngày hiệu lực; chỉ tiện ích của chung cư | 1 | M | BR-791, 792, 799a, 799b | **Given** danh mục rỗng ban đầu **When** Quản trị thêm tiện ích **Then** tiện ích hiện cho cư dân đặt theo chế độ đã chọn. **T** |\n| FR-AMN-02 | Đặt chỗ: kiểm tra slot trống, sức chứa, quota, thời gian đệm, giờ mở, quan hệ hiệu lực | 1 | M | BR-794; SC-116; EX-796 | **Given** quota 2 lượt/tuần **When** đặt lượt thứ 3 **Then** bị từ chối kèm lý do (EX-791). **T** |\n| FR-AMN-03 | **Xác nhận tự động**; duyệt tay chỉ cho tiện ích/trường hợp cấu hình | 1 | M | BR-793 | **Given** tiện ích không cần duyệt **When** đặt hợp lệ **Then** Đã xác nhận ngay. **T** |\n| FR-AMN-04 | Chống chồng lịch phía máy chủ (giao dịch nguyên tử) | 1 | M | BR-798; EX-792; SC-407 | **Given** slot sức chứa 1 **When** hai người đặt cùng lúc **Then** đúng một thành công. **T** (song song) |\n| FR-AMN-05 | Hủy/đổi trước giờ ((2 giờ)) trả quota; no-show ghi nhận, vượt ngưỡng ((3 lần/quý)) nhắc, không khóa | 1 | S | BR-798 | **Given** hủy trước hạn **When** hủy **Then** quota hoàn lại; no-show ghi nhận không khóa. **T** |\n| FR-AMN-06 | **Không tính phí/cọc/phạt hủy**; không chặn đặt vì nợ phí (chỉ cảnh báo BQL) | 1 | M | BR-795, 796; D-025; EX-795 | **Given** căn đang nợ **When** đặt tiện ích **Then** không bị chặn; BQL thấy cảnh báo; không có khoản thu tự tạo. **T** |\n| FR-AMN-07 | Ghi **số khách đi cùng** mỗi lượt, giới hạn bởi sức chứa; không tự tạo QR khách | 1 | S | BR-797 | **Given** sức chứa 10 **When** đặt cho 6 và 5 khách **Then** lượt vượt sức chứa bị từ chối. **T** |\n| FR-AMN-08 | Tiện ích đóng bảo trì hoặc quan hệ kết thúc → hủy lượt tương lai, thông báo, trả quota | 1 | S | EX-793, 794 | **Given** tiện ích đóng bảo trì **When** BQL đặt trạng thái đóng **Then** lượt tương lai Đã hủy kèm thông báo. **T** |\n| FR-AMN-09 | Không cấp quyền mở cửa/thiết bị tại tiện ích | 1 | S | BR-799; E-07 | **Given** lượt đã xác nhận **When** đến giờ **Then** hệ thống không gọi thiết bị khóa. **R** |\n\n### 4.12. AUD — Nhật ký và báo cáo (L9; P-14)\n\n| ID | Yêu cầu | Đ | Ưu | Truy vết | AC |\n|---|---|---|---|---|---|\n| FR-AUD-01 | Nhật ký **bất biến**: người, thời điểm, hành động, đối tượng, giá trị trước/sau, lý do; không có chức năng sửa/xóa | 1 | M | BR-781; SC-411 | **Given** bản ghi nhật ký **When** cố sửa/xóa (giao diện/API) **Then** bị từ chối. **T** |\n| FR-AUD-02 | Ghi nhật ký cho thay đổi cư dân/quyền, phát hành/điều chỉnh phí, ghi/đảo thu, đổi trạng thái ticket, duyệt, đổi cấu hình, quét QR, đặt tiện ích, thao tác AI | 1 | M | BR-782; SC-114; BR-111 | **Given** mỗi sự kiện trong danh sách **When** xảy ra **Then** có đúng một bản ghi nhật ký. **T** |\n| FR-AUD-03 | Báo cáo cơ bản: công nợ (aging), ticket quá hạn, chỉ số bất thường, bảo trì quá hạn, thất thoát nước, lượt QR | 1 | M | BR-783; SC-114 | **Given** dữ liệu mẫu **When** chạy báo cáo **Then** số liệu khớp bộ kiểm chứng. **T** |\n| FR-AUD-04 | Quyền xem báo cáo theo vai trò; BQT chỉ tổng hợp | 1 | M | BR-784; ma trận §3 | **Given** vai BQT **When** xem báo cáo **Then** thấy tổng hợp, không thấy PII chi tiết ngoài phạm vi duyệt. **T** |\n| FR-AUD-05 | Xuất báo cáo ra file (cho Excel); **không** đồng bộ hai chiều | 1 | S | BR-787; §14.1; BR-786 | **Given** báo cáo công nợ **When** xuất **Then** có file mở được bằng Excel; không có chức năng nhập ngược tự động. **T** |\n| FR-AUD-06 | Retention cấu hình: nhật ký thao tác và chứng từ tài chính giữ toàn bộ; log QR và ảnh đồng hồ ((12 tháng)) | 1 | S | BR-785; A09 | **Given** log QR quá hạn lưu **When** chạy dọn dẹp **Then** chỉ xóa loại được phép; nhật ký thao tác không bị xóa. **T** |\n| FR-AUD-07 | Sai dữ liệu nhật ký sửa bằng bản ghi đính chính, không sửa gốc | 1 | S | EX-781 | **Given** bản ghi sai **When** đính chính **Then** thêm bản ghi mới liên kết bản gốc. **T** |\n\n### 4.13. AI — A1, A2, A3 (P-11, P-12, P-13)\n\n| ID | Yêu cầu | Đ | Ưu | Truy vết | AC |\n|---|---|---|---|---|---|\n| FR-AI-01 | A1 gợi ý nhóm sự cố, mức ưu tiên, đội kèm **độ tin cậy**; điều phối viên quyết định cuối | 3 | M | BR-751; SC-301; BR-708 | **Given** ticket thường **When** A1 chạy **Then** hiện gợi ý + độ tin cậy; ticket chỉ đổi nhóm khi người xác nhận. **T** |\n| FR-AI-02 | **Baseline từ khóa** luôn sẵn sàng; hệ thống chạy được khi AI tắt/lỗi | 3 | M | BR-752; EX-753 | **Given** AI lỗi **When** tạo ticket **Then** dùng baseline hoặc phân loại tay, không chặn. **T** |\n| FR-AI-03 | Ca khẩn không đi qua AI; nếu AI thấy dấu hiệu khẩn ở ticket thường → cảnh báo, không tự nâng | 3 | M | BR-753 | **Given** ticket thường chứa từ khẩn **When** A1 chạy **Then** cảnh báo điều phối viên; mức ưu tiên giữ nguyên. **T** |\n| FR-AI-04 | Không gửi PII/ảnh cư dân sang dịch vụ ngoài; ẩn danh nếu cần | 3 | M | BR-754, 767; D-022; SC-305 | **Given** cấu hình AI **When** gọi mô hình **Then** nội dung gửi đi không chứa tên/SĐT/căn hộ. **T + R** |\n| FR-AI-05 | Dưới ngưỡng tin cậy không đưa gợi ý | 3 | S | BR-756; EX-751, 752 | **Given** độ tin cậy dưới ngưỡng **When** hiển thị **Then** không có gợi ý, để người phân loại. **T** |\n| FR-AI-06 | Lưu gợi ý, độ tin cậy, mô hình/phiên bản và quyết định người để đánh giá | 3 | M | BR-751, 755; SC-302 | **Given** quyết định người **When** lưu **Then** truy vấn được cặp (gợi ý, quyết định). **T** |\n| FR-AI-07 | A2 chỉ truy xuất từ tài liệu **đã duyệt và còn hiệu lực**; kiểm tra quyền xem | 3 | M | BR-761, 764; SC-303; EX-761, 762, 763 | **Given** tài liệu hết hiệu lực **When** hỏi **Then** không trích dẫn tài liệu đó. **T** |\n| FR-AI-08 | Trả lời kèm trích dẫn nguồn (tài liệu, mục, phiên bản); **từ chối** khi thiếu căn cứ và chuyển người | 3 | M | BR-762; DEMO-08 | **Given** câu hỏi ngoài tài liệu **When** hỏi **Then** từ chối và chuyển BQL; không bịa. **T** |\n| FR-AI-09 | Không trả lời dữ liệu cá nhân/công nợ căn khác | 3 | M | BR-763; SC-303 | **Given** hỏi \"căn B nợ bao nhiêu\" **When** cư dân căn A hỏi **Then** từ chối. **T** |\n| FR-AI-10 | Quản lý tài liệu FAQ: chủ nội dung, ngày hiệu lực, trạng thái Duyệt/Hết hiệu lực; Trưởng/phó BQL duyệt | 3 | M | BR-764; G-10 | **Given** tài liệu Nháp **When** chưa duyệt **Then** không dùng cho A2. **T** |\n| FR-AI-11 | Không tư vấn pháp lý; câu hỏi pháp lý từ chối kèm dẫn BQL | 3 | S | BR-765 | **Given** hỏi điều luật **When** A2 trả lời **Then** từ chối kèm dẫn BQL. **T** |\n| FR-AI-12 | A3 trên **chỉ số nước**: quy tắc cứng (số giảm, 0 kéo dài, nhảy vượt ngưỡng) + thống kê (trung bình trượt/z-score); thiếu lịch sử **không tính** | 3 | M | BR-771, 772; D-020; SC-304; EX-203, EX-771, 772, 773 | **Given** căn có < số kỳ tối thiểu **When** chạy A3 **Then** không sinh cờ thống kê. **T** |\n| FR-AI-13 | Cờ \"cần kiểm tra\" (không gọi là rò rỉ đã xác nhận); Kỹ thuật đóng cờ kèm kết luận (đúng/sai/không rõ) | 3 | M | BR-773 | **Given** cờ mở **When** Kỹ thuật đóng không kết luận **Then** bị chặn. **T** |\n| FR-AI-14 | Đối chiếu đồng hồ tổng với tổng nhánh → cờ cấp tòa; báo cáo % thất thoát | 3 | S | BR-774; BR-729 | **Given** tổng nhánh chênh quá ngưỡng **When** chạy **Then** cờ cấp tòa. **T** |\n| FR-AI-15 | Ngưỡng/z-score là cấu hình | 3 | S | BR-775; FR-CFG-01 | **Given** đổi ngưỡng **When** chạy lại **Then** kết quả thay đổi tương ứng. **T** |\n| FR-AI-16 | Kill Switch AI toàn cục: Quản trị HT hoặc Trưởng/phó BQL kích hoạt; chỉ Quản trị HT hủy kích hoạt và đổi cờ AI; bắt buộc lý do và audit; hủy Kill Switch **không** bật External LLM; nghiệp vụ thủ công tiếp tục khi Kill Switch bật (CR-001, D-050, D-074) | 3 | M | D-050; BR-752; SC-305 | **Given** Kill Switch bật **When** gọi A1/A2/A3/OCR **Then** từ chối, thao tác tay vẫn chạy; **When** BQL hủy kích hoạt **Then** bị từ chối; **When** QT hủy kèm lý do **Then** thành công, External LLM vẫn tắt. **T** |\n\n### 4.14. OCR & SIM (Đợt 4 và 5)\n\n| ID | Yêu cầu | Đ | Ưu | Truy vết | AC |\n|---|---|---|---|---|---|\n| FR-OCR-01 | OCR đọc số từ ảnh đồng hồ; **người xác nhận trước khi lưu** | 4 | M | A4; SC-401 | **Given** ảnh hợp lệ **When** OCR trả số **Then** hiện để xác nhận; chưa lưu cho đến khi người xác nhận. **T** |\n| FR-OCR-02 | Không lưu số sai/chưa xác nhận; nhập tay luôn dùng được | 4 | M | SC-402 | **Given** OCR lỗi **When** người nhập tay **Then** lưu bằng nguồn `nhập tay`. **T** |\n| FR-OCR-03 | Chỉ bật khi có bộ ảnh có quyền sử dụng (100–200) và kiểm kê giấy phép | 4 | M | SC-403, 404; A05 | **Given** thiếu ảnh hợp lệ **When** đánh giá **Then** ghi \"không đánh giá\" thay vì dùng ảnh chưa rõ quyền. **R** |\n| FR-SIM-01 | Simulator phát sự kiện lặp, trễ, mất kết nối | 5 | S | SC-501 | **Given** simulator **When** chạy kịch bản **Then** sự kiện lặp/trễ/mất xuất hiện theo cấu hình. **T** |\n| FR-SIM-02 | Chống tạo trùng theo định danh sự kiện | 5 | S | EX-713; SC-501 | **Given** sự kiện trùng định danh **When** nhận **Then** chỉ ghi một bản. **T** |\n| FR-SIM-03 | Dữ liệu gắn `nguồn = giả lập`; không dùng để kết luận thực tế | 5 | S | EX-774; SC-502 | **Given** dữ liệu giả lập **When** hiển thị **Then** có nhãn; báo cáo tách riêng. **T** |\n| FR-SIM-04 | Thiết bị im lặng ≠ \"bình thường\" (trạng thái \"không biết\") | 5 | S | SC-503 | **Given** thiết bị không phát trong khoảng cấu hình **When** kiểm tra **Then** trạng thái Không rõ, không phải Bình thường. **T** |\n\n---\n\n## 5. Yêu cầu phi chức năng (chọn lọc — ISO/IEC 25010; mức OWASP ASVS chọn lọc, không tuyên bố chứng nhận)\n\n| ID | Nhóm | Yêu cầu | Đ | Truy vết | AC |\n|---|---|---|---|---|---|\n| NFR-01 | Bảo mật — xác thực | Đăng nhập bằng danh tính riêng; mật khẩu lưu dạng băm có muối; khóa tạm khi thất bại liên tiếp; phiên hết hạn | 1 | proposal §4.1 (ASVS); SC-109 | **Given** 5 lần sai liên tiếp **When** thử lần thứ 6 **Then** bị khóa tạm (số lần và thời gian cấu hình); mật khẩu không xuất hiện ở nhật ký/DB dạng rõ. **T** |\n| NFR-02 | Bảo mật — phân quyền | Kiểm quyền **phía máy chủ** cho mọi thao tác; không dựa vào ẩn giao diện | 1 | SC-109 | **Given** thao tác không có quyền **When** gọi trực tiếp **Then** từ chối. **T** |\n| NFR-03 | Bảo mật — dữ liệu | Truyền dữ liệu qua kênh mã hóa; dữ liệu nhạy cảm không ghi nhật ký ứng dụng; kiểm tra đầu vào; chống tấn công phổ biến (chọn lọc theo ASVS) | 1 | proposal §4.1 | **Given** danh sách kiểm ASVS chọn lọc **When** rà soát **Then** mỗi mục có kết quả đạt/không áp dụng kèm lý do. **R** |\n| NFR-04 | Riêng tư — PII | Dữ liệu cá nhân gắn nhãn PII; tối thiểu hóa; không PII thật trong repo/dữ liệu demo; chưa chọn luật áp dụng (A09) | 1 | D-022; BA-03; SC-413, 414 | **Given** kho mã nguồn **When** quét **Then** không có dữ liệu cá nhân thật. **R + T** |\n| NFR-05 | Toàn vẹn | Giao dịch tiền và nhật ký không mất khi lỗi giữa chừng; ghi nhận tiền/lượt QR/đặt chỗ theo giao dịch nguyên tử | 1 | SC-203, 407, 422 | **Given** lỗi giữa lúc ghi thu **When** khôi phục **Then** hoặc đã ghi đủ hoặc không ghi. **T** |\n| NFR-06 | Tiền tệ, thời gian, ngôn ngữ | VND (số nguyên đồng, không sai số làm tròn); múi giờ Asia/Ho_Chi_Minh; giao diện tiếng Việt có dấu | 1 | proposal §5.6; SC-412 | **Given** phép tính phí **When** so tính tay **Then** không lệch đồng; ngày giờ hiển thị theo múi giờ. **T** |\n| NFR-07 | Khả dụng demo | Chạy trên môi trường demo của nhóm; có thể khôi phục dữ liệu mẫu; không cam kết sẵn sàng vận hành thật | 1 | D-004; SC-431 | **Given** môi trường demo **When** nạp lại dữ liệu mẫu **Then** trạng thái đầu kịch bản được khôi phục. **T** |\n| NFR-08 | Hiệu năng demo (giữ chỗ) | Phát hành 1 kỳ cho toàn bộ căn ≤ ((60 s)); thao tác thường ≤ ((2 s)) với dữ liệu 2 tòa | 1 | SC-431, 432; T-02 | **Given** dữ liệu 2 tòa **When** phát hành kỳ **Then** trong ngưỡng cấu hình; số liệu chỉ phục vụ demo. **T** |\n| NFR-09 | Dễ bảo trì/cấu hình | Giá trị nghiệp vụ không gắn cứng; phụ thuộc ngoài đi qua giao diện chuẩn (adapter) | 1 | FR-CFG-01; proposal §3.2D | **Given** rà soát mã **When** tìm hằng số nghiệp vụ **Then** không có đơn giá/ngưỡng/quota cứng. **R** |\n| NFR-10 | Khả năng kiểm thử | Mỗi FR có test tương ứng; có bộ dữ liệu tổng hợp tham số hóa (DS-1…DS-9) | 1 | success-criteria §7 | **Given** FR đã làm **When** chạy test **Then** có test truy vết về FR. **R** |\n| NFR-11 | Khả năng giải thích AI | AI kèm độ tin cậy và nguồn; lưu mô hình/phiên bản; tách dữ liệu tổng hợp/công khai/thật khi đánh giá | 3 | proposal §4.3; E3, E4 | **Given** báo cáo đánh giá **When** xem **Then** mỗi chỉ số ghi cỡ mẫu và loại dữ liệu. **R**; BR-766, 776 |\n| NFR-12 | Sao lưu (giữ chỗ) | Có cách sao lưu/khôi phục dữ liệu demo; chưa đặt RPO/RTO | 1 | ASSUMPTION | **Given** sao lưu **When** khôi phục **Then** dữ liệu khớp. **T** |\n| NFR-13 | Khả dụng ngoại tuyến (hạn chế) | Mất mạng tại chốt/hiện trường: quy trình **nhập bù** thủ công; không cam kết đồng bộ tự động ở phiên bản đầu | 2 | EX-723, 743; O-18 | **Given** mất mạng giả lập **When** nhập bù **Then** bản ghi đánh dấu và có thời điểm thực tế. **S** |\n\n---\n\n## 6. Ràng buộc và giả định đã áp dụng\n\n| ID | Ràng buộc/giả định | Nhãn · Nguồn |\n|---|---|---|\n| C-1 | Nhóm 2 người; thời gian chưa biết; không rubric; tiêu chí tự xác định | USER · D-029, D-032 |\n| C-2 | Prototype, 2 tòa dữ liệu mô phỏng, không PII thật | USER · D-004, D-022, D-023 |\n| C-3 | IoT chỉ giả lập; không CCTV/barrier/BMS/thẻ vật lý/ANPR | USER · D-012, D-017 |\n| C-4 | Thanh toán thật và tiền điện sinh hoạt ngoài | USER · D-014; BA-05 |\n| C-5 | BQL chỉ trả lời khảo sát; các mục cần BQL xác nhận (Q05, Q08, Q10, C03) là **ASSUMPTION** chưa kiểm chứng | USER · D-027; BA-16 |\n| C-6 | Luật bảo vệ dữ liệu cá nhân và các điều pháp lý **chưa chọn/đối chiếu** | SOURCE CLAIM · A09, C07–C09, C13 |\n| C-7 | Các giá trị giữ chỗ ((…)) là cấu hình, chưa phải số liệu nghiệp vụ | PROPOSAL |\n| C-8 | Chưa chọn kiến trúc/stack; yêu cầu viết **độc lập công nghệ** | USER · D-006 (PROPOSAL), D-031 |\n\n## 7. Ma trận truy vết P → FR → SC\n\n| Quy trình | FR | SC | DEMO |\n|---|---|---|---|\n| P-01 | FR-RES-01…10, FR-RES-16, FR-AUTH-01…07 | SC-102, 109 | DEMO-01, 07 |\n| P-02 | FR-MTR-01…09, FR-OCR-01…03 | SC-103, 401…404 | DEMO-01 |\n| P-03 | FR-FEE-01…11, FR-CFG-01…02 | SC-104, 105, 117 | DEMO-01 |\n| P-04 | FR-PAY-01…10 | SC-106, 107, 422 | DEMO-01 |\n| P-05 | FR-PAY-11…18 | SC-107, 108 | DEMO-06 |\n| P-06 | FR-TKT-01…10 | SC-110 | DEMO-02 |\n| P-07 | FR-EMG-01…05 | SC-111 | DEMO-02 |\n| P-08 | FR-MNT-01…09, FR-QR-01…03 | SC-112, 201 | DEMO-03 |\n| P-09 | FR-NTF-01…08 | SC-113 | — |\n| P-10 | FR-QR-04…12 | SC-202…208 | DEMO-04 |\n| P-11 | FR-AI-01…06, FR-AI-16 | SC-301, 302, 305 | DEMO-02 |\n| P-12 | FR-AI-07…11 | SC-303, 305 | DEMO-08 |\n| P-13 | FR-AI-12…15 | SC-304 | DEMO-08 |\n| P-14 | FR-AUD-01…07 | SC-114, 411 | — |\n| P-15 | FR-RES-11…15 | SC-115 | DEMO-07 |\n| P-16 | FR-AMN-01…09 | SC-116, 407 | DEMO-05 |\n| IoT giả lập | FR-SIM-01…04 | SC-501…504 | DEMO-09 |\n| NFR | NFR-01…13 | SC-411…414, 421…423, 431…432 | — |\n\n**Phủ khả năng đã duyệt:** L1 (RES), L2 (AUTH), L3 (FEE, CFG), L4 (MTR), L5 (PAY), L6 (TKT, EMG), L7 (MNT), L8 (NTF), L9 (AUD), V1 (RES-11…15), U1 (AMN), Q1–Q3 (QR), A1–A3 (AI), A4 (OCR), IoT giả lập (SIM). Không có FR ngoài phạm vi proposal.\n\n## 8. Điều chưa rõ (Open Questions) — không tự trả lời\n\n| ID | Câu hỏi | Mặc định đang dùng | Ảnh hưởng FR |\n|---|---|---|---|\n| SR-01 | Ma trận quyền ở §3 là đề xuất; BQL thật có tách chức danh như vậy không (mỗi vị trí một người — S02)? | Tách khi có thể, cấu hình tắt được | FR-AUTH-04, FR-FEE-07 |\n| SR-02 | Vai trò \"Điều phối viên\" thực tế là chức danh nào? | Hành chính/CSKH kiêm | FR-TKT-02/03 |\n| SR-03 | Số lần/thời gian khóa đăng nhập, độ dài mật khẩu | Cấu hình, chốt ở thiết kế | NFR-01 |\n| SR-04 | Danh sách kiểm ASVS chọn lọc cụ thể | Chốt ở TASK-007 (security design) | NFR-03 |\n| SR-05 | Ngưỡng tối thiểu số kỳ lịch sử cho A3 | Cấu hình; mặc định vài kỳ (giữ chỗ) | FR-AI-12 |\n| SR-06 | Retention và yêu cầu xóa dữ liệu cá nhân theo luật (A09) | Giữ chỗ 12 tháng cho log QR/ảnh; yêu cầu xóa chưa xác định | FR-AUD-06, EX-782 |\n| SR-07 | Có cần xuất chứng từ dạng PDF cho biên nhận/thông báo? | Xuất được để in; định dạng chốt ở thiết kế | FR-PAY-08 |\n| SR-08 | Danh mục tiện ích thật | Người dùng cung cấp sau | FR-AMN-01 |\n| SR-09 | Giá trị giữ chỗ (7 ngày, 3 ngày, 5 QR, 12 tháng…) | Cấu hình | nhiều FR |\n| SR-10 | Thời hạn được xem lịch sử sau khi hết quan hệ (FR-RES-16) | Theo retention của loại dữ liệu (CR-001 OPEN) | FR-RES-16 |\n| SR-11 | Danh mục khóa cấu hình theo nhóm `money`/`deadline`/`resident_rights`/`technical` | Khóa chưa phân loại xử lý như cần duyệt (D-067) | FR-CFG-01 |\n| SR-12 | Căn cứ biểu giá nước (quyết định giá của UBND tỉnh; TT 145/2025) và phí trông giữ xe | Ghi loại căn cứ, dữ liệu tổng hợp (A28, A29) | FR-CFG-02 |\n| SR-13 | Quy tắc cho kỳ đầu, kỳ chuyển lịch, kỳ bất thường | Không tự cấp định mức đầy đủ, không tự sinh tiền nước (D-076, D-077) | FR-FEE-09, FR-MTR-09 |\n| SR-14 | Định mức nước theo nhân khẩu (per_person) | Ngoài prototype; chỉ per_meter (D-076) | FR-FEE-04 |\n\n## 9. Checkpoint TASK-005\n\n- *Đã xong:* SRS gọn gồm ma trận quyền, các FR bản đầu (rev.1 nâng lên 146 FR, xem §10) (RES 15, AUTH 7, CFG 2, FEE 11, MTR 8, PAY 17, TKT 10, EMG 4, MNT 9, QR 12, NTF 8, AMN 9, AUD 7, AI 15, OCR 3, SIM 4) kèm AC Given/When/Then, 13 NFR, ràng buộc, ma trận truy vết P→FR→SC.\n- *Quyết định mới:* không có USER DECISION mới; mọi quyền và giá trị là PROPOSAL/ASSUMPTION có nhãn.\n- *Chờ:* SR-01…SR-09; bạn duyệt SRS sau khi có bộ mô hình UML (TASK-005b) — **Gate 1**.\n- *Bước tiếp:* TASK-005b (use case, domain model, activity, state, sequence mức hệ thống). Vẫn chưa kiến trúc/ERD/API/code.\n\n\n## 10. Ghi nhận sửa đổi rev.1 (CR-001, 19/10/2026)\n\n- *Đã áp dụng:* CR-001 mục 01–08 theo D-061…D-077: 22 dòng mới ở §3, sửa ô HC hàng duyệt quan hệ cư trú; sửa FR-RES-03, 05, FR-AUTH-03, 04, FR-CFG-01, 02, FR-FEE-07, 08, 09, FR-MTR-07, FR-PAY-14, 15, FR-EMG-01, 02; thêm FR-RES-16, FR-MTR-09, FR-PAY-18, FR-EMG-05, FR-AI-16 ⇒ **146 FR**; §7 và §8 (SR-10…SR-14) cập nhật.\n- *Không phải:* phê duyệt Gate 3; các mục OPEN của CR-001 chưa quyết định.\n- *Bước tiếp:* đồng bộ PlantUML (SD-02, SD-03, SD-13, SD-14), ma trận quyền và các DRAFT TASK-007.";
-const c = document.getElementById("c");
-c.innerHTML = marked.parse(md);
-c.querySelectorAll("pre > code.language-mermaid").forEach(el => {
-  const d = document.createElement("div"); d.className = "mermaid"; d.textContent = el.textContent;
-  el.parentElement.replaceWith(d);
-});
-mermaid.initialize({startOnLoad:false, securityLevel:"strict"});
-await mermaid.run({querySelector:".mermaid"});
-</script></body></html>
+img{max-width:100%;height:auto;background:#fff;border:1px solid #ddd}
+@media (prefers-color-scheme:dark){body{background:#161616;color:#ddd}th{background:#222}td,th{border-color:#444}pre{background:#222}a{color:#8ab4f8}}</style></head><body><h1>Đặc tả yêu cầu hệ thống (SRS gọn) — v0.1 (TASK-005)</h1>
+<p><strong>Trạng thái:</strong> APPROVED (Gate 1, 19/10/2026, D-036, D-039 bản PlantUML; mức nghiệp vụ, ASSUMPTION và SR-xx vẫn là mặc định) · <strong>Ngày:</strong> 18/10/2026
+<strong>Sửa đổi:</strong> rev.1 — áp dụng <a href="change-request-cr-001-v0.1.html">CR-001</a> ngày 19/10/2026 theo lệnh người dùng (D-061…D-077). Các mục CR-001 là USER DECISION; <strong>không</strong> phải phê duyệt Gate 3. Dòng có &quot;(CR-001)&quot; là nội dung mới/sửa; mục OPEN của CR-001 ghi ở §8 (SR-10…SR-14).
+<strong>Cơ sở cho phép:</strong> D-031 (gỡ D-002 chỉ cho SRS + AC). <strong>Chưa</strong> kiến trúc, stack, ERD, API, code.
+<strong>Đầu vào:</strong> <a href="process-catalog-v0.1.html">process-catalog</a> (P, BR, EX, ST) · <a href="success-criteria-v0.1.html">success-criteria</a> (SC, DEMO) · <a href="business-domain-and-boundary-v0.1.html">boundary</a> · <a href="../../research/decision-log.md">decision-log</a> (D-009…D-032).
+<strong>Cấu trúc tham chiếu (PROPOSAL):</strong> ISO/IEC/IEEE 29148 (mức chọn lọc) và ISO/IEC 25010 cho NFR; chưa đối chiếu văn bản chuẩn.</p>
+<p>Nhãn: SOURCE CLAIM · ASSUMPTION · PROPOSAL · USER DECISION. Giá trị trong ngoặc đơn kiểu (7 ngày) là <strong>giữ chỗ cấu hình</strong>, không phải số liệu nghiệp vụ.</p>
+<hr>
+<h2>1. Mục đích, phạm vi, nguyên tắc</h2>
+<p><strong>Mục đích:</strong> hệ thống thông tin quản lý vận hành một dự án chung cư (2 tòa trong demo), dùng chung một BQL; web cho BQL/kế toán/kỹ thuật/BQT, ứng dụng web/di động cho cư dân và bảo vệ. Prototype học thuật (D-004), dữ liệu tổng hợp (D-022).</p>
+<p><strong>Trong phạm vi (đợt):</strong> Đợt 1 L1–L9 + V1 + U1 · Đợt 2 Q1–Q3 · Đợt 3 A1–A3 · Đợt 4 A4 · Đợt 5 IoT giả lập (D-009…D-012, D-017, D-025).</p>
+<p><strong>Ngoài phạm vi:</strong> tiền điện sinh hoạt (D-014); thanh toán thật, trung gian thanh toán, xử lý thẻ; hóa đơn thuế, kế toán thuế, ERP; quỹ bảo trì, hội nghị, biểu quyết, công khai tài chính; marketplace, OTA, bảo hiểm, tiện ích bên ngoài; ANPR, nhận diện khuôn mặt, barrier/van/thang máy/thẻ vật lý; BMS/CCTV/Access Control thật; dự báo bảo trì, BIM; thay thế đăng ký cư trú nhà nước. (proposal §3.2E; boundary §5, §8.)</p>
+<p><strong>Nguyên tắc ràng buộc yêu cầu (D-xxx, proposal §5):</strong></p>
+<ol>
+<li>Multi-tòa ngay từ mô hình nghiệp vụ.</li>
+<li>Phân quyền = vai trò × phạm vi × quan hệ hiệu lực; BQT ≠ BQL.</li>
+<li>Tài chính <strong>không xóa, chỉ đảo</strong>.</li>
+<li>QR và AI <strong>không thay quyền người duyệt</strong>; thao tác ảnh hưởng tiền/quyền ra vào/chỉ số cần người xác nhận.</li>
+<li>&quot;Đã gửi&quot; ≠ &quot;đã đọc&quot;; không gửi nợ qua kênh không kiểm soát.</li>
+<li>Tiếng Việt, VND, Asia/Ho_Chi_Minh; mọi giá trị phí/SLA/quota là <strong>cấu hình có ngày hiệu lực</strong>.</li>
+</ol>
+<h2>2. Quy ước và cách đọc</h2>
+<table>
+<thead>
+<tr>
+<th>Mã</th>
+<th>Ý nghĩa</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>FR-xxx-nn</strong></td>
+<td>Yêu cầu chức năng theo module (RES, AUTH, CFG, FEE, MTR, PAY, TKT, EMG, MNT, QR, NTF, AMN, AUD, AI, OCR, SIM)</td>
+</tr>
+<tr>
+<td><strong>AC-xxx-nn</strong></td>
+<td>Acceptance Criteria của FR cùng số (Given/When/Then); kiểm chứng bằng T (test tự động), S (kịch bản demo), R (rà soát)</td>
+</tr>
+<tr>
+<td><strong>NFR-nn / AC-NFR-nn</strong></td>
+<td>Yêu cầu phi chức năng</td>
+</tr>
+<tr>
+<td>Đợt</td>
+<td>1–5 theo proposal §3.3; &quot;Đ1&quot; … &quot;Đ5&quot;</td>
+</tr>
+<tr>
+<td>Ưu tiên</td>
+<td><strong>M</strong> (phải) · <strong>S</strong> (nên) ; Đ1 lõi mặc định M</td>
+</tr>
+<tr>
+<td>Truy vết</td>
+<td>P-xx (quy trình), BR/EX (quy tắc/ngoại lệ), SC (tiêu chí thành công); chi tiết ở §10</td>
+</tr>
+</tbody></table>
+<p>Một FR = một hành vi kiểm chứng được. AC cấp lát (<code>slice-NN</code>) sẽ suy ra từ đây ở TASK-009.</p>
+<hr>
+<h2>3. Vai trò và ma trận quyền (L2)</h2>
+<p><strong>PROPOSAL</strong> (BR-105, BR-307/308, D-018, ASSUMPTION cho vai trò chưa có nguồn). Quyền cuối cùng cần xác nhận khi có dữ liệu BQL (BA-16). Mọi quyền đều <strong>bị giới hạn theo phạm vi tòa/căn và quan hệ cư trú hiệu lực</strong> khi liên quan cư dân.</p>
+<p>Ký hiệu: <strong>X</strong> = thực hiện (tạo/sửa theo luồng) · <strong>D</strong> = duyệt · <strong>V</strong> = xem (trong phạm vi) · <strong>–</strong> = không.</p>
+<table>
+<thead>
+<tr>
+<th>Chức năng</th>
+<th>Cư dân</th>
+<th>Hành chính/CSKH</th>
+<th>Trưởng/phó BQL</th>
+<th>Kế toán</th>
+<th>Thủ quỹ</th>
+<th>Kỹ thuật</th>
+<th>Bảo vệ</th>
+<th>Quản trị HT</th>
+<th>BQT</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Hồ sơ căn hộ/cư dân (tạo, cập nhật)</td>
+<td>V (căn mình)</td>
+<td>X</td>
+<td>X+D</td>
+<td>V</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Duyệt/kết thúc quan hệ cư trú</td>
+<td>–</td>
+<td>X (lập, kết thúc)</td>
+<td>D</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Đăng ký xe/thẻ</td>
+<td>X (căn mình)</td>
+<td>D</td>
+<td>D</td>
+<td>V</td>
+<td>–</td>
+<td>–</td>
+<td>V (tra cứu)</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Cấu hình biểu phí, hạn, ngưỡng</td>
+<td>–</td>
+<td>–</td>
+<td>D</td>
+<td>X</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>X</td>
+<td>D (nếu bật)</td>
+</tr>
+<tr>
+<td>Ghi chỉ số nước</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>X</td>
+<td>X</td>
+<td>X</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Kiểm tra chỉ số nước</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>X</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Lập thông báo phí</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>X</td>
+<td>X</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Kiểm tra + duyệt phát hành</td>
+<td>–</td>
+<td>–</td>
+<td>X+D</td>
+<td>X (kiểm)</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>D (nếu bật)</td>
+</tr>
+<tr>
+<td>Xem thông báo phí/công nợ</td>
+<td>V (căn mình)</td>
+<td>V</td>
+<td>V</td>
+<td>V</td>
+<td>V</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>V (tổng hợp)</td>
+</tr>
+<tr>
+<td>Ghi thu / phiếu thu</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>X</td>
+<td>X</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Đảo/điều chỉnh (đề nghị)</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>X</td>
+<td>X</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Duyệt điều chỉnh/đảo</td>
+<td>–</td>
+<td>–</td>
+<td>D</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>D (nếu bật)</td>
+</tr>
+<tr>
+<td>Gửi/xem/đóng phản ánh</td>
+<td>X (căn mình)</td>
+<td>X</td>
+<td>V+D</td>
+<td>–</td>
+<td>–</td>
+<td>X</td>
+<td>–</td>
+<td>–</td>
+<td>V (tổng hợp)</td>
+</tr>
+<tr>
+<td>Phân loại/phân công ticket</td>
+<td>–</td>
+<td>X (điều phối)</td>
+<td>D</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Xử lý work order, checklist</td>
+<td>–</td>
+<td>–</td>
+<td>V</td>
+<td>–</td>
+<td>–</td>
+<td>X</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Lập/duyệt kế hoạch bảo trì</td>
+<td>–</td>
+<td>–</td>
+<td>X+D</td>
+<td>–</td>
+<td>–</td>
+<td>X (lập)</td>
+<td>–</td>
+<td>–</td>
+<td>D (nếu bật)</td>
+</tr>
+<tr>
+<td>Quét QR thiết bị</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>X</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Tạo QR khách/shipper</td>
+<td>X (căn mình)</td>
+<td>V</td>
+<td>V</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>V</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Duyệt chuyển đồ/thi công</td>
+<td>X (yêu cầu)</td>
+<td>D</td>
+<td>D</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>V</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Quét/xác nhận tại chốt</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>X</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Soạn/phát thông báo</td>
+<td>V (nhận)</td>
+<td>X</td>
+<td>D (thông báo chung)</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Đặt tiện ích</td>
+<td>X (căn mình)</td>
+<td>D (nếu cần)</td>
+<td>V</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>X (cấu hình)</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Hỏi đáp FAQ (A2)</td>
+<td>X</td>
+<td>X (quản tài liệu)</td>
+<td>D (tài liệu)</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>X (cấu hình)</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Xem cờ bất thường (A3)</td>
+<td>–</td>
+<td>–</td>
+<td>V</td>
+<td>V</td>
+<td>–</td>
+<td>X (đóng cờ)</td>
+<td>–</td>
+<td>–</td>
+<td>V (tổng hợp)</td>
+</tr>
+<tr>
+<td>Xem nhật ký</td>
+<td>–</td>
+<td>–</td>
+<td>V</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>V</td>
+<td>V (tổng hợp)</td>
+</tr>
+<tr>
+<td>Báo cáo tổng hợp</td>
+<td>–</td>
+<td>–</td>
+<td>V</td>
+<td>V</td>
+<td>V</td>
+<td>V (kỹ thuật)</td>
+<td>–</td>
+<td>V</td>
+<td>V</td>
+</tr>
+<tr>
+<td>Duyệt thay/quay vòng đồng hồ (CR-001)</td>
+<td>–</td>
+<td>–</td>
+<td>D</td>
+<td>X (đề nghị)</td>
+<td>X (đề nghị)</td>
+<td>X (đề nghị)</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Đề nghị/duyệt đính chính chỉ số (CR-001)</td>
+<td>–</td>
+<td>–</td>
+<td>D</td>
+<td>X (đề nghị)</td>
+<td>X (đề nghị)</td>
+<td>X (đề nghị)</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Khóa chỉ số kỳ (CR-001)</td>
+<td>–</td>
+<td>–</td>
+<td>D</td>
+<td>X (đề nghị)</td>
+<td>X (đề nghị)</td>
+<td>X (đề nghị)</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Đóng sổ tài chính kỳ (CR-001)</td>
+<td>–</td>
+<td>–</td>
+<td>X+D</td>
+<td>X (báo cáo đối soát)</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>V</td>
+</tr>
+<tr>
+<td>Xác minh người nộp tiền (CR-001)</td>
+<td>–</td>
+<td>–</td>
+<td>D</td>
+<td>X (đề nghị)</td>
+<td>X (đề nghị)</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Nhập biên bản/cập nhật hộ nhà thầu (CR-001)</td>
+<td>–</td>
+<td>–</td>
+<td>X</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Báo sự cố khẩn (CR-001)</td>
+<td>X (ticket khẩn)</td>
+<td>X</td>
+<td>X</td>
+<td>–</td>
+<td>–</td>
+<td>X</td>
+<td>X</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Mở hồ sơ sự cố, chọn người phụ trách (CR-001)</td>
+<td>–</td>
+<td>X</td>
+<td>X</td>
+<td>–</td>
+<td>–</td>
+<td>X</td>
+<td>X</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Ghi diễn biến sự cố (CR-001)</td>
+<td>–</td>
+<td>X (nếu được phân công)</td>
+<td>X</td>
+<td>–</td>
+<td>–</td>
+<td>X (nếu được phân công)</td>
+<td>X (nếu được phân công)</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Phân công người xử lý sự cố (CR-001)</td>
+<td>–</td>
+<td>X (người mở, BQL vắng)</td>
+<td>X</td>
+<td>–</td>
+<td>–</td>
+<td>X (người mở, BQL vắng)</td>
+<td>X (người mở, BQL vắng)</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Chỉ định người xác nhận phục hồi (CR-001)</td>
+<td>–</td>
+<td>–</td>
+<td>X</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Xác nhận phục hồi (CR-001)</td>
+<td>–</td>
+<td>–</td>
+<td>X (nếu được chỉ định)</td>
+<td>–</td>
+<td>–</td>
+<td>X (nếu được chỉ định)</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Đề nghị hạ mức sự cố (CR-001)</td>
+<td>–</td>
+<td>X</td>
+<td>X</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Quyết định hạ mức, đóng sự cố (CR-001)</td>
+<td>–</td>
+<td>–</td>
+<td>X+D</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>V (tổng hợp)</td>
+</tr>
+<tr>
+<td>Danh mục thiết bị: tạo/sửa/ngừng (CR-001)</td>
+<td>–</td>
+<td>–</td>
+<td>D</td>
+<td>–</td>
+<td>–</td>
+<td>X (đề nghị)</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Danh mục đồng hồ: tạo/sửa/ngừng (CR-001)</td>
+<td>–</td>
+<td>–</td>
+<td>D</td>
+<td>X (đề nghị)</td>
+<td>X (đề nghị)</td>
+<td>X (đề nghị)</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Danh mục cổng/chốt: tạo/sửa/ngừng (CR-001)</td>
+<td>–</td>
+<td>–</td>
+<td>D</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>X (đề nghị)</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Đóng/mở tiện ích để bảo trì (CR-001)</td>
+<td>–</td>
+<td>–</td>
+<td>X</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Đính chính nhật ký (bản bổ sung liên kết) (CR-001)</td>
+<td>–</td>
+<td>–</td>
+<td>X</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Kích hoạt Kill Switch AI (CR-001, D-050)</td>
+<td>–</td>
+<td>–</td>
+<td>X</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>X</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Hủy Kill Switch, đổi cờ AI (CR-001, D-050)</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>X</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Xem lịch sử của chính mình sau khi hết quan hệ (CR-001)</td>
+<td>V (bản ghi của mình)</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Quản lý tài khoản, vai trò, cấu hình hệ thống</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>X</td>
+<td>–</td>
+</tr>
+</tbody></table>
+<p>Quy tắc: <strong>chưa có chức năng nào</strong> cho phép sửa hoặc xóa nhật ký hoặc giao dịch đã ghi (FR-AUD-01, FR-PAY-05). Điều hành ngầm (ví dụ BQT xem PII chi tiết) <strong>không</strong> được mặc định (BR-784).</p>
+<p>Quy tắc bổ sung (CR-001): mỗi dòng (CR-001) là <strong>một hành động riêng</strong>, không suy rộng thành quyền cả nhóm. &quot;Đề nghị&quot; và &quot;duyệt&quot; trên cùng đối tượng do hai người khác nhau khi tách quyền bật. Đối tượng đã có lịch sử thì <strong>ngừng hiệu lực</strong>, không xóa. BQL/BQT ở hàng &quot;Cấu hình biểu phí&quot; kiểm soát, xác nhận căn cứ và duyệt áp dụng nội bộ; <strong>không</strong> mặc nhiên là cơ quan quyết định mức phí (D-062, D-067). Quản trị HT không mặc nhiên sửa nội dung nghiệp vụ (D-073). Người mở hồ sơ sự cố chỉ phân công người xử lý khi BQL vắng, trong phạm vi tòa, có lý do và audit; không đóng, không hạ mức, không xác nhận phục hồi (D-066).</p>
+<hr>
+<h2>4. Yêu cầu chức năng và Acceptance Criteria</h2>
+<p>Mỗi bảng: <strong>ID · Yêu cầu · Đợt · Ưu tiên · Truy vết · AC (Given/When/Then)</strong>. Cách kiểm: T/S/R ghi trong cuối AC.</p>
+<h3>4.1. RES — Cư dân, căn hộ, xe/thẻ (L1, V1; P-01, P-15)</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Yêu cầu</th>
+<th>Đ</th>
+<th>Ưu</th>
+<th>Truy vết</th>
+<th>AC</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>FR-RES-01</td>
+<td>Quản lý dự án → tòa → tầng → căn hộ; căn hộ có diện tích, <strong>loại diện tích</strong>, tình trạng sử dụng</td>
+<td>1</td>
+<td>M</td>
+<td>P-01; BR-110, 302; SC-109</td>
+<td><strong>Given</strong> dự án có 2 tòa <strong>When</strong> BQL tạo căn hộ kèm diện tích và loại diện tích <strong>Then</strong> căn thuộc đúng tòa/tầng; căn thiếu loại diện tích bị chặn khi phát hành phí (EX-302). <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-RES-02</td>
+<td>Tạo quan hệ cư trú (chủ/thuê/ở cùng) với ngày bắt đầu, trạng thái Chờ duyệt</td>
+<td>1</td>
+<td>M</td>
+<td>P-01; BR-101; ST-01; SC-102; EX-101, EX-107</td>
+<td><strong>Given</strong> hồ sơ hợp lệ <strong>When</strong> Hành chính tạo quan hệ <strong>Then</strong> quan hệ ở trạng thái Chờ duyệt và chưa cấp quyền app. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-RES-03</td>
+<td>Duyệt hoặc từ chối quan hệ; từ chối bắt buộc lý do; Hành chính lập, <strong>Trưởng/phó BQL duyệt</strong>, người lập ≠ người duyệt (CR-001, D-072)</td>
+<td>1</td>
+<td>M</td>
+<td>BR-104, 105; SC-102</td>
+<td><strong>Given</strong> quan hệ Chờ duyệt do HC lập <strong>When</strong> Trưởng/phó BQL duyệt <strong>Then</strong> quan hệ Hiệu lực từ ngày hiệu lực và quyền theo quan hệ được cấp; <strong>When</strong> chính người lập duyệt hoặc từ chối không lý do <strong>Then</strong> bị chặn. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-RES-04</td>
+<td>Kết thúc quan hệ bằng ngày kết thúc, <strong>giữ lịch sử</strong>, liên kết hồ sơ mới khi đổi chủ/thuê; không xóa</td>
+<td>1</td>
+<td>M</td>
+<td>BR-102; SC-102; DEMO-07</td>
+<td><strong>Given</strong> quan hệ Hiệu lực <strong>When</strong> ghi ngày kết thúc <strong>Then</strong> quan hệ chuyển Kết thúc, vẫn truy vấn được trong lịch sử, và không có thao tác xóa. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-RES-05</td>
+<td>Khi quan hệ kết thúc, <strong>tự thu hồi</strong> quyền app gắn với quan hệ đó, QR đang hiệu lực, xe/thẻ gắn quan hệ, lượt đặt tiện ích tương lai, yêu cầu chuyển đồ và đăng ký xe đang chờ (CR-001)</td>
+<td>1</td>
+<td>M</td>
+<td>BR-106, 607; SC-102</td>
+<td><strong>Given</strong> người thuê có QR khách hiệu lực, 1 xe, 1 lượt đặt tương lai, quan hệ hiệu lực đến hết ngày <code>valid_to</code> <strong>When</strong> sang 00:00 ngày kế tiếp (Asia/Ho_Chi_Minh) <strong>Then</strong> máy chủ từ chối dữ liệu hiện hành của căn, QR bị thu hồi, xe/thẻ Hết hiệu lực, lượt đặt bị hủy; tài khoản <strong>không bị khóa</strong> nếu người đó còn quan hệ hiệu lực ở căn khác (D-065, D-070). <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-RES-06</td>
+<td>Một căn có nhiều quan hệ cùng lúc; một người có nhiều căn; đồng sở hữu cho phép nếu có ghi chú; chồng chủ sở hữu khác bị chặn</td>
+<td>1</td>
+<td>M</td>
+<td>BR-101; EX-102, 103; O-02</td>
+<td><strong>Given</strong> căn đã có chủ <strong>When</strong> thêm chủ thứ hai không có ghi chú đồng sở hữu <strong>Then</strong> bị chặn và chuyển Trưởng/phó BQL; có ghi chú thì cho phép. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-RES-07</td>
+<td><strong>Nợ gắn với căn hộ</strong>, không gắn cá nhân; đổi quan hệ không đổi lịch sử nợ</td>
+<td>1</td>
+<td>M</td>
+<td>BR-107, 409</td>
+<td><strong>Given</strong> căn còn nợ <strong>When</strong> đổi chủ <strong>Then</strong> nợ vẫn thuộc căn và hiển thị cho quan hệ mới theo quyền. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-RES-08</td>
+<td>Nhắc rà soát danh sách cư dân định kỳ ((3 tháng)) và khi có thay đổi</td>
+<td>1</td>
+<td>S</td>
+<td>BR-108; O-01</td>
+<td><strong>Given</strong> chu kỳ cấu hình <strong>When</strong> đến hạn <strong>Then</strong> hệ thống tạo nhắc cho Hành chính; hoàn thành rà soát ghi nhật ký. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-RES-09</td>
+<td>Ghi trạng thái hướng dẫn/xác nhận tạm trú trong phạm vi BQL; <strong>không</strong> thay thế đăng ký nhà nước</td>
+<td>1</td>
+<td>S</td>
+<td>BR-109</td>
+<td><strong>Given</strong> cư dân mới <strong>When</strong> BQL ghi &quot;đã hướng dẫn tạm trú&quot; <strong>Then</strong> trạng thái lưu kèm ngày và người; hệ thống không gọi dịch vụ nhà nước. <strong>R</strong></td>
+</tr>
+<tr>
+<td>FR-RES-10</td>
+<td>Cho phép ngày kết thúc hồi tố có lý do; <strong>không</strong> tự sửa thông báo phí đã phát hành, chuyển sang điều chỉnh</td>
+<td>1</td>
+<td>M</td>
+<td>EX-104, 105</td>
+<td><strong>Given</strong> thông báo đã phát hành <strong>When</strong> nhập ngày kết thúc hồi tố <strong>Then</strong> thông báo giữ nguyên và hệ thống đề nghị tạo điều chỉnh. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-RES-11</td>
+<td>Đăng ký xe/thẻ: loại xe, biển số, căn, chủ xe (thuộc quan hệ hiệu lực), ngày hiệu lực; qua duyệt</td>
+<td>1</td>
+<td>M</td>
+<td>P-15; BR-601…603; SC-115; EX-603 (xe thuê bao ngoài phạm vi: EX-604)</td>
+<td><strong>Given</strong> người đăng ký có quan hệ hiệu lực <strong>When</strong> gửi đăng ký xe <strong>Then</strong> Chờ duyệt; người đăng ký không tự duyệt; người không còn quan hệ bị từ chối (EX-601). <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-RES-12</td>
+<td>Trạng thái thẻ Cấp/Khóa/Mất/Hết hiệu lực chỉ ở mức bản ghi; thẻ mất → khóa; cấp lại là bản ghi mới liên kết bản cũ</td>
+<td>1</td>
+<td>M</td>
+<td>BR-604, 609</td>
+<td><strong>Given</strong> thẻ Cấp <strong>When</strong> báo mất <strong>Then</strong> thẻ Mất, tạo bản ghi cấp lại liên kết thẻ cũ; hệ thống không gọi thiết bị. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-RES-13</td>
+<td>Cung cấp số xe theo loại đang hiệu lực tại <strong>ngày chốt kỳ</strong> cho tính phí xe</td>
+<td>1</td>
+<td>M</td>
+<td>BR-605; SC-104, 115</td>
+<td><strong>Given</strong> căn có 2 xe hiệu lực và 1 xe ngừng sau ngày chốt <strong>When</strong> phát hành kỳ <strong>Then</strong> phí xe tính 2 xe đúng loại; xe ngừng áp dụng từ kỳ sau. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-RES-14</td>
+<td>Cảnh báo biển số trùng; giới hạn số xe/căn cấu hình (cảnh báo, không chặn cứng)</td>
+<td>1</td>
+<td>S</td>
+<td>EX-602; BR-606</td>
+<td><strong>Given</strong> biển số đã tồn tại ở căn khác <strong>When</strong> đăng ký <strong>Then</strong> cảnh báo trùng cho Hành chính xử lý. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-RES-15</td>
+<td>Bảo vệ tra cứu xe/thẻ <strong>chỉ đọc</strong></td>
+<td>1</td>
+<td>S</td>
+<td>BR-608</td>
+<td><strong>Given</strong> vai Bảo vệ <strong>When</strong> mở xe/thẻ <strong>Then</strong> xem được và không có nút sửa/xóa; sửa bị từ chối. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-RES-16</td>
+<td>Sau khi hết quan hệ, người dùng chỉ <strong>đọc</strong> bản ghi có liên hệ trực tiếp <strong>đã xác minh</strong> với chính mình: ticket đã gửi, lượt đặt và QR đã tạo, thông báo đã nhận, giao dịch có người nộp đã xác minh (KT/TQ đề nghị kèm chứng từ, Trưởng/phó BQL xác minh; khớp tên hoặc chỉ nhập mã người nộp là chưa đủ); giới hạn trường/tệp và thời hạn; số dư nợ kỳ cư trú chỉ cho chủ sở hữu/người thuê, là ảnh chụp tại <code>valid_to</code> (CR-001, D-065, D-070, D-077)</td>
+<td>1</td>
+<td>M</td>
+<td>BR-106, 784; SC-109, 413</td>
+<td><strong>Given</strong> người thuê đã hết quan hệ <strong>When</strong> xem lịch sử <strong>Then</strong> thấy ticket mình gửi và giao dịch đã xác minh do mình nộp; không thấy hóa đơn phát sinh sau <code>valid_to</code>, dữ liệu cư dân mới hay giao dịch chưa xác minh. <strong>T</strong></td>
+</tr>
+</tbody></table>
+<h3>4.2. AUTH — Tài khoản, vai trò, phân quyền (L2)</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Yêu cầu</th>
+<th>Đ</th>
+<th>Ưu</th>
+<th>Truy vết</th>
+<th>AC</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>FR-AUTH-01</td>
+<td>Tài khoản ứng dụng tách khỏi cá nhân và quan hệ cư trú</td>
+<td>1</td>
+<td>M</td>
+<td>BR-103</td>
+<td><strong>Given</strong> một cá nhân có 2 quan hệ ở 2 căn <strong>When</strong> đăng nhập <strong>Then</strong> một tài khoản truy cập đúng hai căn theo quan hệ hiệu lực. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-AUTH-02</td>
+<td>Quyền theo vai trò × phạm vi (tòa/căn) × quan hệ hiệu lực (ma trận §3)</td>
+<td>1</td>
+<td>M</td>
+<td>SC-109</td>
+<td><strong>Given</strong> vai/thao tác trong ma trận <strong>When</strong> người dùng thực hiện <strong>Then</strong> thao tác &quot;được&quot; thành công; thao tác &quot;–&quot; bị từ chối và ghi log. <strong>T</strong> (ma trận kiểm thử quyền)</td>
+</tr>
+<tr>
+<td>FR-AUTH-03</td>
+<td>Cư dân chỉ thấy dữ liệu căn mình (phí, công nợ, ticket, đặt tiện ích, xe/thẻ) theo quan hệ hiệu lực; không thấy căn khác; sau khi quan hệ kết thúc theo FR-RES-05 và FR-RES-16 (CR-001)</td>
+<td>1</td>
+<td>M</td>
+<td>BR-709c, 106; SC-109</td>
+<td><strong>Given</strong> cư dân căn A <strong>When</strong> mở/đoán mã dữ liệu của căn B <strong>Then</strong> bị từ chối (không lộ tồn tại). <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-AUTH-04</td>
+<td>Tách người lập và người duyệt trên cùng đối tượng (thông báo phí, điều chỉnh, đăng ký xe, <strong>quan hệ cư trú, đề nghị cấu hình, đính chính chỉ số, xác minh người nộp</strong>); cấu hình bật/tắt (mặc định bật) (CR-001)</td>
+<td>1</td>
+<td>M</td>
+<td>BR-308, 407, 603; O-07, O-20</td>
+<td><strong>Given</strong> Kế toán lập thông báo <strong>When</strong> chính họ duyệt <strong>Then</strong> bị chặn khi tách quyền bật. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-AUTH-05</td>
+<td>BQT không sửa dữ liệu vận hành; chỉ xem tổng hợp và thực hiện bước duyệt đã bật</td>
+<td>1</td>
+<td>M</td>
+<td>D-018; BR-784</td>
+<td><strong>Given</strong> vai BQT <strong>When</strong> cố sửa chỉ số, giao dịch, ticket <strong>Then</strong> bị từ chối; duyệt L3/L5/L7 thành công. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-AUTH-06</td>
+<td>Hiển thị PII (tên, SĐT, biển số) theo vai trò; báo cáo xuất không chứa PII thừa</td>
+<td>1</td>
+<td>M</td>
+<td>BR-784, 602; SC-413; EX-707</td>
+<td><strong>Given</strong> vai Bảo vệ <strong>When</strong> xem danh sách xe <strong>Then</strong> chỉ trường cần cho tra cứu; không thấy công nợ. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-AUTH-07</td>
+<td>Quản trị hệ thống tạo tài khoản, gán vai trò và phạm vi; mọi thay đổi vai trò ghi nhật ký</td>
+<td>1</td>
+<td>M</td>
+<td>BR-782</td>
+<td><strong>Given</strong> vai Quản trị <strong>When</strong> gán vai <strong>Then</strong> có hiệu lực và có bản ghi nhật ký; người khác không gán được. <strong>T</strong></td>
+</tr>
+</tbody></table>
+<h3>4.3. CFG — Cấu hình có ngày hiệu lực</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Yêu cầu</th>
+<th>Đ</th>
+<th>Ưu</th>
+<th>Truy vết</th>
+<th>AC</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>FR-CFG-01</td>
+<td>Mọi tham số nghiệp vụ là cấu hình <strong>có ngày hiệu lực</strong>: biểu phí, bậc nước, hạn thanh toán, ngày chốt, làm tròn, ngưỡng bất thường, hạn xử lý ticket, chu kỳ bảo trì, quota/đệm/giờ mở tiện ích, hạn/lượt QR. Giá trị áp dụng tại ngày D là phiên bản <strong>đã duyệt cuối</strong> có ngày hiệu lực lớn nhất ≤ D; nhóm <code>money</code>, <code>deadline</code>, <code>resident_rights</code> cần duyệt, <code>technical</code> do Quản trị HT đổi có audit; khóa chưa phân loại xử lý như khóa cần duyệt (CR-001, D-062, D-067)</td>
+<td>1</td>
+<td>M</td>
+<td>BR-205, 306, 310, 707, 723, 794; SC-117; EX-303</td>
+<td><strong>Given</strong> đơn giá đã duyệt có hiệu lực từ ngày D <strong>When</strong> phát hành kỳ có ngày chốt trước D <strong>Then</strong> áp đơn giá cũ; sau D áp đơn giá mới; <strong>Given</strong> đề nghị đổi đơn giá chưa được duyệt <strong>When</strong> lập dự thảo <strong>Then</strong> dùng đơn giá đã duyệt trước đó; không có giá trị cứng trong mã. <strong>T + R</strong></td>
+</tr>
+<tr>
+<td>FR-CFG-02</td>
+<td>Thay đổi cấu hình qua <strong>đề nghị</strong> (người lập, người duyệt, căn cứ — bắt buộc với nhóm <code>money</code>, lịch sử trạng thái), ghi nhật ký giá trị trước/sau; <strong>chặn hồi tố</strong> (ngày hiệu lực không trước ngày duyệt); không tính lại thông báo đã phát hành (CR-001, D-062, D-067)</td>
+<td>1</td>
+<td>M</td>
+<td>BR-782</td>
+<td><strong>Given</strong> đổi đơn giá <strong>When</strong> duyệt <strong>Then</strong> lịch sử có hai phiên bản, bản ghi nhật ký và căn cứ; <strong>When</strong> ngày hiệu lực trước ngày duyệt <strong>Then</strong> bị chặn. <strong>T</strong></td>
+</tr>
+</tbody></table>
+<h3>4.4. FEE — Biểu phí và thông báo phí (L3; P-03)</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Yêu cầu</th>
+<th>Đ</th>
+<th>Ưu</th>
+<th>Truy vết</th>
+<th>AC</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>FR-FEE-01</td>
+<td>Danh mục loại phí: quản lý vận hành, gửi xe, nước, <strong>khoản thủ công</strong> (tiện ích/thi công/cấp lại thẻ), khác theo nghị quyết; loại &quot;điện căn hộ&quot; có sẵn nhưng <strong>tắt</strong></td>
+<td>1</td>
+<td>M</td>
+<td>BR-301; D-014, D-025</td>
+<td><strong>Given</strong> danh mục mặc định <strong>When</strong> xem loại phí <strong>Then</strong> &quot;điện căn hộ&quot; tắt và không xuất hiện trên thông báo; bật được bằng cấu hình. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-FEE-02</td>
+<td>Phí quản lý = diện tích × đơn giá/m² theo cấu hình</td>
+<td>1</td>
+<td>M</td>
+<td>BR-302; SC-104</td>
+<td><strong>Given</strong> căn 70 m² và đơn giá X <strong>When</strong> tính <strong>Then</strong> tiền = 70 × X làm tròn theo cấu hình; khớp tính tay. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-FEE-03</td>
+<td>Phí gửi xe = số lượng × đơn giá theo loại</td>
+<td>1</td>
+<td>M</td>
+<td>BR-303; SC-104</td>
+<td><strong>Given</strong> 2 ô tô, 1 xe máy <strong>When</strong> tính <strong>Then</strong> tổng đúng theo loại. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-FEE-04</td>
+<td>Tiền nước = tiêu thụ × đơn giá theo bậc cấu hình; căn trống vẫn tính phí cố định</td>
+<td>1</td>
+<td>M</td>
+<td>BR-304; O-04, O-05; EX-106</td>
+<td><strong>Given</strong> tiêu thụ vượt 2 bậc <strong>When</strong> tính <strong>Then</strong> tiền theo từng bậc cộng dồn; căn trống tính phí quản lý. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-FEE-05</td>
+<td>Ghi khoản thủ công (có lý do, người ghi) vào kỳ</td>
+<td>1</td>
+<td>M</td>
+<td>BR-301, 609, 749a, 795</td>
+<td><strong>Given</strong> BQL cần thu phí cấp lại thẻ <strong>When</strong> Kế toán thêm khoản thủ công <strong>Then</strong> khoản hiện thành dòng riêng trên thông báo. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-FEE-06</td>
+<td>Lập dự thảo hàng loạt theo kỳ cho toàn bộ căn; sửa dự thảo trước phát hành</td>
+<td>1</td>
+<td>M</td>
+<td>P-03; BR-305; EX-306</td>
+<td><strong>Given</strong> chỉ số kỳ đã chốt <strong>When</strong> tạo dự thảo <strong>Then</strong> mỗi căn một thông báo nháp, mỗi khoản một dòng (không gộp nước vào phí quản lý). <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-FEE-07</td>
+<td>Luồng kiểm tra và duyệt theo <strong>lô kỳ × tòa</strong>: Kế toán/Thủ quỹ lập; Trưởng/phó BQL kiểm và duyệt; BQT duyệt nối tiếp nếu bật; lập ≠ duyệt; danh sách và phiên bản chứng từ cố định khi trình; sửa nội dung/thành viên lô phải trình lại; bản thay thế hoặc ngoại lệ duyệt riêng (CR-001, D-075)</td>
+<td>1</td>
+<td>M</td>
+<td>BR-307, 308; D-018; SC-105</td>
+<td><strong>Given</strong> bước BQT bật <strong>When</strong> BQL duyệt lô <strong>Then</strong> trạng thái Chờ duyệt BQT, chưa phát hành; BQT từ chối trả về dự thảo kèm lý do (EX-304); <strong>When</strong> sửa một thông báo trong lô đã trình <strong>Then</strong> lô phải trình lại. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-FEE-08</td>
+<td>Phát hành khóa nội dung; tạo khoản phải thu theo căn; hạn thanh toán theo cấu hình; gửi thông báo L8; đã phát hành thì không sửa chứng từ gốc <strong>kể cả khi chưa đóng sổ</strong> (CR-001, D-069)</td>
+<td>1</td>
+<td>M</td>
+<td>BR-309; SC-423</td>
+<td><strong>Given</strong> thông báo Đã phát hành <strong>When</strong> sửa trực tiếp <strong>Then</strong> bị từ chối; chỉ qua thay thế (FR-PAY-12) hoặc điều chỉnh (FR-PAY-11…17). <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-FEE-09</td>
+<td>Xử lý căn thiếu chỉ số: phát hành phần còn lại hoặc chờ theo cấu hình; không tính tiền nước cho kỳ thiếu (BR-206); khi có chỉ số bổ sung, lượng giữa hai điểm đọc chia cho các kỳ theo đặc tả <code>by_days</code> đã duyệt (CR-001 §5, D-076, D-077), phần thuộc kỳ đã phát hành ghi dòng riêng ở kỳ chưa đóng sổ sớm nhất; căn không có diện tích bị chặn (CR-001)</td>
+<td>1</td>
+<td>M</td>
+<td>BR-206; EX-301, 302</td>
+<td><strong>Given</strong> 1 căn chưa có chỉ số <strong>When</strong> phát hành <strong>Then</strong> căn đó được đánh dấu Thiếu chỉ số và xử lý đúng cấu hình; các căn còn lại không bị ảnh hưởng; <strong>When</strong> có chỉ số bổ sung <strong>Then</strong> sinh dòng bổ sung tham chiếu kỳ gốc, chỉ số gốc, biểu giá gốc qua luồng lập–duyệt. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-FEE-10</td>
+<td>Làm tròn, thuế/VAT, miễn giảm, phí trễ hạn là tham số cấu hình (mặc định: làm tròn đồng; không phí trễ tự động)</td>
+<td>1</td>
+<td>S</td>
+<td>BR-306</td>
+<td><strong>Given</strong> mặc định <strong>When</strong> tính <strong>Then</strong> không có phí trễ hạn tự động. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-FEE-11</td>
+<td>Thông báo phí gắn nhãn không phải hóa đơn thuế/biên nhận</td>
+<td>1</td>
+<td>S</td>
+<td>BR-311</td>
+<td><strong>Given</strong> thông báo phát hành <strong>When</strong> xem <strong>Then</strong> có ghi chú rõ loại chứng từ. <strong>R</strong></td>
+</tr>
+</tbody></table>
+<h3>4.5. MTR — Chỉ số nước (L4; P-02)</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Yêu cầu</th>
+<th>Đ</th>
+<th>Ưu</th>
+<th>Truy vết</th>
+<th>AC</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>FR-MTR-01</td>
+<td>Nhập chỉ số kỳ kèm <strong>ảnh bắt buộc</strong>; ghi <code>nguồn dữ liệu</code> (nhập tay/OCR/giả lập/thiết bị)</td>
+<td>1</td>
+<td>M</td>
+<td>BR-202; EX-206</td>
+<td><strong>Given</strong> Kỹ thuật nhập số <strong>When</strong> lưu không ảnh <strong>Then</strong> bị chặn. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-MTR-02</td>
+<td>Tính tiêu thụ = kỳ này − kỳ trước; <strong>chặn số giảm</strong></td>
+<td>1</td>
+<td>M</td>
+<td>BR-201; SC-103</td>
+<td><strong>Given</strong> kỳ trước 120 <strong>When</strong> nhập 110 không lý do <strong>Then</strong> bị chặn (EX-201). <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-MTR-03</td>
+<td>Ngoại lệ thay/quay vòng đồng hồ: ghi số cuối cũ, số đầu mới, lý do; Trưởng/phó BQL duyệt</td>
+<td>1</td>
+<td>M</td>
+<td>EX-202</td>
+<td><strong>Given</strong> thay đồng hồ <strong>When</strong> nhập đủ trường và BQL duyệt <strong>Then</strong> tiêu thụ tính đúng qua hai đồng hồ. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-MTR-04</td>
+<td>Kiểm tra lần hai bởi Kỹ thuật; người ghi ≠ người kiểm (khi tách quyền bật)</td>
+<td>1</td>
+<td>M</td>
+<td>BR-203</td>
+<td><strong>Given</strong> Kỹ thuật A ghi <strong>When</strong> A tự kiểm <strong>Then</strong> bị chặn nếu tách quyền bật. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-MTR-05</td>
+<td>Phân biệt đồng hồ tổng và căn hộ; cho phép nhập đồng hồ tổng</td>
+<td>1</td>
+<td>S</td>
+<td>BR-204</td>
+<td><strong>Given</strong> tòa có đồng hồ tổng <strong>When</strong> nhập chỉ số tổng <strong>Then</strong> lưu riêng, dùng cho đối chiếu A3. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-MTR-06</td>
+<td>Căn không có chỉ số kỳ này: đánh dấu Thiếu chỉ số, <strong>không tự tính bằng 0</strong></td>
+<td>1</td>
+<td>M</td>
+<td>BR-206; EX-204</td>
+<td><strong>Given</strong> căn không tiếp cận được <strong>When</strong> chốt kỳ <strong>Then</strong> trạng thái Thiếu chỉ số, không có tiêu thụ 0 ngầm. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-MTR-07</td>
+<td>Khóa chỉ số kỳ (người phụ trách đề nghị, Trưởng/phó BQL duyệt); sau khóa không sửa bản ghi gốc — sai thì tạo <strong>bản đính chính chỉ-thêm</strong> có Trưởng/phó BQL duyệt, là giá trị hiệu lực của điểm đọc cho mọi tính toán sau (CR-001, D-063, D-064)</td>
+<td>1</td>
+<td>M</td>
+<td>BR-207, 505; O-01</td>
+<td><strong>Given</strong> kỳ đã khóa chỉ số <strong>When</strong> sửa trực tiếp <strong>Then</strong> bị từ chối; <strong>When</strong> tạo đính chính và BQL duyệt <strong>Then</strong> bản gốc giữ nguyên, bản đính chính được dùng. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-MTR-08</td>
+<td>Chuyển nhà giữa kỳ: nhập chỉ số bổ sung tại ngày chuyển</td>
+<td>1</td>
+<td>S</td>
+<td>EX-205; O-08</td>
+<td><strong>Given</strong> quan hệ kết thúc giữa kỳ <strong>When</strong> nhập chỉ số tại ngày kết thúc <strong>Then</strong> kỳ chia hai đoạn; nợ vẫn gắn căn. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-MTR-09</td>
+<td>Bản đính chính chỉ số hoặc chỉ số bổ sung sinh chênh lệch cho <strong>toàn bộ khoảng tiêu thụ bị ảnh hưởng</strong>; với mỗi (kỳ gốc, loại phí, căn): chênh lệch = tiền đúng tính lại theo biểu giá gốc − tổng tiền phải thu đã ghi (gồm điều chỉnh trước), không trừ tiền đã thanh toán; mỗi bản đính chính sinh dòng tối đa một lần; tính theo đặc tả <code>by_days</code> (CR-001 §5) với kỳ theo lịch chốt hằng tháng (D-076) (CR-001, D-063, D-068, D-077)</td>
+<td>1</td>
+<td>M</td>
+<td>BR-201, 207, 505; SC-103, 108</td>
+<td><strong>Given</strong> đã điều chỉnh giảm 30.000 đồng <strong>When</strong> đính chính mới cho thấy cần giảm tổng 40.000 đồng <strong>Then</strong> chỉ ghi thêm −10.000 đồng; <strong>When</strong> chạy lại hoặc hai đính chính đồng thời <strong>Then</strong> không sinh dòng trùng. <strong>T</strong></td>
+</tr>
+</tbody></table>
+<h3>4.6. PAY — Thu tiền, công nợ, điều chỉnh (L5; P-04, P-05)</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Yêu cầu</th>
+<th>Đ</th>
+<th>Ưu</th>
+<th>Truy vết</th>
+<th>AC</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>FR-PAY-01</td>
+<td>Ghi nhận thu thủ công (tiền mặt, chuyển khoản, QR ngân hàng) <strong>kèm chứng từ/tham chiếu</strong></td>
+<td>1</td>
+<td>M</td>
+<td>BR-404; SC-106</td>
+<td><strong>Given</strong> thu tiền mặt <strong>When</strong> Thủ quỹ ghi <strong>Then</strong> có phiếu thu và tham chiếu; thiếu chứng từ bị chặn. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-PAY-02</td>
+<td>Gạch nợ từng phần; thứ tự phân bổ: nợ cũ nhất trước, trong kỳ nước → xe → phí quản lý → khác (cấu hình)</td>
+<td>1</td>
+<td>M</td>
+<td>BR-401, 402</td>
+<td><strong>Given</strong> nợ 3 khoản và thu thiếu <strong>When</strong> ghi thu <strong>Then</strong> gạch theo thứ tự, còn nợ đúng từng khoản. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-PAY-03</td>
+<td>Đóng dư thành Dư có; tự bù kỳ sau; hoàn/bù khoản khác khi có đề nghị và được Trưởng/phó BQL xác nhận</td>
+<td>1</td>
+<td>M</td>
+<td>BR-403; EX-402, 406</td>
+<td><strong>Given</strong> thu dư <strong>When</strong> phát hành kỳ sau <strong>Then</strong> Dư có tự bù; hoàn trả cần đề nghị + duyệt + chứng từ. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-PAY-04</td>
+<td>Hàng chờ <strong>giao dịch chưa định danh</strong>, không tự gạch nợ; gán sau khi có bằng chứng</td>
+<td>1</td>
+<td>M</td>
+<td>BR-405; EX-401</td>
+<td><strong>Given</strong> chuyển khoản không nội dung <strong>When</strong> ghi nhận <strong>Then</strong> vào hàng chờ, không đổi công nợ; sau khi gán thì gạch nợ. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-PAY-05</td>
+<td>Giao dịch đã ghi <strong>không sửa, không xóa</strong>; sai → đảo/điều chỉnh</td>
+<td>1</td>
+<td>M</td>
+<td>BR-406; SC-107</td>
+<td><strong>Given</strong> giao dịch đã ghi <strong>When</strong> cố sửa/xóa qua giao diện hoặc API <strong>Then</strong> bị từ chối. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-PAY-06</td>
+<td>Cảnh báo giao dịch trùng (căn, số tiền, thời điểm, tham chiếu)</td>
+<td>1</td>
+<td>S</td>
+<td>EX-404; SC-422</td>
+<td><strong>Given</strong> hai giao dịch giống nhau <strong>When</strong> ghi lần hai <strong>Then</strong> cảnh báo trùng, cần xác nhận. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-PAY-07</td>
+<td>Nhập dòng sao kê từ file <strong>thủ công</strong> để đối chiếu; adapter thanh toán là <strong>mô phỏng</strong>; không xử lý thẻ</td>
+<td>1</td>
+<td>S</td>
+<td>BR-404, 411; BA-05</td>
+<td><strong>Given</strong> file sao kê mẫu <strong>When</strong> nhập <strong>Then</strong> dòng khớp gợi ý ghép; người xác nhận mới ghi; không có kết nối ngân hàng thật. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-PAY-08</td>
+<td>Phát biên nhận cho mỗi giao dịch ghi</td>
+<td>1</td>
+<td>S</td>
+<td>P-04</td>
+<td><strong>Given</strong> giao dịch đã ghi <strong>When</strong> xem <strong>Then</strong> có biên nhận in/xuất được. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-PAY-09</td>
+<td>Nhắc nợ theo lịch cấu hình (trong ứng dụng + kênh mô phỏng); <strong>không tự cắt dịch vụ</strong> (không có chức năng khóa nước)</td>
+<td>1</td>
+<td>M</td>
+<td>BR-408, 737; C06</td>
+<td><strong>Given</strong> quá hạn <strong>When</strong> đến lịch nhắc <strong>Then</strong> gửi nhắc; hệ thống không có thao tác khóa dịch vụ. <strong>T + R</strong></td>
+</tr>
+<tr>
+<td>FR-PAY-10</td>
+<td>Báo cáo công nợ (aging theo kỳ, theo tòa/căn)</td>
+<td>1</td>
+<td>M</td>
+<td>BR-410; SC-114</td>
+<td><strong>Given</strong> dữ liệu mẫu <strong>When</strong> chạy báo cáo <strong>Then</strong> số nợ khớp tính tay theo kỳ. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-PAY-11</td>
+<td>Đề nghị điều chỉnh kèm lý do và chứng cứ</td>
+<td>1</td>
+<td>M</td>
+<td>BR-503; DEMO-06; EX-503</td>
+<td><strong>Given</strong> phát hiện sai đơn giá <strong>When</strong> Kế toán đề nghị thiếu lý do <strong>Then</strong> bị chặn. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-PAY-12</td>
+<td>Thông báo <strong>chưa có thu</strong>: hủy và phát hành thay thế (phiên bản mới liên kết); <strong>đã có thu</strong>: không hủy, dùng bút toán điều chỉnh</td>
+<td>1</td>
+<td>M</td>
+<td>BR-501, 502; SC-108; EX-501</td>
+<td><strong>Given</strong> thông báo đã có 1 khoản thu <strong>When</strong> chọn hủy <strong>Then</strong> bị từ chối, đề nghị điều chỉnh. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-PAY-13</td>
+<td>Duyệt điều chỉnh: Trưởng/phó BQL, sau đó BQT nếu bật; người đề nghị không tự duyệt</td>
+<td>1</td>
+<td>M</td>
+<td>BR-504; D-018; EX-504</td>
+<td><strong>Given</strong> BQT bật <strong>When</strong> BQL duyệt <strong>Then</strong> chờ BQT; từ chối ghi lý do. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-PAY-14</td>
+<td>Sau <strong>đóng sổ tài chính</strong> của kỳ (BR-505, O-01), điều chỉnh ghi vào kỳ chưa đóng sổ sớm nhất như dòng điều chỉnh có ghi kỳ gốc, có audit; khóa chỉ số, phát hành và đóng sổ là ba mốc độc lập (CR-001, D-064, D-069)</td>
+<td>1</td>
+<td>M</td>
+<td>BR-505; O-01</td>
+<td><strong>Given</strong> kỳ cũ đã đóng sổ <strong>When</strong> duyệt điều chỉnh <strong>Then</strong> dòng nằm ở kỳ chưa đóng sổ sớm nhất, tham chiếu kỳ gốc. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-PAY-15</td>
+<td>Ghi nhầm căn: <strong>đảo</strong> giao dịch và ghi lại đúng căn, cả hai có lý do; duyệt theo mức (trước/sau <strong>đóng sổ tài chính</strong>) (CR-001)</td>
+<td>1</td>
+<td>M</td>
+<td>EX-405; O-03</td>
+<td><strong>Given</strong> giao dịch sai căn <strong>When</strong> đảo và ghi lại <strong>Then</strong> công nợ hai căn đúng; có liên kết giữa các bản ghi. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-PAY-16</td>
+<td>Thông báo cư dân về điều chỉnh, hiển thị liên kết với bản cũ</td>
+<td>1</td>
+<td>S</td>
+<td>BR-506</td>
+<td><strong>Given</strong> điều chỉnh được thực hiện <strong>When</strong> gửi <strong>Then</strong> cư dân thấy thông báo kèm liên kết tới bản gốc. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-PAY-17</td>
+<td>Công nợ âm sau điều chỉnh chuyển thành Dư có</td>
+<td>1</td>
+<td>S</td>
+<td>EX-502</td>
+<td><strong>Given</strong> điều chỉnh làm nợ &lt; 0 <strong>When</strong> ghi <strong>Then</strong> phần âm thành Dư có. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-PAY-18</td>
+<td>Đóng sổ tài chính kỳ do Trưởng/phó BQL sau checklist: thông báo đã phát hành hoặc hoãn có lý do; không còn điều chỉnh chờ gắn với kỳ; hàng chờ chưa định danh đã rà soát; báo cáo đối soát đính kèm; nợ chưa thu <strong>không</strong> chặn đóng sổ và vẫn được thu trong kỳ đang mở (CR-001, D-064, D-069)</td>
+<td>1</td>
+<td>M</td>
+<td>BR-505; O-01; SC-107</td>
+<td><strong>Given</strong> còn điều chỉnh chờ gắn với kỳ <strong>When</strong> đóng sổ <strong>Then</strong> bị chặn; <strong>Given</strong> còn nợ chưa thu <strong>When</strong> đóng sổ đủ checklist <strong>Then</strong> đóng được, nợ vẫn mở. <strong>T</strong></td>
+</tr>
+</tbody></table>
+<h3>4.7. TKT &amp; EMG — Phản ánh, sửa chữa, sự cố khẩn (L6; P-06, P-07)</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Yêu cầu</th>
+<th>Đ</th>
+<th>Ưu</th>
+<th>Truy vết</th>
+<th>AC</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>FR-TKT-01</td>
+<td>Cư dân tạo phản ánh (mô tả, vị trí, ảnh, mức khẩn chọn); A-05 nhập hộ khi báo qua điện thoại</td>
+<td>1</td>
+<td>M</td>
+<td>BR-701; P-06; EX-705, EX-706</td>
+<td><strong>Given</strong> cư dân căn A <strong>When</strong> gửi phản ánh <strong>Then</strong> ticket Mới gắn căn A và người gửi. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-TKT-02</td>
+<td>Phân loại phạm vi: nội bộ điện nước cơ bản / bảo hành CĐT-nhà thầu / công cộng / không thuộc BQL (hướng dẫn rồi đóng)</td>
+<td>1</td>
+<td>M</td>
+<td>BR-702; R09</td>
+<td><strong>Given</strong> ticket đã tiếp nhận <strong>When</strong> A-10 chọn &quot;không thuộc BQL&quot; <strong>Then</strong> ticket đóng kèm câu trả lời hướng dẫn. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-TKT-03</td>
+<td>Phân công và tạo work order cho Kỹ thuật; BQL cập nhật hộ cho nhà thầu/đội CĐT (không tài khoản)</td>
+<td>1</td>
+<td>M</td>
+<td>BR-710; BA-13</td>
+<td><strong>Given</strong> ticket bảo hành CĐT <strong>When</strong> BQL chuyển đội thi công <strong>Then</strong> ghi người phụ trách ngoài và thời gian dự kiến; nhà thầu không đăng nhập. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-TKT-04</td>
+<td>Vòng đời ticket (ST-07) gồm Chờ vật tư và <strong>Mở lại</strong> trong hạn ((7 ngày)) khi cư dân không đạt</td>
+<td>1</td>
+<td>M</td>
+<td>BR-706; ST-07</td>
+<td><strong>Given</strong> ticket Chờ xác nhận <strong>When</strong> cư dân không đạt <strong>Then</strong> Mở lại về Đã phân công; quá hạn mở lại bị từ chối. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-TKT-05</td>
+<td>Hạn xử lý theo mức ưu tiên (cấu hình) và <strong>cảnh báo quá hạn</strong> cho điều phối viên/BQL</td>
+<td>1</td>
+<td>M</td>
+<td>BR-707; O-11; EX-702</td>
+<td><strong>Given</strong> ticket thường quá hạn <strong>When</strong> đến hạn <strong>Then</strong> cảnh báo gửi; ticket có lý do Chờ vật tư không tính quá hạn. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-TKT-06</td>
+<td>Ảnh trước/sau và xác nhận cư dân; không phản hồi sau hạn ((3 ngày)) tự đóng có ghi chú, mở lại được</td>
+<td>1</td>
+<td>M</td>
+<td>BR-704; EX-703</td>
+<td><strong>Given</strong> Chờ xác nhận <strong>When</strong> hết hạn không phản hồi <strong>Then</strong> Đóng &quot;chưa có phản hồi&quot;; có thể Mở lại. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-TKT-07</td>
+<td>BQL kiểm tra sơ bộ và xác nhận trước khi bàn giao lại</td>
+<td>1</td>
+<td>S</td>
+<td>BR-705</td>
+<td><strong>Given</strong> Đang xử lý xong <strong>When</strong> chuyển Chờ xác nhận <strong>Then</strong> cần bản ghi xác nhận của BQL. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-TKT-08</td>
+<td>Gắn ticket trùng vào ticket gốc; đóng gốc đóng con và thông báo</td>
+<td>1</td>
+<td>S</td>
+<td>BR-709b; EX-704; O-13</td>
+<td><strong>Given</strong> 5 ticket cùng sự cố <strong>When</strong> gắn vào ticket gốc và đóng gốc <strong>Then</strong> 5 ticket đóng kèm thông báo. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-TKT-09</td>
+<td>Chi phí/miễn phí không tự quyết; chỉ ghi &quot;phạm vi xử lý&quot;; khoản thu thủ công qua FR-FEE-05</td>
+<td>1</td>
+<td>S</td>
+<td>BR-703</td>
+<td><strong>Given</strong> ticket ngoài phạm vi miễn phí <strong>When</strong> đóng <strong>Then</strong> hệ thống không tự tạo khoản thu. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-TKT-10</td>
+<td>Báo cáo tuần/tháng: số ticket theo nhóm, thời gian xử lý, quá hạn, lỗi bảo hành tồn đọng</td>
+<td>1</td>
+<td>S</td>
+<td>BR-709; SC-114</td>
+<td><strong>Given</strong> dữ liệu mẫu <strong>When</strong> xuất báo cáo <strong>Then</strong> số liệu khớp. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-EMG-01</td>
+<td>Ca khẩn đi luồng riêng, <strong>không phụ thuộc AI</strong>; có người phụ trách ngay khi tạo; Bảo vệ, Kỹ thuật, Hành chính/CSKH, Trưởng/phó BQL mở được hồ sơ; cư dân/khách báo qua ticket khẩn hoặc hotline, không mở hồ sơ trực tiếp (CR-001, D-061)</td>
+<td>1</td>
+<td>M</td>
+<td>BR-711; SC-111; EX-712</td>
+<td><strong>Given</strong> AI tắt hoặc lỗi <strong>When</strong> tạo ca khẩn <strong>Then</strong> ca khẩn tạo và gán người phụ trách bình thường; <strong>Given</strong> Bảo vệ đang trực <strong>When</strong> mở hồ sơ <strong>Then</strong> tạo được, bắt buộc chọn người phụ trách. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-EMG-02</td>
+<td>Nhật ký diễn biến sự cố (bước, thời điểm, người, bằng chứng); thông báo cư dân; kết thúc cần <strong>người xác nhận phục hồi</strong> do Trưởng/phó BQL chỉ định trên từng sự cố (có thể từ xa); chỉ Trưởng/phó BQL đóng; loại cần xác nhận bên ngoài (PCCC, cứu nạn, nguy cơ nghiêm trọng) bị chặn đóng nếu thiếu bằng chứng; hệ thống chỉ ghi nhận bằng chứng, không tự kết luận an toàn (CR-001, D-061, D-066, D-077)</td>
+<td>1</td>
+<td>M</td>
+<td>BR-712, 713, 716; P-07; BR-714, 717</td>
+<td><strong>Given</strong> sự cố mất điện <strong>When</strong> đóng sự cố mà chưa xác nhận phục hồi <strong>Then</strong> bị chặn; <strong>When</strong> BQL chưa chỉ định người xác nhận <strong>Then</strong> sự cố vẫn xử lý và ghi diễn biến nhưng chưa đóng. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-EMG-03</td>
+<td>Nhập bù khi mất mạng, đánh dấu &quot;nhập bù&quot;</td>
+<td>1</td>
+<td>S</td>
+<td>EX-711</td>
+<td><strong>Given</strong> bản ghi nhập sau sự cố <strong>When</strong> lưu <strong>Then</strong> đánh dấu nhập bù kèm thời điểm thực tế. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-EMG-04</td>
+<td>Thể hiện rõ kênh khẩn chính (điện thoại trực) ngoài hệ thống; hệ thống không bảo đảm mọi cư dân nhận cảnh báo</td>
+<td>1</td>
+<td>S</td>
+<td>BR-715; BR-717; EX-701</td>
+<td><strong>Given</strong> thông báo khẩn <strong>When</strong> xem hướng dẫn <strong>Then</strong> hiển thị số điện thoại trực cấu hình. <strong>R</strong></td>
+</tr>
+<tr>
+<td>FR-EMG-05</td>
+<td>Liên kết nhiều báo cáo/ticket vào một hồ sơ sự cố; hạ mức thành ticket (EX-712): HC hoặc BQL đề nghị, <strong>Trưởng/phó BQL quyết định</strong>, có lý do; giữ hồ sơ gốc, liên kết và lịch sử; loại cần xác nhận bên ngoài không được hạ mức khi chưa có bằng chứng (CR-001, D-066)</td>
+<td>1</td>
+<td>M</td>
+<td>EX-712; BR-711, 717; SC-111</td>
+<td><strong>Given</strong> sự cố PCCC chưa có bằng chứng xác nhận <strong>When</strong> HC đề nghị hạ mức <strong>Then</strong> BQL không thể duyệt; <strong>Given</strong> 3 ticket cùng sự cố <strong>When</strong> liên kết <strong>Then</strong> hồ sơ hiện đủ 3 liên kết. <strong>T</strong></td>
+</tr>
+</tbody></table>
+<h3>4.8. MNT — Tài sản và bảo trì (L7; P-08)</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Yêu cầu</th>
+<th>Đ</th>
+<th>Ưu</th>
+<th>Truy vết</th>
+<th>AC</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>FR-MNT-01</td>
+<td>Danh mục tài sản/thiết bị chung theo tòa/khu vực (thang máy, bơm, tủ điện…)</td>
+<td>1</td>
+<td>M</td>
+<td>P-08; BR-722</td>
+<td><strong>Given</strong> tòa A <strong>When</strong> thêm thiết bị <strong>Then</strong> thiết bị thuộc đúng tòa/khu vực. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-MNT-02</td>
+<td>Lịch/chu kỳ và checklist theo thiết bị là <strong>cấu hình</strong> (không gắn cứng từ nguồn)</td>
+<td>1</td>
+<td>M</td>
+<td>BR-723</td>
+<td><strong>Given</strong> thay chu kỳ <strong>When</strong> lưu <strong>Then</strong> công việc kế tiếp theo chu kỳ mới, lịch sử giữ nguyên. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-MNT-03</td>
+<td>Sinh công việc đến hạn, giao Kỹ thuật theo ca</td>
+<td>1</td>
+<td>M</td>
+<td>ST-09; SC-112; EX-724</td>
+<td><strong>Given</strong> thiết bị đến hạn <strong>When</strong> chạy lịch <strong>Then</strong> tạo work order đúng người/ca. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-MNT-04</td>
+<td>Checklist có mục <strong>ảnh bắt buộc</strong>; không nộp nếu thiếu</td>
+<td>1</td>
+<td>M</td>
+<td>BR-725</td>
+<td><strong>Given</strong> mục bắt buộc ảnh <strong>When</strong> nộp thiếu ảnh <strong>Then</strong> bị chặn. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-MNT-05</td>
+<td>BQL xác nhận kết quả định kỳ; ghi sự cố; văn bản có thể xuất</td>
+<td>1</td>
+<td>M</td>
+<td>BR-721</td>
+<td><strong>Given</strong> kết quả đã nộp <strong>When</strong> BQL xác nhận <strong>Then</strong> công việc Hoàn thành; chưa xác nhận thì còn Đã nộp. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-MNT-06</td>
+<td>Kế hoạch bảo trì do Kỹ thuật/BQL lập; <strong>BQT duyệt (bật/tắt) nối tiếp</strong></td>
+<td>1</td>
+<td>M</td>
+<td>BR-726; D-018</td>
+<td><strong>Given</strong> BQT bật <strong>When</strong> BQL duyệt kế hoạch <strong>Then</strong> chờ BQT; từ chối trả về. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-MNT-07</td>
+<td>Công việc quá hạn → cảnh báo; báo cáo tỷ lệ quá hạn</td>
+<td>1</td>
+<td>S</td>
+<td>BR-727</td>
+<td><strong>Given</strong> công việc quá hạn <strong>When</strong> đến hạn <strong>Then</strong> cảnh báo và hiện trong báo cáo. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-MNT-08</td>
+<td>Phát hiện lỗi trong checklist tạo ticket liên kết</td>
+<td>1</td>
+<td>S</td>
+<td>P-08</td>
+<td><strong>Given</strong> mục &quot;không đạt&quot; <strong>When</strong> nộp <strong>Then</strong> tạo ticket liên kết công việc. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-MNT-09</td>
+<td>Kết quả của nhà thầu bảo trì do BQL nhập kèm biên bản/ảnh</td>
+<td>1</td>
+<td>S</td>
+<td>BR-728; BA-13</td>
+<td><strong>Given</strong> nhà thầu hoàn thành <strong>When</strong> BQL nhập biên bản <strong>Then</strong> lưu kèm tệp; nhà thầu không có tài khoản. <strong>T</strong></td>
+</tr>
+</tbody></table>
+<h3>4.9. QR — Checkpoint, khách, chốt bảo vệ (Q1–Q3; P-08, P-10)</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Yêu cầu</th>
+<th>Đ</th>
+<th>Ưu</th>
+<th>Truy vết</th>
+<th>AC</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>FR-QR-01</td>
+<td>Sinh và quản lý QR cho từng thiết bị; QR mã hóa định danh ngẫu nhiên, tra cứu phía máy chủ</td>
+<td>2</td>
+<td>M</td>
+<td>BR-724; Q1</td>
+<td><strong>Given</strong> thiết bị có QR <strong>When</strong> thay QR <strong>Then</strong> QR cũ vô hiệu. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-QR-02</td>
+<td>Quét QR thiết bị chỉ mở điều kiện: máy chủ kiểm tra người quét <strong>được giao việc, đúng thiết bị, đúng ca</strong>; sai → từ chối + log</td>
+<td>2</td>
+<td>M</td>
+<td>BR-724; EX-721; SC-201</td>
+<td><strong>Given</strong> Kỹ thuật B không được giao <strong>When</strong> quét QR thiết bị <strong>Then</strong> từ chối và ghi nhật ký. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-QR-03</td>
+<td>QR hỏng: nhập mã thiết bị tay + ảnh, BQL xác nhận ngoại lệ</td>
+<td>2</td>
+<td>S</td>
+<td>EX-722</td>
+<td><strong>Given</strong> QR không đọc được <strong>When</strong> nhập mã và ảnh <strong>Then</strong> mở checklist, đánh dấu ngoại lệ chờ xác nhận. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-QR-04</td>
+<td>Cư dân tạo QR khách/shipper: hạn ((1 ngày)), số lượt ((2)), cổng; giới hạn QR hiệu lực mỗi căn ((5))</td>
+<td>2</td>
+<td>M</td>
+<td>BR-741, 744, 745; SC-202</td>
+<td><strong>Given</strong> căn có 5 QR hiệu lực <strong>When</strong> tạo thêm <strong>Then</strong> bị từ chối. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-QR-05</td>
+<td>Chuyển đồ/thi công: cư dân gửi yêu cầu → BQL duyệt → cấp QR theo ngày/ca/cổng</td>
+<td>2</td>
+<td>M</td>
+<td>BR-744; SC-205</td>
+<td><strong>Given</strong> yêu cầu chuyển đồ <strong>When</strong> BQL duyệt <strong>Then</strong> QR cấp theo ngày; chưa duyệt không có QR. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-QR-06</td>
+<td>Thu hồi QR (người tạo hoặc BQL) có hiệu lực ngay</td>
+<td>2</td>
+<td>M</td>
+<td>BR-748</td>
+<td><strong>Given</strong> QR hiệu lực <strong>When</strong> thu hồi <strong>Then</strong> lần quét kế tiếp bị từ chối. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-QR-07</td>
+<td>Tại chốt: máy chủ kiểm tra <strong>còn hạn, còn lượt, đúng cổng, chưa thu hồi</strong>; giảm lượt bằng giao dịch <strong>nguyên tử</strong></td>
+<td>2</td>
+<td>M</td>
+<td>BR-741; EX-741, 742; SC-202, 203</td>
+<td><strong>Given</strong> QR còn 1 lượt <strong>When</strong> hai bảo vệ quét đồng thời <strong>Then</strong> đúng một thành công, một nhận &quot;đã dùng&quot;. <strong>T</strong> (song song)</td>
+</tr>
+<tr>
+<td>FR-QR-08</td>
+<td>Kiểm soát chiều <strong>vào</strong> có số lượt; chiều <strong>ra</strong> chỉ ghi nhận, không khóa</td>
+<td>2</td>
+<td>M</td>
+<td>BR-742; SC-204</td>
+<td><strong>Given</strong> QR đã vào <strong>When</strong> quét chiều ra <strong>Then</strong> ghi nhận và không bị chặn dù hết lượt vào. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-QR-09</td>
+<td>Màn hình bảo vệ (giả lập trình duyệt/điện thoại): quét, xác nhận, <strong>từ chối có lý do</strong>; không điều khiển barrier/khóa/thang máy</td>
+<td>2</td>
+<td>M</td>
+<td>BR-743, 746; D-010; SC-206; EX-744, 745, 746</td>
+<td><strong>Given</strong> QR hợp lệ <strong>When</strong> bảo vệ từ chối <strong>Then</strong> bắt buộc lý do và ghi nhật ký; không có lời gọi đến thiết bị. <strong>S + R</strong></td>
+</tr>
+<tr>
+<td>FR-QR-10</td>
+<td>Nhập bù khi mất mạng tại chốt (đánh dấu &quot;nhập bù&quot;)</td>
+<td>2</td>
+<td>S</td>
+<td>EX-743; SC-207</td>
+<td><strong>Given</strong> sổ giấy <strong>When</strong> nhập bù <strong>Then</strong> bản ghi đánh dấu và có thời điểm thực tế. <strong>S</strong></td>
+</tr>
+<tr>
+<td>FR-QR-11</td>
+<td>Nhật ký lượt vào/ra; dữ liệu khách là PII; retention cấu hình ((12 tháng))</td>
+<td>2</td>
+<td>M</td>
+<td>BR-749, 785; SC-413</td>
+<td><strong>Given</strong> lượt quét <strong>When</strong> xem nhật ký <strong>Then</strong> có thời điểm, cổng, bảo vệ, kết quả; truy cập theo quyền. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-QR-12</td>
+<td>Rủi ro chụp lại QR được giảm bằng hạn ngắn, lượt, thu hồi và <strong>được nêu trong luận văn</strong></td>
+<td>2</td>
+<td>S</td>
+<td>BR-747; SC-208; EX-725</td>
+<td><strong>Given</strong> tài liệu hạn chế <strong>When</strong> rà soát <strong>Then</strong> có mục rủi ro QR còn tồn tại. <strong>R</strong></td>
+</tr>
+</tbody></table>
+<h3>4.10. NTF — Thông báo (L8; P-09)</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Yêu cầu</th>
+<th>Đ</th>
+<th>Ưu</th>
+<th>Truy vết</th>
+<th>AC</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>FR-NTF-01</td>
+<td>Soạn thông báo với phạm vi toàn dự án / tòa / tầng / căn</td>
+<td>1</td>
+<td>M</td>
+<td>BR-731; SC-113; EX-734</td>
+<td><strong>Given</strong> thông báo cho tòa A <strong>When</strong> phát hành <strong>Then</strong> chỉ quan hệ hiệu lực ở tòa A là người nhận. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-NTF-02</td>
+<td>Thông báo chung/quy định cần Trưởng/phó BQL duyệt; thông báo phí theo FR-FEE-07; thông báo khẩn phát ngay</td>
+<td>1</td>
+<td>M</td>
+<td>BR-735, 738</td>
+<td><strong>Given</strong> thông báo chung <strong>When</strong> Hành chính phát hành chưa duyệt <strong>Then</strong> bị chặn; thông báo khẩn không cần duyệt. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-NTF-03</td>
+<td>Lưu trạng thái <strong>gửi / nhận / đọc</strong> riêng cho từng người nhận</td>
+<td>1</td>
+<td>M</td>
+<td>BR-732; ST-12</td>
+<td><strong>Given</strong> thông báo đã gửi <strong>When</strong> người nhận chưa mở <strong>Then</strong> trạng thái Đã gửi, không phải Đã đọc. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-NTF-04</td>
+<td>Thông tin nợ/PII chỉ gửi người có quan hệ hiệu lực qua kênh kiểm soát</td>
+<td>1</td>
+<td>M</td>
+<td>BR-733, 312</td>
+<td><strong>Given</strong> thông báo nợ căn A <strong>When</strong> phát hành <strong>Then</strong> người căn B không nhận. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-NTF-05</td>
+<td>Kênh: thông báo trong ứng dụng + <strong>một kênh ngoài mô phỏng</strong>; lỗi gửi ghi &quot;Gửi lỗi&quot; và thử lại, không báo &quot;đã gửi&quot;</td>
+<td>1</td>
+<td>M</td>
+<td>BR-734; EX-733</td>
+<td><strong>Given</strong> kênh ngoài lỗi <strong>When</strong> gửi <strong>Then</strong> trạng thái Gửi lỗi, thử lại. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-NTF-06</td>
+<td>Danh sách chưa đọc, nhắc lại; ghi nhận &quot;đã dán thông báo giấy tại sảnh&quot; cho người không có ứng dụng</td>
+<td>1</td>
+<td>S</td>
+<td>BR-734; O-17; EX-731</td>
+<td><strong>Given</strong> người nhận chưa đọc sau hạn <strong>When</strong> chạy nhắc <strong>Then</strong> hiện trong danh sách chưa đọc của Hành chính. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-NTF-07</td>
+<td>Thông báo có tệp đính kèm, hiệu lực/hết hạn; bảng tin lưu lịch sử</td>
+<td>1</td>
+<td>S</td>
+<td>BR-736</td>
+<td><strong>Given</strong> thông báo hết hiệu lực <strong>When</strong> xem bảng tin <strong>Then</strong> chuyển vào lịch sử. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-NTF-08</td>
+<td>Thu hồi/đính chính thông báo gửi nhầm, ghi nhật ký</td>
+<td>1</td>
+<td>S</td>
+<td>EX-732</td>
+<td><strong>Given</strong> gửi nhầm phạm vi <strong>When</strong> đính chính <strong>Then</strong> gửi thông báo đính chính cho cùng người nhận. <strong>T</strong></td>
+</tr>
+</tbody></table>
+<h3>4.11. AMN — Đặt tiện ích chung (U1; P-16)</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Yêu cầu</th>
+<th>Đ</th>
+<th>Ưu</th>
+<th>Truy vết</th>
+<th>AC</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>FR-AMN-01</td>
+<td>Danh mục tiện ích <strong>cấu hình</strong> (giờ mở, sức chứa, chế độ đặt: theo slot / theo sức chứa / không cần đặt, nội quy) với ngày hiệu lực; chỉ tiện ích của chung cư</td>
+<td>1</td>
+<td>M</td>
+<td>BR-791, 792, 799a, 799b</td>
+<td><strong>Given</strong> danh mục rỗng ban đầu <strong>When</strong> Quản trị thêm tiện ích <strong>Then</strong> tiện ích hiện cho cư dân đặt theo chế độ đã chọn. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-AMN-02</td>
+<td>Đặt chỗ: kiểm tra slot trống, sức chứa, quota, thời gian đệm, giờ mở, quan hệ hiệu lực</td>
+<td>1</td>
+<td>M</td>
+<td>BR-794; SC-116; EX-796</td>
+<td><strong>Given</strong> quota 2 lượt/tuần <strong>When</strong> đặt lượt thứ 3 <strong>Then</strong> bị từ chối kèm lý do (EX-791). <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-AMN-03</td>
+<td><strong>Xác nhận tự động</strong>; duyệt tay chỉ cho tiện ích/trường hợp cấu hình</td>
+<td>1</td>
+<td>M</td>
+<td>BR-793</td>
+<td><strong>Given</strong> tiện ích không cần duyệt <strong>When</strong> đặt hợp lệ <strong>Then</strong> Đã xác nhận ngay. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-AMN-04</td>
+<td>Chống chồng lịch phía máy chủ (giao dịch nguyên tử)</td>
+<td>1</td>
+<td>M</td>
+<td>BR-798; EX-792; SC-407</td>
+<td><strong>Given</strong> slot sức chứa 1 <strong>When</strong> hai người đặt cùng lúc <strong>Then</strong> đúng một thành công. <strong>T</strong> (song song)</td>
+</tr>
+<tr>
+<td>FR-AMN-05</td>
+<td>Hủy/đổi trước giờ ((2 giờ)) trả quota; no-show ghi nhận, vượt ngưỡng ((3 lần/quý)) nhắc, không khóa</td>
+<td>1</td>
+<td>S</td>
+<td>BR-798</td>
+<td><strong>Given</strong> hủy trước hạn <strong>When</strong> hủy <strong>Then</strong> quota hoàn lại; no-show ghi nhận không khóa. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-AMN-06</td>
+<td><strong>Không tính phí/cọc/phạt hủy</strong>; không chặn đặt vì nợ phí (chỉ cảnh báo BQL)</td>
+<td>1</td>
+<td>M</td>
+<td>BR-795, 796; D-025; EX-795</td>
+<td><strong>Given</strong> căn đang nợ <strong>When</strong> đặt tiện ích <strong>Then</strong> không bị chặn; BQL thấy cảnh báo; không có khoản thu tự tạo. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-AMN-07</td>
+<td>Ghi <strong>số khách đi cùng</strong> mỗi lượt, giới hạn bởi sức chứa; không tự tạo QR khách</td>
+<td>1</td>
+<td>S</td>
+<td>BR-797</td>
+<td><strong>Given</strong> sức chứa 10 <strong>When</strong> đặt cho 6 và 5 khách <strong>Then</strong> lượt vượt sức chứa bị từ chối. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-AMN-08</td>
+<td>Tiện ích đóng bảo trì hoặc quan hệ kết thúc → hủy lượt tương lai, thông báo, trả quota</td>
+<td>1</td>
+<td>S</td>
+<td>EX-793, 794</td>
+<td><strong>Given</strong> tiện ích đóng bảo trì <strong>When</strong> BQL đặt trạng thái đóng <strong>Then</strong> lượt tương lai Đã hủy kèm thông báo. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-AMN-09</td>
+<td>Không cấp quyền mở cửa/thiết bị tại tiện ích</td>
+<td>1</td>
+<td>S</td>
+<td>BR-799; E-07</td>
+<td><strong>Given</strong> lượt đã xác nhận <strong>When</strong> đến giờ <strong>Then</strong> hệ thống không gọi thiết bị khóa. <strong>R</strong></td>
+</tr>
+</tbody></table>
+<h3>4.12. AUD — Nhật ký và báo cáo (L9; P-14)</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Yêu cầu</th>
+<th>Đ</th>
+<th>Ưu</th>
+<th>Truy vết</th>
+<th>AC</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>FR-AUD-01</td>
+<td>Nhật ký <strong>bất biến</strong>: người, thời điểm, hành động, đối tượng, giá trị trước/sau, lý do; không có chức năng sửa/xóa</td>
+<td>1</td>
+<td>M</td>
+<td>BR-781; SC-411</td>
+<td><strong>Given</strong> bản ghi nhật ký <strong>When</strong> cố sửa/xóa (giao diện/API) <strong>Then</strong> bị từ chối. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-AUD-02</td>
+<td>Ghi nhật ký cho thay đổi cư dân/quyền, phát hành/điều chỉnh phí, ghi/đảo thu, đổi trạng thái ticket, duyệt, đổi cấu hình, quét QR, đặt tiện ích, thao tác AI</td>
+<td>1</td>
+<td>M</td>
+<td>BR-782; SC-114; BR-111</td>
+<td><strong>Given</strong> mỗi sự kiện trong danh sách <strong>When</strong> xảy ra <strong>Then</strong> có đúng một bản ghi nhật ký. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-AUD-03</td>
+<td>Báo cáo cơ bản: công nợ (aging), ticket quá hạn, chỉ số bất thường, bảo trì quá hạn, thất thoát nước, lượt QR</td>
+<td>1</td>
+<td>M</td>
+<td>BR-783; SC-114</td>
+<td><strong>Given</strong> dữ liệu mẫu <strong>When</strong> chạy báo cáo <strong>Then</strong> số liệu khớp bộ kiểm chứng. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-AUD-04</td>
+<td>Quyền xem báo cáo theo vai trò; BQT chỉ tổng hợp</td>
+<td>1</td>
+<td>M</td>
+<td>BR-784; ma trận §3</td>
+<td><strong>Given</strong> vai BQT <strong>When</strong> xem báo cáo <strong>Then</strong> thấy tổng hợp, không thấy PII chi tiết ngoài phạm vi duyệt. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-AUD-05</td>
+<td>Xuất báo cáo ra file (cho Excel); <strong>không</strong> đồng bộ hai chiều</td>
+<td>1</td>
+<td>S</td>
+<td>BR-787; §14.1; BR-786</td>
+<td><strong>Given</strong> báo cáo công nợ <strong>When</strong> xuất <strong>Then</strong> có file mở được bằng Excel; không có chức năng nhập ngược tự động. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-AUD-06</td>
+<td>Retention cấu hình: nhật ký thao tác và chứng từ tài chính giữ toàn bộ; log QR và ảnh đồng hồ ((12 tháng))</td>
+<td>1</td>
+<td>S</td>
+<td>BR-785; A09</td>
+<td><strong>Given</strong> log QR quá hạn lưu <strong>When</strong> chạy dọn dẹp <strong>Then</strong> chỉ xóa loại được phép; nhật ký thao tác không bị xóa. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-AUD-07</td>
+<td>Sai dữ liệu nhật ký sửa bằng bản ghi đính chính, không sửa gốc</td>
+<td>1</td>
+<td>S</td>
+<td>EX-781</td>
+<td><strong>Given</strong> bản ghi sai <strong>When</strong> đính chính <strong>Then</strong> thêm bản ghi mới liên kết bản gốc. <strong>T</strong></td>
+</tr>
+</tbody></table>
+<h3>4.13. AI — A1, A2, A3 (P-11, P-12, P-13)</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Yêu cầu</th>
+<th>Đ</th>
+<th>Ưu</th>
+<th>Truy vết</th>
+<th>AC</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>FR-AI-01</td>
+<td>A1 gợi ý nhóm sự cố, mức ưu tiên, đội kèm <strong>độ tin cậy</strong>; điều phối viên quyết định cuối</td>
+<td>3</td>
+<td>M</td>
+<td>BR-751; SC-301; BR-708</td>
+<td><strong>Given</strong> ticket thường <strong>When</strong> A1 chạy <strong>Then</strong> hiện gợi ý + độ tin cậy; ticket chỉ đổi nhóm khi người xác nhận. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-AI-02</td>
+<td><strong>Baseline từ khóa</strong> luôn sẵn sàng; hệ thống chạy được khi AI tắt/lỗi</td>
+<td>3</td>
+<td>M</td>
+<td>BR-752; EX-753</td>
+<td><strong>Given</strong> AI lỗi <strong>When</strong> tạo ticket <strong>Then</strong> dùng baseline hoặc phân loại tay, không chặn. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-AI-03</td>
+<td>Ca khẩn không đi qua AI; nếu AI thấy dấu hiệu khẩn ở ticket thường → cảnh báo, không tự nâng</td>
+<td>3</td>
+<td>M</td>
+<td>BR-753</td>
+<td><strong>Given</strong> ticket thường chứa từ khẩn <strong>When</strong> A1 chạy <strong>Then</strong> cảnh báo điều phối viên; mức ưu tiên giữ nguyên. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-AI-04</td>
+<td>Không gửi PII/ảnh cư dân sang dịch vụ ngoài; ẩn danh nếu cần</td>
+<td>3</td>
+<td>M</td>
+<td>BR-754, 767; D-022; SC-305</td>
+<td><strong>Given</strong> cấu hình AI <strong>When</strong> gọi mô hình <strong>Then</strong> nội dung gửi đi không chứa tên/SĐT/căn hộ. <strong>T + R</strong></td>
+</tr>
+<tr>
+<td>FR-AI-05</td>
+<td>Dưới ngưỡng tin cậy không đưa gợi ý</td>
+<td>3</td>
+<td>S</td>
+<td>BR-756; EX-751, 752</td>
+<td><strong>Given</strong> độ tin cậy dưới ngưỡng <strong>When</strong> hiển thị <strong>Then</strong> không có gợi ý, để người phân loại. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-AI-06</td>
+<td>Lưu gợi ý, độ tin cậy, mô hình/phiên bản và quyết định người để đánh giá</td>
+<td>3</td>
+<td>M</td>
+<td>BR-751, 755; SC-302</td>
+<td><strong>Given</strong> quyết định người <strong>When</strong> lưu <strong>Then</strong> truy vấn được cặp (gợi ý, quyết định). <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-AI-07</td>
+<td>A2 chỉ truy xuất từ tài liệu <strong>đã duyệt và còn hiệu lực</strong>; kiểm tra quyền xem</td>
+<td>3</td>
+<td>M</td>
+<td>BR-761, 764; SC-303; EX-761, 762, 763</td>
+<td><strong>Given</strong> tài liệu hết hiệu lực <strong>When</strong> hỏi <strong>Then</strong> không trích dẫn tài liệu đó. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-AI-08</td>
+<td>Trả lời kèm trích dẫn nguồn (tài liệu, mục, phiên bản); <strong>từ chối</strong> khi thiếu căn cứ và chuyển người</td>
+<td>3</td>
+<td>M</td>
+<td>BR-762; DEMO-08</td>
+<td><strong>Given</strong> câu hỏi ngoài tài liệu <strong>When</strong> hỏi <strong>Then</strong> từ chối và chuyển BQL; không bịa. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-AI-09</td>
+<td>Không trả lời dữ liệu cá nhân/công nợ căn khác</td>
+<td>3</td>
+<td>M</td>
+<td>BR-763; SC-303</td>
+<td><strong>Given</strong> hỏi &quot;căn B nợ bao nhiêu&quot; <strong>When</strong> cư dân căn A hỏi <strong>Then</strong> từ chối. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-AI-10</td>
+<td>Quản lý tài liệu FAQ: chủ nội dung, ngày hiệu lực, trạng thái Duyệt/Hết hiệu lực; Trưởng/phó BQL duyệt</td>
+<td>3</td>
+<td>M</td>
+<td>BR-764; G-10</td>
+<td><strong>Given</strong> tài liệu Nháp <strong>When</strong> chưa duyệt <strong>Then</strong> không dùng cho A2. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-AI-11</td>
+<td>Không tư vấn pháp lý; câu hỏi pháp lý từ chối kèm dẫn BQL</td>
+<td>3</td>
+<td>S</td>
+<td>BR-765</td>
+<td><strong>Given</strong> hỏi điều luật <strong>When</strong> A2 trả lời <strong>Then</strong> từ chối kèm dẫn BQL. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-AI-12</td>
+<td>A3 trên <strong>chỉ số nước</strong>: quy tắc cứng (số giảm, 0 kéo dài, nhảy vượt ngưỡng) + thống kê (trung bình trượt/z-score); thiếu lịch sử <strong>không tính</strong></td>
+<td>3</td>
+<td>M</td>
+<td>BR-771, 772; D-020; SC-304; EX-203, EX-771, 772, 773</td>
+<td><strong>Given</strong> căn có &lt; số kỳ tối thiểu <strong>When</strong> chạy A3 <strong>Then</strong> không sinh cờ thống kê. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-AI-13</td>
+<td>Cờ &quot;cần kiểm tra&quot; (không gọi là rò rỉ đã xác nhận); Kỹ thuật đóng cờ kèm kết luận (đúng/sai/không rõ)</td>
+<td>3</td>
+<td>M</td>
+<td>BR-773</td>
+<td><strong>Given</strong> cờ mở <strong>When</strong> Kỹ thuật đóng không kết luận <strong>Then</strong> bị chặn. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-AI-14</td>
+<td>Đối chiếu đồng hồ tổng với tổng nhánh → cờ cấp tòa; báo cáo % thất thoát</td>
+<td>3</td>
+<td>S</td>
+<td>BR-774; BR-729</td>
+<td><strong>Given</strong> tổng nhánh chênh quá ngưỡng <strong>When</strong> chạy <strong>Then</strong> cờ cấp tòa. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-AI-15</td>
+<td>Ngưỡng/z-score là cấu hình</td>
+<td>3</td>
+<td>S</td>
+<td>BR-775; FR-CFG-01</td>
+<td><strong>Given</strong> đổi ngưỡng <strong>When</strong> chạy lại <strong>Then</strong> kết quả thay đổi tương ứng. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-AI-16</td>
+<td>Kill Switch AI toàn cục: Quản trị HT hoặc Trưởng/phó BQL kích hoạt; chỉ Quản trị HT hủy kích hoạt và đổi cờ AI; bắt buộc lý do và audit; hủy Kill Switch <strong>không</strong> bật External LLM; nghiệp vụ thủ công tiếp tục khi Kill Switch bật (CR-001, D-050, D-074)</td>
+<td>3</td>
+<td>M</td>
+<td>D-050; BR-752; SC-305</td>
+<td><strong>Given</strong> Kill Switch bật <strong>When</strong> gọi A1/A2/A3/OCR <strong>Then</strong> từ chối, thao tác tay vẫn chạy; <strong>When</strong> BQL hủy kích hoạt <strong>Then</strong> bị từ chối; <strong>When</strong> QT hủy kèm lý do <strong>Then</strong> thành công, External LLM vẫn tắt. <strong>T</strong></td>
+</tr>
+</tbody></table>
+<h3>4.14. OCR &amp; SIM (Đợt 4 và 5)</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Yêu cầu</th>
+<th>Đ</th>
+<th>Ưu</th>
+<th>Truy vết</th>
+<th>AC</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>FR-OCR-01</td>
+<td>OCR đọc số từ ảnh đồng hồ; <strong>người xác nhận trước khi lưu</strong></td>
+<td>4</td>
+<td>M</td>
+<td>A4; SC-401</td>
+<td><strong>Given</strong> ảnh hợp lệ <strong>When</strong> OCR trả số <strong>Then</strong> hiện để xác nhận; chưa lưu cho đến khi người xác nhận. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-OCR-02</td>
+<td>Không lưu số sai/chưa xác nhận; nhập tay luôn dùng được</td>
+<td>4</td>
+<td>M</td>
+<td>SC-402</td>
+<td><strong>Given</strong> OCR lỗi <strong>When</strong> người nhập tay <strong>Then</strong> lưu bằng nguồn <code>nhập tay</code>. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-OCR-03</td>
+<td>Chỉ bật khi có bộ ảnh có quyền sử dụng (100–200) và kiểm kê giấy phép</td>
+<td>4</td>
+<td>M</td>
+<td>SC-403, 404; A05</td>
+<td><strong>Given</strong> thiếu ảnh hợp lệ <strong>When</strong> đánh giá <strong>Then</strong> ghi &quot;không đánh giá&quot; thay vì dùng ảnh chưa rõ quyền. <strong>R</strong></td>
+</tr>
+<tr>
+<td>FR-SIM-01</td>
+<td>Simulator phát sự kiện lặp, trễ, mất kết nối</td>
+<td>5</td>
+<td>S</td>
+<td>SC-501</td>
+<td><strong>Given</strong> simulator <strong>When</strong> chạy kịch bản <strong>Then</strong> sự kiện lặp/trễ/mất xuất hiện theo cấu hình. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-SIM-02</td>
+<td>Chống tạo trùng theo định danh sự kiện</td>
+<td>5</td>
+<td>S</td>
+<td>EX-713; SC-501</td>
+<td><strong>Given</strong> sự kiện trùng định danh <strong>When</strong> nhận <strong>Then</strong> chỉ ghi một bản. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-SIM-03</td>
+<td>Dữ liệu gắn <code>nguồn = giả lập</code>; không dùng để kết luận thực tế</td>
+<td>5</td>
+<td>S</td>
+<td>EX-774; SC-502</td>
+<td><strong>Given</strong> dữ liệu giả lập <strong>When</strong> hiển thị <strong>Then</strong> có nhãn; báo cáo tách riêng. <strong>T</strong></td>
+</tr>
+<tr>
+<td>FR-SIM-04</td>
+<td>Thiết bị im lặng ≠ &quot;bình thường&quot; (trạng thái &quot;không biết&quot;)</td>
+<td>5</td>
+<td>S</td>
+<td>SC-503</td>
+<td><strong>Given</strong> thiết bị không phát trong khoảng cấu hình <strong>When</strong> kiểm tra <strong>Then</strong> trạng thái Không rõ, không phải Bình thường. <strong>T</strong></td>
+</tr>
+</tbody></table>
+<hr>
+<h2>5. Yêu cầu phi chức năng (chọn lọc — ISO/IEC 25010; mức OWASP ASVS chọn lọc, không tuyên bố chứng nhận)</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Nhóm</th>
+<th>Yêu cầu</th>
+<th>Đ</th>
+<th>Truy vết</th>
+<th>AC</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>NFR-01</td>
+<td>Bảo mật — xác thực</td>
+<td>Đăng nhập bằng danh tính riêng; mật khẩu lưu dạng băm có muối; khóa tạm khi thất bại liên tiếp; phiên hết hạn</td>
+<td>1</td>
+<td>proposal §4.1 (ASVS); SC-109</td>
+<td><strong>Given</strong> 5 lần sai liên tiếp <strong>When</strong> thử lần thứ 6 <strong>Then</strong> bị khóa tạm (số lần và thời gian cấu hình); mật khẩu không xuất hiện ở nhật ký/DB dạng rõ. <strong>T</strong></td>
+</tr>
+<tr>
+<td>NFR-02</td>
+<td>Bảo mật — phân quyền</td>
+<td>Kiểm quyền <strong>phía máy chủ</strong> cho mọi thao tác; không dựa vào ẩn giao diện</td>
+<td>1</td>
+<td>SC-109</td>
+<td><strong>Given</strong> thao tác không có quyền <strong>When</strong> gọi trực tiếp <strong>Then</strong> từ chối. <strong>T</strong></td>
+</tr>
+<tr>
+<td>NFR-03</td>
+<td>Bảo mật — dữ liệu</td>
+<td>Truyền dữ liệu qua kênh mã hóa; dữ liệu nhạy cảm không ghi nhật ký ứng dụng; kiểm tra đầu vào; chống tấn công phổ biến (chọn lọc theo ASVS)</td>
+<td>1</td>
+<td>proposal §4.1</td>
+<td><strong>Given</strong> danh sách kiểm ASVS chọn lọc <strong>When</strong> rà soát <strong>Then</strong> mỗi mục có kết quả đạt/không áp dụng kèm lý do. <strong>R</strong></td>
+</tr>
+<tr>
+<td>NFR-04</td>
+<td>Riêng tư — PII</td>
+<td>Dữ liệu cá nhân gắn nhãn PII; tối thiểu hóa; không PII thật trong repo/dữ liệu demo; chưa chọn luật áp dụng (A09)</td>
+<td>1</td>
+<td>D-022; BA-03; SC-413, 414</td>
+<td><strong>Given</strong> kho mã nguồn <strong>When</strong> quét <strong>Then</strong> không có dữ liệu cá nhân thật. <strong>R + T</strong></td>
+</tr>
+<tr>
+<td>NFR-05</td>
+<td>Toàn vẹn</td>
+<td>Giao dịch tiền và nhật ký không mất khi lỗi giữa chừng; ghi nhận tiền/lượt QR/đặt chỗ theo giao dịch nguyên tử</td>
+<td>1</td>
+<td>SC-203, 407, 422</td>
+<td><strong>Given</strong> lỗi giữa lúc ghi thu <strong>When</strong> khôi phục <strong>Then</strong> hoặc đã ghi đủ hoặc không ghi. <strong>T</strong></td>
+</tr>
+<tr>
+<td>NFR-06</td>
+<td>Tiền tệ, thời gian, ngôn ngữ</td>
+<td>VND (số nguyên đồng, không sai số làm tròn); múi giờ Asia/Ho_Chi_Minh; giao diện tiếng Việt có dấu</td>
+<td>1</td>
+<td>proposal §5.6; SC-412</td>
+<td><strong>Given</strong> phép tính phí <strong>When</strong> so tính tay <strong>Then</strong> không lệch đồng; ngày giờ hiển thị theo múi giờ. <strong>T</strong></td>
+</tr>
+<tr>
+<td>NFR-07</td>
+<td>Khả dụng demo</td>
+<td>Chạy trên môi trường demo của nhóm; có thể khôi phục dữ liệu mẫu; không cam kết sẵn sàng vận hành thật</td>
+<td>1</td>
+<td>D-004; SC-431</td>
+<td><strong>Given</strong> môi trường demo <strong>When</strong> nạp lại dữ liệu mẫu <strong>Then</strong> trạng thái đầu kịch bản được khôi phục. <strong>T</strong></td>
+</tr>
+<tr>
+<td>NFR-08</td>
+<td>Hiệu năng demo (giữ chỗ)</td>
+<td>Phát hành 1 kỳ cho toàn bộ căn ≤ ((60 s)); thao tác thường ≤ ((2 s)) với dữ liệu 2 tòa</td>
+<td>1</td>
+<td>SC-431, 432; T-02</td>
+<td><strong>Given</strong> dữ liệu 2 tòa <strong>When</strong> phát hành kỳ <strong>Then</strong> trong ngưỡng cấu hình; số liệu chỉ phục vụ demo. <strong>T</strong></td>
+</tr>
+<tr>
+<td>NFR-09</td>
+<td>Dễ bảo trì/cấu hình</td>
+<td>Giá trị nghiệp vụ không gắn cứng; phụ thuộc ngoài đi qua giao diện chuẩn (adapter)</td>
+<td>1</td>
+<td>FR-CFG-01; proposal §3.2D</td>
+<td><strong>Given</strong> rà soát mã <strong>When</strong> tìm hằng số nghiệp vụ <strong>Then</strong> không có đơn giá/ngưỡng/quota cứng. <strong>R</strong></td>
+</tr>
+<tr>
+<td>NFR-10</td>
+<td>Khả năng kiểm thử</td>
+<td>Mỗi FR có test tương ứng; có bộ dữ liệu tổng hợp tham số hóa (DS-1…DS-9)</td>
+<td>1</td>
+<td>success-criteria §7</td>
+<td><strong>Given</strong> FR đã làm <strong>When</strong> chạy test <strong>Then</strong> có test truy vết về FR. <strong>R</strong></td>
+</tr>
+<tr>
+<td>NFR-11</td>
+<td>Khả năng giải thích AI</td>
+<td>AI kèm độ tin cậy và nguồn; lưu mô hình/phiên bản; tách dữ liệu tổng hợp/công khai/thật khi đánh giá</td>
+<td>3</td>
+<td>proposal §4.3; E3, E4</td>
+<td><strong>Given</strong> báo cáo đánh giá <strong>When</strong> xem <strong>Then</strong> mỗi chỉ số ghi cỡ mẫu và loại dữ liệu. <strong>R</strong>; BR-766, 776</td>
+</tr>
+<tr>
+<td>NFR-12</td>
+<td>Sao lưu (giữ chỗ)</td>
+<td>Có cách sao lưu/khôi phục dữ liệu demo; chưa đặt RPO/RTO</td>
+<td>1</td>
+<td>ASSUMPTION</td>
+<td><strong>Given</strong> sao lưu <strong>When</strong> khôi phục <strong>Then</strong> dữ liệu khớp. <strong>T</strong></td>
+</tr>
+<tr>
+<td>NFR-13</td>
+<td>Khả dụng ngoại tuyến (hạn chế)</td>
+<td>Mất mạng tại chốt/hiện trường: quy trình <strong>nhập bù</strong> thủ công; không cam kết đồng bộ tự động ở phiên bản đầu</td>
+<td>2</td>
+<td>EX-723, 743; O-18</td>
+<td><strong>Given</strong> mất mạng giả lập <strong>When</strong> nhập bù <strong>Then</strong> bản ghi đánh dấu và có thời điểm thực tế. <strong>S</strong></td>
+</tr>
+</tbody></table>
+<hr>
+<h2>6. Ràng buộc và giả định đã áp dụng</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Ràng buộc/giả định</th>
+<th>Nhãn · Nguồn</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>C-1</td>
+<td>Nhóm 2 người; thời gian chưa biết; không rubric; tiêu chí tự xác định</td>
+<td>USER · D-029, D-032</td>
+</tr>
+<tr>
+<td>C-2</td>
+<td>Prototype, 2 tòa dữ liệu mô phỏng, không PII thật</td>
+<td>USER · D-004, D-022, D-023</td>
+</tr>
+<tr>
+<td>C-3</td>
+<td>IoT chỉ giả lập; không CCTV/barrier/BMS/thẻ vật lý/ANPR</td>
+<td>USER · D-012, D-017</td>
+</tr>
+<tr>
+<td>C-4</td>
+<td>Thanh toán thật và tiền điện sinh hoạt ngoài</td>
+<td>USER · D-014; BA-05</td>
+</tr>
+<tr>
+<td>C-5</td>
+<td>BQL chỉ trả lời khảo sát; các mục cần BQL xác nhận (Q05, Q08, Q10, C03) là <strong>ASSUMPTION</strong> chưa kiểm chứng</td>
+<td>USER · D-027; BA-16</td>
+</tr>
+<tr>
+<td>C-6</td>
+<td>Luật bảo vệ dữ liệu cá nhân và các điều pháp lý <strong>chưa chọn/đối chiếu</strong></td>
+<td>SOURCE CLAIM · A09, C07–C09, C13</td>
+</tr>
+<tr>
+<td>C-7</td>
+<td>Các giá trị giữ chỗ ((…)) là cấu hình, chưa phải số liệu nghiệp vụ</td>
+<td>PROPOSAL</td>
+</tr>
+<tr>
+<td>C-8</td>
+<td>Chưa chọn kiến trúc/stack; yêu cầu viết <strong>độc lập công nghệ</strong></td>
+<td>USER · D-006 (PROPOSAL), D-031</td>
+</tr>
+</tbody></table>
+<h2>7. Ma trận truy vết P → FR → SC</h2>
+<table>
+<thead>
+<tr>
+<th>Quy trình</th>
+<th>FR</th>
+<th>SC</th>
+<th>DEMO</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>P-01</td>
+<td>FR-RES-01…10, FR-RES-16, FR-AUTH-01…07</td>
+<td>SC-102, 109</td>
+<td>DEMO-01, 07</td>
+</tr>
+<tr>
+<td>P-02</td>
+<td>FR-MTR-01…09, FR-OCR-01…03</td>
+<td>SC-103, 401…404</td>
+<td>DEMO-01</td>
+</tr>
+<tr>
+<td>P-03</td>
+<td>FR-FEE-01…11, FR-CFG-01…02</td>
+<td>SC-104, 105, 117</td>
+<td>DEMO-01</td>
+</tr>
+<tr>
+<td>P-04</td>
+<td>FR-PAY-01…10</td>
+<td>SC-106, 107, 422</td>
+<td>DEMO-01</td>
+</tr>
+<tr>
+<td>P-05</td>
+<td>FR-PAY-11…18</td>
+<td>SC-107, 108</td>
+<td>DEMO-06</td>
+</tr>
+<tr>
+<td>P-06</td>
+<td>FR-TKT-01…10</td>
+<td>SC-110</td>
+<td>DEMO-02</td>
+</tr>
+<tr>
+<td>P-07</td>
+<td>FR-EMG-01…05</td>
+<td>SC-111</td>
+<td>DEMO-02</td>
+</tr>
+<tr>
+<td>P-08</td>
+<td>FR-MNT-01…09, FR-QR-01…03</td>
+<td>SC-112, 201</td>
+<td>DEMO-03</td>
+</tr>
+<tr>
+<td>P-09</td>
+<td>FR-NTF-01…08</td>
+<td>SC-113</td>
+<td>—</td>
+</tr>
+<tr>
+<td>P-10</td>
+<td>FR-QR-04…12</td>
+<td>SC-202…208</td>
+<td>DEMO-04</td>
+</tr>
+<tr>
+<td>P-11</td>
+<td>FR-AI-01…06, FR-AI-16</td>
+<td>SC-301, 302, 305</td>
+<td>DEMO-02</td>
+</tr>
+<tr>
+<td>P-12</td>
+<td>FR-AI-07…11</td>
+<td>SC-303, 305</td>
+<td>DEMO-08</td>
+</tr>
+<tr>
+<td>P-13</td>
+<td>FR-AI-12…15</td>
+<td>SC-304</td>
+<td>DEMO-08</td>
+</tr>
+<tr>
+<td>P-14</td>
+<td>FR-AUD-01…07</td>
+<td>SC-114, 411</td>
+<td>—</td>
+</tr>
+<tr>
+<td>P-15</td>
+<td>FR-RES-11…15</td>
+<td>SC-115</td>
+<td>DEMO-07</td>
+</tr>
+<tr>
+<td>P-16</td>
+<td>FR-AMN-01…09</td>
+<td>SC-116, 407</td>
+<td>DEMO-05</td>
+</tr>
+<tr>
+<td>IoT giả lập</td>
+<td>FR-SIM-01…04</td>
+<td>SC-501…504</td>
+<td>DEMO-09</td>
+</tr>
+<tr>
+<td>NFR</td>
+<td>NFR-01…13</td>
+<td>SC-411…414, 421…423, 431…432</td>
+<td>—</td>
+</tr>
+</tbody></table>
+<p><strong>Phủ khả năng đã duyệt:</strong> L1 (RES), L2 (AUTH), L3 (FEE, CFG), L4 (MTR), L5 (PAY), L6 (TKT, EMG), L7 (MNT), L8 (NTF), L9 (AUD), V1 (RES-11…15), U1 (AMN), Q1–Q3 (QR), A1–A3 (AI), A4 (OCR), IoT giả lập (SIM). Không có FR ngoài phạm vi proposal.</p>
+<h2>8. Điều chưa rõ (Open Questions) — không tự trả lời</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Câu hỏi</th>
+<th>Mặc định đang dùng</th>
+<th>Ảnh hưởng FR</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>SR-01</td>
+<td>Ma trận quyền ở §3 là đề xuất; BQL thật có tách chức danh như vậy không (mỗi vị trí một người — S02)?</td>
+<td>Tách khi có thể, cấu hình tắt được</td>
+<td>FR-AUTH-04, FR-FEE-07</td>
+</tr>
+<tr>
+<td>SR-02</td>
+<td>Vai trò &quot;Điều phối viên&quot; thực tế là chức danh nào?</td>
+<td>Hành chính/CSKH kiêm</td>
+<td>FR-TKT-02/03</td>
+</tr>
+<tr>
+<td>SR-03</td>
+<td>Số lần/thời gian khóa đăng nhập, độ dài mật khẩu</td>
+<td>Cấu hình, chốt ở thiết kế</td>
+<td>NFR-01</td>
+</tr>
+<tr>
+<td>SR-04</td>
+<td>Danh sách kiểm ASVS chọn lọc cụ thể</td>
+<td>Chốt ở TASK-007 (security design)</td>
+<td>NFR-03</td>
+</tr>
+<tr>
+<td>SR-05</td>
+<td>Ngưỡng tối thiểu số kỳ lịch sử cho A3</td>
+<td>Cấu hình; mặc định vài kỳ (giữ chỗ)</td>
+<td>FR-AI-12</td>
+</tr>
+<tr>
+<td>SR-06</td>
+<td>Retention và yêu cầu xóa dữ liệu cá nhân theo luật (A09)</td>
+<td>Giữ chỗ 12 tháng cho log QR/ảnh; yêu cầu xóa chưa xác định</td>
+<td>FR-AUD-06, EX-782</td>
+</tr>
+<tr>
+<td>SR-07</td>
+<td>Có cần xuất chứng từ dạng PDF cho biên nhận/thông báo?</td>
+<td>Xuất được để in; định dạng chốt ở thiết kế</td>
+<td>FR-PAY-08</td>
+</tr>
+<tr>
+<td>SR-08</td>
+<td>Danh mục tiện ích thật</td>
+<td>Người dùng cung cấp sau</td>
+<td>FR-AMN-01</td>
+</tr>
+<tr>
+<td>SR-09</td>
+<td>Giá trị giữ chỗ (7 ngày, 3 ngày, 5 QR, 12 tháng…)</td>
+<td>Cấu hình</td>
+<td>nhiều FR</td>
+</tr>
+<tr>
+<td>SR-10</td>
+<td>Thời hạn được xem lịch sử sau khi hết quan hệ (FR-RES-16)</td>
+<td>Theo retention của loại dữ liệu (CR-001 OPEN)</td>
+<td>FR-RES-16</td>
+</tr>
+<tr>
+<td>SR-11</td>
+<td>Danh mục khóa cấu hình theo nhóm <code>money</code>/<code>deadline</code>/<code>resident_rights</code>/<code>technical</code></td>
+<td>Khóa chưa phân loại xử lý như cần duyệt (D-067)</td>
+<td>FR-CFG-01</td>
+</tr>
+<tr>
+<td>SR-12</td>
+<td>Căn cứ biểu giá nước (quyết định giá của UBND tỉnh; TT 145/2025) và phí trông giữ xe</td>
+<td>Ghi loại căn cứ, dữ liệu tổng hợp (A28, A29)</td>
+<td>FR-CFG-02</td>
+</tr>
+<tr>
+<td>SR-13</td>
+<td>Quy tắc cho kỳ đầu, kỳ chuyển lịch, kỳ bất thường</td>
+<td>Không tự cấp định mức đầy đủ, không tự sinh tiền nước (D-076, D-077)</td>
+<td>FR-FEE-09, FR-MTR-09</td>
+</tr>
+<tr>
+<td>SR-14</td>
+<td>Định mức nước theo nhân khẩu (per_person)</td>
+<td>Ngoài prototype; chỉ per_meter (D-076)</td>
+<td>FR-FEE-04</td>
+</tr>
+</tbody></table>
+<h2>9. Checkpoint TASK-005</h2>
+<ul>
+<li><em>Đã xong:</em> SRS gọn gồm ma trận quyền, các FR bản đầu (rev.1 nâng lên 146 FR, xem §10) (RES 15, AUTH 7, CFG 2, FEE 11, MTR 8, PAY 17, TKT 10, EMG 4, MNT 9, QR 12, NTF 8, AMN 9, AUD 7, AI 15, OCR 3, SIM 4) kèm AC Given/When/Then, 13 NFR, ràng buộc, ma trận truy vết P→FR→SC.</li>
+<li><em>Quyết định mới:</em> không có USER DECISION mới; mọi quyền và giá trị là PROPOSAL/ASSUMPTION có nhãn.</li>
+<li><em>Chờ:</em> SR-01…SR-09; bạn duyệt SRS sau khi có bộ mô hình UML (TASK-005b) — <strong>Gate 1</strong>.</li>
+<li><em>Bước tiếp:</em> TASK-005b (use case, domain model, activity, state, sequence mức hệ thống). Vẫn chưa kiến trúc/ERD/API/code.</li>
+</ul>
+<h2>10. Ghi nhận sửa đổi rev.1 (CR-001, 19/10/2026)</h2>
+<ul>
+<li><em>Đã áp dụng:</em> CR-001 mục 01–08 theo D-061…D-077: 22 dòng mới ở §3, sửa ô HC hàng duyệt quan hệ cư trú; sửa FR-RES-03, 05, FR-AUTH-03, 04, FR-CFG-01, 02, FR-FEE-07, 08, 09, FR-MTR-07, FR-PAY-14, 15, FR-EMG-01, 02; thêm FR-RES-16, FR-MTR-09, FR-PAY-18, FR-EMG-05, FR-AI-16 ⇒ <strong>146 FR</strong>; §7 và §8 (SR-10…SR-14) cập nhật.</li>
+<li><em>Không phải:</em> phê duyệt Gate 3; các mục OPEN của CR-001 chưa quyết định.</li>
+<li><em>Bước tiếp:</em> đồng bộ PlantUML (SD-02, SD-03, SD-13, SD-14), ma trận quyền và các DRAFT TASK-007.</li>
+</ul>
+</body></html>

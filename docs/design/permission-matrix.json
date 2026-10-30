@@ -454,15 +454,19 @@
    "building",
    {
     "BQL": [
+     "meter_reading_correction.read",
      "meter_reading_correction.approve"
     ],
     "KT": [
+     "meter_reading_correction.read",
      "meter_reading_correction.request"
     ],
     "TQ": [
+     "meter_reading_correction.read",
      "meter_reading_correction.request"
     ],
     "KY": [
+     "meter_reading_correction.read",
      "meter_reading_correction.request"
     ]
    }
@@ -502,12 +506,15 @@
    "building",
    {
     "BQL": [
+     "payment.payer_link_read",
      "payment.payer_verify"
     ],
     "KT": [
+     "payment.payer_link_read",
      "payment.payer_link_request"
     ],
     "TQ": [
+     "payment.payer_link_read",
      "payment.payer_link_request"
     ]
    }
@@ -637,9 +644,11 @@
    "building",
    {
     "BQL": [
+     "asset.change_read",
      "asset.approve"
     ],
     "KY": [
+     "asset.change_read",
      "asset.request"
     ]
    }
@@ -648,15 +657,19 @@
    "building",
    {
     "BQL": [
+     "meter.change_read",
      "meter.approve"
     ],
     "KT": [
+     "meter.change_read",
      "meter.request"
     ],
     "TQ": [
+     "meter.change_read",
      "meter.request"
     ],
     "KY": [
+     "meter.change_read",
      "meter.request"
     ]
    }
@@ -665,9 +678,11 @@
    "building",
    {
     "BQL": [
+     "gate.change_read",
      "gate.approve_change"
     ],
     "BV": [
+     "gate.change_read",
      "gate.request_change"
     ]
    }

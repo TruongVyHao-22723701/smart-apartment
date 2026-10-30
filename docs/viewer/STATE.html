@@ -1,21 +1,42 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>STATE</title>
-<style>body{font:15px/1.6 system-ui,sans-serif;max-width:1100px;margin:24px auto;padding:0 16px;color:#222}
-table{border-collapse:collapse;display:block;overflow:auto}td,th{border:1px solid #ccc;padding:4px 8px}
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>STATE</title><style>body{font:15px/1.6 system-ui,sans-serif;max-width:1100px;margin:24px auto;padding:0 16px;color:#222}
+table{border-collapse:collapse;display:block;overflow:auto}td,th{border:1px solid #ccc;padding:4px 8px;vertical-align:top}
 th{background:#f3f3f3}pre{background:#f6f6f6;padding:10px;overflow:auto}code{font-size:13px}
-.mermaid{background:#fff;border:1px solid #ddd;padding:8px;margin:12px 0;overflow:auto}
-@media (prefers-color-scheme:dark){body{background:#161616;color:#ddd}th{background:#222}td,th{border-color:#444}pre{background:#222}.mermaid{background:#fafafa}}</style>
-</head><body><div id="c">Đang tải…</div>
-<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
-<script type="module">
-import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs";
-const md = "# Project state (short) — update at the end of every task\n\n**Updated:** 19/10/2026 · **Phase:** TASK-007 design (DRAFT, not Gate 3) · **Next:** independent audit done (`docs/audit/`, 29 findings: P1 4); CR-001 applied (D-078): SRS rev.1 (146 FR), SD-02/03/13/14, permission matrix (140 actions), DBML 73 tables, data-model/security/api rev.1 (191 endpoints). Open: SR-10…SR-14, audit findings outside CR-001 (AF-006 cascade, AF-009…AF-014, AF-016, AF-017, P3). #4–#5 only when the user says so.\nRead this first; open the long documents only for the section you need.\n\n## Approved (authority)\n- Gate 1: SRS v0.1 + models (D-036, D-039). D-022: no PII or images to external AI.\n- **Gate 2 (D-053):** `docs/architecture/architecture-decision-v0.1.md` §6 (ADR-P01…P15).\n  Option B: React + TypeScript + Tailwind (Responsive Web/PWA) · NestJS modular monolith ·\n  one PostgreSQL · Docker Compose on one machine · GitHub Actions, versioned images, manual\n  deploy approval, rollback · AI Gateway: local AI on, external LLM off (L0), global kill switch.\n- Kill switch roles (D-050): activate = system admin or head/deputy of management board;\n  re-enable and AI flags = system admin only; all audited.\n\n## NOT approved\nMFA/TOTP · LLM provider and budget · Payload Approval Policy · requirement changes outside the\nSRS (incl. an FR for the kill switch) · Web Push · RPO/RTO (candidate 24h/4h only) · MVP scope ·\nevery PROPOSAL / TASK-007 detail inside an ADR. Redis, Kafka, Kubernetes, microservices, MQTT stay\nDEFERRED/CONDITIONAL (activation triggers: `architecture-options-v0.1.md` §2.4).\n\n## Repo and collaboration\n- GitHub: private `TruongVyHao-22723701/smart-apartment`, branch `main` (protected: no force push, no deletion; PR not required, status checks not yet — no workflows). `research/orginal/`,\n  `archify`, `.archify/` are git-ignored on purpose (decision pending for `research/orginal`).\n- Agents: Claude Code + Codex, cross-review via branches/PRs (see `AGENTS.md`).\n- Enable local hooks once per clone: `git config core.hooksPath .githooks`.\n- One command check: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1`.\n\n## TASK-007 readiness\n- D-002 lifted for TASK-007 design outputs only (D-054): ERD, API contract, sequence, UI flows, security design. Still no application code. TASK-007 started 19/10/2026 (D-058): `docs/design/` holds data-model-v0.1.md, dbml/smart-apartment.dbml (rev.1: 73 tables, 17 TableGroups; user exports the ERD from dbdiagram.io) and security-design-v0.1.md, all DRAFT/PROPOSAL.\n- Codex đã re-check 7/7 findings TASK-006 trong `docs/reviews/codex-task-006.md`; kết quả dành cho PR #2 (`claude/review-fixes`). Không còn finding chặn merge trong phạm vi review.\n- Brief TASK-007 cần thống nhất DBML cho schema/PlantUML cho UML, thứ tự/phạm vi năm đầu ra, các lựa chọn thư viện còn mở và DoD Gate 3. Đánh giá chi tiết ở cuối báo cáo review; chưa tạo ERD/API hoặc thiết kế mới.\n\n## Agents (19/10/2026)\n- Three project agents in `.claude/agents/` (Haiku/Sonnet/Opus 5.5, exact IDs) + `skill-router` skill. Agent files load at session start: restart the session before first use. Verified 19/10/2026 from subagent transcripts after restart: haiku-scout = claude-haiku-5-5 (effort low), sonnet-engineer = claude-sonnet-5-5 (medium), opus-architect = claude-opus-5-5 (high). Re-check after Claude Code updates (D-057).\n## Open items (none blocks Gate 2)\n- User to confirm PREFERENCE answers Q-A2…Q-A10 as working direction.\n- Change requests for SRS: MFA (NFR-01) and kill-switch permissions/audit.\n- Decide whether `research/orginal` ever goes into the repo.\n- Verify: Web Push and QR scanning on iOS (F-02, F-25); backup/restore test (RPO/RTO).\n- Python ML Worker: not in MVP; feasibility for A1/A3/OCR assessed in the ADR §1.7.\n\n## Where things are\nSRS `docs/requirements/` · analysis `docs/analysis/` · UML `docs/models/puml/` ·\narchitecture `docs/architecture/` (diagrams AR-01…08 in `diagrams/`, SVG in `docs/diagrams/svg/`) ·\ndecision log `research/decision-log.md` (use `declog.py`, never hand-edit) · reviews `docs/reviews/`.\n";
-const c = document.getElementById("c");
-c.innerHTML = marked.parse(md);
-c.querySelectorAll("pre > code.language-mermaid").forEach(el => {
-  const d = document.createElement("div"); d.className = "mermaid"; d.textContent = el.textContent;
-  el.parentElement.replaceWith(d);
-});
-mermaid.initialize({startOnLoad:false, securityLevel:"strict"});
-await mermaid.run({querySelector:".mermaid"});
-</script></body></html>
+img{max-width:100%;height:auto;background:#fff;border:1px solid #ddd}
+@media (prefers-color-scheme:dark){body{background:#161616;color:#ddd}th{background:#222}td,th{border-color:#444}pre{background:#222}a{color:#8ab4f8}}</style></head><body><h1>Project state (short) — update at the end of every task</h1>
+<p><strong>Updated:</strong> 19/10/2026 · <strong>Phase:</strong> TASK-007 design (DRAFT, not Gate 3) · <strong>Next:</strong> independent audit done (<code>docs/audit/</code>, 29 findings: P1 4); CR-001 applied (D-078): SRS rev.1 (146 FR), SD-02/03/13/14, permission matrix (140 actions), DBML 73 tables, data-model/security/api rev.1 (191 endpoints). Open: SR-10…SR-14, audit findings outside CR-001 (AF-006 cascade, AF-009…AF-014, AF-016, AF-017, P3). #4–#5 only when the user says so.
+30/10/2026: instruction cleanup (<code>claude/instructions-cleanup</code>): <code>CLAUDE.md</code> imports <code>AGENTS.md</code>; constraints live only in <code>AGENTS.md</code>; PR description is the handoff. Tooling review: <code>docs/plan/ai-workflow-tooling-review-v0.1.md</code> (no tool installed).
+Read this first; open the long documents only for the section you need.</p>
+<h2>Approved / NOT approved</h2>
+<p>Single source: <code>AGENTS.md</code> § Active constraints (loaded automatically by Claude Code and Codex).
+This file tracks progress only; do not copy the constraint list here.</p>
+<h2>Repo and collaboration</h2>
+<ul>
+<li>GitHub: private <code>TruongVyHao-22723701/smart-apartment</code>, branch <code>main</code> (protected: no force push, no deletion; PR not required, status checks not yet — no workflows). <code>research/orginal/</code>,
+<code>archify</code>, <code>.archify/</code> are git-ignored on purpose (decision pending for <code>research/orginal</code>).</li>
+<li>Agents: Claude Code + Codex, cross-review via branches/PRs (see <code>AGENTS.md</code>).</li>
+<li>Enable local hooks once per clone: <code>git config core.hooksPath .githooks</code>.</li>
+<li>One command check: <code>powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1</code>.</li>
+</ul>
+<h2>TASK-007 readiness</h2>
+<ul>
+<li>D-002 lifted for TASK-007 design outputs only (D-054): ERD, API contract, sequence, UI flows, security design. Still no application code. TASK-007 started 19/10/2026 (D-058): <code>docs/design/</code> holds data-model-v0.1.md, dbml/smart-apartment.dbml (rev.1: 73 tables, 17 TableGroups; user exports the ERD from dbdiagram.io) and security-design-v0.1.md, all DRAFT/PROPOSAL.</li>
+<li>Codex đã re-check 7/7 findings TASK-006 trong <code>docs/reviews/codex-task-006.md</code>; kết quả dành cho PR #2 (<code>claude/review-fixes</code>). Không còn finding chặn merge trong phạm vi review.</li>
+<li>Brief TASK-007 cần thống nhất DBML cho schema/PlantUML cho UML, thứ tự/phạm vi năm đầu ra, các lựa chọn thư viện còn mở và DoD Gate 3. Đánh giá chi tiết ở cuối báo cáo review; chưa tạo ERD/API hoặc thiết kế mới.</li>
+</ul>
+<h2>Agents (19/10/2026)</h2>
+<ul>
+<li>Three project agents in <code>.claude/agents/</code> (Haiku/Sonnet/Opus 5.5, exact IDs) + <code>skill-router</code> skill. Agent files load at session start: restart the session before first use. Verified 19/10/2026 from subagent transcripts after restart: haiku-scout = claude-haiku-5-5 (effort low), sonnet-engineer = claude-sonnet-5-5 (medium), opus-architect = claude-opus-5-5 (high). Re-check after Claude Code updates (D-057).</li>
+</ul>
+<h2>Open items (none blocks Gate 2)</h2>
+<ul>
+<li>User to confirm PREFERENCE answers Q-A2…Q-A10 as working direction.</li>
+<li>Change requests for SRS: MFA (NFR-01) and kill-switch permissions/audit.</li>
+<li>Decide whether <code>research/orginal</code> ever goes into the repo.</li>
+<li>Verify: Web Push and QR scanning on iOS (F-02, F-25); backup/restore test (RPO/RTO).</li>
+<li>Python ML Worker: not in MVP; feasibility for A1/A3/OCR assessed in the ADR §1.7.</li>
+</ul>
+<h2>Where things are</h2>
+<p>SRS <code>docs/requirements/</code> · analysis <code>docs/analysis/</code> · UML <code>docs/models/puml/</code> ·
+architecture <code>docs/architecture/</code> (diagrams AR-01…08 in <code>diagrams/</code>, SVG in <code>docs/diagrams/svg/</code>) ·
+decision log <code>research/decision-log.md</code> (use <code>declog.py</code>, never hand-edit) · reviews <code>docs/reviews/</code>.</p>
+</body></html>
