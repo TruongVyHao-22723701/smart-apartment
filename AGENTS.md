@@ -37,6 +37,12 @@ PR's "Constraint delta". Do not copy this list into other files; point here.
   always get it), and no ASK item is touched. ASK items still stop for the user: packages or versions outside
   D-089 (including the Multer bump, D-091), APPROVED content, a failed PoC whose fallback changes the design,
   undecided security/privacy/MVP questions, closing L0A. No force push, no repo-setting changes.
+- **Unattended L0A run (D-094, 31/10/2026):** opus-architect replaces Codex as reviewer and re-checker of lane A
+  PRs (Codex is not running); D-092 merge rules otherwise unchanged. Routine pieces may go to cheaper
+  subagents (haiku-scout, sonnet-engineer). While the user is away, Claude picks the safest in-plan default for an
+  open design, security or MVP question instead of stopping, records it as PROPOSAL (decision log + PR) for the
+  user to confirm, and moves on. Hard stops stay: packages outside D-089, APPROVED content, closing L0A, a failed
+  PoC whose fallback changes the design (skip to the next task), force push, repo settings.
 - **Still NOT approved** (do not implement as if decided): detailed MVP cut list (D-079 only orders waves: wave 1 first; no FR is cut), MFA/TOTP, LLM provider and
   budget, Payload Approval Policy, requirement changes outside the SRS (including a FR for the kill
   switch), Web Push, RPO/RTO (candidate 24h/4h only), and every PROPOSAL / TASK-007 detail inside an ADR.
