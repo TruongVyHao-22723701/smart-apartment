@@ -60,10 +60,23 @@ describe('probes without a database', () => {
     const line = logLines.find((l) => l.includes(requestId));
     expect(line).toBeDefined();
     const entry = JSON.parse(line!);
-    expect(entry.req).toEqual({ id: requestId, method: 'GET', path: '/api/v1/health' });
+    expect(entry.req).toEqual({ id: requestId, method: 'GET' });
+    expect(entry.route).toBe('/api/v1/health');
     for (const secret of ['session-secret-value', 'token-secret-value', '0900000000', 'cookie']) {
       expect(line!.toLowerCase()).not.toContain(secret);
     }
+  });
+
+  it('never logs a client-supplied path, even for an unknown route (RV-01)', async () => {
+    const marker = 'synthetic-path-marker-ntlog';
+    const res = await request(app.getHttpServer()).get(`/api/v1/nonexistent/${marker}`).expect(404);
+    const requestId = String(res.headers['x-request-id']);
+
+    const line = logLines.find((l) => l.includes(requestId));
+    expect(line).toBeDefined();
+    // A server-side template (Nest's not-found catch-all), never the client's path.
+    expect(JSON.parse(line!).route).toEqual(expect.any(String));
+    expect(logLines.join('\n')).not.toContain(marker);
   });
 });
 
