@@ -11,8 +11,9 @@ Reply and write documents in **Vietnamese** unless told otherwise.
 - Stack: React + TypeScript + Tailwind (Responsive Web/PWA); Node.js + NestJS modular
   monolith; one PostgreSQL; Docker Compose on one machine; GitHub Actions; AI Gateway
   with local AI on by default, external LLM OFF (L0), global AI kill switch.
-- **TASK-007 has NOT started. Do not start it, scaffold code, add Dockerfiles, pipelines,
-  ERDs or API specs until the user says so.**
+- **TASK-007 started 19/10/2026 (D-058) for design outputs only** (DRAFT in `docs/design/`, not Gate 3).
+  Do not scaffold code, add Dockerfiles or pipelines until the user says so; new design
+  outputs (#4, #5) also wait for the user.
 
 ## Read order
 1. `CLAUDE.md` → this file.

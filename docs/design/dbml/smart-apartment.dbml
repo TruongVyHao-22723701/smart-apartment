@@ -1,0 +1,1721 @@
+// Smart Apartment - lược đồ dữ liệu logic/vật lý mức thiết kế (TASK-007 #1, DRAFT, PROPOSAL)
+// rev.1 19/10/2026: áp dụng CR-001 (D-061…D-077); không phải Gate 3.
+// Nguồn chuẩn của ERD (D-056). Nhập vào dbdiagram.io; KHÔNG chứa dữ liệu thật (D-022).
+// Quy ước: PK bigint identity; tiền = bigint số nguyên đồng (hậu tố _vnd); ngày nghiệp vụ = date
+// (Asia/Ho_Chi_Minh); thời điểm = timestamptz; building_id = cột phạm vi tòa; PII ghi trong note 'PII:...'.
+// [APPEND-ONLY] = vai trò ứng dụng chỉ có INSERT. DBML không biểu diễn EXCLUDE/trigger/GRANT:
+// xem note từng bảng và data-model-v0.1.md §6-§8.
+// Enum chỉ để đọc; trong PostgreSQL dự kiến text + CHECK (dễ migration mở rộng/co lại, ADR-P12).
+
+Project smart_apartment {
+  database_type: 'PostgreSQL'
+  Note: 'Smart Apartment - modular monolith, một PostgreSQL 17, schema logic theo module'
+}
+
+// ---------- ENUM ----------
+Enum residency_type {
+  owner
+  tenant
+  cohabitant
+}
+Enum residency_status {
+  pending
+  active
+  ended
+  rejected
+}
+Enum account_status {
+  active
+  locked
+  disabled
+}
+Enum scope_type {
+  global
+  building
+  unit
+}
+Enum approval_status {
+  pending
+  approved
+  rejected
+  cancelled
+}
+Enum card_kind {
+  vehicle_card
+  resident_card
+}
+Enum card_status {
+  issued
+  locked
+  lost
+  expired
+}
+Enum vehicle_status {
+  pending
+  active
+  ended
+  rejected
+}
+Enum meter_kind {
+  master
+  unit
+}
+Enum reading_source {
+  manual
+  ocr
+  simulated
+  device
+}
+Enum reading_status {
+  recorded
+  verified
+  rejected
+  missing
+  locked
+}
+Enum notice_status {
+  draft
+  pending_review
+  pending_bqt
+  issued
+  replaced
+  cancelled
+}
+Enum ledger_account {
+  receivable
+  unit_credit
+}
+Enum ledger_entry_type {
+  charge
+  allocation
+  credit_in
+  credit_apply
+  reversal
+  adjustment
+  refund
+}
+Enum payment_kind {
+  receipt
+  reversal
+  refund
+}
+Enum payment_method {
+  cash
+  bank_transfer
+  bank_qr
+}
+Enum adjustment_kind {
+  adjust_notice
+  reverse_payment
+  move_payment
+  negative_to_credit
+}
+Enum ticket_status {
+  new
+  triaged
+  assigned
+  in_progress
+  waiting_material
+  pending_confirm
+  closed
+  reopened
+}
+Enum ticket_scope {
+  internal
+  warranty
+  common
+  outside
+}
+Enum task_status {
+  due
+  assigned
+  submitted
+  done
+  overdue
+}
+Enum wo_status {
+  assigned
+  in_progress
+  submitted
+  confirmed
+}
+Enum pass_kind {
+  guest
+  shipper
+  move
+  construction
+}
+Enum pass_status {
+  pending
+  active
+  exhausted
+  revoked
+  expired
+}
+Enum scan_direction {
+  in
+  out
+}
+Enum scan_result {
+  allowed
+  denied_expired
+  denied_no_uses
+  denied_gate
+  denied_revoked
+  denied_unknown
+  denied_by_guard
+  recorded_out
+}
+Enum announcement_scope {
+  project
+  building
+  floor
+  unit
+}
+Enum delivery_status {
+  queued
+  sent
+  delivered
+  read
+  failed
+}
+Enum job_status {
+  queued
+  running
+  done
+  failed
+  dead
+}
+Enum booking_mode {
+  slot
+  capacity
+  none
+}
+Enum booking_status {
+  requested
+  confirmed
+  cancelled
+  rejected
+  completed
+  no_show
+}
+Enum kb_status {
+  draft
+  approved
+  expired
+}
+Enum incident_status {
+  open
+  in_progress
+  pending_downgrade
+  recovered
+  closed
+  downgraded
+}
+Enum config_category {
+  money
+  deadline
+  resident_rights
+  technical
+  unclassified
+}
+Enum period_kind {
+  regular
+  first
+  transition
+  irregular
+}
+Enum flag_status {
+  open
+  closed
+}
+Enum flag_conclusion {
+  true_positive
+  false_positive
+  unknown
+}
+Enum data_origin {
+  real
+  synthetic
+  simulated
+}
+
+// ===================== MODULE: SPACE =====================
+Table project {
+  id bigint [pk, increment]
+  name varchar(200) [not null]
+  created_at timestamptz [not null, default: `now()`]
+  Note: 'FR-RES-01. Một dự án = một BQL.'
+}
+
+Table building {
+  id bigint [pk, increment]
+  project_id bigint [not null]
+  code varchar(20) [not null]
+  name varchar(200) [not null]
+  indexes {
+    (project_id, code) [unique]
+  }
+  Note: 'FR-RES-01. building_id là cột phạm vi tòa ở mọi bảng có phạm vi.'
+}
+
+Table unit {
+  id bigint [pk, increment]
+  building_id bigint [not null, note: 'cột phạm vi tòa']
+  floor smallint [not null]
+  code varchar(20) [not null]
+  area_m2_x100 integer [note: 'diện tích nhân 100 (số nguyên, tránh số thực); null bị chặn khi phát hành phí (EX-302)']
+  area_type varchar(30) [note: 'loại diện tích (thông thủy/tim tường...); null bị chặn khi phát hành phí']
+  occupancy_status varchar(20) [not null, default: 'vacant', note: 'tình trạng sử dụng']
+  indexes {
+    (building_id, code) [unique]
+    (building_id, floor)
+  }
+  Note: 'FR-RES-01, FR-RES-07: nợ gắn Căn hộ.'
+}
+
+// ===================== MODULE: PEOPLE =====================
+Table person {
+  id bigint [pk, increment]
+  full_name varchar(200) [not null, note: 'PII:direct']
+  phone varchar(30) [note: 'PII:direct']
+  email varchar(200) [note: 'PII:direct']
+  created_at timestamptz [not null, default: `now()`]
+  Note: 'BR-103. Tách khỏi tài khoản và quan hệ cư trú. Dữ liệu tổng hợp (D-022).'
+}
+
+Table residency {
+  id bigint [pk, increment]
+  person_id bigint [not null]
+  unit_id bigint [not null]
+  building_id bigint [not null, note: 'sao chép từ unit để lọc phạm vi; kiểm bằng ràng buộc tổng hợp (unit_id, building_id)']
+  type residency_type [not null]
+  status residency_status [not null, default: 'pending']
+  valid_from date [not null, note: 'ngày hiệu lực']
+  valid_to date [note: 'ngày kết thúc (gồm), null = còn hiệu lực']
+  co_ownership_note text [note: 'cho phép chồng chủ sở hữu (FR-RES-06)']
+  replaces_residency_id bigint [note: 'quan hệ cũ được thay (FR-RES-04)']
+  reject_reason text
+  tenancy_registration_note text [note: 'FR-RES-09 hướng dẫn/xác nhận tạm trú, mức BQL']
+  retro_end_reason text [note: 'FR-RES-10']
+  approved_by bigint
+  approved_at timestamptz
+  created_by bigint [not null]
+  created_at timestamptz [not null, default: `now()`]
+  indexes {
+    (unit_id, status, valid_from)
+    (person_id, status)
+    (building_id, status)
+  }
+  Note: '''Không xóa (không có DELETE). CHECK valid_to >= valid_from.
+  EXCLUDE USING gist (unit_id WITH =, daterange(valid_from, valid_to, '[]') WITH &&)
+    WHERE (type = 'owner' AND co_ownership_note IS NULL AND status IN ('pending','active')) [btree_gist].
+  Quyền cư dân theo bản ghi status=active và hôm nay trong [valid_from, valid_to] (FR-AUTH-03).'''
+}
+
+// ===================== MODULE: IAM =====================
+Table user_account {
+  id bigint [pk, increment]
+  person_id bigint [not null, unique]
+  login_id varchar(100) [not null, unique, note: 'PII:indirect; so khớp không phân biệt hoa thường (citext/lower index)']
+  password_hash varchar(255) [not null, note: 'SECRET: băm chậm có muối; không bao giờ log']
+  status account_status [not null, default: 'active']
+  failed_count integer [not null, default: 0, note: 'khóa tạm lưu DB (ADR-P04, NFR-01)']
+  locked_until timestamptz
+  password_changed_at timestamptz [not null, default: `now()`]
+  created_by bigint
+  created_at timestamptz [not null, default: `now()`]
+  Note: 'FR-AUTH-01, NFR-01. Ngưỡng/thời gian khóa là cấu hình (SR-03).'
+}
+
+Table role {
+  code varchar(30) [pk, note: 'RESIDENT ADMIN_CSKH BQL_HEAD ACCOUNTANT TREASURER TECH GUARD SYSADMIN BQT_REP']
+  name varchar(100) [not null]
+  Note: 'Danh mục cố định theo SRS §3 (seed; không đổi qua giao diện).'
+}
+
+Table role_assignment {
+  id bigint [pk, increment]
+  user_id bigint [not null]
+  role_code varchar(30) [not null]
+  scope scope_type [not null, default: 'global']
+  building_id bigint [note: 'bắt buộc khi scope=building']
+  unit_id bigint [note: 'bắt buộc khi scope=unit']
+  valid_from date [not null]
+  valid_to date
+  granted_by bigint [not null]
+  created_at timestamptz [not null, default: `now()`]
+  indexes {
+    (user_id, valid_to)
+    (role_code, building_id)
+  }
+  Note: 'FR-AUTH-02, FR-AUTH-07. Thay đổi ghi audit_log. Role RESIDENT: quyền thực tế suy từ residency hiệu lực, không từ scope.'
+}
+
+Table auth_session {
+  id_hash char(64) [pk, note: 'SHA-256 của mã phiên; mã gốc chỉ ở cookie']
+  user_id bigint [not null]
+  csrf_secret_hash char(64) [not null]
+  created_at timestamptz [not null, default: `now()`]
+  last_seen_at timestamptz [not null]
+  idle_expires_at timestamptz [not null]
+  absolute_expires_at timestamptz [not null]
+  revoked_at timestamptz
+  revoked_reason varchar(50)
+  ip_hash char(64) [note: 'PII:indirect, băm có muối']
+  user_agent varchar(300)
+  indexes {
+    (user_id, revoked_at)
+    (absolute_expires_at)
+  }
+  Note: 'Phiên phía máy chủ thu hồi được (ADR-P04). Dọn dẹp bản ghi hết hạn bằng job.'
+}
+
+Table login_attempt {
+  id bigint [pk, increment]
+  login_id_hash char(64) [not null, note: 'băm; không lưu tên đăng nhập nhập sai']
+  occurred_at timestamptz [not null, default: `now()`]
+  success boolean [not null]
+  ip_hash char(64) [note: 'PII:indirect']
+  indexes {
+    (login_id_hash, occurred_at)
+  }
+  Note: '[APPEND-ONLY] Hỗ trợ điều tra; ngưỡng khóa dựa user_account.failed_count.'
+}
+
+// ===================== MODULE: APPROVAL =====================
+Table approval_request {
+  id bigint [pk, increment]
+  subject_type varchar(40) [not null, note: 'fee_batch, fee_notice (thay thế/ngoại lệ), adjustment, vehicle, residency, maintenance_plan, announcement, kb_document_version, config_change_request, meter_replacement, meter_reading_correction, reading_lock, payment_payer_link, asset_change, meter_change, gate_change, incident_downgrade, payment_refund']
+  subject_id bigint [not null]
+  building_id bigint
+  step smallint [not null, note: '1 = BQL, 2 = BQT (nếu bật)']
+  round smallint [not null, default: 1, note: 'lần trình; trình lại sau từ chối/sửa lô = round + 1 (CR-001, D-075)']
+  step_role varchar(30) [not null]
+  status approval_status [not null, default: 'pending']
+  requested_by bigint [not null]
+  decided_by bigint
+  decided_at timestamptz
+  reason text [note: 'bắt buộc khi rejected']
+  created_at timestamptz [not null, default: `now()`]
+  indexes {
+    (subject_type, subject_id, round, step) [unique]
+    (status, step_role, building_id)
+  }
+  Note: 'FR-AUTH-04: CHECK decided_by <> requested_by khi cấu hình tách quyền bật (kiểm ở service + trigger). BQT bật/tắt = cấu hình (D-018).'
+}
+
+// ===================== MODULE: FILES =====================
+Table file_object {
+  id bigint [pk, increment]
+  building_id bigint
+  storage_key varchar(300) [not null, unique, note: 'đường dẫn trong volume; không chứa tên người']
+  sha256 char(64) [not null]
+  mime_type varchar(100) [not null]
+  size_bytes bigint [not null]
+  purpose varchar(40) [not null, note: 'meter_photo, ticket_photo, wo_photo, checklist_photo, evidence, minutes, statement, kb_attachment, notice_attachment']
+  data_origin data_origin [not null, default: 'synthetic']
+  uploaded_by bigint [not null]
+  created_at timestamptz [not null, default: `now()`]
+  retention_until date [note: 'FR-AUD-06: ảnh đồng hồ (12 tháng, cấu hình)']
+  deleted_at timestamptz [note: 'xóa mềm bởi job retention; tệp thật xóa khỏi volume']
+  Note: 'Ảnh cư dân/đồng hồ có thể chứa PII (PII:image). Không gửi ra ngoài (D-022, FR-AI-04).'
+}
+
+// ===================== MODULE: VEHICLE =====================
+Table vehicle {
+  id bigint [pk, increment]
+  residency_id bigint [not null]
+  unit_id bigint [not null]
+  building_id bigint [not null]
+  vehicle_type varchar(20) [not null, note: 'car, motorbike, bicycle... (cấu hình đơn giá theo loại)']
+  plate_no varchar(20) [not null, note: 'PII:direct (biển số)']
+  status vehicle_status [not null, default: 'pending']
+  valid_from date [not null]
+  valid_to date
+  warning_note text [note: 'cảnh báo trùng biển số FR-RES-14']
+  created_by bigint [not null]
+  created_at timestamptz [not null, default: `now()`]
+  indexes {
+    (unit_id, status)
+    (plate_no)
+    (building_id, vehicle_type, status)
+  }
+  Note: 'FR-RES-11, 13, 14. Đếm xe tại ngày chốt kỳ = valid_from <= cutoff AND (valid_to IS NULL OR valid_to >= cutoff) AND status in (active, ended).'
+}
+
+Table card {
+  id bigint [pk, increment]
+  residency_id bigint [not null]
+  vehicle_id bigint [note: 'null với thẻ cư dân (F-13)']
+  unit_id bigint [not null]
+  building_id bigint [not null]
+  kind card_kind [not null]
+  status card_status [not null, default: 'issued']
+  card_no varchar(40) [not null]
+  replaces_card_id bigint [note: 'thẻ cũ được thay (FR-RES-12)']
+  created_at timestamptz [not null, default: `now()`]
+  indexes {
+    (building_id, card_no) [unique]
+    (residency_id, status)
+  }
+  Note: 'BR-604: chỉ là bản ghi, không điều khiển thiết bị.'
+}
+
+// ===================== MODULE: CONFIG =====================
+Table fee_type {
+  id bigint [pk, increment]
+  code varchar(30) [not null, unique, note: 'management, parking, water, manual, other, electricity_unit']
+  name varchar(100) [not null]
+  enabled boolean [not null, default: true, note: 'electricity_unit mặc định false (FR-FEE-01)']
+  alloc_priority smallint [not null, note: 'thứ tự phân bổ nội bộ kỳ: nước, xe, quản lý, khác (cấu hình, FR-PAY-02)']
+  Note: 'FR-FEE-01.'
+}
+
+Table config_key {
+  id bigint [pk, increment]
+  param_key varchar(80) [not null, unique]
+  category config_category [not null, default: 'unclassified', note: 'unclassified xử lý như cần duyệt (D-067)']
+  requires_approval boolean [not null, default: true]
+  basis_required boolean [not null, default: false, note: 'true với nhóm money']
+  scope_level varchar(10) [not null, default: 'project', note: 'project | building; ngày chốt chỉ cấp project (D-076 R-3)']
+  Note: 'Danh mục khóa cấu hình (seed). CR-001 D-062, D-067. Danh mục cụ thể: OPEN (SR-11).'
+}
+
+Table config_change_request {
+  id bigint [pk, increment]
+  param_key varchar(80) [not null]
+  building_id bigint [note: 'null = toàn dự án']
+  value_text varchar(500) [note: 'giá trị đề nghị; bậc nước dùng water_tier gắn request']
+  value_type varchar(20) [not null]
+  effective_from date [not null, note: 'không trước ngày duyệt (chặn hồi tố, D-067)']
+  basis_type varchar(30) [note: 'contract, conference_resolution, tariff_decision, other; bắt buộc nếu basis_required']
+  basis_file_id bigint [note: 'tệp căn cứ']
+  status approval_status [not null, default: 'pending', note: 'draft/withdrawn ở tầng service; approved chỉ sau bước duyệt cuối']
+  requested_by bigint [not null]
+  created_at timestamptz [not null, default: `now()`]
+  indexes {
+    (param_key, status)
+  }
+  Note: 'Vòng đời đề nghị (CR-001 §4.2, D-062, D-067). Duyệt qua approval_request (subject_type=config_change_request). Duyệt cuối mới INSERT config_value/water_tier.'
+}
+
+Table config_value {
+  id bigint [pk, increment]
+  param_key varchar(80) [not null, note: 'vd fee.mgmt.unit_price_vnd_per_m2, fee.parking.car, fee.due_days, ai.a3.zscore, qr.default_uses']
+  building_id bigint [note: 'null = toàn dự án']
+  value_text varchar(500) [not null]
+  value_type varchar(20) [not null, note: 'int, decimal, bool, text, duration']
+  effective_from date [not null]
+  change_request_id bigint [note: 'đề nghị đã duyệt sinh ra dòng này; null chỉ với khóa technical (CR-001)']
+  created_by bigint [not null]
+  created_at timestamptz [not null, default: `now()`]
+  indexes {
+    (param_key, building_id, effective_from) [unique, note: 'dùng COALESCE(building_id,0) trong chỉ mục vật lý']
+  }
+  Note: CR-001: chỉ chứa phiên bản đã duyệt cuối (hoặc khóa technical). '[APPEND-ONLY] Mỗi thay đổi = một dòng mới (FR-CFG-01/02). Lấy giá trị: dòng có effective_from lớn nhất <= ngày áp dụng. Không giá trị nghiệp vụ cứng trong mã (NFR-09).'
+}
+
+Table water_tier {
+  id bigint [pk, increment]
+  effective_from date [not null]
+  tier_no smallint [not null]
+  from_m3 integer [not null]
+  to_m3 integer [note: 'null = vô hạn']
+  price_vnd_per_m3 bigint [not null]
+  change_request_id bigint [not null, note: 'bộ bậc duyệt nguyên bộ (CR-001)']
+  norm_basis varchar(12) [not null, default: 'per_meter', note: 'prototype chỉ per_meter; per_person là giới hạn (D-076 R-2)']
+  created_by bigint [not null]
+  indexes {
+    (effective_from, tier_no) [unique]
+  }
+  Note: '[APPEND-ONLY] Bậc nước theo ngày hiệu lực (FR-FEE-04, FR-CFG-01). Bậc dạng bảng vì cấu trúc nhiều dòng.'
+}
+
+// ===================== MODULE: METERING =====================
+Table billing_period {
+  id bigint [pk, increment]
+  project_id bigint [not null]
+  code char(7) [not null, note: 'YYYY-MM']
+  cutoff_date date [not null, note: 'ngày chốt chỉ số/xe']
+  period_start date [not null, note: 'ngày sau ngày chốt kỳ trước; kỳ = (period_start - 1, cutoff_date]']
+  kind period_kind [not null, default: 'regular', note: 'first/transition/irregular không tự cấp định mức đầy đủ (D-077)']
+  readings_lock_requested_by bigint
+  financial_closed_at timestamptz [note: 'đóng sổ tài chính (BR-505, O-01, D-064)']
+  financial_closed_by bigint
+  reconciliation_file_id bigint [note: 'báo cáo đối soát bắt buộc khi đóng sổ']
+  reading_locked_at timestamptz [note: 'khóa chỉ số (FR-MTR-07), BQL duyệt qua approval_request reading_lock']
+  locked_by bigint
+  indexes {
+    (project_id, code) [unique]
+  }
+  Note: CR-001: ba mốc khóa chỉ số → phát hành (fee_batch) → đóng sổ; kỳ theo lịch chốt hằng tháng, cutoff_date thuộc tháng của code, kỳ liên tiếp không chồng/không hở (D-076 R-5); một ngày chốt cho cả dự án (R-3). 'FR-MTR-07, FR-PAY-14.'
+}
+
+Table meter {
+  id bigint [pk, increment]
+  building_id bigint [not null]
+  unit_id bigint [note: 'null với đồng hồ tổng']
+  kind meter_kind [not null]
+  serial_no varchar(50)
+  digits smallint [not null, default: 6, note: 'số chữ số (quay vòng)']
+  active boolean [not null, default: true]
+  ended_on date [note: 'ngừng hiệu lực thay vì xóa; thay đổi duyệt qua approval_request meter_change (D-077)']
+  indexes {
+    (building_id, kind)
+    (unit_id)
+  }
+  Note: 'FR-MTR-05. CHECK (kind = unit) = (unit_id IS NOT NULL).'
+}
+
+Table meter_reading {
+  id bigint [pk, increment]
+  meter_id bigint [not null]
+  period_id bigint [not null]
+  building_id bigint [not null]
+  unit_id bigint
+  value_m3_x1000 bigint [note: 'số đọc nhân 1000; null khi status=missing (không tự bằng 0, FR-MTR-06)']
+  prev_reading_id bigint
+  consumption_m3_x1000 bigint [note: 'tính khi kiểm: value - prev; CHECK >= 0 trừ meter_replacement duyệt']
+  photo_file_id bigint [note: 'bắt buộc nếu source in (manual, ocr); null chỉ với simulated/device']
+  reading_kind varchar(12) [not null, default: 'period_close', note: 'period_close | mid_period (FR-MTR-08, chuyển nhà giữa kỳ)']
+  measured_on date [not null, note: 'ngày đo thực tế; mid_period = ngày chuyển']
+  source reading_source [not null]
+  data_origin data_origin [not null, default: 'synthetic']
+  status reading_status [not null, default: 'recorded']
+  recorded_by bigint [not null]
+  verified_by bigint [note: 'khác recorded_by khi tách quyền bật (FR-MTR-04)']
+  verified_at timestamptz
+  recorded_at timestamptz [not null, default: `now()`]
+  is_backfill boolean [not null, default: false]
+  indexes {
+    (meter_id, period_id) [unique, note: 'partial: WHERE reading_kind = period_close']
+    (meter_id, measured_on) [unique]
+    (building_id, period_id, status)
+  }
+  Note: 'FR-MTR-01..08. Sau khóa kỳ: UPDATE bị trigger chặn; sửa qua adjustment (FR-MTR-07).'
+}
+
+Table meter_reading_correction {
+  id bigint [pk, increment]
+  reading_id bigint [not null, note: 'điểm đọc gốc (không sửa)']
+  corrected_value_x1000 bigint [not null]
+  reason text [not null]
+  evidence_file_id bigint [not null]
+  status approval_status [not null, default: 'pending']
+  requested_by bigint [not null]
+  created_at timestamptz [not null, default: `now()`]
+  indexes {
+    reading_id [unique, note: 'partial: WHERE status = pending (một đính chính chờ mỗi điểm đọc)']
+  }
+  Note: '[APPEND-ONLY trừ status] Đính chính chỉ-thêm, BQL duyệt (FR-MTR-07, FR-MTR-09, D-063). Giá trị hiệu lực của điểm đọc = đính chính đã duyệt mới nhất. Xử lý dưới khóa theo meter_id.'
+}
+
+Table meter_replacement {
+  id bigint [pk, increment]
+  meter_id bigint [not null]
+  period_id bigint [not null]
+  old_final_value_x1000 bigint [not null]
+  new_initial_value_x1000 bigint [not null]
+  reason text [not null]
+  requested_by bigint [not null]
+  created_at timestamptz [not null, default: `now()`]
+  Note: 'FR-MTR-03; duyệt qua approval_request (subject_type=meter_replacement).'
+}
+
+// ===================== MODULE: FEE =====================
+Table fee_batch {
+  id bigint [pk, increment]
+  period_id bigint [not null]
+  building_id bigint [not null]
+  version integer [not null, default: 1, note: 'tăng khi sửa nội dung/thành viên lô; phải trình lại']
+  status notice_status [not null, default: 'draft']
+  content_hash char(64) [note: 'băm danh sách thông báo + phiên bản lúc trình; khác ⇒ trình lại']
+  submitted_by bigint
+  submitted_at timestamptz
+  issued_at timestamptz
+  indexes {
+    (period_id, building_id, version) [unique]
+  }
+  Note: 'Lô duyệt kỳ × tòa (FR-FEE-07, D-075). Duyệt qua approval_request (subject_type=fee_batch, round).'
+}
+
+Table fee_notice {
+  id bigint [pk, increment]
+  unit_id bigint [not null]
+  building_id bigint [not null]
+  period_id bigint [not null]
+  batch_id bigint [note: 'null với bản thay thế/ngoại lệ duyệt riêng (D-075)']
+  version integer [not null, default: 1]
+  replaces_notice_id bigint [note: 'bản cũ được thay (FR-PAY-12)']
+  status notice_status [not null, default: 'draft']
+  missing_reading boolean [not null, default: false, note: 'FR-FEE-09']
+  total_vnd bigint [not null, default: 0]
+  due_date date
+  issued_at timestamptz
+  issued_by bigint
+  created_by bigint [not null]
+  created_at timestamptz [not null, default: `now()`]
+  indexes {
+    (unit_id, period_id) [unique, note: 'partial: WHERE status IN (draft, pending_review, pending_bqt, issued)']
+    (building_id, period_id, status)
+  }
+  Note: 'FR-FEE-06..08, FR-FEE-11 (nhãn "không phải hóa đơn thuế" là hằng giao diện). Sau issued: trigger chặn UPDATE nội dung/xóa dòng (INV-6).'
+}
+
+Table fee_notice_line {
+  id bigint [pk, increment]
+  notice_id bigint [not null]
+  fee_type_id bigint [not null]
+  amount_vnd bigint [not null]
+  basis jsonb [not null, note: 'căn cứ tính: diện tích, đơn giá, số xe, tiêu thụ, bậc, id config_value/water_tier đã dùng']
+  manual_reason text [note: 'bắt buộc nếu fee_type=manual (FR-FEE-05)']
+  adjust_origin_period_id bigint [note: 'dòng điều chỉnh có ghi kỳ gốc (FR-PAY-14)']
+  source_correction_id bigint [note: 'đính chính/bổ sung sinh dòng (FR-MTR-09)']
+  consumption_from date
+  consumption_to date
+  tariff_change_request_id bigint [note: 'phiên bản biểu giá gốc đã dùng']
+  created_by bigint [not null]
+  indexes {
+    notice_id
+    (source_correction_id, adjust_origin_period_id, fee_type_id) [unique, note: 'partial: WHERE source_correction_id IS NOT NULL — chống ghi chênh lệch trùng (D-068)']
+  }
+  Note: 'Mỗi khoản một dòng, không gộp nước vào phí quản lý (FR-FEE-06). Sửa được khi notice.status=draft.'
+}
+
+// ===================== MODULE: PAYMENT (sổ cái) =====================
+Table receivable {
+  id bigint [pk, increment]
+  unit_id bigint [not null, note: 'nợ gắn căn hộ (INV-4)']
+  building_id bigint [not null]
+  period_id bigint [not null]
+  fee_type_id bigint [not null]
+  notice_line_id bigint [not null, unique]
+  amount_vnd bigint [not null, note: 'số phải thu ban đầu, không đổi']
+  due_date date [not null]
+  created_at timestamptz [not null, default: `now()`]
+  indexes {
+    (unit_id, period_id)
+    (building_id, due_date)
+  }
+  Note: '[APPEND-ONLY] Số còn nợ = SUM(ledger_entry.amount_vnd) theo receivable (view v_receivable_balance). Không lưu số còn nợ để tránh lệch.'
+}
+
+Table payment_txn {
+  id bigint [pk, increment]
+  kind payment_kind [not null, default: 'receipt']
+  unit_id bigint [note: 'null = chưa định danh (INV-8)']
+  building_id bigint
+  amount_vnd bigint [not null, note: 'CHECK > 0; chiều tiền theo kind']
+  method payment_method [not null]
+  reference_no varchar(100) [not null, note: 'chứng từ/tham chiếu bắt buộc (FR-PAY-01)']
+  received_date date [not null]
+  payer_name varchar(200) [note: 'PII:direct']
+  receipt_no varchar(30) [not null, unique, note: 'số biên nhận (FR-PAY-08)']
+  reverses_txn_id bigint [note: 'giao dịch bị đảo (FR-PAY-05/15)']
+  reason text [note: 'bắt buộc khi kind<>receipt']
+  dup_fingerprint char(64) [not null, note: 'hash(unit, amount, reference, received_date) - chỉ để cảnh báo, KHÔNG unique (FR-PAY-06)']
+  duplicate_confirmed_by bigint [note: 'người xác nhận ghi dù cảnh báo trùng nghiệp vụ']
+  idempotency_key varchar(80) [unique, note: 'phát lại kỹ thuật trả kết quả cũ, không tạo bản ghi (tách khỏi trùng nghiệp vụ)']
+  statement_line_id bigint
+  recorded_by bigint [not null]
+  recorded_at timestamptz [not null, default: `now()`]
+  is_backfill boolean [not null, default: false]
+  indexes {
+    (unit_id, received_date)
+    (dup_fingerprint)
+    (reverses_txn_id)
+    (building_id, recorded_at)
+  }
+  Note: '[APPEND-ONLY] FR-PAY-01..06, 08, 15. Không UPDATE/DELETE (BR-406). CHECK (kind=reversal) => reverses_txn_id NOT NULL.'
+}
+
+Table payment_assignment {
+  id bigint [pk, increment]
+  txn_id bigint [not null]
+  unit_id bigint [not null]
+  evidence_file_id bigint
+  reason text [not null]
+  assigned_by bigint [not null]
+  assigned_at timestamptz [not null, default: `now()`]
+  indexes {
+    txn_id [unique]
+  }
+  Note: '[APPEND-ONLY] Gán giao dịch chưa định danh vào căn (FR-PAY-04); sau đó mới sinh ledger_entry.'
+}
+
+Table payment_payer_link {
+  id bigint [pk, increment]
+  txn_id bigint [not null]
+  person_id bigint [not null]
+  evidence_file_id bigint [not null]
+  method varchar(20) [not null, note: 'staff_evidence; in_app_confirmation chỉ là bằng chứng bổ sung']
+  status approval_status [not null, default: 'pending', note: 'approved = đã xác minh']
+  requested_by bigint [not null, note: 'KT/TQ']
+  created_at timestamptz [not null, default: `now()`]
+  indexes {
+    (txn_id, status)
+    (person_id, status)
+  }
+  Note: 'Liên kết giao dịch ↔ người nộp, BQL xác minh qua approval_request (CR-001 RES-16, D-070, D-077). Thay cho cột payment_txn.payer_person_id trong CR vì payment_txn là chỉ-thêm (không UPDATE được sau khi ghi).'
+}
+
+Table adjustment {
+  id bigint [pk, increment]
+  kind adjustment_kind [not null]
+  unit_id bigint [not null]
+  building_id bigint [not null]
+  target_notice_id bigint
+  target_txn_id bigint
+  origin_period_id bigint
+  booking_period_id bigint [note: 'kỳ hiện tại nơi ghi dòng điều chỉnh (FR-PAY-14)']
+  amount_vnd bigint [note: 'giá trị điều chỉnh (có dấu)']
+  reason text [not null]
+  evidence_file_id bigint [not null]
+  status approval_status [not null, default: 'pending']
+  requested_by bigint [not null]
+  created_at timestamptz [not null, default: `now()`]
+  indexes {
+    (unit_id, status)
+    (target_notice_id)
+    (target_txn_id)
+  }
+  Note: 'FR-PAY-11..17. Quy trình mutable; hiệu lực tài chính chỉ qua ledger_entry sinh khi duyệt. Duyệt qua approval_request.'
+}
+
+Table ledger_entry {
+  id bigint [pk, increment]
+  unit_id bigint [not null]
+  building_id bigint [not null]
+  account ledger_account [not null]
+  receivable_id bigint [note: 'bắt buộc khi account=receivable']
+  entry_type ledger_entry_type [not null]
+  amount_vnd bigint [not null, note: 'có dấu, <> 0; receivable: dương = phát sinh nợ; unit_credit: dương = dư có tăng']
+  txn_id bigint
+  adjustment_id bigint
+  reverses_entry_id bigint [note: 'bút toán đảo trỏ về bút toán gốc']
+  period_id bigint [not null, note: 'kỳ ghi sổ (kỳ hiện tại)']
+  posted_by bigint [not null]
+  posted_at timestamptz [not null, default: `now()`]
+  indexes {
+    (unit_id, account)
+    (receivable_id)
+    (txn_id)
+    (adjustment_id)
+    (building_id, posted_at)
+  }
+  Note: '''[APPEND-ONLY] Sổ cái duy nhất của công nợ và Dư có (INV-4, INV-7). Phân bổ (Alloc) = các dòng entry_type=allocation của một txn_id (không có bảng riêng). Ghi cùng giao dịch DB với payment_txn/adjustment và audit_log.'''
+}
+
+Table statement_import {
+  id bigint [pk, increment]
+  file_id bigint [not null]
+  imported_by bigint [not null]
+  imported_at timestamptz [not null, default: `now()`]
+  Note: 'FR-PAY-07: nhập sao kê thủ công; adapter ngân hàng mô phỏng.'
+}
+
+Table statement_line {
+  id bigint [pk, increment]
+  import_id bigint [not null]
+  line_date date [not null]
+  amount_vnd bigint [not null]
+  description varchar(300) [note: 'có thể chứa tên người: PII:direct']
+  suggested_unit_id bigint
+  status varchar(20) [not null, default: 'unmatched', note: 'unmatched, suggested, confirmed, ignored']
+  confirmed_txn_id bigint
+  Note: 'Gợi ý ghép; chỉ người xác nhận mới ghi giao dịch (FR-PAY-07).'
+}
+
+// ===================== MODULE: TICKET =====================
+Table ticket {
+  id bigint [pk, increment]
+  building_id bigint [not null]
+  unit_id bigint [note: 'null nếu khu vực công cộng']
+  location_text varchar(300)
+  reporter_residency_id bigint [note: 'null khi nhập hộ']
+  entered_by bigint [note: 'nhân viên nhập hộ (FR-TKT-01)']
+  description text [not null, note: 'văn bản tự do: có thể chứa PII']
+  category varchar(40)
+  priority_selected varchar(20) [note: 'mức khẩn do cư dân chọn']
+  priority varchar(20)
+  scope ticket_scope
+  status ticket_status [not null, default: 'new']
+  parent_ticket_id bigint [note: 'ticket gốc (FR-TKT-08)']
+  incident_id bigint [note: 'liên kết báo cáo/ticket vào hồ sơ sự cố (EMG-05)']
+  external_party text [note: 'người phụ trách ngoài, nhà thầu/CĐT (FR-TKT-03)']
+  due_at timestamptz
+  waiting_reason text
+  confirm_deadline_at timestamptz
+  reopen_until timestamptz
+  closed_reason varchar(50)
+  created_at timestamptz [not null, default: `now()`]
+  indexes {
+    (building_id, status, due_at)
+    (unit_id)
+    (parent_ticket_id)
+  }
+  Note: 'FR-TKT-01..09. Lịch sử trạng thái ở ticket_status_history.'
+}
+
+Table ticket_status_history {
+  id bigint [pk, increment]
+  ticket_id bigint [not null]
+  from_status ticket_status
+  to_status ticket_status [not null]
+  actor_id bigint
+  reason text
+  at timestamptz [not null, default: `now()`]
+  indexes {
+    (ticket_id, at)
+  }
+  Note: '[APPEND-ONLY] FR-TKT-04..06.'
+}
+
+Table work_order {
+  id bigint [pk, increment]
+  building_id bigint [not null]
+  ticket_id bigint
+  maintenance_task_id bigint
+  assignee_id bigint [not null]
+  shift varchar(20)
+  status wo_status [not null, default: 'assigned']
+  result text
+  before_file_id bigint
+  after_file_id bigint
+  qr_exception boolean [not null, default: false, note: 'FR-QR-03']
+  qr_exception_confirmed_by bigint
+  confirmed_by bigint [note: 'xác nhận BQL (FR-TKT-07, FR-MNT-05)']
+  created_at timestamptz [not null, default: `now()`]
+  indexes {
+    (assignee_id, status)
+    (ticket_id)
+    (maintenance_task_id)
+  }
+  Note: 'FR-TKT-03, FR-MNT-03..05. CHECK ticket_id IS NOT NULL OR maintenance_task_id IS NOT NULL.'
+}
+
+Table incident {
+  id bigint [pk, increment]
+  building_id bigint [not null]
+  incident_type varchar(40) [not null]
+  location_text varchar(300)
+  lead_user_id bigint [not null, note: 'người phụ trách ngay khi tạo (FR-EMG-01)']
+  status incident_status [not null, default: 'open']
+  ticket_id bigint [note: 'ticket tạo khi hạ mức']
+  opened_by bigint [not null]
+  recovery_confirmer_id bigint [note: 'người xác nhận phục hồi do BQL chỉ định trên sự cố (D-061)']
+  requires_external_clearance boolean [not null, default: false, note: 'theo loại sự cố cấu hình (PCCC, cứu nạn…)']
+  clearance_file_id bigint [note: 'bằng chứng xác nhận an toàn bên ngoài']
+  downgrade_requested_by bigint
+  downgrade_reason text
+  recovery_confirmed_by bigint
+  recovery_confirmed_at timestamptz
+  opened_at timestamptz [not null, default: `now()`]
+  closed_at timestamptz
+  Note: 'FR-EMG-01..04. CHECK (status=closed) => recovery_confirmed_by NOT NULL AND (NOT requires_external_clearance OR clearance_file_id NOT NULL); recovery_confirmed_by = recovery_confirmer_id; người đóng là BQL và khác người xác nhận. Hạ mức không được khi requires_external_clearance và chưa có clearance_file_id (EMG-05). Không tham chiếu AI.'
+}
+
+Table incident_responder {
+  id bigint [pk, increment]
+  incident_id bigint [not null]
+  user_id bigint [not null]
+  assigned_by bigint [not null]
+  assigned_reason text [note: 'bắt buộc khi người mở phân công lúc BQL vắng (D-066)']
+  assigned_at timestamptz [not null, default: `now()`]
+  indexes {
+    (incident_id, user_id) [unique]
+  }
+  Note: '[APPEND-ONLY] Người được phân công xử lý sự cố; quyền ghi diễn biến (FR-EMG-02, D-066).'
+}
+
+Table incident_log {
+  id bigint [pk, increment]
+  incident_id bigint [not null]
+  step_text text [not null]
+  evidence_file_id bigint
+  actor_id bigint [not null]
+  actual_at timestamptz [not null, note: 'thời điểm thực tế (nhập bù)']
+  recorded_at timestamptz [not null, default: `now()`]
+  is_backfill boolean [not null, default: false]
+  indexes {
+    (incident_id, actual_at)
+  }
+  Note: '[APPEND-ONLY] FR-EMG-02/03.'
+}
+
+// ===================== MODULE: MAINTENANCE =====================
+Table asset {
+  id bigint [pk, increment]
+  building_id bigint [not null]
+  area varchar(100)
+  code varchar(40) [not null]
+  name varchar(200) [not null]
+  active boolean [not null, default: true]
+  ended_on date [note: 'ngừng thay vì xóa; KY đề nghị, BQL duyệt (asset_change)']
+  indexes {
+    (building_id, code) [unique]
+  }
+  Note: 'FR-MNT-01.'
+}
+
+Table asset_qr {
+  id bigint [pk, increment]
+  asset_id bigint [not null]
+  token_hash char(64) [not null, unique, note: 'SHA-256 của mã ngẫu nhiên >= 128 bit; tra cứu phía máy chủ']
+  active boolean [not null, default: true]
+  created_at timestamptz [not null, default: `now()`]
+  deactivated_at timestamptz
+  indexes {
+    (asset_id, active)
+  }
+  Note: 'FR-QR-01: thay QR = vô hiệu bản cũ, tạo bản mới.'
+}
+
+Table checklist_template {
+  id bigint [pk, increment]
+  asset_id bigint [not null]
+  name varchar(200) [not null]
+  effective_from date [not null]
+  Note: 'FR-MNT-02: cấu hình có ngày hiệu lực.'
+}
+
+Table checklist_item {
+  id bigint [pk, increment]
+  template_id bigint [not null]
+  seq smallint [not null]
+  text varchar(300) [not null]
+  photo_required boolean [not null, default: false]
+  indexes {
+    (template_id, seq) [unique]
+  }
+}
+
+Table maintenance_plan {
+  id bigint [pk, increment]
+  asset_id bigint [not null]
+  template_id bigint [not null]
+  interval_days integer [not null]
+  effective_from date [not null]
+  status approval_status [not null, default: 'pending']
+  created_by bigint [not null]
+  indexes {
+    (asset_id, effective_from)
+  }
+  Note: 'FR-MNT-02, 06. Duyệt BQL rồi BQT nếu bật (approval_request).'
+}
+
+Table maintenance_task {
+  id bigint [pk, increment]
+  asset_id bigint [not null]
+  plan_id bigint [not null]
+  building_id bigint [not null]
+  due_date date [not null]
+  shift varchar(20)
+  status task_status [not null, default: 'due']
+  assignee_id bigint
+  indexes {
+    (plan_id, due_date) [unique, note: 'job sinh việc idempotent']
+    (building_id, status, due_date)
+  }
+  Note: 'FR-MNT-03, 07. Sinh bởi job nền (job_queue).'
+}
+
+Table checklist_result {
+  id bigint [pk, increment]
+  work_order_id bigint [not null]
+  item_id bigint [not null]
+  passed boolean [not null]
+  photo_file_id bigint
+  linked_ticket_id bigint [note: 'mục lỗi sinh ticket (FR-MNT-08)']
+  note text
+  indexes {
+    (work_order_id, item_id) [unique]
+  }
+  Note: 'FR-MNT-04: CHECK photo_file_id NOT NULL khi item.photo_required (service + trigger).'
+}
+
+Table contractor_record {
+  id bigint [pk, increment]
+  work_order_id bigint
+  ticket_id bigint
+  contractor_name varchar(200) [not null, note: 'PII:business']
+  report_file_id bigint [not null]
+  entered_by bigint [not null]
+  entered_at timestamptz [not null, default: `now()`]
+  Note: 'FR-MNT-09, FR-TKT-03: nhà thầu không có tài khoản, BQL nhập hộ.'
+}
+
+// ===================== MODULE: ACCESS (QR) =====================
+Table gate {
+  id bigint [pk, increment]
+  building_id bigint [not null]
+  code varchar(20) [not null]
+  name varchar(100) [not null]
+  active boolean [not null, default: true]
+  ended_on date [note: 'BV đề nghị, BQL duyệt (gate_change)']
+  indexes {
+    (building_id, code) [unique]
+  }
+  Note: 'Cổng/chốt bảo vệ (FR-QR-07). Chỉ định danh, không điều khiển thiết bị.'
+}
+
+Table move_request {
+  id bigint [pk, increment]
+  residency_id bigint [not null]
+  unit_id bigint [not null]
+  building_id bigint [not null]
+  kind pass_kind [not null, note: 'move hoặc construction']
+  planned_date date [not null]
+  shift varchar(20)
+  gate_id bigint
+  status approval_status [not null, default: 'pending']
+  note text
+  created_at timestamptz [not null, default: `now()`]
+  Note: 'FR-QR-05; duyệt D qua approval_request.'
+}
+
+Table access_pass {
+  id bigint [pk, increment]
+  unit_id bigint [not null]
+  building_id bigint [not null]
+  creator_residency_id bigint [not null]
+  move_request_id bigint
+  kind pass_kind [not null]
+  token_hash char(64) [not null, unique, note: 'SHA-256 của mã ngẫu nhiên >= 128 bit; không đoán/liệt kê được (BR-741)']
+  guest_label varchar(200) [note: 'PII:direct (tên khách)']
+  valid_from timestamptz [not null]
+  valid_until timestamptz [not null]
+  max_uses integer [not null]
+  remaining_uses integer [not null, note: 'CHECK >= 0; giảm nguyên tử (INV-10)']
+  gate_id bigint
+  status pass_status [not null, default: 'active']
+  revoked_at timestamptz
+  revoked_by bigint
+  revoke_reason varchar(100)
+  created_at timestamptz [not null, default: `now()`]
+  indexes {
+    (unit_id, status)
+    (valid_until)
+  }
+  Note: '''Giảm lượt: UPDATE access_pass SET remaining_uses = remaining_uses - 1 WHERE id=? AND status='active' AND remaining_uses>0 AND now() BETWEEN valid_from AND valid_until AND (gate_id IS NULL OR gate_id=?) RETURNING; ghi gate_scan_log cùng giao dịch. Giới hạn QR hiệu lực mỗi căn (cấu hình) kiểm trong giao dịch có khóa hàng unit.'''
+}
+
+Table gate_scan_log {
+  id bigint [pk, increment]
+  pass_id bigint
+  gate_id bigint [not null]
+  building_id bigint [not null]
+  guard_user_id bigint [not null]
+  direction scan_direction [not null]
+  result scan_result [not null]
+  deny_reason text [note: 'bắt buộc khi từ chối bởi bảo vệ (FR-QR-09)']
+  presented_hash char(64) [note: 'băm mã được quét khi không tìm thấy; không lưu mã gốc']
+  occurred_at timestamptz [not null, note: 'thời điểm thực tế']
+  recorded_at timestamptz [not null, default: `now()`]
+  is_backfill boolean [not null, default: false]
+  indexes {
+    (pass_id)
+    (building_id, occurred_at)
+    (guard_user_id, occurred_at)
+  }
+  Note: '[APPEND-ONLY] FR-QR-07..11, NFR-13. Retention 12 tháng (FR-AUD-06) chỉ qua vai trò sa_retention.'
+}
+
+// ===================== MODULE: NOTIFY =====================
+Table announcement {
+  id bigint [pk, increment]
+  kind varchar(20) [not null, note: 'general, urgent, fee, adjustment, correction']
+  scope announcement_scope [not null]
+  building_id bigint
+  floor smallint
+  unit_id bigint
+  title varchar(200) [not null]
+  body text [not null]
+  fee_notice_id bigint
+  corrects_announcement_id bigint [note: 'đính chính (FR-NTF-08)']
+  valid_from timestamptz [not null]
+  valid_until timestamptz
+  status varchar(20) [not null, default: 'draft', note: 'draft, pending_approval, published, expired, withdrawn']
+  paper_posted_at timestamptz [note: 'đã dán giấy tại sảnh (FR-NTF-06)']
+  paper_posted_by bigint
+  created_by bigint [not null]
+  published_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+  indexes {
+    (building_id, status, valid_from)
+  }
+  Note: 'FR-NTF-01..08. Thông báo phí qua duyệt FR-FEE-07; thông báo chung duyệt BQL.'
+}
+
+Table notice_delivery {
+  id bigint [pk, increment]
+  announcement_id bigint [not null]
+  residency_id bigint [not null, note: 'người nhận theo quan hệ hiệu lực tại thời điểm phát hành']
+  person_id bigint [not null]
+  building_id bigint [not null]
+  channel varchar(20) [not null, note: 'in_app, sim_external']
+  status delivery_status [not null, default: 'queued']
+  attempts smallint [not null, default: 0]
+  last_error varchar(300)
+  sent_at timestamptz
+  delivered_at timestamptz
+  read_at timestamptz
+  indexes {
+    (announcement_id, residency_id, channel) [unique]
+    (person_id, status)
+  }
+  Note: 'FR-NTF-03..05: Đã gửi khác Đã đọc, theo từng người nhận (BR-732).'
+}
+
+Table attachment {
+  id bigint [pk, increment]
+  owner_type varchar(40) [not null]
+  owner_id bigint [not null]
+  file_id bigint [not null]
+  role varchar(30)
+  indexes {
+    (owner_type, owner_id)
+  }
+  Note: 'Liên kết đa hình tới tệp (không FK tới owner; kiểm ở service). FR-NTF-07, FR-TKT-01.'
+}
+
+// ===================== MODULE: AMENITY =====================
+Table amenity {
+  id bigint [pk, increment]
+  project_id bigint [not null]
+  building_id bigint [note: 'null = dùng chung toàn dự án']
+  name varchar(200) [not null]
+  open_state varchar(20) [not null, default: 'open', note: 'open, maintenance']
+  indexes {
+    (project_id, name) [unique]
+  }
+  Note: 'FR-AMN-01, 08. Danh mục ban đầu rỗng (SR-08).'
+}
+
+Table amenity_rule {
+  id bigint [pk, increment]
+  amenity_id bigint [not null]
+  effective_from date [not null]
+  mode booking_mode [not null]
+  open_time time
+  close_time time
+  slot_minutes smallint
+  capacity integer
+  quota_count integer
+  quota_period varchar(10) [note: 'week, month']
+  buffer_minutes smallint [not null, default: 0]
+  requires_approval boolean [not null, default: false]
+  cancel_before_minutes integer
+  noshow_threshold integer
+  rules_text text
+  indexes {
+    (amenity_id, effective_from) [unique]
+  }
+  Note: '[APPEND-ONLY] Cấu hình có ngày hiệu lực (FR-AMN-01, FR-CFG-01).'
+}
+
+Table amenity_booking {
+  id bigint [pk, increment]
+  amenity_id bigint [not null]
+  residency_id bigint [not null]
+  unit_id bigint [not null]
+  building_id bigint
+  start_at timestamptz [not null]
+  end_at timestamptz [not null]
+  slot_exclusive boolean [not null, note: 'chốt lúc đặt = (amenity_rule.mode = slot); EXCLUDE chỉ áp khi true (RV-04)']
+  blocked_range tstzrange [not null, note: '[start - buffer, end + buffer) tính lúc đặt theo rule hiệu lực']
+  guests smallint [not null, default: 0]
+  status booking_status [not null, default: 'requested']
+  quota_consumed boolean [not null, default: true]
+  rule_id bigint [not null, note: 'amenity_rule đã áp dụng']
+  cancelled_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+  indexes {
+    (amenity_id, start_at)
+    (residency_id, start_at)
+    (unit_id, start_at)
+  }
+  Note: '''Chế độ slot: EXCLUDE USING gist (amenity_id WITH =, blocked_range WITH &&) WHERE (slot_exclusive AND status IN ('requested','confirmed')) [btree_gist] (INV-11, FR-AMN-04). Chế độ sức chứa (slot_exclusive=false, không bị EXCLUDE): xem amenity_slot_load. Không có cột phí/cọc (FR-AMN-06).'''
+}
+
+Table amenity_slot_load {
+  amenity_id bigint [not null]
+  slot_start timestamptz [not null]
+  booked integer [not null, default: 0, note: 'CHECK booked <= capacity (lấy từ rule)']
+  capacity integer [not null]
+  indexes {
+    (amenity_id, slot_start) [pk]
+  }
+  Note: 'Chế độ sức chứa: UPDATE ... SET booked = booked + n WHERE booked + n <= capacity RETURNING; 0 hàng = hết chỗ. Hàng tạo bằng INSERT ... ON CONFLICT DO NOTHING.'
+}
+
+// ===================== MODULE: AI =====================
+Table kb_document {
+  id bigint [pk, increment]
+  code varchar(40) [not null, unique]
+  title varchar(200) [not null]
+  owner_user_id bigint [not null, note: 'chủ nội dung']
+  scope_building_id bigint [note: 'null = toàn dự án (kiểm quyền xem FR-AI-07)']
+  created_at timestamptz [not null, default: `now()`]
+  Note: 'FR-AI-10.'
+}
+
+Table kb_document_version {
+  id bigint [pk, increment]
+  document_id bigint [not null]
+  version_no integer [not null]
+  body text [not null]
+  body_tsv tsvector [note: 'FTS tiếng Việt/simple; chỉ mục GIN']
+  status kb_status [not null, default: 'draft']
+  effective_from date
+  effective_to date
+  approved_by bigint
+  approved_at timestamptz
+  indexes {
+    (document_id, version_no) [unique]
+    (status, effective_from)
+  }
+  Note: 'FR-AI-07/10: A2 chỉ dùng status=approved và trong khoảng hiệu lực. Nội dung đã duyệt không sửa; sửa = phiên bản mới.'
+}
+
+Table ai_suggestion {
+  id bigint [pk, increment]
+  ticket_id bigint [not null]
+  engine varchar(20) [not null, note: 'baseline_rules, ml_local, external_llm']
+  model_name varchar(100) [not null]
+  model_version varchar(50) [not null]
+  suggested_category varchar(40)
+  suggested_priority varchar(20)
+  confidence numeric(5,4) [note: 'null với baseline không có độ tin cậy; hiển thị theo ngưỡng (FR-AI-05)']
+  shown boolean [not null, default: true]
+  human_category varchar(40)
+  human_priority varchar(20)
+  decided_by bigint
+  decided_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+  indexes {
+    (ticket_id)
+    (created_at)
+  }
+  Note: 'FR-AI-01..06. Quyết định cuối của người; ticket chỉ đổi khi người xác nhận.'
+}
+
+Table anomaly_flag {
+  id bigint [pk, increment]
+  building_id bigint [not null]
+  unit_id bigint [note: 'null = cờ cấp tòa (FR-AI-14)']
+  reading_id bigint
+  rule_code varchar(40) [not null]
+  params_snapshot jsonb [not null, note: 'ngưỡng/cấu hình tại thời điểm chạy']
+  data_origin data_origin [not null]
+  status flag_status [not null, default: 'open']
+  conclusion flag_conclusion
+  closed_by bigint
+  closed_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+  indexes {
+    (building_id, status)
+    (reading_id)
+  }
+  Note: 'FR-AI-12..15. CHECK status=closed => conclusion NOT NULL. Nhãn "cần kiểm tra", không là kết luận rò rỉ.'
+}
+
+Table ai_control_event {
+  id bigint [pk, increment]
+  control_key varchar(40) [not null, note: 'kill_switch, local_ai, external_llm, feature_a1, feature_a2, feature_a3, feature_ocr, provider, monthly_budget']
+  new_value varchar(100) [not null]
+  old_value varchar(100)
+  changed_by bigint [not null]
+  reason text [not null]
+  at timestamptz [not null, default: `now()`]
+  indexes {
+    (control_key, at)
+  }
+  Note: '[APPEND-ONLY] Trạng thái hiện tại = dòng mới nhất mỗi control_key (view v_ai_control_state); mặc định khi chưa có dòng: kill_switch=off, local_ai=on, external_llm=off (L0). Quyền theo D-050. provider/budget chỉ là chỗ chừa (chưa duyệt).'
+}
+
+Table ai_usage_log {
+  id bigint [pk, increment]
+  feature varchar(20) [not null]
+  branch varchar(20) [not null, note: 'local, external, ml_worker']
+  model_name varchar(100)
+  model_version varchar(50)
+  status varchar(30) [not null, note: 'ok, error, timeout, blocked_by_guard, refused_kill_switch, below_threshold']
+  latency_ms integer
+  tokens_in integer
+  tokens_out integer
+  cost_micro_vnd bigint
+  requested_by bigint
+  at timestamptz [not null, default: `now()`]
+  indexes {
+    (feature, at)
+  }
+  Note: '[APPEND-ONLY] Siêu dữ liệu, không lưu nội dung (ADR-P15 #11, NFR-11).'
+}
+
+Table ocr_attempt {
+  id bigint [pk, increment]
+  file_id bigint [not null]
+  meter_id bigint [not null]
+  period_id bigint [not null]
+  suggested_value_x1000 bigint
+  confidence numeric(5,4)
+  model_name varchar(100)
+  model_version varchar(50)
+  outcome varchar(20) [not null, default: 'pending', note: 'pending, confirmed, corrected, discarded']
+  confirmed_value_x1000 bigint
+  confirmed_by bigint
+  confirmed_at timestamptz
+  reading_id bigint [note: 'chỉ có sau khi người xác nhận (FR-OCR-01/02)']
+  Note: 'Đợt 4, điều kiện bật FR-OCR-03. Số chưa xác nhận không bao giờ thành meter_reading.'
+}
+
+// ===================== MODULE: SIM (IoT giả lập) =====================
+Table iot_device {
+  id bigint [pk, increment]
+  building_id bigint [not null]
+  device_code varchar(50) [not null, unique]
+  unit_id bigint
+  last_seen_at timestamptz
+  state varchar(20) [not null, default: 'unknown', note: 'unknown, normal, fault (FR-SIM-04)']
+  data_origin data_origin [not null, default: 'simulated']
+}
+
+Table iot_event {
+  id bigint [pk, increment]
+  event_id varchar(80) [not null, unique, note: 'chống xử lý trùng (FR-SIM-02, ADR-P05)']
+  device_id bigint [not null]
+  event_type varchar(40) [not null]
+  payload jsonb [not null]
+  occurred_at timestamptz [not null]
+  received_at timestamptz [not null, default: `now()`]
+  data_origin data_origin [not null, default: 'simulated']
+  indexes {
+    (device_id, occurred_at)
+  }
+  Note: '[APPEND-ONLY] Đợt 5. Gắn nguồn = giả lập (FR-SIM-03).'
+}
+
+// ===================== MODULE: PLATFORM / AUDIT =====================
+Table audit_log {
+  id bigint [pk, increment]
+  actor_user_id bigint [note: 'null = hệ thống (job)']
+  occurred_at timestamptz [not null, default: `now()`]
+  action varchar(60) [not null, note: 'danh mục sự kiện ở security-design §9']
+  object_type varchar(40) [not null]
+  object_id bigint
+  building_id bigint
+  before_data jsonb [note: 'chỉ trường không-PII; trường PII ghi {changed:true}']
+  after_data jsonb
+  reason text
+  corrects_audit_id bigint [note: 'bản ghi đính chính (FR-AUD-07)']
+  correlation_id varchar(40) [note: 'mã tương quan với log ứng dụng']
+  indexes {
+    (object_type, object_id)
+    (actor_user_id, occurred_at)
+    (building_id, occurred_at)
+    (action, occurred_at)
+  }
+  Note: '[APPEND-ONLY] FR-AUD-01/02. Ghi trong cùng giao dịch với nghiệp vụ; không qua hàng đợi (ADR-P03/P10). Không chuỗi băm ở MVP (F-05).'
+}
+
+Table master_data_change {
+  id bigint [pk, increment]
+  object_type varchar(20) [not null, note: 'asset, meter, gate']
+  object_id bigint [note: 'null khi tạo mới']
+  building_id bigint [not null]
+  action varchar(10) [not null, note: 'create, update, end (ngừng hiệu lực, không xóa)']
+  proposed jsonb [not null, note: 'giá trị đề nghị; áp vào bảng đích khi duyệt']
+  status approval_status [not null, default: 'pending']
+  requested_by bigint [not null]
+  created_at timestamptz [not null, default: `now()`]
+  indexes {
+    (object_type, status)
+  }
+  Note: 'Đề nghị thay đổi danh mục thiết bị/đồng hồ/cổng (CR-001, D-073, D-077); duyệt qua approval_request (asset_change, meter_change, gate_change).'
+}
+
+Table job_queue {
+  id bigint [pk, increment]
+  kind varchar(50) [not null, note: 'notify.deliver, notify.remind, fee.generate, maintenance.generate, ticket.overdue, retention.sweep, ai.a3.run, ticket.autoclose']
+  payload jsonb [not null]
+  dedupe_key varchar(150) [unique, note: 'chống tạo việc trùng; consumer idempotent']
+  run_at timestamptz [not null, default: `now()`]
+  status job_status [not null, default: 'queued']
+  attempts smallint [not null, default: 0]
+  max_attempts smallint [not null, default: 5]
+  locked_by varchar(60)
+  locked_until timestamptz
+  last_error varchar(500)
+  created_at timestamptz [not null, default: `now()`]
+  indexes {
+    (status, run_at)
+  }
+  Note: 'ADR-P07: hàng đợi/outbox trong PostgreSQL, claim bằng FOR UPDATE SKIP LOCKED; INSERT cùng giao dịch nghiệp vụ. Không chứa PII trong payload (dùng id).'
+}
+
+Table idempotency_key {
+  key varchar(80) [pk]
+  user_id bigint [not null]
+  endpoint varchar(100) [not null]
+  request_hash char(64) [not null]
+  response_status smallint
+  response_body jsonb
+  created_at timestamptz [not null, default: `now()`]
+  expires_at timestamptz [not null]
+  Note: 'Phát lại kỹ thuật (retry/mạng) trả đúng kết quả cũ; khác trùng nghiệp vụ FR-PAY-06. Cùng key khác request_hash = 422.'
+}
+
+// ===================== QUAN HỆ (FK) =====================
+Ref: building.project_id > project.id
+Ref: unit.building_id > building.id
+Ref: residency.person_id > person.id
+Ref: residency.unit_id > unit.id
+Ref: residency.building_id > building.id
+Ref: residency.replaces_residency_id - residency.id
+Ref: residency.created_by > user_account.id
+Ref: residency.approved_by > user_account.id
+Ref: user_account.person_id - person.id
+Ref: role_assignment.user_id > user_account.id
+Ref: role_assignment.role_code > role.code
+Ref: role_assignment.building_id > building.id
+Ref: role_assignment.unit_id > unit.id
+Ref: role_assignment.granted_by > user_account.id
+Ref: auth_session.user_id > user_account.id
+Ref: approval_request.requested_by > user_account.id
+Ref: approval_request.decided_by > user_account.id
+Ref: file_object.uploaded_by > user_account.id
+Ref: vehicle.residency_id > residency.id
+Ref: vehicle.unit_id > unit.id
+Ref: card.residency_id > residency.id
+Ref: card.vehicle_id > vehicle.id
+Ref: card.replaces_card_id - card.id
+Ref: billing_period.project_id > project.id
+Ref: meter.building_id > building.id
+Ref: meter.unit_id > unit.id
+Ref: meter_reading.meter_id > meter.id
+Ref: meter_reading.period_id > billing_period.id
+Ref: meter_reading.prev_reading_id - meter_reading.id
+Ref: meter_reading.photo_file_id > file_object.id
+Ref: meter_reading.recorded_by > user_account.id
+Ref: meter_replacement.meter_id > meter.id
+Ref: meter_replacement.period_id > billing_period.id
+Ref: fee_notice.unit_id > unit.id
+Ref: fee_notice.period_id > billing_period.id
+Ref: fee_notice.replaces_notice_id - fee_notice.id
+Ref: fee_notice_line.notice_id > fee_notice.id
+Ref: fee_notice_line.fee_type_id > fee_type.id
+Ref: receivable.unit_id > unit.id
+Ref: receivable.period_id > billing_period.id
+Ref: receivable.fee_type_id > fee_type.id
+Ref: receivable.notice_line_id - fee_notice_line.id
+Ref: payment_txn.unit_id > unit.id
+Ref: payment_txn.reverses_txn_id - payment_txn.id
+Ref: payment_txn.statement_line_id - statement_line.id
+Ref: payment_txn.recorded_by > user_account.id
+Ref: payment_assignment.txn_id - payment_txn.id
+Ref: payment_assignment.unit_id > unit.id
+Ref: adjustment.unit_id > unit.id
+Ref: adjustment.target_notice_id > fee_notice.id
+Ref: adjustment.target_txn_id > payment_txn.id
+Ref: adjustment.evidence_file_id > file_object.id
+Ref: ledger_entry.unit_id > unit.id
+Ref: ledger_entry.receivable_id > receivable.id
+Ref: ledger_entry.txn_id > payment_txn.id
+Ref: ledger_entry.adjustment_id > adjustment.id
+Ref: ledger_entry.reverses_entry_id - ledger_entry.id
+Ref: ledger_entry.period_id > billing_period.id
+Ref: statement_import.file_id > file_object.id
+Ref: statement_line.import_id > statement_import.id
+Ref: ticket.building_id > building.id
+Ref: ticket.unit_id > unit.id
+Ref: ticket.reporter_residency_id > residency.id
+Ref: ticket.parent_ticket_id > ticket.id
+Ref: ticket_status_history.ticket_id > ticket.id
+Ref: work_order.ticket_id > ticket.id
+Ref: work_order.maintenance_task_id > maintenance_task.id
+Ref: work_order.assignee_id > user_account.id
+Ref: incident.building_id > building.id
+Ref: incident.lead_user_id > user_account.id
+Ref: incident.ticket_id > ticket.id
+Ref: incident_log.incident_id > incident.id
+Ref: asset.building_id > building.id
+Ref: asset_qr.asset_id > asset.id
+Ref: checklist_template.asset_id > asset.id
+Ref: checklist_item.template_id > checklist_template.id
+Ref: maintenance_plan.asset_id > asset.id
+Ref: maintenance_plan.template_id > checklist_template.id
+Ref: maintenance_task.asset_id > asset.id
+Ref: maintenance_task.plan_id > maintenance_plan.id
+Ref: checklist_result.work_order_id > work_order.id
+Ref: checklist_result.item_id > checklist_item.id
+Ref: checklist_result.linked_ticket_id > ticket.id
+Ref: contractor_record.work_order_id > work_order.id
+Ref: gate.building_id > building.id
+Ref: move_request.residency_id > residency.id
+Ref: access_pass.unit_id > unit.id
+Ref: access_pass.creator_residency_id > residency.id
+Ref: access_pass.move_request_id > move_request.id
+Ref: access_pass.gate_id > gate.id
+Ref: gate_scan_log.pass_id > access_pass.id
+Ref: gate_scan_log.gate_id > gate.id
+Ref: gate_scan_log.guard_user_id > user_account.id
+Ref: announcement.fee_notice_id > fee_notice.id
+Ref: announcement.corrects_announcement_id - announcement.id
+Ref: notice_delivery.announcement_id > announcement.id
+Ref: notice_delivery.residency_id > residency.id
+Ref: notice_delivery.person_id > person.id
+Ref: attachment.file_id > file_object.id
+Ref: amenity.project_id > project.id
+Ref: amenity_rule.amenity_id > amenity.id
+Ref: amenity_booking.amenity_id > amenity.id
+Ref: amenity_booking.residency_id > residency.id
+Ref: amenity_booking.rule_id > amenity_rule.id
+Ref: amenity_slot_load.amenity_id > amenity.id
+Ref: kb_document_version.document_id > kb_document.id
+Ref: ai_suggestion.ticket_id > ticket.id
+Ref: anomaly_flag.reading_id > meter_reading.id
+Ref: anomaly_flag.building_id > building.id
+Ref: ocr_attempt.meter_id > meter.id
+Ref: ocr_attempt.reading_id > meter_reading.id
+Ref: iot_device.building_id > building.id
+Ref: iot_event.device_id > iot_device.id
+Ref: audit_log.actor_user_id > user_account.id
+Ref: audit_log.corrects_audit_id - audit_log.id
+Ref: ai_control_event.changed_by > user_account.id
+
+Ref: config_change_request.requested_by > user_account.id
+Ref: config_change_request.basis_file_id > file_object.id
+Ref: config_value.change_request_id > config_change_request.id
+Ref: water_tier.change_request_id > config_change_request.id
+Ref: billing_period.financial_closed_by > user_account.id
+Ref: billing_period.reconciliation_file_id > file_object.id
+Ref: meter_reading_correction.reading_id > meter_reading.id
+Ref: meter_reading_correction.evidence_file_id > file_object.id
+Ref: meter_reading_correction.requested_by > user_account.id
+Ref: fee_batch.period_id > billing_period.id
+Ref: fee_batch.building_id > building.id
+Ref: fee_notice.batch_id > fee_batch.id
+Ref: fee_notice_line.source_correction_id > meter_reading_correction.id
+Ref: fee_notice_line.tariff_change_request_id > config_change_request.id
+Ref: payment_payer_link.txn_id > payment_txn.id
+Ref: payment_payer_link.person_id > person.id
+Ref: payment_payer_link.evidence_file_id > file_object.id
+Ref: incident.opened_by > user_account.id
+Ref: incident.recovery_confirmer_id > user_account.id
+Ref: incident.clearance_file_id > file_object.id
+Ref: incident_responder.incident_id > incident.id
+Ref: incident_responder.user_id > user_account.id
+Ref: ticket.incident_id > incident.id
+Ref: master_data_change.building_id > building.id
+Ref: master_data_change.requested_by > user_account.id
+
+// ===================== TABLE GROUP (mỗi module một nhóm) =====================
+TableGroup space {
+  project
+  building
+  unit
+}
+TableGroup people {
+  person
+  residency
+}
+TableGroup iam {
+  user_account
+  role
+  role_assignment
+  auth_session
+  login_attempt
+  approval_request
+}
+TableGroup files {
+  file_object
+  attachment
+}
+TableGroup vehicle {
+  vehicle
+  card
+}
+TableGroup config {
+  config_key
+  config_change_request
+  fee_type
+  config_value
+  water_tier
+}
+TableGroup metering {
+  billing_period
+  meter
+  meter_reading
+  meter_replacement
+  meter_reading_correction
+  ocr_attempt
+}
+TableGroup fee {
+  fee_batch
+  fee_notice
+  fee_notice_line
+}
+TableGroup payment {
+  receivable
+  payment_txn
+  payment_assignment
+  payment_payer_link
+  adjustment
+  ledger_entry
+  statement_import
+  statement_line
+}
+TableGroup ticket {
+  ticket
+  ticket_status_history
+  work_order
+  incident
+  incident_responder
+  incident_log
+  contractor_record
+}
+TableGroup maintenance {
+  asset
+  asset_qr
+  checklist_template
+  checklist_item
+  maintenance_plan
+  maintenance_task
+  checklist_result
+}
+TableGroup access {
+  gate
+  move_request
+  access_pass
+  gate_scan_log
+}
+TableGroup notify {
+  announcement
+  notice_delivery
+}
+TableGroup amenity {
+  amenity
+  amenity_rule
+  amenity_booking
+  amenity_slot_load
+}
+TableGroup ai {
+  kb_document
+  kb_document_version
+  ai_suggestion
+  anomaly_flag
+  ai_control_event
+  ai_usage_log
+}
+TableGroup sim {
+  iot_device
+  iot_event
+}
+TableGroup platform {
+  audit_log
+  master_data_change
+  job_queue
+  idempotency_key
+}

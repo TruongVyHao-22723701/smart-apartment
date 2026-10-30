@@ -51,6 +51,11 @@ Use approved tools. If no extra tool is needed, do the task directly in the proj
 Check syntax, correctness and required artifacts (`scripts/check.ps1`). Separate verified results
 from assumptions and report tool limitations.
 
+Report each check as **PASS** / **FAIL** / **NOT RUN** / **N/A**, with what was checked (files,
+commit or version) and the limits of the check. A tool that prints "success" is not evidence by itself:
+state what it actually inspected. Never report NOT RUN as PASS; a few string searches are not a
+security review. Build, typecheck and test checks are added when implementation starts.
+
 ## Project rules
 - ERD: DBML / dbdiagram.io (D-056). Sequence: PlantUML. Architecture figures: `diagram-design`.
 - Follow `CLAUDE.md`, `AGENTS.md` and the approved ADRs. Do not replace conventions without approval.

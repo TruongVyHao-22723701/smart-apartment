@@ -1,0 +1,248 @@
+// Hình v3-payment - SINH TỰ ĐỘNG từ smart-apartment.dbml bằng scripts/dbml_split.py. Không sửa tay.
+
+Enum approval_status {
+  pending
+  approved
+  rejected
+  cancelled
+}
+
+Enum ledger_account {
+  receivable
+  unit_credit
+}
+
+Enum ledger_entry_type {
+  charge
+  allocation
+  credit_in
+  credit_apply
+  reversal
+  adjustment
+  refund
+}
+
+Enum payment_kind {
+  receipt
+  reversal
+  refund
+}
+
+Enum payment_method {
+  cash
+  bank_transfer
+  bank_qr
+}
+
+Enum adjustment_kind {
+  adjust_notice
+  reverse_payment
+  move_payment
+  negative_to_credit
+}
+
+Table receivable {
+  id bigint [pk, increment]
+  unit_id bigint [not null, note: 'nợ gắn căn hộ (INV-4)']
+  building_id bigint [not null]
+  period_id bigint [not null]
+  fee_type_id bigint [not null]
+  notice_line_id bigint [not null, unique]
+  amount_vnd bigint [not null, note: 'số phải thu ban đầu, không đổi']
+  due_date date [not null]
+  created_at timestamptz [not null, default: `now()`]
+  indexes {
+    (unit_id, period_id)
+    (building_id, due_date)
+  }
+  Note: '[APPEND-ONLY] Số còn nợ = SUM(ledger_entry.amount_vnd) theo receivable (view v_receivable_balance). Không lưu số còn nợ để tránh lệch.'
+}
+
+Table payment_txn {
+  id bigint [pk, increment]
+  kind payment_kind [not null, default: 'receipt']
+  unit_id bigint [note: 'null = chưa định danh (INV-8)']
+  building_id bigint
+  amount_vnd bigint [not null, note: 'CHECK > 0; chiều tiền theo kind']
+  method payment_method [not null]
+  reference_no varchar(100) [not null, note: 'chứng từ/tham chiếu bắt buộc (FR-PAY-01)']
+  received_date date [not null]
+  payer_name varchar(200) [note: 'PII:direct']
+  receipt_no varchar(30) [not null, unique, note: 'số biên nhận (FR-PAY-08)']
+  reverses_txn_id bigint [note: 'giao dịch bị đảo (FR-PAY-05/15)']
+  reason text [note: 'bắt buộc khi kind<>receipt']
+  dup_fingerprint char(64) [not null, note: 'hash(unit, amount, reference, received_date) - chỉ để cảnh báo, KHÔNG unique (FR-PAY-06)']
+  duplicate_confirmed_by bigint [note: 'người xác nhận ghi dù cảnh báo trùng nghiệp vụ']
+  idempotency_key varchar(80) [unique, note: 'phát lại kỹ thuật trả kết quả cũ, không tạo bản ghi (tách khỏi trùng nghiệp vụ)']
+  statement_line_id bigint
+  recorded_by bigint [not null]
+  recorded_at timestamptz [not null, default: `now()`]
+  is_backfill boolean [not null, default: false]
+  indexes {
+    (unit_id, received_date)
+    (dup_fingerprint)
+    (reverses_txn_id)
+    (building_id, recorded_at)
+  }
+  Note: '[APPEND-ONLY] FR-PAY-01..06, 08, 15. Không UPDATE/DELETE (BR-406). CHECK (kind=reversal) => reverses_txn_id NOT NULL.'
+}
+
+Table payment_assignment {
+  id bigint [pk, increment]
+  txn_id bigint [not null]
+  unit_id bigint [not null]
+  evidence_file_id bigint
+  reason text [not null]
+  assigned_by bigint [not null]
+  assigned_at timestamptz [not null, default: `now()`]
+  indexes {
+    txn_id [unique]
+  }
+  Note: '[APPEND-ONLY] Gán giao dịch chưa định danh vào căn (FR-PAY-04); sau đó mới sinh ledger_entry.'
+}
+
+Table payment_payer_link {
+  id bigint [pk, increment]
+  txn_id bigint [not null]
+  person_id bigint [not null]
+  evidence_file_id bigint [not null]
+  method varchar(20) [not null, note: 'staff_evidence; in_app_confirmation chỉ là bằng chứng bổ sung']
+  status approval_status [not null, default: 'pending', note: 'approved = đã xác minh']
+  requested_by bigint [not null, note: 'KT/TQ']
+  created_at timestamptz [not null, default: `now()`]
+  indexes {
+    (txn_id, status)
+    (person_id, status)
+  }
+  Note: 'Liên kết giao dịch ↔ người nộp, BQL xác minh qua approval_request (CR-001 RES-16, D-070, D-077). Thay cho cột payment_txn.payer_person_id trong CR vì payment_txn là chỉ-thêm (không UPDATE được sau khi ghi).'
+}
+
+Table adjustment {
+  id bigint [pk, increment]
+  kind adjustment_kind [not null]
+  unit_id bigint [not null]
+  building_id bigint [not null]
+  target_notice_id bigint
+  target_txn_id bigint
+  origin_period_id bigint
+  booking_period_id bigint [note: 'kỳ hiện tại nơi ghi dòng điều chỉnh (FR-PAY-14)']
+  amount_vnd bigint [note: 'giá trị điều chỉnh (có dấu)']
+  reason text [not null]
+  evidence_file_id bigint [not null]
+  status approval_status [not null, default: 'pending']
+  requested_by bigint [not null]
+  created_at timestamptz [not null, default: `now()`]
+  indexes {
+    (unit_id, status)
+    (target_notice_id)
+    (target_txn_id)
+  }
+  Note: 'FR-PAY-11..17. Quy trình mutable; hiệu lực tài chính chỉ qua ledger_entry sinh khi duyệt. Duyệt qua approval_request.'
+}
+
+Table ledger_entry {
+  id bigint [pk, increment]
+  unit_id bigint [not null]
+  building_id bigint [not null]
+  account ledger_account [not null]
+  receivable_id bigint [note: 'bắt buộc khi account=receivable']
+  entry_type ledger_entry_type [not null]
+  amount_vnd bigint [not null, note: 'có dấu, <> 0; receivable: dương = phát sinh nợ; unit_credit: dương = dư có tăng']
+  txn_id bigint
+  adjustment_id bigint
+  reverses_entry_id bigint [note: 'bút toán đảo trỏ về bút toán gốc']
+  period_id bigint [not null, note: 'kỳ ghi sổ (kỳ hiện tại)']
+  posted_by bigint [not null]
+  posted_at timestamptz [not null, default: `now()`]
+  indexes {
+    (unit_id, account)
+    (receivable_id)
+    (txn_id)
+    (adjustment_id)
+    (building_id, posted_at)
+  }
+  Note: '''[APPEND-ONLY] Sổ cái duy nhất của công nợ và Dư có (INV-4, INV-7). Phân bổ (Alloc) = các dòng entry_type=allocation của một txn_id (không có bảng riêng). Ghi cùng giao dịch DB với payment_txn/adjustment và audit_log.'''
+}
+
+Table statement_import {
+  id bigint [pk, increment]
+  file_id bigint [not null]
+  imported_by bigint [not null]
+  imported_at timestamptz [not null, default: `now()`]
+  Note: 'FR-PAY-07: nhập sao kê thủ công; adapter ngân hàng mô phỏng.'
+}
+
+Table statement_line {
+  id bigint [pk, increment]
+  import_id bigint [not null]
+  line_date date [not null]
+  amount_vnd bigint [not null]
+  description varchar(300) [note: 'có thể chứa tên người: PII:direct']
+  suggested_unit_id bigint
+  status varchar(20) [not null, default: 'unmatched', note: 'unmatched, suggested, confirmed, ignored']
+  confirmed_txn_id bigint
+  Note: 'Gợi ý ghép; chỉ người xác nhận mới ghi giao dịch (FR-PAY-07).'
+}
+
+Table unit [headercolor: #888888] {
+  id bigint [pk]
+  Note: 'tham chiếu - bảng thuộc hình khác'
+}
+
+Table billing_period [headercolor: #888888] {
+  id bigint [pk]
+  Note: 'tham chiếu - bảng thuộc hình khác'
+}
+
+Table fee_type [headercolor: #888888] {
+  id bigint [pk]
+  Note: 'tham chiếu - bảng thuộc hình khác'
+}
+
+Table fee_notice_line [headercolor: #888888] {
+  id bigint [pk]
+  Note: 'tham chiếu - bảng thuộc hình khác'
+}
+
+Table fee_notice [headercolor: #888888] {
+  id bigint [pk]
+  Note: 'tham chiếu - bảng thuộc hình khác'
+}
+
+Table person [headercolor: #888888] {
+  id bigint [pk]
+  Note: 'tham chiếu - bảng thuộc hình khác'
+}
+
+Ref: receivable.unit_id > unit.id
+Ref: receivable.period_id > billing_period.id
+Ref: receivable.fee_type_id > fee_type.id
+Ref: receivable.notice_line_id - fee_notice_line.id
+Ref: payment_txn.unit_id > unit.id
+Ref: payment_txn.reverses_txn_id - payment_txn.id
+Ref: payment_txn.statement_line_id - statement_line.id
+Ref: payment_assignment.txn_id - payment_txn.id
+Ref: payment_assignment.unit_id > unit.id
+Ref: adjustment.unit_id > unit.id
+Ref: adjustment.target_notice_id > fee_notice.id
+Ref: adjustment.target_txn_id > payment_txn.id
+Ref: ledger_entry.unit_id > unit.id
+Ref: ledger_entry.receivable_id > receivable.id
+Ref: ledger_entry.txn_id > payment_txn.id
+Ref: ledger_entry.adjustment_id > adjustment.id
+Ref: ledger_entry.reverses_entry_id - ledger_entry.id
+Ref: ledger_entry.period_id > billing_period.id
+Ref: statement_line.import_id > statement_import.id
+Ref: payment_payer_link.txn_id > payment_txn.id
+Ref: payment_payer_link.person_id > person.id
+
+TableGroup payment {
+  receivable
+  payment_txn
+  payment_assignment
+  payment_payer_link
+  adjustment
+  ledger_entry
+  statement_import
+  statement_line
+}

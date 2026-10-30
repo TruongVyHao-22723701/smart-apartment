@@ -1,0 +1,281 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>codex-task-006</title><style>body{font:15px/1.6 system-ui,sans-serif;max-width:1100px;margin:24px auto;padding:0 16px;color:#222}
+table{border-collapse:collapse;display:block;overflow:auto}td,th{border:1px solid #ccc;padding:4px 8px;vertical-align:top}
+th{background:#f3f3f3}pre{background:#f6f6f6;padding:10px;overflow:auto}code{font-size:13px}
+img{max-width:100%;height:auto;background:#fff;border:1px solid #ddd}
+@media (prefers-color-scheme:dark){body{background:#161616;color:#ddd}th{background:#222}td,th{border-color:#444}pre{background:#222}a{color:#8ab4f8}}</style></head><body><h1>Review — đầu ra TASK-006 (Codex, 19/10/2026)</h1>
+<p><strong>Phạm vi:</strong> <code>docs/architecture/architecture-decision-v0.1.md</code> rev.3; <code>architecture-options-v0.1.md</code> rev.5; HTML và SVG AR-01…AR-08; <code>docs/plan/handoff-task-006.md</code> và <code>checkpoint-task-006-rev4.md</code>.
+<strong>Nhánh + commit SHA được review:</strong> <code>main@82e631344516e065186c5460eb797a69e8d68f8c</code> (cũng là <code>origin/main</code> khi chốt báo cáo). Nhánh báo cáo: <code>codex/review-architecture</code>; worktree riêng ngoài thư mục chính.
+<strong>Căn cứ đối chiếu:</strong> <code>CLAUDE.md</code>, <code>AGENTS.md</code>, mẫu review; SRS Gate 1, success-criteria, process-catalog ở các yêu cầu liên quan; decision-log D-040…D-053; workflow TASK-006. Tài liệu TASK-006 không thay đổi giữa bản bắt đầu đọc và commit chốt; commit mới nhất chỉ sửa quy tắc đặt tên trong <code>AGENTS.md</code>.
+<strong>Không review:</strong> triển khai mã, ERD/API, tính đúng của thư viện khi chạy, kiểm tải, restore thực tế, thiết bị thật, giá/điều khoản từng LLM; nội dung <code>research/orginal/</code>. Các phần này chưa có đầu ra hoặc nằm ngoài nhiệm vụ. Không coi thiếu chi tiết TASK-007 là lỗi TASK-006.
+<strong>Quy tắc:</strong> báo cáo chỉ nêu findings; không sửa tài liệu được review, SRS hoặc quyết định APPROVED. Tác giả phản hồi trong cùng file, người review re-check sau khi sửa, người dùng quyết định cuối.</p>
+<h2>Kết quả tổng quát</h2>
+<p>Kiến trúc B được ghi nhận theo D-053: modular monolith, một PostgreSQL, AI cục bộ bật và External LLM tắt mặc định, không đưa hạ tầng hoãn vào MVP. Review phát hiện <strong>1 High, 5 Medium, 1 Low</strong>. Ưu tiên xử lý lệch hành vi tài chính và đồng bộ trạng thái AI trước khi dùng tài liệu làm đầu vào thiết kế; không đề xuất mở lại lựa chọn stack hoặc tự thay đổi Gate 2.</p>
+<h2>Findings</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Mức độ (High/Medium/Low)</th>
+<th>Vị trí (file:dòng hoặc §)</th>
+<th>Finding</th>
+<th>Bằng chứng (FACT / SOURCE CLAIM / ASSUMPTION)</th>
+<th>Đề xuất sửa</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>RV-01</td>
+<td>High</td>
+<td><code>docs/architecture/architecture-options-v0.1.md:510</code> (§5.7)</td>
+<td>Ràng buộc duy nhất trên tham chiếu ghi thu làm mạnh hơn nghiệp vụ đã duyệt: giao dịch trùng phải cảnh báo và cần người xác nhận, không mặc định bị DB chặn. Nếu hiện thực nguyên văn, lần ghi thứ hai không thể đi tiếp sau xác nhận; luồng đảo rồi ghi lại đúng căn cũng cần phân biệt tham chiếu chứng từ gốc.</td>
+<td><strong>FACT:</strong> §5.7 ghi “ghi thu theo tham chiếu có ràng buộc duy nhất (SC-422)”. SRS <code>srs-v0.1.md:164</code> (FR-PAY-06) yêu cầu cảnh báo trùng, cần xác nhận; <code>process-catalog-v0.1.md:242</code> (EX-404) cùng nghĩa. SC-422 chỉ yêu cầu cảnh báo. FR-PAY-15 (<code>srs-v0.1.md:173</code>) có luồng đảo và ghi lại.</td>
+<td>Phân biệt khóa chống phát lại cùng yêu cầu kỹ thuật với tham chiếu nghiệp vụ dùng để phát hiện trùng. Giữ cảnh báo/xác nhận theo SRS. Nếu muốn cấm tuyệt đối tham chiếu trùng, đưa thành change request để người dùng quyết định; không suy ra từ SC-422.</td>
+</tr>
+<tr>
+<td>RV-02</td>
+<td>Medium</td>
+<td><code>docs/architecture/architecture-options-v0.1.md:470</code> (§5.5)</td>
+<td>“Khóa tạm mã khi sai nhiều lần” thêm một trạng thái từ chối QR vào danh sách MVP REQUIRED nhưng chưa có căn cứ yêu cầu hoặc quyết định duyệt. Nếu các lần quét sai cổng/sai điều kiện cũng tính theo mã, có thể khóa một QR còn hợp lệ cho người dùng đúng.</td>
+<td><strong>FACT:</strong> FR-QR-07 (<code>srs-v0.1.md:220</code>) kiểm hạn, lượt, cổng, thu hồi; FR-QR-06 quy định thu hồi; FR-QR-08 yêu cầu chiều ra chỉ ghi nhận, không khóa. Các FR được dẫn ở dòng 470 không định nghĩa khóa mã theo số lần sai. <strong>ASSUMPTION:</strong> tình huống gây từ chối phụ thuộc cách đếm lỗi ở thiết kế sau này.</td>
+<td>Đánh dấu khóa mã là PROPOSAL chờ duyệt, tách khỏi giới hạn theo tài khoản/IP. Nếu giữ đề xuất, làm rõ lỗi nào được tính, phạm vi chiều vào/ra, thời hạn và quyền mở khóa trước khi thành yêu cầu. Không tự đặt các giá trị này.</td>
+</tr>
+<tr>
+<td>RV-03</td>
+<td>Medium</td>
+<td><code>docs/architecture/architecture-options-v0.1.md:946</code> (§11.4); thêm dấu vết ở <code>:612</code>, <code>:719</code>, <code>:881</code> và AR-07</td>
+<td>Mô tả AI chưa đồng bộ sau D-049: §11.4 lấy vượt hạn mức làm ví dụ tắt toàn bộ AI, trong khi quyết định yêu cầu hết quota ngoài chỉ ảnh hưởng nhánh ngoài. Một số đoạn còn ghi AI/Gateway/cờ tính năng mặc định disabled, dễ khiến thiết kế tắt cả A1/A2/A3 cục bộ.</td>
+<td><strong>FACT:</strong> ADR §1.2 quyết định 1–4, §1.4 và §2.1 mục 8 (<code>architecture-decision-v0.1.md:31</code>, <code>:33</code>, <code>:70</code>, <code>:142</code>) tách hai nhánh và kill switch; options §6.4 dòng 610 cũng đúng. Nhưng dòng 946 ghi kill switch dùng “ví dụ khi vượt hạn mức”; dòng 719 ghi AI sau Gateway mặc định disabled; dòng 612 không giới hạn rõ cờ mặc định tắt cho nhánh ngoài; AR-07 (<code>diagrams/ar-07.html:62</code>) còn thể hiện Gateway tùy chọn/mặc định tắt.</td>
+<td>Đồng bộ theo ADR: quota ngoài chỉ chặn/fallback nhánh ngoài; kill switch là thao tác riêng theo quyền D-050; AI Gateway và nhánh cục bộ vẫn hoạt động mặc định. Gắn chữ “External LLM” vào mọi nhãn disabled có ý nói nhánh ngoài, đồng bộ HTML/SVG nếu thay sơ đồ.</td>
+</tr>
+<tr>
+<td>RV-04</td>
+<td>Medium</td>
+<td><code>docs/architecture/architecture-decision-v0.1.md:4</code>, <code>:205</code>, <code>:307</code>, <code>:373</code>; <code>docs/plan/handoff-task-006.md:3</code>, <code>:23</code>; <code>checkpoint-task-006-rev4.md:5</code></td>
+<td>Bản bàn giao chưa được hợp nhất trạng thái sau Gate 2. Ngay trong ADR hiện hành vừa ghi APPROVED, vừa khẳng định chưa ADR nào APPROVED. Handoff vẫn hướng session mới xin gỡ D-002 và nói chưa có đầu ra TASK-006; checkpoint cũ vẫn chờ chọn backend. Đây là chỉ dẫn tiếp tục công việc sai nếu đọc như hiện hành.</td>
+<td><strong>FACT:</strong> ADR dòng 3, 8 và §6 xác nhận D-053 nhưng dòng 4/205 phủ định trạng thái này. Handoff vẫn bảo D-002 chặn kiến trúc, chưa được gỡ; D-040 đã gỡ riêng TASK-006. Dòng 307 nói chưa commit/remote dù commit chốt có remote; checkpoint rev.4 mang các chỉ dẫn cũ. Những đoạn được đánh dấu lịch sử rõ ràng trong options không bị coi là sai chỉ vì đã cũ.</td>
+<td>Xin phép người dùng sửa phần metadata/chỉ dẫn trong tài liệu APPROVED để thống nhất D-053, không đổi quyết định. Đánh dấu handoff/checkpoint cũ là snapshot lịch sử đã được thay thế, dẫn tới ADR §6 và một checkpoint hiện hành; phân biệt trạng thái Git lúc soạn với trạng thái hiện tại.</td>
+</tr>
+<tr>
+<td>RV-05</td>
+<td>Medium</td>
+<td><code>docs/architecture/diagrams/ar-05.html:119</code>…<code>:149</code>; <code>docs/diagrams/svg/ar-05.svg</code> (AR-05)</td>
+<td>Sơ đồ triển khai chỉ vẽ volume <code>pgdata</code>, thiếu volume lưu ảnh/tệp và quan hệ sao lưu của nó. AR-02 có kho tệp cục bộ nhưng AR-05 không cho biết phần đó tồn tại ở đâu khi triển khai và khôi phục. Người dùng sơ đồ làm đầu vào Compose có thể bỏ sót dữ liệu tệp.</td>
+<td><strong>FACT:</strong> ADR-P03 (<code>architecture-decision-v0.1.md:235</code>) quy định tệp ở volume; ADR-P09 dòng 289 yêu cầu sao lưu cả volume tệp. AR-05 chỉ ghi <code>pgdata</code>/volume ở dòng 135–136 và backup/restore ở dòng 149, không có kho tệp; ảnh bắt buộc ở FR-MTR-01 (<code>srs-v0.1.md:146</code>). <strong>ASSUMPTION:</strong> mất tệp khi thay container là rủi ro nếu thiết kế sau này thực sự bỏ mount bền vững, không phải lỗi đã xảy ra.</td>
+<td>Bổ sung kho tệp/volume và phạm vi backup vào hình triển khai, nhất quán AR-02 và ADR. Chỉ sửa hình mô tả; không tạo Dockerfile/Compose hoặc thiết kế đường dẫn vật lý ở review này.</td>
+</tr>
+<tr>
+<td>RV-06</td>
+<td>Medium</td>
+<td><code>docs/architecture/architecture-options-v0.1.md:432</code>, <code>:532</code>; <code>architecture-decision-v0.1.md:306</code>; AR-06</td>
+<td>Cổng required checks/review trên kho Private được xếp MVP REQUIRED nhưng điều kiện gói GitHub cho cơ chế cưỡng chế chưa được kiểm. Không thể suy từ số phút Actions miễn phí sang khả năng bảo vệ nhánh của kho riêng tư, hoặc mặc định chi phí vẫn bằng 0.</td>
+<td><strong>FACT:</strong> metadata GitHub của repo xác nhận <code>visibility=private</code>, chủ sở hữu là tài khoản cá nhân; không xác nhận được gói thuê bao. <strong>SOURCE CLAIM:</strong> <a href="https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches">GitHub Docs về protected branches</a> nêu kho Private cần gói phù hợp như Pro/Team/Enterprise để có protected branches; đó là nơi cấu hình bắt buộc status checks/review. <strong>UNKNOWN:</strong> tài khoản hiện có quyền lợi Pro hoặc tương đương hay không.</td>
+<td>Thêm điều kiện cần kiểm: gói/quyền lợi tài khoản và khả năng thực sự bật cổng cho repo này. Mặc định giữ Private, PR và review chéo; chưa mua gói, chưa đổi public. Nếu thiếu quyền lợi, trình người dùng phương án kiểm tra thủ công có ghi nhận hạn chế hoặc gói phù hợp, không gọi kiểm tay là cổng GitHub cưỡng chế.</td>
+</tr>
+<tr>
+<td>RV-07</td>
+<td>Low</td>
+<td><code>docs/architecture/architecture-decision-v0.1.md:48</code> (§1.3); <code>:195</code> (§4)</td>
+<td>Định nghĩa ML bị thu hẹp thành mọi mô hình đều huấn luyện từ dữ liệu có nhãn. Tài liệu còn dùng §1.3 làm thuật ngữ chuẩn cho báo cáo, nên nhận định này dễ đi vào luận văn. Nó cũng chưa tách huấn luyện của nhà cung cấp khỏi việc dùng mô hình có sẵn để suy luận.</td>
+<td><strong>FACT:</strong> dòng 48 định nghĩa ML bằng dữ liệu có nhãn, gồm cả embedding/OCR. <strong>SOURCE CLAIM:</strong> <a href="https://scikit-learn.org/stable/unsupervised_learning.html">tài liệu scikit-learn về học không giám sát</a> mô tả một nhóm ML không yêu cầu nhãn đích; vì vậy định nghĩa tổng quát hiện tại không đúng.</td>
+<td>Dùng định nghĩa bao quát hơn; dữ liệu có nhãn là nhu cầu của bộ phân loại giám sát/đánh giá đang đề xuất, không là điều kiện định nghĩa mọi ML. Phân biệt huấn luyện, tinh chỉnh và suy luận mô hình có sẵn. Không vì sửa thuật ngữ mà tự bật embedding, OCR hoặc Python Worker.</td>
+</tr>
+</tbody></table>
+<h2>Phản hồi tác giả (tác giả điền, mỗi finding một dòng)</h2>
+<p>Phản hồi của Claude (19/10/2026) trên nhánh <code>claude/review-fixes</code> (từ <code>codex/review-architecture</code>, đã gộp <code>main</code>). Người dùng đã chấp nhận xử lý RV-01…RV-07 (19/10/2026). Các sửa nằm trong cùng PR; chờ Codex re-check.</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Quyết định (ACCEPT / REJECT / DEFER)</th>
+<th>Lý do (đã kiểm chứng thế nào)</th>
+<th>Hành động / theo dõi</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>RV-01</td>
+<td>ACCEPT</td>
+<td>Đã đối chiếu: FR-PAY-06 và SC-422 chỉ yêu cầu cảnh báo trùng + xác nhận; FR-PAY-15 có luồng đảo và ghi lại; options §5.7 ghi ràng buộc duy nhất là mạnh hơn nghiệp vụ.</td>
+<td>Sửa options §5.7 (dòng Idempotency): tách khóa chống phát lại kỹ thuật khỏi phát hiện trùng nghiệp vụ; không đặt ràng buộc duy nhất cứng trên tham chiếu nghiệp vụ; cấm tuyệt đối cần change request.</td>
+</tr>
+<tr>
+<td>RV-02</td>
+<td>ACCEPT</td>
+<td>Đã đối chiếu: không có FR nào định nghĩa khóa mã QR theo số lần sai; FR-QR-08 nói chiều ra không khóa.</td>
+<td>Sửa options §5.5: đánh dấu PROPOSAL, nêu các điểm phải làm rõ (lỗi nào được tính, chiều vào/ra, thời hạn, quyền mở khóa); không tự đặt giá trị.</td>
+</tr>
+<tr>
+<td>RV-03</td>
+<td>ACCEPT</td>
+<td>Đã đối chiếu D-049 quyết định 3 và 4: hết quota/lỗi External LLM chỉ làm nhánh ngoài fallback; Kill Switch là thao tác riêng theo quyền D-050.</td>
+<td>Sửa options §11.4, §7, §6.4 (DataClassifier), ADR-P15; vẽ lại AR-07 (nhánh External LLM tắt mặc định, AI cục bộ vẫn chạy). Dòng V1 ở §6.7 chỉ nói về nhánh ngoài nên giữ.</td>
+</tr>
+<tr>
+<td>RV-04</td>
+<td>ACCEPT</td>
+<td>Đã kiểm: ADR doc đầu trang và §5 còn ghi chưa ADR nào APPROVED, trạng thái git cũ; handoff và checkpoint rev.4 còn chỉ dẫn cũ. Lỗi của tác giả. Người dùng đã đồng ý sửa (19/10/2026).</td>
+<td>Chỉ sửa metadata/chỉ dẫn: ADR doc (đầu trang, §5, ADR-P11 trạng thái repo, checkpoint); thêm banner SNAPSHOT LỊCH SỬ ở handoff-task-006 và checkpoint-task-006-rev4, trỏ tới STATE.md và ADR §6. Không đổi quyết định nào.</td>
+</tr>
+<tr>
+<td>RV-05</td>
+<td>ACCEPT</td>
+<td>Đã xem AR-05: chỉ có volume pgdata; ADR-P03 và P09 yêu cầu tệp ở volume và sao lưu cả volume tệp.</td>
+<td>Vẽ lại AR-05 bằng diagram-design: thêm volume uploads (ảnh/tệp) vào Ứng dụng, chip backup/restore ghi db + files; kiểm hình học và self_check đạt. AR-06: bỏ cụm &#39;branch protection&#39; (không khẳng định cơ chế chưa kiểm). Không tạo Dockerfile/Compose.</td>
+</tr>
+<tr>
+<td>RV-06</td>
+<td>ACCEPT một phần</td>
+<td>Chưa kiểm chứng được điều kiện gói: trang docs tôi mở không nêu rõ gói nào có protected branches cho repo Private. Không có bằng chứng ngược lại với Codex nên coi là UNKNOWN.</td>
+<td>Thêm điều kiện cần kiểm vào options (cổng triển khai) và ADR-P11; AR-06 đổi nhãn. Giữ Private, chưa mua gói; nếu thiếu thì kiểm tra thủ công có ghi nhận hạn chế. Cập nhật 19/10/2026: đã bật protected branch cho <code>main</code> (chặn force push và xóa nhánh) qua API và xác nhận lại; repo Private của tài khoản này hỗ trợ protected branches. Required status checks/reviews chưa thử vì chưa có workflow Actions; người dùng chọn không yêu cầu PR.</td>
+</tr>
+<tr>
+<td>RV-07</td>
+<td>ACCEPT</td>
+<td>Đúng: ML không giám sát không cần nhãn. Người dùng đã đồng ý sửa ADR (19/10/2026).</td>
+<td>Sửa ADR §1.3: ML = mô hình học từ dữ liệu (có/không nhãn); phân biệt huấn luyện/tinh chỉnh bởi nhóm với suy luận bằng mô hình có sẵn. Không bật embedding, OCR hay Python Worker.</td>
+</tr>
+</tbody></table>
+<h2>Re-check (người review, sau khi sửa)</h2>
+<p><strong>Codex re-check ngày 19/10/2026:</strong> PR #2, nhánh + commit được kiểm tra: <code>claude/review-fixes@e56a216b06de8e49d7fb79897b916c41f57e8922</code>. Đã đọc toàn bộ diff 13 file so với <code>main</code>; các sửa nội dung ở commit <code>dcacbb4</code>, bổ sung RV-06 ở commit <code>e56a216</code>. Người dùng đã yêu cầu re-check, duyệt và merge PR #2 nếu đạt. Kết quả: <strong>7/7 findings đã được xử lý trong phạm vi sửa tài liệu; không còn finding chặn merge</strong>. Không coi kết quả này là phê duyệt thiết kế Gate 3 hoặc bằng chứng hệ thống đã chạy.</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Đã xác minh sửa? (YES / NO)</th>
+<th>Ghi chú</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>RV-01</td>
+<td>YES</td>
+<td><code>dcacbb4</code>: options §5.7 tách chống phát lại kỹ thuật khỏi phát hiện trùng nghiệp vụ; sau cảnh báo vẫn ghi được khi người xác nhận. Đối chiếu lại FR-PAY-06/15, SC-422 và EX-404; không còn ràng buộc duy nhất cứng trên tham chiếu nghiệp vụ.</td>
+</tr>
+<tr>
+<td>RV-02</td>
+<td>YES</td>
+<td><code>dcacbb4</code>: khóa QR theo số lần sai được ghi rõ PROPOSAL/chưa phải yêu cầu, không tự đặt giá trị; có lưu ý chiều ra không khóa theo FR-QR-08. Không có FR mới được thêm.</td>
+</tr>
+<tr>
+<td>RV-03</td>
+<td>YES</td>
+<td><code>dcacbb4</code>: options §6.4/§7/§11.4 và ADR-P15 phân biệt AI cục bộ bật, External LLM tắt/fallback khi hết quota; không tự kích hoạt kill switch. AR-07 ghi rõ hai nhánh. Đã đối chiếu D-049/D-050 và ADR §1.4; nhãn và đường nối HTML/SVG khớp.</td>
+</tr>
+<tr>
+<td>RV-04</td>
+<td>YES</td>
+<td><code>dcacbb4</code>: metadata ADR đầu trang và §5 thống nhất D-053; trạng thái repo đã cập nhật; handoff/checkpoint cũ có banner lịch sử và trỏ tới STATE/ADR. D-054 ghi nhận người dùng chấp nhận xử lý các findings. Các đoạn lịch sử và một số nhắc việc Git cũ còn lại không được dùng làm chỉ dẫn hiện hành.</td>
+</tr>
+<tr>
+<td>RV-05</td>
+<td>YES</td>
+<td><code>dcacbb4</code>: AR-05 có volume uploads (ảnh/tệp), tách khỏi pgdata; backup/restore ghi db + files. Đã xem ảnh kết xuất, so nhãn/đường nối HTML với SVG và chạy self_check. Không có Dockerfile/Compose mới.</td>
+</tr>
+<tr>
+<td>RV-06</td>
+<td>YES</td>
+<td><code>dcacbb4</code>/<code>e56a216</code>: ADR-P11/options ghi điều kiện cưỡng chế và hạn chế kiểm tay, AR-06 không khẳng định cơ chế chưa thử. API đọc nhánh main xác nhận protected=true, required_status_checks off; D-055 ghi quyết định cấu hình của người dùng. Connector trả 403 khi đọc protection chi tiết nên Codex chưa tự xác minh lại chặn xóa/force-push. Không có workflow runs/status checks cho commit được kiểm; không tuyên bố CI xanh hoặc đã kiểm gói thuê bao.</td>
+</tr>
+<tr>
+<td>RV-07</td>
+<td>YES</td>
+<td><code>dcacbb4</code>: định nghĩa ML đã bao gồm học từ dữ liệu có/không nhãn; tách huấn luyện/tinh chỉnh khỏi suy luận mô hình có sẵn. Các trạng thái embedding/OCR/Python Worker chưa triển khai không bị thay đổi.</td>
+</tr>
+</tbody></table>
+<h2>Needs the user</h2>
+<p>Các mặc định dưới đây là <strong>PROPOSAL</strong>, chưa phải quyết định. Việc review không mở TASK-007 hoặc thay đổi phê duyệt Gate 1/Gate 2.</p>
+<p><strong>Cập nhật sau phản hồi:</strong> D-054 ghi nhận người dùng đã chấp nhận xử lý RV-01…RV-07; D-055 ghi quyết định bảo vệ main. Các hàng dưới giữ làm lịch sử đề xuất ban đầu. Lệnh hiện hành của người dùng cho phép duyệt/merge bản sửa PR #2, chưa phải lệnh bắt đầu TASK-007 hoặc phê duyệt các yêu cầu mới.</p>
+<table>
+<thead>
+<tr>
+<th>Finding</th>
+<th>Vì sao cần người dùng</th>
+<th>Mặc định đề xuất</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>RV-01</td>
+<td>Hành vi tài chính và SRS Gate 1 đã duyệt.</td>
+<td>Giữ cảnh báo + xác nhận theo FR-PAY-06; sửa phân tích kiến trúc cho khớp. Muốn cấm tuyệt đối cần change request riêng.</td>
+</tr>
+<tr>
+<td>RV-02</td>
+<td>Quy tắc mới ảnh hưởng quyền ra/vào và bảo mật.</td>
+<td>Chưa coi khóa QR theo số lần sai là yêu cầu; giữ PROPOSAL.</td>
+</tr>
+<tr>
+<td>RV-03</td>
+<td>Đối chiếu trạng thái AI đã duyệt D-049/D-053.</td>
+<td>Đồng bộ tài liệu theo nguyên tắc hết quota ngoài không tắt AI cục bộ; không đổi quyền kill switch.</td>
+</tr>
+<tr>
+<td>RV-04</td>
+<td>Chạm tài liệu mang nhãn APPROVED.</td>
+<td>Cho phép tác giả sửa metadata/chỉ dẫn cũ, giữ nguyên nội dung quyết định và các ngoại lệ chưa duyệt; ghi log theo quy tắc dự án.</td>
+</tr>
+<tr>
+<td>RV-05</td>
+<td>Hình mô tả triển khai của kiến trúc đã duyệt.</td>
+<td>Cho phép đồng bộ hình với ADR hiện hành về lưu trữ tệp; không bổ sung công nghệ hoặc bắt đầu thiết kế/implement.</td>
+</tr>
+<tr>
+<td>RV-06</td>
+<td>Cơ chế cổng CI đã duyệt và khả năng phát sinh chi phí.</td>
+<td>Giữ Private, kiểm quyền lợi hiện có trước; không tự mua gói hoặc đổi visibility. Nếu cần nới cơ chế cưỡng chế phải trình duyệt riêng.</td>
+</tr>
+<tr>
+<td>RV-07</td>
+<td>Sửa thuật ngữ trong ADR APPROVED.</td>
+<td>Cho phép sửa giải thích học thuật, không thay lựa chọn ML/nhánh AI.</td>
+</tr>
+</tbody></table>
+<h2>Kiểm chứng và giới hạn</h2>
+<ul>
+<li>Đọc và đối chiếu nguồn nội bộ theo các vị trí trong findings; không tự sửa các tài liệu nguồn để làm findings biến mất.</li>
+<li>Đã kết xuất và xem trực quan cả tám SVG AR-01…AR-08 bằng Chrome headless; nhãn trong mỗi SVG khớp nhãn HTML tương ứng. Ảnh xem thử để ngoài repo. Đây không thay thế kiểm chứng ngữ nghĩa kiến trúc.</li>
+<li>Đã kiểm tra tự động cả tám HTML bằng <code>diagram-design/scripts/self_check.py</code>: đều OK. Không tạo lại sơ đồ.</li>
+<li>Đã mở <a href="https://docs.nestjs.com/security/authentication">NestJS Authentication</a> và <a href="https://docs.nestjs.com/security/authorization">Authorization</a>: xác nhận tài liệu có các gói chính thức nêu ở options §4.6; không báo chúng là không tồn tại. Chưa xác minh lại version/ngày phát hành từ npm registry vì công cụ đọc registry báo lỗi; không coi phần này đã được kiểm chứng đầy đủ.</li>
+<li><code>doc-trace-lint</code>: <strong>0 ERROR, 2 WARN</strong> có sẵn ở <code>process-catalog-v0.1.md:467</code> về số đếm BR/EX của một phần tài liệu; INFO còn EX-305 chưa được tham chiếu trực tiếp. Không sửa các mục ngoài phạm vi review.</li>
+<li><code>decision-log-keeper check</code>: <strong>0 lỗi</strong>. Chỉ thêm nhật ký công việc bằng script; không thêm hoặc sửa quyết định D-xxx/giả định Axx.</li>
+<li>Bằng chứng bên ngoài được truy cập ngày 19/10/2026. Chưa thử khả năng bật protected branches trong settings và chưa biết gói tài khoản; RV-06 là điều kiện khả thi cần xác minh, không khẳng định tài khoản đang dùng Free.</li>
+</ul>
+<h3>Kiểm chứng bổ sung khi re-check PR #2</h3>
+<ul>
+<li><code>scripts/check.ps1</code> trên worktree reviewer: <strong>CHECK PASSED</strong>; lint 0 ERROR, 2 WARN có sẵn; decision-log 0 lỗi; quét secrets không phát hiện chuỗi phù hợp trong 450 file tracked ở bản PR trước khi thêm kết quả re-check.</li>
+<li>AR-05/06/07: cả ba <code>self_check.py</code> OK; XML SVG hợp lệ; toàn bộ nhãn và thuộc tính đường nối khớp giữa HTML nguồn với SVG xuất; đã xem ảnh Chrome headless, không thấy lỗi hiển thị chặn sử dụng. Ảnh/script kiểm tra ở scratch ngoài repo.</li>
+<li>API PR/status/workflow: PR #2 mở, mergeable tại lúc kiểm; không có workflow runs hoặc commit statuses. Các kiểm tra ở đây là kiểm tra cục bộ, không phải GitHub Actions.</li>
+<li>API nhánh main cho phép xác nhận protected=true và required status checks chưa bật. API chi tiết protection bị connector từ chối quyền (403); giới hạn đã ghi ở RV-06. Không thay đổi cấu hình bảo vệ nhánh trong lần re-check này.</li>
+</ul>
+<h2>Đánh giá độ sẵn sàng TASK-007</h2>
+<p><strong>Kết luận:</strong> đầu vào SRS và kiến trúc đã đủ để chuẩn bị/bắt đầu <strong>thiết kế DRAFT</strong> khi người dùng ra lệnh (D-053, D-054). Tuy nhiên <strong>prompt TASK-007 hiện tại chưa đủ rõ để giao nguyên văn</strong>. Cần làm rõ ba nhóm dưới trong brief trước khi thực hiện; đây là đánh giá công việc kế tiếp, không phải bắt đầu TASK-007.</p>
+<table>
+<thead>
+<tr>
+<th>Mục</th>
+<th>Bằng chứng và giới hạn</th>
+<th>Đề xuất cho brief khởi động</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Định dạng và danh sách đầu ra</td>
+<td><code>docs/plan/workflow-task-003-to-implementation.md:142</code> và <code>:149</code> còn ghi ERD Mermaid, trái quy tắc DBML trong CLAUDE.md/AGENTS.md. Prompt cũng không nhắc lại nguồn PlantUML cho sequence.</td>
+<td>ERD/schema dùng DBML; UML sequence dùng PlantUML. Liệt kê nguồn và vị trí xuất kèm năm tài liệu đã nêu: data-model, api-contract, sequence-detailed, ui-flows, security-design. Người thực hiện tuân quy tắc hiện hành thay cho chỉ dẫn Mermaid cũ; chưa tạo các tệp này ở review.</td>
+</tr>
+<tr>
+<td>Phạm vi, thứ tự và phần còn cần quyết định</td>
+<td>ADR-P02/P04/P07 và options §11.2 giao việc chọn ORM, thư viện phiên/xác thực, hàng đợi và kiểm đầu vào cho TASK-007; chưa có brief chỉ rõ phân công/thứ tự. Các giá trị nghiệp vụ chưa xác minh vẫn là giữ chỗ.</td>
+<td>Thiết kế dữ liệu + Policy/quyền + ranh giới giao dịch trước; hợp đồng API và các ca đồng thời sau đó; luồng UI và ma trận kiểm chứng đối chiếu xuyên suốt. Liệt kê từng lựa chọn thư viện cần đề xuất/kiểm nguồn và điểm phải trình người dùng; không tự coi tên ứng viên là đã duyệt. Không sinh mã thử, migration thực thi, Dockerfile hay pipeline trong task thiết kế.</td>
+</tr>
+<tr>
+<td>Tiêu chí hoàn thành Gate 3</td>
+<td>Workflow chỉ nêu đầu ra và “bạn duyệt thiết kế”, chưa có danh sách kiểm đủ cụ thể cho năm tài liệu. Đây là khoảng rõ ràng của brief, không phải lỗi của SRS đã duyệt.</td>
+<td>Có truy vết từ thiết kế tới FR/NFR/SC và phạm vi các đợt; ma trận quyền; bất biến sổ cái/audit cùng giao dịch; ngày hiệu lực; xử lý đồng thời QR/đặt tiện ích; phát lại kỹ thuật so với trùng nghiệp vụ; fallback/kill switch; nhập bù và lưu tệp/khôi phục. Mọi phần chưa chốt ghi PROPOSAL/UNKNOWN, lint 0 ERROR, nguồn sơ đồ hợp lệ và các tài liệu không mâu thuẫn nhau; chỉ người dùng duyệt Gate 3.</td>
+</tr>
+</tbody></table>
+<p><strong>Không cần giải quyết trước để soạn phần lõi:</strong> nhà cung cấp/ngân sách/Policy gửi LLM ngoài (giữ L0), Web Push, ML Worker, MFA, RPO/RTO ứng viên. Các mục này phải giữ trạng thái chưa duyệt; kill switch được mô tả theo quyết định kiến trúc nhưng không tự bổ sung FR/quyền nghiệm thu SRS khi change request chưa được duyệt. Không tự cắt 141 FR thành một phạm vi MVP mới.</p>
+<p><strong>Phân biệt giai đoạn:</strong> TASK-007 là thiết kế, không phải implementation. Kế hoạch thực hiện ở TASK-008, gói bàn giao ở TASK-009, viết mã ở TASK-010 theo workflow; không lấy việc gỡ D-002 cho thiết kế làm quyền scaffold hoặc triển khai.</p>
+<h2>Checkpoint</h2>
+<ul>
+<li><strong>Đã xong:</strong> review và re-check TASK-006/PR #2, 7/7 findings đạt trong phạm vi sửa tài liệu; kiểm tra cục bộ và ba sơ đồ thay đổi đạt; đã đánh giá độ rõ ràng TASK-007 trong báo cáo này.</li>
+<li><strong>Quyết định:</strong> không có quyết định kiến trúc/yêu cầu/ngân sách mới; D-054/D-055 là quyết định người dùng đã được tác giả ghi nhận. Người dùng đã yêu cầu duyệt và merge PR #2 nếu đạt.</li>
+<li><strong>Còn mở:</strong> trước khi giao TASK-007 cần brief thống nhất định dạng, phạm vi/thứ tự, lựa chọn còn mở và DoD Gate 3; chưa có CI/workflow để gọi là CI xanh. Chưa kiểm được protection chi tiết do giới hạn connector.</li>
+<li><strong>Bước tiếp:</strong> ghi kết quả re-check vào PR #2, duyệt kỹ thuật và merge theo yêu cầu hiện hành; báo người dùng về brief TASK-007. <strong>TASK-007 chưa bắt đầu.</strong></li>
+</ul>
+</body></html>

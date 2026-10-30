@@ -1,9 +1,17 @@
 @startuml
-title SD-13 Vòng đời ST-13 Kỳ thanh toán
+title SD-13 Vòng đời ST-13 Kỳ thanh toán (rev.1 CR-001: ba mốc)
 hide empty description
 state "Mở" as mo
-state "Khóa" as khoa
-[*] --> mo
-mo --> khoa : khóa kỳ
-khoa --> [*]
+state "Đã khóa chỉ số" as khoachiso
+state "Đã phát hành" as phathanh
+state "Đã đóng sổ" as dongso
+[*] --> mo : mở kỳ [theo lịch chốt hằng tháng]
+mo --> khoachiso : khóa chỉ số [đề nghị, BQL duyệt]
+khoachiso --> phathanh : phát hành lô [đã duyệt]
+phathanh --> dongso : đóng sổ [Trưởng/phó BQL; checklist 4 điều kiện]
+dongso --> [*]
+note right of dongso
+  Nợ chưa thu không chặn đóng sổ; vẫn thu trong kỳ đang mở.
+  Điều chỉnh sau đóng sổ ghi vào kỳ chưa đóng sổ sớm nhất.
+end note
 @enduml

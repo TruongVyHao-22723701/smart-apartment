@@ -1,0 +1,731 @@
+{
+ "A": [
+  [
+   "building; cư dân: unit",
+   {
+    "RES": [
+     "unit.read_own",
+     "person.read_own"
+    ],
+    "HC": [
+     "unit.read",
+     "person.read",
+     "unit.write",
+     "person.write",
+     "residency.create"
+    ],
+    "BQL": [
+     "unit.read",
+     "person.read",
+     "unit.write",
+     "person.write",
+     "residency.create",
+     "profile.approve"
+    ],
+    "KT": [
+     "unit.read",
+     "person.read_min"
+    ]
+   }
+  ],
+  [
+   "building",
+   {
+    "HC": [
+     "residency.end"
+    ],
+    "BQL": [
+     "residency.approve",
+     "residency.reject",
+     "residency.end"
+    ]
+   }
+  ],
+  [
+   "unit (cư dân); building (staff)",
+   {
+    "RES": [
+     "vehicle.register",
+     "card.request",
+     "vehicle.read_own"
+    ],
+    "HC": [
+     "vehicle.read",
+     "vehicle.approve",
+     "card.issue"
+    ],
+    "BQL": [
+     "vehicle.read",
+     "vehicle.approve",
+     "card.issue"
+    ],
+    "KT": [
+     "vehicle.read"
+    ],
+    "BV": [
+     "vehicle.lookup"
+    ]
+   }
+  ],
+  [
+   "project/building",
+   {
+    "BQL": [
+     "config.fee.read",
+     "config.fee.approve"
+    ],
+    "KT": [
+     "config.fee.write"
+    ],
+    "QT": [
+     "config.fee.write"
+    ],
+    "BQT": [
+     "config.fee.read",
+     "config.fee.approve_bqt"
+    ]
+   }
+  ],
+  [
+   "building",
+   {
+    "KT": [
+     "meter_reading.record"
+    ],
+    "TQ": [
+     "meter_reading.record"
+    ],
+    "KY": [
+     "meter_reading.record"
+    ]
+   }
+  ],
+  [
+   "building",
+   {
+    "KY": [
+     "meter_reading.verify"
+    ]
+   }
+  ],
+  [
+   "building",
+   {
+    "KT": [
+     "fee_notice.draft",
+     "fee_notice.submit"
+    ],
+    "TQ": [
+     "fee_notice.draft",
+     "fee_notice.submit"
+    ]
+   }
+  ],
+  [
+   "building",
+   {
+    "BQL": [
+     "fee_notice.review",
+     "fee_notice.approve"
+    ],
+    "KT": [
+     "fee_notice.review"
+    ],
+    "BQT": [
+     "fee_notice.read_for_approval",
+     "fee_notice.approve_bqt"
+    ]
+   }
+  ],
+  [
+   "unit (cư dân); building (staff)",
+   {
+    "RES": [
+     "fee_notice.read_own",
+     "receivable.read_own"
+    ],
+    "HC": [
+     "fee_notice.read",
+     "receivable.read"
+    ],
+    "BQL": [
+     "fee_notice.read",
+     "receivable.read"
+    ],
+    "KT": [
+     "fee_notice.read",
+     "receivable.read"
+    ],
+    "TQ": [
+     "fee_notice.read",
+     "receivable.read"
+    ],
+    "BQT": [
+     "fee_summary.read"
+    ]
+   }
+  ],
+  [
+   "building",
+   {
+    "KT": [
+     "payment.record",
+     "payment.assign"
+    ],
+    "TQ": [
+     "payment.record",
+     "payment.assign"
+    ]
+   }
+  ],
+  [
+   "building",
+   {
+    "KT": [
+     "adjustment.request"
+    ],
+    "TQ": [
+     "adjustment.request"
+    ]
+   }
+  ],
+  [
+   "building",
+   {
+    "BQL": [
+     "adjustment.approve"
+    ],
+    "BQT": [
+     "adjustment.read_for_approval",
+     "adjustment.approve_bqt"
+    ]
+   }
+  ],
+  [
+   "unit (cư dân); building (staff)",
+   {
+    "RES": [
+     "ticket.create",
+     "ticket.read_own",
+     "ticket.confirm",
+     "ticket.reopen"
+    ],
+    "HC": [
+     "ticket.create_on_behalf",
+     "ticket.read",
+     "ticket.update"
+    ],
+    "BQL": [
+     "ticket.read",
+     "ticket.confirm_handover"
+    ],
+    "KY": [
+     "ticket.read_assigned",
+     "ticket.update_progress"
+    ],
+    "BQT": [
+     "ticket_summary.read"
+    ]
+   }
+  ],
+  [
+   "building",
+   {
+    "HC": [
+     "ticket.triage",
+     "ticket.assign"
+    ],
+    "BQL": [
+     "ticket.assign_approve"
+    ]
+   }
+  ],
+  [
+   "building; assignee",
+   {
+    "BQL": [
+     "work_order.read"
+    ],
+    "KY": [
+     "work_order.read",
+     "work_order.execute",
+     "checklist.submit"
+    ]
+   }
+  ],
+  [
+   "building",
+   {
+    "BQL": [
+     "maintenance_plan.write",
+     "maintenance_plan.approve"
+    ],
+    "KY": [
+     "maintenance_plan.write"
+    ],
+    "BQT": [
+     "maintenance_plan.read_for_approval",
+     "maintenance_plan.approve_bqt"
+    ]
+   }
+  ],
+  [
+   "building; assignee + ca",
+   {
+    "KY": [
+     "asset_qr.scan"
+    ]
+   }
+  ],
+  [
+   "unit (cư dân); building (staff)",
+   {
+    "RES": [
+     "access_pass.create",
+     "access_pass.read_own",
+     "access_pass.revoke_own"
+    ],
+    "HC": [
+     "access_pass.read"
+    ],
+    "BQL": [
+     "access_pass.read",
+     "access_pass.revoke"
+    ],
+    "BV": [
+     "access_pass.read_at_gate"
+    ]
+   }
+  ],
+  [
+   "unit; building",
+   {
+    "RES": [
+     "move_request.create"
+    ],
+    "HC": [
+     "move_request.approve"
+    ],
+    "BQL": [
+     "move_request.approve"
+    ],
+    "BV": [
+     "move_request.read"
+    ]
+   }
+  ],
+  [
+   "gate/building",
+   {
+    "BV": [
+     "gate.scan",
+     "gate.deny"
+    ]
+   }
+  ],
+  [
+   "building/project",
+   {
+    "RES": [
+     "announcement.read_own"
+    ],
+    "HC": [
+     "announcement.write",
+     "announcement.publish"
+    ],
+    "BQL": [
+     "announcement.read_pending",
+     "announcement.approve"
+    ]
+   }
+  ],
+  [
+   "unit; project",
+   {
+    "RES": [
+     "amenity_booking.create",
+     "amenity_booking.cancel_own",
+     "amenity_booking.read_own"
+    ],
+    "HC": [
+     "amenity_booking.read_pending",
+     "amenity_booking.approve"
+    ],
+    "BQL": [
+     "amenity_booking.read"
+    ],
+    "QT": [
+     "amenity.configure"
+    ]
+   }
+  ],
+  [
+   "unit; project",
+   {
+    "RES": [
+     "ai.faq.ask"
+    ],
+    "HC": [
+     "kb.manage"
+    ],
+    "BQL": [
+     "kb.read",
+     "kb.approve"
+    ],
+    "QT": [
+     "ai.faq.configure"
+    ]
+   }
+  ],
+  [
+   "building",
+   {
+    "BQL": [
+     "anomaly_flag.read"
+    ],
+    "KT": [
+     "anomaly_flag.read"
+    ],
+    "KY": [
+     "anomaly_flag.read",
+     "anomaly_flag.close"
+    ],
+    "BQT": [
+     "anomaly_summary.read"
+    ]
+   }
+  ],
+  [
+   "building/project",
+   {
+    "BQL": [
+     "audit.read"
+    ],
+    "QT": [
+     "audit.read"
+    ],
+    "BQT": [
+     "audit_summary.read"
+    ]
+   }
+  ],
+  [
+   "building/project",
+   {
+    "BQL": [
+     "report.read"
+    ],
+    "KT": [
+     "report.read"
+    ],
+    "TQ": [
+     "report.read"
+    ],
+    "KY": [
+     "report.read_technical"
+    ],
+    "QT": [
+     "report.read"
+    ],
+    "BQT": [
+     "report.read_summary"
+    ]
+   }
+  ],
+  [
+   "building",
+   {
+    "BQL": [
+     "meter_replacement.approve",
+     "meter_replacement.read_pending"
+    ],
+    "KT": [
+     "meter_replacement.request"
+    ],
+    "TQ": [
+     "meter_replacement.request"
+    ],
+    "KY": [
+     "meter_replacement.request"
+    ]
+   }
+  ],
+  [
+   "building",
+   {
+    "BQL": [
+     "meter_reading_correction.approve"
+    ],
+    "KT": [
+     "meter_reading_correction.request"
+    ],
+    "TQ": [
+     "meter_reading_correction.request"
+    ],
+    "KY": [
+     "meter_reading_correction.request"
+    ]
+   }
+  ],
+  [
+   "building",
+   {
+    "BQL": [
+     "billing_period.lock_readings_approve"
+    ],
+    "KT": [
+     "billing_period.lock_readings_request"
+    ],
+    "TQ": [
+     "billing_period.lock_readings_request"
+    ],
+    "KY": [
+     "billing_period.lock_readings_request"
+    ]
+   }
+  ],
+  [
+   "project",
+   {
+    "BQL": [
+     "billing_period.close"
+    ],
+    "KT": [
+     "billing_period.reconciliation_prepare"
+    ],
+    "BQT": [
+     "period_close_summary.read"
+    ]
+   }
+  ],
+  [
+   "building",
+   {
+    "BQL": [
+     "payment.payer_verify"
+    ],
+    "KT": [
+     "payment.payer_link_request"
+    ],
+    "TQ": [
+     "payment.payer_link_request"
+    ]
+   }
+  ],
+  [
+   "building",
+   {
+    "BQL": [
+     "contractor_record.write"
+    ]
+   }
+  ],
+  [
+   "unit (cư dân); building (staff)",
+   {
+    "RES": [
+     "incident.report"
+    ],
+    "HC": [
+     "incident.report"
+    ],
+    "BQL": [
+     "incident.report"
+    ],
+    "KY": [
+     "incident.report"
+    ],
+    "BV": [
+     "incident.report"
+    ]
+   }
+  ],
+  [
+   "building",
+   {
+    "HC": [
+     "incident.open"
+    ],
+    "BQL": [
+     "incident.open"
+    ],
+    "KY": [
+     "incident.open"
+    ],
+    "BV": [
+     "incident.open"
+    ]
+   }
+  ],
+  [
+   "building; người được phân công",
+   {
+    "HC": [
+     "incident.log_assigned"
+    ],
+    "BQL": [
+     "incident.log"
+    ],
+    "KY": [
+     "incident.log_assigned"
+    ],
+    "BV": [
+     "incident.log_assigned"
+    ]
+   }
+  ],
+  [
+   "building; người mở khi BQL vắng",
+   {
+    "HC": [
+     "incident.assign_when_bql_absent"
+    ],
+    "BQL": [
+     "incident.assign"
+    ],
+    "KY": [
+     "incident.assign_when_bql_absent"
+    ],
+    "BV": [
+     "incident.assign_when_bql_absent"
+    ]
+   }
+  ],
+  [
+   "building",
+   {
+    "BQL": [
+     "incident.designate_confirmer"
+    ]
+   }
+  ],
+  [
+   "building; người được chỉ định",
+   {
+    "BQL": [
+     "incident.confirm_recovery"
+    ],
+    "KY": [
+     "incident.confirm_recovery"
+    ]
+   }
+  ],
+  [
+   "building",
+   {
+    "HC": [
+     "incident.downgrade_request"
+    ],
+    "BQL": [
+     "incident.downgrade_request"
+    ]
+   }
+  ],
+  [
+   "building",
+   {
+    "BQL": [
+     "incident.downgrade_decide",
+     "incident.close"
+    ],
+    "BQT": [
+     "incident_summary.read"
+    ]
+   }
+  ],
+  [
+   "building",
+   {
+    "BQL": [
+     "asset.approve"
+    ],
+    "KY": [
+     "asset.request"
+    ]
+   }
+  ],
+  [
+   "building",
+   {
+    "BQL": [
+     "meter.approve"
+    ],
+    "KT": [
+     "meter.request"
+    ],
+    "TQ": [
+     "meter.request"
+    ],
+    "KY": [
+     "meter.request"
+    ]
+   }
+  ],
+  [
+   "building",
+   {
+    "BQL": [
+     "gate.approve_change"
+    ],
+    "BV": [
+     "gate.request_change"
+    ]
+   }
+  ],
+  [
+   "project/building",
+   {
+    "BQL": [
+     "amenity.close_for_maintenance"
+    ]
+   }
+  ],
+  [
+   "building/project",
+   {
+    "BQL": [
+     "audit.correct"
+    ]
+   }
+  ],
+  [
+   "project",
+   {
+    "BQL": [
+     "ai.control.killswitch_activate"
+    ],
+    "QT": [
+     "ai.control.killswitch_activate"
+    ]
+   }
+  ],
+  [
+   "project",
+   {
+    "QT": [
+     "ai.control.killswitch_release",
+     "ai.control.flags_write"
+    ]
+   }
+  ],
+  [
+   "own records",
+   {
+    "RES": [
+     "history.read_own"
+    ]
+   }
+  ],
+  [
+   "project",
+   {
+    "QT": [
+     "account.manage",
+     "role.assign",
+     "config.system"
+    ]
+   }
+  ]
+ ],
+ "extra": {}
+}

@@ -1,0 +1,1131 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>architecture-decision-v0.1</title><style>body{font:15px/1.6 system-ui,sans-serif;max-width:1100px;margin:24px auto;padding:0 16px;color:#222}
+table{border-collapse:collapse;display:block;overflow:auto}td,th{border:1px solid #ccc;padding:4px 8px;vertical-align:top}
+th{background:#f3f3f3}pre{background:#f6f6f6;padding:10px;overflow:auto}code{font-size:13px}
+img{max-width:100%;height:auto;background:#fff;border:1px solid #ddd}
+@media (prefers-color-scheme:dark){body{background:#161616;color:#ddd}th{background:#222}td,th{border-color:#444}pre{background:#222}a{color:#8ab4f8}}</style></head><body><h1>Architecture Decision — v0.1 (TASK-006, bản nháp theo từng ADR)</h1>
+<p><strong>Trạng thái tài liệu:</strong> <strong>APPROVED — Gate 2 (xác nhận rõ ràng của người dùng 19/10/2026, D-053)</strong> cho ADR-P01…P15 như bảng §6; các mục &quot;Giữ chưa duyệt&quot; và mọi phần ghi PROPOSAL/TASK-007/UNKNOWN <strong>chưa được duyệt</strong> · <strong>Ngày:</strong> 19/10/2026 · <strong>Bản:</strong> rev.3
+<strong>Phạm vi bản này (rev.2):</strong> ADR-P06/P15 (§1–§2, rev.1) và các ADR còn lại P01…P05, P07…P14 (§5, soạn theo phép của người dùng 19/10/2026). <strong>Từ D-053 (Gate 2) các ADR ở §6 là APPROVED, trừ phần ghi PROPOSAL/TASK-007/UNKNOWN trong từng ADR</strong>; không mở rộng phạm vi ngoài các quyết định đã nêu.
+<strong>Căn cứ:</strong> <a href="architecture-options-v0.1.html">architecture-options-v0.1</a> rev.5 (§6, §11) · USER SELECTION phương án B (D-046) · USER CONFIRMATION ADR (D-048) · xác nhận &quot;Hybrid AI Architecture&quot; (D-049) · <a href="srs-v0.1.html">SRS</a> §4.13–4.14 · <a href="success-criteria-v0.1.html">success-criteria</a> §5 · D-022 (APPROVED).
+<strong>Nhãn:</strong> FACT · SOURCE CLAIM · ASSUMPTION · PROPOSAL · <strong>USER CONFIRMED</strong> (người dùng đã xác nhận nội dung, nhưng chưa là APPROVED Architecture Decision cho tới khi Gate 2 hoàn tất) · UNKNOWN · APPROVED DECISION (chỉ D-xxx đã duyệt, ví dụ D-022).</p>
+<blockquote>
+<p><strong>Gate 2 đã được phê duyệt (D-053)</strong> cho các ADR ở §6. Các nhãn USER SELECTION/USER CONFIRMED trong từng ADR là lịch sử; từ D-053 chúng có hiệu lực APPROVED, <strong>trừ</strong> phần ghi PROPOSAL, TASK-007, UNKNOWN. <strong>TASK-007 chưa bắt đầu — chờ người dùng ra lệnh.</strong></p>
+</blockquote>
+<hr>
+<h2>1. ADR-P06 — Vị trí đặt AI và dữ liệu (Hybrid AI Architecture)</h2>
+<h3>1.1. Bối cảnh và ràng buộc (FACT từ SRS/quyết định đã duyệt)</h3>
+<table>
+<thead>
+<tr>
+<th>Ràng buộc</th>
+<th>Nội dung</th>
+<th>Nguồn</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>D-022</td>
+<td>Không gửi PII cư dân ra dịch vụ AI bên ngoài; chưa chọn mô hình/hosting; dùng dữ liệu tổng hợp</td>
+<td>decision-log (APPROVED/USER DECISION 18/10/2026)</td>
+</tr>
+<tr>
+<td>Hệ thống chạy khi AI tắt/lỗi</td>
+<td>Baseline từ khóa luôn sẵn sàng</td>
+<td>FR-AI-02, SC-301</td>
+</tr>
+<tr>
+<td>Không PII/ảnh sang ngoài</td>
+<td>Nội dung gửi đi không chứa tên/SĐT/căn hộ</td>
+<td>FR-AI-04, SC-305</td>
+</tr>
+<tr>
+<td>Người quyết định cuối</td>
+<td>A1 chỉ gợi ý, ca khẩn không qua AI</td>
+<td>FR-AI-01, FR-AI-03</td>
+</tr>
+<tr>
+<td>A3 là quy tắc cứng + thống kê</td>
+<td>Trung bình trượt/z-score, thiếu lịch sử thì không tính, ngưỡng là cấu hình</td>
+<td>FR-AI-12, FR-AI-15</td>
+</tr>
+<tr>
+<td>A2 chỉ truy xuất tài liệu đã duyệt, trích dẫn, từ chối khi thiếu căn cứ</td>
+<td></td>
+<td>FR-AI-07, FR-AI-08</td>
+</tr>
+<tr>
+<td>Lưu gợi ý, độ tin cậy, mô hình/phiên bản</td>
+<td></td>
+<td>FR-AI-06, NFR-11</td>
+</tr>
+<tr>
+<td>OCR: người xác nhận trước khi lưu; chỉ khi có 100–200 ảnh có quyền sử dụng</td>
+<td></td>
+<td>FR-OCR-01…03, SC-404</td>
+</tr>
+</tbody></table>
+<h3>1.2. Quyết định (USER CONFIRMED, 19/10/2026)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Nội dung</th>
+<th>Nhãn</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td><strong>AI cục bộ mặc định BẬT:</strong> A1 baseline phân loại theo quy tắc; A2 truy xuất có trích dẫn; A3 thuật toán cục bộ theo SRS. <strong>Không phụ thuộc LLM API.</strong></td>
+<td>USER CONFIRMED</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>External LLM mặc định TẮT (L0):</strong> không gọi API ngoài khi chưa phê duyệt <strong>Payload Approval Policy</strong>, <strong>nhà cung cấp</strong> và <strong>ngân sách</strong>. D-022 giữ nguyên.</td>
+<td>USER CONFIRMED</td>
+</tr>
+<tr>
+<td>3</td>
+<td>External LLM lỗi, timeout hoặc hết quota → <strong>chỉ tắt hoặc fallback nhánh External LLM</strong>; <strong>không</strong> tự tắt khả năng AI cục bộ.</td>
+<td>USER CONFIRMED</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>Global AI Kill Switch:</strong> mặc định không kích hoạt, <strong>ưu tiên cao nhất</strong>, dừng toàn bộ chức năng AI khi cần; quy trình nghiệp vụ thủ công vẫn hoạt động.</td>
+<td>USER CONFIRMED</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Định nghĩa rõ L1/L2, điều kiện gửi từng lớp dữ liệu, ranh giới tin cậy; <strong>ẩn danh đơn giản không phải căn cứ an toàn mặc định</strong>.</td>
+<td>USER CONFIRMED</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Phân biệt Rule-based, Extractive Retrieval, Machine Learning, Generative AI; <strong>không đánh đồng thuật toán quy tắc với mô hình ML đã huấn luyện</strong>.</td>
+<td>USER CONFIRMED</td>
+</tr>
+<tr>
+<td>7</td>
+<td><strong>Hybrid mở rộng được:</strong> AI Gateway có thể tích hợp Local Rules/Algorithms; <strong>Python ML Worker/Service nếu có yêu cầu thực tế</strong>; External LLM (OpenAI GPT, DeepSeek, Gemini) sau phê duyệt. Python ML <strong>không bắt buộc ở MVP</strong> nhưng <strong>không bị loại khỏi kiến trúc tương lai</strong>; <strong>không</strong> thêm microservices hoặc container Python vào MVP chỉ để dự phòng.</td>
+<td>USER CONFIRMED</td>
+</tr>
+<tr>
+<td>8</td>
+<td>TASK-007 thiết kế chi tiết feature flag, quyền bật/tắt, audit trạng thái, fallback, interface/contract; <strong>chỉ phần có căn cứ từ SRS hoặc quyết định đã duyệt</strong>, phần mở rộng giữ PROPOSAL.</td>
+<td>USER CONFIRMED</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Đánh giá riêng khả thi Python ML cho A1, A3, OCR theo dữ liệu thực tế, mục tiêu học thuật, tiêu chí nghiệm thu; <strong>không giả định đã có dataset/mô hình</strong>.</td>
+<td>USER CONFIRMED (đánh giá ở §1.5)</td>
+</tr>
+</tbody></table>
+<h3>1.3. Phân loại năng lực AI (quyết định 6)</h3>
+<table>
+<thead>
+<tr>
+<th>Loại</th>
+<th>Định nghĩa</th>
+<th>Có huấn luyện?</th>
+<th>Ví dụ trong dự án</th>
+<th>Trạng thái MVP</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Rule-based</strong></td>
+<td>Luật tường minh do con người viết (từ khóa, ngưỡng cố định)</td>
+<td>Không</td>
+<td>A1 baseline từ khóa (FR-AI-02); A3 quy tắc cứng: số giảm, 0 kéo dài, nhảy vượt ngưỡng (FR-AI-12); bộ phát hiện câu hỏi pháp lý/căn khác (FR-AI-09, FR-AI-11)</td>
+<td><strong>BẬT mặc định</strong></td>
+</tr>
+<tr>
+<td><strong>Extractive Retrieval</strong></td>
+<td>Tìm đoạn trong tài liệu đã duyệt (từ khóa/FTS), trả nguyên đoạn kèm trích dẫn, từ chối khi dưới ngưỡng; không sinh văn bản mới</td>
+<td>Không (chỉ lập chỉ mục)</td>
+<td>A2 chế độ trích đoạn (FR-AI-07/08)</td>
+<td><strong>BẬT mặc định</strong></td>
+</tr>
+<tr>
+<td><strong>Thuật toán thống kê</strong></td>
+<td>Tính toán xác định trên chuỗi số (trung bình trượt, z-score); không có tham số học từ dữ liệu có nhãn</td>
+<td>Không (tham số là cấu hình, FR-AI-15)</td>
+<td>A3 phần thống kê (FR-AI-12)</td>
+<td><strong>BẬT mặc định</strong></td>
+</tr>
+<tr>
+<td><strong>Machine Learning</strong></td>
+<td>Mô hình có tham số <strong>học từ dữ liệu</strong> (có nhãn: học có giám sát; không nhãn: học không giám sát, ví dụ gom cụm); gồm bộ phân loại, mô hình thị giác/OCR, mô hình nhúng vector. Phân biệt <strong>huấn luyện/tinh chỉnh bởi nhóm</strong> với <strong>suy luận bằng mô hình có sẵn</strong></td>
+<td><strong>Có</strong> (nhóm hoặc nhà cung cấp huấn luyện)</td>
+<td>Hiện <strong>không có mô hình nào</strong> (ASSUMPTION: chưa có dataset/mô hình huấn luyện). Ứng viên: bộ phân loại A1, OCR A4, truy xuất bằng nhúng vector</td>
+<td><strong>Chưa triển khai</strong>; chỉ khi đạt điều kiện §1.6</td>
+</tr>
+<tr>
+<td><strong>Generative AI (LLM)</strong></td>
+<td>Mô hình sinh văn bản, thường qua API ngoài</td>
+<td>Đã huấn luyện bởi nhà cung cấp</td>
+<td>Sinh câu trả lời A2, phân loại văn bản A1 qua LLM</td>
+<td><strong>TẮT (L0)</strong> cho tới khi được duyệt</td>
+</tr>
+</tbody></table>
+<p>Ghi chú: <strong>A3 không phải ML</strong> theo SRS (D-020, FR-AI-12); gọi nó là &quot;AI&quot; chỉ theo tên module P-13. Nhúng vector cho A2 (nếu dùng) là suy luận của một mô hình ML ⇒ <strong>không thuộc nhánh mặc định</strong>; chạy cục bộ thì thuộc nhóm ML, chạy qua API ngoài thì thuộc L1 (§1.4).</p>
+<h3>1.4. Trạng thái AI, thứ tự ưu tiên và hành vi khi lỗi (quyết định 1–4)</h3>
+<table>
+<thead>
+<tr>
+<th>Trạng thái</th>
+<th>Ý nghĩa</th>
+<th>Mặc định</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>AI cục bộ BẬT</strong></td>
+<td>Rule-based, Extractive, Thống kê chạy trong ranh giới tin cậy của hệ thống; không gửi gì ra ngoài</td>
+<td><strong>Có</strong></td>
+</tr>
+<tr>
+<td><strong>External LLM TẮT (L0)</strong></td>
+<td>Không có nhà cung cấp ngoài được bật; PayloadGuard chặn mọi lời gọi ra ngoài</td>
+<td><strong>Có</strong></td>
+</tr>
+<tr>
+<td>External LLM BẬT (L1/L2)</td>
+<td>Chỉ sau khi Payload Approval Policy, nhà cung cấp, ngân sách được duyệt riêng</td>
+<td>Không</td>
+</tr>
+<tr>
+<td><strong>Global AI Kill Switch kích hoạt</strong></td>
+<td>Dừng cả AI cục bộ và External LLM; nghiệp vụ thủ công tiếp tục (phân loại tay, tìm kiếm tài liệu thủ công, kiểm tra chỉ số tay)</td>
+<td><strong>Không kích hoạt</strong></td>
+</tr>
+</tbody></table>
+<p><strong>Thứ tự đánh giá (PROPOSAL, nhất quán với &quot;ưu tiên cao nhất&quot; của Kill Switch):</strong></p>
+<ol>
+<li>Kill Switch kích hoạt → từ chối mọi yêu cầu AI, ghi nhận, nghiệp vụ thủ công.</li>
+<li>Cờ theo tính năng (A1/A2/A3/OCR) → tắt thì bỏ qua tính năng đó.</li>
+<li>Định tuyến theo nhánh: AI cục bộ (mặc định) · External LLM (chỉ khi L1/L2 được bật) · ML Worker (chỉ khi đã triển khai).</li>
+<li>Ở nhánh ngoài: kiểm payload theo lược đồ đã duyệt → ngân sách/rate limit → gọi nhà cung cấp → xác thực đầu ra.</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>Sự kiện</th>
+<th>Hành vi bắt buộc</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>External LLM lỗi / timeout / hết quota / bị PayloadGuard chặn</td>
+<td><strong>Chỉ nhánh ngoài</strong> rơi về AI cục bộ hoặc từ chối có hướng dẫn; AI cục bộ <strong>không</strong> bị tắt; ghi nhật ký sự kiện</td>
+</tr>
+<tr>
+<td>AI cục bộ gặp lỗi</td>
+<td>A1 → phân loại tay (FR-AI-02); A2 → từ chối chuyển BQL (FR-AI-08); A3 → không sinh cờ; không chặn nghiệp vụ</td>
+</tr>
+<tr>
+<td>Kill Switch kích hoạt</td>
+<td>Dừng toàn bộ AI; thao tác kích hoạt/hủy phải được audit (người, thời điểm, lý do)</td>
+</tr>
+</tbody></table>
+<h3>1.5. Mức gửi L0/L1/L2, lớp dữ liệu và ranh giới tin cậy (quyết định 5)</h3>
+<p><strong>Lớp dữ liệu (PROPOSAL, từ options §6.1):</strong> C0 tài liệu chung cư được phép, đã duyệt, không dữ liệu cá nhân · C1 dữ liệu nội bộ chưa được cho phép (kể cả đã tổng hợp/bỏ định danh) · C2 PII hoặc dữ liệu gắn người/căn hộ · C3 bí mật hệ thống, tài chính theo căn, xác thực.</p>
+<table>
+<thead>
+<tr>
+<th>Mức</th>
+<th>Cho phép gửi ra External LLM</th>
+<th>Điều kiện kích hoạt</th>
+<th>Trạng thái</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>L0</strong></td>
+<td>Không gửi gì</td>
+<td>—</td>
+<td><strong>Mặc định</strong></td>
+</tr>
+<tr>
+<td><strong>L1</strong></td>
+<td><strong>Chỉ C0</strong> đã duyệt và còn hiệu lực (ví dụ nhúng vector hoặc tóm tắt nội quy, sinh bộ câu hỏi kiểm thử <strong>tổng hợp</strong>); <strong>không có văn bản của cư dân</strong>, không PII</td>
+<td>Payload Approval Policy được duyệt (ND-1) <strong>và</strong> nhà cung cấp + ngân sách được duyệt (ND-4) <strong>và</strong> kiểm điều khoản dữ liệu nhà cung cấp</td>
+<td>Chưa duyệt</td>
+</tr>
+<tr>
+<td><strong>L2</strong></td>
+<td>C0 + <strong>văn bản tự do của cư dân</strong> (ví dụ câu hỏi A2) thuộc payload <strong>đã được phê duyệt từng lược đồ</strong></td>
+<td>Tất cả điều kiện của L1 <strong>và</strong> chính sách dữ liệu riêng xác nhận văn bản tự do có thể kiểm soát được; hiện <strong>chưa đủ bằng chứng</strong> khả thi</td>
+<td>Chưa duyệt; không đề xuất ở MVP</td>
+</tr>
+</tbody></table>
+<table>
+<thead>
+<tr>
+<th>Lớp</th>
+<th>L0</th>
+<th>L1</th>
+<th>L2</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>C0</td>
+<td>Không</td>
+<td>Có, nếu thuộc lược đồ đã duyệt</td>
+<td>Có, nếu thuộc lược đồ đã duyệt</td>
+</tr>
+<tr>
+<td>C1</td>
+<td>Không</td>
+<td>Không</td>
+<td>Không, trừ phê duyệt riêng theo chính sách dữ liệu</td>
+</tr>
+<tr>
+<td>C2 (PII, ảnh cư dân)</td>
+<td>Không</td>
+<td>Không</td>
+<td><strong>Không</strong> (D-022, FR-AI-04)</td>
+</tr>
+<tr>
+<td>C3</td>
+<td>Không</td>
+<td>Không</td>
+<td>Không</td>
+</tr>
+</tbody></table>
+<p><strong>Không coi ẩn danh/redaction đơn giản là an toàn mặc định (USER CONFIRMED).</strong> PayloadGuard dùng ẩn danh/phát hiện PII chỉ như <strong>lớp phát hiện và chặn</strong> (phòng thủ nhiều lớp), <strong>không</strong> là căn cứ cho phép gửi. Quyền gửi chỉ có khi dữ liệu thuộc lớp được phép <strong>và</strong> tồn tại lược đồ payload được duyệt.</p>
+<p><strong>Ranh giới tin cậy (khớp AR-07 và AR-08):</strong></p>
+<table>
+<thead>
+<tr>
+<th>Ranh giới</th>
+<th>Giữa</th>
+<th>Dữ liệu qua ranh giới</th>
+<th>Kiểm soát</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>TB-A</td>
+<td>Trình duyệt/PWA ↔ API</td>
+<td>Yêu cầu AI của người dùng; không khóa API</td>
+<td>Xác thực, Policy kiểm quyền <strong>trước</strong> khi dựng ngữ cảnh (FR-AI-09)</td>
+</tr>
+<tr>
+<td>TB-B</td>
+<td>Nghiệp vụ ↔ AI Gateway (cùng tiến trình)</td>
+<td>Ngữ cảnh đã lọc theo quyền</td>
+<td>Chỉ truyền dữ liệu tối thiểu; AI không có quyền ghi dữ liệu nghiệp vụ</td>
+</tr>
+<tr>
+<td>TB-C</td>
+<td>AI Gateway ↔ External LLM (egress)</td>
+<td><strong>Chỉ</strong> payload thuộc lược đồ đã duyệt (L1/L2)</td>
+<td>Kill Switch, cờ, PayloadGuard, ngân sách, timeout/retry, ghi log siêu dữ liệu</td>
+</tr>
+<tr>
+<td>TB-D</td>
+<td>AI Gateway ↔ Python ML Worker (<strong>tương lai</strong>)</td>
+<td>Dữ liệu huấn luyện/suy luận nội bộ</td>
+<td>Mạng nội bộ; không ra Internet; chỉ triển khai khi thỏa §1.6</td>
+</tr>
+</tbody></table>
+<h3>1.6. Khả năng mở rộng Hybrid, Python ML Worker (quyết định 7)</h3>
+<p>AI Gateway giữ ba cổng trung lập: <strong>Local Engine</strong> (quy tắc/trích đoạn/thống kê), <strong>ML Worker Port</strong> (chưa có triển khai), <strong>External Provider Port</strong>. Mỗi cổng có thể bật/tắt độc lập; thêm cổng ML Worker <strong>không đổi</strong> nghiệp vụ hay mô hình quyền.</p>
+<p><strong>Python ML Worker không bị loại khỏi kiến trúc; chỉ triển khai khi có yêu cầu thực tế.</strong> Điều kiện kích hoạt (PROPOSAL, cần bạn duyệt khi đến lúc):</p>
+<ol>
+<li>Có yêu cầu hoặc mục tiêu học thuật được xác nhận cần ML (ví dụ A1 học máy, OCR A4).</li>
+<li>Có <strong>dữ liệu thật hoặc tổng hợp có nhãn</strong> đủ cỡ do nhóm/giảng viên đặt (T-01, SC-404) và giấy phép sử dụng.</li>
+<li>Baseline quy tắc không đạt tiêu chí nghiệm thu, hoặc việc so sánh với baseline là chính mục tiêu học thuật.</li>
+<li>Có tiêu chí nghiệm thu (SC-302, SC-403) và chỗ lưu phiên bản mô hình (FR-AI-06, NFR-11).</li>
+<li>Quyết định triển khai riêng (vị trí, container, tài nguyên); MVP <strong>không</strong> thêm microservices hay container Python dự phòng.</li>
+</ol>
+<p>Tác động kiến trúc khi bổ sung (không làm bây giờ): thêm một tiến trình/container Python sau ML Worker Port trong cùng mạng Docker; hợp đồng gọi nội bộ có phiên bản; thêm bước build/test/CI cho Python; ghi phiên bản mô hình vào UsageLogger. Hiện không đổi sơ đồ triển khai AR-05.</p>
+<h3>1.7. Đánh giá khả thi Python ML cho A1, A3 và OCR (quyết định 9)</h3>
+<p>Nguyên tắc: <strong>không giả định đã có dataset hoặc mô hình huấn luyện</strong> (FACT: SRS C-2 chỉ có dữ liệu tổng hợp; success-criteria §5.1 nói không có tập phản ánh chung cư công khai).</p>
+<table>
+<thead>
+<tr>
+<th>Hạng mục</th>
+<th>Dữ liệu thực tế hiện có</th>
+<th>Mục tiêu học thuật</th>
+<th>Tiêu chí nghiệm thu (SC)</th>
+<th>Kết luận</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>A1</strong> phân loại phản ánh</td>
+<td><strong>Chưa có.</strong> Bộ phản ánh tiếng Việt <strong>tự soạn và gán nhãn</strong>, cỡ <strong>UNKNOWN</strong>; ca khẩn riêng</td>
+<td>Không có rubric (D-029); <strong>UNKNOWN</strong></td>
+<td>Macro-F1 và <strong>recall ca khẩn</strong> không thấp hơn baseline từ khóa; ngưỡng tuyệt đối chưa đặt (T-01)</td>
+<td><strong>CHƯA ĐỦ BẰNG CHỨNG cho ML.</strong> Baseline quy tắc là bắt buộc và đủ cho MVP. ML chỉ là <strong>thí nghiệm so sánh</strong> nếu có bộ nhãn đủ cỡ; <strong>không cần Python</strong>: bộ phân loại truyền thống có thể chạy trong Node (<strong>ASSUMPTION</strong>, chưa thử)</td>
+</tr>
+<tr>
+<td><strong>A3</strong> bất thường chỉ số nước</td>
+<td>Chuỗi tiêu thụ <strong>tổng hợp có nhãn</strong> (do ta sinh); số kỳ lịch sử tối thiểu là giữ chỗ (SR-05)</td>
+<td><strong>UNKNOWN</strong></td>
+<td>Precision/recall trên sự cố có nhãn, cảnh báo giả/căn/kỳ; thiếu lịch sử thì không tính</td>
+<td><strong>KHÔNG CẦN ML/Python.</strong> SRS yêu cầu quy tắc + thống kê (FR-AI-12); dữ liệu tổng hợp tự sinh làm ML dễ &quot;học lại&quot; cách sinh dữ liệu ⇒ kết quả khó đáng tin. Giữ thuật toán xác định, kiểm toán được</td>
+</tr>
+<tr>
+<td><strong>OCR</strong> đồng hồ (A4, Đợt 4)</td>
+<td><strong>Chưa có ảnh có quyền sử dụng</strong> (cần 100–200 ảnh, SC-404); nếu không đủ thì <strong>không đánh giá</strong></td>
+<td><strong>UNKNOWN</strong></td>
+<td>Khớp đúng toàn chuỗi, tỷ lệ phải sửa; <strong>số chưa xác nhận không bao giờ được lưu</strong></td>
+<td><strong>CONDITIONAL, hoãn đến Đợt 4.</strong> OCR về bản chất là ML thị giác; Python ML Worker là một ứng viên hợp lý <strong>nếu</strong> có bộ ảnh hợp lệ. Gửi ảnh ra ngoài bị cấm (ND-3, FR-AI-04). Không đủ ảnh ⇒ ghi &quot;không đánh giá&quot; thay vì dùng ảnh chưa rõ quyền (FR-OCR-03). Phương án khác (OCR chạy phía trình duyệt, thư viện Node) <strong>chưa đánh giá</strong></td>
+</tr>
+</tbody></table>
+<p>Nhãn: các kết luận là <strong>PROPOSAL/ASSUMPTION</strong> của người soạn; chưa chạy thử thư viện nào, chưa đo gì. Việc đánh giá thực nghiệm thuộc Đợt 3/4, không thuộc TASK-006.</p>
+<hr>
+<h2>2. ADR-P15 — Kiểm soát AI Gateway</h2>
+<h3>2.1. Điều kiện bắt buộc trước khi bật <strong>bất kỳ</strong> lời gọi External LLM (USER CONFIRMED về nguyên tắc; chi tiết PROPOSAL)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Kiểm soát</th>
+<th>Ghi chú</th>
+<th>Căn cứ</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>Payload Approval Policy được định nghĩa và duyệt</td>
+<td><strong>Chưa có, chưa duyệt</strong> (ND-1)</td>
+<td>Q-A4</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Nhà cung cấp được chọn và kiểm điều khoản dữ liệu (lưu giữ, huấn luyện, vùng, quyền tài phán)</td>
+<td><strong>Chưa chọn</strong> (ND-4, §6.9 options)</td>
+<td>Q-A10</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Ngân sách và hạn mức tháng do người dùng đặt</td>
+<td><strong>Chưa có</strong>; không tự đặt</td>
+<td>Q-A5</td>
+</tr>
+<tr>
+<td>4</td>
+<td>PayloadGuard: kiểm lược đồ đã duyệt + phát hiện/chặn PII; test FR-AI-04</td>
+<td>Phát hiện ≠ căn cứ cho phép</td>
+<td>FR-AI-04, SC-305</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Khóa API chỉ ở máy chủ, không log/DB/kho mã/trình duyệt</td>
+<td>Xoay vòng khi nghi lộ</td>
+<td>§6.5 options</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Rate limit theo người dùng/tính năng/hệ thống; đếm trong DB</td>
+<td>MVP một instance (ADR-P13)</td>
+<td>§6.5</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Timeout, retry giới hạn có jitter, cầu dao đơn giản; <strong>fallback chỉ nhánh ngoài</strong></td>
+<td>Quyết định 3</td>
+<td>§6.5</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Ngân sách token: cảnh báo 80%, vượt hạn mức → tắt <strong>chỉ External LLM</strong></td>
+<td>Không tắt AI cục bộ</td>
+<td>§6.5</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Xác thực đầu ra có cấu trúc, trích dẫn thuộc đoạn đã truy xuất, một lần sửa tối đa</td>
+<td>FR-AI-08</td>
+<td>§6.5</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Chống prompt injection: dữ liệu có dấu phân cách, LLM không có công cụ/quyền ghi, kiểm quyền trước dựng ngữ cảnh</td>
+<td>FR-AI-09</td>
+<td>§6.5</td>
+</tr>
+<tr>
+<td>11</td>
+<td>UsageLogger: siêu dữ liệu (tính năng, mô hình + phiên bản, token, chi phí, độ trễ, trạng thái); không ghi nội dung mặc định</td>
+<td>FR-AI-06, NFR-11</td>
+<td>§6.4</td>
+</tr>
+</tbody></table>
+<h3>2.2. Kill Switch và audit trạng thái (quyết định 4; chi tiết thiết kế thuộc TASK-007)</h3>
+<table>
+<thead>
+<tr>
+<th>Yêu cầu</th>
+<th>Nhãn</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Kill Switch mặc định không kích hoạt, ưu tiên cao nhất, dừng toàn bộ AI</td>
+<td>USER CONFIRMED</td>
+</tr>
+<tr>
+<td>Quy trình thủ công tiếp tục chạy khi Kill Switch kích hoạt</td>
+<td>USER CONFIRMED; phù hợp FR-AI-02, FR-OCR-02, SC-301</td>
+</tr>
+<tr>
+<td>Thao tác bật/tắt Kill Switch, cờ AI cục bộ, cờ External LLM, thay đổi nhà cung cấp/hạn mức được <strong>audit</strong> (người, thời điểm, giá trị cũ/mới)</td>
+<td>PROPOSAL — phù hợp nguyên tắc nhật ký bất biến (ADR-P10) nhưng SRS chưa có FR riêng</td>
+</tr>
+<tr>
+<td>Quyền kích hoạt Kill Switch (dừng AI)</td>
+<td><strong>USER CONFIRMED (19/10/2026, D-050):</strong> Quản trị hệ thống hoặc Trưởng/phó BQL</td>
+</tr>
+<tr>
+<td>Quyền hủy kích hoạt (bật lại AI)</td>
+<td><strong>USER CONFIRMED:</strong> chỉ Quản trị hệ thống, bắt buộc nhập lý do</td>
+</tr>
+<tr>
+<td>Quyền đổi cờ AI cục bộ và cờ External LLM</td>
+<td><strong>USER CONFIRMED:</strong> chỉ Quản trị hệ thống; bật External LLM còn cần duyệt riêng (Payload Approval Policy, nhà cung cấp, ngân sách)</td>
+</tr>
+<tr>
+<td>Ghi chú</td>
+<td>Vai trò theo ma trận SRS §3 (Quản trị HT, Trưởng/phó BQL). SRS <strong>chưa có FR</strong> về quyền này ⇒ cần <strong>change request SRS</strong> hoặc ghi vào đặc tả TASK-007; chưa sửa SRS</td>
+</tr>
+<tr>
+<td>Trạng thái đang áp dụng (cục bộ/ngoài/Kill Switch) hiển thị cho người vận hành và ghi trong usage log</td>
+<td>PROPOSAL</td>
+</tr>
+</tbody></table>
+<h3>2.3. Phạm vi TASK-007 cho AI (quyết định 8)</h3>
+<table>
+<thead>
+<tr>
+<th>Thiết kế</th>
+<th>Căn cứ</th>
+<th>Nhãn</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Fallback baseline khi AI lỗi/tắt</td>
+<td>FR-AI-02, SC-301</td>
+<td>Có căn cứ SRS</td>
+</tr>
+<tr>
+<td>Không gửi PII/ảnh ra ngoài; kiểm tra nội dung gọi ra</td>
+<td>FR-AI-04, SC-305, D-022</td>
+<td>Có căn cứ SRS/quyết định đã duyệt</td>
+</tr>
+<tr>
+<td>Lưu gợi ý, độ tin cậy, mô hình/phiên bản</td>
+<td>FR-AI-06</td>
+<td>Có căn cứ SRS</td>
+</tr>
+<tr>
+<td>Ngưỡng/thông số A3 là cấu hình</td>
+<td>FR-AI-15, FR-CFG-01</td>
+<td>Có căn cứ SRS</td>
+</tr>
+<tr>
+<td>Feature flag AI cục bộ / External LLM, Kill Switch, quyền bật/tắt, audit trạng thái</td>
+<td>Quyết định 1–4, 8</td>
+<td>USER CONFIRMED; chi tiết = PROPOSAL cho tới khi thiết kế</td>
+</tr>
+<tr>
+<td>ML Worker Port, hợp đồng Python</td>
+<td>Quyết định 7</td>
+<td><strong>PROPOSAL</strong> (chưa có yêu cầu thực tế)</td>
+</tr>
+<tr>
+<td>Giao diện/hợp đồng ProviderAdapter</td>
+<td>§6.4 options</td>
+<td>PROPOSAL</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>3. Kiểm tra nhất quán (19/10/2026)</h2>
+<table>
+<thead>
+<tr>
+<th>Đối chiếu</th>
+<th>Kết quả</th>
+<th>Ghi chú</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>D-022 (không PII ra ngoài)</td>
+<td><strong>Nhất quán</strong></td>
+<td>C2 không bao giờ ra ngoài ở mọi mức L0–L2; ẩn danh chỉ là lớp chặn</td>
+</tr>
+<tr>
+<td>Đối chiếu: FR-AI-02 (chạy khi AI tắt/lỗi)</td>
+<td><strong>Nhất quán</strong></td>
+<td>Nhánh cục bộ độc lập với External LLM; Kill Switch vẫn cho nghiệp vụ thủ công</td>
+</tr>
+<tr>
+<td>Đối chiếu: FR-AI-04 / SC-305</td>
+<td><strong>Nhất quán</strong></td>
+<td>L0 mặc định; PayloadGuard + test nội dung gọi ra</td>
+</tr>
+<tr>
+<td>Đối chiếu: FR-AI-12 (A3 quy tắc + thống kê)</td>
+<td><strong>Nhất quán</strong></td>
+<td>A3 xếp là Rule-based + Thống kê, không ML</td>
+</tr>
+<tr>
+<td>Đối chiếu: FR-AI-08 / A2</td>
+<td><strong>Nhất quán</strong></td>
+<td>A2 mặc định trích đoạn; LLM sinh chỉ khi L1/L2 duyệt</td>
+</tr>
+<tr>
+<td>Đối chiếu: FR-OCR-03 / SC-404</td>
+<td><strong>Nhất quán</strong></td>
+<td>OCR hoãn; không giả định có ảnh</td>
+</tr>
+<tr>
+<td>AR-08 (cũ rev.4)</td>
+<td><strong>Lệch</strong> — chỉ vẽ nhánh nhà cung cấp, &quot;Fallback&quot; là baseline chung, không có Kill Switch/AI cục bộ/ML</td>
+<td><strong>Đã vẽ lại</strong> AR-08 (rev.5): Kill Switch → Định tuyến → AI cục bộ (mặc định) / Kiểm payload → External LLM (mặc định tắt) → Xác thực → Đề xuất → Usage log; Python ML Worker nét đứt &quot;tương lai&quot;</td>
+</tr>
+<tr>
+<td>AR-07 (ranh giới tin cậy)</td>
+<td>Nhất quán về egress C0; TB-D (ML Worker) <strong>chưa vẽ</strong> vì chưa triển khai</td>
+<td>Không cần vẽ lại ở MVP</td>
+</tr>
+<tr>
+<td>AR-05 (triển khai)</td>
+<td><strong>Không đổi</strong>: không thêm container Python</td>
+<td>Nhất quán quyết định 7</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>4. Rủi ro và câu hỏi mở của riêng ADR-P06/P15</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Mục</th>
+<th>Nhãn</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Rủi ro</td>
+<td>Hai cờ độc lập + Kill Switch tăng độ phức tạp cấu hình/kiểm thử (ma trận trạng thái)</td>
+<td>Giảm thiểu: bảng trạng thái §1.4 làm bộ test ở TASK-007</td>
+</tr>
+<tr>
+<td>Rủi ro</td>
+<td>Phân loại &quot;ML&quot; vs &quot;quy tắc&quot; bị nhầm khi báo cáo học thuật</td>
+<td>Giảm thiểu: §1.3 làm thuật ngữ chuẩn trong báo cáo</td>
+</tr>
+<tr>
+<td>Mở</td>
+<td>Quyền bật/tắt Kill Switch và cờ AI đã chốt (§2.2) nhưng SRS chưa có FR tương ứng</td>
+<td>Cần change request SRS hoặc đặc tả TASK-007</td>
+</tr>
+<tr>
+<td>Mở</td>
+<td>Payload Approval Policy, nhà cung cấp, ngân sách</td>
+<td>UNKNOWN / chưa duyệt (ND-1, ND-4)</td>
+</tr>
+<tr>
+<td>Mở</td>
+<td>Mục tiêu học thuật cho A1/OCR (cần ML hay chỉ so sánh baseline)</td>
+<td>UNKNOWN (D-029 chưa có rubric)</td>
+</tr>
+<tr>
+<td>Mở</td>
+<td>Cỡ bộ dữ liệu A1 và ngưỡng tuyệt đối</td>
+<td>UNKNOWN (T-01)</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>5. Các ADR còn lại (soạn theo phép của người dùng 19/10/2026; APPROVED tại Gate 2, D-053)</h2>
+<p>Quy ước nhãn từng ADR: <strong>USER SELECTION (B)</strong> = bao hàm trong lựa chọn phương án B (D-046) · <strong>USER CONFIRMED</strong> = bạn đã đồng ý (D-048/D-051) · <strong>PROPOSAL</strong> = đề xuất chưa duyệt · <strong>TASK-007</strong> = chi tiết thiết kế/triển khai. <strong>Gate 2 đã APPROVED (D-053)</strong> cho các ADR ở §6; phần PROPOSAL/TASK-007/UNKNOWN trong từng ADR <strong>chưa</strong> được duyệt.
+Cột &quot;Đảo ngược&quot;: mức dễ đổi lại nếu sai (Dễ / Vừa / Khó).</p>
+<h3>ADR-P01 — Phong cách kiến trúc: Modular Monolith</h3>
+<table>
+<thead>
+<tr>
+<th>Mục</th>
+<th>Nội dung</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Trạng thái</td>
+<td><strong>USER SELECTION (B)</strong> — bạn nêu &quot;Modular Monolith&quot;; Microservices DEFERRED</td>
+</tr>
+<tr>
+<td>Quyết định</td>
+<td>Một ứng dụng NestJS (web process) + worker <strong>cùng image, lệnh khởi động khác</strong>; mỗi module nghiệp vụ là một NestJS module, chỉ <code>exports</code> service công khai. Không microservices, không CQRS. Cổng/adapter <strong>chỉ ở biên ngoài</strong> (Payment, Message, IoT ingest, AI, Files). Nguyên tắc Clean Architecture áp dụng chọn lọc, <strong>không</strong> nhiều tầng đầy đủ</td>
+</tr>
+<tr>
+<td>Ràng buộc</td>
+<td>Quy tắc phụ thuộc kiểm tự động trong CI (không vòng, không truy cập bảng module khác); quan hệ cư trú là trung tâm phụ thuộc (F-07)</td>
+</tr>
+<tr>
+<td>Điều kiện kích hoạt hướng khác</td>
+<td>Microservices chỉ khi có điều kiện ở options §2.4 (độc lập triển khai/quy mô thật)</td>
+</tr>
+<tr>
+<td>Đảo ngược</td>
+<td>Vừa (tách module thành dịch vụ dễ hơn nếu ranh giới đúng)</td>
+</tr>
+<tr>
+<td>Giao TASK-007</td>
+<td>Công cụ kiểm phụ thuộc, cấu trúc thư mục</td>
+</tr>
+</tbody></table>
+<h3>ADR-P02 — Ngôn ngữ, khung, giao diện</h3>
+<table>
+<thead>
+<tr>
+<th>Mục</th>
+<th>Nội dung</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Trạng thái</td>
+<td><strong>USER SELECTION (B)</strong>; chi tiết <strong>TASK-007</strong></td>
+</tr>
+<tr>
+<td>Quyết định</td>
+<td>Frontend <strong>React + TypeScript + Tailwind CSS</strong> (Responsive Web/PWA). Backend <strong>Node.js + NestJS</strong> (dòng 12; Node ≥ 22.12, <strong>ghim phiên bản trong image</strong>). Một ngôn ngữ end-to-end (TypeScript). Một PostgreSQL</td>
+</tr>
+<tr>
+<td>Rủi ro đã chấp nhận</td>
+<td>Đường cong học NestJS và công lắp ráp (R-11); gói xác thực/phân quyền chính thức còn pre-1.0 (R-15)</td>
+</tr>
+<tr>
+<td>Giao TASK-007 (tiêu chí ở options §11.2)</td>
+<td>ORM/truy vấn; thư viện kiểm tra đầu vào; công cụ build frontend; chọn gói phiên/xác thực</td>
+</tr>
+<tr>
+<td>Ràng buộc cho mọi lựa chọn ORM</td>
+<td>Migration có phiên bản trên PostgreSQL 17; thoát được sang SQL thô (ràng buộc loại trừ chống chồng slot, unique một phần, check, quyền DB); giao dịch tường minh, <strong>ghi audit cùng giao dịch</strong>; không để ORM quyết định quyền; test trên PostgreSQL thật. <strong>Cổng chấp nhận:</strong> migration tạo được ràng buộc chống chồng slot và có test vi phạm</td>
+</tr>
+<tr>
+<td>Đảo ngược</td>
+<td>Khó (ngôn ngữ/khung); ORM: Vừa</td>
+</tr>
+</tbody></table>
+<h3>ADR-P03 — Lưu trữ dữ liệu (gộp với P10 ở phần bất biến)</h3>
+<table>
+<thead>
+<tr>
+<th>Mục</th>
+<th>Nội dung</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Trạng thái</td>
+<td>&quot;Một cơ sở dữ liệu chính&quot;: <strong>USER SELECTION (B)</strong>. Phần còn lại: <strong>USER CONFIRMED (D-048)</strong></td>
+</tr>
+<tr>
+<td>Quyết định</td>
+<td><strong>PostgreSQL một DB</strong>; schema logic theo module; cột phạm vi tòa (building) trên dữ liệu có phạm vi; <strong>tiền là số nguyên đồng (VND)</strong>; tệp ở volume; DB per building/per module không dùng (options §2.4)</td>
+</tr>
+<tr>
+<td><strong>Phân quyền DB (USER CONFIRMED)</strong></td>
+<td>Dùng <strong>DB roles</strong> phân quyền rõ; ứng dụng chỉ có quyền <strong>INSERT</strong> (không UPDATE/DELETE) trên nhật ký và sổ cái</td>
+</tr>
+<tr>
+<td><strong>Bất biến (USER CONFIRMED)</strong></td>
+<td><strong>Bút toán sai phải đảo (bút toán đối ứng), không sửa bản cũ.</strong> Nhật ký nghiệp vụ tách khỏi log ứng dụng; ghi <strong>đồng bộ trong cùng giao dịch</strong> với nghiệp vụ</td>
+</tr>
+<tr>
+<td>Không làm bây giờ</td>
+<td>Chuỗi băm chống sửa (F-05); ERD/schema vật lý (thuộc bước thiết kế sau)</td>
+</tr>
+<tr>
+<td>Đảo ngược</td>
+<td>Khó với bất biến sổ cái (nên chốt sớm); Vừa với cách chia schema</td>
+</tr>
+<tr>
+<td>Giao TASK-007</td>
+<td>Tạo DB roles/GRANT bằng migration, test quyền (ứng dụng không UPDATE được sổ cái)</td>
+</tr>
+</tbody></table>
+<h3>ADR-P04 — Xác thực và phân quyền</h3>
+<table>
+<thead>
+<tr>
+<th>Mục</th>
+<th>Nội dung</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Trạng thái</td>
+<td><strong>USER CONFIRMED (D-048)</strong>; MFA <strong>chưa duyệt</strong></td>
+</tr>
+<tr>
+<td>Quyết định</td>
+<td><strong>Phiên phía máy chủ qua cookie</strong> <code>HttpOnly</code>, <code>Secure</code>, <code>SameSite</code>, <strong>kèm bảo vệ CSRF</strong>. <strong>Policy trung tâm</strong> ở tầng service kiểm quyền theo <strong>vai trò × tòa/căn × quan hệ cư trú hiệu lực theo ngày</strong>, <strong>từ chối mặc định</strong> (không để quyết định quyền chỉ ở cookie hay frontend)</td>
+</tr>
+<tr>
+<td>Ràng buộc</td>
+<td>Phiên thu hồi được, lưu PostgreSQL; băm mật khẩu bằng thuật toán chậm hiện hành; <strong>khóa tài khoản khi sai liên tiếp phải lưu DB, sống sót qua khởi động lại</strong>; ma trận quyền kiểm thử (SC-109) là cổng CI; API không phụ thuộc cookie để quyết định quyền, có phiên bản</td>
+</tr>
+<tr>
+<td>Nếu có app đóng gói/gốc sau này</td>
+<td>Bổ sung token truy cập + làm mới thu hồi được; Policy không đổi</td>
+</tr>
+<tr>
+<td><strong>Chưa duyệt</strong></td>
+<td><strong>MFA/TOTP</strong> cho Quản trị/Kế toán (PREFERENCE; cần change request SRS; nếu chưa làm phải ghi rủi ro R-13 và biện pháp thay thế)</td>
+</tr>
+<tr>
+<td>Giao TASK-007</td>
+<td>Dùng <code>@nestjs/authentication</code>/<code>@nestjs/authorization</code> (0.1.x, pre-1.0) hay tự lắp (options §4.6, §11.2); ghim phiên bản</td>
+</tr>
+<tr>
+<td>Đảo ngược</td>
+<td>Vừa</td>
+</tr>
+</tbody></table>
+<h3>ADR-P05 — Tích hợp và mô phỏng IoT</h3>
+<table>
+<thead>
+<tr>
+<th>Mục</th>
+<th>Nội dung</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Trạng thái</td>
+<td><strong>USER CONFIRMED (D-048)</strong></td>
+</tr>
+<tr>
+<td>Quyết định</td>
+<td><strong>IoT Ingest Port trung lập giao vận</strong>; adapter <strong>HTTP simulator mặc định</strong> với <code>event_id</code> chống xử lý trùng; <strong>MQTT là tùy chọn, không triển khai mặc định</strong> (CONDITIONAL, options §2.4.3). IoT chỉ giả lập (D-012); không điều khiển thiết bị vật lý</td>
+</tr>
+<tr>
+<td>Hệ quả</td>
+<td>Không broker ở MVP; thay mô phỏng bằng thiết bị thật hoặc thêm MQTT chỉ thêm/đổi adapter; khử trùng ở phía nhận (MQTT QoS 1 là at-least-once)</td>
+</tr>
+<tr>
+<td>Đảo ngược</td>
+<td>Dễ</td>
+</tr>
+</tbody></table>
+<h3>ADR-P07 — Việc nền và thông báo</h3>
+<table>
+<thead>
+<tr>
+<th>Mục</th>
+<th>Nội dung</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Trạng thái</td>
+<td><strong>USER SELECTION (B)</strong> (hệ quả của Redis DEFERRED); thư viện <strong>TASK-007</strong></td>
+</tr>
+<tr>
+<td>Quyết định</td>
+<td><strong>Hàng đợi trong PostgreSQL + worker</strong>; <strong>outbox</strong> cho gửi tin; <strong>không Redis</strong> ở MVP (Bull/BullMQ của NestJS cần Redis — FACT docs). Hàng đợi đặt <strong>sau cổng nội bộ</strong> để đổi sang BullMQ/Redis khi đạt điều kiện kích hoạt (options §2.4.2)</td>
+</tr>
+<tr>
+<td>Ràng buộc</td>
+<td>Việc ghi <strong>cùng giao dịch</strong> với dữ liệu nghiệp vụ; consumer <strong>idempotent</strong>, không dựa tuyên bố &quot;exactly-once&quot;; thử lại lùi cấp số nhân, giới hạn lần, trạng thái lỗi nhìn thấy được; <strong>audit không đi qua queue</strong> (ghi đồng bộ, ADR-P03)</td>
+</tr>
+<tr>
+<td>Giao TASK-007</td>
+<td>Chọn thư viện (ví dụ pg-boss: PG ≥ 13, <code>SKIP LOCKED</code>, một người bảo trì) hoặc tự dựng poll outbox; lập lịch cho FR-NTF/MNT</td>
+</tr>
+<tr>
+<td>Đảo ngược</td>
+<td>Dễ (nhờ cổng nội bộ)</td>
+</tr>
+</tbody></table>
+<h3>ADR-P08 — Phân phối phía người dùng</h3>
+<table>
+<thead>
+<tr>
+<th>Mục</th>
+<th>Nội dung</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Trạng thái</td>
+<td><strong>USER SELECTION (B)</strong>: Responsive Web/PWA; chi tiết kiểm thử còn mở</td>
+</tr>
+<tr>
+<td>Quyết định</td>
+<td><strong>Responsive Web + PWA dùng chung React/TS</strong>; giao diện theo quyền (cư dân, BQL, BQT, bảo vệ, kỹ thuật); quét QR bằng camera qua <strong>thư viện JS giải mã QR</strong>; thông báo trong ứng dụng; Web Push là <strong>ứng viên cần kiểm thử</strong>; <strong>chưa</strong> React Native/native (CONDITIONAL/DEFERRED)</td>
+</tr>
+<tr>
+<td>Ràng buộc</td>
+<td><strong>HTTPS bắt buộc</strong> cho camera (secure context — FACT MDN); <code>BarcodeDetector</code> không có trên iOS (FACT caniuse); Web Push iOS cần cài PWA lên màn hình chính (SOURCE CLAIM); payload push <strong>không chứa PII</strong>; ngoại tuyến chỉ nhập bù (NFR-13)</td>
+</tr>
+<tr>
+<td>Chưa kiểm</td>
+<td>PoC quét QR trên điện thoại thật qua HTTPS; ma trận Web Push Android/iOS/desktop (F-02, F-25)</td>
+</tr>
+<tr>
+<td>Đảo ngược</td>
+<td>Vừa (app đóng gói thêm sau, API tương thích ngược)</td>
+</tr>
+</tbody></table>
+<h3>ADR-P09 — Triển khai và containerization</h3>
+<table>
+<thead>
+<tr>
+<th>Mục</th>
+<th>Nội dung</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Trạng thái</td>
+<td><strong>USER SELECTION (B)</strong>: Docker Compose một máy; RPO/RTO là <strong>mục tiêu ứng viên</strong></td>
+</tr>
+<tr>
+<td>Quyết định</td>
+<td><strong>Docker Compose</strong> trên máy của nhóm (baseline); VPS tùy chọn (hosting baseline 0 đồng, Q-A5); image multi-stage; reverse proxy TLS; web không giữ trạng thái; seed dữ liệu tổng hợp; không GPU. <strong>Không</strong> Kubernetes, nhiều VPS, HA</td>
+</tr>
+<tr>
+<td><strong>RPO/RTO</strong></td>
+<td><strong>RPO 24 giờ / RTO 4 giờ là mục tiêu ứng viên, KHÔNG phải cam kết</strong> (giữ theo yêu cầu 19/10/2026); phải kiểm bằng <strong>restore test</strong> (sao lưu <code>pg_dump</code> hằng ngày + trước mỗi migrate + volume tệp, khôi phục vào DB tạm)</td>
+</tr>
+<tr>
+<td>Điều kiện kích hoạt hướng khác</td>
+<td>Kubernetes/nhiều VPS/HA: options §2.4</td>
+</tr>
+<tr>
+<td>Đảo ngược</td>
+<td>Dễ</td>
+</tr>
+</tbody></table>
+<h3>ADR-P10 — Nhật ký bất biến và log ứng dụng</h3>
+<table>
+<thead>
+<tr>
+<th>Mục</th>
+<th>Nội dung</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Trạng thái</td>
+<td><strong>USER CONFIRMED (D-048)</strong>, gộp với ADR-P03</td>
+</tr>
+<tr>
+<td>Quyết định</td>
+<td><strong>Append-only bằng quyền DB</strong> (ứng dụng chỉ INSERT); sai thì <strong>bút toán đảo</strong>; ghi đồng bộ cùng giao dịch; đọc theo quyền. <strong>Log ứng dụng</strong> (JSON) tách khỏi nhật ký nghiệp vụ và <strong>không chứa PII/mật khẩu</strong></td>
+</tr>
+<tr>
+<td>Không làm bây giờ</td>
+<td>Chuỗi băm (F-05)</td>
+</tr>
+</tbody></table>
+<h3>ADR-P11 — CI/CD và cổng phát hành</h3>
+<table>
+<thead>
+<tr>
+<th>Mục</th>
+<th>Nội dung</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Trạng thái</td>
+<td><strong>USER SELECTION (B)</strong>: GitHub Actions, image có phiên bản, duyệt triển khai thủ công, rollback; chi tiết <strong>TASK-007</strong></td>
+</tr>
+<tr>
+<td>Quyết định</td>
+<td><strong>GitHub Actions</strong>; kiểm tra tự động mỗi PR (lint, kiểm phụ thuộc module, test tích hợp, ma trận quyền, quét secrets/dependency); <strong>required checks + review chéo</strong> (<strong>cưỡng chế bằng GitHub phụ thuộc gói tài khoản, chưa kiểm — nếu thiếu thì kiểm tra thủ công có ghi nhận hạn chế, chưa mua gói, giữ Private</strong>); build <strong>image có tag cố định</strong>; <strong>triển khai thủ công có phê duyệt</strong>. GitHub <strong>Private</strong> (PREFERENCE Q-A9)</td>
+</tr>
+<tr>
+<td>Trạng thái thực tế (19/10/2026)</td>
+<td>Repo GitHub <strong>Private</strong> <code>TruongVyHao-22723701/smart-apartment</code> đã tạo, nhánh <code>main</code>; quét secrets/PII trước mỗi lần push là bắt buộc (F-24; <code>scripts/check.ps1</code>)</td>
+</tr>
+<tr>
+<td>Cần kiểm</td>
+<td>Hạn mức Actions miễn phí cho kho riêng tư (SOURCE CLAIM, chưa kiểm cách tính)</td>
+</tr>
+<tr>
+<td>Giao TASK-007</td>
+<td>Thiết kế pipeline; <strong>không</strong> viết pipeline ở TASK-006</td>
+</tr>
+<tr>
+<td>Đảo ngược</td>
+<td>Dễ</td>
+</tr>
+</tbody></table>
+<h3>ADR-P12 — Phát hành, rollback, migration</h3>
+<table>
+<thead>
+<tr>
+<th>Mục</th>
+<th>Nội dung</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Trạng thái</td>
+<td><strong>USER SELECTION (B)</strong>: image có phiên bản, rollback; chiến lược migration <strong>TASK-007</strong></td>
+</tr>
+<tr>
+<td>Quyết định</td>
+<td>Image có tag cố định; <strong>rollback = triển khai lại tag trước</strong>; migration kiểu <strong>mở rộng/co lại</strong> để bản mã cũ chạy được trên DB đã migrate; <strong>sao lưu trước migrate</strong>; khôi phục từ sao lưu là đường cuối</td>
+</tr>
+<tr>
+<td>Ràng buộc</td>
+<td>Migration phá tương thích bị chặn ở review (F-19)</td>
+</tr>
+<tr>
+<td>Đảo ngược</td>
+<td>Dễ</td>
+</tr>
+</tbody></table>
+<h3>ADR-P13 — Giới hạn tốc độ và chống lạm dụng</h3>
+<table>
+<thead>
+<tr>
+<th>Mục</th>
+<th>Nội dung</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Trạng thái</td>
+<td><strong>USER CONFIRMED (D-048)</strong></td>
+</tr>
+<tr>
+<td>Quyết định</td>
+<td><strong>MVP chỉ một API instance</strong>; giới hạn API <strong>trong tiến trình</strong>; <strong>khóa tài khoản khi đăng nhập sai phải lưu DB</strong>. Kho đếm trừu tượng hóa; giới hạn ở proxy là SCALE-READY</td>
+</tr>
+<tr>
+<td>Ràng buộc</td>
+<td>Giới hạn trong tiến trình chỉ đúng với <strong>một bản sao</strong> (FACT: throttler mặc định lưu bộ nhớ; phân tán cần kho Redis) — <strong>cấm chạy nhiều bản sao</strong> khi chưa thêm kho dùng chung</td>
+</tr>
+<tr>
+<td>Điều kiện kích hoạt Redis</td>
+<td>Khi cần nhiều bản sao/chia sẻ trạng thái/rate limit phân tán (options §2.4.2)</td>
+</tr>
+<tr>
+<td>Đảo ngược</td>
+<td>Dễ</td>
+</tr>
+</tbody></table>
+<h3>ADR-P14 — Observability</h3>
+<table>
+<thead>
+<tr>
+<th>Mục</th>
+<th>Nội dung</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Trạng thái</td>
+<td><strong>USER SELECTION (B)</strong> ngầm (CI/CD, vận hành); chi tiết <strong>TASK-007</strong>; mức thấp, đảo ngược được</td>
+</tr>
+<tr>
+<td>Quyết định</td>
+<td><strong>Log JSON</strong> có mã tương quan, không PII; <strong><code>/health</code> và <code>/ready</code></strong>; <code>/metrics</code> là SCALE-READY; stack quan sát (Prometheus/Grafana/Loki) <strong>DEFERRED</strong>; nhật ký nghiệp vụ tách khỏi log ứng dụng</td>
+</tr>
+<tr>
+<td>Đảo ngược</td>
+<td>Dễ</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>6. Trạng thái tổng hợp các ADR — <strong>APPROVED tại Gate 2 (D-053)</strong></h2>
+<p>Mọi ADR trong bảng: <strong>APPROVED (D-053)</strong> ở phạm vi nêu ở cột Trạng thái (lịch sử xác nhận); chi tiết TASK-007 và phần PROPOSAL <strong>không</strong> nằm trong phê duyệt.</p>
+<table>
+<thead>
+<tr>
+<th>ADR</th>
+<th>Nhóm</th>
+<th>Trạng thái (lịch sử)</th>
+<th>Nguồn</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>P01 Modular monolith</td>
+<td>HÀM Ý</td>
+<td>USER SELECTION (B), DRAFT §5</td>
+<td>D-046, D-051</td>
+</tr>
+<tr>
+<td>P02 Stack</td>
+<td>HÀM Ý + TASK-007</td>
+<td>USER SELECTION (B), DRAFT §5; ORM/queue/validation → TASK-007</td>
+<td>D-046, D-051</td>
+</tr>
+<tr>
+<td>P03 Lưu trữ</td>
+<td>HÀM Ý + xác nhận</td>
+<td>USER SELECTION + USER CONFIRMED</td>
+<td>D-046, D-048</td>
+</tr>
+<tr>
+<td>P04 Xác thực &amp; phân quyền</td>
+<td>Duyệt riêng</td>
+<td>USER CONFIRMED; MFA chưa duyệt</td>
+<td>D-048</td>
+</tr>
+<tr>
+<td>P05 IoT</td>
+<td>Duyệt riêng</td>
+<td>USER CONFIRMED</td>
+<td>D-048</td>
+</tr>
+<tr>
+<td>P06 AI Gateway</td>
+<td>Duyệt riêng</td>
+<td>USER CONFIRMED (§1)</td>
+<td>D-049, D-050</td>
+</tr>
+<tr>
+<td>P07 Việc nền</td>
+<td>HÀM Ý</td>
+<td>USER SELECTION (B), DRAFT §5</td>
+<td>D-046, D-051</td>
+</tr>
+<tr>
+<td>P08 PWA</td>
+<td>HÀM Ý</td>
+<td>USER SELECTION (B), DRAFT §5</td>
+<td>D-046, D-051</td>
+</tr>
+<tr>
+<td>P09 Compose</td>
+<td>HÀM Ý</td>
+<td>USER SELECTION (B); RPO/RTO ứng viên</td>
+<td>D-046, D-051</td>
+</tr>
+<tr>
+<td>P10 Nhật ký bất biến</td>
+<td>Duyệt riêng</td>
+<td>USER CONFIRMED</td>
+<td>D-048</td>
+</tr>
+<tr>
+<td>P11 CI/CD</td>
+<td>HÀM Ý + TASK-007</td>
+<td>USER SELECTION (B), DRAFT §5</td>
+<td>D-046, D-051</td>
+</tr>
+<tr>
+<td>P12 Phát hành/rollback</td>
+<td>HÀM Ý + TASK-007</td>
+<td>USER SELECTION (B), DRAFT §5</td>
+<td>D-046, D-051</td>
+</tr>
+<tr>
+<td>P13 Giới hạn tốc độ</td>
+<td>Duyệt riêng</td>
+<td>USER CONFIRMED</td>
+<td>D-048</td>
+</tr>
+<tr>
+<td>P14 Observability</td>
+<td>TASK-007</td>
+<td>DRAFT §5; mức thấp</td>
+<td>D-051</td>
+</tr>
+<tr>
+<td>P15 Kiểm soát AI</td>
+<td>Duyệt riêng</td>
+<td>USER CONFIRMED (§2)</td>
+<td>D-049, D-050</td>
+</tr>
+</tbody></table>
+<p><strong>Giữ chưa duyệt (KHÔNG nằm trong phê duyệt D-053):</strong> MFA/TOTP (change request SRS) · nhà cung cấp LLM · ngân sách LLM · Payload Approval Policy (ND-1) · mọi thay đổi yêu cầu ngoài SRS (gồm FR cho quyền/audit Kill Switch) · Web Push (chỉ ứng viên cần kiểm thử) · RPO/RTO (chỉ ứng viên).</p>
+<p><strong>Điều kiện kích hoạt cho các mục DEFERRED/CONDITIONAL (Redis, Kafka, Kubernetes, Microservices, MQTT, native app, Python ML Worker):</strong> theo options §2.4 và §1.6 của tài liệu này. <strong>Không</strong> thêm công nghệ nào vào MVP.</p>
+<hr>
+<h2>7. Checkpoint</h2>
+<ul>
+<li><em>Đã xong:</em> ADR-P06/P15 (§1–§2); các ADR còn lại P01…P05, P07…P14 soạn ở §5; <strong>Gate 2 APPROVED (D-053)</strong>; AR-08 vẽ lại; kiểm tra nhất quán (§3); tổng hợp trạng thái (§6).</li>
+<li><em>Quyết định:</em> D-046 (chọn B), D-048 (xác nhận ADR), D-049 (Hybrid AI), D-050 (quyền Kill Switch), D-051 (xác nhận HÀM Ý), D-052 (cho phép soạn), <strong>D-053 (APPROVED Gate 2)</strong>.</li>
+<li><em>Mở:</em> §4; xác nhận PREFERENCE Q-A2…Q-A10; change request SRS (MFA, Kill Switch); <code>research/orginal</code> có đưa vào repo hay không (commit đầu và repo Private đã xong; không chặn Gate 2).</li>
+<li><em>Chờ:</em> lệnh bắt đầu TASK-007 từ người dùng. Việc còn mở không chặn Gate 2: PREFERENCE Q-A2…Q-A10, change request SRS (MFA, Kill Switch), <code>research/orginal</code> và commit đầu, Payload Approval Policy, nhà cung cấp/ngân sách LLM. <strong>TASK-007 chưa bắt đầu.</strong></li>
+</ul>
+</body></html>
