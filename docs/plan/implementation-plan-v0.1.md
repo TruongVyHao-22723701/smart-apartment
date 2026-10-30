@@ -964,7 +964,7 @@ Không bao giờ cắt (D-009, D-079): L1–L9, V1, U1, Q1, Q2 và mọi lát n�
 | 9 | Mục chưa duyệt vẫn đứng sau cổng (MFA/TOTP, LLM, Payload Approval Policy, Web Push, RPO/RTO, CR-002) | 2.3 |
 | 10 | Quyết định kèm Gate 4 (mỗi cái là ASK riêng): (a) gỡ D-002 cho `L0A`; (b) đồng ý danh sách gói của PoC (trình ở TASK-009 `L0A`); (c) cho phép Docker Compose (`L0A-1`), GitHub Actions (`L0A-12`) và, khi tới, Dockerfile/workflow phát hành (`L0B-10`); (d) mâu thuẫn U1 ở mục 13; (e) ghi chú thiết kế DN-1…DN-4 (2.3); (f) từng mặc định đề xuất ở 2.3 (AQ-08, AQ-12, SEC-10, DM-09/SEC-09), duyệt trước lát tương ứng | 2.3, 13, 15 |
 | 11 | Kết quả review độc lập `opus-architect` đã được xử lý | 16 |
-| 12 | rev.1: 4 task mới (`L0A-15`, `L0B-11`…`13`), NFR → lát, UC → lát; `L0A-15` thuộc lát `L0A` nhưng D-086 ghi `T08-L0A-1…14` | 5, 7, 10.4, phụ lục A |
+| 12 | rev.1: 4 task mới (`L0A-15`, `L0B-11`…`13`), NFR → lát, UC → lát; `L0A-15` được gỡ D-002 (D-088) | 5, 7, 10.4, phụ lục A |
 
 ## 15. Task đầu tiên đề xuất sau Gate 4
 
