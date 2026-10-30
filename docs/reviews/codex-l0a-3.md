@@ -11,8 +11,8 @@ controller nghiệp vụ tích hợp idempotency, bảng PAY hay luồng tiền 
 từng finding ở đây. Không merge.
 
 Đối chiếu brief `slice-00-l0a.md` mục T08-L0A-3; data-model §5.5, §6A, §9;
-api-contract §3, §5; security NT-J1…J6 và plan PoC-7. Hai finding Medium còn mở;
-chưa đủ điều kiện đóng review theo D-092 dù CI đang xanh.
+api-contract §3, §5; security NT-J1…J6 và plan PoC-7. Hai finding Medium lượt đầu
+đã được kiểm lại và đóng về kỹ thuật ngày 31/10/2026 (xem mục Re-check).
 
 Đã tham vấn Advisor **GPT-6 Astra**, chỉ đọc, theo `AGENTS.md`. Codex tự chạy
 các ca tái lập bên dưới để kiểm chứng hai nhận xét; sự đồng thuận không thay
@@ -120,8 +120,28 @@ chỉ chứa tệp này; trạng thái và bước tiếp được ghi trong che
 
 | ID | Verified fixed? (YES / NO) | Note |
 |---|---|---|
-| L0-RV-01 | | Chờ tác giả trả lời và sửa. |
-| L0-RV-02 | | Chờ tác giả trả lời và sửa. |
+| L0-RV-01 | YES | AppError 500/503 không còn lộ title/detail/errors; 4xx giữ nội dung nghiệp vụ. Probe độc lập và test HTTP/log của tác giả đạt. |
+| L0-RV-02 | YES | Ba biến thể quoted/schema SQL/Kysely đã bị báo, control không quote và source sạch vẫn đúng. Probe độc lập và fixture regression đạt. Giới hạn SQL động/schema khác public vẫn được công khai. |
+
+### Re-check ngày 31/10/2026
+
+**Branch + commit SHA re-checked:**
+`claude/l0a-3-platform@b9dd9eec6e835007e294cb64a4802f4111da9f9c`.
+Đã đọc Author response, giữ nguyên phản hồi của tác giả, đối chiếu delta sửa
+và tham vấn lại Advisor GPT-6 Astra; Codex kiểm chứng bằng test riêng.
+
+| Trạng thái | Kiểm tra | Kết quả |
+|---|---|---|
+| PASS | Chạy lại nguyên 7 probe độc lập của lượt review đầu | 7/7 đạt: HTTP AppError 500/503, raw SQL thường/quoted/schema, Kysely schema và control URL. Cùng problem/deps regression: 16/16 đạt trên host Node 22.18.0. Probe đã dọn khỏi repo. |
+| PASS | Full `npm test` trên Node 22.23.2 trong image đã ghim và PG 17.10 riêng | API 51/51, web 1/1; NT-J và PoC-7 chạy DB thật, không skip. Khép giới hạn runtime của lượt đầu. |
+| PASS | `db:reset`, `db:migrate`, `db:types:check`, `deps:check` cùng môi trường container | 4 migration từ DB sạch; lần hai không migration mới; types khớp; deps source gốc sạch. |
+| PASS | `lint`, `typecheck`, `format:check`, `build` trong cùng image Node chuẩn | Đạt trên source bản sửa, không có scratch probe. |
+| PASS | CI đúng bản re-check | [Run 41089186849](https://github.com/TruongVyHao-22723701/smart-apartment/actions/runs/41089186849) SUCCESS. |
+
+Lượt container đầu chạy khi `npm ci` còn chưa xong nên thiếu executable/gói;
+không coi là lỗi source. Sau khi cài hoàn tất, chạy lại chuỗi kiểm tra như trên
+đã đạt. Không còn finding High/Medium mở của review này; quyết định merge #31
+thuộc người dùng theo yêu cầu mới nhất, Codex không merge.
 
 ## Needs the user
 
@@ -131,8 +151,8 @@ chỉ chứa tệp này; trạng thái và bước tiếp được ghi trong che
   không tự sửa nội dung APPROVED.
 - L0-RV-02: mặc định hoàn thiện bộ quét theo tiêu chí hiện có, dùng công cụ
   đã duyệt; nếu cần gói ngoài D-089 hoặc đổi ranh giới module thì dừng xin duyệt.
-- Không có quyết định mới, không thay constraint; hai Medium vẫn mở và cần
-  tác giả trả lời, sửa và Codex re-check trước khi tiến hành merge theo D-092.
+- Không có quyết định mới, không thay constraint; hai Medium đã có ACCEPT,
+  sửa và re-check YES. Người dùng xem kết quả và quyết định merge #31.
 
 ## Checkpoint
 
@@ -140,10 +160,7 @@ chỉ chứa tệp này; trạng thái và bước tiếp được ghi trong che
   ghi 2 Medium, không High; kiểm DB thật và negative controls như bảng trên.
 - **Quyết định:** không sửa source/APPROVED/STATE/queue, không thêm gói, không
   merge; không đánh đồng CI xanh với việc hai finding đã được đóng.
-- **Còn mở:** L0-RV-01/02; lượt chạy Node chuẩn cục bộ và cleanup Compose riêng
-  chưa thực hiện được sau khi Docker engine ngừng khả dụng. Không đụng tài
-  nguyên của project Compose chính.
-- **Bước tiếp:** Claude trả lời từng finding và sửa trên PR #31; Codex kiểm lại
-  cùng các ca 5xx/quoted/schema, ghi Re-check. Khi Docker khả dụng, dọn project
-  review bằng `docker compose -p sa-review-l0a-three down -v` từ worktree kiểm
-  thử; lệnh này chỉ nhắm project review, không nhắm project tác giả.
+- **Còn mở:** không còn finding High/Medium của #31; NT-J6 trên bảng PAY thật
+  vẫn cần nghiệm thu tại S06 như giới hạn đã nêu.
+- **Bước tiếp:** người dùng merge #31; Codex review #34 (L0A-5) theo yêu cầu
+  riêng, không tự merge PR implement hoặc PR review.
