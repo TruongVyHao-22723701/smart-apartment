@@ -7,15 +7,11 @@ import {
   createParamDecorator,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { AppError } from '../../platform';
+import { ACTION_KEY, AppError, SESSION_ONLY, SessionOnly } from '../../platform';
 import { type AuthRequest, PUBLIC_KEY } from '../auth.guard';
 import { ActorLoader } from './actor.loader';
 import { PolicyEnforcer } from './enforcer';
 import type { Actor } from './types';
-
-const ACTION_KEY = 'sa:action';
-/** Marker for routes that only need a live session and act on the caller's own data. */
-const SESSION_ONLY = Symbol('session-only');
 
 /**
  * Declares which catalogue action a route performs (security §5.2). The guard checks the role
@@ -24,11 +20,7 @@ const SESSION_ONLY = Symbol('session-only');
  */
 export const RequireAction = (action: string) => SetMetadata(ACTION_KEY, action);
 
-/**
- * "Session" in the api-contract: no role is needed, the answer holds the caller's own data only
- * (`/auth/me`, `/auth/logout`, `GET /me/alerts`). Never use it for data of other people.
- */
-export const SessionOnly = () => SetMetadata(ACTION_KEY, SESSION_ONLY);
+export { SessionOnly };
 
 export interface PolicyRequest extends AuthRequest {
   actor?: Actor;
