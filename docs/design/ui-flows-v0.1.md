@@ -40,7 +40,7 @@ Vai trò theo security §2/§5.2: RES Cư dân · HC Hành chính/CSKH · BQL Tr
 
 | Vai trò | Thiết bị chủ đạo | Khu vực (shell) | Ghi chú theo ma trận quyền |
 |---|---|---|---|
-| RES | mobile | thanh tab: Trang chủ · Phí & nợ · Phản ánh · QR & tiện ích · Thêm | chỉ dữ liệu của **căn đang chọn** (quan hệ hiệu lực); sau khi hết quan hệ chỉ còn `RS-21` (chỉ đọc) |
+| RES | mobile | thanh tab: Trang chủ · Phí & nợ · Phản ánh · QR & tiện ích · Thêm | chỉ dữ liệu của **căn đang chọn** (quan hệ hiệu lực); khi hết mọi quan hệ chỉ còn `RS-23` (chỉ đọc); còn căn khác thì dùng bình thường và vào `RS-23` từ Thêm → Lịch sử |
 | HC | desktop | hồ sơ căn/cư dân, xe/thẻ, ticket, thông báo, duyệt chuyển đồ/tiện ích, tài liệu FAQ | không duyệt tài chính; `residency.end` có, `residency.approve` không |
 | BQL | desktop | hộp việc chờ duyệt, duyệt tài chính/cấu hình/danh mục, sự cố, báo cáo, nhật ký | duyệt bước 1; kích hoạt Kill Switch (không hủy được) |
 | BQT | desktop/máy tính bảng | bảng tổng hợp, việc chờ bước duyệt BQT (chỉ khi bật) | **không PII chi tiết, không ghi dữ liệu vận hành** (FR-AUTH-05) |
@@ -62,7 +62,17 @@ Vai trò theo security §2/§5.2: RES Cư dân · HC Hành chính/CSKH · BQL Tr
 5. **Che PII theo vai trò:** hiển thị phần che (`***1234`) theo bảng PII; BQT và Bảo vệ chỉ thấy trường tối thiểu (FR-AUTH-06, SC-413). Xuất báo cáo không có cột PII thừa (FR-AUD-05).
 6. **Nhãn "không phải hóa đơn thuế/biên nhận"** trên mọi chi tiết thông báo phí (FR-FEE-11).
 7. **Việc nền (202):** màn hình tiến độ gọi `GET /jobs/{id}` (poll 3 s, tối đa 5 phút rồi báo "Vẫn đang chạy, quay lại sau"); không chặn thao tác ghi thu/QR vì các thao tác này không đi qua hàng đợi.
-8. **Hết phiên:** 401 `UNAUTHENTICATED` mở hộp thoại đăng nhập lại **trên cùng màn hình**, giữ dữ liệu biểu mẫu trong bộ nhớ trang (không lưu vào đĩa); đăng nhập xong gửi lại với đúng `Idempotency-Key`.
+8. **Hết phiên và đăng nhập lại (UI-RV-02):** 401 `UNAUTHENTICATED` mở hộp thoại đăng nhập lại **trên cùng màn hình**. Dữ liệu biểu mẫu và thao tác đang chờ (mục 9) chỉ nằm trong bộ nhớ trang và **gắn với người gọi ban đầu**: id người dùng, `unit_id`/quan hệ, endpoint, nội dung, `Idempotency-Key`. Hộp thoại điền sẵn và khóa tên đăng nhập của người ban đầu; nút "Đăng nhập bằng tài khoản khác" **xóa trước** mọi nháp và thao tác chờ khỏi giao diện và bộ nhớ rồi mới hiện giao diện của người mới. Sau khi đăng nhập, client gọi `GET /auth/me` rồi so sánh:
+   - *khác id người dùng* (kể cả khi người dùng cố tình nhập tài khoản khác ở ô tên): xóa nháp và thao tác chờ của người cũ trước khi hiển thị bất cứ màn hình nào của người mới; **không** tự gửi lại; thông báo "Phiên mới thuộc tài khoản khác, dữ liệu chưa gửi đã bị xóa";
+   - *cùng người nhưng căn/quan hệ không còn hiệu lực hoặc vai trò đổi* (`unit_id` không còn trong danh sách căn của `/auth/me`): bỏ thao tác chờ, giữ lại phần mô tả đọc được để người dùng nhập lại, không gửi;
+   - *cùng người, ngữ cảnh còn hợp lệ*: khôi phục biểu mẫu để người dùng xem lại; việc gửi vẫn do người bấm, dùng đúng `Idempotency-Key` cũ; máy chủ vẫn kiểm quyền lại.
+   Ca kiểm: kế toán A hết phiên → B đăng nhập ở hộp thoại → không thấy và không gửi được ghi thu của A; A đăng nhập lại sau khi căn bị gỡ → thao tác chờ bị bỏ.
+9. **Thao tác chưa phân giải — trạng thái CHƯA RÕ (UI-RV-01):** mỗi lệnh ghi (quét QR, ghi thu, ghi diễn biến…) là một *thao tác* giữ trong RAM. Kết quả được phân loại:
+   - *Đã ghi:* phản hồi 2xx (kể cả phản hồi được phát lại từ cùng key).
+   - *Chắc chắn không ghi:* phản hồi 400/401/403/404/405/409/412/422/429 của ứng dụng (api §3, lỗi trước khi commit).
+   - **CHƯA RÕ:** timeout, mất kết nối, không đọc được phản hồi và **mọi 5xx** (kể cả 502/503/504 từ proxy, có thể đã commit). Giao diện **không** gọi là "chưa ghi nhận" và không suy ra từ số lần thử.
+   Cách phân giải, theo thứ tự: (a) khi có mạng, "Thử lại" với **cùng** `Idempotency-Key` và cùng nội dung (api §5: trả phản hồi cũ, không ghi lần hai) cho tới khi có phản hồi xác định; (b) nếu thao tác đã mất khỏi RAM (đóng tab, tải lại, hỏng máy): **đối soát bằng đọc** — bảo vệ xem nhật ký chốt (`GET /gate/scan-logs`), sự cố xem diễn biến, kế toán xem `GET /payments`; (c) chỉ khi đối soát thấy chưa có bản ghi tương ứng mới được **nhập bù** (§8). Số "thao tác chưa phân giải" đếm theo thao tác logic (nhiều lần thử một thao tác = 1). Không đồng bộ ngầm, không lưu PII xuống đĩa.
+   Ca kiểm: (1) máy chủ chưa nhận lệnh; (2) đã commit nhưng mất phản hồi; (3) proxy 5xx sau commit; (4) nhiều lần thử cùng key; (5) có mạng lại; (6) đóng tab mất thao tác. Ở (2)–(4) chỉ có **một** dòng log; ở (6) bảo vệ thấy dòng log trong nhật ký chốt và **không** nhập bù.
 
 ---
 
@@ -84,7 +94,7 @@ Cột **Endpoint** dùng tên trong api-contract §8 (action trong ngoặc khi c
 | UF-R8 Xe/thẻ | RS-19 Danh sách xe/thẻ → RS-20 Đăng ký xe (loại, biển số; cảnh báo trùng biển) → trạng thái Chờ duyệt; yêu cầu thẻ | `GET /vehicles` (`vehicle.read_own`), `POST /vehicles`, `POST /cards` (`card.request`) | FR-RES-11, FR-RES-12, FR-RES-14 | SC-115 |
 | UF-R9 Bảng tin & thông báo | RS-21 Bảng tin (lọc chưa đọc, hiệu lực/hết hạn, đính kèm) → chi tiết tự ghi "đã đọc" | `GET /announcements` (`announcement.read_own`), `POST /announcements/{id}/read`, `GET /me/notifications` | FR-NTF-03, FR-NTF-05, FR-NTF-07, FR-NTF-08 | SC-113 |
 | UF-R10 Hỏi đáp FAQ (A2) | RS-22 Hỏi đáp: ô hỏi → câu trả lời **kèm trích dẫn** (tài liệu, mục, phiên bản) hoặc "Chưa có căn cứ, xin liên hệ BQL"; khi Kill Switch: thông báo tạm dừng + liên hệ BQL | `POST /ai/faq/ask` (`ai.faq.ask`) | FR-AI-07, FR-AI-08, FR-AI-09, FR-AI-11, FR-AI-02 | SC-303, SC-305 |
-| UF-R11 Lịch sử của tôi | RS-23 Lịch sử sau khi hết quan hệ (chỉ đọc; số dư ảnh chụp tại `valid_to`) — thay toàn bộ shell khi không còn quan hệ hiệu lực | `GET /me/history` (`history.read_own`) | FR-RES-16, FR-RES-05 | SC-102 |
+| UF-R11 Lịch sử của tôi | RS-23 Lịch sử sau khi hết quan hệ (chỉ đọc; số dư ảnh chụp tại `valid_to`) — là shell duy nhất khi không còn quan hệ hiệu lực nào; khi còn căn khác, vào từ Thêm → Lịch sử và chọn căn đã hết (chỉ bản ghi đúng phạm vi `history.read_own`, UI-17) | `GET /me/history` (`history.read_own`) | FR-RES-16, FR-RES-05 | SC-102 |
 
 ### 4.2. Hành chính/CSKH (HC) — desktop-first
 
@@ -181,7 +191,7 @@ Quy tắc chung: mọi lỗi hiển thị `title`/`detail` tiếng Việt từ m
 | HTTP / `code` | Hành vi giao diện |
 |---|---|
 | 400 `BAD_REQUEST` | Báo lỗi cạnh trường nếu có `errors[].field`; không đóng biểu mẫu |
-| 401 `UNAUTHENTICATED` | Hộp thoại đăng nhập lại tại chỗ (§3.8); giữ dữ liệu trong bộ nhớ trang |
+| 401 `UNAUTHENTICATED` | Hộp thoại đăng nhập lại tại chỗ, khóa theo tài khoản ban đầu; đổi tài khoản thì xóa nháp và thao tác chờ, không tự gửi lại (§3.8) |
 | 401 `ACCOUNT_LOCKED` | Màn hình đăng nhập: "Tài khoản tạm khóa, thử lại sau hoặc liên hệ BQL"; không tiết lộ thời hạn chính xác nếu máy chủ không trả |
 | 403 `FORBIDDEN` | "Bạn không có quyền thực hiện thao tác này" + ẩn nút ở lần hiển thị sau; không gợi ý quyền nào thiếu |
 | 403 `CSRF_INVALID` | Lấy lại phiên (`GET /auth/me`) rồi thử lại **một lần** với đúng `Idempotency-Key`; vẫn lỗi thì yêu cầu đăng nhập lại |
@@ -204,8 +214,8 @@ Quy tắc chung: mọi lỗi hiển thị `title`/`detail` tiếng Việt từ m
 | 422 `RESIDENCY_AMBIGUOUS` | Hộp chọn quan hệ cư trú (§3.1) |
 | 422 `NOT_APPROVED` | QT-09: "Chưa được phê duyệt" cho External LLM khác `L0`; không cho lưu |
 | 429 `RATE_LIMITED` | Khóa nút, đếm ngược theo `Retry-After`; ở GD-02 hiện "Quét quá nhanh, chờ N giây" |
-| 5xx `INTERNAL` | "Hệ thống gặp sự cố, chưa ghi nhận thao tác" + `request_id`; với thao tác ghi, nút "Thử lại" dùng đúng `Idempotency-Key` cũ; **không** báo thành công khi chưa có phản hồi |
-| Không có phản hồi (mất mạng/timeout) | Với thao tác ghi: "Chưa biết kết quả" + thử lại cùng key (an toàn); sau khi vẫn không có mạng: chế độ ngoại tuyến §8 |
+| 5xx `INTERNAL` | "Hệ thống gặp sự cố, chưa rõ thao tác đã được ghi hay chưa" (trạng thái CHƯA RÕ, §3.9; mọi 5xx đều có thể đã commit) + `request_id`; với thao tác ghi, nút "Thử lại" dùng đúng `Idempotency-Key` cũ; **không** báo thành công khi chưa có phản hồi |
+| Không có phản hồi (mất mạng/timeout) | Với thao tác ghi: "Chưa biết kết quả" + thử lại cùng key (an toàn); nếu vẫn không có mạng: giữ trạng thái CHƯA RÕ (§3.9) và hiện băng ngoại tuyến §8; **không** chuyển sang nhập bù cho tới khi đối soát được |
 
 ---
 
@@ -415,7 +425,7 @@ GD-05  Kết quả cuối:  ✔ Đã cho vào — còn 1 lượt   |  ✖ Từ c
 | GD-03, `would_allow=false` | hiển thị lý do hệ thống (`expired`, `no_uses`, `gate`, `revoked`, `unknown`); nút chính "Ghi nhận không cho vào" gửi `deny` (UI-03) | — | GD-04 hoặc Đang ghi quyết định |
 | Đang ghi quyết định | sinh **một** `Idempotency-Key` mới cho lần quét này; khóa nút; gửi `decision` | `POST /gate/scans` | GD-05 |
 | GD-05 | hiển thị `result`; tự quay về quét sau 3 s hoặc khi bấm "Quét tiếp" | — | Sẵn sàng quét |
-| Không rõ kết quả | mất mạng/timeout giữa chừng: **thử lại cùng key** (tối đa 3 lần); vẫn lỗi → "Chưa ghi nhận. Nhập bù khi có mạng" và mở GD-06 | `POST /gate/scans` | GD-06 |
+| Không rõ kết quả | mất mạng/timeout giữa chừng: **thử lại cùng key** (tối đa 3 lần); tự thử lại tối đa 3 lần rồi chờ người dùng; vẫn lỗi → trạng thái **CHƯA RÕ** ("Chưa biết lượt quét này đã được ghi hay chưa"), giữ key trong RAM, nút "Thử lại" khi có mạng; **không** mở GD-06 (§3.9, §8) | `POST /gate/scans` (cùng key) | GD-05 khi có phản hồi; GD-06 chỉ sau khi đối soát `GET /gate/scan-logs` thấy chưa có bản ghi |
 
 ### 7.3. Quy tắc
 
@@ -455,13 +465,14 @@ DB chỉ lưu SHA-256 của mã (security §7), nên mã **chỉ có thể hiể
 |---|---|
 | Phát hiện mất mạng | Không dựa riêng `navigator.onLine` (không đáng tin). Coi là ngoại tuyến khi một lệnh API thất bại do mạng hoặc `GET /health` thất bại 2 lần liên tiếp (cách nhau 5 s). Hiện băng vàng cố định "Mất mạng — dữ liệu không được ghi" |
 | Hành vi khi ngoại tuyến | Các nút ghi bị khóa; **không** xếp hàng thao tác để gửi sau (tránh lệch quy tắc nghiệp vụ/đồng thời). Màn hình đã tải vẫn xem được trong bộ nhớ trang; **không** lưu dữ liệu API vào cache đĩa |
-| Chuyển sang nhập bù | Khi có mạng lại, hiện lời nhắc "Có N thao tác chưa ghi, hãy nhập bù"; N đếm các lần thất bại đã báo "Chưa ghi nhận" **trong phiên** (chỉ đếm, không giữ nội dung) |
+| Chuyển sang nhập bù | Khi có mạng lại, hiện lời nhắc "Có N thao tác chưa rõ kết quả": thử lại cùng key hoặc đối soát nhật ký (§3.9) **trước**; chỉ sự kiện đối soát thấy chưa có bản ghi mới được đưa sang nhập bù. N đếm theo thao tác logic, giữ trong RAM của phiên |
 | Bảo vệ — GD-06 | Biểu mẫu nhập bù: chiều (vào/ra), cổng, **thời điểm thực tế** (bắt buộc, không sau hiện tại, không quá cũ theo ngưỡng cấu hình), người/khách (`guest_label` tối thiểu), căn, lý do/ghi chú, có/không có mã QR. Gửi `POST /gate/backfill` (`Idempotency-Key`); bản ghi lưu cờ `is_backfill`, `occurred_at` (thực tế) khác `recorded_at` (data-model §10); **không ghi đè** bản ghi thật |
 | Sự cố — XS-03 | Hộp "Nhập bù" trong `POST /incidents/{id}/log`: cùng cơ chế `is_backfill` + thời điểm thực tế |
 | Hiển thị bản ghi nhập bù | Mọi danh sách (nhật ký chốt, diễn biến sự cố) hiển thị nhãn **"Nhập bù"** và hai mốc: "xảy ra lúc" và "ghi lúc"; báo cáo/xuất tệp có cột đánh dấu nhập bù |
+| Điều kiện được nhập bù | Chỉ cho sự kiện **đã đối soát là chưa có bản ghi** (§3.9) hoặc sự kiện chưa bao giờ được gửi đi vì không có mạng từ đầu. Biểu mẫu GD-06 hiển thị các dòng nhật ký gần thời điểm thực tế đã nhập và buộc xác nhận "Đã đối soát, chưa có bản ghi" trước khi gửi. Hiện api-contract **không** nối lệnh nhập bù với lệnh quét gốc nên không tự khử trùng ở máy chủ (UI-16) |
 | Không nhập bù thay quét | Nhập bù **không** trừ lượt QR và không thay quyết định ở bước 2; chỉ là bản ghi sự kiện đã xảy ra (xem UI-04) |
 | Dữ liệu cục bộ | Bản nháp chỉ giữ trong bộ nhớ trang; đóng tab thì mất, có cảnh báo `beforeunload` ("Bạn chưa nhập bù N bản ghi"). Không dùng IndexedDB/`localStorage` cho PII (U7; UI-06) |
-| Ca kiểm thử nghiệm thu | Giả lập mất mạng (tắt mạng trong trình duyệt) → quét thất bại có thông báo "Chưa ghi nhận" → có mạng, nhập bù → bản ghi đánh dấu nhập bù có `occurred_at` thực tế (NFR-13, SC-207) |
+| Ca kiểm thử nghiệm thu | Giả lập mất mạng (tắt mạng trong trình duyệt) → quét không gửi được → trạng thái CHƯA RÕ → có mạng, thử lại cùng key hoặc đối soát nhật ký → chỉ khi thật sự chưa có bản ghi mới nhập bù, bản ghi đánh dấu nhập bù có `occurred_at` thực tế; ca lost-ACK (đã commit, mất phản hồi) chỉ để lại **một** dòng log (NFR-13, SC-207) |
 
 ---
 
@@ -475,7 +486,7 @@ DB chỉ lưu SHA-256 của mã (security §7), nên mã **chỉ có thể hiể
 | Service worker | Chỉ **cache vỏ ứng dụng** (HTML, JS, CSS, phông chữ, biểu tượng) theo chiến lược "stale-while-revalidate" cho tài sản tĩnh; **không cache** phản hồi `/api/*`, `GET /files/*` (đối tượng nhạy cảm, PII) và không bao giờ cache lệnh ghi |
 | Phản hồi API | `Cache-Control: no-store` đối với `/api/*` (đề xuất cho api-contract, ghi UI-08) để trình duyệt/SW không giữ PII |
 | Cập nhật | Khi có phiên bản mới: băng "Có bản mới — [Tải lại]"; không tự tải lại giữa lúc đang nhập (đặc biệt GD-02 và biểu mẫu ghi thu) |
-| Phiên | Cookie phiên `HttpOnly`/`Secure`/`SameSite`; token CSRF giữ trong bộ nhớ; đăng xuất → xóa bộ nhớ trang và cache tài sản tĩnh chỉ khi đổi tài khoản |
+| Phiên | Cookie phiên `HttpOnly`/`Secure`/`SameSite`; token CSRF giữ trong bộ nhớ; đăng xuất hoặc đổi tài khoản (kể cả đăng nhập lại sau 401 bằng tài khoản khác, §3.8) → xóa toàn bộ bộ nhớ trang, nháp và thao tác chờ **trước** khi hiện giao diện của người mới; tài sản tĩnh không chứa PII nên có thể giữ |
 | Camera | `getUserMedia` (HTTPS) cho GD-02, KY-04, ảnh đồng hồ/phản ánh/checklist; mặc định camera sau; luôn có đường chọn ảnh từ thư viện thay cho chụp trực tiếp (ảnh thiếu thì 422) |
 | Thông báo | Thông báo **trong ứng dụng** qua poll `GET /me/notifications` (khi mở ứng dụng, khi quay lại tiêu điểm, và mỗi 60 giây khi đang mở — ASSUMPTION) + kênh ngoài mô phỏng theo FR-NTF-05 |
 | **Web Push** | **CHƯA DUYỆT** (AGENTS.md § Active constraints). Không có màn hình đăng ký nhận push, không có endpoint `/push/subscriptions`, không đưa vào yêu cầu; chỉ chừa điểm mở rộng ở `RS-21`/cài đặt thông báo khi được duyệt. Kiểm tra Web Push trên iOS ở mức PWA đã cài đặt là việc **chưa làm** (STATE: "Verify Web Push and QR scanning on iOS") |
@@ -533,8 +544,8 @@ Cần một bộ **sinh** QR (khác bộ giải mã). Tiêu chí: tạo phía cl
 | ID | Câu hỏi | Mặc định đang dùng |
 |---|---|---|
 | UI-01 | `GET /auth/me` có trả danh sách action để ẩn nút không? api-contract chỉ nói vai trò và căn hiệu lực | Ẩn menu theo bản đồ vai trò §2; máy chủ vẫn là nguồn quyết định, giao diện xử lý 403/404 (U1). Có thể thêm `actions` vào `/auth/me` qua thay đổi hợp đồng |
-| UI-02 | Không có endpoint "hộp việc chờ duyệt" tổng hợp cho BL-01 | Client gọi song song các `GET` đọc có giới hạn của §8, hiển thị số lượng; nếu chậm (> 2 s) đề xuất endpoint tổng hợp qua change request, chưa thêm |
-| UI-03 | Bước 2 khi bước 1 đã báo `would_allow=false`: gửi `deny` hay `admit`? api-contract không có kênh ghi "hệ thống từ chối" mà không phải gọi `admit` | Gửi `deny` kèm `deny_reason` điền sẵn từ lý do hệ thống (an toàn: không bao giờ trừ lượt khi bảo vệ đã định từ chối), kết quả log là `denied_by_guard`. Hệ quả: mất độ chi tiết `denied_expired/no_uses/...` ở chiều này. **USER DECISION 30/10/2026: dùng mặc định `deny`.** Còn mở với #3: api-contract chưa nêu rõ kết quả log cho trường hợp này |
+| UI-02 | Không có endpoint "hộp việc chờ duyệt" tổng hợp cho BL-01 | Client gọi song song các `GET` đọc có giới hạn của §8, hiển thị số lượng; mỗi nhóm lấy từ đúng `GET` ghi ở §4.3 (trường tối thiểu, theo quyền đọc có giới hạn); chưa có benchmark nên không kết luận là chậm; chỉ nếu đo thực tế > 2 s mới đề xuất endpoint tổng hợp qua change request (chưa thêm) |
+| UI-03 | Bước 2 khi bước 1 đã báo `would_allow=false`: gửi `deny` hay `admit`? api-contract không có kênh ghi "hệ thống từ chối" mà không phải gọi `admit` | Gửi `deny` kèm `deny_reason` điền sẵn từ lý do hệ thống (an toàn: không bao giờ trừ lượt khi bảo vệ đã định từ chối), kết quả log là `denied_by_guard`. **USER DECISION 30/10/2026: dùng mặc định `deny`.** api §9.2 đã quy định `deny` → `denied_by_guard` (lý do bắt buộc, không trừ lượt), nên không cần quy tắc log mới. `deny_reason` điền sẵn giữ được chữ lý do nhưng **không** phải nguyên nhân do máy chủ xác minh; nguyên nhân ở bước 1 là ảnh chụp tại thời điểm check, có thể khác lúc ghi quyết định. Giới hạn: báo cáo chỉ phân loại theo `result` + `deny_reason`. Nếu sau này cần thống kê theo nguyên nhân kiểm tra: PROPOSAL cho #3 (tách kết quả quyết định và nguyên nhân do máy chủ xác định, có mốc thời gian); chưa chọn tên cột/enum |
 | UI-04 | Thân yêu cầu của `POST /gate/backfill` chưa có trong api-contract; nhập bù có được dùng thay cho quét (trừ lượt) không? | Các trường ở §8; nhập bù **không** trừ lượt (FR-QR-10 chỉ nói "ghi bù và đánh dấu") |
 | UI-05 | Bảo vệ không quét được (camera hỏng/QR nhàu): có cho nhập tay mã QR khách không? SRS chỉ cho nhập tay với QR **thiết bị** (FR-QR-03) | Không nhập tay mã khách (mã dài ngẫu nhiên, dễ dò); bảo vệ nhờ cư dân tạo QR mới hoặc dùng nhập bù + ghi chú |
 | UI-06 | Có lưu bản nháp nhập bù cục bộ (IndexedDB) khi mất mạng lâu không? | Không (PII trên máy, NFR-04; SRS không yêu cầu); chỉ nháp trong bộ nhớ trang |
@@ -547,6 +558,9 @@ Cần một bộ **sinh** QR (khác bộ giải mã). Tiêu chí: tạo phía cl
 | UI-13 | `profile.approve` (ô D hàng 1 của BQL) không có endpoint (SEC-08/API-02) | Không vẽ màn hình duyệt hồ sơ cho BQL |
 | UI-14 | Nhập bù có áp dụng cho ghi thu/chỉ số không (cột `is_backfill` đã có ở `payment_txn`, `meter_reading`)? SRS chỉ nêu QR và sự cố | **Không** có giao diện nhập bù cho ghi thu/chỉ số (không có FR); chỉ giữ cột dữ liệu |
 | UI-15 | Phong cách UX/UI (§1 cuối) | ASSUMPTION mặc định; người dùng sửa được |
+| UI-16 | Lệnh nhập bù (`/gate/backfill`, ghi diễn biến) chưa có trường tương quan với lệnh quét/ghi gốc (ví dụ khóa idempotency gốc) nên máy chủ không tự khử trùng khi phản hồi gốc bị mất (UI-RV-01) | Giao diện đối soát bằng đọc rồi mới cho nhập bù (§3.9, §8); đề nghị #3 cân nhắc trường tương quan hoặc kiểm trùng phía máy chủ qua change request, chưa thêm endpoint/trường ở đây |
+| UI-17 | Cư dân hết quan hệ ở căn A nhưng còn căn B: vào lịch sử căn A thế nào, đúng phạm vi nào? | Vào từ Thêm → Lịch sử, chọn căn đã hết; phạm vi do nhánh `history.read_own` của Policy (security §3 bước 6) quyết định, giao diện chỉ hiển thị phần máy chủ trả; cần ca kiểm: dùng căn B hiện hành và xem lịch sử A không lẫn dữ liệu |
+| UI-18 | Bộ nhớ đệm idempotency của `POST /access-passes` có giữ phản hồi chứa mã QR không (bảo mật của toàn bộ phản hồi, không chỉ bảng `access_pass`)? | Chưa xác định; không đề xuất lưu mã mã hóa. Giữ UI-07 (hiển thị một lần); cần làm rõ ở #2/#3 trước implement |
 
 ---
 
@@ -572,5 +586,6 @@ MFA/TOTP (không có màn hình mã xác thực; thêm khi được duyệt) · 
 - *Đã xong:* bản đồ vai trò → màn hình (§2); quy ước chung (§3); luồng theo vai trò (§4) kèm endpoint/FR/NFR/SC; ánh xạ mã lỗi (§5); 11 wireframe văn bản (§6); quét QR hai bước (§7); ngoại tuyến/nhập bù (§8); PWA (§9); lựa chọn kỹ thuật PROPOSAL (§10); Open Questions UI-01…UI-15.
 - *Quyết định:* không có APPROVED mới. Phong cách UX/UI là ASSUMPTION mặc định. Web Push ghi CHƯA DUYỆT.
 - *Chưa làm / không chắc:* chưa chạy PoC (Vite+PWA, QR trên iPhone/Android, camera PWA iOS); thân yêu cầu của `POST /gate/backfill` và `POST /access-passes` chưa có trong api-contract; chưa vẽ mockup đồ họa (ngoài phạm vi, K1); chưa kiểm trực tiếp trang caniuse/WebKit ngoài kết quả tìm kiếm.
-- *Phát hiện cho tài liệu trước (chưa sửa ở PR này):* (1) api-contract thiếu kênh ghi "hệ thống từ chối" ở bước 2 (UI-03); (2) thiếu thân `POST /gate/backfill`, `POST /access-passes` (UI-04, UI-07); (3) thiếu quy ước `Cache-Control` cho API (UI-08); (4) thiếu endpoint tổng hợp việc chờ duyệt (UI-02).
+- *Phát hiện cho tài liệu trước (chưa sửa ở PR này):* (1) api-contract chưa có biểu diễn nguyên nhân kiểm tra do máy chủ xác minh cho quyết định `deny` (UI-03) và chưa nối nhập bù với lệnh gốc (UI-16); (2) thiếu thân `POST /gate/backfill`, `POST /access-passes` (UI-04, UI-07); (3) thiếu quy ước `Cache-Control` cho API (UI-08); (4) thiếu endpoint tổng hợp việc chờ duyệt (UI-02).
+- *Sửa theo review Codex (30/10/2026, snapshot 6630268):* UI-RV-01 (High): thêm trạng thái CHƯA RÕ và đối soát trước khi nhập bù (§3.9, §5, §7.2, §8, UI-16); UI-RV-02 (Medium): đăng nhập lại gắn với người ban đầu, đổi tài khoản thì xóa nháp (§3.8, §9); UI-RV-03 (Low): `RS-21` → `RS-23` (§2, UF-R11, UI-17). UI-03 giữ `deny`, làm rõ giới hạn. Chờ Codex re-check.
 - *Bước tiếp:* Codex review `ui-flows` (worktree riêng theo AGENTS.md); sau đó người dùng quyết định Gate 3. Không bắt đầu TASK-008 khi chưa có "APPROVED Gate 3".
