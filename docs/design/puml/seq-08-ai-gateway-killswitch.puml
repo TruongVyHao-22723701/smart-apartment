@@ -1,4 +1,5 @@
 @startuml seq-08-ai-gateway-killswitch
+' Mọi nhánh lỗi dừng trước audit/commit: break chỉ đặt ở cấp group/interaction bao toàn bộ phần còn lại của luồng (UML 2.5.1 §17.6), không lồng trong alt/opt.
 ' Trace: FR-AI-02, FR-AI-03, FR-AI-08, FR-AI-09, ADR-P06, ADR-P15, D-050, D-022
 ' Nguồn: security-design §3, §5 ("Hai họ AI"), §11; api-contract §9.7; permission-matrix.json. DRAFT. External LLM mặc định L0 (tắt).
 ' Rà soát Codex 30/10/2026 (SQ-RV-02, SQ-RV-03): Policy authorize action THẬT của endpoint; ai.run.* là thao tác nội bộ Gateway;
@@ -14,6 +15,7 @@ participant "AI cục bộ" as L
 participant "External LLM\n(L0 tắt)" as X
 database "PostgreSQL" as DB
 
+group Yêu cầu chạy AI (một request)
 == Yêu cầu chạy AI (A1 phân loại / A2 hỏi đáp / A3 cờ bất thường / OCR) ==
 C -> Ctl: POST /ai/faq/ask (ví dụ A2; action endpoint = ai.faq.ask)
 Ctl -> P: authorize(principal, ai.faq.ask, resource)
@@ -70,6 +72,9 @@ else thành công
   G --> C: gợi ý (con người quyết định)
 end
 
+end
+
+group Kích hoạt Kill Switch (một request)
 == Điều khiển Kill Switch (ai.control.*, KHÔNG bị Kill Switch chặn) ==
 AD -> Ctl: POST /ai/control/killswitch {reason}  [kích hoạt: SYSADMIN hoặc BQL_HEAD]
 Ctl -> P: authorize(ai.control.killswitch_activate)
@@ -86,6 +91,8 @@ G -> DB: INSERT ai_control_event (control_key=kill_switch, old_value, new_value=
 G -> DB: INSERT audit_log (ai.control_change)
 G -> DB: COMMIT
 Ctl --> AD: 200 trạng thái mới
+end
+group Hủy Kill Switch (một request)
 AD -> Ctl: DELETE /ai/control/killswitch {reason}  [hủy: chỉ SYSADMIN]
 Ctl -> P: authorize(ai.control.killswitch_release)
 break BQL_HEAD (không phải SYSADMIN)
@@ -96,4 +103,5 @@ Ctl -> G: setControl(kill_switch, off, reason)
 G -> DB: BEGIN; INSERT ai_control_event; INSERT audit_log (ai.control_change); COMMIT
 note right: Không đổi external_llm (vẫn L0). PUT flags: chỉ SYSADMIN; external_llm khác L0 => 422 NOT_APPROVED
 Ctl --> AD: 200
+end
 @enduml

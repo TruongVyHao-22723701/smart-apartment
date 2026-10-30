@@ -2,8 +2,15 @@
 
 Nguồn: SRS (danh sách FR, đợt), data-model §11, api-contract §8, sequence-detailed §1,
 ui-flows §4. Chạy từ gốc repo:  python scripts/fr_matrix.py [--check]
---check: chỉ kiểm tra, không ghi tệp. Thoát mã 1 nếu còn FR trống chưa có lý do.
+Hai chế độ cùng dựng nội dung xác định:
+  (thường)  ghi docs/design/fr-design-matrix-v0.1.md.
+  --check   KHÔNG ghi; thoát mã 1 nếu tệp đầu ra thiếu hoặc lệch nội dung dựng lại, nếu còn FR trống
+            chưa có lý do, hoặc nếu index sequence §1 lệch với dòng `' Trace:` trong .puml
+            (.puml là nguồn truy vết có thẩm quyền, gate3-closure §4).
+  --root DIR  đọc nguồn và đầu ra dưới DIR thay vì thư mục hiện tại (dùng để kiểm thử bản sao).
 """
+import glob
+import os
 import re
 import sys
 import io
@@ -29,9 +36,14 @@ EXCEPTIONS = {
 FR_TOKEN = re.compile(r"FR-([A-Z]+)-(\d+)((?:/\d+)*)(?:\s*…\s*(\d+))?")
 
 
+ROOT = "."
+SEQ_PUML = "docs/design/puml/seq-*.puml"
+TRACE = re.compile(r"^'\s*Trace:(.*)$", re.M)
+
+
 def read(path):
-    with open(path, encoding="utf-8") as f:
-        return f.read()
+    with open(os.path.join(ROOT, path), encoding="utf-8") as f:
+        return f.read().replace("\r\n", "\n")
 
 
 def section(text, start, end=None):
@@ -65,8 +77,9 @@ def cells(line):
     return [c.strip() for c in line.strip().strip("|").split("|")]
 
 
-def main():
-    check_only = "--check" in sys.argv
+def build():
+    """Dựng (nội dung ma trận, danh sách lỗi, dòng thống kê) – không ghi tệp."""
+    out = []
 
     # 1. SRS: FR và đợt
     srs = read(SRS)
@@ -115,12 +128,33 @@ def main():
     # 4. sequence-detailed §1: FR -> sequence
     seq = section(read(SEQ), r"^## 1\. Danh mục sequence", r"^## 2\.")
     sequences = defaultdict(list)
+    idx_sets = {}
     for line in seq.splitlines():
         m = re.match(r"\| (\d\d) \|", line)
         if m:
             c = cells(line)
+            idx_sets[c[0]] = {f for f in expand(c[3])}
             for f in set(expand(c[3])):
                 sequences[f].append("SQ-" + c[0])
+
+    # 4b. đối chiếu với `' Trace:` trong .puml (nguồn có thẩm quyền)
+    seq_problems = []
+    puml_sets = {}
+    for path in sorted(glob.glob(os.path.join(ROOT, SEQ_PUML))):
+        mnum = re.match(r"seq-(\d\d)-", os.path.basename(path))
+        if not mnum:
+            continue
+        with open(path, encoding="utf-8") as fh:
+            mt = TRACE.search(fh.read())
+        puml_sets[mnum.group(1)] = set(expand(mt.group(1))) if mt else set()
+    for k in sorted(set(idx_sets) | set(puml_sets)):
+        if k not in puml_sets:
+            seq_problems.append("seq-%s có trong index §1 nhưng không có .puml" % k)
+        elif k not in idx_sets:
+            seq_problems.append("seq-%s có .puml nhưng thiếu trong index §1" % k)
+        elif idx_sets[k] != puml_sets[k]:
+            seq_problems.append("seq-%s lệch Trace: index thiếu [%s]; index thừa [%s]" % (
+                k, ", ".join(sorted(puml_sets[k] - idx_sets[k])), ", ".join(sorted(idx_sets[k] - puml_sets[k]))))
 
     # 5. ui-flows §4: FR -> luồng, màn hình
     ui = section(read(UI), r"^## 4\. Luồng theo vai trò", r"^## 5\.")
@@ -139,7 +173,7 @@ def main():
             screens[f].append(label)
 
     # kiểm tra
-    problems = []
+    problems = list(seq_problems)
     cited = set(tables) | set(endpoints) | set(sequences) | set(screens)
     unknown = sorted(f for f in cited if f not in fr_wave)
     if unknown:
@@ -157,17 +191,12 @@ def main():
     no_ui = [f for f in frs if not screens.get(f)]
     only_policy = [f for f in frs if not endpoints.get(f) and not screens.get(f)]
 
-    print("FR trong SRS:", len(frs), "| có bảng:", sum(1 for f in frs if tables.get(f)),
-          "| có endpoint:", len(frs) - len(no_ep), "| có sequence:", sum(1 for f in frs if sequences.get(f)),
-          "| có màn hình:", len(frs) - len(no_ui), "| endpoint đọc:", n_endpoints)
-    print("Không endpoint:", no_ep)
-    print("Không màn hình:", no_ui)
-    print("Không endpoint và không màn hình:", only_policy)
-    for p in problems:
-        print("LỖI:", p)
-
-    if check_only:
-        return 1 if problems else 0
+    out.append("FR trong SRS: %d | có bảng: %d | có endpoint: %d | có sequence: %d | có màn hình: %d | endpoint đọc: %d" % (
+        len(frs), sum(1 for f in frs if tables.get(f)), len(frs) - len(no_ep),
+        sum(1 for f in frs if sequences.get(f)), len(frs) - len(no_ui), n_endpoints))
+    out.append("Không endpoint: %s" % no_ep)
+    out.append("Không màn hình: %s" % no_ui)
+    out.append("Không endpoint và không màn hình: %s" % only_policy)
 
     def cap(items, n=8):
         items = list(dict.fromkeys(items))
@@ -198,11 +227,13 @@ def main():
         "| FR trong SRS | %d |" % len(frs),
         "| FR có bảng | %d |" % sum(1 for f in frs if tables.get(f)),
         "| FR có endpoint | %d (còn %d FR không có endpoint riêng) |" % (len(frs) - len(no_ep), len(no_ep)),
-        "| FR có sequence | %d |" % sum(1 for f in frs if sequences.get(f)),
+        "| FR có sequence (truy vết) | %d |" % sum(1 for f in frs if sequences.get(f)),
         "| FR có màn hình | %d (còn %d FR không có màn hình riêng) |" % (len(frs) - len(no_ui), len(no_ui)),
         "| FR không có endpoint và không có màn hình | %d |" % len(only_policy),
         "| Endpoint đọc từ api-contract §8 | %d |" % n_endpoints,
         "| FR chưa có gì và chưa có lý do | %d |" % len(empty),
+        "",
+        "Liên kết sequence là truy vết (FR xuất hiện trong `' Trace:` của .puml), không chứng minh đạt toàn bộ AC của FR.",
         "",
         "FR không có endpoint riêng: " + (", ".join(no_ep) if no_ep else "không"),
         "",
@@ -213,8 +244,32 @@ def main():
         "| Yêu cầu | Đợt | Bảng (nhóm) | Endpoint | Sequence | Màn hình (luồng: mã) | Ghi chú |",
         "|---|---|---|---|---|---|---|",
     ] + rows
-    with open(OUT, "w", encoding="utf-8", newline="\n") as fh:
-        fh.write("\n".join(lines) + "\n")
+    return "\n".join(lines) + "\n", problems, out
+
+
+def main():
+    global ROOT
+    argv = sys.argv[1:]
+    if "--root" in argv:
+        ROOT = argv[argv.index("--root") + 1]
+    content, problems, info = build()
+    for l in info:
+        print(l)
+    for p in problems:
+        print("LỖI:", p)
+    target = os.path.join(ROOT, OUT)
+    if "--check" in argv:
+        if not os.path.exists(target):
+            print("LỖI: thiếu tệp đầu ra", OUT)
+            return 1
+        with open(target, encoding="utf-8") as fh:
+            current = fh.read().replace("\r\n", "\n")
+        if current != content:
+            print("LỖI: %s lệch nguồn; chạy lại `python scripts/fr_matrix.py` để sinh lại" % OUT)
+            return 1
+        return 1 if problems else 0
+    with open(target, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(content)
     print("đã ghi", OUT)
     return 1 if problems else 0
 

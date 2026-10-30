@@ -1,4 +1,6 @@
 @startuml seq-07-outbox-notification
+' Mọi nhánh lỗi dừng trước audit/commit: break chỉ đặt ở cấp group/interaction bao toàn bộ phần còn lại của luồng (UML 2.5.1 §17.6), không lồng trong alt/opt.
+' Idempotency (PROPOSAL, AF-023): replay chỉ khi cùng user_id + endpoint chuẩn hóa (method + route kèm id đối tượng) + request_hash; sai => 422 IDEMPOTENCY_MISMATCH, KHÔNG trả response_body.
 ' Trace: FR-NTF-02, FR-NTF-03, FR-NTF-04, FR-NTF-05, NFR-05
 ' Nguồn: data-model §6 (Idempotency outbox); dbml job_queue, notice_delivery; permission-matrix.json (announcement.*). DRAFT.
 ' PROPOSAL (đã tham vấn opus-architect 30/10/2026, chờ Gate 3): hàng đợi tự dựng poll trên bảng job_queue qua JobQueuePort
@@ -16,6 +18,7 @@ database "PostgreSQL" as DB
 participant "Worker 1" as W1
 participant "Worker 2" as W2
 
+group Duyệt (BQL) - một request
 == Duyệt (BQL) rồi phát hành (HC) ==
 B -> Ctl: POST /announcements/{id}/approve
 Ctl -> P: authorize(BQL, announcement.approve, announcement)
@@ -25,6 +28,9 @@ break DENY
 end
 P --> Ctl: ALLOW (chuyển status='approved'; thông báo khẩn không cần bước này)
 
+end
+
+group Publish (HC) - một request
 == Nghiệp vụ: publish + outbox cùng một giao dịch ==
 C -> Ctl: POST /announcements/{id}/publish + Idempotency-Key
 Ctl -> P: authorize(HC, announcement.publish, announcement)
@@ -36,9 +42,15 @@ Ctl -> S: publish(id, key)
 S -> DB: BEGIN
 S -> DB: INSERT idempotency_key (key, user_id, endpoint, request_hash) ON CONFLICT (key) DO NOTHING RETURNING key
 break 0 hàng (key đã có)
-  S -> DB: SELECT request_hash, response_* WHERE key=?
-  S -> DB: ROLLBACK
-  S --> C: cùng hash: trả phản hồi cũ; khác hash: 422 IDEMPOTENCY_MISMATCH
+  S -> DB: SELECT user_id, endpoint, request_hash, response_status, response_body WHERE key=?
+  note right: endpoint chuẩn hóa = POST /announcements/{id}/publish với id cụ thể
+  alt user_id, endpoint và request_hash đều khớp
+    S -> DB: ROLLBACK
+    S --> C: trả phản hồi cũ
+  else khác user_id, endpoint hoặc request_hash
+    S -> DB: ROLLBACK
+    S --> C: 422 IDEMPOTENCY_MISMATCH (KHÔNG trả response_body)
+  end
 end
 S -> DB: UPDATE announcement SET status='published', published_at=now() WHERE id=? AND status='approved' (khẩn: không cần duyệt) RETURNING id
 break 0 hàng (chưa duyệt / đã phát hành)
@@ -59,6 +71,7 @@ S -> DB: INSERT audit_log (announcement.publish)
 S -> DB: UPDATE idempotency_key SET response_status, response_body WHERE key=?
 S -> DB: COMMIT
 S --> C: 200 (hoặc 202)
+end
 note over S, DB: Rollback nghiệp vụ => không còn job và không còn delivery. Commit => chắc chắn có job (NFR-05).
 
 == Worker: poll, claim bằng SKIP LOCKED ==

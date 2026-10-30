@@ -166,14 +166,47 @@ Cấp dự án/toàn cục (không phải lỗi): `project`, `building`, `person
 
 #### 5.3.1. Chặn đảo/chuyển khi phần `credit_in` đã tiêu (AF-009; PROPOSAL theo D-081)
 
-Áp cho mọi đường tạo `payment_txn kind=reversal` (`reverse_payment`, bước đảo của `move_payment`). Tính **dưới khóa căn, đọc sau khi giữ khóa**:
+Áp cho mọi đường tạo `payment_txn kind=reversal` (`reverse_payment`, bước đảo của `move_payment`). Sửa G3-RV-01 (30/10/2026): bản trước cộng **mọi** `credit_in` lịch sử (kể cả nguồn đã bị đảo) và mọi `credit_apply`/`refund` (kể cả dòng tiêu đã bị đảo) nên vừa cho đảo sai (Dư có âm) vừa chặn thừa; quy tắc dưới đây chỉ tính **nguồn và dòng tiêu còn hiệu lực**.
 
-- `C` = Σ `amount_vnd` các dòng `entry_type=credit_in`, `account=unit_credit` mang `txn_id` của giao dịch gốc. `C = 0` ⇒ không chặn (đảo phân bổ chỉ tăng nợ).
-- `C > 0`: xếp theo thời điểm ghi mọi dòng `unit_credit` của căn; `S` = tổng đã tiêu = −Σ(`credit_apply`, `refund` trên `unit_credit`); `I_T` = Σ các dòng tăng (`credit_in`) có thời điểm ≤ dòng `credit_in` của giao dịch gốc. Theo FIFO phần của giao dịch gốc còn nguyên khi `S ≤ I_T − C`. **Nếu không ⇒ chặn.**
-- Chặn = không ghi gì, trả **409 `CREDIT_ALREADY_APPLIED`** (kèm `credit_in_vnd`, `consumed_vnd`; không PII); `move_payment` không ghi giao dịch `receipt` mới (không nửa chừng). Kiểm hai lần: lúc `POST /adjustments` (tư vấn, không khóa) và ở bước duyệt cuối (quyết định, dưới khóa); đề nghị vẫn `pending`, người duyệt có thể `reject` kèm lý do.
+**Dữ liệu.** Dưới khóa căn `u` (căn của giao dịch gốc `T`), **đọc sau khi giữ khóa**: mọi dòng `ledger_entry` có `unit_id=u`, `account='unit_credit'`, xếp theo `ledger_entry.id` tăng dần (không dùng `posted_at` vì trùng trong một giao dịch; mọi đường ghi `unit_credit` giữ khóa căn §6 tới COMMIT nên thứ tự `id` trong một căn là thứ tự ghi). Phân loại:
+
+- `R` (dòng đã bị đảo) = các dòng `x` có một dòng `entry_type='reversal'` với `reverses_entry_id = x.id`. Dòng `reversal` và dòng gốc của nó triệt tiêu nhau nên **không** dòng nào trong cặp được tính dưới đây.
+- `N` (nguồn còn hiệu lực) = dòng `entry_type='credit_in'`, `amount_vnd > 0`, không thuộc `R`: gồm `credit_in` của giao dịch thu (`txn_id`) **và** `credit_in` của tái phân loại FR-PAY-17 (`adjustment_id`, không `txn_id`).
+- `K` (dòng tiêu còn hiệu lực) = dòng `credit_apply` hoặc `refund` (âm) không thuộc `R`. Dòng `unit_credit` loại khác: âm ⇒ tính như dòng tiêu, dương ⇒ **không** tính là nguồn (bảo thủ, chỉ có thể chặn thừa).
+- `N_T` = các dòng của `N` có `txn_id = T`; `C = Σ amount_vnd(N_T)`; `m = min(id)` của `N_T`.
+- `P` = Σ `amount_vnd` các dòng `N` có `id < m` (nguồn còn hiệu lực ghi trước nguồn của `T`).
+- `U` = −Σ `amount_vnd(K)` (tổng đã tiêu, số dương). Bản trước gọi là `S`.
+- `B` = Σ `amount_vnd` **mọi** dòng `unit_credit` của căn (kể cả `reversal`) = Dư có hiện tại.
+
+**Quy tắc (FIFO trên nguồn còn hiệu lực).** `U` được gán lần lượt vào các nguồn của `N` theo `id` tăng dần. Nguồn của `T` còn nguyên ⇔ **`U ≤ P`**. `C = 0` ⇒ không chặn (đảo phân bổ chỉ tăng nợ). `C > 0` và `U > P` ⇒ **chặn**; `consumed_vnd = min(C, U − P)`.
+
+**Lớp bảo vệ bổ sung (không thay quy tắc trên).** Cũng dưới khóa: `B − C ≥ 0` (Dư có sau đảo không âm). Nếu sai ⇒ chặn như trên (`consumed_vnd = min(C, C − B)` khi lớp FIFO đã qua) và ghi log lỗi kỹ thuật không PII để job đối chiếu điều tra. Với sổ cái đúng ràng buộc §5.4 lớp này không bao giờ là lớp chặn duy nhất: các cặp gốc/đảo triệt tiêu nên `B = Σ N − U` (cộng phần dương loại khác), và `Σ N ≥ P + C` ⇒ `B − C ≥ P − U ≥ 0`. Nó chỉ bắt dữ liệu vi phạm giả định (dòng đảo lệch số tiền, dòng ghi ngoài khóa căn).
+
+**Vì sao FIFO "gộp" đúng với thứ tự thời gian.** Nếu mọi lần đảo nguồn đều qua quy tắc này và Dư có không bao giờ âm, phần đã tiêu luôn lấp một **tiền tố** của `N` theo `id`; bỏ một nguồn chưa bị chạm (`U ≤ P`) hoặc bỏ một dòng tiêu (đảo `credit_apply`) vẫn giữ tính tiền tố. Vì vậy so `U` với `P` tương đương chạy lại FIFO theo thời gian. ASSUMPTION: không có đường nào đảo `credit_in` mà bỏ qua kiểm này (xem đề xuất dưới).
+
+**Phản ví dụ G3-RV-01 (tính tay).** id1 `credit_in` +100.000 (giao dịch X) → id2 `reversal` −100.000 (đảo id1) → id3 `credit_in` +30.000 (giao dịch `T`) → id4 `credit_apply` −20.000. `R={id1}`, `N={id3}`, `K={id4}`; `C=30.000`, `m=id3`, `P=0`, `U=20.000` ⇒ `U > P` ⇒ **409**, `consumed_vnd = min(30.000; 20.000) = 20.000`. Lớp bảo vệ: `B = 100.000 − 100.000 + 30.000 − 20.000 = 10.000`, `B − C = −20.000 < 0` ⇒ cũng chặn. Công thức cũ: `I_T = 130.000`, `I_T − C = 100.000 ≥ 20.000` ⇒ cho đảo, Dư có còn −20.000 (sai).
+
+- Chặn = không ghi gì, trả **409 `CREDIT_ALREADY_APPLIED`** (kèm `credit_in_vnd = C`, `consumed_vnd`; không PII); `move_payment` không ghi giao dịch `receipt` mới (không nửa chừng). Kiểm hai lần: lúc `POST /adjustments` (tư vấn, không khóa; chặn ⇒ 409, chưa tạo đề nghị) và ở bước duyệt cuối (quyết định, dưới khóa; đề nghị vẫn `pending`, người duyệt có thể `reject` kèm lý do).
 - **Xử lý tay (mặc định D-081):** thu hồi/đối trừ ngoài hệ thống với căn nhận nhầm, ghi vào lý do từ chối; hệ thống không tự điều chỉnh. Phương án (b) bút toán "thu hồi Dư có" (tăng lại `receivable` đã nhận `credit_apply`, truy FIFO) là **tùy chọn sau, DEFER**. Bất biến: `unit_credit` không bao giờ âm (job đối chiếu).
+- **Đã chọn (USER DECISION 30/10/2026, D-083: dùng mặc định "có"):** đảo một tái phân loại FR-PAY-17 cũng làm giảm `unit_credit` qua đảo một dòng `credit_in`, nên dùng cùng quy tắc với `N_T` = dòng `credit_in` có `adjustment_id` của tái phân loại đó. D-081 chỉ nêu đảo giao dịch/`move_payment`.
 
-Ca kiểm (PostgreSQL thật): (1) thu 100.000 nhầm căn B (gạch 80.000, `credit_in` 20.000), kỳ sau `credit_apply` 20.000, đảo ⇒ 409, sổ cái không đổi. (2) `credit_apply` chỉ 10.000 ⇒ vẫn 409. (3) chưa có `credit_apply` ⇒ đảo được, `unit_credit` về đúng 0. (4) giao dịch không có `credit_in` ⇒ đảo được dù căn có Dư có khác đã tiêu. (5) FIFO: Dư có cũ 30.000, giao dịch gốc `credit_in` 20.000, `credit_apply` 25.000 sau đó ⇒ `S=25.000 ≤ 30.000` ⇒ đảo được, `unit_credit` 5.000. (6) duyệt đảo song song với phát hành kỳ có `credit_apply` cùng căn ⇒ tuần tự theo khóa căn, không bao giờ `unit_credit < 0`. (7) `move_payment` bị chặn ⇒ không có `payment_txn` mới.
+Ca kiểm (PostgreSQL thật; số là đồng, id theo thứ tự ghi trong căn):
+
+| Ca | Dòng `unit_credit` của căn (trước khi đảo `T`) | Tính | Kết quả |
+|---|---|---|---|
+| 1 | id1 `credit_in` +20.000 (`T`; thu 100.000, gạch 80.000), id2 `credit_apply` −20.000 | `C=20.000`, `P=0`, `U=20.000` | 409, sổ cái không đổi |
+| 2 | như ca 1 nhưng `credit_apply` −10.000 | `U=10.000 > 0` | 409 |
+| 3 | chỉ id1 `credit_in` +20.000 (`T`) | `U=0 ≤ 0` | đảo được, `B` 20.000 → 0 |
+| 4 | `T` không có `credit_in`; căn có Dư có khác đã tiêu | `C=0` | đảo được |
+| 5 | id1 +30.000 (nguồn cũ), id2 +20.000 (`T`), id3 `credit_apply` −25.000 | `P=30.000`, `U=25.000` | đảo được, `B` 25.000 → 5.000 |
+| 6 | duyệt đảo song song với phát hành kỳ có `credit_apply` cùng căn | tuần tự theo khóa căn | không bao giờ `unit_credit < 0` |
+| 7 | `move_payment` bị chặn | — | không có `payment_txn` mới |
+| 8 (G3-RV-01) | id1 +100.000 (X), id2 `reversal` −100.000 (đảo id1), id3 +30.000 (`T`), id4 `credit_apply` −20.000 | `N={id3}`, `P=0`, `U=20.000`; `B−C=−20.000` | **409** (công thức cũ cho qua) |
+| 9 (đảo nguồn cũ rồi nguồn mới) | id1 +50.000 (A); đảo A: `P=0`, `U=0` ⇒ được, id2 `reversal` −50.000. Tiếp: id3 +40.000 (B), id4 `credit_apply` −10.000, id5 +25.000 (D) | đảo B: `N={id3,id5}`, `P=0`, `U=10.000` ⇒ 409. Đảo D: `P=40.000`, `U=10.000` ⇒ được | B bị chặn; D: `B` 55.000 → 30.000 |
+| 10 (đảo dòng tiêu) | id1 +20.000 (`T`), id2 `credit_apply` −20.000, id3 `reversal` +20.000 (đảo id2, kèm chân `receivable` đảo tương ứng) | `R={id2}`, `K=∅`, `U=0 ≤ P=0` | đảo được, `B` 20.000 → 0 (công thức cũ chặn thừa vì `S=20.000`) |
+| 11 (hoàn tiền là dòng tiêu) | id1 +50.000 (`T`), id2 `refund` −10.000 | `U=10.000 > 0` | 409 |
+| 12 (tái phân loại là nguồn) | id1 `credit_in` +20.000 (FR-PAY-17, `adjustment_id`), id2 +30.000 (`T`), id3 `credit_apply` −20.000 | `P=20.000`, `U=20.000` | đảo được, `B` 30.000 → 0 |
+| 13 (lớp bảo vệ) | fixture bỏ qua ràng buộc §5.4: id1 +30.000 (A), id2 `reversal` −40.000 (đảo id1, lệch), id3 +20.000 (`T`) | FIFO qua (`U=0`); `B=10.000`, `B−C=−10.000` | 409 nhờ lớp bảo vệ, có log đối chiếu |
 
 #### 5.3.2. Hoàn tiền từ Dư có (AF-010; PROPOSAL)
 
@@ -183,6 +216,7 @@ Ca kiểm (PostgreSQL thật): (1) thu 100.000 nhầm căn B (gạch 80.000, `cr
 - Trigger `BEFORE UPDATE OR DELETE` trên bảng chỉ-thêm → `RAISE EXCEPTION` (lớp phòng thủ thứ hai; lớp chính là quyền DB §7). **Ngoại lệ hẹp duy nhất (RV-07):** trên `gate_scan_log`, trigger cho phép `DELETE` khi đồng thời (a) `current_user = 'sa_retention'`, (b) `occurred_at < now() - retention_gate_scan` (cấu hình `config_value`, FR-AUD-06; 12 tháng chỉ là giữ chỗ), (c) không phải `UPDATE`. Mọi bảng khác (kể cả `audit_log`, `ledger_entry`, `payment_txn`) không có ngoại lệ; `sa_app` không được quyền đổi trigger hay vai trò. Ca test: xóa quá hạn bằng `sa_retention` được; xóa trước hạn, xóa bởi `sa_app`, xóa `audit_log`/sổ cái đều bị chặn.
 - `fee_notice`/`fee_notice_line`: sau `issued`, UPDATE nội dung và DELETE dòng bị chặn (INV-6); chỉ `status` được chuyển (`issued→replaced`).
 - `CHECK` liên quan: `ledger_entry.amount_vnd <> 0`; `account='receivable'` ⇒ `receivable_id NOT NULL`; `payment_txn.amount_vnd > 0`; `kind='reversal'` ⇒ `reverses_txn_id NOT NULL`; `reason` bắt buộc khi `kind<>'receipt'`; `adjustment.kind='refund'` ⇒ `amount_vnd > 0` và `evidence_file_id NOT NULL`.
+- Dòng đảo (G3-RV-01, PROPOSAL, điều kiện của §5.3.1): `UNIQUE (reverses_entry_id) WHERE reverses_entry_id IS NOT NULL` (mỗi dòng gốc bị đảo tối đa một lần); trigger `BEFORE INSERT` kiểm dòng `entry_type='reversal'` có cùng `unit_id`, `account`, `receivable_id` với dòng gốc, `amount_vnd = −amount_vnd` gốc, và dòng gốc không phải `reversal` (không đảo dòng đảo). Chưa đồng bộ DBML.
 - Đối chiếu bất biến (job kiểm tra/ca test), **có dấu theo kind/account/entry_type** (RV-06). `credit_apply` **không mang `txn_id`** vì không dùng tiền mới: nó gồm hai chân đối nhau cùng `entry_type=credit_apply` (`unit_credit` −X và `receivable` −X), nên **không** tham gia công thức tiền của giao dịch. Với giao dịch `receipt` đã định danh, chỉ tính các dòng mang `txn_id` của nó: `−SUM(allocation, account=receivable) + SUM(credit_in, account=unit_credit) = amount_vnd`. Ví dụ thu 100.000, gạch 80.000, dư 20.000: 80.000 + 20.000 = 100.000. Ví dụ bù Dư có: nợ 100.000, Dư có 30.000, thu 70.000 ⇒ `credit_apply` (−30.000 trên `unit_credit`, −30.000 trên `receivable`, không `txn_id`) và `allocation` −70.000 của giao dịch: 70.000 + 0 = 70.000 (đúng), nợ còn 100.000 − 30.000 − 70.000 = 0. Bất biến riêng cho `credit_apply`: tổng hai chân = −2X nhưng mỗi tài khoản giảm đúng X và không vượt số dư `unit_credit` trước đó. Ca riêng, không dùng một công thức chung: `receipt` chưa định danh (chưa có dòng sổ cái, tổng = 0 đến khi gán); `refund` (giảm `unit_credit`); `reversal` (tổng dòng đảo = −tổng dòng gốc).
 
 ### 5.5. Phát lại kỹ thuật tách khỏi trùng nghiệp vụ (FR-PAY-06, SC-422)
@@ -191,6 +225,8 @@ Ca kiểm (PostgreSQL thật): (1) thu 100.000 nhầm căn B (gạch 80.000, `cr
 |---|---|---|
 | **Phát lại kỹ thuật** (retry mạng, nhấn đúp) | cùng `Idempotency-Key` (`idempotency_key.key`, và `payment_txn.idempotency_key UNIQUE`) | trả **đúng phản hồi cũ**, không tạo bản ghi, không cảnh báo. Cùng key khác nội dung → lỗi 422. |
 | **Trùng nghiệp vụ** (hai lần thu giống nhau cố ý hoặc nhầm) | khác key nhưng cùng `dup_fingerprint` (căn, số tiền, tham chiếu, ngày) hoặc cùng `reference_no` | **cảnh báo + yêu cầu xác nhận**; khi xác nhận lưu `duplicate_confirmed_by`. Không chặn cứng, không unique. |
+
+Ghi chú AF-023 (rev.5): replay chỉ khi cùng `user_id` + endpoint chuẩn hóa (method + route kèm id đối tượng) + `request_hash`; sai user hoặc endpoint ⇒ 422 `IDEMPOTENCY_MISMATCH` và **không** trả `response_body`. Kiểm ở service, `PK(key)` toàn cục giữ nguyên; `payment_txn.idempotency_key UNIQUE` là lớp dự phòng. Xem api-contract §5, security NT-J1…J6.
 
 ## 6. Đồng thời và chống chồng (INV-10, INV-11, NFR-05)
 
@@ -205,7 +241,7 @@ Ca kiểm (PostgreSQL thật): (1) thu 100.000 nhầm căn B (gạch 80.000, `cr
 | **Phát hành kỳ** (PROPOSAL rev.3, SEQ-F1) | job **cha** (`dedupe_key=fee.generate:{batch}:{version}`, khóa lô `(period, building)`) chỉ chia việc, tạo job **con** theo chunk ~50 căn (`unit_id` tăng dần, `dedupe_key=…:{chunk}`, `parent_job_id`); con lấy khóa lô shared rồi khóa từng căn; hủy lô/đóng kỳ lấy khóa lô exclusive; `fee_batch.issue_state` (`not_started/issuing/issued/partially_failed`) đặt `issued` chỉ khi mọi con `done`; `UNIQUE(unit_id, period_id)` một phần + `receivable.notice_line_id UNIQUE` chống tạo trùng | chạy hai lần ⇒ không nhân đôi; kill worker giữa chunk ⇒ lease hết, chunk chạy lại; `GET /jobs/{cha}` chỉ `done` khi mọi con `done`. |
 | **Idempotency outbox** | `job_queue.dedupe_key UNIQUE` chứa slot/kỳ (`cron:<kind>:<slot>`, `fee.generate:{batch}:{version}[:{chunk}]`; SEQ-F5); dòng `done` không bị dọn trước hạn khử trùng; `failed` = lỗi nghiệp vụ không thử lại, `dead` = hết `max_attempts` (SEQ-F4); consumer idempotent; claim `FOR UPDATE SKIP LOCKED`; reaper dùng `ix_job_reaper (locked_until) WHERE status='running'` | lấy một job hai worker ⇒ chỉ một xử lý; chạy lại không gửi trùng (`notice_delivery UNIQUE(announcement_id, residency_id, channel)`). |
 | **Chỉ số nước** | `UNIQUE(meter_id, period_id) WHERE reading_kind='period_close'` (một điểm chốt mỗi kỳ) và `UNIQUE(meter_id, measured_on)`; bản bổ sung giữa kỳ (`reading_kind='mid_period'`, FR-MTR-08) được phép; chuỗi `prev_reading_id` nối theo `measured_on`, tiêu thụ mỗi đoạn tính giữa hai bản liền kề (không cộng lặp vào tổng kỳ); chặn số giảm bằng `CHECK`/service (trừ `meter_replacement` đã duyệt) | nhập song song hai lần cùng điểm chốt ⇒ một; bản giữa kỳ + bản chốt cùng kỳ ⇒ cả hai được lưu. |
-| **Đảo khi Dư có đã tiêu** (AF-009) | khóa căn, tính phần `credit_in` còn nguyên (§5.3.1); chặn ⇒ 409 `CREDIT_ALREADY_APPLIED` | 7 ca ở §5.3.1; `unit_credit` không âm. |
+| **Đảo khi Dư có đã tiêu** (AF-009) | khóa căn, FIFO trên nguồn/dòng tiêu còn hiệu lực + kiểm Dư có sau đảo ≥ 0 (§5.3.1); chặn ⇒ 409 `CREDIT_ALREADY_APPLIED` | 13 ca ở §5.3.1 (gồm phản ví dụ G3-RV-01); `unit_credit` không âm. |
 | **Hoàn tiền** (AF-010) | khóa căn, đọc lại Dư có trước khi sinh `payment_txn kind=refund` | hai đề nghị cùng rút một số dư; duyệt khi Dư có đã giảm ⇒ 409. |
 | **Kết thúc cư trú** (AF-006) | job idempotent + handler đồng bộ idempotent (§4.1) | chạy `residency.apply_end` hai lần ⇒ không đổi; lỗi giữa chuỗi ⇒ hoàn tác toàn bộ, không có quan hệ `ended` mà QR/đặt chỗ vẫn mở; `valid_to` đổi trước khi job chạy ⇒ no-op; QR quét lúc 00:00:30 ngày sau `valid_to` ⇒ từ chối dù job chưa chạy. |
 
@@ -424,6 +460,9 @@ Số bảng giữ 74 (không thêm bảng); quan hệ 142 → 144 (`job_queue.pa
 | AF-016 | **CHỜ CR-002 (đổi SD-08/mô hình), chưa áp vào SRS/docs/models:** `wo_status` thêm `on_hold`, `cancelled(reason)`; cột `hold_reason`, `cancel_reason`, `cancelled_by/at`, `replaces_work_order_id`; giao lại ticket hủy WO mở cùng giao dịch; QR thiết bị chỉ bắt buộc khi `maintenance_task_id IS NOT NULL` | DBML `work_order` |
 
 Số liệu: 74 → **75 bảng** (`staff_alert`), 144 → **147 quan hệ** (`staff_alert.user_id`, `staff_alert.building_id`, `work_order.replaces_work_order_id`), 17 TableGroup. Cột phạm vi: §4A. Parse `@dbml/core` 11.0.0: 7/7 tệp OK.
+## 15C. Sửa đổi rev.5 — theo review Codex Gate 3 (30/10/2026; PROPOSAL, không phải Gate 3)
+G3-RV-01: quy tắc AF-009 §5.3.1 viết lại trên nguồn còn hiệu lực (loại cặp gốc/đảo, 13 ca số); §5.4 thêm ràng buộc dòng đảo (UNIQUE `reverses_entry_id`, số tiền bằng −gốc, cùng căn và tài khoản, không đảo một dòng đảo). AF-023: ghi chú binding ở §5.5. Đã quyết D-083: đảo tái phân loại FR-PAY-17 dùng cùng kiểm.
+
 ## 16. Checkpoint
 
 - *Đã xong:* lược đồ DBML 66 bảng/17 nhóm (parse OK), từ điển và quy tắc: hiệu lực cư trú, cấu hình, sổ cái chỉ-thêm + bút toán đảo, tách phát lại kỹ thuật/trùng nghiệp vụ (FR-PAY-06), đồng thời QR/tiện ích/ghi thu/outbox, vai trò DB, PII theo cột, chỉ mục, sao lưu/nhập bù, ma trận FR→bảng, lựa chọn ORM/migration (PROPOSAL, UNKNOWN nêu rõ).

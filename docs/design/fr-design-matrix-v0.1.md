@@ -11,11 +11,13 @@
 | FR trong SRS | 146 |
 | FR có bảng | 146 |
 | FR có endpoint | 145 (còn 1 FR không có endpoint riêng) |
-| FR có sequence | 37 |
+| FR có sequence (truy vết) | 39 |
 | FR có màn hình | 143 (còn 3 FR không có màn hình riêng) |
 | FR không có endpoint và không có màn hình | 0 |
 | Endpoint đọc từ api-contract §8 | 200 |
 | FR chưa có gì và chưa có lý do | 0 |
+
+Liên kết sequence là truy vết (FR xuất hiện trong `' Trace:` của .puml), không chứng minh đạt toàn bộ AC của FR.
 
 FR không có endpoint riêng: FR-AUTH-05
 
@@ -66,7 +68,7 @@ FR không có màn hình riêng: FR-AI-04, FR-SIM-01, FR-SIM-02
 | Yêu cầu: FR-AUTH-07 | 1 | `user_account, role, role_assignment, approval_request, auth_session` | `GET /accounts`; `POST /accounts`; `PATCH /accounts/{id}`; `POST /accounts/{id}/roles`; `DELETE /accounts/{id}/roles/{rid}` | — | UF-Q1: QT-01, QT-02 |  |
 | Yêu cầu: FR-CFG-01 | 1 | `config_value, water_tier, audit_log` | `GET /config/values`; `POST /config/change-requests`; `POST /config/change-requests/{id}/approve` | — | UF-B6: BL-12; UF-K6: KE-11, KE-12; UF-Q2: QT-03, QT-04, QT-05, QT-06, QT-07 |  |
 | Yêu cầu: FR-CFG-02 | 1 | `config_value, water_tier, audit_log` | `GET /config/values`; `POST /config/change-requests`; `POST /config/change-requests/{id}/approve`; `GET /config/change-requests` | — | UF-B6: BL-12; UF-T2: BT-02; UF-K6: KE-11, KE-12; UF-Q2: QT-03, QT-04, QT-05, QT-06, QT-07 |  |
-| Yêu cầu: FR-EMG-01 | 1 | `incident, incident_log` | `POST /incidents`; `POST /incident-reports` | SQ-08 | UF-R4: RS-10; UF-X1: XS-01, XS-02 |  |
+| Yêu cầu: FR-EMG-01 | 1 | `incident, incident_log` | `POST /incidents`; `POST /incident-reports` | — | UF-R4: RS-10; UF-X1: XS-01, XS-02 |  |
 | Yêu cầu: FR-EMG-02 | 1 | `incident, incident_log` | `GET /incidents`; `POST /incidents/{id}/log`; `POST /incidents/{id}/confirm-recovery`; `POST /incidents/{id}/close`; `POST /incidents/{id}/responders`; `POST /incidents/{id}/recovery-confirmer` | — | UF-X1: XS-01, XS-02; UF-X2: XS-03; UF-X3: XS-04, XS-05, XS-06 |  |
 | Yêu cầu: FR-EMG-03 | 1 | `incident, incident_log` | `POST /incidents/{id}/log` | — | UF-X2: XS-03 |  |
 | Yêu cầu: FR-EMG-04 | 1 | `incident, incident_log` | `GET /emergency-contact` | — | UF-R1: RS-01, RS-02, RS-03; UF-R4: RS-10 | FR-EMG-04: số điện thoại trực lưu `config_value` |
@@ -77,7 +79,7 @@ FR không có màn hình riêng: FR-AI-04, FR-SIM-01, FR-SIM-02
 | Yêu cầu: FR-FEE-04 | 1 | `fee_type, fee_notice, fee_notice_line, receivable, config_value, water_tier` | `GET /config/water-tiers`; `POST /fee-notices/draft-batch` | — | UF-K1: KE-01, KE-02, KE-03 |  |
 | Yêu cầu: FR-FEE-05 | 1 | `fee_type, fee_notice, fee_notice_line, receivable, config_value, water_tier` | `POST /fee-notices/{id}/lines` | — | UF-K1: KE-01, KE-02, KE-03 |  |
 | Yêu cầu: FR-FEE-06 | 1 | `fee_type, fee_notice, fee_notice_line, receivable, config_value, water_tier` | `POST /fee-notices/draft-batch`; `GET /fee-notices`; `PATCH /fee-notices/{id}`; `GET /jobs/{id}` | — | UF-K1: KE-01, KE-02, KE-03 |  |
-| Yêu cầu: FR-FEE-07 | 1 | `fee_type, fee_notice, fee_notice_line, receivable, config_value, water_tier` | `POST /fee-batches/{id}/submit`; `POST /fee-batches/{id}/review`; `POST /fee-batches/{id}/approve`; `POST /fee-batches/{id}/approve-bqt`; `POST /fee-batches/{id}/reject`; `POST /fee-notices/{id}/submit`; `POST /fee-notices/{id}/review`; `POST /fee-notices/{id}/approve` … (+2) | — | UF-B2: BL-02, BL-03, BL-04; UF-T2: BT-02; UF-K1: KE-01, KE-02, KE-03 |  |
+| Yêu cầu: FR-FEE-07 | 1 | `fee_type, fee_notice, fee_notice_line, receivable, config_value, water_tier` | `POST /fee-batches/{id}/submit`; `POST /fee-batches/{id}/review`; `POST /fee-batches/{id}/approve`; `POST /fee-batches/{id}/approve-bqt`; `POST /fee-batches/{id}/reject`; `POST /fee-notices/{id}/submit`; `POST /fee-notices/{id}/review`; `POST /fee-notices/{id}/approve` … (+2) | SQ-06 | UF-B2: BL-02, BL-03, BL-04; UF-T2: BT-02; UF-K1: KE-01, KE-02, KE-03 |  |
 | Yêu cầu: FR-FEE-08 | 1 | `fee_type, fee_notice, fee_notice_line, receivable, config_value, water_tier` | `POST /fee-batches/{id}/issue`; `POST /fee-notices/{id}/issue`; `GET /jobs/{id}` | SQ-06 | UF-B2: BL-02, BL-03, BL-04 |  |
 | Yêu cầu: FR-FEE-09 | 1 | `fee_type, fee_notice, fee_notice_line, receivable, config_value, water_tier` | `POST /meter-reading-corrections/{id}/approve`; `POST /fee-batches/{id}/issue` | SQ-06 | UF-B2: BL-02, BL-03, BL-04; UF-B4: BL-08, BL-09, BL-10; UF-K1: KE-01, KE-02, KE-03 |  |
 | Yêu cầu: FR-FEE-10 | 1 | `fee_type, fee_notice, fee_notice_line, receivable, config_value, water_tier` | `POST /fee-batches/{id}/issue` | — | UF-B2: BL-02, BL-03, BL-04; UF-K1: KE-01, KE-02, KE-03 |  |
@@ -97,9 +99,9 @@ FR không có màn hình riêng: FR-AI-04, FR-SIM-01, FR-SIM-02
 | Yêu cầu: FR-MTR-04 | 1 | `meter, meter_reading, meter_replacement, billing_period, file_object` | `POST /meter-readings/{id}/verify` | — | UF-Y3: KY-05, KY-06, KY-07 |  |
 | Yêu cầu: FR-MTR-05 | 1 | `meter, meter_reading, meter_replacement, billing_period, file_object` | `GET /meters`; `POST /meter-changes`; `GET /meter-changes`; `POST /meter-changes/{id}/approve`; `POST /meter-readings` | — | UF-B8: BL-14; UF-Y3: KY-05, KY-06, KY-07 |  |
 | Yêu cầu: FR-MTR-06 | 1 | `meter, meter_reading, meter_replacement, billing_period, file_object` | `POST /meter-readings` | — | UF-Y3: KY-05, KY-06, KY-07 |  |
-| Yêu cầu: FR-MTR-07 | 1 | `meter, meter_reading, meter_replacement, billing_period, file_object` | `GET /billing-periods`; `POST /billing-periods`; `POST /billing-periods/{id}/lock-readings`; `POST /billing-periods/{id}/lock-readings/approve`; `POST /meter-reading-corrections`; `POST /meter-reading-corrections/{id}/approve` | — | UF-B4: BL-08, BL-09, BL-10; UF-Y3: KY-05, KY-06, KY-07; UF-Q2: QT-03, QT-04, QT-05, QT-06, QT-07 |  |
+| Yêu cầu: FR-MTR-07 | 1 | `meter, meter_reading, meter_replacement, billing_period, file_object` | `GET /billing-periods`; `POST /billing-periods`; `POST /billing-periods/{id}/lock-readings`; `POST /billing-periods/{id}/lock-readings/approve`; `POST /meter-reading-corrections`; `POST /meter-reading-corrections/{id}/approve` | SQ-05 | UF-B4: BL-08, BL-09, BL-10; UF-Y3: KY-05, KY-06, KY-07; UF-Q2: QT-03, QT-04, QT-05, QT-06, QT-07 |  |
 | Yêu cầu: FR-MTR-08 | 1 | `meter, meter_reading, meter_replacement, billing_period, file_object` | `POST /meter-readings` | SQ-05 | UF-Y3: KY-05, KY-06, KY-07 | FR-MTR-08 → `meter_reading.reading_kind='mid_period'` + `measured_on` |
-| Yêu cầu: FR-MTR-09 | 1 | `meter, meter_reading, meter_replacement, billing_period, file_object` | `POST /meter-reading-corrections`; `GET /meter-reading-corrections`; `GET /meter-reading-corrections/{id}`; `POST /meter-reading-corrections/{id}/approve` | — | UF-B4: BL-08, BL-09, BL-10; UF-Y3: KY-05, KY-06, KY-07 | FR-MTR-09 → `meter_reading_correction`, `fee_notice_line.source_correction_id/consumption_from/to` (§15 D-063/068) |
+| Yêu cầu: FR-MTR-09 | 1 | `meter, meter_reading, meter_replacement, billing_period, file_object` | `POST /meter-reading-corrections`; `GET /meter-reading-corrections`; `GET /meter-reading-corrections/{id}`; `POST /meter-reading-corrections/{id}/approve` | SQ-05 | UF-B4: BL-08, BL-09, BL-10; UF-Y3: KY-05, KY-06, KY-07 | FR-MTR-09 → `meter_reading_correction`, `fee_notice_line.source_correction_id/consumption_from/to` (§15 D-063/068) |
 | Yêu cầu: FR-NTF-01 | 1 | `announcement, notice_delivery, attachment, job_queue` | `POST /announcements` | — | UF-H4: HC-12, HC-13 |  |
 | Yêu cầu: FR-NTF-02 | 1 | `announcement, notice_delivery, attachment, job_queue` | `POST /announcements/{id}/approve`; `POST /announcements/{id}/publish` | SQ-07 | UF-H4: HC-12, HC-13 |  |
 | Yêu cầu: FR-NTF-03 | 1 | `announcement, notice_delivery, attachment, job_queue` | `GET /announcements/{id}/deliveries`; `POST /announcements/{id}/read`; `GET /me/notifications` | SQ-07 | UF-R9: RS-21 |  |

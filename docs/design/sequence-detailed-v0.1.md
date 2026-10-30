@@ -13,12 +13,12 @@ Người tham gia chung: Client (PWA) → Controller → **Policy** (9 bước, 
 | 02 | `seq-02-amenity-booking.puml` | Đặt tiện ích: slot (`EXCLUDE`) và sức chứa (`UPDATE` có điều kiện), quota/tuần | FR-AMN-02…07 · SC-407 | theo SRS |
 | 03 | `seq-03-payment-receipt-dup-vs-replay.puml` | Ghi thu: phát lại kỹ thuật tách khỏi trùng nghiệp vụ; phân bổ nợ cũ nhất trước | FR-PAY-01…06 · NFR-05 · SC-422 | theo SRS |
 | 04 | `seq-04-payment-reversal-move.puml` | Đảo/chuyển giao dịch sai căn (maker-checker, hai căn khóa tăng dần) | FR-PAY-11…17 · EX-405 | theo SRS |
-| 05 | `seq-05-meter-correction-approve.puml` | Duyệt đính chính chỉ số dưới khóa tiền chung theo căn | FR-MTR-01/02/08, FR-PAY-12 · D-063/068/077, REV1-03 | theo SRS |
-| 06 | `seq-06-fee-batch-issue-job.puml` | Phát hành lô kỳ × tòa qua job cha/con | FR-FEE-08/09 · EX-302 · NFR-05 | theo SRS |
+| 05 | `seq-05-meter-correction-approve.puml` | Duyệt đính chính chỉ số dưới khóa tiền chung theo căn | FR-MTR-01/02/07/08/09, FR-PAY-12 · D-063/068/077, REV1-03 | theo SRS |
+| 06 | `seq-06-fee-batch-issue-job.puml` | Phát hành lô kỳ × tòa qua job cha/con | FR-FEE-07/08/09 · EX-302 · NFR-05 | theo SRS |
 | 07 | `seq-07-outbox-notification.puml` | Outbox → thông báo idempotent | FR-NTF-02…05 · NFR-05 | theo SRS |
-| 08 | `seq-08-ai-gateway-killswitch.puml` | Luồng AI qua Gateway + điều khiển Kill Switch | FR-AI-02/03/08/09, FR-EMG-01 · ADR-P06/P15 · D-050, D-022 | theo SRS |
+| 08 | `seq-08-ai-gateway-killswitch.puml` | Luồng AI qua Gateway + điều khiển Kill Switch | FR-AI-02/03/08/09 · ADR-P06/P15 · D-050, D-022 | theo SRS |
 
-Mã FR/SC/EX trong các `.puml` được tác giả sơ đồ grep lại trong SRS/`success-criteria` (SC-421 chỉ có ở `success-criteria-v0.1.md`). "Đợt" không đổi so với SRS; tài liệu này không cắt phạm vi.
+Cột FR khớp dòng `' Trace:` trong `.puml` (nguồn truy vết có thẩm quyền, gate3-closure §4); `scripts/fr_matrix.py --check` báo lỗi khi lệch (FR-EMG-01 chỉ được nhắc trong thân seq-08, không nằm ở Trace nên không ở index). Liên kết sequence là truy vết, không chứng minh đạt toàn bộ AC của FR. Mã FR/SC/EX trong các `.puml` được tác giả sơ đồ grep lại trong SRS/`success-criteria` (SC-421 chỉ có ở `success-criteria-v0.1.md`). "Đợt" không đổi so với SRS; tài liệu này không cắt phạm vi.
 
 ## 2. Bất biến và ca kiểm thử theo sequence
 

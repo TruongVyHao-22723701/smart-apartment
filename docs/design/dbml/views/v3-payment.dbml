@@ -151,7 +151,7 @@ Table ledger_entry {
   amount_vnd bigint [not null, note: 'có dấu, <> 0; receivable: dương = phát sinh nợ; unit_credit: dương = dư có tăng']
   txn_id bigint
   adjustment_id bigint
-  reverses_entry_id bigint [note: 'bút toán đảo trỏ về bút toán gốc']
+  reverses_entry_id bigint [note: 'bút toán đảo trỏ về bút toán gốc; PROPOSAL rev.5: UNIQUE (một dòng chỉ bị đảo một lần), trigger đòi amount bằng -gốc, cùng căn và tài khoản, không đảo một dòng đảo (data-model 5.4)']
   period_id bigint [not null, note: 'kỳ ghi sổ (kỳ hiện tại)']
   posted_by bigint [not null]
   posted_at timestamptz [not null, default: `now()`]

@@ -259,7 +259,7 @@ Table idempotency_key {
   response_body jsonb
   created_at timestamptz [not null, default: `now()`]
   expires_at timestamptz [not null]
-  Note: 'Phát lại kỹ thuật (retry/mạng) trả đúng kết quả cũ; khác trùng nghiệp vụ FR-PAY-06. Cùng key khác request_hash = 422.'
+  Note: 'Phát lại kỹ thuật (retry/mạng) trả đúng kết quả cũ; khác trùng nghiệp vụ FR-PAY-06. Cùng key khác request_hash = 422. PROPOSAL (AF-023): key là PK toàn cục (giữ nguyên); replay CHỈ khi cùng user_id + endpoint chuẩn hóa (method + route kèm id đối tượng) + request_hash, kiểm ở service trước khi trả response_body; sai ⇒ 422 IDEMPOTENCY_MISMATCH, không lộ response_body. Cân nhắc khóa tổng hợp (key, user_id, endpoint) đã bị loại. payment_txn.idempotency_key UNIQUE chỉ là lớp dự phòng.'
 }
 
 Table file_object {

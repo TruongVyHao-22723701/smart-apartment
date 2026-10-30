@@ -88,6 +88,7 @@
 | D-080 | PoC kỹ thuật (ORM với ràng buộc EXCLUDE; pg-boss với vai DB không DDL) dời sang lát 0; Gate 3 chốt lựa chọn có điều kiện (PROPOSAL kèm thực nghiệm bắt buộc ở lát 0). Không viết mã trong Gate 3. | USER DECISION (30/10/2026) | Tin nhắn người dùng (đồng ý đề xuất, 30/10/2026) | Hàng đợi vẫn là PROPOSAL, chưa APPROVED (SQ-1). |
 | D-081 | Chọn mặc định cho 4 mục mở của Gate 3: AF-009 chặn đảo/move_payment khi phần credit_in đã tiêu, xử lý tay (bút toán thu hồi Dư có là tùy chọn sau); AQ-09 'đúng ca' = cửa sổ giờ trong config_value, không lịch trực theo người; AQ-10 thêm on_hold và cancelled(reason) cho work order, giao lại ticket hủy WO mở, QR thiết bị chỉ bắt buộc cho WO bảo trì có thiết bị (đổi SD-08); SR-10 thời hạn xem lịch sử theo retention của loại dữ liệu (SRS §8). | USER DECISION (30/10/2026) | Tin nhắn người dùng ('Dùng mặc định', 30/10/2026) | Hướng đã chọn; thay đổi mô hình/SRS thật (SD-08, trạng thái WO) vẫn đi qua change request và áp vào tài liệu ở vòng sau. Chưa sửa DBML/SRS. |
 | D-082 | Xác nhận 3 mặc định AF-017 làm hướng thiết kế (vẫn PROPOSAL cho đến Gate 3): FEE→PAY một chiều (gộp BILLING chỉ nếu PoC cần); approval_request chuyển sang nhóm platform; chấp nhận ngoại lệ đọc qua view báo cáo sa_report liệt kê từng view. Đồng ý viết CR-002 (work order on_hold/cancelled, QR thiết bị chỉ cho WO bảo trì có thiết bị) ở dạng DRAFT; DM-09, SEC-09, SEC-10 theo mặc định đề xuất. | USER DECISION (30/10/2026) | Tin nhắn người dùng ('Xác nhận mặc định', 30/10/2026) | CR-002 chưa áp dụng vào SRS/SD-08; cần APPROVED CR-002 riêng. |
+| D-083 | Đảo một tái phân loại FR-PAY-17 (Dư có sinh từ công nợ âm) dùng cùng kiểm Dư có đã tiêu như đảo giao dịch (AF-009, data-model §5.3.1): chặn khi phần nguồn đã bị tiêu. | USER DECISION (30/10/2026) | Tin nhắn người dùng ('Dùng mặc định: có', 30/10/2026) | Mở rộng D-081 (AF-009); công thức theo data-model §5.3.1 rev.5, vẫn DRAFT đến Gate 3. |
 
 ## B. Quyết định đang mở
 
@@ -200,6 +201,7 @@ Theo [03-gaps-and-decisions.md](gptwork-synthesis/03-gaps-and-decisions.md) — 
 - 30/10/2026 — TASK-007 #5: sửa theo review Codex UI-RV-01..03 (trạng thái CHƯA RÕ/đối soát trước nhập bù, re-auth gắn người ban đầu, RS-21→RS-23); thêm UI-16..18; UI-03 giữ deny. Không APPROVED mới.
 - 30/10/2026 — TASK-007 Gate 3: sinh ma trận FR→thiết kế gộp bằng scripts/fr_matrix.py (146/146 FR, 200 endpoint); gộp PR #9→#11→#12→#13 vào main. Không APPROVED mới.
 - 30/10/2026 — gate3-closure: cập nhật TC1/TC6 và hàng build frontend, thư viện QR theo ui-flows §10 (PROPOSAL, PoC ở lát 0); không có quyết định mới.
+- 30/10/2026 — Sửa review Codex Gate 3 (G3-RV-01, SQ-RV-03, AF-023, G3-RV-02, G3-RV-03): FIFO đảo tiền trên nguồn còn hiệu lực, break/group trong sequence, ràng buộc replay idempotency theo user+endpoint, fr_matrix.py --check chặt hơn; disposition audit UNKNOWN. Không quyết định mới; PROPOSAL.
 
 ## E. Ghi chú mâu thuẫn nguồn (chưa quyết định)
 

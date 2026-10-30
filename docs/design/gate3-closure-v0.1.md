@@ -117,6 +117,19 @@ Kiểm tra bắt buộc của script: (1) tập FR sinh ra bằng đúng tập F
 
 Còn cần người dùng/Codex: DM-09/SEC-09 (KT/TQ theo tòa có thấy hàng chờ cấp dự án không), CR-002, xác nhận 3 mặc định AF-017, Codex re-check toàn bộ, #5, ma trận FR gộp.
 
+## 5B. Disposition đề xuất cho mục audit còn UNKNOWN (30/10/2026; PROPOSAL, chưa quyết)
+
+Theo review Codex Gate 3, các mục sau chưa có disposition. Đề xuất dưới đây theo mặc định của audit `03-open-questions-and-remediation.md`; chưa xác minh lại pháp lý AF-028.
+
+| Mục | Nội dung | Đề xuất | Mặc định |
+|---|---|---|---|
+| AF-018 / AQ-08 | Khoản thu của người ở mới khi căn còn nợ người ở trước | DEFER sang lát 2 (phí + thu); cần người dùng chốt nghiệp vụ trước khi cài đặt | Giữ nợ gắn căn (D-026), cảnh báo khi đổi quan hệ, cho chỉ định khoản trước khi áp thứ tự mặc định |
+| AF-025 | Đếm QR hoạt động tính cả pass hết hạn hoặc hết lượt (giới hạn FR-QR-04) | FIX nhỏ ở lát 5 (QR + tiện ích): chỉ đếm `status=active` và còn hạn, còn lượt | Như đề xuất; ghi ca kiểm |
+| AF-027 / AQ-12 | Đơn vị quota đặt tiện ích | DEFER sang lát 5 | Theo căn |
+| AF-028 / AQ-11 | Lưu và xóa PII, nhật ký chỉ-thêm; căn cứ pháp lý | DEFER sang TASK-011 (đánh giá); không tuyên bố tuân thủ | Ẩn danh hóa `person` thay vì xóa; ghi SOURCE CLAIM thứ cấp (A27) |
+| AF-029 | Liên kết người nộp và lịch sử | Đã có `payment_payer_link` và nhánh `history.read_own`; không tự đóng toàn audit | Giữ |
+| AF-019…AF-024, AF-026, P3 | Chưa đọc trong lượt này | UNKNOWN: rà `01-findings.md` từng mục trước khi trình Gate 3 | Gán FIX/DEFER sau khi rà |
+
 ## 6. Checkpoint
 
 - **Đã xong:** bảng 9 tiêu chí, bảng xử lý mục còn mở (AF-003, AF-006, AF-009…AF-017, SR-10…SR-14, SEQ-F1…F6, SQ-1…SQ-5, SEQ-OPEN, CODEX-RECHECK, hàng 141 vs 146), bảng 6 lựa chọn kỹ thuật, phương pháp ma trận FR. Không sửa tài liệu nào khác.
