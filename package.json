@@ -24,9 +24,11 @@
     "db:types:check": "node db/tools/types.mjs --verify",
     "seed": "node scripts/dev/todo.mjs T08-L0A-11",
     "deps:check": "depcruise apps/api/src --config .dependency-cruiser.cjs && node scripts/deps/check-tables.mjs apps/api/src",
-    "openapi": "node scripts/dev/todo.mjs T08-L0A-8",
-    "api:client": "node scripts/dev/todo.mjs T08-L0A-8",
-    "test:authz": "node scripts/dev/todo.mjs T08-L0A-6"
+    "openapi": "npm run openapi -w apps/api",
+    "api:client": "npm run api:client -w apps/web",
+    "test:authz": "node scripts/dev/todo.mjs T08-L0A-6",
+    "api:client:check": "npm run api:client:check -w apps/web",
+    "openapi:check": "npm run openapi:check -w apps/api && npm run api:client:check"
   },
   "devDependencies": {
     "@types/node": "22.20.5",
@@ -36,5 +38,8 @@
     "typescript": "6.0.3",
     "typescript-eslint": "8.71.2",
     "vitest": "5.0.5"
+  },
+  "scarfSettings": {
+    "enabled": false
   }
 }

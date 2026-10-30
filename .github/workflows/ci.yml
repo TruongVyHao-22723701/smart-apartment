@@ -65,6 +65,8 @@ jobs:
         run: npm run db:migrate
       - name: Kysely types match the migrated schema (PoC-1 drift check)
         run: npm run db:types:check
+      - name: OpenAPI and typed client are not stale (T08-L0A-8)
+        run: npm run openapi:check
       - run: npm test
       - name: Repo check (doc lint, decision log, secret scan)
         shell: pwsh
