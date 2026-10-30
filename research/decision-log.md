@@ -189,6 +189,7 @@ Theo [03-gaps-and-decisions.md](gptwork-synthesis/03-gaps-and-decisions.md) — 
 - 19/10/2026 — Áp dụng CR-001 (D-078): SRS rev.1, SD-02/03/13/14 + SVG, permission-matrix, DBML/data-model/security/api rev.1; sửa CLAUDE.md, AGENTS.md (TASK-007 đã bắt đầu ở mức thiết kế), skill-sources-review.
 - 30/10/2026 — TASK-007 rev.2: sửa REV1-01…05 (review Codex rev.1) trên claude/task-007-close; DBML 74 bảng parse OK
 - 30/10/2026 — TASK-007 #5: ui-flows-v0.1 (DRAFT, claude/design-ui-flows): luồng màn hình theo vai trò, wireframe văn bản, quét QR hai bước, nhập bù NFR-13, PWA; PROPOSAL công cụ build + thư viện QR; Web Push CHƯA DUYỆT; Open Questions UI-01…15. Không có APPROVED mới.
+- 30/10/2026 — TASK-007 #5: người dùng chọn UI-03 = mặc định deny (bước 2 gửi deny kèm lý do hệ thống khi bước 1 báo không cho vào); ghi trong ui-flows-v0.1 §11.
 
 ## E. Ghi chú mâu thuẫn nguồn (chưa quyết định)
 
