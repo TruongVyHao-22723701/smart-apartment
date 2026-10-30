@@ -115,7 +115,7 @@ export interface RoleAssignment {
   user_id: Int8;
   valid_from: Timestamp;
   /**
-   * ngày kết thúc, không tính (nửa mở [valid_from, valid_to))
+   * ngày kết thúc, có tính (hiệu lực [valid_from, valid_to], như residency; D-093)
    */
   valid_to: Timestamp | null;
 }

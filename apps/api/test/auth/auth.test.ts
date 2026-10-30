@@ -78,7 +78,9 @@ describe.skipIf(!hasDb)('authentication and sessions (NT-F1…F7)', { timeout: 6
       .insertInto('role_assignment')
       .values([
         role('ACCOUNTANT', '2026-01-01', null),
-        role('GUARD', '2025-01-01', '2026-11-02'),
+        role('GUARD', '2025-01-01', '2026-11-01'),
+        // valid_to is included (D-093): a role ending today still counts today.
+        role('TREASURER', '2025-01-01', '2026-11-02'),
         role('TECH', '2026-11-03', null),
       ])
       .execute();
@@ -140,7 +142,10 @@ describe.skipIf(!hasDb)('authentication and sessions (NT-F1…F7)', { timeout: 6
     expect(me.body).toEqual({
       id: user.id,
       login_id: user.loginId,
-      roles: [{ role_code: 'ACCOUNTANT', scope: 'global', building_id: null, unit_id: null }],
+      roles: [
+        { role_code: 'ACCOUNTANT', scope: 'global', building_id: null, unit_id: null },
+        { role_code: 'TREASURER', scope: 'global', building_id: null, unit_id: null },
+      ],
     });
   });
 

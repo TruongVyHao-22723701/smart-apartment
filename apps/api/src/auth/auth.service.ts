@@ -29,9 +29,14 @@ export interface Me {
 /**
  * One message for every failed login, whatever the cause (unknown name, wrong password, temporary
  * lock, disabled account), so the response tells nothing about whether an account exists (NT-F3).
+ * No ACCOUNT_LOCKED code (D-093); the message mentions the lock as a possibility.
  */
 const LOGIN_FAILED = () =>
-  new AppError(401, 'UNAUTHENTICATED', 'Tên đăng nhập hoặc mật khẩu không đúng');
+  new AppError(
+    401,
+    'UNAUTHENTICATED',
+    'Tên đăng nhập hoặc mật khẩu không đúng, hoặc tài khoản đang tạm khóa. Hãy thử lại sau.',
+  );
 
 /** Login, logout and "who am I" (api-contract §8.1, security §6, NFR-01). */
 @Injectable()
@@ -155,7 +160,7 @@ export class AuthService {
     });
   }
 
-  /** The caller and the roles valid today (valid_to is exclusive). Units come with RES (S01). */
+  /** The caller and the roles valid today (valid_to included, D-093). Units come with RES (S01). */
   async me(session: SessionInfo): Promise<Me> {
     // Business date in Vietnam, compared as a SQL date (no JS Date time-zone shift).
     const today = sql<Date>`${this.clock.today()}::date`;
@@ -170,7 +175,7 @@ export class AuthService {
         .select(['role_code', 'scope', 'building_id', 'unit_id'])
         .where('user_id', '=', session.userId)
         .where('valid_from', '<=', today)
-        .where((eb) => eb.or([eb('valid_to', 'is', null), eb('valid_to', '>', today)]))
+        .where((eb) => eb.or([eb('valid_to', 'is', null), eb('valid_to', '>=', today)]))
         .orderBy('id')
         .execute();
       return { ...user, roles };

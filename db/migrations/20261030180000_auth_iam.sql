@@ -57,9 +57,9 @@ CREATE TABLE role_assignment (
     OR (scope = 'building' AND building_id IS NOT NULL AND unit_id IS NULL)
     OR (scope = 'unit' AND unit_id IS NOT NULL)
   ),
-  CHECK (valid_to IS NULL OR valid_to > valid_from)
+  CHECK (valid_to IS NULL OR valid_to >= valid_from)
 );
-COMMENT ON COLUMN role_assignment.valid_to IS 'ngày kết thúc, không tính (nửa mở [valid_from, valid_to))';
+COMMENT ON COLUMN role_assignment.valid_to IS 'ngày kết thúc, có tính (hiệu lực [valid_from, valid_to], như residency; D-093)';
 CREATE INDEX role_assignment_user_idx ON role_assignment (user_id, valid_to);
 CREATE INDEX role_assignment_role_idx ON role_assignment (role_code, building_id);
 
