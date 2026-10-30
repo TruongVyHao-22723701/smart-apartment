@@ -41,5 +41,10 @@
   },
   "scarfSettings": {
     "enabled": false
+  },
+  "overrides": {
+    "openapi-typescript": {
+      "typescript": "$typescript"
+    }
   }
 }

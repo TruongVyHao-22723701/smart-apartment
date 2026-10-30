@@ -16,20 +16,29 @@ const fieldCode = (constraint: string): string =>
  */
 export function toFieldErrors(errors: readonly ValidationError[], parent = ''): FieldError[] {
   return errors.flatMap((error) => {
-    const field = parent === '' ? error.property : `${parent}.${error.property}`;
+    // Unknown keys are client-chosen text: cap their length so the answer stays small.
+    const field = (parent === '' ? error.property : `${parent}.${error.property}`).slice(0, 64);
+    // A missing value fails its type check first; report it as `required`, not `is_string`.
+    const missing = error.value === undefined && !error.constraints?.whitelistValidation;
     return [
       ...Object.keys(error.constraints ?? {}).map((constraint) => ({
         field,
-        code: fieldCode(constraint),
+        code: missing ? 'required' : fieldCode(constraint),
       })),
       ...toFieldErrors(error.children ?? [], field),
     ];
   });
 }
 
+/** At most this many field errors are returned (review L8-05). */
+const MAX_FIELD_ERRORS = 20;
+
 /**
  * The global validation pipe (T08-L0A-8, api-contract §3): unknown fields are rejected, types are
- * converted, and any failure becomes a 422 `VALIDATION_FAILED` with a field-level `errors[]`.
+ * converted, and any failure becomes a 400 `BAD_REQUEST` with a field-level `errors[]`: api-contract
+ * §3 keeps 400 for malformed input and 422 for business rules (`REASON_REQUIRED`, …), which
+ * services throw themselves; ui-flows §5 shows field errors from a 400.
+ * Nested objects need `@ValidateNested()` + `@Type()`, otherwise their keys are not checked.
  */
 export function createValidationPipe(): ValidationPipe {
   return new ValidationPipe({
@@ -40,11 +49,11 @@ export function createValidationPipe(): ValidationPipe {
     stopAtFirstError: true,
     exceptionFactory: (errors) =>
       new AppError(
-        422,
-        'VALIDATION_FAILED',
+        400,
+        'BAD_REQUEST',
         'Dữ liệu gửi lên không hợp lệ',
         undefined,
-        toFieldErrors(errors),
+        toFieldErrors(errors).slice(0, MAX_FIELD_ERRORS),
       ),
   });
 }

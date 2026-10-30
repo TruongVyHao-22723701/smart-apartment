@@ -237,7 +237,7 @@ export interface operations {
                 };
             };
             /** @description Lỗi (application/problem+json, api-contract §3) */
-            401: {
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -246,7 +246,7 @@ export interface operations {
                 };
             };
             /** @description Lỗi (application/problem+json, api-contract §3) */
-            422: {
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -32,7 +32,7 @@ export class AuthController {
   @Public()
   @ApiOperation({ summary: 'Đăng nhập, cấp phiên + CSRF' })
   @ApiOkResponse({ type: LoginResponseDto })
-  @ApiProblemResponses(401, 422, 429)
+  @ApiProblemResponses(400, 401, 429)
   @Post('login')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
