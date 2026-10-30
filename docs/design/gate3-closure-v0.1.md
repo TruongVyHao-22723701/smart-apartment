@@ -1,6 +1,6 @@
-# Chuẩn bị đóng Gate 3 — v0.1 (DRAFT, PROPOSAL)
+# Đóng Gate 3 — v0.1 (Gate 3 APPROVED 30/10/2026, D-084)
 
-**Trạng thái:** DRAFT · **Ngày:** 30/10/2026 · **Nhánh:** `claude/close-gate3` · **Phạm vi:** chỉ lập kế hoạch đóng Gate 3 theo [workflow §7.5](../plan/workflow-task-003-to-implementation.md). Tài liệu này **không** phải phê duyệt Gate 3, **không** sửa thiết kế, SRS hay ADR; mọi cột "đề xuất"/"mặc định" là PROPOSAL, chưa áp dụng. Việc #5 `ui-flows` do session khác làm; mục phụ thuộc #5 ghi "chờ #5".
+**Trạng thái:** DRAFT · **Ngày:** 30/10/2026 · **Nhánh:** `claude/close-gate3` · **Phạm vi:** chỉ lập kế hoạch đóng Gate 3 theo [workflow §7.5](../plan/workflow-task-003-to-implementation.md). Tài liệu này không tự duyệt Gate 3; người dùng đã duyệt ngày 30/10/2026 (D-084, mục 7). **không** sửa thiết kế, SRS hay ADR; mọi cột "đề xuất"/"mặc định" là PROPOSAL, chưa áp dụng. Việc #5 `ui-flows` do session khác làm; mục phụ thuộc #5 ghi "chờ #5".
 
 Nguồn đã đọc (theo mục): workflow §7.5; `docs/audit/01-findings.md`, `03-open-questions-and-remediation.md` (AF-003, AF-006, AF-009…AF-017); SRS §8 (SR-10…SR-14, vì audit không chứa SR-1x); security-design §16, §19–20; data-model §11–15; api-contract §10–12; sequence-detailed §3, §4, §9, §11–12; `docs/reviews/codex-task-007-*.md` (mục Needs the user/Next).
 
@@ -130,6 +130,20 @@ Theo review Codex Gate 3, các mục sau chưa có disposition. Đề xuất dư
 | AF-029 | Liên kết người nộp và lịch sử | Đã có `payment_payer_link` và nhánh `history.read_own`; không tự đóng toàn audit | Giữ |
 | AF-019…AF-024, AF-026, P3 | Chưa đọc trong lượt này | UNKNOWN: rà `01-findings.md` từng mục trước khi trình Gate 3 | Gán FIX/DEFER sau khi rà |
 
+## 7. Phê duyệt Gate 3 (30/10/2026, D-084)
+
+Người dùng đã merge PR #15, #16 và duyệt Gate 3 qua chat. Phạm vi duyệt: bộ thiết kế TASK-007 làm đường cơ sở cho TASK-008; sáu lựa chọn ở mục 3 duyệt **có điều kiện** (cổng chấp nhận bằng PoC ở lát 0, D-080).
+
+| Ngoại lệ ghi nhận lúc duyệt (chưa đóng) | Nơi xử lý |
+|---|---|
+| ERD ảnh từ dbdiagram.io chưa xuất (TC3) | Người dùng; không chặn TASK-008 |
+| Codex chưa re-check G3-RV-01, SQ-RV-03, AF-023, G3-RV-02, G3-RV-03 | `docs/reviews/codex-task-007-gate3.md` (cột Re-check) |
+| AF-019…AF-024, AF-026, P3 chưa rà | Rà trước hoặc trong lát tương ứng của TASK-008 |
+| PostgreSQL thật, PoC, SC-109 chưa chạy | Lát 0 |
+| CR-002, AQ-08, AQ-11, AQ-12, SEC-10, DM-09 chưa duyệt | Còn là PROPOSAL; không cài đặt như đã quyết |
+
+Mọi trạng thái CHƯA/NGƯỜI DÙNG ở mục 1 được đọc cùng bảng ngoại lệ này. Duyệt Gate 3 không cho phép viết mã (D-002 chỉ gỡ cho thiết kế).
+
 ## 6. Checkpoint
 
 - **Đã xong:** bảng 9 tiêu chí, bảng xử lý mục còn mở (AF-003, AF-006, AF-009…AF-017, SR-10…SR-14, SEQ-F1…F6, SQ-1…SQ-5, SEQ-OPEN, CODEX-RECHECK, hàng 141 vs 146), bảng 6 lựa chọn kỹ thuật, phương pháp ma trận FR. Không sửa tài liệu nào khác.
@@ -137,3 +151,4 @@ Theo review Codex Gate 3, các mục sau chưa có disposition. Đề xuất dư
 - **Chưa làm/UNKNOWN:** #5 ui-flows (đã merge, chờ Codex re-check); ERD ảnh dbdiagram.io (người dùng); PoC mọi lựa chọn (lát 0); lựa chọn build frontend và thư viện QR; ma trận FR; trạng thái hiện tại của AF-018…AF-029 và P3; chạy lại script phạm vi tòa.
 - **Đã quyết (D-081, 30/10/2026: dùng mặc định):** AF-009, AQ-09, AQ-10, SR-10 theo cột mặc định ở mục 2; còn lại để quyết: sửa số 141 → 146 đã làm ở workflow, data-model §11 chưa sửa. **Câu hỏi cũ (đã trả lời):** phương án AF-009; AQ-09 (ca); AQ-10 (đổi SD-08/WO); SR-10; sửa số 141 → 146 ở workflow §7.5; cho phép Codex re-check rev.2 và PR #9 sau khi sửa SEQ-F/SQ-2.
 - **Bước tiếp:** áp các FIX sau khi người dùng đồng ý; ma trận FR đã sinh; Codex re-check; người dùng "APPROVED Gate 3" kèm danh sách lựa chọn có điều kiện; rồi TASK-008.
+- **Đã duyệt:** Gate 3 APPROVED, D-084 (mục 7). Bước tiếp: TASK-008 lập kế hoạch triển khai theo lát; Codex re-check; ERD ảnh.
