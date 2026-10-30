@@ -2,39 +2,58 @@
 
 Graduation thesis project: **Smart Apartment Management Information System** (2-person team,
 prototype, 2 buildings, synthetic data). Humans write and approve; agents assist.
-Read `CLAUDE.md` too: it is the project rulebook and applies to every agent.
+This file is the **shared rulebook for every agent**. Codex loads it natively; Claude Code loads it
+through `@AGENTS.md` in `CLAUDE.md`, which adds only Claude-specific items (skills, subagents,
+discussion style). Progress and next step: `docs/plan/STATE.md`.
 Reply and write documents in **Vietnamese** unless told otherwise.
 
-## Current state (19/10/2026)
-- Gate 1 (SRS + models) APPROVED (D-036, D-039). **Gate 2 APPROVED (D-053)**:
-  architecture and stack are fixed by `docs/architecture/architecture-decision-v0.1.md` (§6).
-- Stack: React + TypeScript + Tailwind (Responsive Web/PWA); Node.js + NestJS modular
-  monolith; one PostgreSQL; Docker Compose on one machine; GitHub Actions; AI Gateway
-  with local AI on by default, external LLM OFF (L0), global AI kill switch.
-- **TASK-007 started 19/10/2026 (D-058) for design outputs only** (DRAFT in `docs/design/`, not Gate 3).
-  Do not scaffold code, add Dockerfiles or pipelines until the user says so; new design
-  outputs (#4, #5) also wait for the user.
+## Active constraints (single source)
+Change this section only with a decision-log entry (`declog.py`) in the same PR, and say so in the
+PR's "Constraint delta". Do not copy this list into other files; point here.
+- **Approved:** Gate 1 = SRS + models (D-036, D-039). **Gate 2 (D-053):** architecture and stack are
+  fixed by `docs/architecture/architecture-decision-v0.1.md` §6 (ADR-P01…P15): React + TypeScript +
+  Tailwind (Responsive Web/PWA); Node.js + NestJS modular monolith; one PostgreSQL; Docker Compose on
+  one machine; GitHub Actions, versioned images, manual deploy approval, rollback; AI Gateway with
+  local AI on by default, external LLM OFF (L0), global AI kill switch. Kill switch roles (D-050):
+  activate = system admin or head/deputy of management board; re-enable and AI flags = system admin
+  only; all audited.
+- **Scope of current work:** TASK-007 started 19/10/2026 (D-058) for design outputs only (DRAFT in
+  `docs/design/`, not Gate 3; D-002 lifted for design only, D-054). Do not scaffold code, add
+  Dockerfiles or pipelines until the user says so; new design outputs (#4, #5) also wait for the user.
+- **Still NOT approved** (do not implement as if decided): MVP scope, MFA/TOTP, LLM provider and
+  budget, Payload Approval Policy, requirement changes outside the SRS (including a FR for the kill
+  switch), Web Push, RPO/RTO (candidate 24h/4h only), and every PROPOSAL / TASK-007 detail inside an ADR.
+- **D-022:** never send resident PII or images to an external AI service. Synthetic data only.
+  No real personal data, secrets, API keys or `.env` files in the repo.
+- Never add Redis, Kafka, Kubernetes, microservices or MQTT to the MVP; they are DEFERRED or
+  CONDITIONAL with activation triggers in `architecture-options-v0.1.md` §2.4.
+- Never commit `research/orginal/` (third-party sources, git-ignored on purpose).
 
 ## Read order
-1. `CLAUDE.md` → this file.
+1. This file, then `docs/plan/STATE.md`.
 2. `docs/architecture/architecture-decision-v0.1.md` (approved decisions; §6 status table).
-3. `docs/requirements/srs-v0.1.md` (141 FR, 13 NFR) and `docs/analysis/success-criteria-v0.1.md`.
+3. `docs/requirements/srs-v0.1.md` and `docs/analysis/success-criteria-v0.1.md`.
 4. `docs/architecture/architecture-options-v0.1.md` only for rationale (analysis, not authority).
 5. `research/decision-log.md` (D-xxx decisions, Axx assumptions).
 Do not bulk-read `research/` (it holds sources and proposals, not decisions).
 
-## Hard rules
-- **D-022:** never send resident PII or images to an external AI service. Synthetic data only.
-  No real personal data, secrets, API keys or `.env` files in the repo.
+## Decisions and evidence
+- Decision authority — AUTO: low-risk, reversible. PROPOSE: medium impact with trade-offs.
+  ASK: MVP, major architecture, security/privacy, hardware/cost commitments, unverified business rules.
 - Do not change anything marked APPROVED, and do not label anything APPROVED without the
-  user's explicit consent. Keep FACT / SOURCE CLAIM / ASSUMPTION / PROPOSAL / APPROVED apart.
-- **Still NOT approved** (do not implement as if decided): MFA/TOTP, LLM provider and budget,
-  Payload Approval Policy, requirement changes outside the SRS (including a FR for the kill
-  switch), Web Push, RPO/RTO (candidate targets only), and every PROPOSAL / TASK-007 detail
-  inside an ADR.
-- Never add Redis, Kafka, Kubernetes, microservices or MQTT to the MVP; they are DEFERRED or
-  CONDITIONAL with activation triggers in `architecture-options-v0.1.md` §2.4.
-- Never commit `research/orginal/` (third-party sources, git-ignored on purpose).
+  user's explicit consent. Never change an APPROVED decision silently; propose a CR with evidence,
+  impact and recommended resolution.
+- Keep FACT / SOURCE CLAIM / ASSUMPTION / PROPOSAL / APPROVED DECISION apart. Never invent
+  missing business evidence; treat architecture references as proposals, not decisions.
+- Research before asking (USER DECISION 19/10/2026): approved decisions, SRS and project docs
+  first, then the web. Verify business rules, laws and technical claims against current primary
+  sources; cross-check conflicts; cite sources and verification dates. Resolve verifiable questions
+  yourself, propose safe defaults when evidence is incomplete; ask only for authority, approval,
+  scope, security, cost or architecture. Keep research targeted and privacy-safe.
+- Vietnamese law: primary sources are vbpl.vn (CSDL quốc gia về văn bản pháp luật),
+  chinhphu.vn / congbao.chinhphu.vn and the issuing ministry; legal-summary sites (thuvienphapluat,
+  LSVN…) are secondary and must be labelled SOURCE CLAIM. Check the "hiệu lực" status and
+  replacement text before citing.
 
 ## Tooling (run before committing)
 - `git config core.hooksPath .githooks` once per clone: enables `pre-commit` (runs the check below on staged files) and `commit-msg` (enforces the naming rule).
@@ -54,9 +73,18 @@ Do not hand-edit `research/decision-log.md`. Run `check` before finishing.
   `python .claude/skills/doc-trace-lint/scripts/trace_lint.py docs` (must show 0 ERROR).
   A table row whose first cell is an FR/NFR/SC/BR/EX id counts as a definition: prefix such
   cells with text (e.g. "Yêu cầu: …").
-- UML: PlantUML sources in `docs/models/puml/`; architecture figures AR-01…AR-08 use the
-  `diagram-design` skill (`docs/architecture/diagrams/`, SVG in `docs/diagrams/svg/`).
-  Database schema: DBML rendered with dbdiagram.io (D-056); D-002 is lifted for TASK-007 design only (D-054). See `CLAUDE.md` § Diagrams.
+- Diagram policy (USER DECISION 19/10/2026, D-037, D-038). Standards: OMG UML 2.5.1; Crow's Foot for ERD.
+  - Formal UML (use case, activity, sequence, state, class): **PlantUML**; the `.puml` in
+    `docs/models/puml/` is the authoritative source, rendered SVG in `docs/diagrams/svg/`.
+  - Logical/physical database schema: **DBML** rendered with dbdiagram.io (D-056); source in `docs/design/dbml/`.
+  - Routine process diagrams and plain documentation: Mermaid.
+  - Architecture figures AR-01…AR-08 (`docs/architecture/diagrams/`) and other presentation figures
+    use the `diagram-design` skill (Claude); they never replace the PlantUML/DBML sources.
+  - Never sacrifice UML semantics, cardinality, business rules or traceability for looks. Do not
+    regenerate all diagrams automatically; validate syntax and layout before finishing.
+  - PlantUML renderer: the MIT jar is not in the repo (download v1.2026.9 from
+    github.com/plantuml/plantuml/releases when needed; run on Java 17 with `-Xmx768m`, from outside
+    the repo, in batches of about 12 files).
 
 ## Working together (Claude Code + Codex + humans)
 - `main` is the shared line. Do not push directly to `main` for substantive work; use a branch
@@ -66,6 +94,10 @@ Do not hand-edit `research/decision-log.md`. Run `check` before finishing.
 - Small commits, no secrets, no generated or third-party bulk files.
 - If a task needs a decision the user has not made (security, privacy, cost, architecture,
   unverified business rule), stop and ask; propose a default instead of guessing.
+- **Handoff = the PR description.** Fill every section of `.github/pull_request_template.md`,
+  including "Tried and dropped" and "Constraint delta" (`none` is a valid answer), so the next
+  agent does not retry a rejected approach. A task that spans sessions before it has a PR keeps the
+  same sections in `docs/plan/handoff-<task>.md`.
 - Before ending a task, leave a short checkpoint at the end of the output file:
   done, decisions, open questions, next step.
 

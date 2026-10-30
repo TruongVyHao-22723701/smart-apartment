@@ -1,22 +1,12 @@
 # Project state (short) — update at the end of every task
 
 **Updated:** 19/10/2026 · **Phase:** TASK-007 design (DRAFT, not Gate 3) · **Next:** independent audit done (`docs/audit/`, 29 findings: P1 4); CR-001 applied (D-078): SRS rev.1 (146 FR), SD-02/03/13/14, permission matrix (140 actions), DBML 73 tables, data-model/security/api rev.1 (191 endpoints). Open: SR-10…SR-14, audit findings outside CR-001 (AF-006 cascade, AF-009…AF-014, AF-016, AF-017, P3). #4–#5 only when the user says so.
+30/10/2026: instruction cleanup (`claude/instructions-cleanup`): `CLAUDE.md` imports `AGENTS.md`; constraints live only in `AGENTS.md`; PR description is the handoff. Tooling review: `docs/plan/ai-workflow-tooling-review-v0.1.md` (no tool installed).
 Read this first; open the long documents only for the section you need.
 
-## Approved (authority)
-- Gate 1: SRS v0.1 + models (D-036, D-039). D-022: no PII or images to external AI.
-- **Gate 2 (D-053):** `docs/architecture/architecture-decision-v0.1.md` §6 (ADR-P01…P15).
-  Option B: React + TypeScript + Tailwind (Responsive Web/PWA) · NestJS modular monolith ·
-  one PostgreSQL · Docker Compose on one machine · GitHub Actions, versioned images, manual
-  deploy approval, rollback · AI Gateway: local AI on, external LLM off (L0), global kill switch.
-- Kill switch roles (D-050): activate = system admin or head/deputy of management board;
-  re-enable and AI flags = system admin only; all audited.
-
-## NOT approved
-MFA/TOTP · LLM provider and budget · Payload Approval Policy · requirement changes outside the
-SRS (incl. an FR for the kill switch) · Web Push · RPO/RTO (candidate 24h/4h only) · MVP scope ·
-every PROPOSAL / TASK-007 detail inside an ADR. Redis, Kafka, Kubernetes, microservices, MQTT stay
-DEFERRED/CONDITIONAL (activation triggers: `architecture-options-v0.1.md` §2.4).
+## Approved / NOT approved
+Single source: `AGENTS.md` § Active constraints (loaded automatically by Claude Code and Codex).
+This file tracks progress only; do not copy the constraint list here.
 
 ## Repo and collaboration
 - GitHub: private `TruongVyHao-22723701/smart-apartment`, branch `main` (protected: no force push, no deletion; PR not required, status checks not yet — no workflows). `research/orginal/`,
