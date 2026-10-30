@@ -2,6 +2,7 @@
 export { AuditService, type AuditEntry } from './audit/audit.service';
 export { BUSINESS_TZ, Clock, FixedClock, SystemClock, businessDate } from './clock/clock';
 export { AppError, type FieldError } from './errors/app-error';
+export { ApiProblemResponses } from './errors/problem.dto';
 export { EventBus, type DomainEvents, type EventHandler, type EventName } from './events/event-bus';
 export {
   IdempotencyService,

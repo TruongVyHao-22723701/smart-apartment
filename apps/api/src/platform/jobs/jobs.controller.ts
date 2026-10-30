@@ -1,6 +1,9 @@
 import { Controller, Get, Param, Req } from '@nestjs/common';
+import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AppError } from '../errors/app-error';
+import { ApiProblemResponses } from '../errors/problem.dto';
 import { TxRunner } from '../tx/tx-context';
+import { JobResponseDto } from './jobs.dto';
 import { JobQueuePort, type JobResult, type JobStatus } from './job-queue.port';
 
 interface SessionRequest {
@@ -22,6 +25,7 @@ export interface JobResponse {
  * PROPOSAL until Policy (T08-L0A-6) exists: only the user who requested the job may read it; any
  * other caller, and jobs without a requester (cron), get 404 so job ids are not probeable.
  */
+@ApiTags('jobs')
 @Controller('jobs')
 export class JobsController {
   constructor(
@@ -30,6 +34,9 @@ export class JobsController {
   ) {}
 
   @Get(':id')
+  @ApiOperation({ summary: 'Trạng thái việc nền (chỉ người yêu cầu)' })
+  @ApiOkResponse({ type: JobResponseDto })
+  @ApiProblemResponses(401, 404)
   async get(@Param('id') id: string, @Req() req: SessionRequest): Promise<JobResponse> {
     const view = await this.tx.run((tx) => this.queue.getStatus(tx, id));
     if (!view || view.requestedBy === null || view.requestedBy !== req.session?.userId) {
