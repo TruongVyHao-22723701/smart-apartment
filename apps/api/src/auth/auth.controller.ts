@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Header, HttpCode, Post, Req, Res } from '@nestjs/common';
 import { AppError } from '../platform';
-import { type AuthRequest, CSRF_COOKIE, Public, SESSION_COOKIE } from './auth.guard';
+import { type AuthRequest, CSRF_COOKIE, Public, SESSION_COOKIE, sessionToken } from './auth.guard';
 import { AuthService, type LoginResult, type Me } from './auth.service';
 
 interface CookieOptions {
@@ -48,7 +48,7 @@ export class AuthController {
       userAgent:
         typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : undefined,
       requestId: req.id === undefined ? undefined : String(req.id),
-      previousToken: req.cookies?.[SESSION_COOKIE],
+      previousToken: sessionToken(req),
     });
     res.cookie(SESSION_COOKIE, result.token, cookieOptions(true));
     res.cookie(CSRF_COOKIE, result.csrfToken, cookieOptions(false));

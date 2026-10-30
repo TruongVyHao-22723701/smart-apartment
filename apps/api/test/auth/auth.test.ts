@@ -64,6 +64,8 @@ describe.skipIf(!hasDb)('authentication and sessions (NT-F1…F7)', { timeout: 6
         person_id: String(Math.floor(Math.random() * 2 ** 50)),
         login_id: loginId,
         password_hash: await hashPassword(PASSWORD),
+        // Same time source as the sessions (the test Clock), not the DB's now() (OPUS-L5-15).
+        password_changed_at: new Date('2026-01-01T00:00:00Z'),
       })
       .returning('id')
       .executeTakeFirstOrThrow();
@@ -305,6 +307,22 @@ describe.skipIf(!hasDb)('authentication and sessions (NT-F1…F7)', { timeout: 6
     const me = await http().get('/api/v1/auth/me').set('Cookie', cookiesOf(again).cookie);
     expect(me.status).toBe(200);
     expect(me.headers['cache-control']).toBe('no-store');
+  });
+
+  it('a password change ends older sessions; a non-text cookie is 401, not 500', async () => {
+    const user = await createUser();
+    const before = cookiesOf(await login(user.loginId).expect(200));
+    clock.advance(MINUTE);
+    await db
+      .updateTable('user_account')
+      .set({ password_changed_at: clock.now() })
+      .where('id', '=', user.id)
+      .execute();
+    await http().get('/api/v1/auth/me').set('Cookie', before.cookie).expect(401);
+    clock.advance(MINUTE);
+    const after = cookiesOf(await login(user.loginId).expect(200));
+    await http().get('/api/v1/auth/me').set('Cookie', after.cookie).expect(200);
+    await http().get('/api/v1/auth/me').set('Cookie', '__Host-sa_sid=j:{"a":1}').expect(401);
   });
 
   it('a password typed precomposed or combining is the same password (NFC)', async () => {

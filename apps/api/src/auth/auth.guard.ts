@@ -36,6 +36,12 @@ const header = (req: AuthRequest, name: string): string | undefined => {
   return Array.isArray(value) ? value[0] : value;
 };
 
+/** The session cookie, only when it is plain text (cookie-parser turns `j:` values into JSON). */
+export const sessionToken = (req: AuthRequest): string | undefined => {
+  const value: unknown = req.cookies?.[SESSION_COOKIE];
+  return typeof value === 'string' && value.length > 0 ? value : undefined;
+};
+
 /**
  * Deny by default: every route needs a live session unless marked @Public(). State-changing
  * requests also need a same-origin browser context (Origin / Sec-Fetch-Site) and, with a session,
@@ -61,7 +67,7 @@ export class AuthGuard implements CanActivate {
     ]);
     if (isPublic) return true;
 
-    const token = req.cookies?.[SESSION_COOKIE];
+    const token = sessionToken(req);
     const session = token ? await this.tx.run((tx) => this.sessions.touch(tx, token)) : undefined;
     if (!session) {
       throw new AppError(401, 'UNAUTHENTICATED', 'Chưa đăng nhập hoặc phiên đã hết hạn');
