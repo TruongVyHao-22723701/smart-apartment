@@ -8,14 +8,14 @@ Tiến độ theo dõi bằng PR, không ghi vào tệp này.
 
 | Bước | Ai | Làm gì |
 |---|---|---|
-| 1 | Claude | Thêm hoặc sửa việc trong tệp này qua PR. Người dùng merge |
-| 2 | Người dùng | Gửi Codex prompt cố định ở mục 4 |
+| 1 | Claude | Thêm hoặc sửa việc trong tệp này qua PR, tự merge (D-092) |
+| 2 | Codex | Tự chạy prompt cố định ở mục 4 (người dùng cấu hình); không cần người dùng gửi tay |
 | 3 | Codex | Chọn việc theo mục 3, làm trong worktree riêng, chạy kiểm tra, mở PR. Không merge |
-| 4 | Người dùng | Báo Claude: "review PR #N" |
+| 4 | Claude | Tự theo dõi PR mới của Codex (không cần người dùng báo) |
 | 5 | Claude | Review trong worktree riêng, ghi `docs/reviews/claude-<task>.md` (nhánh + SHA) theo `docs/reviews/_template.md` |
 | 6 | Codex | Trả lời từng finding (ACCEPT / REJECT / DEFER), sửa trên cùng nhánh |
 | 7 | Claude | Re-check, đánh dấu từng finding đã kiểm |
-| 8 | Người dùng | Merge, rồi gửi lại prompt ở mục 4 cho việc kế tiếp |
+| 8 | Claude | Merge khi CI xanh và không còn finding High/Medium mở (D-092); Codex lấy việc kế tiếp |
 
 Trong lúc Codex làm làn B, Claude làm làn A, tức các task cắt ngang trên critical path.
 Ngược lại, PR của Claude do Codex review: việc loại "Review" trong mục 3.
@@ -42,7 +42,7 @@ Ngược lại, PR của Claude do Codex review: việc loại "Review" trong m�
 
 | Thứ tự | Id | Loại | Bắt đầu khi | Nhánh |
 |---|---|---|---|---|
-| 1 | `review-l0a-1` | Review | PR #22 đang mở | `codex/review-l0a-1` |
+| 0 | `recheck-<task>` | Re-check | Tệp `docs/reviews/codex-<task>.md` của Codex đã có "Author response" nhưng bảng "Re-check" chưa điền | nhánh review cũ của Codex (`codex/review-<task>`) |
 | 2 | `l0a-14` | Implement | ngay | `codex/l0a-14-authz-fixture` |
 | 3 | `l0a-9` | Implement | `T08-L0A-6` đã merge | `codex/l0a-9-files` |
 | 4 | `l0a-11` | Implement | `T08-L0A-6` đã merge | `codex/l0a-11-seed` |
@@ -52,7 +52,10 @@ Ngược lại, PR của Claude do Codex review: việc loại "Review" trong m�
 
 Nếu không việc nào đủ điều kiện, Codex báo "chưa có việc" và dừng, không tự chọn việc khác.
 
-### 3.1. `review-l0a-1` — review PR #22 (T08-L0A-1)
+### 3.1. Mẫu cho mọi `review-<task>` (đã dùng ở `review-l0a-1` → PR #25, xong)
+
+Với PR làn A khác: thay số PR, nhánh và mục brief tương ứng; tệp đầu ra `docs/reviews/codex-<task>.md`.
+
 
 | | |
 |---|---|
