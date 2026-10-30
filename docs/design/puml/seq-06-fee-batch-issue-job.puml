@@ -1,9 +1,10 @@
 @startuml seq-06-fee-batch-issue-job
-' Trace: FR-FEE-08, FR-FEE-09, EX-302, NFR-05
-' Nguồn: api-contract §9.6, §8.17; data-model §6 (Phát hành kỳ, Idempotency outbox). DRAFT.
+' Trace: FR-FEE-07, FR-FEE-08, FR-FEE-09, EX-302, NFR-05
+' Nguồn: api-contract §9.6, §8.17; data-model §6 (Phát hành kỳ, Idempotency outbox); dbml fee_batch, fee_notice, receivable. DRAFT.
 ' PROPOSAL (đã tham vấn opus-architect 30/10/2026, chờ Gate 3): hàng đợi tự dựng poll trên bảng job_queue qua JobQueuePort
 ' (enqueue(tx,...), claim, complete, fail) để đổi được thư viện (ADR-P07 chỉ duyệt hướng PostgreSQL).
-title SEQ-06 Phát hành lô phí: job CHA + job CON theo chunk
+' Rà soát Codex 30/10/2026 (SQ-RV-01, SQ-RV-03): job con PHÁT HÀNH đúng bản đã duyệt (không INSERT notice mới); break cho nhánh từ chối.
+title SEQ-06 Phát hành lô phí: job CHA chia việc + job CON phát hành đúng bản đã duyệt theo chunk
 skinparam shadowing false
 actor "BQL (PWA)" as C
 participant "FeeBatchController" as Ctl
@@ -16,70 +17,110 @@ participant "Worker" as W
 == Giao dịch ngắn: kiểm duyệt + enqueue ==
 C -> Ctl: POST /fee-batches/{id}/issue + Idempotency-Key
 Ctl -> P: authorize(BQL, fee_notice.approve, batch)
+break DENY
+  P --> C: 403/404
+end
 P --> Ctl: ALLOW
 Ctl -> S: issue(id, key)
 S -> DB: BEGIN
-S -> DB: SELECT fee_batch, approval_request (approved, content_hash khớp version) FOR UPDATE
-opt chưa duyệt / nội dung đổi
+S -> DB: INSERT idempotency_key (key, user_id, endpoint, request_hash) ON CONFLICT (key) DO NOTHING RETURNING key
+note right: PROPOSAL (tiểu luồng idempotency chung): chiếm key trong giao dịch; cùng key đồng thời => request sau chờ unique index
+break 0 hàng (key đã có)
+  S -> DB: SELECT request_hash, response_* WHERE key=?
   S -> DB: ROLLBACK
-  S --> C: 409 (lô chưa được duyệt)
+  S --> C: cùng hash: trả {job_id} cũ; khác hash: 422 IDEMPOTENCY_MISMATCH
 end
-S -> Q: enqueue(tx, kind=fee.generate [CHA], dedupe_key=fee.generate:{batch}:{version})
+S -> DB: SELECT fee_batch, approval_request (approved, content_hash khớp version) FOR UPDATE
+break chưa duyệt / nội dung đổi
+  S -> DB: ROLLBACK
+  S --> C: 409 (lô chưa được duyệt), không enqueue
+end
+S -> Q: enqueue(tx, kind=fee.generate [CHA], dedupe_key=fee.generate:{batch}:{version}, payload={batch_id, version, content_hash})
 Q -> DB: INSERT job_queue ... ON CONFLICT (dedupe_key) DO NOTHING
+S -> DB: SELECT id FROM job_queue WHERE dedupe_key=? (job mới hoặc job đã có)
+S -> DB: UPDATE idempotency_key SET response_status=202, response_body={job_id}
 S -> DB: COMMIT
 S --> C: 202 {job_id}
 
-== Job CHA: tạo job con (khóa lô) ==
+== Job CHA: chia việc, KHÔNG phát hành (khóa lô) ==
 W -> DB: claim: UPDATE job_queue SET status='running', locked_by=me, locked_until=now()+lease, attempts=attempts+1\nWHERE id IN (SELECT id FROM job_queue WHERE status='queued' AND run_at<=now()\nORDER BY run_at FOR UPDATE SKIP LOCKED LIMIT n) RETURNING *
 W -> DB: BEGIN
 W -> DB: SELECT pg_advisory_xact_lock_shared(period, building)
-W -> DB: SELECT căn của lô, unit_id tăng dần; chia chunk ~50 căn
+W -> DB: SELECT fee_batch (status, version, content_hash) và danh sách (notice_id, version) thành viên ĐÃ DUYỆT của lô
+break lô bị thu hồi / sửa (version hoặc content_hash khác payload)
+  W -> DB: ROLLBACK
+  W -> Q: fail(job, BATCH_REVOKED) => status='failed' (lỗi nghiệp vụ, không retry)
+end
+W -> DB: chia chunk ~50 căn theo unit_id tăng dần; mỗi chunk giữ danh sách (notice_id, version)
 loop mỗi chunk
-  W -> Q: enqueue(tx, kind=fee.generate [CON], dedupe_key=fee.generate:{batch}:{version}:{chunk})
+  W -> Q: enqueue(tx, kind=fee.generate [CON], dedupe_key=fee.generate:{batch}:{version}:{chunk},\npayload={batch_id, version, content_hash, notices:[id,version]})
 end
 W -> DB: UPDATE job_queue SET status='done' WHERE id=? AND locked_by=me AND status='running'
+note right: 'done' của CHA nghĩa là "đã chia việc", KHÔNG phải kết quả của lô (xem trạng thái tổng hợp bên dưới)
 alt 0 hàng (mất lease)
   W -> DB: ROLLBACK
 else 1 hàng
   W -> DB: COMMIT
 end
 
-== Job CON: xử lý một chunk (một giao dịch) ==
+== Job CON: phát hành đúng bản đã duyệt của một chunk (một giao dịch) ==
 W -> DB: claim (như trên) ; heartbeat: UPDATE locked_until=now()+lease WHERE locked_by=me
 W -> DB: BEGIN
 W -> DB: SELECT pg_advisory_xact_lock_shared(period, building)
-note right: Hủy lô / đóng kỳ lấy cùng khóa lô ở chế độ EXCLUSIVE => chờ job con xong
-loop từng căn, unit_id TĂNG DẦN
+note right: Hủy/sửa lô hoặc đóng kỳ lấy cùng khóa lô ở chế độ EXCLUSIVE => chờ job con xong
+W -> DB: SELECT fee_batch (status, version, content_hash)
+break lô đã bị hủy/sửa/thu hồi hoặc hash khác payload (kiểm LẠI ở MỖI chunk, kể cả job queued lâu)
+  W -> DB: ROLLBACK
+  W -> Q: fail(job, BATCH_REVOKED) => status='failed', không retry; các chunk còn lại cũng dừng khi kiểm lại
+  note right: OPEN: chunk đã COMMIT trước khi lô bị thu hồi đã issued (INV-6, không sửa tại chỗ);\nxử lý bằng bản thay thế/đảo theo luồng riêng, chưa thiết kế ở đây
+end
+loop từng căn của chunk, unit_id TĂNG DẦN
   W -> DB: SELECT pg_advisory_xact_lock(unit_id)
+  W -> DB: SELECT fee_notice WHERE id=? AND version=? AND batch_id=? (bản ĐÃ DUYỆT, đóng băng) + dữ liệu căn
   alt thiếu diện tích / loại diện tích (EX-302)
-    note over W, DB: Căn bị chặn: không tạo thông báo; đếm vào kết quả job
-  else thiếu chỉ số nước (FR-FEE-09)
-    W -> DB: INSERT fee_notice (missing_reading=true, không dòng nước) ON CONFLICT DO NOTHING
-  else đủ dữ liệu
-    W -> DB: INSERT fee_notice (status=issued) ON CONFLICT (unit_id, period_id) WHERE ... DO NOTHING RETURNING id
-    opt có hàng mới (chạy lại thì 0 hàng => bỏ qua, không nhân đôi)
-      W -> DB: INSERT fee_notice_line ..., receivable, ledger_entry (entry_type=charge, +)
+    note over W, DB: Căn bị chặn: bản KHÔNG được phát hành, giữ nguyên trạng thái; đếm vào kết quả (blocked)
+  else đủ điều kiện (đủ nước, hoặc thiếu chỉ số nước FR-FEE-09)
+    W -> DB: UPDATE fee_notice SET status='issued', issued_at=now(), issued_by=? \nWHERE id=? AND version=? AND status IN ('pending_review','pending_bqt') RETURNING id, missing_reading
+    note right: Chuyển ĐÚNG bản được duyệt (không INSERT notice mới; nội dung, tổng, hash giữ nguyên).\nOPEN: notice_status chưa có 'approved' riêng; điều kiện "đã duyệt" lấy từ approval_request của lô.
+    alt 1 hàng (vừa chuyển sang issued)
+      loop mỗi fee_notice_line của bản đã duyệt
+        W -> DB: INSERT receivable (notice_line_id UNIQUE, ...) ON CONFLICT DO NOTHING RETURNING id
+        opt có hàng mới
+          W -> DB: INSERT ledger_entry (entry_type=charge, +amount, receivable_id)
+        end
+      end
+      note right: Thiếu chỉ số nước: missing_reading=true, vẫn phát hành các dòng phí khác của bản đã duyệt;\nkhông có dòng nước, không tự tính bằng 0 (FR-MTR-06)
+    else 0 hàng (đã issued từ lần chạy trước)
+      note over W: Bỏ qua: không thêm receivable/charge (UNIQUE notice_line_id + CAS trạng thái); chạy lại không nhân đôi
     end
   end
 end
-W -> DB: INSERT audit_log (fee.issue chunk); enqueue notify.deliver (dedupe_key theo notice)
+W -> DB: INSERT audit_log (fee.issue chunk); enqueue notify.deliver (dedupe_key theo notice, chỉ cho bản vừa issued)
 W -> DB: UPDATE job_queue SET status='done', payload=kết quả WHERE id=? AND locked_by=me AND status='running'
 alt 0 hàng (mất lease)
   W -> DB: ROLLBACK
 else 1 hàng
   W -> DB: COMMIT
 end
-note over C, DB: Kết quả cộng dồn các job con: số thông báo phát hành, số căn missing_reading, số căn bị chặn.\nClient poll GET /jobs/{job_id}. (PROPOSAL: kết quả để trong payload vì job_queue chưa có cột result.)
+
+== Trạng thái tổng hợp của job CHA (PROPOSAL) ==
+C -> Ctl: GET /jobs/{job_id_cha}
+Ctl -> DB: SELECT trạng thái các job con WHERE dedupe_key LIKE 'fee.generate:{batch}:{version}:%'
+Ctl --> C: running nếu còn con queued/running; failed/dead nếu có con failed/dead (kèm số lỗi);\ndone CHỈ KHI mọi con done; kết quả = cộng dồn: số phát hành, missing_reading, bị chặn
+note over C, DB
+  PROPOSAL, OPEN: cần cột parent_job_id hoặc quy ước dedupe_key để truy vấn con (job_queue chưa có cột result/parent);
+  fee_batch chỉ đặt issued_at khi mọi con done (con cuối kiểm lại dưới khóa lô). Kết quả hiện để trong payload.
+end note
 
 == Lỗi, retry và worker chết ==
 opt lỗi trong job
   W -> DB: ROLLBACK
   W -> Q: fail(job, error)
   Q -> DB: UPDATE job_queue SET last_error=?, status = CASE WHEN attempts>=max_attempts THEN 'dead' ELSE 'queued' END,\nrun_at = now() + min(30s * 2^(attempts-1), 1h) + jitter WHERE id=? AND locked_by=me
-  note right: Vượt max_attempts => dead, hiển thị ở GET /jobs/{id} cho BQL
+  note right: Vượt max_attempts => dead, hiển thị ở GET /jobs/{id} cho BQL (cha thể hiện lỗi qua trạng thái tổng hợp)
 end
 group Reaper (định kỳ)
   W -> DB: UPDATE job_queue SET status = (attempts>=max_attempts ? 'dead' : 'queued'), locked_by=NULL\nWHERE status='running' AND locked_until < now()
-  note right: Worker chết => lease hết hạn => job được claim lại; tiến trình cũ nếu sống lại\ncomplete 0 hàng => ROLLBACK. Chạy lại an toàn nhờ UNIQUE(unit_id, period_id)
+  note right: Worker chết => lease hết hạn => job được claim lại; tiến trình cũ nếu sống lại\ncomplete 0 hàng => ROLLBACK. Chạy lại an toàn nhờ CAS trạng thái + UNIQUE(notice_line_id)
 end
 @enduml

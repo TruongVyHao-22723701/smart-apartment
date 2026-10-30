@@ -35,7 +35,7 @@ Mã FR/SC/EX trong các `.puml` được tác giả sơ đồ grep lại trong S
 
 ## 3. Lựa chọn kỹ thuật: hàng đợi/outbox trong PostgreSQL (PROPOSAL — chốt ở Gate 3)
 
-**Khuyến nghị (PROPOSAL):** tự dựng bộ poll trên bảng `job_queue` đã có trong DBML, đặt sau cổng nội bộ `JobQueuePort` (`enqueue(tx, …)`, `claim`, `complete`, `fail`) để đổi được sang pg-boss/BullMQ. Nguồn tham vấn: `opus-architect` (30/10/2026, tác tử độc lập, chỉ đọc); kết luận do phiên chính chấp nhận làm đề xuất, **chưa phải APPROVED**.
+**Khuyến nghị (PROPOSAL, sửa theo review Codex SQ-1, 30/10/2026):** **chưa chốt tự dựng.** Giữ cổng nội bộ `JobQueuePort` (`enqueue(tx, …)`, `claim`, `complete`, `fail`), làm **PoC pg-boss** (tách migration khỏi runtime) trước khi quyết; chỉ nếu PoC không đạt quyền tối thiểu hoặc hợp đồng giao dịch thì dùng bộ poll tối thiểu tự dựng trên `job_queue` đã có trong DBML. Nguồn: `opus-architect` (30/10/2026) nghiêng về tự dựng; Codex phản biện rằng căn cứ chưa đủ — phiên chính chấp nhận phản biện. **Chưa phải APPROVED**; không thêm Redis hay đổi ADR.
 
 | Tiêu chí (options §11.2) | Tự dựng `SKIP LOCKED` | pg-boss |
 |---|---|---|
@@ -44,7 +44,7 @@ Mã FR/SC/EX trong các `.puml` được tác giả sơ đồ grep lại trong S
 | Backoff, giới hạn lần, lỗi nhìn thấy | Tự viết (vài trăm dòng — ước lượng) | Có sẵn |
 | Cron (FR-NTF/MNT) | Tự viết (tick mỗi phút, `ON CONFLICT DO NOTHING`) | Có sẵn |
 | Rủi ro người bảo trì (F-27) | Không phụ thuộc | "Một người bảo trì" (FACT, README) |
-| Phù hợp DBML/vai trò DB (`sa_app` không DDL) | Khớp bảng đã thiết kế | **ASSUMPTION chưa kiểm:** tự tạo schema `pgboss` + tự migrate ⇒ cần quyền DDL, tạo nguồn schema thứ hai ngoài DBML |
+| Phù hợp DBML/vai trò DB (`sa_app` không DDL) | Khớp bảng đã thiết kế | Schema riêng `pgboss` mặc định; tài liệu chính thức có `migrate:false`, `createSchema:false` và CLI migrate riêng (SOURCE CLAIM, đọc 30/10/2026). **UNKNOWN:** chạy được với vai `sa_app` không DDL hay không — cần PoC |
 | Adapter ORM | Không cần | Drizzle/Knex/Kysely/Prisma, không có TypeORM; ORM chưa chốt |
 | Yêu cầu runtime | — | PG ≥ 13, Node ≥ 22.12 (khớp môi trường) |
 
@@ -81,7 +81,7 @@ Mã FR/SC/EX trong các `.puml` được tác giả sơ đồ grep lại trong S
 | ADR-P07 (hàng đợi trong DB) | 03, 06, 07 |
 | ADR-P06/P15, D-050 | 08 |
 
-Phủ 141 FR là việc của Gate 3 (workflow §7.5-2); tài liệu này chỉ truy vết các luồng rủi ro cao.
+Phủ toàn bộ FR (SRS rev.1: 146 FR) là việc của Gate 3 (workflow §7.5-2); tài liệu này chỉ truy vết các luồng rủi ro cao.
 
 ## 6. Quy tắc trình bày
 Mỗi sơ đồ: `' Trace:` ở dòng đầu, `BEGIN`/`COMMIT` đánh dấu ranh giới giao dịch, nhãn tiếng Việt, id ASCII; không dùng tên action ngoài `permission-matrix.json` (đã đối chiếu `gate.scan`, `amenity_booking.create`, `payment.record`, `adjustment.*`, `meter_reading_correction.approve`, `fee_notice.approve`, `ai.control.*`; `ai.run.*` là thao tác của Gateway, không phải action vai trò — security §5).
@@ -99,18 +99,22 @@ External LLM ngoài L0, Payload Approval Policy, PayloadGuard (chỉ điểm ch�
 
 | # | Câu hỏi | Mặc định đề xuất |
 |---|---|---|
-| SQ-1 | Tự dựng hay pg-boss? | Tự dựng sau `JobQueuePort`; thử pg-boss (quyền DDL, schema riêng) chỉ nếu tải/tính năng đòi hỏi |
+| SQ-1 | Tự dựng hay pg-boss? | Giữ `JobQueuePort`; PoC pg-boss trước (migration bằng vai riêng, runtime không DDL, enqueue/complete cùng giao dịch nghiệp vụ, kill/reclaim, stale completion). PoC **NOT RUN**, cài gói bên thứ ba cần người dùng đồng ý. Chỉ khi PoC không đạt mới tự dựng tối thiểu |
 | SQ-2 | Sửa DBML cho SEQ-F2/F3 và data-model §6 (SEQ-F1) | Có, ở rev kế tiếp, kèm Codex re-check |
 | SQ-3 | Cỡ chunk phát hành lô | 50 căn, đo lại trên dữ liệu tổng hợp |
 | SQ-4 | `failed` vs `dead` | Như SEQ-F4 |
 | SQ-5 | Mã lỗi suy ra ở §7.1 | Thêm vào api-contract §3 |
 
 ## 10. Kiểm tra
-- Cú pháp/bố cục PlantUML: **NOT RUN** — máy chỉ có Java 1.8; jar v1.2026.9 cần Java 17 và không có trong repo (AGENTS.md). Chưa render SVG nên chưa thấy bố cục. Việc còn lại: render theo lô ≤ 12 tệp khi có Java 17.
+- PlantUML: 8/8 `-checkonly` và render SVG/PNG thành công (Java 17.0.8 tại `C:/Program Files/Java/jdk-17`, PATH mặc định là Java 8; PlantUML MIT 1.2026.9; chạy ngoài repo, đầu ra ở `E:/CodexScratch/author-render/`). Codex đã kiểm độc lập bản trước sửa; đã xem PNG seq-05/06/08 sau sửa, các sơ đồ còn lại chưa xem. Cú pháp đúng không chứng minh đúng nghiệp vụ; bố cục in A4 chưa xác nhận. Chưa kiểm PostgreSQL đồng thời/PoC pg-boss/benchmark chunk (NOT RUN).
 - `check.ps1` và `trace_lint`: xem PR.
+
+## 12. Sửa theo review Codex (30/10/2026, snapshot e7a10dc)
+8 finding SQ-RV-01…08 đều ACCEPT và đã sửa trong `.puml`; trả lời từng finding ở `docs/reviews/codex-task-007-sequence.md`. Thay đổi chính: (01) job con phát hành đúng bản `fee_notice` đã duyệt (id/version/hash), không INSERT mới; (02) Policy xét action thật của endpoint, Gateway ánh xạ sang `ai.run.*`; (03) mọi nhánh từ chối/rollback dùng `break`; (04) đính chính tính lại mọi kỳ bị ảnh hưởng; (05) đọc lại nghi trùng dưới khóa; (06) delivery có trạng thái, retry được; (07) hủy là CAS, hoàn counter một lần; (08) publisher là HC. Idempotency chiếm key trong giao dịch nghiệp vụ (PROPOSAL).
+Còn OPEN: job cha chỉ "đã chia việc", cần `parent_job_id` hoặc quy ước `dedupe_key` để trả trạng thái tổng hợp (mở rộng SEQ-F1…F3); `receivable_id` đích của bút toán điều chỉnh đính chính; người nhận thông báo chụp lúc publish (mặc định theo DBML, chưa có quy tắc duyệt); `max_delivery_attempts`; n = 1 + guests ở đặt chỗ (giả định); AF-009; lease cần định nghĩa `locked_by` duy nhất theo lần claim/fencing trước khi chốt tự dựng.
 
 ## 11. Checkpoint
 - **Done:** 8 sơ đồ nguồn, bất biến/ca kiểm thử, lựa chọn hàng đợi (PROPOSAL), danh sách phát hiện SEQ-F1…F6.
 - **Decisions:** không có quyết định APPROVED mới; ghi `add-log` về đề xuất hàng đợi.
-- **Open:** SQ-1…SQ-5; render PlantUML; Codex review #4.
-- **Next:** Codex review; người dùng quyết SQ-1/SQ-2; #5 `ui-flows` chỉ khi người dùng ra lệnh.
+- **Open:** SQ-1…SQ-5; PoC pg-boss; benchmark chunk (10/50/100); Codex re-check SQ-RV-01…08; `parent_job_id`/trạng thái tổng hợp job cha; AF-009.
+- **Next:** Codex re-check theo `docs/reviews/codex-task-007-sequence.md`; người dùng quyết SQ-1 sau PoC và SQ-2; #5 `ui-flows` chỉ khi người dùng ra lệnh.
