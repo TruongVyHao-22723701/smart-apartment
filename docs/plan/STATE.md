@@ -1,6 +1,7 @@
 # Project state (short) — update at the end of every task
 
-**Updated:** 30/10/2026 · **Phase:** Gate 4 APPROVED (D-085); D-002 gỡ cho L0A (D-086) · **Next:** TASK-009 brief cho L0A (kèm danh sách gói để người dùng đồng ý; xin đồng ý Compose/Actions) → T08-L0A-1. Các ASK khác ở mục 14 dòng 10 của kế hoạch vẫn mở.
+**Updated:** 30/10/2026 · **Phase:** Gate 4 APPROVED (D-085); D-002 gỡ cho `T08-L0A-1…15` (D-086, D-088) · **Next:** người dùng duyệt brief TASK-009 `docs/handoff/codex/slice-00-l0a.md` (danh sách gói mục 4, câu hỏi Q1–Q5) → Codex làm T08-L0A-1. Các ASK khác ở mục 14 dòng 10 của kế hoạch vẫn mở.
+30/10/2026: TASK-009 DRAFT brief `L0A` (nhánh `claude/task-009-l0a-brief`): 15 task, gói ghim từ registry npm (TS 6.0.3, không 7.x; Node ≥ 22.22.2, máy hiện 22.18.0); chưa cài gói, chưa viết mã.
 30/10/2026: PR #18 (kế hoạch TASK-008) đã merge; người dùng duyệt Gate 4 (D-085). D-087: đồng ý Compose (L0A-1) và GitHub Actions (L0A-12). Plan rev.1 (nhánh `claude/plan-rev1`): 80 task (+`L0A-15` nền giao diện, `L0B-11` HTTPS demo, `L0B-12` ASVS, `L0B-13` E2E), NFR → lát, 50/50 UC → lát; 5 FR của CR-001 chưa có UC (tài liệu use case cần cập nhật riêng).
 Trước đó: Gate 3 APPROVED (D-084). Còn mở: Codex re-check 5 mục Gate 3, ERD ảnh, AF-019…024/AF-026/P3 chưa rà, PoC ở lát 0, CR-002 chưa duyệt. Lịch sử trước đó: CR-001 áp dụng (D-078), SRS rev.1 = 146 FR.
 30/10/2026: TASK-008 DRAFT `docs/plan/implementation-plan-v0.1.md` (nhánh `claude/task-008-plan`): 22 lát (L0A/L0B + S01…S20), 76 task, 7 PoC ở lát 0, 146/146 FR có lát chủ (script); chờ người dùng duyệt Gate 4, chưa viết mã (D-002). Bước tiếp: Gate 4 → TASK-009 cho L0A → T08-L0A-1.
