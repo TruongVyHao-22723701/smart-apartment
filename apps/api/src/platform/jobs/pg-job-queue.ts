@@ -107,9 +107,16 @@ export class PgJobQueue extends JobQueuePort {
 
     const existing = await tx.db
       .selectFrom('job_queue')
-      .select('id')
+      .select(['id', 'kind', 'parent_job_id'])
       .where('dedupe_key', '=', request.dedupeKey ?? '')
       .executeTakeFirstOrThrow();
+    // A key reused for other work is a programming error, not a duplicate to swallow.
+    if (
+      existing.kind !== request.kind ||
+      existing.parent_job_id !== (request.parentJobId ?? null)
+    ) {
+      throw new AppError(500, 'JOB_DEDUPE_CONFLICT', 'Job không hợp lệ', 'dedupe key reused');
+    }
     return { id: existing.id, created: false };
   }
 

@@ -26,7 +26,11 @@ export interface EnqueueRequest {
 
 export interface EnqueueResult {
   id: string;
-  /** false when `dedupeKey` matched an existing job (that job's id is returned). */
+  /**
+   * false when `dedupeKey` matched an existing job (that job's id is returned). That job may belong
+   * to another user, who alone can read it (§8.17): a use case seeing `created: false` answers with
+   * the business state (or 409), never with this id (PROPOSAL, review L4-03).
+   */
   created: boolean;
 }
 

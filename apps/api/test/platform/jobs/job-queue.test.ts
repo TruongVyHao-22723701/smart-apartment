@@ -6,6 +6,7 @@ import { Pool } from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
+  AppError,
   AuditService,
   Clock,
   FixedClock,
@@ -186,7 +187,7 @@ describe.skipIf(!hasDb)('job queue (PoC-2)', { timeout: 30_000 }, () => {
       expect(await row(idBad)).toMatchObject({
         status: 'queued',
         attempts: 1,
-        last_error: 'technical failure',
+        last_error: 'Error', // raw messages are not stored (review L4-02)
       });
       expect(await row(idBiz)).toMatchObject({ status: 'failed', attempts: 1 });
       const count = async (m: string) =>
@@ -406,6 +407,66 @@ describe.skipIf(!hasDb)('job queue (PoC-2)', { timeout: 30_000 }, () => {
       work: async () => undefined,
     });
     expect(result).toMatchObject({ chunks: 3, processed: 3 });
+  });
+
+  describe('review L4: worker batch, failures, dedupe misuse', () => {
+    it('keeps the leases of jobs still waiting in the batch alive', async () => {
+      const k = kind('batch');
+      const first = await enqueue(k);
+      const second = await enqueue(k);
+      worker.configure({ leaseMs: 90 });
+      let waitingLease: Date | undefined;
+      worker.register(k, async (_tx, job) => {
+        if (job.id !== first.id) return;
+        clock.advance(LEASE);
+        await new Promise((resolve) => setTimeout(resolve, 150)); // heartbeats every 30 ms
+        waitingLease = (await row(second.id)).locked_until;
+      });
+      try {
+        expect(await worker.runOnce()).toBeGreaterThanOrEqual(2); // earlier kinds may be due too
+      } finally {
+        worker.configure({ leaseMs: LEASE });
+      }
+      expect(waitingLease!.getTime()).toBeGreaterThan(clock.now().getTime());
+      expect(await row(second.id)).toMatchObject({ status: 'done', attempts: 1 });
+    });
+
+    it('a failure on the last attempt ends dead, with a sanitised last_error', async () => {
+      const k = kind('fail-dead');
+      const { id } = await enqueue(k, { maxAttempts: 1 });
+      worker.register(k, async () => {
+        throw Object.assign(new Error('value "Nguyen Van A" violates check'), { code: '23514' });
+      });
+      await worker.runOnce();
+      expect(await row(id)).toMatchObject({ status: 'dead', last_error: 'Error 23514' });
+    });
+
+    it('a 5xx AppError is retried; a JobFailedError is not', async () => {
+      const retry = kind('retry-5xx');
+      const stop = kind('no-retry');
+      const a = await enqueue(retry);
+      const b = await enqueue(stop);
+      worker.register(retry, async () => {
+        throw new AppError(503, 'DEPENDENCY_DOWN', 'tạm ngưng');
+      });
+      worker.register(stop, async () => {
+        throw new JobFailedError('chunk rejected');
+      });
+      await worker.runOnce();
+      expect(await row(a.id)).toMatchObject({
+        status: 'queued',
+        last_error: 'AppError DEPENDENCY_DOWN',
+      });
+      expect(await row(b.id)).toMatchObject({ status: 'failed', last_error: 'chunk rejected' });
+    });
+
+    it('rejects a dedupe key reused for another kind', async () => {
+      const key = `jq${run}:reuse`;
+      await enqueue(kind('reuse-a'), { dedupeKey: key });
+      await expect(enqueue(kind('reuse-b'), { dedupeKey: key })).rejects.toMatchObject({
+        code: 'JOB_DEDUPE_CONFLICT',
+      });
+    });
   });
 
   describe('GET /api/v1/jobs/{id} (PROPOSAL: requester only)', () => {

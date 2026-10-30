@@ -36,7 +36,7 @@ const DEFAULTS: WorkerOptions = {
 export class JobWorker {
   private readonly handlers = new Map<string, JobHandler>();
   private options: WorkerOptions = DEFAULTS;
-  private timers: NodeJS.Timeout[] = [];
+  private readonly timers = new Map<string, NodeJS.Timeout>();
   private running = false;
 
   constructor(
@@ -58,7 +58,26 @@ export class JobWorker {
     const jobs = await this.tx.run((tx) =>
       this.queue.claim(tx, { workerId, kinds: [...this.handlers.keys()], limit: batch, leaseMs }),
     );
-    for (const job of jobs) await this.process(job);
+    if (jobs.length === 0) return 0;
+    // Jobs run one after another, so the whole batch keeps its leases alive until each one ends;
+    // otherwise a job still waiting its turn could expire and run twice.
+    const pending = new Set(jobs);
+    const beat = setInterval(
+      () => {
+        for (const job of pending) {
+          void this.tx.run((tx) => this.queue.heartbeat(tx, job, leaseMs)).catch(() => undefined);
+        }
+      },
+      Math.max(leaseMs / 3, 1),
+    );
+    try {
+      for (const job of jobs) {
+        await this.process(job);
+        pending.delete(job);
+      }
+    } finally {
+      clearInterval(beat);
+    }
     return jobs.length;
   }
 
@@ -69,37 +88,30 @@ export class JobWorker {
   start(): void {
     if (this.running) return;
     this.running = true;
-    const loop = (fn: () => Promise<unknown>, ms: number): void => {
+    const loop = (name: string, fn: () => Promise<unknown>, ms: number): void => {
       const tick = (): void => {
         if (!this.running) return;
         fn()
           .catch(() => undefined)
           .finally(() => {
-            if (this.running) this.timers.push(setTimeout(tick, ms));
+            if (this.running) this.timers.set(name, setTimeout(tick, ms));
           });
       };
       tick();
     };
-    loop(() => this.runOnce(), this.options.pollMs);
-    loop(() => this.reap(), this.options.reapMs);
+    loop('poll', () => this.runOnce(), this.options.pollMs);
+    loop('reap', () => this.reap(), this.options.reapMs);
   }
 
   stop(): void {
     this.running = false;
-    for (const timer of this.timers) clearTimeout(timer);
-    this.timers = [];
+    for (const timer of this.timers.values()) clearTimeout(timer);
+    this.timers.clear();
   }
 
   private async process(job: ClaimedJob): Promise<void> {
     const handler = this.handlers.get(job.kind);
     if (!handler) return;
-    const beat = setInterval(
-      () =>
-        void this.tx
-          .run((tx) => this.queue.heartbeat(tx, job, this.options.leaseMs))
-          .catch(() => undefined),
-      Math.max(this.options.leaseMs / 3, 1),
-    );
     try {
       // Handler writes and the completion share one transaction; a stale lease makes complete()
       // throw and everything the handler wrote rolls back.
@@ -109,15 +121,30 @@ export class JobWorker {
       });
     } catch (err) {
       if (err instanceof JobLeaseLostError) return; // someone else owns the job now
-      const retryable = !(err instanceof JobFailedError || err instanceof AppError);
-      const error = err instanceof Error ? err.message : 'unknown error';
+      const retryable = !(
+        err instanceof JobFailedError ||
+        (err instanceof AppError && err.status < 500)
+      );
       await this.tx
-        .run((tx) => this.queue.fail(tx, job, { error, retryable }))
+        .run((tx) => this.queue.fail(tx, job, { error: safeError(err), retryable }))
         .catch((e: unknown) => {
           if (!(e instanceof JobLeaseLostError)) throw e;
         });
-    } finally {
-      clearInterval(beat);
     }
   }
 }
+
+/**
+ * `last_error` must stay free of data (DBML: sanitised, no PII). Driver and library messages can
+ * quote row values, so only the error class and code are kept; a `JobFailedError` message is
+ * written by the handler author for this column and is kept as is.
+ */
+export const safeError = (err: unknown): string => {
+  if (err instanceof JobFailedError) return err.message.slice(0, 500);
+  if (err instanceof AppError) return `AppError ${err.code}`;
+  if (!(err instanceof Error)) return 'unknown error';
+  const code = (err as { code?: unknown }).code;
+  return typeof code === 'string' && /^[0-9A-Z_]{1,40}$/.test(code)
+    ? `${err.name} ${code}`
+    : err.name;
+};
