@@ -17,9 +17,13 @@ PR's "Constraint delta". Do not copy this list into other files; point here.
   local AI on by default, external LLM OFF (L0), global AI kill switch. Kill switch roles (D-050):
   activate = system admin or head/deputy of management board; re-enable and AI flags = system admin
   only; all audited.
-- **Scope of current work:** TASK-007 started 19/10/2026 (D-058) for design outputs only (DRAFT in
-  `docs/design/`, not Gate 3; D-002 lifted for design only, D-054). Do not scaffold code, add
-  Dockerfiles or pipelines until the user says so; new design outputs (#4, #5) also wait for the user.
+- **Gate 3 APPROVED (D-084, 30/10/2026):** the TASK-007 design set in `docs/design/` is the design
+  baseline. The six technical choices (ORM/migration, job queue, auth/policy package, validation/OpenAPI,
+  Vite build, QR decoder) are approved only conditionally: direction in `docs/design/gate3-closure-v0.1.md` §3,
+  accepted by a PoC in slice 0 (D-080); if a PoC fails the choice reopens; install no third-party package
+  without consent.
+- **Scope of current work:** TASK-008 (implementation plan) is next. D-002 is still lifted for design
+  only (D-054): do not scaffold code, add Dockerfiles or pipelines until the user says so.
 - **Still NOT approved** (do not implement as if decided): detailed MVP cut list (D-079 only orders waves: wave 1 first; no FR is cut), MFA/TOTP, LLM provider and
   budget, Payload Approval Policy, requirement changes outside the SRS (including a FR for the kill
   switch), Web Push, RPO/RTO (candidate 24h/4h only), and every PROPOSAL / TASK-007 detail inside an ADR.
