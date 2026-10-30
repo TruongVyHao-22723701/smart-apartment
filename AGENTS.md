@@ -22,7 +22,11 @@ PR's "Constraint delta". Do not copy this list into other files; point here.
   Vite build, QR decoder) are approved only conditionally: direction in `docs/design/gate3-closure-v0.1.md` §3,
   accepted by a PoC in slice 0 (D-080); if a PoC fails the choice reopens; install no third-party package
   without consent.
-- **Scope of current work:** TASK-008 (implementation plan) is next. D-002 is still lifted for design
+- **Gate 4 APPROVED (D-085, 30/10/2026):** `docs/plan/implementation-plan-v0.1.md` is the delivery
+  baseline (slices, tasks, PoC gates). The separate ASKs in its §14 row 10 (lift D-002 for L0A, package
+  list, Compose/Actions/Dockerfile, PROPOSAL thresholds, U1 conflict, DN-1…DN-4, §2.3 defaults) are not
+  approved by it.
+- **Scope of current work:** TASK-009 (handoff for L0A) is next. D-002 is still lifted for design
   only (D-054): do not scaffold code, add Dockerfiles or pipelines until the user says so.
 - **Still NOT approved** (do not implement as if decided): detailed MVP cut list (D-079 only orders waves: wave 1 first; no FR is cut), MFA/TOTP, LLM provider and
   budget, Payload Approval Policy, requirement changes outside the SRS (including a FR for the kill

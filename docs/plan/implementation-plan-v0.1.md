@@ -1,6 +1,6 @@
 # Kế hoạch triển khai theo lát — v0.1 (TASK-008, trình Gate 4)
 
-**Trạng thái:** DRAFT · PROPOSAL chờ người dùng duyệt Gate 4 (tài liệu này không tự duyệt) · **Ngày:** 30/10/2026
+**Trạng thái:** Gate 4 APPROVED 30/10/2026 (D-085); các ASK ở mục 14 dòng 10 vẫn chờ duyệt riêng · **Ngày:** 30/10/2026
 **Nhánh:** `claude/task-008-plan` (tách từ `main` @ `2f85b73`, sau PR #17) · **Phạm vi:** chỉ lập kế hoạch. Không mã,
 không cài gói, không build, không sửa SRS/ADR/`docs/design/*`/DBML/script/`AGENTS.md`.
 **Nhãn:** FACT · SOURCE CLAIM · ASSUMPTION · PROPOSAL · APPROVED DECISION (theo `AGENTS.md`). Mọi hạng mục kế hoạch
