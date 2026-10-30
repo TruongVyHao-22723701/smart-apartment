@@ -1,0 +1,89 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>skill-sources-review-v0.1</title><style>body{font:15px/1.6 system-ui,sans-serif;max-width:1100px;margin:24px auto;padding:0 16px;color:#222}
+table{border-collapse:collapse;display:block;overflow:auto}td,th{border:1px solid #ccc;padding:4px 8px;vertical-align:top}
+th{background:#f3f3f3}pre{background:#f6f6f6;padding:10px;overflow:auto}code{font-size:13px}
+img{max-width:100%;height:auto;background:#fff;border:1px solid #ddd}
+@media (prefers-color-scheme:dark){body{background:#161616;color:#ddd}th{background:#222}td,th{border-color:#444}pre{background:#222}a{color:#8ab4f8}}</style></head><body><h1>Đánh giá lại nhận xét của Codex về 5 nguồn skill/agent — v0.1</h1>
+<p><strong>Trạng thái:</strong> DRAFT — PROPOSAL · <strong>Ngày kiểm:</strong> 19/10/2026 · Không cài, không chạy script bên ngoài.
+Bổ sung cho <a href="skill-candidates-v0.1.html">skill-candidates-v0.1.md</a>. Bản tải về để đọc nằm ở scratchpad của phiên, không đưa vào repo.</p>
+<h2>1. Đã kiểm chứng (FACT, đọc trực tiếp qua <code>gh api</code>)</h2>
+<table>
+<thead>
+<tr>
+<th>Nguồn (phiên bản)</th>
+<th>Nhận xét của Codex</th>
+<th>Kết quả kiểm</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>davila7/claude-code-templates@69a7fa9</code> senior-architect, senior-fullstack</td>
+<td>6 script có <code>analyze()</code> rỗng, luôn báo success</td>
+<td><strong>Đúng</strong>. Hai script khác nhau chỉ ở tên lớp/chuỗi mô tả. <strong>Codex còn nói nhẹ</strong>: 6 file <code>references/*.md</code> (~1,6 KB mỗi file) cũng là placeholder (&quot;Pattern 1&quot;, &quot;Benefit 1&quot;, &quot;Tool 1: Purpose&quot;). Cả hai skill là khung sinh tự động, không có nội dung chuyên môn</td>
+</tr>
+<tr>
+<td>cùng commit, <code>memory-integration.json</code></td>
+<td><code>npx -y</code>, không pin phiên bản, không đặt đường dẫn lưu</td>
+<td><strong>Đúng</strong>: <code>npx -y @modelcontextprotocol/server-memory</code>, không có <code>MEMORY_FILE_PATH</code>. <code>-y</code> + không pin trái quy tắc <code>skill-router</code> §3</td>
+</tr>
+<tr>
+<td>cùng commit, <code>prompt-engineer.md</code></td>
+<td>Có ích khi đã có prompt/model/bộ test</td>
+<td><strong>Đúng</strong>; agent ~20 KB, mặc định hỏi yêu cầu rồi A/B test — chưa có đối tượng để áp dụng (External LLM tắt L0, nhà cung cấp chưa duyệt, D-053)</td>
+</tr>
+<tr>
+<td><code>affaan-m/ECC@76aaa77</code> (MIT)</td>
+<td>Lấy chọn lọc security-review, verification-loop</td>
+<td><strong>Đúng</strong>, nhưng quy mô cần nói rõ: 4.621 file, 311 skill, 71 agent, có hooks. <code>security-review</code> (511 dòng) gắn Next.js/Supabase/JWT localStorage; <code>verification-loop</code> (135 dòng) là npm build/lint/test, coverage 80 %, grep <code>sk-</code>/<code>console.log</code></td>
+</tr>
+</tbody></table>
+<h2>2. Chỗ tôi không đồng ý hoặc cần sửa</h2>
+<ol>
+<li><strong><code>verification-loop</code> phần lớn đã có.</strong> <code>scripts/check.ps1</code> đã chạy doc-trace-lint + declog check + secret scan (và dùng cho pre-commit). Tạo thêm một skill sẽ trùng. Phần còn thiếu chỉ là <strong>quy ước báo cáo bằng chứng</strong> (PASS / FAIL / NOT RUN / N/A, phiên bản kiểm, giới hạn) → đưa vào <code>skill-router</code> §7 hoặc ứng viên <code>ba-task-runner</code> (#4 trong skill-candidates). Phần build/typecheck/test: viết khi có code (YAGNI), không viết trước.</li>
+<li><strong>Checklist bảo mật không nên chép quy tắc nghiệp vụ vào skill.</strong> Codex đề xuất đưa &quot;quyền theo căn/tòa, maker-checker, idempotency, QR, Kill Switch&quot; vào skill. Điều này trái nguyên tắc §3.2 của skill-candidates (&quot;skill không chứa D-xxx&quot;) và tạo <strong>nguồn sự thật thứ hai dễ lệch</strong> — đúng rủi ro Codex dùng để bác memory. Cách đúng: skill chứa <em>câu hỏi kiểm</em> + trỏ ID (SRS FR/BR, ADR-P04, D-050…), không chép nội dung.</li>
+<li><strong>Sai nhãn trạng thái.</strong> Codex viết &quot;AI Kill Switch theo quyết định đã duyệt&quot;. Cần tách hai lớp: <strong>vai trò</strong> Kill Switch (D-050) đã APPROVED qua D-053 (ADR-P15 §2.2); <strong>FR Kill Switch</strong> không thuộc D-053 và nay là FR-AI-16 do CR-001 thêm (USER DECISION D-074, chưa Gate 3). Ghi gộp thành &quot;quy tắc đã duyệt&quot; là không chính xác. <em>(đính chính 19/10/2026)</em></li>
+<li><strong>Bỏ qua bằng chứng sẵn có.</strong> <code>docs/audit/01-findings.md</code> đã có 29 finding thật (AF-001…004 P1 về tiền/phân quyền/tách quyền; AF-014 BOLA; AF-015 tách quyền). Checklist nên <strong>rút từ các nhóm lỗi đã xảy ra</strong> này (đúng nguyên tắc &quot;chỉ đóng gói cái đã gây lỗi&quot;), dùng OWASP ASVS 5.0 / API Security Top 10 làm khung chung thay cho ví dụ Next.js/Supabase của ECC.</li>
+<li><strong>Senior-architect/fullstack: bác hẳn</strong>, không phải &quot;không thêm bản này&quot;. Không có nội dung để học.</li>
+<li><strong>Memory:</strong> đồng ý chưa thêm; lý do mạnh hơn Codex nêu — dự án đã có <strong>ba</strong> nơi lưu ngữ cảnh (decision-log, checkpoint/STATE.md, auto-memory của Claude Code). Thêm thứ tư làm tăng lệch.</li>
+</ol>
+<h2>3. Khuyến nghị (PROPOSAL)</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Việc</th>
+<th>Mức</th>
+<th>Khi nào</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>Không cài nguồn nào trong 5 nguồn</td>
+<td>AUTO</td>
+<td>Ngay</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Thêm quy ước báo cáo bằng chứng vào <code>skill-router</code> §7 (vài dòng)</td>
+<td>AUTO</td>
+<td><strong>Đã làm</strong> 19/10/2026</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Skill <code>design-security-review</code>: checklist câu hỏi rút từ AF-001…029 + ASVS 5.0/API Top 10, trỏ ID chứ không chép quy tắc</td>
+<td>PROPOSE</td>
+<td>Sau khi xử lý xong audit TASK-007</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Prompt eval (baseline, bộ test cố định, không log PII)</td>
+<td>—</td>
+<td>Khi duyệt nhà cung cấp LLM/Payload Policy</td>
+</tr>
+</tbody></table>
+<h2>Checkpoint</h2>
+<ul>
+<li><strong>Xong:</strong> kiểm chứng 5 nguồn ở đúng commit; đối chiếu với <code>check.ps1</code>, skill-router, skill-candidates, decision-log, audit.</li>
+<li><strong>Quyết định:</strong> USER DECISION 19/10/2026: thêm quy ước PASS/FAIL/NOT RUN/N/A vào <code>skill-router</code> §7 (đã làm, <code>check.ps1</code> PASS). Các mục khác vẫn là PROPOSAL.</li>
+<li><strong>Câu hỏi mở:</strong> <del>CLAUDE.md ghi &quot;TASK-007 has not started&quot;</del> — đã sửa 19/10/2026 trong CLAUDE.md và AGENTS.md theo D-058 (TASK-007 đã bắt đầu ở mức thiết kế DRAFT, chưa có mã).</li>
+<li><strong>Bước tiếp:</strong> mục 3 sau khi xử lý xong audit TASK-007.</li>
+</ul>
+</body></html>

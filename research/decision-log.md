@@ -187,6 +187,7 @@ Theo [03-gaps-and-decisions.md](gptwork-synthesis/03-gaps-and-decisions.md) — 
 - 19/10/2026 — Q-1 (CR-001 §8) chốt thành D-076: kỳ theo lịch chốt hằng tháng kèm R-1, R-3, R-4, R-5; R-2 prototype chỉ per_meter.
 - 19/10/2026 — CR-001 §5 và bảng mặc định §6 được phê duyệt mức đặc tả (D-077); sửa câu điều kiện §5 theo D-076; CR chưa áp dụng, không phải Gate 3.
 - 19/10/2026 — Áp dụng CR-001 (D-078): SRS rev.1, SD-02/03/13/14 + SVG, permission-matrix, DBML/data-model/security/api rev.1; sửa CLAUDE.md, AGENTS.md (TASK-007 đã bắt đầu ở mức thiết kế), skill-sources-review.
+- 30/10/2026 — TASK-007 rev.2: sửa REV1-01…05 (review Codex rev.1) trên claude/task-007-close; DBML 74 bảng parse OK
 
 ## E. Ghi chú mâu thuẫn nguồn (chưa quyết định)
 
