@@ -1,6 +1,7 @@
 # Kế hoạch triển khai theo lát — v0.1 (TASK-008, trình Gate 4)
 
 **Trạng thái:** Gate 4 APPROVED 30/10/2026 (D-085); các ASK ở mục 14 dòng 10 vẫn chờ duyệt riêng · **Ngày:** 30/10/2026
+**rev.1 (30/10/2026):** thêm 4 task (`L0A-15` nền giao diện, `L0B-11` HTTPS demo, `L0B-12` rà ASVS, `L0B-13` E2E), log có cấu trúc ở `L0A-3`, bảng NFR → lát (10.4), phụ lục A use case → lát.
 **Nhánh:** `claude/task-008-plan` (tách từ `main` @ `2f85b73`, sau PR #17) · **Phạm vi:** chỉ lập kế hoạch. Không mã,
 không cài gói, không build, không sửa SRS/ADR/`docs/design/*`/DBML/script/`AGENTS.md`.
 **Nhãn:** FACT · SOURCE CLAIM · ASSUMPTION · PROPOSAL · APPROVED DECISION (theo `AGENTS.md`). Mọi hạng mục kế hoạch
@@ -14,7 +15,7 @@ là PROPOSAL cho đến Gate 4. Không có quyết định APPROVED mới trong 
 - **22 lát:** lát 0 = `L0A` (tối thiểu để bắt đầu an toàn, gồm PoC-1…4, PoC-7 và phần build của PoC-5) + `L0B` (hoàn thiện theo nhu cầu lát
   sau, gồm PoC-6 QR và phần PWA của PoC-5); 20 lát nghiệp vụ `S01`…`S20` theo đợt D-079: đợt 1 = `S01`…`S13`, đợt 2 = `S14`–`S15`,
   đợt 3 = `S16`–`S18`, đợt 4 = `S19`, đợt 5 = `S20`.
-- **76 task** (`T08-<lát>-<n>`), mỗi task là một PR review được trong một lượt; kích thước tương đối S/M/L, không ngày tuyệt đối.
+- **80 task** (`T08-<lát>-<n>`), mỗi task là một PR review được trong một lượt; kích thước tương đối S/M/L, không ngày tuyệt đối.
 - **Phủ FR:** 146/146 FR có đúng một lát chủ (kiểm bằng script, mục 3.4); 5 FR "không cần mã riêng" vẫn có lát kiểm chứng.
 - **Critical path:** `L0A` (CI → migration + vai DB → nền L0 → phiên → Policy) → `S01` cư trú → `S03`/`S05` → `S06-2…4`
   phát hành phí → `S07-3` → `S08` điều chỉnh/đảo/đính chính/đóng sổ → `S13` nghiệm thu đợt 1 (mốc kiểm tra của người dùng,
@@ -188,7 +189,7 @@ Quy ước mã cụ thể (thư mục, tên tệp, lệnh) để TASK-009 viết
 | L0A-a | Khung monorepo: NestJS (`apps/api`), React + TS + Tailwind qua Vite (`apps/web`); `/health`, `/ready`; log ứng dụng không PII | Mọi lát cần | ADR-P01…P02, ADR-P10, ADR-P14 | PoC-5 (build) |
 | L0A-b | Docker Compose: PostgreSQL 17, api, web; cấu hình qua biến môi trường mẫu (không `.env` thật) | Test tích hợp cần DB thật | ADR §6, D-053 | — |
 | L0A-c | Migration SQL-first có phiên bản; vai DB `sa_owner`/`sa_app`/`sa_retention`/`sa_report`/`sa_backup`; GRANT/REVOKE; trigger chỉ-thêm; bảng mốc phạm vi `project`, `building` (DN-2) | Bất biến chỉ-thêm và phạm vi tòa phải có trước bảng nghiệp vụ | data-model §7, ADR-P03, NT-E1/E3 | PoC-1 |
-| L0A-d | Nền L0: `TxContext`, `AuditService` (`audit_log` chỉ-thêm, PII ghi `{"changed":true}`), `Idempotency` (khóa gắn người dùng + endpoint + hash, AF-023), bus sự kiện đồng bộ, cổng `Clock` (Asia/Ho_Chi_Minh, giả lập giờ trong test), định dạng lỗi api §3 | Mọi lát ghi nghiệp vụ + audit + job cùng giao dịch | data-model §6A L0, api §3, §5 | PoC-7 |
+| L0A-d | Nền L0: `TxContext`, `AuditService` (`audit_log` chỉ-thêm, PII ghi `{"changed":true}`), `Idempotency` (khóa gắn người dùng + endpoint + hash, AF-023), bus sự kiện đồng bộ, cổng `Clock` (Asia/Ho_Chi_Minh, giả lập giờ trong test), log có cấu trúc kèm request id (không PII), định dạng lỗi api §3 | Mọi lát ghi nghiệp vụ + audit + job cùng giao dịch | data-model §6A L0, api §3, §5 | PoC-7 |
 | L0A-e | `JobQueuePort` + worker + reaper + `GET /jobs/{id}` | Phát hành phí, thông báo, kết thúc cư trú đều cần | sequence §3, SQ-1 | PoC-2 |
 | L0A-f | Xác thực: tài khoản tách cá nhân, phiên lưu DB, đăng nhập/đăng xuất/`/auth/me`, CSRF, khóa tạm khi sai, băm mật khẩu | Mọi API cần người gọi | ADR-P04, NFR-01, FR-AUTH-01 | PoC-3 (phiên) |
 | L0A-g | Policy deny-by-default + Guard; phạm vi tòa; `PolicyPort`/`ResidencyReader` (giao diện); hiển thị PII theo vai trò; harness NT-A với fixture kỳ vọng độc lập; cách ghi `authz.denied` (AF-024) | Mọi endpoint phải qua Policy từ đầu (NFR-02) | security §3, §5, §14, FR-AUTH-02/05/06 | PoC-3 (Policy) |
@@ -199,6 +200,7 @@ Quy ước mã cụ thể (thư mục, tên tệp, lệnh) để TASK-009 viết
 | L0A-l | Seed nền + reset lặp lại: 2 tòa, tài khoản mọi vai trò kể cả nhân viên chỉ một tòa | Test quyền và demo cần dữ liệu ngay | success-criteria §7 DS-1 | — |
 | L0A-m | CI: lint, typecheck, test (dịch vụ PostgreSQL), migration xuôi trên DB sạch, `scripts/check.ps1`, luật phụ thuộc module, cổng NT-A | Cổng merge cho mọi PR sau; việc cắt ngang nên làm ngay sau L0A-a, trước migration | ADR §6, data-model §6A luật CI | — |
 | L0A-n | Fixture kỳ vọng NT-A độc lập với Policy (NT-A2) | Harness của L0A-g không được suy ra kỳ vọng từ chính Policy | security §14.1 | PoC-3 |
+| L0A-o | Nền giao diện dùng chung: token Tailwind; component form, bảng, phân trang, hộp thoại, tải ảnh, nhập lý do; trạng thái tải/lỗi/rỗng; định dạng VND và ngày giờ Asia/Ho_Chi_Minh; bố cục mobile/desktop; tiếng Việt có dấu; truy cập cơ bản | Mọi lát dựng màn hình từ E1; làm một lần để giao diện thống nhất | ui-flows §1, §3, §5; NFR-06 | — |
 
 ### 5.2. `L0B` — hoàn thiện theo nhu cầu lát sau
 
@@ -214,6 +216,9 @@ Quy ước mã cụ thể (thư mục, tên tệp, lệnh) để TASK-009 viết
 | L0B-h | PoC-6 giải mã QR trên thiết bị thật | `S14`, `S15` (nên chạy sớm vì rủi ro iOS) | Không chặn đợt 1 | gate3-closure §3 |
 | L0B-i | Kiểm lệch OpenAPI sinh từ mã với 200 endpoint của api §8 (client FE đã sinh ở L0A-i) | `S13` | Chỉ có ý nghĩa khi các lát đợt 1 xong | api §8, §10.1 |
 | L0B-j | Phát hành: image có tag, duyệt triển khai thủ công, rollback = tag trước, sao lưu trước migrate, kiểm migration mở rộng/co lại; **cổng:** người dùng đồng ý Dockerfile/pipeline | `S13` | Chưa có bản để phát hành trước đợt 1 | ADR-P11, ADR-P12 |
+| L0B-k | Môi trường demo có HTTPS cho điện thoại thật (chứng chỉ cục bộ hoặc đường hầm; công cụ chọn khi làm, cài khi người dùng đồng ý; chỉ dữ liệu tổng hợp) | `L0B-g`, `L0B-h` | Lát đầu chạy trên máy phát triển | ADR §6, ui-flows §9 |
+| L0B-l | Rà bảo mật ASVS chọn lọc (security §15): header bảo mật, CSP, cookie, kiểm tệp tải lên, quét lỗ hổng phụ thuộc; sửa hoặc ghi hạn chế | `S13` | Cần đủ bề mặt API của đợt 1 | security §15, NFR-03 |
+| L0B-m | Công cụ test E2E trình duyệt (đề xuất ở `L0A-13`, cài khi người dùng đồng ý) + kịch bản DEMO-01 tự động | `S13-3`; nên có từ E2 | DEMO chạy tay vẫn được trước đó | success-criteria §3 |
 
 ### 5.3. PoC theo D-080 (cổng chấp nhận của 6 lựa chọn có điều kiện + 1 kiểm ranh giới)
 
@@ -236,8 +241,8 @@ là đổi đường cơ sở Gate 3: trình CR, cần người dùng đồng ý
 ### 5.4. Task `L0A` và phụ thuộc nội bộ
 
 Chi tiết task ở mục 7. `L0A-1`, `-12`, `-2`, `-3`, `-5`, `-4`, `-6`, `-7`, `-8`, `-13` là nền cắt ngang (khung, CI, DB,
-Policy): **một người/agent làm tuần tự** (làn A). `L0A-14` (sau `L0A-1`), `-9`, `-10`, `-11` (sau `L0A-6`/`-8`) làm song
-song ở tệp tách biệt (làn B).
+Policy): **một người/agent làm tuần tự** (làn A). `L0A-14` (sau `L0A-1`), `-9`, `-10`, `-11`, `-15` (sau `L0A-6`/`-8`/`-10`) làm
+song song ở tệp tách biệt (làn B).
 
 ```mermaid
 flowchart LR
@@ -253,10 +258,11 @@ flowchart LR
   L6 --> L9["L0A-9 FILE (B)"]
   L5 & L8 --> L10["L0A-10 khung FE (B, PoC-5)"]
   L6 --> L11["L0A-11 seed nền (B)"]
-  L4 & L7 & L9 & L10 & L11 --> L13["L0A-13 tổng hợp PoC, đóng L0A"]
+  L10 --> L15["L0A-15 nền giao diện (B)"]
+  L4 & L7 & L9 & L10 & L11 & L15 --> L13["L0A-13 tổng hợp PoC, đóng L0A"]
 ```
 
-Điều kiện đóng `L0A` (cổng bắt đầu lát nghiệp vụ): 14 task merge; PoC-1…4, PoC-7 và phần build của PoC-5 có kết quả đạt hoặc dự phòng đã chọn
+Điều kiện đóng `L0A` (cổng bắt đầu lát nghiệp vụ): 15 task merge; PoC-1…4, PoC-7 và phần build của PoC-5 có kết quả đạt hoặc dự phòng đã chọn
 và ghi decision-log; CI xanh trên `main`; seed reset chạy lặp lại được; người dùng xác nhận đóng `L0A`.
 
 ## 6. Các lát nghiệp vụ
@@ -596,7 +602,7 @@ module/thư mục dự kiến (tên thư mục chốt ở TASK-009). Người ch
 | T08-L0A-1 | Khung monorepo NestJS + React/Vite/Tailwind, Compose (PG 17), `/health`, `/ready`, log không PII; xác minh môi trường agent (AS-05) | gốc repo, `apps/api`, `apps/web`, Compose | M | TB | Gate 4, gỡ D-002 cho `L0A`, đồng ý gói + Compose (mục 14) | A | Codex / Claude |
 | T08-L0A-12 | CI tối thiểu ngay sau khung: lint, typecheck, test với PostgreSQL, migration trên DB sạch, `scripts/check.ps1`; sau đó thêm luật phụ thuộc module (cùng PoC-7) và cổng NT-A (khi `L0A-6` merge). CI là việc cắt ngang ⇒ cùng người với nền (`AGENTS.md`) | `.github/workflows` | M | TB | L0A-1, đồng ý pipeline (mục 14) | A | Codex / Claude |
 | T08-L0A-2 | PoC-1; migration SQL-first; vai DB, GRANT/REVOKE, trigger chỉ-thêm; bảng mốc `project`, `building` (ghi chú thiết kế ở 5.1); NT-E1/E3 | thư mục migration, cấu hình vai DB | M | TB | L0A-12 (CI cơ bản) | A | Codex / Claude + opus |
-| T08-L0A-3 | Nền L0: `TxContext`, `AuditService`, `Idempotency` (NT-J1…J6), bus sự kiện đồng bộ, cổng `Clock` (múi giờ Asia/Ho_Chi_Minh, giả lập giờ trong test), định dạng lỗi; PoC-7 | module `platform` | M | TB | L0A-2 | A | Codex / Claude |
+| T08-L0A-3 | Nền L0: `TxContext`, `AuditService`, `Idempotency` (NT-J1…J6), bus sự kiện đồng bộ, cổng `Clock` (múi giờ Asia/Ho_Chi_Minh, giả lập giờ trong test), log có cấu trúc kèm request id, định dạng lỗi; PoC-7 | module `platform` | M | TB | L0A-2 | A | Codex / Claude |
 | T08-L0A-5 | Xác thực: tài khoản, phiên DB, đăng nhập/đăng xuất/`me`, CSRF, khóa tạm, băm mật khẩu; NT-F1…F7 | module `auth` | M | TB | L0A-2 | A | Codex / Claude |
 | T08-L0A-4 | PoC-2; `JobQueuePort`, worker, reaper, `GET /jobs/{id}` | `platform` (jobs) | M | T | L0A-3 | A | Codex / Claude |
 | T08-L0A-14 | Fixture kỳ vọng NT-A **độc lập** với Policy: viết từ SRS §3 và `permission-matrix.json`, người rà từng hàng (NT-A2) | thư mục test quyền (fixture) | M | TB | L0A-1 | B | Codex / Claude |
@@ -606,6 +612,7 @@ module/thư mục dự kiến (tên thư mục chốt ở TASK-009). Người ch
 | T08-L0A-9 | Module FILE: tải lên/xuống theo quyền đối tượng; AF-014; NT-B7 | module `files` | S | C | L0A-6 | B | Codex / Claude |
 | T08-L0A-10 | Khung FE: đăng nhập, shell theo vai trò, dùng client sinh từ `L0A-8`, ánh xạ lỗi; PoC-5 (phần build) | `apps/web` | M | TB | L0A-5, L0A-8 | B | Codex / Claude |
 | T08-L0A-11 | Seed nền + reset tất định (mục 11.1), gồm phạm vi vai trò | thư mục seed (nền) | S | C | L0A-6 | B | Codex / Claude |
+| T08-L0A-15 | Nền giao diện dùng chung (5.1, L0A-o) + trang mẫu dùng mọi component | `apps/web` (components, định dạng) | M | TB | L0A-10 | B | Codex / Claude |
 | T08-L0A-13 | Tổng hợp PoC (`docs/poc/poc-results-v0.1.md`), ghi decision-log, đề xuất lệnh build/test cho TASK-009; nêu lệch thiết kế cần CR (nếu có) | `docs/poc/` | S | C | mọi task `L0A` khác | A | Claude / Codex |
 | T08-L0B-1 | Quản trị tài khoản/vai trò/phạm vi (endpoint mở rộng, không sửa lõi Policy); NT-I1/I2 | `auth` (admin), màn hình QT | S | C | `L0A` | B | Codex / Claude (A review người) |
 | T08-L0B-2 | Lập lịch theo slot trên `JobQueuePort` | `platform` (jobs) | S | TB | `L0A` | A | Codex / Claude |
@@ -613,10 +620,13 @@ module/thư mục dự kiến (tên thư mục chốt ở TASK-009). Người ch
 | T08-L0B-4 | Sao lưu/khôi phục + diễn tập khôi phục vào DB tạm | thư mục ops | S | TB | `L0A` | B | Codex / Claude |
 | T08-L0B-5 | Job retention bằng `sa_retention` | `platform` (retention) | S | TB | L0B-2 | A | Codex / Claude |
 | T08-L0B-6 | Kill Switch + cờ AI, QT-09; NT-G2, G6, G7, G8 | module `ai` (control) | M | TB | `L0A` | A | Codex / Claude + opus |
-| T08-L0B-7 | PWA (manifest, service worker) + khung nhập bù ngoại tuyến; PoC-5 (phần PWA) | `apps/web` | M | T | L0A-10 | B | Codex / Claude |
+| T08-L0B-7 | PWA (manifest, service worker) + khung nhập bù ngoại tuyến; PoC-5 (phần PWA) | `apps/web` | M | T | L0A-10, L0B-11 | B | Codex / Claude |
 | T08-L0B-8 | PoC-6 giải mã QR trên iPhone + Android (người chạy trên thiết bị) | trang thử `apps/web`, báo cáo | S | T | L0B-7 | B | Codex / Claude |
 | T08-L0B-9 | Kiểm lệch OpenAPI sinh từ mã với 200 endpoint của api §8 (script + báo cáo) | thư mục test/script | S | TB | các lát đợt 1 | B | Codex / Claude |
 | T08-L0B-10 | Phát hành theo ADR-P11/P12: image có tag, duyệt triển khai thủ công, rollback = tag trước, sao lưu trước migrate, kiểm migration mở rộng/co lại. **Có cổng:** cần người dùng đồng ý Dockerfile/pipeline | Dockerfile, workflow phát hành, `docs/` | M | TB | L0B-4, đồng ý người dùng | A | Codex / Claude |
+| T08-L0B-11 | Môi trường demo HTTPS cho thiết bị thật | cấu hình ops/Compose | S | T | `L0A`, đồng ý công cụ | B | Codex / Claude |
+| T08-L0B-12 | Rà ASVS chọn lọc + sửa (header, CSP, cookie, tệp tải lên, quét phụ thuộc) | middleware `apps/api`, `docs/reviews/` | M | TB | các lát đợt 1 | A | Codex / Claude + opus |
+| T08-L0B-13 | Công cụ E2E trình duyệt + kịch bản DEMO-01 tự động | thư mục e2e | M | TB | L0A-15, đồng ý gói | B | Codex / Claude |
 | T08-S01-1 | Không gian: tầng, căn (diện tích, loại, tình trạng); tòa từ seed + endpoint đọc (AF-026 mặc định) | module RES (space) | M | TB | `L0A` | A | Codex / Claude |
 | T08-S01-2 | Người + quan hệ cư trú: tạo, duyệt/từ chối (D-072), nhiều quan hệ, EXCLUDE chủ chồng; cài `ResidencyReader` thay stub; FR-AUTH-03 | RES (people) | M | TB | S01-1 | A | Codex / Claude |
 | T08-S01-3 | Kết thúc/hồi tố quan hệ; job `apply_end`/`sweep_end`; `ResidencyEnded`; tạm trú (FR-RES-09) | RES (people), handler registry | M | TB | S01-2, L0B-2 | A | Codex / Claude + opus |
@@ -655,7 +665,7 @@ module/thư mục dự kiến (tên thư mục chốt ở TASK-009). Người ch
 | T08-S12-3 | Hủy/đổi trả quota, no-show, khách đi cùng, cảnh báo nợ (`DebtSummaryReader`), đóng bảo trì hủy lượt, handler `ResidencyEnded`; DEMO-05 | AMN | M | TB | S12-2, S04-1, S06-1 | A | Codex / Claude |
 | T08-S13-1 | View `sa_report`, báo cáo cơ bản, quyền xem, xuất file không PII thừa | module AUD/OPS | M | TB | S01…S12 | A | Codex / Claude |
 | T08-S13-2 | Đính chính nhật ký (FR-AUD-07); tra cứu nhật ký | AUD | S | C | S13-1 | A | Codex / Claude |
-| T08-S13-3 | Nghiệm thu đợt 1: chạy DEMO, toàn bộ NT-*, diễn tập sao lưu; biên bản | `docs/evaluation/` | M | TB | S13-2, L0B-4, L0B-5, L0B-9, L0B-10 | A + B | người chạy; Claude tổng hợp |
+| T08-S13-3 | Nghiệm thu đợt 1: chạy DEMO, toàn bộ NT-*, diễn tập sao lưu; biên bản | `docs/evaluation/` | M | TB | S13-2, L0B-4, L0B-5, L0B-9, L0B-10, L0B-12, L0B-13 | A + B | người chạy; Claude tổng hợp |
 | T08-S14-1 | QR khách/shipper, giới hạn/căn (AF-025), thu hồi, hiển thị QR; handler `ResidencyEnded` | module QR | M | TB | S13 | A | Codex / Claude |
 | T08-S14-2 | Chuyển đồ/thi công: yêu cầu → duyệt → QR theo ngày/ca/cổng | QR | S | TB | S14-1 | A | Codex / Claude |
 | T08-S14-3 | Chốt bảo vệ: quét hai bước, giảm lượt nguyên tử, chiều ra, nhật ký; test song song; thành phần quét FE dùng chung | QR, `apps/web` (BV) | M | T | S14-1, L0B-3, L0B-8 | A | Codex / Claude + opus |
@@ -670,7 +680,7 @@ module/thư mục dự kiến (tên thư mục chốt ở TASK-009). Người ch
 | T08-S19-2 | OCR qua Gateway + xác nhận trước khi lưu; báo cáo §5.4 | `ai`, MTR (qua service), `apps/web` | M | T | S19-1 đạt, S16-1, S05-2 | B | Codex / Claude |
 | T08-S20-1 | Simulator + ingest chống trùng + nguồn giả lập + trạng thái "không biết"; DEMO-09 | module SIM, công cụ CLI | M | TB | S11-1 | A | Codex / Claude |
 
-Tổng: 76 task (`L0A` 14, `L0B` 10, nghiệp vụ 52). Đợt 1 sau `L0A` (không tính `S13-3` chung): làn A 19 task (gồm `S13-1`, `S13-2`), làn B 19 task
+Tổng: 80 task (`L0A` 15, `L0B` 13, nghiệp vụ 52). Đợt 1 sau `L0A` (không tính `S13-3` chung): làn A 19 task (gồm `S13-1`, `S13-2`), làn B 19 task
 (gồm `S07`). A giữ critical path; B nhận `S07` để ghi thu chạy song song với FEE, A là người review người cho mọi PR tiền
 của B. Việc của người bắt đầu từ E0: `S19-1`, soạn DS-6/DS-7 (dữ liệu A1/A2), chuẩn bị iPhone/Android cho PoC-6.
 
@@ -747,13 +757,13 @@ cuối E3 và chuyển `S11` sang A sau `S08` nếu cần (một chủ một mod
 
 | Chặng | Làn A (lõi, critical path) | Làn B (vận hành, giao diện, kiểm thử) | Điểm tích hợp / cổng ra |
 |---|---|---|---|
-| E0 | `L0A-1`, `-12`, `-2`, `-3`, `-5`, `-4`, `-6`, `-7`, `-8`, `-13` (tuần tự) | `L0A-14` (sau `L0A-1`), `L0A-9`, `-10`, `-11` (sau `L0A-6`/`-8`, tệp tách biệt); người: `S19-1`, DS-6/7 | Đóng `L0A` (mục 5.4) |
-| E1 | `L0B-2` → `S01-1` → `S01-2` → `S01-3` → `S06-1` | `S02-1`, `S02-2`, `S04-1` (sau `S01-2`), `L0B-1` | `ResidencyReader` thật; cổng ghi sổ PAY |
-| E2 | `S05-1` → `S05-2` | `S03-1` → `S03-2` (ngay sau `S01-3`), `S04-2`, `S07-1` | `VehicleCountReader`, cổng tiêu thụ, `NotificationPort` |
+| E0 | `L0A-1`, `-12`, `-2`, `-3`, `-5`, `-4`, `-6`, `-7`, `-8`, `-13` (tuần tự) | `L0A-14` (sau `L0A-1`), `L0A-9`, `-10`, `-11`, `-15` (sau `L0A-6`/`-8`/`-10`, tệp tách biệt); người: `S19-1`, DS-6/7 | Đóng `L0A` (mục 5.4) |
+| E1 | `L0B-2` → `S01-1` → `S01-2` → `S01-3` → `S06-1` | `S02-1`, `S02-2`, `S04-1` (sau `S01-2`), `L0B-1`, `L0B-11` | `ResidencyReader` thật; cổng ghi sổ PAY |
+| E2 | `S05-1` → `S05-2` | `S03-1` → `S03-2` (ngay sau `S01-3`), `S04-2`, `S07-1`, `L0B-13` | `VehicleCountReader`, cổng tiêu thụ, `NotificationPort` |
 | E3 | `S06-2` → `S06-3` → `S06-4` | `S07-2`, `S04-3`, `S01-4`, `L0B-7` | Khoản phải thu thật từ phát hành; DEMO-01 đến bước 7 |
 | E4 | `S12-1` → `S12-2` → `S12-3` | `S07-3`, `S09-1`, `S09-2` | DEMO-01 đầu-cuối; DEMO-05 |
 | E5 | `S08-1` → `S08-5` | `S09-3`, `S09-4`, `S10`, `S11` (xem cân bằng tải 8.1), `L0B-8` | DEMO-06; DEMO-02, 03 (không QR) |
-| E6 | `S13-1`, `S13-2`, `L0B-3`, `L0B-5`, `L0B-10` (nếu được đồng ý) | `L0B-4`, `L0B-9` | `S13-3` nghiệm thu đợt 1 → **mốc người dùng quyết định đi tiếp** |
+| E6 | `S13-1`, `S13-2`, `L0B-3`, `L0B-5`, `L0B-12`, `L0B-10` (nếu được đồng ý) | `L0B-4`, `L0B-9` | `S13-3` nghiệm thu đợt 1 → **mốc người dùng quyết định đi tiếp** |
 | E7 (đợt 2) | `S14` | `S15` (sau `S14-3`) | DEMO-03 đầy đủ, DEMO-04 |
 | E8 (đợt 3) | `L0B-6` → `S16` → `S18` | `S17` (sau `S16-1`) | DEMO-08 |
 | E9 (đợt 4–5) | `S20` | `S19-2` (nếu `S19-1` đạt SC-404) | DEMO-09; báo cáo OCR hoặc "không đánh giá" |
@@ -784,7 +794,7 @@ Song song an toàn (module khác nhau, không chung tệp nóng): `S01` ∥ `S02
 | Seed nền | Thành viên B | Lát thêm tệp seed của module; đổi seed nền qua PR của chủ |
 | OpenAPI, client FE | Sinh tự động (`L0A-8`) | Không sửa tay; xung đột ⇒ sinh lại |
 | Khởi động `apps/api` (middleware, pipe) | Thành viên A | Một PR tại một thời điểm (`L0A-8`, `L0B-3` không chạy song song) |
-| Khung FE (shell, điều hướng) | Thành viên B | Lát đăng ký route trong thư mục module; đổi shell qua PR của chủ |
+| Khung FE (shell, điều hướng) và component dùng chung (`L0A-15`) | Thành viên B | Lát đăng ký route trong thư mục module; đổi shell qua PR của chủ |
 | CI, Dockerfile, workflow phát hành | Thành viên A | PR riêng; người dùng đồng ý trước (pipeline/Dockerfile là ràng buộc `AGENTS.md`) |
 
 Thứ tự merge: theo đồ thị 8.1 và cột phụ thuộc mục 7; trong một chặng, PR lớp dưới của DAG merge trước; PR đến sau rebase
@@ -840,8 +850,26 @@ prompt chi tiết cho từng task ở đây: thuộc TASK-009.
 | Trung bình | `S04`, `S05`, `S09`, `S10`, `S11`, `S14` (còn lại), `S15`, `S16`…`S19` | Tích hợp API + một luồng DEMO; ca phủ định |
 | Thấp | danh mục CRUD (`S02-1`, `S03-2`, `S12-1`), báo cáo | Unit + tích hợp API; ca phủ định quyền |
 
-Công cụ E2E trình duyệt chưa chọn (UNKNOWN); mặc định DEMO chạy tay theo kịch bản có ảnh/log làm bằng chứng; đề xuất công
-cụ ở `L0A-13` nếu cần, cài khi người dùng đồng ý.
+Công cụ E2E trình duyệt chưa chọn (UNKNOWN): đề xuất ở `L0A-13`, dựng ở `L0B-13` khi người dùng đồng ý gói; trước đó DEMO
+chạy tay theo kịch bản có ảnh/log làm bằng chứng.
+
+### 10.4. NFR → lát (rev.1)
+
+| NFR | Cài ở | Kiểm chứng |
+|---|---|---|
+| Yêu cầu: NFR-01 xác thực | `L0A-5` | NT-F1…F7 |
+| Yêu cầu: NFR-02 kiểm quyền phía máy chủ | `L0A-6` + quy tắc từng lát | NT-A (cổng CI), NT-B/C/D trong DoD lát |
+| Yêu cầu: NFR-03 bảo mật dữ liệu, đầu vào | `L0A-1` (log không PII), `L0A-8` (kiểm đầu vào), `L0B-3` (giới hạn tốc độ), `L0B-11` (TLS), `L0B-12` (ASVS) | NT-H5; báo cáo `L0B-12` |
+| Yêu cầu: NFR-04 PII | `L0A-6` (ẩn theo vai trò), `L0A-3` (audit không PII), `L0A-11` (seed tổng hợp), `S13-1` (xuất báo cáo) | NT-I3, NT-I4; SC-413, SC-414 |
+| Yêu cầu: NFR-05 toàn vẹn | `L0A-3` (`TxContext`), `S06`…`S08`, `S12-2`, `S14-3` | Bất biến sequence §2; test song song |
+| Yêu cầu: NFR-06 VND, múi giờ, tiếng Việt | `L0A-3` (`Clock`), `L0A-15` (định dạng, giao diện) | SC-412; test biên ngày |
+| Yêu cầu: NFR-07 khả dụng demo | `L0A-1` (Compose), `L0A-11` (reset seed), `L0B-4` | Diễn tập ở `S13-3` |
+| Yêu cầu: NFR-08 hiệu năng demo | `S06-4` (phát hành), `S13-3` (thao tác thường) | SC-431, SC-432 (số đo thật) |
+| Yêu cầu: NFR-09 cấu hình, adapter | `S02`; cổng L0 (`JobQueuePort`, `NotificationPort`, adapter thanh toán mô phỏng) | SC-117; rà mã |
+| Yêu cầu: NFR-10 khả năng kiểm thử | DoD mục 10.2; seed DS-1…DS-9 (mục 11.1) | Mỗi FR có test ở lát chủ |
+| Yêu cầu: NFR-11 giải thích AI | `S16`…`S18` | Báo cáo đánh giá success-criteria §5 |
+| Yêu cầu: NFR-12 sao lưu | `L0B-4`, `L0B-10` (sao lưu trước migrate) | Diễn tập khôi phục; RPO/RTO chưa duyệt |
+| Yêu cầu: NFR-13 ngoại tuyến hạn chế | `L0B-7`, `S10-2`, `S14-4` | Bản ghi nhập bù có cờ |
 
 ## 11. Dữ liệu tổng hợp và tích hợp
 
@@ -886,7 +914,7 @@ Khả năng (K) và ảnh hưởng (Ả): C cao, TB trung bình, T thấp — đ
 |---|---|---|---|---|---|---|
 | R-01 | Auth/Policy tự lắp có lỗ hổng (BOLA, lọt phạm vi tòa, SoD) | TB | C | Deny-by-default từ `L0A-6`; harness NT-A với fixture kỳ vọng độc lập; NT-B/C/D trong DoD từng lát; opus review | Chặn merge khi NT-* đỏ; sửa trước khi lát sau dùng | A |
 | R-02 | Migration + vai DB: `sa_app` lỡ là chủ bảng ⇒ GRANT vô hiệu; migration lệch giữa hai nhánh | TB | C | PoC-1; bảng thuộc `sa_owner` (data-model §7); test NT-E1 trong CI; một chủ chuỗi migration (8.4) | Migration sửa chữa tiến (không sửa migration cũ) | A |
-| R-03 | Công lắp NestJS (module, guard, TxContext, worker) lớn hơn dự kiến ⇒ `L0A` kéo dài | C | C | `L0A` chia 14 task nhỏ; PoC trước khi xây rộng; AS-04 ước lượng lại sau `L0A-3` | Giảm tính năng `L0B` không chặn đợt 1; báo người dùng để xem mục 13 | A |
+| R-03 | Công lắp NestJS (module, guard, TxContext, worker) lớn hơn dự kiến ⇒ `L0A` kéo dài | C | C | `L0A` chia 15 task nhỏ; PoC trước khi xây rộng; AS-04 ước lượng lại sau `L0A-3` | Giảm tính năng `L0B` không chặn đợt 1; báo người dùng để xem mục 13 | A |
 | R-04 | Coupling FEE→PAY: vòng phụ thuộc hoặc deadlock khi phát hành/đính chính song song ghi thu | TB | C | PoC-7; `S06-1` tách trước; thứ tự khóa data-model §6; `lock_timeout` | Gộp BILLING (D-082) | A |
 | R-05 | PWA/camera QR trên iOS không ổn định (`BarcodeDetector` tắt mặc định — SOURCE CLAIM) | C | TB | PoC-6 sớm (`L0B-8`, ngay khi có PWA); HTTPS cho thiết bị thật | Nhập mã tay luôn có; ghi hạn chế luận văn | B |
 | R-06 | Năng lực 2 người: số giờ/tuần chưa biết; người thành nút cổ chai review/merge | C | C | Hai làn, WIP ≤ 1; agent implement, người review có trọng tâm; mốc kiểm tra sau `S13` | Mục 13 (thứ tự cắt, người dùng quyết) | Người dùng |
@@ -936,6 +964,7 @@ Không bao giờ cắt (D-009, D-079): L1–L9, V1, U1, Q1, Q2 và mọi lát n�
 | 9 | Mục chưa duyệt vẫn đứng sau cổng (MFA/TOTP, LLM, Payload Approval Policy, Web Push, RPO/RTO, CR-002) | 2.3 |
 | 10 | Quyết định kèm Gate 4 (mỗi cái là ASK riêng): (a) gỡ D-002 cho `L0A`; (b) đồng ý danh sách gói của PoC (trình ở TASK-009 `L0A`); (c) cho phép Docker Compose (`L0A-1`), GitHub Actions (`L0A-12`) và, khi tới, Dockerfile/workflow phát hành (`L0B-10`); (d) mâu thuẫn U1 ở mục 13; (e) ghi chú thiết kế DN-1…DN-4 (2.3); (f) từng mặc định đề xuất ở 2.3 (AQ-08, AQ-12, SEC-10, DM-09/SEC-09), duyệt trước lát tương ứng | 2.3, 13, 15 |
 | 11 | Kết quả review độc lập `opus-architect` đã được xử lý | 16 |
+| 12 | rev.1: 4 task mới (`L0A-15`, `L0B-11`…`13`), NFR → lát, UC → lát; `L0A-15` được gỡ D-002 (D-088) | 5, 7, 10.4, phụ lục A |
 
 ## 15. Task đầu tiên đề xuất sau Gate 4
 
@@ -949,7 +978,7 @@ Ngay sau `T08-L0A-1`: `T08-L0A-12` (CI tối thiểu) rồi `T08-L0A-2` (PoC-1, 
 
 ## 16. Checkpoint
 
-- **Đã xong:** kế hoạch 22 lát / 76 task; FR → lát chủ cho 146 FR; lát 0 tách `L0A`/`L0B` với 7 PoC; đồ thị phụ thuộc,
+- **Đã xong:** kế hoạch 22 lát / 80 task (rev.1); FR → lát chủ cho 146 FR; lát 0 tách `L0A`/`L0B` với 7 PoC; đồ thị phụ thuộc,
   critical path, 10 chặng thực thi; quy trình người ↔ agent; cổng merge và DoD; seed tổng hợp; 18 rủi ro; thứ tự cắt
   PROPOSAL; checklist Gate 4; task đầu tiên.
 - **Review độc lập (`opus-architect`, chỉ đọc, 30/10/2026):** 21 finding (3 High, 11 Medium, 7 Low), đã kiểm chứng với nguồn
@@ -968,3 +997,63 @@ Ngay sau `T08-L0A-1`: `T08-L0A-12` (CI tối thiểu) rồi `T08-L0A-2` (PoC-1, 
   dòng 10 (gồm DN-1…DN-4); (4) CR-002; (5) DM-09/SEC-09, SEC-10, AF-018, AF-027 trước lát tương ứng; (6) bộ ảnh OCR (SC-404).
 - **Bước tiếp:** người dùng duyệt Gate 4 → TASK-009 cho `L0A` → `T08-L0A-1`. Song song: Codex re-check các mục mở Gate 3.
 
+## Phụ lục A. Use case → lát (rev.1)
+
+Sinh bằng script tạm ngoài repo (30/10/2026): đọc bảng UC → FR → P ở `docs/models/use-cases-v0.1.md` §3, mở rộng dải FR,
+tra lát chủ ở bảng 3.2. Kết quả: **50/50 UC** có lát; không UC nào trỏ tới FR không có lát; **P-01…P-16** đều có UC đã
+xếp lát (UC-48 không có P riêng theo SRS §7). Năm FR mới của CR-001 (FR-AI-16, FR-EMG-05, FR-MTR-09, FR-PAY-18,
+FR-RES-16) **chưa thuộc UC nào** vì `use-cases-v0.1.md` viết trước CR-001; các FR này vẫn có lát chủ (3.2). Cập nhật
+tài liệu use case là việc thiết kế riêng, không thuộc kế hoạch này.
+
+| UC | Tên | Quy trình | Lát |
+|---|---|---|---|
+| UC-01 | Khai báo / tạo quan hệ cư trú | P-01 | `S01` |
+| UC-02 | Duyệt hoặc từ chối quan hệ cư trú | P-01 | `S01` |
+| UC-03 | Kết thúc quan hệ, thu hồi quyền, đổi chủ/thuê | P-01 | `S01`, `S07` |
+| UC-04 | Quản lý dự án, tòa, tầng, căn hộ | P-01 | `S01` |
+| UC-05 | Rà soát danh sách cư dân định kỳ | P-01 | `S04` |
+| UC-06 | Đăng ký / ngừng xe, thẻ | P-15 | `S03` |
+| UC-07 | Duyệt xe/thẻ, khóa, báo mất, cấp lại | P-15 | `S03` |
+| UC-08 | Tra cứu xe/thẻ (chỉ đọc) | P-15 | `S03` |
+| UC-09 | Quản lý tài khoản, vai trò, phạm vi | P-01 | `L0A`, `L0B` |
+| UC-10 | Đăng nhập và xem dữ liệu căn của mình | P-01 | `L0A`, `S01` |
+| UC-11 | Cấu hình tham số có ngày hiệu lực | P-03 | `S02`, `S06` |
+| UC-12 | Nhập chỉ số nước kèm ảnh | P-02 | `S05` |
+| UC-13 | Duyệt ngoại lệ thay/quay vòng đồng hồ | P-02 | `S05` |
+| UC-14 | Kiểm tra lần hai và khóa kỳ chỉ số | P-02 | `S05` |
+| UC-15 | Lập dự thảo thông báo phí hàng loạt | P-03 | `S06` |
+| UC-16 | Kiểm tra và duyệt phát hành thông báo phí | P-03 | `S06` |
+| UC-17 | BQT duyệt nối tiếp (bật/tắt) | P-03, P-05, P-08 | `S06` |
+| UC-18 | Phát hành thông báo phí | P-03 | `S06` |
+| UC-19 | Xem thông báo phí và công nợ của căn mình | P-03, P-04 | `S01`, `S06` |
+| UC-20 | Ghi nhận thu (tiền mặt, chuyển khoản, QR) | P-04 | `S07` |
+| UC-21 | Xử lý giao dịch chưa định danh / nhập sao kê tay | P-04 | `S07` |
+| UC-22 | Nhắc nợ theo lịch | P-04 | `S07` |
+| UC-23 | Xem báo cáo công nợ | P-04 | `S07` |
+| UC-24 | Đề nghị điều chỉnh / đảo giao dịch | P-05 | `S08` |
+| UC-25 | Duyệt điều chỉnh, thực hiện, thông báo cư dân | P-05 | `S08` |
+| UC-26 | Gửi phản ánh | P-06 | `S09` |
+| UC-27 | Tiếp nhận, phân loại, gộp ticket trùng | P-06 | `S09` |
+| UC-28 | Phân công, xử lý work order, cập nhật hộ nhà thầu | P-06 | `S09` |
+| UC-29 | Xác nhận hoàn tất / mở lại / tự đóng | P-06 | `S09` |
+| UC-30 | Theo dõi hạn xử lý và báo cáo ticket | P-06 | `S09` |
+| UC-31 | Báo và xử lý sự cố khẩn | P-07 | `S10` |
+| UC-32 | Quản lý thiết bị chung và lập kế hoạch bảo trì | P-08 | `S11` |
+| UC-33 | Thực hiện bảo trì: quét QR thiết bị, checklist, ảnh | P-08 | `S11`, `S15` |
+| UC-34 | Xác nhận kết quả và theo dõi quá hạn bảo trì | P-08 | `S11` |
+| UC-35 | Tạo / thu hồi QR khách, shipper | P-10 | `S14` |
+| UC-36 | Yêu cầu và duyệt chuyển đồ / thi công | P-10 | `S14` |
+| UC-37 | Quét và xác nhận tại chốt, nhập bù | P-10 | `S14` |
+| UC-38 | Soạn, duyệt, phát thông báo theo phạm vi | P-09 | `S04` |
+| UC-39 | Nhận, đọc thông báo; theo dõi chưa đọc | P-09 | `S04` |
+| UC-40 | Quản lý danh mục tiện ích và đóng bảo trì | P-16 | `S12` |
+| UC-41 | Đặt / hủy tiện ích | P-16 | `S12` |
+| UC-42 | Duyệt lượt đặt (tiện ích cấu hình cần duyệt) | P-16 | `S12` |
+| UC-43 | Nhận gợi ý phân loại phản ánh (A1) | P-11 | `S16` |
+| UC-44 | Hỏi đáp nội quy có trích dẫn (A2) | P-12 | `S17` |
+| UC-45 | Quản lý tài liệu nội quy/FAQ | P-12 | `S17` |
+| UC-46 | Xem và đóng cờ bất thường chỉ số nước (A3) | P-13 | `S18` |
+| UC-47 | Đọc chỉ số từ ảnh bằng OCR, người xác nhận (A4) | P-02 | `S19` |
+| UC-48 | Mô phỏng sự kiện thiết bị IoT | — | `S20` |
+| UC-49 | Xem nhật ký thao tác | P-14 | `L0A`, `S13` |
+| UC-50 | Xem và xuất báo cáo, quản lý retention | P-14 | `S13`, `L0B` |
