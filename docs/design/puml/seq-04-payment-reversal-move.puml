@@ -1,7 +1,10 @@
 @startuml seq-04-payment-reversal-move
+' Mọi nhánh lỗi dừng trước audit/commit: break chỉ đặt ở cấp group/interaction bao toàn bộ phần còn lại của luồng (UML 2.5.1 §17.6), không lồng trong alt/opt.
+' Nhánh lỗi nằm trong alt (AF-009) dùng alt/else: mọi ghi/audit/COMMIT chỉ ở operand thành công.
+' Idempotency (PROPOSAL, AF-023): replay chỉ khi cùng user_id + endpoint chuẩn hóa (method + route kèm id đối tượng) + request_hash; sai => 422 IDEMPOTENCY_MISMATCH, KHÔNG trả response_body.
 ' Trace: FR-PAY-11, FR-PAY-12, FR-PAY-13, FR-PAY-14, FR-PAY-15, FR-PAY-16, FR-PAY-17, EX-405, NFR-05
-' Nguồn: api-contract §9.4; data-model §5.3, §6; security-design §3 bước 7. DRAFT.
-' Rà soát Codex 30/10/2026 (SQ-RV-03): break cho nhánh từ chối; làm rõ "duyệt cuối" (BQT khi bật); idempotency đầy đủ.
+' Nguồn: api-contract §9.4; data-model §5.3, §5.3.1, §6; security-design §3 bước 7. DRAFT.
+' Rà soát Codex 30/10/2026 (SQ-RV-03, G3-RV-01, AF-023): break ở cấp group; FIFO trên nguồn/dòng tiêu còn hiệu lực + kiểm Dư có sau đảo; binding idempotency.
 title SEQ-04 Chuyển giao dịch sai căn: đảo + ghi lại (adjustment move_payment, maker-checker)
 skinparam shadowing false
 actor "Người lập (KT)" as M
@@ -13,7 +16,7 @@ participant "AdjustmentService" as S
 database "PostgreSQL" as DB
 queue "job_queue\n(JobQueuePort, PROPOSAL)" as Q
 
-== Tạo đề nghị ==
+group Tạo đề nghị (một request)
 M -> Ctl: POST /adjustments {kind=move_payment, target_txn_id, unit_id (căn đúng),\nreason, evidence_file_id} + Idempotency-Key
 Ctl -> P: authorize(KT|TQ, adjustment.request, building)
 break DENY
@@ -28,9 +31,20 @@ S -> DB: BEGIN
 S -> DB: INSERT idempotency_key (key, user_id, endpoint, request_hash) ON CONFLICT (key) DO NOTHING RETURNING key
 note right: PROPOSAL (tiểu luồng idempotency chung): chiếm key trong giao dịch nghiệp vụ;\ncùng key đồng thời => request sau chờ unique index
 break 0 hàng (key đã có)
-  S -> DB: SELECT request_hash, response_* WHERE key=?
+  S -> DB: SELECT user_id, endpoint, request_hash, response_status, response_body WHERE key=?
+  note right: endpoint chuẩn hóa = POST /adjustments
+  alt user_id, endpoint và request_hash đều khớp
+    S -> DB: ROLLBACK
+    S --> M: trả phản hồi cũ
+  else khác user_id, endpoint hoặc request_hash
+    S -> DB: ROLLBACK
+    S --> M: 422 IDEMPOTENCY_MISMATCH (KHÔNG trả response_body)
+  end
+end
+S -> DB: SELECT dòng unit_credit của căn gốc; tính C, P, U (data-model §5.3.1; KHÔNG khóa, chỉ tư vấn)
+break C > 0 và U > P (phần credit_in của giao dịch gốc đã tiêu, AF-009)
   S -> DB: ROLLBACK
-  S --> M: cùng hash: trả phản hồi cũ; khác hash: 422 IDEMPOTENCY_MISMATCH
+  S --> M: 409 CREDIT_ALREADY_APPLIED {credit_in_vnd, consumed_vnd}; chưa tạo đề nghị
 end
 S -> DB: INSERT adjustment (kind=move_payment, status=pending, requested_by)
 S -> DB: INSERT approval_request (subject_type=adjustment, step=1)
@@ -38,12 +52,14 @@ S -> DB: INSERT audit_log (adjustment.request)
 S -> DB: UPDATE idempotency_key SET response_status, response_body WHERE key=?
 S -> DB: COMMIT
 S --> M: 201 {id, status: pending}
+end
 
-== Duyệt: chỉ bước CUỐI mới ghi tiền ==
+group Duyệt (một request; chỉ bước CUỐI mới ghi tiền)
 note over A, T
   Điều kiện "duyệt cuối": bước BQT tắt => bước 1 (BQL, adjustment.approve) là cuối.
   Bước BQT bật => BQL duyệt bước 1 (CHƯA ghi tiền), BQT duyệt bước 2 (adjustment.approve_bqt) cùng endpoint là cuối.
-  Mỗi bước kiểm người duyệt khác người lập (separation_of_duties).
+  Mỗi bước kiểm người duyệt khác người lập (separation_of_duties). BQT dùng key riêng:
+  key của BQL không thể trả phản hồi cho BQT vì khác user_id.
 end note
 A -> Ctl: POST /adjustments/{id}/approve + Idempotency-Key
 Ctl -> P: authorize(BQL, adjustment.approve, adjustment)
@@ -56,11 +72,17 @@ end
 P --> Ctl: ALLOW
 Ctl -> S: approve(id, key, step)
 S -> DB: BEGIN
-S -> DB: INSERT idempotency_key ... ON CONFLICT (key) DO NOTHING RETURNING key
+S -> DB: INSERT idempotency_key (key, user_id, endpoint, request_hash) ON CONFLICT (key) DO NOTHING RETURNING key
 break 0 hàng (key đã có)
-  S -> DB: SELECT request_hash, response_* WHERE key=?
-  S -> DB: ROLLBACK
-  S --> A: cùng hash: trả phản hồi cũ; khác hash: 422 IDEMPOTENCY_MISMATCH
+  S -> DB: SELECT user_id, endpoint, request_hash, response_status, response_body WHERE key=?
+  note right: endpoint chuẩn hóa = POST /adjustments/{id}/approve với id cụ thể
+  alt user_id, endpoint và request_hash đều khớp
+    S -> DB: ROLLBACK
+    S --> A: trả phản hồi cũ
+  else khác user_id, endpoint hoặc request_hash
+    S -> DB: ROLLBACK
+    S --> A: 422 IDEMPOTENCY_MISMATCH (KHÔNG trả response_body)
+  end
 end
 S -> DB: SELECT adjustment, approval_request WHERE id=? AND status='pending' FOR UPDATE
 break không còn pending
@@ -70,46 +92,65 @@ end
 alt bước BQT bật và đây là bước 1
   S -> DB: UPDATE approval_request SET status='approved' (step 1); INSERT approval_request (step=2)
   S -> DB: INSERT audit_log (adjustment.approve_step1)
-  S -> DB: UPDATE idempotency_key SET response_*; COMMIT
+  S -> DB: UPDATE idempotency_key SET response_status, response_body WHERE key=?
+  S -> DB: COMMIT
   S --> A: 200 {status: pending_bqt}, KHÔNG sinh bút toán
   note over T
-    BQT gọi cùng endpoint (adjustment.approve_bqt), cùng kiểm SoD, rồi vào nhánh "bước cuối" bên dưới.
+    BQT gọi cùng endpoint (adjustment.approve_bqt), cùng kiểm SoD, rồi vào operand "bước cuối".
   end note
 else bước cuối (BQL khi BQT tắt, hoặc BQT bước 2)
   S -> DB: SELECT pg_advisory_xact_lock(u) cho u IN (căn cũ, căn mới) theo unit_id TĂNG DẦN
   note right: Thứ tự khóa: lô/kỳ -> căn tăng dần -> đồng hồ. Tránh deadlock
   S -> DB: SELECT payment_txn, ledger_entry gốc (đọc SAU khi giữ khóa)
-  S -> DB: tính phần credit_in của giao dịch gốc chưa bị credit_apply/refund tiêu (FIFO, dưới khóa căn)
-  break phần credit_in đã bị tiêu (AF-009, D-081)
+  S -> DB: SELECT id, entry_type, amount_vnd, txn_id, reverses_entry_id\nFROM ledger_entry WHERE unit_id=căn cũ AND account='unit_credit' ORDER BY id
+  S -> S: R = dòng đã bị đảo; N = credit_in không thuộc R; K = credit_apply/refund không thuộc R\n(dòng reversal và dòng gốc của nó triệt tiêu, không tính)
+  S -> S: C = tổng N có txn_id = giao dịch gốc; P = tổng N ghi trước nguồn đầu tiên của giao dịch gốc;\nU = -tổng K; B = tổng MỌI dòng unit_credit (Dư có hiện tại)
+  note right
+    Phản ví dụ G3-RV-01: +100.000 (X), đảo -100.000, +30.000 (gốc), credit_apply -20.000
+    => N = {+30.000}, C = 30.000, P = 0, U = 20.000 => U > P: CHẶN.
+    B = 10.000, B - C = -20.000 (lớp bảo vệ cũng chặn).
+  end note
+  alt C > 0 và U > P (phần credit_in của giao dịch gốc đã tiêu, AF-009, D-081)
     S -> DB: ROLLBACK
-    S --> A: 409 CREDIT_ALREADY_APPLIED (không ghi gì; xử lý tay, đề nghị vẫn pending)
+    S --> A: 409 CREDIT_ALREADY_APPLIED {credit_in_vnd=C, consumed_vnd=min(C, U-P)}\nkhông ghi gì; xử lý tay, đề nghị vẫn pending
+  else B - C < 0 (lớp bảo vệ bổ sung: Dư có sau đảo âm; chỉ khi dữ liệu vi phạm giả định)
+    S -> DB: ROLLBACK
+    S --> A: 409 CREDIT_ALREADY_APPLIED; ghi log lỗi kỹ thuật không PII cho job đối chiếu
+  else qua cả hai kiểm
+    note over S, DB: Giao dịch A: đảo giao dịch gốc
+    S -> DB: INSERT payment_txn (kind=reversal, reverses_txn_id, reason)
+    loop từng dòng ledger_entry gốc của giao dịch
+      S -> DB: INSERT ledger_entry (entry_type=reversal, amount = -gốc, reverses_entry_id)
+    end
+    note over S, DB: Giao dịch B: ghi lại đúng căn (kỳ ghi sổ = kỳ hiện tại, FR-PAY-14)
+    S -> DB: INSERT payment_txn (kind=receipt, unit_id=căn đúng, reason)
+    S -> DB: SELECT khoản còn nợ của căn đúng, cũ nhất trước
+    S -> DB: INSERT ledger_entry (allocation) cho từng khoản; credit_in nếu có dư
+    S -> DB: UPDATE approval_request SET status='approved', decided_by; UPDATE adjustment SET status='approved'
+    note right: Các ledger_entry mang adjustment_id để liên kết hai payment_txn
+    S -> DB: INSERT audit_log (payment.reverse, adjustment.approve)
+    S -> Q: enqueue(tx, kind=notify.deliver, dedupe_key=adj:{id}, payload chỉ id)
+    Q -> DB: INSERT job_queue (cùng giao dịch)
+    S -> DB: UPDATE idempotency_key SET response_status, response_body WHERE key=?
+    S -> DB: COMMIT
+    S --> Ctl: id các bút toán đã sinh
+    Ctl --> A: 200 {status: approved, ledger_entry_ids}
   end
-  note over S, DB: Giao dịch A: đảo giao dịch gốc
-  S -> DB: INSERT payment_txn (kind=reversal, reverses_txn_id, reason)
-  loop từng dòng ledger_entry gốc của giao dịch
-    S -> DB: INSERT ledger_entry (entry_type=reversal, amount = -gốc, reverses_entry_id)
-  end
-  note over S, DB: Giao dịch B: ghi lại đúng căn (kỳ ghi sổ = kỳ hiện tại, FR-PAY-14)
-  S -> DB: INSERT payment_txn (kind=receipt, unit_id=căn đúng, reason)
-  S -> DB: SELECT khoản còn nợ của căn đúng, cũ nhất trước
-  S -> DB: INSERT ledger_entry (allocation) cho từng khoản; credit_in nếu có dư
-  S -> DB: UPDATE approval_request SET status='approved', decided_by; UPDATE adjustment SET status='approved'
-  note right: Các ledger_entry mang adjustment_id để liên kết hai payment_txn
-  S -> DB: INSERT audit_log (payment.reverse, adjustment.approve)
-  S -> Q: enqueue(tx, kind=notify.deliver, dedupe_key=adj:{id}, payload chỉ id)
-  Q -> DB: INSERT job_queue (cùng giao dịch)
-  S -> DB: UPDATE idempotency_key SET response_status, response_body WHERE key=?
-  S -> DB: COMMIT
-  S --> Ctl: id các bút toán đã sinh
-  Ctl --> A: 200 {status: approved, ledger_entry_ids}
+end
 end
 
-== Từ chối ==
+group Từ chối (một request)
 A -> Ctl: POST /adjustments/{id}/reject {reason} + Idempotency-Key
 break thiếu reason
   Ctl --> A: 422 REASON_REQUIRED
 end
-note over S, DB: Một giao dịch: chiếm key, UPDATE adjustment/approval_request (WHERE status='pending'), audit_log; không sinh bút toán
+note over S, DB
+  Một giao dịch: chiếm key (endpoint chuẩn hóa = POST /adjustments/{id}/reject với id cụ thể; cùng binding
+  user_id + endpoint + request_hash như trên), UPDATE adjustment/approval_request (WHERE status='pending'),
+  audit_log; không sinh bút toán
+end note
+end
+
 note over S, DB
   EX-405: công nợ hai căn đúng sau khi duyệt; hai payment_txn liên kết qua adjustment_id trên ledger_entry.
   NFR-05: kill giữa chừng => đủ hoặc không có gì. Trigger chặn UPDATE/DELETE ledger_entry, payment_txn.

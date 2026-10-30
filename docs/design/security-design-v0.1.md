@@ -392,6 +392,12 @@ NT-A3: ca riêng cho phân biệt đọc / tạo / thu hồi / duyệt: người
 | NT-I2 | SYSADMIN gán vai trò ⇒ audit; không tự xóa audit | audit tồn tại | FR-AUTH-07 |
 | NT-I3 | Bảo vệ xem công nợ/sửa xe | từ chối; trường hạn chế | FR-RES-15, FR-AUTH-06 |
 | NT-I4 | Xuất báo cáo có PII thừa | không | SC-413 |
+| NT-J1 | **Khác user:** người A thực hiện action với `Idempotency-Key` K; người B (cũng có quyền action) gửi lại K cùng nội dung | 422 `IDEMPOTENCY_MISMATCH`, thân phản hồi không chứa `response_body` của A, không tác dụng phụ | AF-023, NFR-05 |
+| NT-J2 | **Khác path id:** K đã dùng cho `POST /adjustments/{id1}/approve`; gửi lại K cho `/adjustments/{id2}/approve` (body rỗng giống nhau) | 422 `IDEMPOTENCY_MISMATCH`, không trả kết quả của id1 | AF-023 |
+| NT-J3 | **Khác action:** K đã dùng cho `POST /meter-reading-corrections/{id}/approve`; dùng lại K cho `POST /fee-batches/{id}/issue` | 422 `IDEMPOTENCY_MISMATCH`, không trả phản hồi cũ | AF-023 |
+| NT-J4 | **Retry hợp lệ (dương tính):** cùng user, cùng endpoint chuẩn hóa kèm id, cùng nội dung, K cũ sau mất mạng | trả đúng phản hồi cũ; không ghi dòng thứ hai | FR-PAY-06, NFR-05 |
+| NT-J5 | Hai request cùng K đồng thời (cùng user/endpoint/nội dung) | một ghi, một chờ unique index rồi trả phản hồi của bản đã commit; nếu bản đầu rollback thì bản sau tự chiếm key | NFR-05 |
+| NT-J6 | `payment_txn.idempotency_key UNIQUE` dự phòng: bỏ qua tầng binding (test cấp DB) ghi hai `payment_txn` cùng key | vi phạm UNIQUE, giao dịch rollback (lớp dự phòng khớp data-model §5.5) | AF-023, FR-PAY-06 |
 
 ## 15. Danh sách kiểm ASVS chọn lọc (SR-04, NFR-03)
 

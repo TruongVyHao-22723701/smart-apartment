@@ -1,4 +1,6 @@
 @startuml seq-05-meter-correction-approve
+' Mọi nhánh lỗi dừng trước audit/commit: break chỉ đặt ở cấp group/interaction bao toàn bộ phần còn lại của luồng (UML 2.5.1 §17.6), không lồng trong alt/opt.
+' Idempotency (PROPOSAL, AF-023): replay chỉ khi cùng user_id + endpoint chuẩn hóa (method + route kèm id đối tượng) + request_hash; sai => 422 IDEMPOTENCY_MISMATCH, KHÔNG trả response_body.
 ' Trace: FR-MTR-01, FR-MTR-02, FR-MTR-07, FR-MTR-08, FR-MTR-09, FR-PAY-12, D-063, D-068, D-077, REV1-03
 ' Nguồn: api-contract §5, §8.4; data-model §5.3, §6 (khóa tiền chung của căn); srs FR-MTR-09; CR-001 §5 (by_days, quy tắc 2-8). DRAFT.
 ' Rà soát Codex 30/10/2026 (SQ-RV-03, SQ-RV-04): tính lại MỌI kỳ gốc bị ảnh hưởng; break cho nhánh từ chối.
@@ -11,6 +13,7 @@ participant "Policy" as P
 participant "MeterCorrectionService" as S
 database "PostgreSQL" as DB
 
+group Duyệt đính chính (một request)
 A -> Ctl: POST /meter-reading-corrections/{id}/approve\n+ Idempotency-Key (bắt buộc; thiếu => 400)
 Ctl -> P: authorize(BQL, meter_reading_correction.approve, correction)
 break DENY
@@ -25,9 +28,15 @@ S -> DB: BEGIN
 S -> DB: INSERT idempotency_key (key, user_id, endpoint, request_hash) ON CONFLICT (key) DO NOTHING RETURNING key
 note right: PROPOSAL (tiểu luồng idempotency chung): chiếm key trong giao dịch nghiệp vụ
 break 0 hàng (key đã có)
-  S -> DB: SELECT request_hash, response_* WHERE key=?
-  S -> DB: ROLLBACK
-  S --> A: cùng hash: trả phản hồi cũ; khác hash: 422 IDEMPOTENCY_MISMATCH
+  S -> DB: SELECT user_id, endpoint, request_hash, response_status, response_body WHERE key=?
+  note right: endpoint chuẩn hóa = POST /meter-reading-corrections/{id}/approve với id cụ thể
+  alt user_id, endpoint và request_hash đều khớp
+    S -> DB: ROLLBACK
+    S --> A: trả phản hồi cũ
+  else khác user_id, endpoint hoặc request_hash
+    S -> DB: ROLLBACK
+    S --> A: 422 IDEMPOTENCY_MISMATCH (KHÔNG trả response_body)
+  end
 end
 == Khóa theo thứ tự thống nhất (chống deadlock) ==
 S -> DB: (1) khóa lô/kỳ nếu có: pg_advisory_xact_lock_shared(period, building)
@@ -89,6 +98,7 @@ S -> DB: UPDATE idempotency_key SET response_status, response_body WHERE key=?
 S -> DB: COMMIT
 S --> Ctl: id dòng đã sinh
 Ctl --> A: 200 {status: approved, entry_ids}
+end
 
 == Hai đính chính đồng thời của hai đồng hồ cùng căn ==
 A -> DB: duyệt đính chính đồng hồ M1 (giữ khóa căn)

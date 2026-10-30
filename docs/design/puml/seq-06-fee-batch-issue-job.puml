@@ -1,4 +1,6 @@
 @startuml seq-06-fee-batch-issue-job
+' Mọi nhánh lỗi dừng trước audit/commit: break chỉ đặt ở cấp group/interaction bao toàn bộ phần còn lại của luồng (UML 2.5.1 §17.6), không lồng trong alt/opt.
+' Idempotency (PROPOSAL, AF-023): replay chỉ khi cùng user_id + endpoint chuẩn hóa (method + route kèm id đối tượng) + request_hash; sai => 422 IDEMPOTENCY_MISMATCH, KHÔNG trả response_body.
 ' Trace: FR-FEE-07, FR-FEE-08, FR-FEE-09, EX-302, NFR-05
 ' Nguồn: api-contract §9.6, §8.17; data-model §6 (Phát hành kỳ, Idempotency outbox); dbml fee_batch, fee_notice, receivable. DRAFT.
 ' PROPOSAL (đã tham vấn opus-architect 30/10/2026, chờ Gate 3): hàng đợi tự dựng poll trên bảng job_queue qua JobQueuePort
@@ -14,6 +16,7 @@ queue "JobQueuePort\n(PROPOSAL)" as Q
 database "PostgreSQL" as DB
 participant "Worker" as W
 
+group Giao dịch ngắn: kiểm duyệt + enqueue (một request)
 == Giao dịch ngắn: kiểm duyệt + enqueue ==
 C -> Ctl: POST /fee-batches/{id}/issue + Idempotency-Key
 Ctl -> P: authorize(BQL, fee_notice.approve, batch)
@@ -26,9 +29,15 @@ S -> DB: BEGIN
 S -> DB: INSERT idempotency_key (key, user_id, endpoint, request_hash) ON CONFLICT (key) DO NOTHING RETURNING key
 note right: PROPOSAL (tiểu luồng idempotency chung): chiếm key trong giao dịch; cùng key đồng thời => request sau chờ unique index
 break 0 hàng (key đã có)
-  S -> DB: SELECT request_hash, response_* WHERE key=?
-  S -> DB: ROLLBACK
-  S --> C: cùng hash: trả {job_id} cũ; khác hash: 422 IDEMPOTENCY_MISMATCH
+  S -> DB: SELECT user_id, endpoint, request_hash, response_status, response_body WHERE key=?
+  note right: endpoint chuẩn hóa = POST /fee-batches/{id}/issue với id lô cụ thể
+  alt user_id, endpoint và request_hash đều khớp
+    S -> DB: ROLLBACK
+    S --> C: trả {job_id} cũ
+  else khác user_id, endpoint hoặc request_hash
+    S -> DB: ROLLBACK
+    S --> C: 422 IDEMPOTENCY_MISMATCH (KHÔNG trả response_body)
+  end
 end
 S -> DB: SELECT fee_batch, approval_request (approved, content_hash khớp version) FOR UPDATE
 break chưa duyệt / nội dung đổi
@@ -42,7 +51,9 @@ S -> DB: SELECT id FROM job_queue WHERE dedupe_key=? (job mới hoặc job đã 
 S -> DB: UPDATE idempotency_key SET response_status=202, response_body={job_id}
 S -> DB: COMMIT
 S --> C: 202 {job_id}
+end
 
+group Job CHA (một lần chạy)
 == Job CHA: chia việc, KHÔNG phát hành (khóa lô) ==
 W -> DB: claim: UPDATE job_queue SET status='running', locked_by=me, locked_until=now()+lease, attempts=attempts+1\nWHERE id IN (SELECT id FROM job_queue WHERE status='queued' AND run_at<=now()\nORDER BY run_at FOR UPDATE SKIP LOCKED LIMIT n) RETURNING *
 W -> DB: BEGIN
@@ -64,6 +75,9 @@ else 1 hàng
   W -> DB: COMMIT
 end
 
+end
+
+group Job CON (một lần chạy, một chunk)
 == Job CON: phát hành đúng bản đã duyệt của một chunk (một giao dịch) ==
 W -> DB: claim (như trên) ; heartbeat: UPDATE locked_until=now()+lease WHERE locked_by=me
 W -> DB: BEGIN
@@ -102,6 +116,8 @@ alt 0 hàng (mất lease)
   W -> DB: ROLLBACK
 else 1 hàng
   W -> DB: COMMIT
+end
+
 end
 
 == Trạng thái tổng hợp của job CHA (PROPOSAL) ==

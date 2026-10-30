@@ -200,6 +200,7 @@ Theo [03-gaps-and-decisions.md](gptwork-synthesis/03-gaps-and-decisions.md) — 
 - 30/10/2026 — TASK-007 #5: sửa theo review Codex UI-RV-01..03 (trạng thái CHƯA RÕ/đối soát trước nhập bù, re-auth gắn người ban đầu, RS-21→RS-23); thêm UI-16..18; UI-03 giữ deny. Không APPROVED mới.
 - 30/10/2026 — TASK-007 Gate 3: sinh ma trận FR→thiết kế gộp bằng scripts/fr_matrix.py (146/146 FR, 200 endpoint); gộp PR #9→#11→#12→#13 vào main. Không APPROVED mới.
 - 30/10/2026 — gate3-closure: cập nhật TC1/TC6 và hàng build frontend, thư viện QR theo ui-flows §10 (PROPOSAL, PoC ở lát 0); không có quyết định mới.
+- 30/10/2026 — Sửa review Codex Gate 3 (G3-RV-01, SQ-RV-03, AF-023, G3-RV-02, G3-RV-03): FIFO đảo tiền trên nguồn còn hiệu lực, break/group trong sequence, ràng buộc replay idempotency theo user+endpoint, fr_matrix.py --check chặt hơn; disposition audit UNKNOWN. Không quyết định mới; PROPOSAL.
 
 ## E. Ghi chú mâu thuẫn nguồn (chưa quyết định)
 
