@@ -1,9 +1,12 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { Clock } from '../../platform';
 import { ACTIONS, type ActionRule } from './grants';
 import { dayInRange, isEffective } from './residency';
 import {
   type Actor,
+  BqtStepFlag,
+  ClosedBqtStepFlag,
+  type ScopeFilter,
   type Decision,
   type DenyReason,
   PolicyPort,
@@ -21,13 +24,18 @@ const STATUS: Readonly<Record<DenyReason, 403 | 404>> = {
   out_of_scope: 404,
   no_residency_relation: 404,
   history_not_visible: 404,
+  bqt_step_disabled: 403,
 };
 const deny = (reason: DenyReason): Decision => ({ effect: 'deny', reason, status: STATUS[reason] });
 
-/** Resident actions that rest on a person, not on a unit (security §4: `notice_delivery.person_id`). */
+/**
+ * Resident actions that rest on the person, not the unit: `notice_delivery.person_id` (security
+ * §4) and the person record itself (L6-01: `_own` must not widen to everyone in the flat).
+ */
 // One text so the table scan (scripts/deps) does not read action names as table.column.
-const [PERSON_OWNED_ACTION, NO_OBJECT_ACTION, HISTORY] =
-  'announcement.read_own ai.faq.ask history.read_own'.split(' ') as [string, string, string];
+const [NO_OBJECT_ACTION, HISTORY, ...PERSON_OWNED_LIST] =
+  'ai.faq.ask history.read_own announcement.read_own person.read_own'.split(' ');
+const PERSON_OWNED = new Set(PERSON_OWNED_LIST);
 /** Resident actions with no object at all: any effective residency is enough (FR-AI-09 scopes the data). */
 
 /**
@@ -41,6 +49,7 @@ export class PolicyService extends PolicyPort {
   constructor(
     @Inject(Clock) private readonly clock: Clock,
     @Inject(ResidencyReader) private readonly residencies: ResidencyReader,
+    @Optional() @Inject(BqtStepFlag) private readonly bqt: BqtStepFlag = new ClosedBqtStepFlag(),
   ) {
     super();
   }
@@ -49,6 +58,9 @@ export class PolicyService extends PolicyPort {
     // Own-property check: 'constructor' or '__proto__' must not read as a catalogue entry.
     const rule = Object.hasOwn(ACTIONS, action) ? ACTIONS[action] : undefined;
     if (!rule) return deny('unknown_action');
+
+    // Step 7 (D-018): the BQT approval step exists only when switched on. Fail closed.
+    if (action.endsWith('_bqt') && !(await this.bqt.enabled())) return deny('bqt_step_disabled');
 
     const today = this.clock.today();
     let refusal: DenyReason | undefined;
@@ -69,6 +81,42 @@ export class PolicyService extends PolicyPort {
     return deny(refusal ?? 'action_not_granted');
   }
 
+  async scopeFor(actor: Actor, action: string): Promise<ScopeFilter> {
+    const rule = Object.hasOwn(ACTIONS, action) ? ACTIONS[action] : undefined;
+    if (!rule) return { kind: 'none' };
+    if (action.endsWith('_bqt') && !(await this.bqt.enabled())) return { kind: 'none' };
+    const today = this.clock.today();
+    const buildings = new Set<string>();
+    const units = new Set<string>();
+    for (const g of actor.assignments) {
+      if (g.role === 'RESIDENT' || !rule.roles.includes(g.role)) continue;
+      if (!dayInRange(today, g.validFrom, g.validTo)) continue;
+      if (g.scope === 'global') return { kind: 'all' };
+      if (rule.projectOnly) continue;
+      COLLECT[g.scope](g, buildings, units);
+    }
+    if (rule.roles.includes('RESIDENT') && actor.personId) {
+      const mine = (await this.residencies.forPerson(actor.personId)).filter(
+        (r) => r.personId === actor.personId,
+      );
+      for (const r of mine) {
+        const counts =
+          action === HISTORY
+            ? r.status === 'active' || r.status === 'ended'
+            : isEffective(r, today);
+        if (counts) units.add(r.unitId);
+      }
+    }
+    if (buildings.size > 0) {
+      return {
+        kind: 'buildings',
+        ids: [...buildings],
+        ...(units.size > 0 ? { unitIds: [...units] } : {}),
+      };
+    }
+    return units.size > 0 ? { kind: 'units', ids: [...units] } : { kind: 'none' };
+  }
+
   private async residentScope(
     personId: string,
     action: string,
@@ -84,7 +132,7 @@ export class PolicyService extends PolicyPort {
       const past = mine.filter((r) => r.status === 'active' || r.status === 'ended');
       if (past.length === 0) return 'not_a_resident';
       if (resource === undefined) return 'ok';
-      return historyVisible(past, resource) ? 'ok' : 'history_not_visible';
+      return historyVisible(past, resource, personId) ? 'ok' : 'history_not_visible';
     }
 
     const effective = mine.filter((r) => isEffective(r, today));
@@ -94,7 +142,7 @@ export class PolicyService extends PolicyPort {
     }
     if (resource === undefined || action === NO_OBJECT_ACTION) return 'ok';
 
-    if (action === PERSON_OWNED_ACTION) {
+    if (PERSON_OWNED.has(action)) {
       return resource.personId === personId ? 'ok' : 'no_residency_relation';
     }
     const link = effective.find(
@@ -132,8 +180,26 @@ const STAFF_SCOPE: Record<
   },
 };
 
+/** Collects the ids of a non-global assignment (unquoted keys: see the note on action names). */
+const COLLECT: Record<RoleGrant['scope'], (g: RoleGrant, b: Set<string>, u: Set<string>) => void> =
+  {
+    global: () => undefined,
+    building: (g, b) => {
+      if (g.buildingId !== undefined) b.add(g.buildingId);
+    },
+    unit: (g, _b, u) => {
+      if (g.unitId !== undefined) u.add(g.unitId);
+    },
+  };
+
 /** `history.read_own`: the record is the person's own, verified, inside that relation's dates. */
-function historyVisible(relations: readonly ResidencyView[], resource: Resource): boolean {
+function historyVisible(
+  relations: readonly ResidencyView[],
+  resource: Resource,
+  personId: string,
+): boolean {
+  // The record must be the caller's own (security §3 step 6: verified "với người đó", L6-02).
+  if (resource.personId !== personId) return false;
   if (resource.directlyVerified !== true) return false;
   if (resource.withinRetention === false) return false;
   const day = resource.recordDate;

@@ -49,7 +49,11 @@ function* jsonFiles(dir: string): Generator<string> {
   }
 }
 
-export function loadFixtures(dir: string): LoadedFixtures {
+/**
+ * `known` = action names of permission-matrix.json. A row naming any other action is an error: a
+ * typo would otherwise count as a passing "deny" (L6-12).
+ */
+export function loadFixtures(dir: string, known?: ReadonlySet<string>): LoadedFixtures {
   const out: LoadedFixtures = { rows: [], errors: [], files: [] };
   for (const file of jsonFiles(dir)) {
     out.files.push(file);
@@ -76,6 +80,10 @@ export function loadFixtures(dir: string): LoadedFixtures {
         return;
       }
       if (raw.status !== undefined && !status) out.errors.push(`${where}: bad status`);
+      if (known && !known.has(raw.action)) {
+        out.errors.push(`${where}: action ${raw.action} is not in permission-matrix.json`);
+        return;
+      }
       out.rows.push({ role, action: raw.action, scope, expected, status, source: where });
     });
   }

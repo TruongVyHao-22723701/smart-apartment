@@ -22,8 +22,8 @@ export class ActorLoader {
         .select(['id', 'person_id', 'status'])
         .where('id', '=', session.userId)
         .executeTakeFirst();
-      // Sessions of a disabled account are revoked elsewhere; Policy still refuses to build an actor.
-      if (!user || user.status === 'disabled') {
+      // touch() already needs an active account; this closes the race inside one request (L6-07).
+      if (!user || user.status !== 'active') {
         throw new AppError(401, 'UNAUTHENTICATED', 'Chưa đăng nhập hoặc phiên đã hết hạn');
       }
       const rows = await tx.db

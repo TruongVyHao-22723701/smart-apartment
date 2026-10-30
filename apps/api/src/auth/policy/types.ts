@@ -58,7 +58,9 @@ export type DenyReason =
   /** Resident without an effective residency on the object's unit (404). */
   | 'no_residency_relation'
   /** `history.read_own` conditions not met (404). */
-  | 'history_not_visible';
+  | 'history_not_visible'
+  /** `*_bqt` action while the BQT approval step is off (D-018, security §3 step 7): 403. */
+  | 'bqt_step_disabled';
 
 export type Decision =
   { effect: 'allow'; role: RoleCode } | { effect: 'deny'; reason: DenyReason; status: 403 | 404 };
@@ -92,4 +94,32 @@ export abstract class PolicyPort {
    * role-level question is answered: "could this caller ever do this action?" (route guard).
    */
   abstract decide(actor: Actor, action: string, resource?: Resource): Promise<Decision>;
+
+  /** The list-query filter under the same rules as `decide` (Vietnam day, project-only, residency). */
+  abstract scopeFor(actor: Actor, action: string): Promise<ScopeFilter>;
 }
+
+/**
+ * Is the optional BQT approval step switched on (D-018)? Fail closed: the default says no, and
+ * Policy then refuses every `*_bqt` action. L0A-7 (approval service) provides the real flag.
+ */
+export abstract class BqtStepFlag {
+  abstract enabled(): boolean | Promise<boolean>;
+}
+
+export class ClosedBqtStepFlag extends BqtStepFlag {
+  enabled(): boolean {
+    return false;
+  }
+}
+
+/**
+ * Which objects a caller may list for an action. List queries MUST filter with this in the
+ * repository (security §4, last paragraph), or the count and paging leak other buildings.
+ * `buildings` carries `unitIds` when the caller is also a resident of those units.
+ */
+export type ScopeFilter =
+  | { kind: 'all' }
+  | { kind: 'buildings'; ids: string[]; unitIds?: string[] }
+  | { kind: 'units'; ids: string[] }
+  | { kind: 'none' };

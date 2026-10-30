@@ -22,6 +22,9 @@ export { InMemoryResidencyReader, NoResidencyReader, dayInRange, isEffective } f
 export { ROLE_BY_ABBREVIATION, ROLE_CODES, type RoleCode, isRoleCode, parseRole } from './roles';
 export {
   type Actor,
+  BqtStepFlag,
+  ClosedBqtStepFlag,
+  type ScopeFilter,
   type DateText,
   type Decision,
   type DenyReason,

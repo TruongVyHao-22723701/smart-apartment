@@ -5,7 +5,11 @@ import type { RoleCode } from './roles';
 export interface ActionRule {
   /** Roles that hold the action. Every other role is denied (security §3 step 4). */
   readonly roles: readonly RoleCode[];
-  /** Matrix scope is exactly "project": only a role assignment with scope=global qualifies. */
+  /**
+   * Matrix scope is exactly "project": only a role assignment with scope=global qualifies
+   * (PROPOSAL). So BQL_HEAD must be seeded with a global assignment to activate the Kill Switch
+   * (D-050) or close a period; a building-scoped BQL_HEAD cannot (L6-10).
+   */
   readonly projectOnly?: true;
 }
 
