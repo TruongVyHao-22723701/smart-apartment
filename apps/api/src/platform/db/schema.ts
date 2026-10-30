@@ -13,6 +13,8 @@ export type Generated<T> = T extends ColumnType<infer S, infer I, infer U>
 
 export type Int8 = ColumnType<string, bigint | number | string, bigint | number | string>;
 
+export type JobStatus = "dead" | "done" | "failed" | "queued" | "running";
+
 export type Json = JsonValue;
 
 export type JsonArray = JsonValue[];
@@ -85,6 +87,34 @@ export interface IdempotencyKey {
   user_id: Int8;
 }
 
+export interface JobQueue {
+  attempts: Generated<number>;
+  created_at: Generated<Timestamp>;
+  /**
+   * Chặn việc trùng, kể cả sau khi job done; không xóa dòng done trước hạn khử trùng (SEQ-F5)
+   */
+  dedupe_key: string | null;
+  finished_at: Timestamp | null;
+  id: Generated<Int8>;
+  kind: string;
+  last_error: string | null;
+  /**
+   * Duy nhất theo lần claim (<worker>:<uuid>); hoàn tất phải khớp để bị từ chối khi trễ (fencing)
+   */
+  locked_by: string | null;
+  locked_until: Timestamp | null;
+  max_attempts: Generated<number>;
+  parent_job_id: Int8 | null;
+  payload: Json;
+  result: Json | null;
+  run_at: Generated<Timestamp>;
+  /**
+   * failed = lỗi nghiệp vụ, không thử lại; dead = hết max_attempts do lỗi kỹ thuật hoặc lease hết hạn (SEQ-F4)
+   */
+  status: Generated<JobStatus>;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface LoginAttempt {
   id: Generated<Int8>;
   ip_hash: string | null;
@@ -147,6 +177,7 @@ export interface DB {
   auth_session: AuthSession;
   building: Building;
   idempotency_key: IdempotencyKey;
+  job_queue: JobQueue;
   login_attempt: LoginAttempt;
   project: Project;
   role: Role;
