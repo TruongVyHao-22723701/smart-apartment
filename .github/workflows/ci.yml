@@ -1,0 +1,52 @@
+# Merge gate for every PR (T08-L0A-12, plan §10.1). Actions pinned by commit SHA (brief §4.4).
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17.10-bookworm
+        env:
+          POSTGRES_USER: sa_ci
+          POSTGRES_PASSWORD: ci_only_not_secret
+          POSTGRES_DB: smart_apartment
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sa_ci -d smart_apartment"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      # Throwaway database inside the CI runner; not a secret.
+      DATABASE_URL: postgres://sa_ci:ci_only_not_secret@127.0.0.1:5432/smart_apartment
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run format:check
+      - run: npm run build
+      - name: Migrations forward on a clean database
+        if: hashFiles('db/migrations/**') != ''
+        run: npm run db:migrate
+      - run: npm test
+      - name: Repo check (doc lint, decision log, secret scan)
+        shell: pwsh
+        run: ./scripts/check.ps1

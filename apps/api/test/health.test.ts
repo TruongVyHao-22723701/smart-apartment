@@ -68,6 +68,8 @@ describe('probes without a database', () => {
 });
 
 const databaseUrl = process.env.DATABASE_URL;
+// Only a local run without a database may skip the DB-backed tests; CI must run them.
+if (process.env.CI && !databaseUrl) throw new Error('DATABASE_URL must be set in CI');
 
 describe.skipIf(!databaseUrl)('probes with PostgreSQL (needs DATABASE_URL)', () => {
   let app: INestApplication;
