@@ -41,7 +41,7 @@ Quản trị hệ thống (SYSADMIN) **không** tự động có quyền nghiệ
 3. **Tập vai trò hiệu lực** tại hôm nay (`role_assignment` trong `valid_from/valid_to`).
 4. **Luật theo action**: action phải nằm trong danh sách action tường minh của vai trò đó (bảng 5.2); hàng/ô cùng nhóm chức năng **không** đủ; nếu không có → DENY (mặc định).
 5. **Phạm vi**: nếu vai trò gắn tòa (`scope=building`) thì `resource.building_id` phải thuộc tập tòa được gán; vai trò toàn dự án (`global`) qua; nếu sai → DENY dạng 404.
-6. **Quan hệ cư trú** (chỉ RESIDENT, hoặc staff hành động với tư cách cư dân như tạo QR/đặt tiện ích): tồn tại `residency` `active`, hôm nay trong khoảng hiệu lực, `unit_id = resource.unit_id`; nếu không → DENY 404. **Nhánh riêng cho `history.read_own` (REV1-04):** thay điều kiện "active hôm nay" bằng: người gọi có một quan hệ (kể cả `ended`) với căn của bản ghi, bản ghi **liên hệ trực tiếp đã xác minh** với người đó (§20) và nằm trong [`valid_from`, `valid_to`] của quan hệ đó, chưa quá thời hạn lưu (SR-10 OPEN); không thỏa → 404. Nhánh này chỉ áp cho action `history.read_own`; mọi action khác vẫn đòi quan hệ active. Quyền chi tiết theo `residency.type` (chủ/thuê/ở cùng) **chưa xác định** (F-12): mặc định chủ và thuê = như nhau; ở cùng = chỉ xem + tạo ticket/QR, không đăng ký xe/duyệt (ASSUMPTION cần xác nhận, SR-nâng).
+6. **Quan hệ cư trú** (chỉ RESIDENT, hoặc staff hành động với tư cách cư dân như tạo QR/đặt tiện ích): tồn tại `residency` `active`, hôm nay trong khoảng hiệu lực, `unit_id = resource.unit_id`; nếu không → DENY 404. **Nhánh riêng cho `history.read_own` (REV1-04):** thay điều kiện "active hôm nay" bằng: người gọi có một quan hệ (kể cả `ended`) với căn của bản ghi, bản ghi **liên hệ trực tiếp đã xác minh** với người đó (§20) và nằm trong [`valid_from`, `valid_to`] của quan hệ đó, chưa quá thời hạn lưu (SR-10: đề xuất theo D-081, §20.1); không thỏa → 404. Nhánh này chỉ áp cho action `history.read_own`; mọi action khác vẫn đòi quan hệ active. Quyền chi tiết theo `residency.type` (chủ/thuê/ở cùng) **chưa xác định** (F-12): mặc định chủ và thuê = như nhau; ở cùng = chỉ xem + tạo ticket/QR, không đăng ký xe/duyệt (ASSUMPTION cần xác nhận, SR-nâng).
 7. **Tách lập/duyệt** (maker-checker): với action có bước duyệt, `actor ≠ requested_by` khi `separation_of_duties=true` (cấu hình, mặc định bật, FR-AUTH-04). Bước BQT (`step=2`) chỉ tồn tại khi cấu hình bật (D-018); BQT chỉ thực hiện bước duyệt đó.
 8. **Điều kiện trạng thái đối tượng** (ví dụ chỉ duyệt khi `pending`, không sửa khi `issued`) — thuộc nghiệp vụ nhưng vi phạm cũng trả lỗi nghiệp vụ, không 403.
 9. **Ghi audit** quyết định từ chối bất thường (§8); ALLOW ghi audit ở sự kiện nghiệp vụ.
@@ -49,7 +49,8 @@ Quản trị hệ thống (SYSADMIN) **không** tự động có quyền nghiệ
 Quy tắc bổ sung:
 - **BQT** (FR-AUTH-05, BR-784): chỉ `V (tổng hợp)` và `D (nếu bật)`; không có quyền ghi dữ liệu vận hành; không thấy PII chi tiết.
 - **Bảo vệ**: tra cứu xe/thẻ **chỉ đọc**, trường tối thiểu (biển số, căn); không thấy công nợ (FR-RES-15, FR-AUTH-06).
-- **Kỹ thuật quét QR thiết bị**: chỉ khi được giao việc (`work_order.assignee`), đúng thiết bị, đúng ca (FR-QR-02); sai → DENY + audit `qr.asset_denied`.
+- **Kỹ thuật quét QR thiết bị**: chỉ khi được giao việc (`work_order.assignee`), đúng thiết bị, đúng ca = giờ quét nằm trong cửa sổ giờ `shift.<mã>` của ngày làm việc (AF-012, §20.1); sai → DENY + audit `qr.asset_denied`.
+- **Id tham chiếu (AF-014, PROPOSAL):** mọi id tham chiếu trong yêu cầu (tệp, cổng, ticket gốc, căn đích) phải được Policy kiểm quyền đọc và cùng phạm vi; tệp chỉ gắn khi `uploaded_by = caller` và chưa gắn; `access_pass.building_id = gate.building_id`. Chi tiết và ca kiểm: §20.1, NT-B7/B8.
 - **Chủ thể "nhập hộ"** (A-05, FR-TKT-01): ghi `ticket.entered_by`; quyền như nhân viên, dữ liệu thuộc căn cư dân.
 - **Cách đo thủ tục SC-109**: mỗi cặp (vai trò, action) trong §5 là ca kiểm thử tự động (§14).
 
@@ -196,6 +197,8 @@ Ghi chú diễn giải (cần xác nhận, SEC-08): (a) hàng 1 ô `D` của BQL
 
 **Quy mô:** 145 action × 9 vai trò = 1305 cặp (vai trò, action) trong ma trận; 216 cặp được cấp, 1089 cặp bị từ chối.
 
+Rev.4 (D-081) **không thêm action**: `GET /me/alerts` = `session` (chỉ dòng của người gọi); đề nghị/duyệt hoàn tiền dùng `adjustment.request`/`adjustment.approve`. Vì vậy số 145 action và 216 cặp không đổi.
+
 ## 6. Phiên, CSRF, mật khẩu, khóa tài khoản (ADR-P04, NFR-01)
 
 | Hạng mục | Thiết kế | Nhãn |
@@ -217,8 +220,9 @@ Ghi chú diễn giải (cần xác nhận, SEC-08): (a) hàng 1 ô `D` của BQL
 |---|---|---|
 | Mã QR | chuỗi ngẫu nhiên ≥ 128 bit, không chứa thông tin; DB chỉ lưu SHA-256 (`token_hash`); tra cứu và kiểm tra **phía máy chủ** | BR-741, FR-QR-01/07 |
 | Kiểm khi quét | còn hạn, còn lượt, đúng cổng, chưa thu hồi, chưa bị quan hệ cư trú kết thúc thu hồi; giảm lượt nguyên tử (data-model §6) | FR-QR-06/07, INV-10 |
+| Cổng ↔ pass (AF-014) | `access_pass.building_id = gate.building_id`; kiểm hiệu lực quan hệ tạo pass tại lúc quét (`ResidencyReader`) | FR-QR-06/07, FR-RES-05 |
 | Từ chối | bảo vệ từ chối **bắt buộc lý do**; mọi kết quả (kể cả không tìm thấy mã: chỉ lưu băm mã trình ra) ghi `gate_scan_log` + audit | FR-QR-09/11 |
-| Quét thiết bị (Kỹ thuật) | chỉ mở điều kiện: người quét được giao, đúng thiết bị, đúng ca | FR-QR-02 |
+| Quét thiết bị (Kỹ thuật) | chỉ mở điều kiện: người quét được giao, đúng thiết bị, đúng ca (cửa sổ giờ trong `config_value`, không lịch trực theo người; AF-012) | FR-QR-02 |
 | QR bị chụp lại | giảm bằng hạn ngắn, lượt, thu hồi; rủi ro còn lại **nêu trong luận văn** | FR-QR-12 |
 | Dò mã | giới hạn tốc độ quét theo bảo vệ/cổng/IP; không gợi ý đã đúng một phần | NFR-03 |
 | Khóa QR theo số lần quét sai (RV-02) | **chưa duyệt**; chỉ ghi điểm mở rộng: đếm `denied_unknown` theo cổng/người quét, không tự khóa pass | chưa duyệt |
@@ -233,7 +237,7 @@ Mỗi hàng là một `action` trong `audit_log` (một sự kiện ⇒ đúng m
 
 | Nhóm | `action` | Nguồn FR |
 |---|---|---|
-| Cư dân/quyền | `residency.create`, `.approve`, `.reject`, `.end`, `.retro_end`; `role.assign`, `role.revoke`; `account.create`, `.lock`, `.unlock`, `.password_reset` | FR-RES-02…05/10, FR-AUTH-07 |
+| Cư dân/quyền | `residency.create`, `.approve`, `.reject`, `.end`, `.retro_end`, `.end_applied`; `role.assign`, `role.revoke`; `account.create`, `.lock`, `.unlock`, `.password_reset` | FR-RES-02…05/10, FR-AUTH-07 |
 | Xe/thẻ | `vehicle.register`, `.approve`, `.end`; `card.issue`, `.lock`, `.lost`, `.reissue` | FR-RES-11/12 |
 | Cấu hình | `config.change` (khóa, hiệu lực, trước/sau) | FR-CFG-02 |
 | Chỉ số | `meter.record`, `.verify`, `.replace`, `.lock_period` | FR-MTR |
@@ -344,9 +348,13 @@ NT-A3: ca riêng cho phân biệt đọc / tạo / thu hồi / duyệt: người
 | NT-B4 | Staff gán toàn dự án truy cập mọi tòa | được (theo ma trận) | — |
 | NT-B5 | Sửa `building_id`/`unit_id` trong body để vượt phạm vi | bị bỏ qua/từ chối; phạm vi lấy từ đối tượng thật | NFR-02 |
 | NT-B6 | Tham số lọc `unitId` khác căn của mình | 404/rỗng, không lỗi 500 | FR-AUTH-03 |
+| NT-B7 | Cư dân A gắn `file_id` do người khác tải, hoặc tệp đã gắn vào đối tượng khác | 404, không gắn | AF-014 |
+| NT-B8 | Pass tòa A quét tại cổng tòa B (kể cả `gate_id` rỗng) | `denied_gate`, không trừ lượt | AF-014 |
+| NT-B9 | `GET /me/alerts` với tham số `user_id` khác | chỉ trả dòng của người gọi | AF-011 |
 | NT-C1 | Quan hệ cư trú `ended`: truy cập dữ liệu căn **từ kỳ sau**, tạo QR, đặt tiện ích | từ chối; QR đã thu hồi | FR-RES-05, INV-3 |
 | NT-C2 | Quan hệ `pending`/`rejected` | không có quyền app | FR-RES-02/03 |
 | NT-C3 | Hai chủ chồng ngày không ghi chú đồng sở hữu | chặn (DB EXCLUDE) | FR-RES-06 |
+| NT-C7 | Kết thúc quan hệ `valid_to` tương lai: sau 00:00 ngày kế tiếp (job chưa chạy) quét QR/đặt chỗ; sau job | quét bị từ chối; sau job pass `revoked`, đặt chỗ tương lai `cancelled`, quota trả, xe/thẻ kết thúc | AF-006 |
 | NT-D1 | Lập thông báo phí rồi tự duyệt (tách quyền bật) | chặn | FR-AUTH-04 |
 | NT-D2 | Cùng người đề nghị và duyệt điều chỉnh/đăng ký xe | chặn | FR-AUTH-04, FR-PAY-13 |
 | NT-D3 | Tách quyền tắt: cùng người lập–duyệt | cho phép, có audit `separation_disabled` | SR-01 |
@@ -356,6 +364,8 @@ NT-A3: ca riêng cho phân biệt đọc / tạo / thu hồi / duyệt: người
 | NT-E3 | Trigger chặn UPDATE khi dùng quyền cao (kiểm lớp 2) | lỗi trigger | INV-6/7 |
 | NT-E4 | Sai giao dịch ⇒ đảo | tạo reversal; số dư đúng | FR-PAY-15 |
 | NT-E5 | Kỳ khóa: sửa trực tiếp chỉ số | chặn; chỉ qua điều chỉnh | FR-MTR-07 |
+| NT-E6 | Đảo giao dịch có `credit_in` đã bị `credit_apply` tiêu | 409 `CREDIT_ALREADY_APPLIED`, sổ cái không đổi | AF-009 |
+| NT-E7 | Hoàn tiền vượt Dư có / cùng người lập và duyệt | 422/409 `REFUND_EXCEEDS_CREDIT`; 403 `SEPARATION_OF_DUTIES` | AF-010 |
 | NT-F1 | 6 lần đăng nhập sai liên tiếp | khóa tạm; đúng mật khẩu vẫn từ chối trong thời gian khóa | NFR-01 |
 | NT-F2 | Khởi động lại dịch vụ giữa lúc khóa | vẫn khóa (DB) | ADR-P04 |
 | NT-F3 | Phản hồi tên sai vs mật khẩu sai | cùng thông điệp/độ trễ gần nhau | NFR-03 |
@@ -377,6 +387,7 @@ NT-A3: ca riêng cho phân biệt đọc / tạo / thu hồi / duyệt: người
 | NT-H4 | Kỹ thuật không được giao quét QR thiết bị | từ chối + audit | FR-QR-02 |
 | NT-H5 | Dò mã ngẫu nhiên nhiều lần | giới hạn tốc độ; không tìm thấy ⇒ phản hồi giống nhau | NFR-03 |
 | NT-H6 | Giới hạn QR hiệu lực mỗi căn | tạo thêm bị từ chối kể cả song song | FR-QR-04 |
+| NT-H7 | Kỹ thuật được giao quét QR thiết bị ngoài cửa sổ giờ của ca | từ chối + audit `qr.asset_denied` | AF-012 |
 | NT-I1 | Người không phải SYSADMIN gán vai trò/tạo tài khoản | từ chối | FR-AUTH-07 |
 | NT-I2 | SYSADMIN gán vai trò ⇒ audit; không tự xóa audit | audit tồn tại | FR-AUTH-07 |
 | NT-I3 | Bảo vệ xem công nợ/sửa xe | từ chối; trường hạn chế | FR-RES-15, FR-AUTH-06 |
@@ -456,6 +467,8 @@ Cơ sở: nhóm chương của OWASP ASVS (**SOURCE CLAIM từ kiến thức nh�
 | SEC-06 | Che SĐT theo vai trò (mức che) | Che giữa; vai trò liên hệ thấy đủ |
 | SEC-08 | Đối tượng của ô `D` hàng 1 (BQL) và nhóm action của hàng 18 (BQL thu hồi QR) | `profile.approve`; BQL được `access_pass.revoke` theo FR-QR-06 |
 | SEC-07 | Bảo vệ tài khoản SYSADMIN khi chưa có MFA | Phiên ngắn hơn, audit đầy đủ, mật khẩu mạnh; ghi R-13 |
+| SEC-09 | Hàng chờ chưa định danh (cấp dự án) có cho KT/TQ gán theo tòa thấy? | Không, chỉ `global` (data-model §4A, DM-09) |
+| SEC-10 | Trần thời gian xem lịch sử với dữ liệu giữ toàn bộ (SR-10) | Chưa đặt trần (theo retention loại dữ liệu, D-081); cần quyết nếu luật (A09) đòi |
 
 ## 20. Sửa đổi rev.1 — áp dụng CR-001 (19/10/2026, D-061…D-077; không phải Gate 3)
 
@@ -469,11 +482,25 @@ Ma trận §5 sinh lại bằng `scripts/perm_build.py` từ SRS §3 rev.1 (49 h
 | `incident.confirm_recovery`: chỉ người được chỉ định (`recovery_confirmer_id`); người đóng ≠ người xác nhận | D-061, FR-EMG-02 | NT-J2 |
 | `incident.close`, `downgrade_decide`: chặn khi `requires_external_clearance` và thiếu `clearance_file_id` | D-066, EMG-05 | NT-J3 |
 | `incident.log_assigned`: chỉ lead/responder của sự cố | D-066 | NT-J4 |
-| `history.read_own` (cư dân hết quan hệ): chỉ bản ghi liên hệ trực tiếp đã xác minh (ticket `reporter_residency`, đặt chỗ/QR của mình, `notice_delivery.person_id`, giao dịch có `payment_payer_link` approved); không bản ghi sau `valid_to`; số dư là ảnh chụp tại `valid_to`, chỉ chủ/thuê; thời hạn theo retention (SR-10 OPEN) | D-065, D-070, D-077, FR-RES-16 | NT-C4…C6: giao dịch chưa xác minh ⇒ không hiện; hóa đơn sau `valid_to` ⇒ không hiện; còn quan hệ căn khác ⇒ căn đó dùng bình thường |
+| `history.read_own` (cư dân hết quan hệ): chỉ bản ghi liên hệ trực tiếp đã xác minh (ticket `reporter_residency`, đặt chỗ/QR của mình, `notice_delivery.person_id`, giao dịch có `payment_payer_link` approved); không bản ghi sau `valid_to`; số dư là ảnh chụp tại `valid_to`, chỉ chủ/thuê; thời hạn theo retention loại dữ liệu (SR-10, §20.1) | D-065, D-070, D-077, FR-RES-16 | NT-C4…C6: giao dịch chưa xác minh ⇒ không hiện; hóa đơn sau `valid_to` ⇒ không hiện; còn quan hệ căn khác ⇒ căn đó dùng bình thường |
 | Hết quan hệ: thu hồi theo **từng quan hệ**, không khóa tài khoản; quyền kết thúc 00:00 ngày sau `valid_to` (Asia/Ho_Chi_Minh), kiểm mỗi request | D-065, D-070, FR-RES-05 | NT-C1 cập nhật |
 | Kill Switch: `ai.control.killswitch_release` không đổi `external_llm` (vẫn L0) | D-074, FR-AI-16 | NT-G9 |
 | Quản trị HT không có action nghiệp vụ mới; khóa cấu hình `technical` là phạm vi duy nhất của `config.system` | D-073, D-067 | NT-I5: QT đổi khóa `money`/`unclassified` trực tiếp ⇒ chặn |
 
+### 20.1. Sửa đổi rev.4 — Gate 3 (30/10/2026; PROPOSAL, D-081)
+
+Không thêm action: `GET /me/alerts` dùng `session` (chỉ dòng của người gọi), hoàn tiền dùng `adjustment.request`/`adjustment.approve`; ma trận giữ 145 action, 216 cặp.
+
+| Quy tắc | Căn cứ | Ca kiểm |
+|---|---|---|
+| **Id tham chiếu (AF-014):** mọi id trong thân/tham số (tệp, cổng, ticket gốc, căn đích, pass) phải **Policy kiểm đọc được và cùng phạm vi** với đối tượng đích; không đạt ⇒ 404. Tệp chỉ gắn khi `file_object.uploaded_by = caller` **và** chưa gắn (một truy vấn; sai ⇒ 404, không phân biệt "của người khác" hay "đã gắn"). `access_pass.building_id = gate.building_id`, cổng chung theo DM-01 | AF-014, NFR-02 | NT-B7, NT-B8 |
+| **Đúng ca (AF-012):** quét QR thiết bị chỉ hợp lệ khi người quét = `work_order.assignee_id` và giờ quét (Asia/Ho_Chi_Minh) nằm trong cửa sổ `shift.<mã>` của ngày `due_date`; không lịch trực theo người | D-081/AQ-09, FR-QR-02, FR-MNT-03 | NT-H7 |
+| **Phạm vi `NULL` (AF-013):** `building_id NULL` = cấp dự án, chỉ vai trò `global` thấy; bảng con lọc qua bảng cha (data-model §4A) | AF-013, FR-AUTH-02 | NT-B3 mở rộng |
+| **Cảnh báo nhân viên (AF-011):** `GET /me/alerts` chỉ trả `staff_alert.user_id = caller`; người nhận chọn lúc tạo theo `role_assignment` hiệu lực + tòa | AF-011 | NT-B9 |
+| **Chặn đảo khi Dư có đã tiêu (AF-009) và hoàn tiền (AF-010):** 409 `CREDIT_ALREADY_APPLIED`/`REFUND_EXCEEDS_CREDIT`; hoàn tiền tách lập ≠ duyệt | D-081, FR-PAY-03/15 | NT-E6, NT-E7 |
+| **Kết thúc cư trú (AF-006):** thu hồi đủ chuỗi (pass, `move_request`, đặt chỗ tương lai, xe, thẻ) bởi job `residency.apply_end` (audit `residency.end_applied`, actor NULL); quét QR còn kiểm hiệu lực quan hệ tại lúc quét | D-065, D-070, FR-RES-05, FR-AMN-08 | NT-C7 |
+| **Thời hạn xem lịch sử (SR-10, đề xuất theo D-081):** theo retention của **loại dữ liệu** (SRS §8): dữ liệu có retention cấu hình (log QR, ảnh đồng hồ/ticket, 12 tháng giữ chỗ) hết xem khi hết retention; dữ liệu giữ toàn bộ (ticket, đặt chỗ, thông báo, chứng từ tài chính) xem được theo các điều kiện sẵn có (đã xác minh, ≤ `valid_to`). Chưa đặt trần thời gian riêng (xem SEC-10) | SR-10, FR-RES-16 | NT-C4…C6 |
+| **Work order (AF-016):** `cancelled`/`on_hold` và QR chỉ cho WO có thiết bị = **CHỜ CR-002** (đổi SD-08); chưa áp vào quy tắc Policy | AQ-10 | — |
 ## 21. Checkpoint
 
 - *Đã xong:* mô hình quyết định Policy, ma trận SRS §3 → quy tắc (sinh tự động), phiên/CSRF/khóa/giới hạn tốc độ, QR, danh mục sự kiện audit, PII, Kill Switch/trạng thái AI (D-050, ADR-P06/P15), DB roles (tham chiếu), mối đe dọa, ca phủ định NT-A…I, danh sách ASVS chọn lọc, lựa chọn gói xác thực (PROPOSAL).
@@ -484,3 +511,4 @@ Ma trận §5 sinh lại bằng `scripts/perm_build.py` từ SRS §3 rev.1 (49 h
 - *Bước tiếp:* Codex re-check; api-contract (#3) khi người dùng cho tiếp.
 - *rev.1 (19/10/2026):* áp dụng CR-001 (§20); ma trận §5 sinh lại; ghi rõ: vai trò Kill Switch APPROVED qua D-053 (ADR-P15), FR-AI-16 là USER DECISION D-074.
 - *rev.2 (30/10/2026):* REV1-04 tách nhánh Policy cho `history.read_own` ở bước 6 (quan hệ đã hết vẫn đọc được bản ghi liên hệ trực tiếp đã xác minh, trong khoảng hiệu lực và thời hạn lưu); REV1-05 thêm `payment.payer_link_read`, `meter_reading_correction.read`, `asset.change_read`, `meter.change_read`, `gate.change_read`.
+- *rev.4 (30/10/2026, D-081):* §20.1 (AF-014, AF-012, AF-013, AF-011, AF-009/010, AF-006, SR-10); NT-B7…B9, NT-C7, NT-E6/E7, NT-H7; không thêm action (145/216).

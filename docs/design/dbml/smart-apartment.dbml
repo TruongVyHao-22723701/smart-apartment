@@ -1,4 +1,9 @@
 // Smart Apartment - lược đồ dữ liệu logic/vật lý mức thiết kế (TASK-007 #1, DRAFT, PROPOSAL)
+// rev.4 30/10/2026 (PROPOSAL, nhánh claude/gate3-money-security, AF-009/010/011/012/013/014/016/017/006, D-081): adjustment_kind thêm refund (AF-010);
+//   bảng staff_alert (AF-011); amenity_booking.building_id NOT NULL (AF-013); approval_request chuyển TableGroup iam -> platform (AF-017, mặc định cần xác nhận);
+//   wo_status thêm on_hold, cancelled + cột hủy/tạm hoãn của work_order = CHỜ CR-002 (đổi SD-08/mô hình, AF-016; chưa áp vào SRS/docs/models).
+// QUY TẮC PHẠM VI TÒA (AF-013, PROPOSAL): bảng có building_id NOT NULL tự mang phạm vi; bảng con KHÔNG có cột (ví dụ fee_notice_line, ticket_status_history,
+//   checklist_item, amenity_rule...) lấy phạm vi qua bảng cha, danh sách ở data-model-v0.1.md §4A; building_id NULL = cấp dự án, chỉ vai trò global thấy (không phải "mọi tòa").
 // rev.3 30/10/2026 (PROPOSAL): job_queue (parent_job_id, result, updated_at, finished_at, ix_job_reaper), fee_batch.issue_state/issue_job_id, enum batch_issue_state (SQ-2, SEQ-F1…F6).
 // rev.1 19/10/2026: áp dụng CR-001 (D-061…D-077); không phải Gate 3.
 // Nguồn chuẩn của ERD (D-056). Nhập vào dbdiagram.io; KHÔNG chứa dữ liệu thật (D-022).
@@ -117,6 +122,7 @@ Enum adjustment_kind {
   reverse_payment
   move_payment
   negative_to_credit
+  refund [note: 'AF-010 (PROPOSAL, D-081 mặc định): đề nghị hoàn tiền từ Dư có; amount_vnd <= Dư có, evidence_file_id bắt buộc; duyệt cuối sinh payment_txn kind=refund + ledger_entry type=refund']
 }
 Enum ticket_status {
   new
@@ -146,6 +152,8 @@ Enum wo_status {
   in_progress
   submitted
   confirmed
+  on_hold [note: 'CHỜ CR-002 (đổi SD-08/mô hình, AF-016, D-081): tạm hoãn kèm lý do; chưa áp vào SRS/docs/models']
+  cancelled [note: 'CHỜ CR-002 (AF-016): hủy kèm cancel_reason; giao lại ticket hủy WO mở (replaces_work_order_id)']
 }
 Enum pass_kind {
   guest
@@ -394,7 +402,7 @@ Table login_attempt {
 // ===================== MODULE: APPROVAL =====================
 Table approval_request {
   id bigint [pk, increment]
-  subject_type varchar(40) [not null, note: 'fee_batch, fee_notice (thay thế/ngoại lệ), adjustment, vehicle, residency, maintenance_plan, announcement, kb_document_version, config_change_request, meter_replacement, meter_reading_correction, reading_lock, payment_payer_link, asset_change, meter_change, gate_change, incident_downgrade, payment_refund']
+  subject_type varchar(40) [not null, note: 'fee_batch, fee_notice (thay thế/ngoại lệ), adjustment (gồm kind=refund, AF-010), vehicle, residency, maintenance_plan, announcement, kb_document_version, config_change_request, meter_replacement, meter_reading_correction, reading_lock, payment_payer_link, asset_change, meter_change, gate_change, incident_downgrade']
   subject_id bigint [not null]
   building_id bigint
   step smallint [not null, note: '1 = BQL, 2 = BQT (nếu bật)']
@@ -909,13 +917,20 @@ Table work_order {
   qr_exception boolean [not null, default: false, note: 'FR-QR-03']
   qr_exception_confirmed_by bigint
   confirmed_by bigint [note: 'xác nhận BQL (FR-TKT-07, FR-MNT-05)']
+  hold_reason text [note: 'CHỜ CR-002 (AF-016): bắt buộc khi status=on_hold']
+  cancel_reason varchar(200) [note: 'CHỜ CR-002 (AF-016): bắt buộc khi status=cancelled; vd reassigned, ticket_closed, plan_cancelled']
+  cancelled_by bigint [note: 'CHỜ CR-002 (AF-016)']
+  cancelled_at timestamptz [note: 'CHỜ CR-002 (AF-016)']
+  replaces_work_order_id bigint [note: 'CHỜ CR-002 (AF-016): WO mới trỏ WO bị hủy khi giao lại ticket']
   created_at timestamptz [not null, default: `now()`]
   indexes {
     (assignee_id, status)
     (ticket_id)
     (maintenance_task_id)
   }
-  Note: 'FR-TKT-03, FR-MNT-03..05. CHECK ticket_id IS NOT NULL OR maintenance_task_id IS NOT NULL.'
+  Note: '''FR-TKT-03, FR-MNT-03..05. CHECK ticket_id IS NOT NULL OR maintenance_task_id IS NOT NULL.
+  AF-012 (PROPOSAL, D-081 AQ-09): shift = mã ca; "đúng ca" khi quét QR thiết bị = thời điểm quét (Asia/Ho_Chi_Minh) nằm trong cửa sổ giờ của ca đó (config_value khóa shift.<mã>) vào ngày maintenance_task.due_date; không có lịch trực theo người, chỉ so assignee_id với người quét.
+  AF-016 (PROPOSAL, CHỜ CR-002 - đổi SD-08/mô hình, chưa áp vào SRS): (1) thêm trạng thái on_hold, cancelled(reason); (2) giao lại ticket hủy mọi WO mở của ticket (cancelled, cancel_reason=reassigned) trong cùng giao dịch rồi tạo WO mới (replaces_work_order_id), không để hai WO in_progress; (3) QR thiết bị chỉ bắt buộc khi maintenance_task_id IS NOT NULL (WO bảo trì có thiết bị); WO sửa chữa trong căn (chỉ ticket_id) chuyển in_progress không cần QR.'''
 }
 
 Table incident {
@@ -1191,6 +1206,23 @@ Table notice_delivery {
   Note: 'FR-NTF-03..05: Đã gửi khác Đã đọc, theo từng người nhận (BR-732). status/attempts/last_error đã có (khớp seq-07). Điều kiện thử lại: status IN (queued, failed) AND attempts < max_delivery_attempts; max_delivery_attempts là khóa cấu hình kỹ thuật trong config_key (PROPOSAL rev.3, mặc định 5, chưa duyệt).'
 }
 
+Table staff_alert {
+  id bigint [pk, increment]
+  user_id bigint [not null, note: 'người nhận (nhân viên); một dòng mỗi người nhận, chọn lúc tạo theo role_assignment hiệu lực + tòa; read_at là của riêng người đó']
+  building_id bigint [note: 'tòa của đối tượng; null = cấp dự án (chỉ người nhận vai trò global, AF-013)']
+  kind varchar(40) [not null, note: 'ticket_overdue (FR-TKT-05), urgent_report (FR-EMG-01), ai_urgent_hint (FR-AI-03), maintenance_overdue (FR-MNT-07), residency_review_due (FR-RES-08), booking_debt_warning (FR-AMN-06)']
+  object_type varchar(40) [not null]
+  object_id bigint [not null]
+  dedupe_key varchar(150) [not null, unique, note: 'chống tạo lại khi job chạy lại: kind:object_type:object_id:slot:user_id']
+  created_at timestamptz [not null, default: `now()`]
+  read_at timestamptz
+  indexes {
+    (user_id, read_at, created_at)
+    (object_type, object_id)
+  }
+  Note: 'AF-011 (PROPOSAL): kênh cảnh báo cho nhân viên (notice_delivery chỉ cho cư dân). Chỉ chứa id + loại, không PII/nội dung. Sinh bởi job nền (job_queue) hoặc sự kiện nghiệp vụ cùng giao dịch; đọc qua GET /me/alerts (chỉ dòng của người gọi). Cho phép UPDATE read_at.'
+}
+
 Table attachment {
   id bigint [pk, increment]
   owner_type varchar(40) [not null]
@@ -1243,7 +1275,7 @@ Table amenity_booking {
   amenity_id bigint [not null]
   residency_id bigint [not null]
   unit_id bigint [not null]
-  building_id bigint
+  building_id bigint [not null, note: 'AF-013 (PROPOSAL): sao chép từ unit lúc đặt, bất biến; FK tổng hợp (unit_id, building_id) -> unit(id, building_id)']
   start_at timestamptz [not null]
   end_at timestamptz [not null]
   slot_exclusive boolean [not null, note: 'chốt lúc đặt = (amenity_rule.mode = slot); EXCLUDE chỉ áp khi true (RV-04)']
@@ -1461,7 +1493,7 @@ Table master_data_change {
 
 Table job_queue {
   id bigint [pk, increment]
-  kind varchar(50) [not null, note: 'notify.deliver, notify.remind, fee.generate, maintenance.generate, ticket.overdue, retention.sweep, ai.a3.run, ticket.autoclose']
+  kind varchar(50) [not null, note: 'notify.deliver, notify.remind, fee.generate, maintenance.generate, ticket.overdue, retention.sweep, ai.a3.run, ticket.autoclose, residency.apply_end, residency.sweep_end (AF-006), alert.generate (AF-011)']
   payload jsonb [not null]
   parent_job_id bigint [note: 'PROPOSAL rev.3 (SEQ-F1): job con trỏ job cha (fee.generate chunk ~50 căn); GET /jobs/{cha} tổng hợp từ con']
   dedupe_key varchar(150) [unique, note: 'chống tạo việc trùng; consumer idempotent. Quy ước chứa slot/kỳ (SEQ-F5): cron:<kind>:<slot>, fee.generate:{batch}:{version} (cha), fee.generate:{batch}:{version}:{chunk} (con). Không xóa dòng done trước hạn khử trùng (retention cấu hình): xóa dòng done = mất chống trùng']
@@ -1595,6 +1627,9 @@ Ref: gate_scan_log.guard_user_id > user_account.id
 Ref: announcement.fee_notice_id > fee_notice.id
 Ref: announcement.corrects_announcement_id - announcement.id
 Ref: notice_delivery.announcement_id > announcement.id
+Ref: staff_alert.user_id > user_account.id
+Ref: staff_alert.building_id > building.id
+Ref: work_order.replaces_work_order_id - work_order.id
 Ref: notice_delivery.residency_id > residency.id
 Ref: notice_delivery.person_id > person.id
 Ref: attachment.file_id > file_object.id
@@ -1659,7 +1694,6 @@ TableGroup iam {
   role_assignment
   auth_session
   login_attempt
-  approval_request
 }
 TableGroup files {
   file_object
@@ -1727,6 +1761,7 @@ TableGroup access {
 TableGroup notify {
   announcement
   notice_delivery
+  staff_alert
 }
 TableGroup amenity {
   amenity
@@ -1747,6 +1782,7 @@ TableGroup sim {
   iot_event
 }
 TableGroup platform {
+  approval_request
   audit_log
   master_data_change
   job_queue

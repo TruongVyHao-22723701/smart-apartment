@@ -79,15 +79,16 @@ else bước cuối (BQL khi BQT tắt, hoặc BQT bước 2)
   S -> DB: SELECT pg_advisory_xact_lock(u) cho u IN (căn cũ, căn mới) theo unit_id TĂNG DẦN
   note right: Thứ tự khóa: lô/kỳ -> căn tăng dần -> đồng hồ. Tránh deadlock
   S -> DB: SELECT payment_txn, ledger_entry gốc (đọc SAU khi giữ khóa)
+  S -> DB: tính phần credit_in của giao dịch gốc chưa bị credit_apply/refund tiêu (FIFO, dưới khóa căn)
+  break phần credit_in đã bị tiêu (AF-009, D-081)
+    S -> DB: ROLLBACK
+    S --> A: 409 CREDIT_ALREADY_APPLIED (không ghi gì; xử lý tay, đề nghị vẫn pending)
+  end
   note over S, DB: Giao dịch A: đảo giao dịch gốc
   S -> DB: INSERT payment_txn (kind=reversal, reverses_txn_id, reason)
   loop từng dòng ledger_entry gốc của giao dịch
     S -> DB: INSERT ledger_entry (entry_type=reversal, amount = -gốc, reverses_entry_id)
   end
-  note over S, DB
-    AF-009 (CÒN MỞ): nếu giao dịch gốc có credit_in mà Dư có đã được dùng (credit_apply),
-    đảo từng dòng gốc có thể làm Dư có âm / sai; thiết kế chưa giải quyết, không suy là đã an toàn.
-  end note
   note over S, DB: Giao dịch B: ghi lại đúng căn (kỳ ghi sổ = kỳ hiện tại, FR-PAY-14)
   S -> DB: INSERT payment_txn (kind=receipt, unit_id=căn đúng, reason)
   S -> DB: SELECT khoản còn nợ của căn đúng, cũ nhất trước

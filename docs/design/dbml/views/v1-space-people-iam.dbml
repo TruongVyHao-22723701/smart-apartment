@@ -25,13 +25,6 @@ Enum scope_type {
   unit
 }
 
-Enum approval_status {
-  pending
-  approved
-  rejected
-  cancelled
-}
-
 Enum card_kind {
   vehicle_card
   resident_card
@@ -191,27 +184,6 @@ Table login_attempt {
   Note: '[APPEND-ONLY] Hỗ trợ điều tra; ngưỡng khóa dựa user_account.failed_count.'
 }
 
-Table approval_request {
-  id bigint [pk, increment]
-  subject_type varchar(40) [not null, note: 'fee_batch, fee_notice (thay thế/ngoại lệ), adjustment, vehicle, residency, maintenance_plan, announcement, kb_document_version, config_change_request, meter_replacement, meter_reading_correction, reading_lock, payment_payer_link, asset_change, meter_change, gate_change, incident_downgrade, payment_refund']
-  subject_id bigint [not null]
-  building_id bigint
-  step smallint [not null, note: '1 = BQL, 2 = BQT (nếu bật)']
-  round smallint [not null, default: 1, note: 'lần trình; trình lại sau từ chối/sửa lô = round + 1 (CR-001, D-075)']
-  step_role varchar(30) [not null]
-  status approval_status [not null, default: 'pending']
-  requested_by bigint [not null]
-  decided_by bigint
-  decided_at timestamptz
-  reason text [note: 'bắt buộc khi rejected']
-  created_at timestamptz [not null, default: `now()`]
-  indexes {
-    (subject_type, subject_id, round, step) [unique]
-    (status, step_role, building_id)
-  }
-  Note: 'FR-AUTH-04: CHECK decided_by <> requested_by khi cấu hình tách quyền bật (kiểm ở service + trigger). BQT bật/tắt = cấu hình (D-018).'
-}
-
 Table vehicle {
   id bigint [pk, increment]
   residency_id bigint [not null]
@@ -266,8 +238,6 @@ Ref: role_assignment.building_id > building.id
 Ref: role_assignment.unit_id > unit.id
 Ref: role_assignment.granted_by > user_account.id
 Ref: auth_session.user_id > user_account.id
-Ref: approval_request.requested_by > user_account.id
-Ref: approval_request.decided_by > user_account.id
 Ref: vehicle.residency_id > residency.id
 Ref: vehicle.unit_id > unit.id
 Ref: card.residency_id > residency.id
@@ -285,7 +255,6 @@ TableGroup space_people_iam {
   role_assignment
   auth_session
   login_attempt
-  approval_request
   vehicle
   card
 }

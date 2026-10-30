@@ -97,6 +97,26 @@ Kiểm tra bắt buộc của script: (1) tập FR sinh ra bằng đúng tập F
 
 Đã ghi declog: D-079 và D-080. Hệ quả: TC6 chuyển từ "có bằng chứng PoC" sang "có cổng chấp nhận và nơi làm".
 
+## 5A. Tiến độ xử lý mục còn mở (cập nhật 30/10/2026, nhánh claude/gate3-money-security)
+
+| Mục | Tình trạng | Ghi chú |
+|---|---|---|
+| Nhóm 1: SQ-2, SEQ-F1…F6, SQ-4, SQ-5, số FR 146 (data-model §11) | ĐÃ SỬA, chờ Codex re-check | PR #12 |
+| AF-009 | ĐÃ SỬA (D-081): chặn đảo khi `credit_in` đã tiêu, mã `CREDIT_ALREADY_APPLIED`; phương án thu hồi Dư có (DM-08) DEFER | data-model §5.3.1, seq-04 |
+| AF-010 | ĐÃ SỬA: `adjustment kind=refund`, `POST /units/{id}/refund-requests` thay `POST /payments/{id}/refund` (API-09) | api §9.4a |
+| AF-011 | ĐÃ SỬA: bảng `staff_alert`, `GET /me/alerts`, `POST /me/alerts/{id}/read` | DBML 75 bảng, 200 endpoint |
+| AF-012 | ĐÃ SỬA (AQ-09): ca = khóa `shift.<mã>` trong `config_value` | ca rỗng = cả ngày (ASSUMPTION) |
+| AF-013 | ĐÃ SỬA: `amenity_booking.building_id` NOT NULL; bảng con liệt kê phạm vi qua bảng cha (§4A); bảng chưa có quy tắc 22 → 0 | chạy lại kiểm bằng script |
+| AF-014 | ĐÃ SỬA: quy tắc id tham chiếu, NT-B7/B8/B9 | security §3, §20.1 |
+| AF-006 | ĐÃ SỬA: job `residency.apply_end`/`sweep_end`, chuỗi thu hồi, NT-C7; xe chờ duyệt → `rejected` | data-model §4.1 |
+| AF-017 | ĐÃ SỬA, 3 mặc định đã xác nhận (D-082; vẫn PROPOSAL đến Gate 3): DAG module, ba cơ chế A/B/C, `approval_request` sang nhóm `platform`; công cụ CI UNKNOWN | data-model §6A; 3 mặc định chờ xác nhận |
+| AF-016 / AQ-10 | MỘT PHẦN: DBML/design + CR-002 DRAFT (`docs/requirements/change-request-cr-002-v0.1.md`), **chờ APPROVED CR-002** trước khi áp vào SRS/SD-08 | `wo_status` thêm `on_hold`, `cancelled` |
+| Mở SR-10 | ĐÃ GHI đề xuất theo retention (D-081); trần thời gian xem (SEC-10) chờ quyết | security §20.1 |
+| AF-003, AF-015 | Chỉ xác minh, chờ Codex | — |
+| Mở SR-11…SR-14, SQ-1, SQ-3 | DEFER (lát 0/2/TASK-011) như bảng §2 | — |
+
+Còn cần người dùng/Codex: DM-09/SEC-09 (KT/TQ theo tòa có thấy hàng chờ cấp dự án không), CR-002, xác nhận 3 mặc định AF-017, Codex re-check toàn bộ, #5, ma trận FR gộp.
+
 ## 6. Checkpoint
 
 - **Đã xong:** bảng 9 tiêu chí, bảng xử lý mục còn mở (AF-003, AF-006, AF-009…AF-017, SR-10…SR-14, SEQ-F1…F6, SQ-1…SQ-5, SEQ-OPEN, CODEX-RECHECK, hàng 141 vs 146), bảng 6 lựa chọn kỹ thuật, phương pháp ma trận FR. Không sửa tài liệu nào khác.
