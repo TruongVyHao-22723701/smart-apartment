@@ -40,7 +40,7 @@ describe('probes without a database', () => {
 
   it('GET /api/v1/health is 200 even when the DB is down', async () => {
     const res = await request(app.getHttpServer()).get('/api/v1/health').expect(200);
-    expect(res.body).toEqual({ status: 'deliberately-wrong' });
+    expect(res.body).toEqual({ status: 'ok' });
   });
 
   it('GET /api/v1/ready is 503 when the DB is down', async () => {
