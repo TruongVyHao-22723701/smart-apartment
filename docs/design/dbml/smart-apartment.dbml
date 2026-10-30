@@ -486,7 +486,7 @@ Table config_change_request {
   id bigint [pk, increment]
   param_key varchar(80) [not null]
   building_id bigint [note: 'null = toàn dự án']
-  value_text varchar(500) [note: 'giá trị đề nghị; bậc nước dùng water_tier gắn request']
+  value_text varchar(500) [note: 'giá trị đề nghị cho khóa đơn; null với bộ bậc nước (dùng water_tier_draft của request)']
   value_type varchar(20) [not null]
   effective_from date [not null, note: 'không trước ngày duyệt (chặn hồi tố, D-067)']
   basis_type varchar(30) [note: 'contract, conference_resolution, tariff_decision, other; bắt buộc nếu basis_required']
@@ -497,7 +497,20 @@ Table config_change_request {
   indexes {
     (param_key, status)
   }
-  Note: 'Vòng đời đề nghị (CR-001 §4.2, D-062, D-067). Duyệt qua approval_request (subject_type=config_change_request). Duyệt cuối mới INSERT config_value/water_tier.'
+  Note: 'Vòng đời đề nghị (CR-001 §4.2, D-062, D-067). Duyệt qua approval_request (subject_type=config_change_request). Nội dung đề nghị bất biến sau khi trình (sửa = rút và lập đề nghị mới). Duyệt cuối mới INSERT config_value hoặc chép nguyên bộ water_tier_draft sang water_tier trong cùng giao dịch (REV1-02).'
+}
+
+Table water_tier_draft {
+  id bigint [pk, increment]
+  change_request_id bigint [not null, note: 'đề nghị sở hữu bộ bậc dự thảo']
+  tier_no smallint [not null]
+  from_m3 integer [not null]
+  to_m3 integer [note: 'null = vô hạn']
+  price_vnd_per_m3 bigint [not null]
+  indexes {
+    (change_request_id, tier_no) [unique]
+  }
+  Note: '[APPEND-ONLY] Bộ bậc nước đề nghị, chưa có hiệu lực, không dùng để tính phí (REV1-02, AF-002). Ghi cùng giao dịch với config_change_request; không sửa sau khi trình. Duyệt cuối: INSERT toàn bộ bậc vào water_tier (change_request_id, effective_from của request) trong một giao dịch, kiểm liên tục không chồng/không hở.'
 }
 
 Table config_value {
@@ -513,7 +526,7 @@ Table config_value {
   indexes {
     (param_key, building_id, effective_from) [unique, note: 'dùng COALESCE(building_id,0) trong chỉ mục vật lý']
   }
-  Note: CR-001: chỉ chứa phiên bản đã duyệt cuối (hoặc khóa technical). '[APPEND-ONLY] Mỗi thay đổi = một dòng mới (FR-CFG-01/02). Lấy giá trị: dòng có effective_from lớn nhất <= ngày áp dụng. Không giá trị nghiệp vụ cứng trong mã (NFR-09).'
+  Note: '[APPEND-ONLY] CR-001: chỉ chứa phiên bản đã duyệt cuối (hoặc khóa technical). Mỗi thay đổi = một dòng mới (FR-CFG-01/02). Lấy giá trị: dòng có effective_from lớn nhất <= ngày áp dụng. Không giá trị nghiệp vụ cứng trong mã (NFR-09).'
 }
 
 Table water_tier {
@@ -549,7 +562,7 @@ Table billing_period {
   indexes {
     (project_id, code) [unique]
   }
-  Note: CR-001: ba mốc khóa chỉ số → phát hành (fee_batch) → đóng sổ; kỳ theo lịch chốt hằng tháng, cutoff_date thuộc tháng của code, kỳ liên tiếp không chồng/không hở (D-076 R-5); một ngày chốt cho cả dự án (R-3). 'FR-MTR-07, FR-PAY-14.'
+  Note: 'FR-MTR-07, FR-PAY-14. CR-001: ba mốc khóa chỉ số → phát hành (fee_batch) → đóng sổ; kỳ theo lịch chốt hằng tháng, cutoff_date thuộc tháng của code, kỳ liên tiếp không chồng/không hở (D-076 R-5); một ngày chốt cho cả dự án (R-3).'
 }
 
 Table meter {
@@ -608,7 +621,7 @@ Table meter_reading_correction {
   indexes {
     reading_id [unique, note: 'partial: WHERE status = pending (một đính chính chờ mỗi điểm đọc)']
   }
-  Note: '[APPEND-ONLY trừ status] Đính chính chỉ-thêm, BQL duyệt (FR-MTR-07, FR-MTR-09, D-063). Giá trị hiệu lực của điểm đọc = đính chính đã duyệt mới nhất. Xử lý dưới khóa theo meter_id.'
+  Note: '[APPEND-ONLY trừ status] Đính chính chỉ-thêm, BQL duyệt (FR-MTR-07, FR-MTR-09, D-063). Giá trị hiệu lực của điểm đọc = đính chính đã duyệt mới nhất. Duyệt và tính chênh lệch dưới khóa CHUNG theo căn (unit_id) lấy trước mọi khóa đồng hồ; đồng hồ tổng không sinh tiền thì khóa theo meter_id (REV1-03).'
 }
 
 Table meter_replacement {
@@ -1589,6 +1602,7 @@ Ref: config_change_request.requested_by > user_account.id
 Ref: config_change_request.basis_file_id > file_object.id
 Ref: config_value.change_request_id > config_change_request.id
 Ref: water_tier.change_request_id > config_change_request.id
+Ref: water_tier_draft.change_request_id > config_change_request.id
 Ref: billing_period.financial_closed_by > user_account.id
 Ref: billing_period.reconciliation_file_id > file_object.id
 Ref: meter_reading_correction.reading_id > meter_reading.id
@@ -1643,6 +1657,7 @@ TableGroup config {
   fee_type
   config_value
   water_tier
+  water_tier_draft
 }
 TableGroup metering {
   billing_period
