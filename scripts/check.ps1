@@ -9,7 +9,7 @@ $env:PYTHONIOENCODING = 'utf-8'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8   # git prints non-ASCII file names
 
 $py = $null
-foreach ($c in @('python', 'py')) { if (Get-Command $c -ErrorAction SilentlyContinue) { $py = $c; break } }
+foreach ($c in @('python', 'py', 'python3')) { if (Get-Command $c -ErrorAction SilentlyContinue) { $py = $c; break } }
 if (-not $py) { Write-Host 'FAIL: python not found'; exit 2 }
 $pyArgs = @(); if ($py -eq 'py') { $pyArgs = @('-3') }
 
