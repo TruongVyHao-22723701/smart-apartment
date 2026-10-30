@@ -11,7 +11,7 @@ Nhãn: ĐẠT / CHƯA / NGƯỜI DÙNG (cần người dùng làm hoặc quyết
 | Tiêu chí | Trạng thái | Bằng chứng | Việc còn lại |
 |---|---|---|---|
 | TC1 Đủ năm đầu ra, DRAFT, có checkpoint | CHƯA (4/5; chờ #5) | `docs/design/data-model-v0.1.md` + `dbml/smart-apartment.dbml`; `security-design-v0.1.md`; `api-contract-v0.1.md`; `sequence-detailed-v0.1.md` + 8 `.puml` ở `puml/`; mỗi tệp có mục Checkpoint cuối | Chờ #5 `ui-flows` (session khác); kiểm checkpoint của #5 |
-| TC2 Truy vết, ma trận FR → thiết kế, trace_lint 0 ERROR | CHƯA | Truy vết từng tài liệu: data-model §11, api §11 (phủ 146/146 trừ FR-AUTH-04/05 là quy tắc Policy), sequence §5; trace_lint chạy ở mục 6 | Ma trận gộp chưa sinh (mục 4); sửa số 141 → 146 ở data-model §11 và workflow §7.5; chờ #5 cho cột màn hình |
+| TC2 Truy vết, ma trận FR → thiết kế, trace_lint 0 ERROR | CHƯA | Truy vết từng tài liệu: data-model §11, api §11 (phủ 146/146 trừ FR-AUTH-04/05 là quy tắc Policy), sequence §5; trace_lint chạy ở mục 6 | Ma trận gộp đã sinh: [fr-design-matrix-v0.1](fr-design-matrix-v0.1.md) (146/146 FR, `scripts/fr_matrix.py`, mục 4); sửa số 141 → 146 ở data-model §11 và workflow §7.5; chờ #5 cho cột màn hình |
 | TC3 ERD: DBML nhập dbdiagram.io, đã xuất ảnh; thực thể → bảng; đủ thuộc tính | NGƯỜI DÙNG | DBML 74 bảng, parse `@dbml/core` 11.0.0 7 tệp OK (STATE rev.2); data-model §2 (ánh xạ thực thể → bảng), §3 hiệu lực, §5 sổ cái chỉ-thêm, §8 chỉ mục, §7 vai trò DB, §9 PII; chỉ có `diagrams/er-overview.html`, chưa có ảnh ERD xuất từ dbdiagram.io | Người dùng nhập thử và xuất ảnh (D-056); đồng bộ DBML với SEQ-F2/F3 (SQ-2); cột `building_id` theo AF-013 |
 | TC4 Đồng thời và bất biến (QR giảm lượt, đặt tiện ích, phát lại kỹ thuật vs trùng nghiệp vụ, đảo giao dịch, outbox; ngày hiệu lực; nhập bù NFR-13; lưu tệp/khôi phục) | CHƯA (đặc tả gần đủ) | sequence §2 (8 bất biến kèm ca kiểm thử), seq-01…08; data-model §6, §10 (sao lưu, nhập bù); PoC và ca kiểm thử trên PostgreSQL thật NOT RUN | Đóng AF-009 (đảo có Dư có đã dùng); SEQ-F1…F6; ca phản ví dụ T2 của Codex; PoC dời sang lát 0 (mục 3, 5) |
 | TC5 Bảo mật: ma trận → Policy, ca phủ định SC-109, sự kiện audit, PII theo cột, Kill Switch khớp ADR-P06/P15, D-050 | CHƯA (gần đạt) | security §5 (ma trận 145 action, 216 cặp, rev.2), §8 audit, §9 PII, §11 Kill Switch, §14 ca NT-A…I, §20 quy tắc rev.1; Codex #1/#2 7/7 YES | Đóng AF-012, AF-013, AF-014 (thiết kế); SC-109 chưa chạy thực; Codex re-check rev.1/rev.2 |
@@ -73,7 +73,7 @@ Theo quyết định người dùng 30/10/2026: PoC dời sang **lát 0**; Gate 
 | Công cụ build frontend | ADR §6 giao TASK-007; không có mục nào trong `docs/design/` | UNKNOWN (chưa có khuyến nghị); chờ #5 | UNKNOWN | Chờ #5 (ui-flows) xác định PWA/camera; sau đó thử build + PWA | Chờ #5; làm ở lát 0 |
 | Thư viện giải mã QR | ADR (thư viện JS giải mã QR); không có mục nào trong `docs/design/` | UNKNOWN; chờ #5 | UNKNOWN | Chờ #5; giải mã bằng camera PWA trên thiết bị thực, ánh sáng yếu | Chờ #5; làm ở lát 0 |
 
-## 4. Phương pháp ma trận FR → thiết kế gộp (chưa sinh)
+## 4. Phương pháp ma trận FR → thiết kế gộp (đã sinh 30/10/2026)
 
 Đề xuất tệp đầu ra: `docs/design/fr-design-matrix-v0.1.md`, sinh bằng script (đề xuất `scripts/fr_matrix.py`, chưa tạo). **Làm sau khi #5 xong** để có cột màn hình.
 
@@ -121,6 +121,6 @@ Còn cần người dùng/Codex: DM-09/SEC-09 (KT/TQ theo tòa có thấy hàng 
 
 - **Đã xong:** bảng 9 tiêu chí, bảng xử lý mục còn mở (AF-003, AF-006, AF-009…AF-017, SR-10…SR-14, SEQ-F1…F6, SQ-1…SQ-5, SEQ-OPEN, CODEX-RECHECK, hàng 141 vs 146), bảng 6 lựa chọn kỹ thuật, phương pháp ma trận FR. Không sửa tài liệu nào khác.
 - **Quyết định:** không có APPROVED mới; QD-a/QD-b là USER DECISION 30/10/2026 (D-079, D-080).
-- **Chưa làm/UNKNOWN:** #5 ui-flows (chờ); ERD ảnh dbdiagram.io (người dùng); PoC mọi lựa chọn (lát 0); lựa chọn build frontend và thư viện QR; ma trận FR; trạng thái hiện tại của AF-018…AF-029 và P3; chạy lại script phạm vi tòa.
+- **Chưa làm/UNKNOWN:** #5 ui-flows (đã merge, chờ Codex re-check); ERD ảnh dbdiagram.io (người dùng); PoC mọi lựa chọn (lát 0); lựa chọn build frontend và thư viện QR; ma trận FR; trạng thái hiện tại của AF-018…AF-029 và P3; chạy lại script phạm vi tòa.
 - **Đã quyết (D-081, 30/10/2026: dùng mặc định):** AF-009, AQ-09, AQ-10, SR-10 theo cột mặc định ở mục 2; còn lại để quyết: sửa số 141 → 146 đã làm ở workflow, data-model §11 chưa sửa. **Câu hỏi cũ (đã trả lời):** phương án AF-009; AQ-09 (ca); AQ-10 (đổi SD-08/WO); SR-10; sửa số 141 → 146 ở workflow §7.5; cho phép Codex re-check rev.2 và PR #9 sau khi sửa SEQ-F/SQ-2.
-- **Bước tiếp:** áp các FIX sau khi người dùng đồng ý; sinh ma trận sau #5; Codex re-check; người dùng "APPROVED Gate 3" kèm danh sách lựa chọn có điều kiện; rồi TASK-008.
+- **Bước tiếp:** áp các FIX sau khi người dùng đồng ý; ma trận FR đã sinh; Codex re-check; người dùng "APPROVED Gate 3" kèm danh sách lựa chọn có điều kiện; rồi TASK-008.
