@@ -78,6 +78,8 @@ export class SessionService {
       .where('s.idle_expires_at', '>', now)
       .where('s.absolute_expires_at', '>', now)
       .where('u.status', '=', 'active')
+      // A password change ends every session opened before it (security §6).
+      .whereRef('s.created_at', '>=', 'u.password_changed_at')
       .returning(['s.user_id', 's.id_hash', 's.csrf_secret_hash'])
       .executeTakeFirst();
     return row && { userId: row.user_id, idHash: row.id_hash, csrfHash: row.csrf_secret_hash };

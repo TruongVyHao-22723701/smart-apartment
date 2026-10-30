@@ -251,7 +251,7 @@ describe.skipIf(!hasDb)('authentication and sessions (NT-F1…F7)', { timeout: 6
         status: res.status,
       };
     };
-    // Warm-up: the first unknown-name check builds the dummy hash.
+    // Warm-up of the HTTP path only; the dummy hash is made when the module loads.
     await time(`khong-ton-tai-${randomUUID()}`);
     const unknown = [];
     const wrong = [];
@@ -266,6 +266,51 @@ describe.skipIf(!hasDb)('authentication and sessions (NT-F1…F7)', { timeout: 6
     const ratio = mean(unknown) / mean(wrong);
     expect(ratio).toBeGreaterThan(0.5);
     expect(ratio).toBeLessThan(2);
+  });
+
+  it('parallel wrong logins: all 401, none 500, one lock and one lock audit (OPUS-L5-01)', async () => {
+    const user = await createUser();
+    const results = await Promise.all(
+      Array.from({ length: 20 }, () => login(user.loginId, 'sai-mat-khau')),
+    );
+    expect(new Set(results.map((r) => r.status))).toEqual(new Set([401]));
+    const row = await db
+      .selectFrom('user_account')
+      .select(['locked_until', 'failed_count'])
+      .where('id', '=', user.id)
+      .executeTakeFirstOrThrow();
+    expect(row.locked_until).not.toBeNull();
+    const audits = await db
+      .selectFrom('audit_log')
+      .select('action')
+      .where('object_id', '=', user.id)
+      .where('action', '=', 'auth.account_temp_locked')
+      .execute();
+    expect(audits).toHaveLength(1);
+    clock.advance(15 * MINUTE + 1000);
+  });
+
+  it('a new login revokes the session the browser still held; auth answers are not cached', async () => {
+    const user = await createUser();
+    const first = cookiesOf(await login(user.loginId).expect(200));
+    const again = await login(user.loginId).set('Cookie', first.cookie).expect(200);
+    expect(again.headers['cache-control']).toBe('no-store');
+    expect(again.headers['x-content-type-options']).toBe('nosniff');
+    await http().get('/api/v1/auth/me').set('Cookie', first.cookie).expect(401);
+    const me = await http().get('/api/v1/auth/me').set('Cookie', cookiesOf(again).cookie);
+    expect(me.status).toBe(200);
+    expect(me.headers['cache-control']).toBe('no-store');
+  });
+
+  it('a password typed precomposed or combining is the same password (NFC)', async () => {
+    const user = await createUser();
+    const typed = 'Mật khẩu tổng hợp 2026';
+    await db
+      .updateTable('user_account')
+      .set({ password_hash: await hashPassword(typed.normalize('NFC')) })
+      .where('id', '=', user.id)
+      .execute();
+    await login(user.loginId, typed.normalize('NFD')).expect(200);
   });
 
   it('NT-F7: no password in clear in logs or the database; login ids hashed in attempts', async () => {

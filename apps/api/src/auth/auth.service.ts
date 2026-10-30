@@ -1,10 +1,10 @@
 import { createHmac } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { sql } from 'kysely';
-import { AppError, AuditService, Clock, TxRunner } from '../platform';
+import { AppError, AuditService, Clock, type TxContext, TxRunner } from '../platform';
 import { AUTH_CONFIG, type AuthConfig } from './auth.config';
-import { verifyPassword } from './password';
-import { type NewSession, type SessionInfo, SessionService } from './session.service';
+import { hashPassword, needsRehash, normalizeText, verifyPassword } from './password';
+import { type NewSession, type SessionInfo, SessionService, sha256 } from './session.service';
 
 export interface LoginInput {
   loginId: string;
@@ -12,6 +12,8 @@ export interface LoginInput {
   ip?: string;
   userAgent?: string;
   requestId?: string;
+  /** Session cookie the browser already sent, revoked when the new login succeeds. */
+  previousToken?: string;
 }
 
 export interface LoginResult extends NewSession {
@@ -49,23 +51,28 @@ export class AuthService {
 
   async login(input: LoginInput): Promise<LoginResult> {
     const ipHash = input.ip ? this.keyedHash(input.ip) : undefined;
-    const loginKey = input.loginId.trim().toLowerCase();
+    const loginKey = normalizeText(input.loginId.trim()).toLowerCase();
+    const byLogin = (db: TxContext['db']) =>
+      db
+        .selectFrom('user_account')
+        .select(['id', 'login_id', 'password_hash', 'status', 'failed_count', 'locked_until'])
+        .where((eb) => eb(eb.fn('lower', ['login_id']), '=', loginKey));
+
+    // argon2 runs with no transaction open: holding a row lock and a pool connection during the
+    // verify would queue parallel logins to a real account (a timing tell) and drain the pool.
+    const found = await this.tx.run((tx) => byLogin(tx.db).executeTakeFirst());
+    const passwordOk = await verifyPassword(found?.password_hash, input.password);
 
     // The failure bookkeeping commits even though the request fails, so it runs in its own
     // transaction and the error is thrown afterwards.
     const outcome = await this.tx.run(async (tx) => {
       const now = this.clock.now();
-      // Row lock: concurrent attempts on one account count failures one after another.
-      const user = await tx.db
-        .selectFrom('user_account')
-        .select(['id', 'login_id', 'password_hash', 'status', 'failed_count', 'locked_until'])
-        .where((eb) => eb(eb.fn('lower', ['login_id']), '=', loginKey))
-        .forUpdate()
-        .executeTakeFirst();
-
-      const passwordOk = await verifyPassword(user?.password_hash, input.password);
+      // Short row lock: concurrent attempts on one account count failures one after another. The
+      // row is read again, so a lock or a password change since the verify above wins.
+      const user = found && (await byLogin(tx.db).forUpdate().executeTakeFirst());
+      const sameHash = user?.password_hash === found?.password_hash;
       const locked = !!user?.locked_until && user.locked_until > now;
-      const success = !!user && passwordOk && !locked && user.status === 'active';
+      const success = !!user && passwordOk && sameHash && !locked && user.status === 'active';
 
       await tx.db
         .insertInto('login_attempt')
@@ -106,16 +113,25 @@ export class AuthService {
 
       await tx.db
         .updateTable('user_account')
-        .set({ failed_count: 0, locked_until: null })
+        .set({
+          failed_count: 0,
+          locked_until: null,
+          ...(needsRehash(user.password_hash)
+            ? { password_hash: await hashPassword(input.password) }
+            : {}),
+        })
         .where('id', '=', user.id)
         .execute();
+      // A browser that logs in again (shared device, other person) drops the session it held.
+      if (input.previousToken)
+        await this.sessions.revoke(tx, sha256(input.previousToken), 'relogin');
       const session = await this.sessions.create(tx, user.id, {
         ipHash,
         userAgent: input.userAgent,
       });
       await this.audit.record(tx, {
         actorUserId: user.id,
-        action: 'auth.login',
+        action: 'auth.login_success',
         objectType: 'user_account',
         objectId: user.id,
         correlationId: input.requestId,

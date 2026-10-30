@@ -51,8 +51,12 @@ CREATE TABLE role_assignment (
   valid_to date,
   granted_by bigint NOT NULL REFERENCES user_account (id),
   created_at timestamptz NOT NULL DEFAULT now(),
-  CHECK (scope <> 'building' OR building_id IS NOT NULL),
-  CHECK (scope <> 'unit' OR unit_id IS NOT NULL),
+  -- Exactly one shape per scope, so Policy never meets an ambiguous assignment.
+  CHECK (
+    (scope = 'global' AND building_id IS NULL AND unit_id IS NULL)
+    OR (scope = 'building' AND building_id IS NOT NULL AND unit_id IS NULL)
+    OR (scope = 'unit' AND unit_id IS NOT NULL)
+  ),
   CHECK (valid_to IS NULL OR valid_to > valid_from)
 );
 COMMENT ON COLUMN role_assignment.valid_to IS 'ngày kết thúc, không tính (nửa mở [valid_from, valid_to))';

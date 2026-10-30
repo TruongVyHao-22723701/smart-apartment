@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, Post, Req, Res } from '@nestjs/common';
 import { AppError } from '../platform';
 import { type AuthRequest, CSRF_COOKIE, Public, SESSION_COOKIE } from './auth.guard';
 import { AuthService, type LoginResult, type Me } from './auth.service';
@@ -24,7 +24,7 @@ const cookieOptions = (httpOnly: boolean): CookieOptions => ({
 const text = (value: unknown, max: number): value is string =>
   typeof value === 'string' && value.length > 0 && value.length <= max;
 
-/** api-contract §8.1. */
+/** api-contract §8.1. Answers carry the CSRF token or account data: never cached. */
 @Controller('auth')
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
@@ -32,6 +32,7 @@ export class AuthController {
   @Public()
   @Post('login')
   @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
   async login(
     @Body() body: { login_id?: unknown; password?: unknown } | undefined,
     @Req() req: AuthRequest,
@@ -47,6 +48,7 @@ export class AuthController {
       userAgent:
         typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : undefined,
       requestId: req.id === undefined ? undefined : String(req.id),
+      previousToken: req.cookies?.[SESSION_COOKIE],
     });
     res.cookie(SESSION_COOKIE, result.token, cookieOptions(true));
     res.cookie(CSRF_COOKIE, result.csrfToken, cookieOptions(false));
@@ -65,6 +67,7 @@ export class AuthController {
   }
 
   @Get('me')
+  @Header('Cache-Control', 'no-store')
   me(@Req() req: AuthRequest): Promise<Me> {
     return this.auth.me(req.session!);
   }

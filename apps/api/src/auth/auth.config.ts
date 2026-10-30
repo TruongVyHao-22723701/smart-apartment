@@ -28,8 +28,11 @@ function positive(env: NodeJS.ProcessEnv, name: string, fallback: number): numbe
 
 export function authConfigFromEnv(env: NodeJS.ProcessEnv = process.env): AuthConfig {
   const key = env.AUTH_HASH_KEY ?? '';
-  if (!/^[0-9a-f]{64,}$/i.test(key)) {
-    throw new Error('AUTH_HASH_KEY must be at least 64 hex characters (run npm run env:init)');
+  if (!/^(?:[0-9a-f]{2}){32,}$/i.test(key)) {
+    throw new Error('AUTH_HASH_KEY must be at least 32 bytes in hex (run npm run env:init)');
+  }
+  if (env.NODE_ENV === 'production' && !env.APP_ORIGINS) {
+    throw new Error('APP_ORIGINS must be set in production');
   }
   return {
     sessionIdleMs: positive(env, 'AUTH_SESSION_IDLE_MINUTES', 30) * MINUTE,
