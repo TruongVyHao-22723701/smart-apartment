@@ -106,7 +106,7 @@ phạm vi đó. Khung guard ở đây kiểm phiên; không thay Policy phân qu
 
 | ID | Decision (ACCEPT / REJECT / DEFER) | Reason (verified how) | Action / follow-up |
 |---|---|---|---|
-| AUTH-RV-01 | | | |
+| AUTH-RV-01 | DEFER | **FACT:** đúng, `>=` giữ phiên tạo cùng mốc với `password_changed_at`; L0A-5 chưa có đường đổi/reset mật khẩu nên chưa khai thác được. Đồng ý không đổi sang `>` (sẽ loại nhầm phiên mới cùng mốc). | Task đích `T08-L0B-1` (quản trị tài khoản) và mọi task có đổi/reset mật khẩu: trong cùng giao dịch đổi mật khẩu phải `UPDATE auth_session SET revoked_at` cho mọi phiên hiện có của user (trừ phiên vừa đổi nếu muốn giữ đăng nhập), đặt `password_changed_at` bằng `Clock`; regression: login ở T → đổi mật khẩu ở cùng T → cookie cũ 401. Sẽ ghi vào checkpoint STATE.md và danh sách handoff ở L0A-13. |
 
 ## Re-check (reviewer, after fixes)
 
