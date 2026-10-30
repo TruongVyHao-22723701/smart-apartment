@@ -1,6 +1,7 @@
 # Project state (short) — update at the end of every task
 
 **Updated:** 30/10/2026 · **Phase:** Gate 3 APPROVED (D-084) · **Next:** TASK-008 (kế hoạch triển khai theo lát; chưa viết mã). Còn mở: Codex re-check 5 mục Gate 3, ERD ảnh, AF-019…024/AF-026/P3 chưa rà, PoC ở lát 0, CR-002 chưa duyệt. Lịch sử trước đó: CR-001 áp dụng (D-078), SRS rev.1 = 146 FR.
+30/10/2026: TASK-008 DRAFT `docs/plan/implementation-plan-v0.1.md` (nhánh `claude/task-008-plan`): 22 lát (L0A/L0B + S01…S20), 76 task, 7 PoC ở lát 0, 146/146 FR có lát chủ (script); chờ người dùng duyệt Gate 4, chưa viết mã (D-002). Bước tiếp: Gate 4 → TASK-009 cho L0A → T08-L0A-1.
 30/10/2026: PR #15, #16 đã merge; người dùng duyệt Gate 3 (D-084) kèm sáu lựa chọn kỹ thuật có điều kiện (PoC ở lát 0, D-080). Ngoại lệ ghi ở `docs/design/gate3-closure-v0.1.md` §7. D-002 vẫn chỉ gỡ cho thiết kế.
 30/10/2026: #4, #5 và PR #11–#13 đã merge vào `main` (thứ tự #9→#11→#12→#13). Ma trận FR→thiết kế gộp: `docs/design/fr-design-matrix-v0.1.md`, sinh bằng `scripts/fr_matrix.py` (146/146 FR, 200 endpoint; không endpoint: FR-AUTH-05; không màn hình: FR-AI-04, FR-SIM-01/02). Còn: Codex re-check #5 (UI-RV-01..03) và toàn bộ Gate 3, ERD ảnh, PoC ở lát 0, người dùng "APPROVED Gate 3".
 30/10/2026: #4 sequence-detailed (`claude/design-sequence`, DRAFT): `docs/design/sequence-detailed-v0.1.md` + 8 `.puml` ở `docs/design/puml/`; hàng đợi = PROPOSAL tự dựng `SKIP LOCKED` sau `JobQueuePort`; PlantUML NOT RUN (chỉ Java 8). Chờ Codex review; #5 ui-flows chưa làm.
