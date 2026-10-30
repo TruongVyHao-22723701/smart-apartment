@@ -109,8 +109,8 @@ Kiểm tra bắt buộc của script: (1) tập FR sinh ra bằng đúng tập F
 | AF-013 | ĐÃ SỬA: `amenity_booking.building_id` NOT NULL; bảng con liệt kê phạm vi qua bảng cha (§4A); bảng chưa có quy tắc 22 → 0 | chạy lại kiểm bằng script |
 | AF-014 | ĐÃ SỬA: quy tắc id tham chiếu, NT-B7/B8/B9 | security §3, §20.1 |
 | AF-006 | ĐÃ SỬA: job `residency.apply_end`/`sweep_end`, chuỗi thu hồi, NT-C7; xe chờ duyệt → `rejected` | data-model §4.1 |
-| AF-017 | ĐÃ SỬA (PROPOSAL): DAG module, ba cơ chế A/B/C, `approval_request` sang nhóm `platform`; công cụ CI UNKNOWN | data-model §6A; 3 mặc định chờ xác nhận |
-| AF-016 / AQ-10 | MỘT PHẦN: chỉ DBML/design, **chờ CR-002** trước khi áp vào SRS/SD-08 | `wo_status` thêm `on_hold`, `cancelled` |
+| AF-017 | ĐÃ SỬA, 3 mặc định đã xác nhận (D-082; vẫn PROPOSAL đến Gate 3): DAG module, ba cơ chế A/B/C, `approval_request` sang nhóm `platform`; công cụ CI UNKNOWN | data-model §6A; 3 mặc định chờ xác nhận |
+| AF-016 / AQ-10 | MỘT PHẦN: DBML/design + CR-002 DRAFT (`docs/requirements/change-request-cr-002-v0.1.md`), **chờ APPROVED CR-002** trước khi áp vào SRS/SD-08 | `wo_status` thêm `on_hold`, `cancelled` |
 | Mở SR-10 | ĐÃ GHI đề xuất theo retention (D-081); trần thời gian xem (SEC-10) chờ quyết | security §20.1 |
 | AF-003, AF-015 | Chỉ xác minh, chờ Codex | — |
 | Mở SR-11…SR-14, SQ-1, SQ-3 | DEFER (lát 0/2/TASK-011) như bảng §2 | — |
