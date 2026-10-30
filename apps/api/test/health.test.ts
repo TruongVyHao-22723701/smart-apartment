@@ -1,0 +1,85 @@
+import 'reflect-metadata';
+import { Writable } from 'node:stream';
+import type { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { AppModule } from '../src/app.module';
+import { configureApp } from '../src/app.setup';
+
+async function startApp(databaseUrl: string, logLines?: string[]): Promise<INestApplication> {
+  const logStream = logLines
+    ? new Writable({
+        write(chunk, _enc, done) {
+          logLines.push(...String(chunk).trim().split('\n'));
+          done();
+        },
+      })
+    : undefined;
+  const moduleRef = await Test.createTestingModule({
+    imports: [AppModule.forRoot({ databaseUrl, logStream })],
+  }).compile();
+  const app = moduleRef.createNestApplication({ bufferLogs: true });
+  configureApp(app);
+  await app.init();
+  return app;
+}
+
+// Port 1 refuses connections, so the pool fails fast: this stands for "DB stopped".
+const UNREACHABLE_DB = 'postgres://nobody:nothing@127.0.0.1:1/none';
+
+describe('probes without a database', () => {
+  const logLines: string[] = [];
+  let app: INestApplication;
+  beforeAll(async () => {
+    app = await startApp(UNREACHABLE_DB, logLines);
+  });
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('GET /api/v1/health is 200 even when the DB is down', async () => {
+    const res = await request(app.getHttpServer()).get('/api/v1/health').expect(200);
+    expect(res.body).toEqual({ status: 'ok' });
+  });
+
+  it('GET /api/v1/ready is 503 when the DB is down', async () => {
+    const res = await request(app.getHttpServer()).get('/api/v1/ready').expect(503);
+    expect(res.body).toMatchObject({ status: 'unavailable' });
+  });
+
+  it('logs the request id but no headers, query string or secrets', async () => {
+    const res = await request(app.getHttpServer())
+      .get('/api/v1/health?phone=0900000000')
+      .set('Cookie', '__Host-sid=session-secret-value')
+      .set('Authorization', 'Bearer token-secret-value')
+      .expect(200);
+    const requestId = String(res.headers['x-request-id']);
+    expect(requestId).toMatch(/^[0-9a-f-]{36}$/);
+
+    const line = logLines.find((l) => l.includes(requestId));
+    expect(line).toBeDefined();
+    const entry = JSON.parse(line!);
+    expect(entry.req).toEqual({ id: requestId, method: 'GET', path: '/api/v1/health' });
+    for (const secret of ['session-secret-value', 'token-secret-value', '0900000000', 'cookie']) {
+      expect(line!.toLowerCase()).not.toContain(secret);
+    }
+  });
+});
+
+const databaseUrl = process.env.DATABASE_URL;
+
+describe.skipIf(!databaseUrl)('probes with PostgreSQL (needs DATABASE_URL)', () => {
+  let app: INestApplication;
+  beforeAll(async () => {
+    app = await startApp(databaseUrl!);
+  });
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('GET /api/v1/ready is 200 when the DB answers', async () => {
+    const res = await request(app.getHttpServer()).get('/api/v1/ready').expect(200);
+    expect(res.body).toEqual({ status: 'ready' });
+  });
+});

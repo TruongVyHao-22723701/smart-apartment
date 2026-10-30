@@ -1,0 +1,37 @@
+{
+  "name": "smart-apartment",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Smart Apartment Management Information System (graduation thesis prototype)",
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "engines": {
+    "node": ">=22.22.2"
+  },
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "lint": "eslint apps scripts/dev",
+    "format": "prettier --write apps scripts/dev compose.yaml eslint.config.mjs package.json tsconfig.base.json",
+    "format:check": "prettier --check apps scripts/dev compose.yaml eslint.config.mjs package.json tsconfig.base.json",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm run test --workspaces",
+    "env:init": "node scripts/dev/init-env.mjs",
+    "db:migrate": "node scripts/dev/todo.mjs T08-L0A-2",
+    "db:reset": "node scripts/dev/todo.mjs T08-L0A-2",
+    "seed": "node scripts/dev/todo.mjs T08-L0A-11",
+    "deps:check": "node scripts/dev/todo.mjs T08-L0A-3",
+    "openapi": "node scripts/dev/todo.mjs T08-L0A-8",
+    "api:client": "node scripts/dev/todo.mjs T08-L0A-8",
+    "test:authz": "node scripts/dev/todo.mjs T08-L0A-6"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "eslint": "10.12.0",
+    "prettier": "3.9.10",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.71.2",
+    "vitest": "5.0.5"
+  }
+}
