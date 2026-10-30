@@ -173,4 +173,7 @@ Do not hand-edit `research/decision-log.md`. Run `check` before finishing.
   dependencies on other tasks, acceptance criteria (SRS/SC ids), and the commands that verify it.
   Shared foundations (project skeleton, DB roles, auth, Policy, CI) are finished and merged before
   work is split in parallel.
+- **Work queue for Codex:** `docs/handoff/codex/queue-<slice>.md` lists Codex's tasks in order, with start
+  conditions, and one fixed prompt the user sends. Progress is tracked by PRs, not in the queue file;
+  Claude edits the queue through PRs. Current: `docs/handoff/codex/queue-l0a.md`.
 
