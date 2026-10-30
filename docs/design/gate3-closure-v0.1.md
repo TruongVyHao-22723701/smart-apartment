@@ -102,5 +102,5 @@ Kiểm tra bắt buộc của script: (1) tập FR sinh ra bằng đúng tập F
 - **Đã xong:** bảng 9 tiêu chí, bảng xử lý mục còn mở (AF-003, AF-006, AF-009…AF-017, SR-10…SR-14, SEQ-F1…F6, SQ-1…SQ-5, SEQ-OPEN, CODEX-RECHECK, hàng 141 vs 146), bảng 6 lựa chọn kỹ thuật, phương pháp ma trận FR. Không sửa tài liệu nào khác.
 - **Quyết định:** không có APPROVED mới; QD-a/QD-b là USER DECISION 30/10/2026 (D-079, D-080).
 - **Chưa làm/UNKNOWN:** #5 ui-flows (chờ); ERD ảnh dbdiagram.io (người dùng); PoC mọi lựa chọn (lát 0); lựa chọn build frontend và thư viện QR; ma trận FR; trạng thái hiện tại của AF-018…AF-029 và P3; chạy lại script phạm vi tòa.
-- **Câu hỏi cần người dùng:** phương án AF-009; AQ-09 (ca); AQ-10 (đổi SD-08/WO); SR-10; sửa số 141 → 146 ở workflow §7.5; cho phép Codex re-check rev.2 và PR #9 sau khi sửa SEQ-F/SQ-2.
+- **Đã quyết (D-081, 30/10/2026: dùng mặc định):** AF-009, AQ-09, AQ-10, SR-10 theo cột mặc định ở mục 2; còn lại để quyết: sửa số 141 → 146 đã làm ở workflow, data-model §11 chưa sửa. **Câu hỏi cũ (đã trả lời):** phương án AF-009; AQ-09 (ca); AQ-10 (đổi SD-08/WO); SR-10; sửa số 141 → 146 ở workflow §7.5; cho phép Codex re-check rev.2 và PR #9 sau khi sửa SEQ-F/SQ-2.
 - **Bước tiếp:** áp các FIX sau khi người dùng đồng ý; sinh ma trận sau #5; Codex re-check; người dùng "APPROVED Gate 3" kèm danh sách lựa chọn có điều kiện; rồi TASK-008.
