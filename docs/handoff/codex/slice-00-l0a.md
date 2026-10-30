@@ -1,7 +1,7 @@
 # Slice 00 — `L0A`: nền tối thiểu để bắt đầu an toàn (TASK-009)
 
-**Trạng thái:** DRAFT, ngày 30/10/2026, nhánh `claude/task-009-l0a-brief`.
-Brief này chờ người dùng duyệt, cùng với danh sách gói ở mục 4. Khi chưa được duyệt, không cài gói và không viết mã.
+**Trạng thái:** APPROVED 30/10/2026 (D-089): người dùng duyệt brief, danh sách gói mục 4.1–4.4 và mặc định Q1–Q4.
+Thành viên (D-090): A = Trương Vỹ Hào, B = Nguyễn Nhật Minh Quang.
 **Căn cứ:**
 - `docs/plan/implementation-plan-v0.1.md` (Gate 4 APPROVED, D-085): §5.1, §5.3, §5.4, §7, §8.4, §9, §10.
 - D-086 và D-088: gỡ D-002 cho `T08-L0A-1…15`.
@@ -371,7 +371,7 @@ Có thể đóng `L0A` khi đủ các điều kiện sau:
 - `db:reset` chạy lặp lại được;
 - người dùng xác nhận đóng `L0A`.
 
-## 9. Câu hỏi cho người dùng (cần trả lời trước `L0A-1`)
+## 9. Câu hỏi cho người dùng (đã trả lời 30/10/2026: Q1–Q4 theo mặc định, D-089; Q5 xem D-090)
 
 | # | Câu hỏi | Mặc định đề xuất |
 |---|---|---|
@@ -379,7 +379,7 @@ Có thể đóng `L0A` khi đủ các điều kiện sau:
 | Q2 | Nâng Node trên máy lên ≥ 22.22.2 (hiện 22.18.0)? | Nâng (cài dòng 22 LTS mới nhất). Phương án khác: giữ 22.18 và hạ `react-router` xuống 7.18.5, thay `jsdom` bằng bản hợp Node cũ |
 | Q3 | Cấu trúc thư mục và tên lệnh ở 3.1–3.2? | Duyệt |
 | Q4 | Argon2id cho băm mật khẩu (security §6 chưa chọn thuật toán)? | argon2id; dự phòng `node:crypto` scrypt (không cần gói) |
-| Q5 | Ai là Thành viên A và Thành viên B (AS-01)? | Giữ tên "A/B" đến khi có |
+| Q5 | Ai là Thành viên A và Thành viên B (AS-01)? | Đã trả lời (D-090): A = Trương Vỹ Hào, B = Nguyễn Nhật Minh Quang (gán làn mặc định, đổi được) |
 
 ## 10. Checkpoint
 
@@ -396,3 +396,4 @@ Có thể đóng `L0A` khi đủ các điều kiện sau:
 - **Câu hỏi mở:** Q1–Q5 ở mục 9. Ngoài ra còn các ASK ở plan §14 dòng 10 mục (d)–(f) (U1, DN-1…DN-4, mặc định §2.3).
   Các mục này duyệt trước lát tương ứng, không chặn `L0A`, trừ DN-2 cho `L0A-2`.
 - **Bước tiếp:** người dùng trả lời Q1–Q5 → ghi decision-log → Codex làm `T08-L0A-1` theo brief.
+- **Cập nhật 30/10/2026:** người dùng duyệt (D-089, D-090). Trước `T08-L0A-1`: nâng Node trên máy lên ≥ 22.22.2.

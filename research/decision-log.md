@@ -94,6 +94,8 @@
 | D-086 | Gỡ D-002 cho lát L0A của kế hoạch Gate 4 (D-085): được viết mã ứng dụng cho 14 task T08-L0A-1…14 theo phạm vi kế hoạch §5, §7. Ngoài L0A (L0B, S01…S20) vẫn chưa được viết mã. Vẫn cần đồng ý riêng trước khi làm: danh sách gói bên thứ ba và phiên bản (trình ở TASK-009, D-084); Docker Compose (L0A-1) và GitHub Actions (L0A-12) theo AGENTS.md; Dockerfile/workflow phát hành (L0B-10). | USER DECISION (30/10/2026) | Tin nhắn người dùng 30/10/2026 ('Bạn gỡ đi và merge') | Thu hẹp D-002/D-054 chỉ cho L0A; các ASK khác ở kế hoạch §14 dòng 10 vẫn mở. Bước tiếp: TASK-009 brief cho L0A. |
 | D-087 | Đồng ý dùng Docker Compose (T08-L0A-1) và GitHub Actions (T08-L0A-12) trong lát L0A. Không gồm danh sách gói bên thứ ba (chờ duyệt ở brief TASK-009) và Dockerfile/workflow phát hành (L0B-10). | USER DECISION (30/10/2026) | Tin nhắn người dùng 30/10/2026 ('Có' cho câu hỏi Compose/Actions; 'làm cả 2 đi') | Bổ sung D-086. Hạn mức Actions cho repo private UNKNOWN (AS-06). |
 | D-088 | Mở rộng D-086: gỡ D-002 cho cả T08-L0A-15 (nền giao diện dùng chung, plan rev.1); lát L0A gồm T08-L0A-1…15. Gói bên thứ ba vẫn cần đồng ý riêng. | USER DECISION (30/10/2026) | Tin nhắn người dùng 30/10/2026 ('merge và extend đi') | Plan rev.1 merge qua PR #20. |
+| D-089 | Duyệt brief TASK-009 docs/handoff/codex/slice-00-l0a.md theo mặc định Q1–Q4: (Q1) đồng ý cài các gói và công cụ ở mục 4.1–4.4 theo bản ghim, quy tắc ghim bản chính xác, phát hành ≥ 14 ngày, commit lockfile; gói ngoài danh sách vẫn cần đồng ý riêng; (Q2) dùng Node ≥ 22.22.2 (dòng 22 LTS); (Q3) cấu trúc thư mục và tên lệnh mục 3.1–3.2; (Q4) băm mật khẩu argon2id, dự phòng node:crypto scrypt. Chưa đồng ý mục 4.5 (Playwright, vite-plugin-pwa, zxing-wasm, gói dự phòng) và Dockerfile/pipeline phát hành (L0B-10). | USER DECISION (30/10/2026) | Tin nhắn người dùng 30/10/2026 ('Duyệt') | Áp dụng cho slice L0A (D-086, D-088). PR #21. |
+| D-090 | Thành viên nhóm (AS-01): Trương Vỹ Hào (người dùng) và Nguyễn Nhật Minh Quang. Gán làn mặc định: Thành viên A (Integration Owner, làn A) = Trương Vỹ Hào; Thành viên B (làn B) = Nguyễn Nhật Minh Quang. | USER DECISION (30/10/2026) + PROPOSAL (gán A/B) | Tin nhắn người dùng 30/10/2026 | Gán A/B là mặc định do Claude đề xuất, đổi được; Merge Approver vẫn là người dùng (AS-02). |
 
 ## B. Quyết định đang mở
 
@@ -212,6 +214,7 @@ Theo [03-gaps-and-decisions.md](gptwork-synthesis/03-gaps-and-decisions.md) — 
 - 30/10/2026 — 30/10/2026 — D-086: gỡ D-002 cho L0A (14 task); gói, Compose, Actions vẫn chờ đồng ý riêng.
 - 30/10/2026 — 30/10/2026 — D-087: đồng ý Compose (L0A-1) và GitHub Actions (L0A-12); gói bên thứ ba vẫn chờ. Plan rev.1 bổ sung task nền giao diện, HTTPS demo, NFR, ASVS, E2E.
 - 30/10/2026 — 30/10/2026 — D-088: D-086 áp cho cả T08-L0A-15; PR #20 (plan rev.1, D-087) merge.
+- 30/10/2026 — D-089: duyệt brief TASK-009 L0A và danh sách gói; D-090: tên 2 thành viên, gán A/B mặc định.
 
 ## E. Ghi chú mâu thuẫn nguồn (chưa quyết định)
 
