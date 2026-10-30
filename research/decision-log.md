@@ -199,6 +199,7 @@ Theo [03-gaps-and-decisions.md](gptwork-synthesis/03-gaps-and-decisions.md) — 
 - 30/10/2026 — TASK-007 #5: người dùng chọn UI-03 = mặc định deny (bước 2 gửi deny kèm lý do hệ thống khi bước 1 báo không cho vào); ghi trong ui-flows-v0.1 §11.
 - 30/10/2026 — TASK-007 #5: sửa theo review Codex UI-RV-01..03 (trạng thái CHƯA RÕ/đối soát trước nhập bù, re-auth gắn người ban đầu, RS-21→RS-23); thêm UI-16..18; UI-03 giữ deny. Không APPROVED mới.
 - 30/10/2026 — TASK-007 Gate 3: sinh ma trận FR→thiết kế gộp bằng scripts/fr_matrix.py (146/146 FR, 200 endpoint); gộp PR #9→#11→#12→#13 vào main. Không APPROVED mới.
+- 30/10/2026 — gate3-closure: cập nhật TC1/TC6 và hàng build frontend, thư viện QR theo ui-flows §10 (PROPOSAL, PoC ở lát 0); không có quyết định mới.
 
 ## E. Ghi chú mâu thuẫn nguồn (chưa quyết định)
 
