@@ -2,6 +2,7 @@ import { Body, Controller, Get, Header, HttpCode, Post, Req, Res } from '@nestjs
 import { AppError } from '../platform';
 import { type AuthRequest, CSRF_COOKIE, Public, SESSION_COOKIE, sessionToken } from './auth.guard';
 import { AuthService, type LoginResult, type Me } from './auth.service';
+import { SessionOnly } from './policy';
 
 interface CookieOptions {
   httpOnly: boolean;
@@ -55,6 +56,7 @@ export class AuthController {
     return { user: result.user, csrf_token: result.csrfToken };
   }
 
+  @SessionOnly()
   @Post('logout')
   @HttpCode(204)
   async logout(
@@ -66,6 +68,7 @@ export class AuthController {
     res.clearCookie(CSRF_COOKIE, cookieOptions(false));
   }
 
+  @SessionOnly()
   @Get('me')
   @Header('Cache-Control', 'no-store')
   me(@Req() req: AuthRequest): Promise<Me> {

@@ -1,0 +1,108 @@
+[
+  {
+    "role": "BQL_HEAD",
+    "action": "ticket.read",
+    "scope": "building",
+    "expected": "allow",
+    "note": "MECHANISM SMOKE, not the NT-A fixture (L0A-14)"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "ticket.read",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404
+  },
+  { "role": "BQL_HEAD", "action": "ticket.read", "scope": "project", "expected": "allow" },
+  {
+    "role": "BQT_REP",
+    "action": "ticket.update",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "has ticket_summary.read, still denied"
+  },
+  { "role": "BQT_REP", "action": "ticket_summary.read", "scope": "building", "expected": "allow" },
+  { "role": "GUARD", "action": "vehicle.lookup", "scope": "building", "expected": "allow" },
+  {
+    "role": "GUARD",
+    "action": "vehicle.approve",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403
+  },
+  { "role": "ACCOUNTANT", "action": "fee_notice.review", "scope": "building", "expected": "allow" },
+  {
+    "role": "ACCOUNTANT",
+    "action": "fee_notice.approve",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403
+  },
+  { "role": "ADMIN_CSKH", "action": "access_pass.read", "scope": "building", "expected": "allow" },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "access_pass.revoke",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403
+  },
+  { "role": "BQL_HEAD", "action": "access_pass.revoke", "scope": "building", "expected": "allow" },
+  { "role": "RESIDENT", "action": "access_pass.revoke_own", "scope": "unit", "expected": "allow" },
+  {
+    "role": "RESIDENT",
+    "action": "access_pass.revoke_own",
+    "scope": "other-unit",
+    "expected": "deny",
+    "status": 404
+  },
+  {
+    "role": "RESIDENT",
+    "action": "ticket.update",
+    "scope": "unit",
+    "expected": "deny",
+    "status": 403
+  },
+  { "role": "SYSADMIN", "action": "account.manage", "scope": "project", "expected": "allow" },
+  {
+    "role": "SYSADMIN",
+    "action": "account.manage",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "project-level action needs a global assignment"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "account.manage",
+    "scope": "project",
+    "expected": "deny",
+    "status": 403
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "ai.control.killswitch_activate",
+    "scope": "project",
+    "expected": "allow"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "ai.control.killswitch_release",
+    "scope": "project",
+    "expected": "deny",
+    "status": 403
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "ai.control.killswitch_release",
+    "scope": "project",
+    "expected": "allow"
+  },
+  {
+    "role": "TECH",
+    "action": "no.such_action",
+    "scope": "project",
+    "expected": "deny",
+    "status": 403
+  }
+]
