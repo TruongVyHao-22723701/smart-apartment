@@ -50,6 +50,7 @@ Ngược lại, PR của Claude do Codex review: việc loại "Review" trong m�
 | 6 | `l0a-15` | Implement | `T08-L0A-10` đã merge | `codex/l0a-15-ui-kit` |
 | 1 | `review-l0a-2` | Review | PR #28 đang mở (xem §3.1, dòng `l0a-2`) | `codex/review-l0a-2` |
 | 1 | `review-l0a-3` | Review | PR #31 đang mở (xem §3.1, dòng `l0a-3`) | `codex/review-l0a-3` |
+| 1 | `review-l0a-5` | Review | PR #34 đang mở (xem §3.1, dòng `l0a-5`) | `codex/review-l0a-5` |
 | — | `review-<task>` | Review | mỗi PR mới của làn A (Claude sẽ thêm dòng) | `codex/review-<task>` |
 
 Nếu không việc nào đủ điều kiện, Codex báo "chưa có việc" và dừng, không tự chọn việc khác.
@@ -73,6 +74,10 @@ Chạy thêm `npm run db:reset`, `npm run db:migrate` (lần hai không có migr
 **`review-l0a-3` (PR #31, nhánh `claude/l0a-3-platform`, xếp chồng trên PR #28; chỉ review commit `e6da3ca`):** đối chiếu brief mục `T08-L0A-3` ở §6, data-model §5.5, §6A, §9, api-contract §3, §5, security NT-J1…J6.
 Kiểm thêm: binding Idempotency theo AF-023 (khác user, khác id, khác action đều → 422, không lộ phản hồi cũ); hành vi đồng thời NT-J5; rollback toàn luồng ở PoC-7; luật lớp trong `scripts/deps/modules.cjs` khớp §6A; khung lỗi không lộ nguyên nhân của 5xx.
 Chạy thêm `npm run deps:check`; thử thêm một import ngược vào `apps/api/src` (không commit) để xác nhận lệnh đỏ. Đầu ra: `docs/reviews/codex-l0a-3.md`.
+
+**`review-l0a-5` (PR #34, nhánh `claude/l0a-5-auth`, xếp chồng trên PR #31; chỉ review commit `747fa24`, phần gộp #31 đã review ở `review-l0a-3`):** đối chiếu brief mục `T08-L0A-5` ở §6, api-contract §8.1, security §6 và NT-F1…F7, data-model (bảng AUTH/IAM).
+Kiểm thêm: mã phiên ≥ 128 bit, DB chỉ lưu SHA-256; thuộc tính cookie `__Host-`; guard từ chối mặc định, chỉ `@Public` mở; CSRF + `Origin`/`Sec-Fetch-Site` cho mọi thao tác đổi trạng thái; khóa tạm và phiên thu hồi còn sau khởi động lại; sai tên và sai mật khẩu cùng câu trả lời, thời gian gần nhau; không mật khẩu/login_id rõ trong log hay DB; hạn phiên/ngưỡng khóa đọc từ cấu hình. Ghi nhận xét riêng cho 7 mục PROPOSAL trong mô tả PR #34.
+Chạy thêm `npm run db:migrate`, `npm run db:types:check`, `npm exec -w apps/api -- vitest run test/auth`. Đầu ra: `docs/reviews/codex-l0a-5.md`.
 
 ### 3.2. `l0a-14` — fixture kỳ vọng NT-A (T08-L0A-14)
 
