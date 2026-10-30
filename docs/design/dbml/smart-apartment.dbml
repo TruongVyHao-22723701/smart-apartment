@@ -1,4 +1,5 @@
 // Smart Apartment - lược đồ dữ liệu logic/vật lý mức thiết kế (TASK-007 #1, DRAFT, PROPOSAL)
+// rev.3 30/10/2026 (PROPOSAL): job_queue (parent_job_id, result, updated_at, finished_at, ix_job_reaper), fee_batch.issue_state/issue_job_id, enum batch_issue_state (SQ-2, SEQ-F1…F6).
 // rev.1 19/10/2026: áp dụng CR-001 (D-061…D-077); không phải Gate 3.
 // Nguồn chuẩn của ERD (D-056). Nhập vào dbdiagram.io; KHÔNG chứa dữ liệu thật (D-022).
 // Quy ước: PK bigint identity; tiền = bigint số nguyên đồng (hậu tố _vnd); ngày nghiệp vụ = date
@@ -80,6 +81,13 @@ Enum notice_status {
   issued
   replaced
   cancelled
+}
+// PROPOSAL rev.3 (SEQ-F2): trạng thái PHÁT HÀNH của lô, tách khỏi notice_status (trạng thái duyệt).
+Enum batch_issue_state {
+  not_started
+  issuing
+  issued
+  partially_failed
 }
 Enum ledger_account {
   receivable
@@ -647,10 +655,12 @@ Table fee_batch {
   submitted_by bigint
   submitted_at timestamptz
   issued_at timestamptz
+  issue_state batch_issue_state [not null, default: 'not_started', note: 'PROPOSAL rev.3 (SEQ-F2): not_started → issuing (job cha được tạo) → issued (mọi job con done, đặt issued_at và status=issued dưới khóa lô) | partially_failed (có con failed/dead; chunk đã COMMIT vẫn issued, INV-6)']
+  issue_job_id bigint [note: 'job cha fee.generate của lần phát hành; tiến độ/kết quả cộng dồn từ job con (job_queue.parent_job_id, result), không lưu bộ đếm ở đây để tránh tranh chấp hàng']
   indexes {
     (period_id, building_id, version) [unique]
   }
-  Note: 'Lô duyệt kỳ × tòa (FR-FEE-07, D-075). Duyệt qua approval_request (subject_type=fee_batch, round).'
+  Note: 'Lô duyệt kỳ × tòa (FR-FEE-07, D-075). Duyệt qua approval_request (subject_type=fee_batch, round). status = trạng thái duyệt (notice_status); issue_state = trạng thái phát hành (SEQ-F2).'
 }
 
 Table fee_notice {
@@ -793,7 +803,7 @@ Table adjustment {
     (target_notice_id)
     (target_txn_id)
   }
-  Note: 'FR-PAY-11..17. Quy trình mutable; hiệu lực tài chính chỉ qua ledger_entry sinh khi duyệt. Duyệt qua approval_request.'
+  Note: 'SEQ-F6 (xác nhận, không thêm cột): move_payment gồm đảo giao dịch gốc + ghi lại sang căn đúng, cùng một adjustment; hai nhóm ledger_entry nối bằng ledger_entry.adjustment_id, người đề nghị/duyệt bằng approval_request (subject_type=adjustment). FR-PAY-11..17. Quy trình mutable; hiệu lực tài chính chỉ qua ledger_entry sinh khi duyệt. Duyệt qua approval_request.'
 }
 
 Table ledger_entry {
@@ -1178,7 +1188,7 @@ Table notice_delivery {
     (announcement_id, residency_id, channel) [unique]
     (person_id, status)
   }
-  Note: 'FR-NTF-03..05: Đã gửi khác Đã đọc, theo từng người nhận (BR-732).'
+  Note: 'FR-NTF-03..05: Đã gửi khác Đã đọc, theo từng người nhận (BR-732). status/attempts/last_error đã có (khớp seq-07). Điều kiện thử lại: status IN (queued, failed) AND attempts < max_delivery_attempts; max_delivery_attempts là khóa cấu hình kỹ thuật trong config_key (PROPOSAL rev.3, mặc định 5, chưa duyệt).'
 }
 
 Table attachment {
@@ -1453,17 +1463,23 @@ Table job_queue {
   id bigint [pk, increment]
   kind varchar(50) [not null, note: 'notify.deliver, notify.remind, fee.generate, maintenance.generate, ticket.overdue, retention.sweep, ai.a3.run, ticket.autoclose']
   payload jsonb [not null]
-  dedupe_key varchar(150) [unique, note: 'chống tạo việc trùng; consumer idempotent']
+  parent_job_id bigint [note: 'PROPOSAL rev.3 (SEQ-F1): job con trỏ job cha (fee.generate chunk ~50 căn); GET /jobs/{cha} tổng hợp từ con']
+  dedupe_key varchar(150) [unique, note: 'chống tạo việc trùng; consumer idempotent. Quy ước chứa slot/kỳ (SEQ-F5): cron:<kind>:<slot>, fee.generate:{batch}:{version} (cha), fee.generate:{batch}:{version}:{chunk} (con). Không xóa dòng done trước hạn khử trùng (retention cấu hình): xóa dòng done = mất chống trùng']
   run_at timestamptz [not null, default: `now()`]
-  status job_status [not null, default: 'queued']
+  status job_status [not null, default: 'queued', note: 'failed = lỗi nghiệp vụ, KHÔNG thử lại (vd BATCH_REVOKED); dead = hết max_attempts do lỗi kỹ thuật/lease hết hạn (SEQ-F4, SQ-4)']
   attempts smallint [not null, default: 0]
   max_attempts smallint [not null, default: 5]
-  locked_by varchar(60)
+  locked_by varchar(60) [note: 'duy nhất theo lần claim (PROPOSAL; fencing còn OPEN, sequence §12)']
   locked_until timestamptz
-  last_error varchar(500)
+  last_error varchar(500) [note: 'đã làm sạch, không PII']
+  result jsonb [note: 'PROPOSAL rev.3 (SEQ-F3): kết quả tóm tắt, chỉ số đếm/id, KHÔNG PII (vd số phát hành, missing_reading, blocked)']
   created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+  finished_at timestamptz [note: 'đặt khi done/failed/dead']
   indexes {
     (status, run_at)
+    (locked_until) [name: 'ix_job_reaper', note: 'partial: WHERE status = running — reaper trả job hết lease về queued/dead (SEQ-F3)']
+    (parent_job_id, status)
   }
   Note: 'ADR-P07: hàng đợi/outbox trong PostgreSQL, claim bằng FOR UPDATE SKIP LOCKED; INSERT cùng giao dịch nghiệp vụ. Không chứa PII trong payload (dùng id).'
 }
@@ -1537,6 +1553,8 @@ Ref: ledger_entry.unit_id > unit.id
 Ref: ledger_entry.receivable_id > receivable.id
 Ref: ledger_entry.txn_id > payment_txn.id
 Ref: ledger_entry.adjustment_id > adjustment.id
+Ref: job_queue.parent_job_id > job_queue.id
+Ref: fee_batch.issue_job_id > job_queue.id
 Ref: ledger_entry.reverses_entry_id - ledger_entry.id
 Ref: ledger_entry.period_id > billing_period.id
 Ref: statement_import.file_id > file_object.id

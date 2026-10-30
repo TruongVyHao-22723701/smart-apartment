@@ -137,7 +137,7 @@ Table adjustment {
     (target_notice_id)
     (target_txn_id)
   }
-  Note: 'FR-PAY-11..17. Quy trình mutable; hiệu lực tài chính chỉ qua ledger_entry sinh khi duyệt. Duyệt qua approval_request.'
+  Note: 'SEQ-F6 (xác nhận, không thêm cột): move_payment gồm đảo giao dịch gốc + ghi lại sang căn đúng, cùng một adjustment; hai nhóm ledger_entry nối bằng ledger_entry.adjustment_id, người đề nghị/duyệt bằng approval_request (subject_type=adjustment). FR-PAY-11..17. Quy trình mutable; hiệu lực tài chính chỉ qua ledger_entry sinh khi duyệt. Duyệt qua approval_request.'
 }
 
 Table ledger_entry {

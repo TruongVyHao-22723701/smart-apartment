@@ -1,7 +1,7 @@
 # Mô hình dữ liệu — v0.1 (TASK-007 #1)
 
 **Trạng thái:** DRAFT (chưa Gate 3; chờ Codex review chéo) · **Ngày:** 19/10/2026
-**Nguồn lược đồ:** [smart-apartment.dbml](dbml/smart-apartment.dbml) (rev.2: 74 bảng, 17 TableGroup, 142 quan hệ; parse OK bằng `@dbml/core` 11.0.0 cho tệp chính và 6 view, 30/10/2026; bản 66 bảng đã parse bằng `@dbml/core`, bản rev.1 chỉ kiểm bằng script nội bộ — parse `@dbml/core` NOT RUN). ERD xuất ảnh bằng dbdiagram.io do **người dùng** thực hiện (D-056); tài liệu này là từ điển dữ liệu và quy tắc mà DBML không biểu diễn được.
+**Nguồn lược đồ:** [smart-apartment.dbml](dbml/smart-apartment.dbml) (rev.3: 74 bảng, 17 TableGroup, 144 quan hệ; parse OK bằng `@dbml/core` 11.0.0 cho tệp chính và 6 view, 30/10/2026; bản 66 bảng đã parse bằng `@dbml/core`, bản rev.1 chỉ kiểm bằng script nội bộ — parse `@dbml/core` NOT RUN). ERD xuất ảnh bằng dbdiagram.io do **người dùng** thực hiện (D-056); tài liệu này là từ điển dữ liệu và quy tắc mà DBML không biểu diễn được.
 **Cơ sở:** D-053 (ADR-P03, P04, P07, P10, P12), D-054, D-056, D-022; [domain-model](../models/domain-model-v0.1.md), [SRS](../requirements/srs-v0.1.md). Nhãn: FACT · SOURCE CLAIM · ASSUMPTION · PROPOSAL · APPROVED. **Mọi lựa chọn trong tài liệu này là PROPOSAL** trừ ràng buộc nêu rõ là đã duyệt ở ADR.
 **Không có** mã ứng dụng, script migration chạy được, Dockerfile hay dữ liệu thật. SQL dưới đây chỉ là **mô tả** để thiết kế migration ở bước implement.
 
@@ -143,8 +143,8 @@ Chỉ mục: `residency(unit_id, status, valid_from)`, `residency(person_id, sta
 | **Đặt tiện ích chế độ sức chứa** | `INSERT … ON CONFLICT DO NOTHING` vào `amenity_slot_load`, rồi `UPDATE … SET booked=booked+n WHERE booked+n<=capacity RETURNING`; 0 hàng ⇒ hết chỗ; hủy: `booked=booked-n` cùng giao dịch trả quota. | sức chứa 10: nhiều lượt cùng khung giờ được chấp nhận đến khi đủ chỗ (ví dụ 1+1+… ≤ 10), đặt song song 6+5 ⇒ một bị từ chối (FR-AMN-07); chế độ slot vẫn chặn chồng. |
 | **Quota/tuần** | đếm trong giao dịch có khóa hàng `residency` (hoặc `unit`) | đặt song song vượt quota ⇒ từ chối. |
 | **Ghi thu** | một giao dịch DB: insert `payment_txn`, `ledger_entry`, `audit_log`, `job_queue`. Khóa tư vấn theo `unit_id` (`pg_advisory_xact_lock`) để hai thu đồng thời cùng căn phân bổ tuần tự. **Đây là khóa tiền chung của căn**: mọi đường ghi tiền theo căn (ghi thu, gán giao dịch chưa định danh, duyệt điều chỉnh/đảo, duyệt đính chính chỉ số sinh chênh lệch, phát hành thông báo của căn) đều lấy khóa này **trước** khi đọc số đã ghi và tính chênh. Thứ tự khóa thống nhất để tránh deadlock: (1) khóa lô/kỳ nếu có → (2) khóa căn theo `unit_id` tăng dần → (3) khóa đồng hồ theo `meter_id` tăng dần (REV1-03). Ca kiểm: hai đính chính của hai đồng hồ cùng căn/kỳ duyệt đồng thời ⇒ tổng tiền cuối bằng tiền tính trên tổng lượng cuối (ví dụ 11 m³ ⇒ 120.000, không phải 110.000). | kill tiến trình giữa chừng ⇒ đủ hoặc không có gì (NFR-05). |
-| **Phát hành kỳ** | một job; khóa theo `(period_id)`; `UNIQUE(unit_id, period_id)` một phần chống tạo trùng | chạy hai lần ⇒ không nhân đôi. |
-| **Idempotency outbox** | `job_queue.dedupe_key UNIQUE`; consumer idempotent; claim `FOR UPDATE SKIP LOCKED` | lấy một job hai worker ⇒ chỉ một xử lý; chạy lại không gửi trùng (`notice_delivery UNIQUE(announcement_id, residency_id, channel)`). |
+| **Phát hành kỳ** (PROPOSAL rev.3, SEQ-F1) | job **cha** (`dedupe_key=fee.generate:{batch}:{version}`, khóa lô `(period, building)`) chỉ chia việc, tạo job **con** theo chunk ~50 căn (`unit_id` tăng dần, `dedupe_key=…:{chunk}`, `parent_job_id`); con lấy khóa lô shared rồi khóa từng căn; hủy lô/đóng kỳ lấy khóa lô exclusive; `fee_batch.issue_state` (`not_started/issuing/issued/partially_failed`) đặt `issued` chỉ khi mọi con `done`; `UNIQUE(unit_id, period_id)` một phần + `receivable.notice_line_id UNIQUE` chống tạo trùng | chạy hai lần ⇒ không nhân đôi; kill worker giữa chunk ⇒ lease hết, chunk chạy lại; `GET /jobs/{cha}` chỉ `done` khi mọi con `done`. |
+| **Idempotency outbox** | `job_queue.dedupe_key UNIQUE` chứa slot/kỳ (`cron:<kind>:<slot>`, `fee.generate:{batch}:{version}[:{chunk}]`; SEQ-F5); dòng `done` không bị dọn trước hạn khử trùng; `failed` = lỗi nghiệp vụ không thử lại, `dead` = hết `max_attempts` (SEQ-F4); consumer idempotent; claim `FOR UPDATE SKIP LOCKED`; reaper dùng `ix_job_reaper (locked_until) WHERE status='running'` | lấy một job hai worker ⇒ chỉ một xử lý; chạy lại không gửi trùng (`notice_delivery UNIQUE(announcement_id, residency_id, channel)`). |
 | **Chỉ số nước** | `UNIQUE(meter_id, period_id) WHERE reading_kind='period_close'` (một điểm chốt mỗi kỳ) và `UNIQUE(meter_id, measured_on)`; bản bổ sung giữa kỳ (`reading_kind='mid_period'`, FR-MTR-08) được phép; chuỗi `prev_reading_id` nối theo `measured_on`, tiêu thụ mỗi đoạn tính giữa hai bản liền kề (không cộng lặp vào tổng kỳ); chặn số giảm bằng `CHECK`/service (trừ `meter_replacement` đã duyệt) | nhập song song hai lần cùng điểm chốt ⇒ một; bản giữa kỳ + bản chốt cùng kỳ ⇒ cả hai được lưu. |
 
 Mức cô lập mặc định `READ COMMITTED`; các điểm cần mạnh hơn dùng ràng buộc khai báo/UPDATE có điều kiện thay vì `SERIALIZABLE` (PROPOSAL, tránh thử lại phức tạp).
@@ -197,30 +197,30 @@ Quy tắc: không PII thật trong repo/dữ liệu demo (NFR-04, D-022); log �
 | Dữ liệu mẫu | khôi phục trạng thái đầu kịch bản bằng seed tổng hợp; không bao gồm trong thiết kế này | NFR-07 |
 | Migration | mở rộng/co lại; bản mã cũ chạy được trên DB đã migrate; sao lưu trước migrate | ADR-P12 |
 
-## 11. Ma trận FR/NFR → bảng (141 FR + 13 NFR)
+## 11. Ma trận FR/NFR → bảng (146 FR + 13 NFR)
 
 | Nhóm | FR phủ | Bảng chính | Ghi chú / FR không cần thiết kế dữ liệu riêng |
 |---|---|---|---|
-| RES (Đ1) | FR-RES-01…15 | `project, building, unit, residency, person, vehicle, card` | FR-RES-08 → `job_queue`+`config_value`; FR-RES-09 → `residency.tenancy_registration_note`; FR-RES-15 chỉ là quy tắc Policy/cột hiển thị (không bảng) |
+| RES (Đ1) | FR-RES-01…16 | `project, building, unit, residency, person, vehicle, card` | FR-RES-08 → `job_queue`+`config_value`; FR-RES-09 → `residency.tenancy_registration_note`; FR-RES-15 chỉ là quy tắc Policy/cột hiển thị (không bảng); FR-RES-16 → `payment_payer_link` (liên kết đã xác minh) + `residency` hết hiệu lực, đọc giới hạn bằng Policy (§15 D-070) |
 | AUTH (Đ1) | FR-AUTH-01…07 | `user_account, role, role_assignment, approval_request, auth_session` | FR-AUTH-02/03/05/06 chủ yếu là Policy (security-design); dữ liệu cần: `role_assignment`, `residency`, `building_id` |
 | CFG (Đ1) | FR-CFG-01…02 | `config_value, water_tier, audit_log` | |
 | FEE (Đ1) | FR-FEE-01…11 | `fee_type, fee_notice, fee_notice_line, receivable, config_value, water_tier` | FR-FEE-11 là nhãn giao diện (không cột) |
-| MTR (Đ1) | FR-MTR-01…08 | `meter, meter_reading, meter_replacement, billing_period, file_object` | FR-MTR-08 → `meter_reading.reading_kind='mid_period'` + `measured_on`; công thức chia phí: DM-03 |
-| PAY (Đ1) | FR-PAY-01…17 | `payment_txn, payment_assignment, adjustment, ledger_entry, receivable, approval_request, statement_import, statement_line, idempotency_key` | FR-PAY-09 → `job_queue`; FR-PAY-10 → view báo cáo; FR-PAY-16 → `announcement` |
+| MTR (Đ1) | FR-MTR-01…09 | `meter, meter_reading, meter_replacement, billing_period, file_object` | FR-MTR-08 → `meter_reading.reading_kind='mid_period'` + `measured_on`; công thức chia phí: DM-03; FR-MTR-09 → `meter_reading_correction`, `fee_notice_line.source_correction_id/consumption_from/to` (§15 D-063/068) |
+| PAY (Đ1) | FR-PAY-01…18 | `payment_txn, payment_assignment, adjustment, ledger_entry, receivable, approval_request, statement_import, statement_line, idempotency_key` | FR-PAY-09 → `job_queue`; FR-PAY-10 → view báo cáo; FR-PAY-16 → `announcement`; FR-PAY-18 → `billing_period.financial_closed_at/by`, `reconciliation_file_id`, `approval_request` |
 | TKT (Đ1) | FR-TKT-01…10 | `ticket, ticket_status_history, work_order, contractor_record, attachment` | FR-TKT-09 là quy tắc (không tạo khoản thu tự động); FR-TKT-10 → view báo cáo |
-| EMG (Đ1) | FR-EMG-01…04 | `incident, incident_log` | FR-EMG-04: số điện thoại trực lưu `config_value` |
+| EMG (Đ1) | FR-EMG-01…05 | `incident, incident_log` | FR-EMG-04: số điện thoại trực lưu `config_value`; FR-EMG-05 → `incident` (hạ mức: trường đề nghị/quyết định), `incident_log`, `ticket.incident_id`, `approval_request` |
 | MNT (Đ1) | FR-MNT-01…09 | `asset, checklist_template, checklist_item, maintenance_plan, maintenance_task, work_order, checklist_result, contractor_record` | FR-MNT-07 → view/job |
 | QR (Đ2) | FR-QR-01…12 | `asset_qr, access_pass, move_request, gate, gate_scan_log` | FR-QR-12 là nội dung luận văn (R), không bảng |
 | NTF (Đ1) | FR-NTF-01…08 | `announcement, notice_delivery, attachment, job_queue` | |
 | AMN (Đ1) | FR-AMN-01…09 | `amenity, amenity_rule, amenity_booking, amenity_slot_load` | FR-AMN-09 là quy tắc (không cột điều khiển thiết bị) |
 | AUD (Đ1) | FR-AUD-01…07 | `audit_log, file_object.retention_until, job_queue` | FR-AUD-03/04/05 → view báo cáo + vai trò `sa_report` |
-| AI (Đ3) | FR-AI-01…15 | `ai_suggestion, kb_document, kb_document_version, anomaly_flag, ai_control_event, ai_usage_log, config_value` | FR-AI-02/03/04/05/08/09/11 là hành vi Gateway (không bảng riêng); FR-AI-14 → `anomaly_flag.unit_id NULL` |
+| AI (Đ3) | FR-AI-01…16 | `ai_suggestion, kb_document, kb_document_version, anomaly_flag, ai_control_event, ai_usage_log, config_value` | FR-AI-02/03/04/05/08/09/11 là hành vi Gateway (không bảng riêng); FR-AI-14 → `anomaly_flag.unit_id NULL`; FR-AI-16 → `ai_control_event` (+ `audit_log`; cờ AI trong `config_value`) |
 | OCR (Đ4) | FR-OCR-01…03 | `ocr_attempt, meter_reading.source` | FR-OCR-03 là điều kiện bật (R) |
 | SIM (Đ5) | FR-SIM-01…04 | `iot_device, iot_event` | |
 
 NFR: NFR-01 `user_account, auth_session, login_attempt` · NFR-02 Policy (không bảng) · NFR-03 (không bảng) · NFR-04 §9 · NFR-05 §5, §6 · NFR-06 N2/N3 · NFR-07 §10 · NFR-08 §8 · NFR-09 §3 · NFR-10 (test) · NFR-11 `ai_suggestion, ai_usage_log, data_origin` · NFR-12 §10 · NFR-13 §10 (`is_backfill`).
 
-Kiểm tra máy: danh sách FR trong cột "FR phủ" mở rộng đủ **141** mã SRS (xem checkpoint).
+Kiểm tra máy: danh sách FR trong cột "FR phủ" mở rộng đủ **146** mã FR của SRS rev.1 (kiểm máy 30/10/2026: 146 mã SRS, 0 mã thiếu; bản trước chỉ liệt kê 141, thiếu FR-RES-16, FR-MTR-09, FR-PAY-18, FR-EMG-05, FR-AI-16 — đã bổ sung ở rev.3).
 
 ## 12. Lựa chọn kỹ thuật (PROPOSAL, chốt ở Gate 3)
 
@@ -283,6 +283,21 @@ Ràng buộc bắt buộc (options §11.2, ADR-P02): migration có phiên bản 
 
 Vai trò DB (§7): thêm `incident_responder` vào danh sách chỉ `SELECT, INSERT` của `sa_app`; `config_value`, `water_tier` giữ chỉ-thêm. Các finding audit **không** thuộc CR-001 (AF-003, AF-006 phần chuỗi thu hồi, AF-009…AF-014, AF-016, AF-017, P3) vẫn mở.
 
+## 15A. Sửa đổi rev.3 — đồng bộ sequence (30/10/2026; PROPOSAL, không phải Gate 3, SQ-2)
+
+| Id | Thay đổi | Vị trí |
+|---|---|---|
+| SEQ-F1 | §6 "Phát hành kỳ" và "Idempotency outbox" viết lại theo job cha/con theo chunk ~50 căn | §6 |
+| SEQ-F2 | Enum mới `batch_issue_state`; `fee_batch.issue_state`, `fee_batch.issue_job_id` (`notice_status` giữ nguyên là trạng thái duyệt). Bộ đếm tiến độ không lưu ở lô: cộng dồn từ `job_queue.result` của job con | DBML |
+| SEQ-F3 | `job_queue` thêm `parent_job_id`, `updated_at`, `finished_at`, `result jsonb` (không PII), chỉ mục `ix_job_reaper (locked_until) WHERE status='running'`, `(parent_job_id, status)` | DBML |
+| SEQ-F4 | Ghi chú `job_status`: `failed` = lỗi nghiệp vụ không thử lại; `dead` = hết lần thử | DBML |
+| SEQ-F5 | Quy ước `dedupe_key` chứa slot/kỳ; không dọn `done` trước hạn khử trùng (thời hạn là cấu hình retention) | DBML, §6 |
+| SEQ-F6 | Xác nhận, không thêm cột: `move_payment` nối qua `ledger_entry.adjustment_id` + `approval_request` | DBML (ghi chú `adjustment`) |
+| SEQ-OPEN | `notice_delivery` đã có `status/attempts/last_error`; thêm ghi chú `max_delivery_attempts` là khóa cấu hình kỹ thuật (`config_key`, mặc định 5, chưa duyệt) | DBML |
+| Đếm FR | §11 bổ sung 5 FR còn thiếu (FR-RES-16, FR-MTR-09, FR-PAY-18, FR-EMG-05, FR-AI-16): 141 → 146 | §11 |
+
+Số bảng giữ 74 (không thêm bảng); quan hệ 142 → 144 (`job_queue.parent_job_id`, `fee_batch.issue_job_id`). Còn mở: `receivable_id` đích bút toán đính chính, chụp người nhận lúc publish, fencing `locked_by` (DEFER sang lát 4/5).
+
 ## 16. Checkpoint
 
 - *Đã xong:* lược đồ DBML 66 bảng/17 nhóm (parse OK), từ điển và quy tắc: hiệu lực cư trú, cấu hình, sổ cái chỉ-thêm + bút toán đảo, tách phát lại kỹ thuật/trùng nghiệp vụ (FR-PAY-06), đồng thời QR/tiện ích/ghi thu/outbox, vai trò DB, PII theo cột, chỉ mục, sao lưu/nhập bù, ma trận FR→bảng, lựa chọn ORM/migration (PROPOSAL, UNKNOWN nêu rõ).
@@ -293,3 +308,4 @@ Vai trò DB (§7): thêm `incident_responder` vào danh sách chỉ `SELECT, INS
 - *Bước tiếp:* Codex re-check, rồi #3 khi người dùng cho tiếp.
 - *rev.1 (19/10/2026):* áp dụng CR-001 — 73 bảng, 141 quan hệ (§15); views sinh lại bằng `dbml_split.py`; parse `@dbml/core` NOT RUN.
 - *rev.2 (30/10/2026, review Codex `codex-task-007-rev1`):* REV1-01 bao kín hai Note DBML, sinh lại view, parse thật 7 tệp OK; REV1-02 thêm `water_tier_draft` (bộ bậc dự thảo thuộc đề nghị, chép nguyên bộ khi duyệt cuối); REV1-03 khóa tiền chung theo căn và thứ tự khóa lô/kỳ → căn → đồng hồ. 74 bảng, 142 quan hệ. Chưa có PoC SQL.
+- *rev.3 (30/10/2026, SQ-2):* xem §15A; 74 bảng, 144 quan hệ; parse `@dbml/core` 11.0.0 OK 7 tệp.

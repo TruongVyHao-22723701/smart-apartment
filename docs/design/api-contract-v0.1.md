@@ -57,11 +57,13 @@ Dạng `application/problem+json` (RFC 9457; SOURCE CLAIM, chưa đối chiếu 
 | 403 | thiếu action trong phạm vi hợp lệ; sai CSRF | `FORBIDDEN`, `CSRF_INVALID`, `SEPARATION_OF_DUTIES`, `AI_STOPPED` |
 | 404 | không tồn tại **hoặc ngoài phạm vi/quan hệ cư trú** (không phân biệt) | `NOT_FOUND` |
 | 405 | không có thao tác sửa/xóa (sổ cái, nhật ký) | `METHOD_NOT_ALLOWED` |
-| 409 | xung đột trạng thái/đồng thời; cảnh báo trùng cần xác nhận | `SLOT_TAKEN`, `PAYMENT_DUPLICATE_WARNING`, `PASS_NO_USES`, `STATE_CONFLICT`, `PERIOD_LOCKED` |
+| 409 | xung đột trạng thái/đồng thời; cảnh báo trùng cần xác nhận | `SLOT_TAKEN`, `CAPACITY_FULL`, `PAYMENT_DUPLICATE_WARNING`, `PASS_NO_USES`, `STATE_CONFLICT`, `PERIOD_LOCKED`, `BATCH_NOT_APPROVED` (lô chưa duyệt hoặc nội dung/phiên bản đổi so với bản đã duyệt) |
 | 412 | `If-Match` không khớp phiên bản | `VERSION_MISMATCH` |
-| 422 | đầu vào hợp lệ về cú pháp nhưng sai quy tắc nghiệp vụ | `READING_DECREASE`, `PHOTO_REQUIRED`, `QUOTA_EXCEEDED`, `IDEMPOTENCY_MISMATCH`, `REASON_REQUIRED`, `AREA_MISSING` |
-| 429 | vượt giới hạn tốc độ | `RATE_LIMITED` (kèm `Retry-After`) |
+| 422 | đầu vào hợp lệ về cú pháp nhưng sai quy tắc nghiệp vụ | `READING_DECREASE`, `PHOTO_REQUIRED`, `QUOTA_EXCEEDED`, `IDEMPOTENCY_MISMATCH`, `REASON_REQUIRED`, `EVIDENCE_REQUIRED` (thiếu chứng từ/chứng cứ bắt buộc), `AREA_MISSING` |
+| 429 | vượt giới hạn tốc độ | `RATE_LIMITED` (kèm `Retry-After`; dùng cả ở quét QR, seq-01) |
 | 5xx | lỗi hệ thống; chi tiết chỉ trong log (không PII) | `INTERNAL` |
+
+Ba mã `EVIDENCE_REQUIRED`, `BATCH_NOT_APPROVED`, `CAPACITY_FULL` được suy ra từ sequence-detailed §7.1 và bổ sung ở rev.3 (PROPOSAL, SQ-5); `BATCH_REVOKED` chỉ là mã lỗi nội bộ của job (`last_error`), không phải mã HTTP.
 
 Quy tắc phân biệt 403/404: đối tượng cư dân không thuộc quan hệ hiệu lực, hoặc ngoài tòa được gán ⇒ **404** (FR-AUTH-03); đã thấy được đối tượng nhưng thiếu action ⇒ **403**. Cả hai ghi `authz.denied` (không nội dung).
 
@@ -382,7 +384,7 @@ Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một s�
 |---|---|---|---|---|
 | `GET /jobs/{id}` | Trạng thái việc nền do mình khởi tạo (202 → poll) | theo người tạo job | - | FR-FEE-06, FR-FEE-08, FR-PAY-09 |
 
-Ghi chú: các endpoint `(job)` (lập dự thảo hàng loạt, phát hành kỳ, nhắc nợ, A3, retention) chạy bằng hàng đợi PostgreSQL và trả **202** kèm `job_id`; client poll `GET /jobs/{id}`. Việc ghi tiền/QR/đặt chỗ **không** đi qua hàng đợi (đồng bộ, NFR-05).
+Ghi chú: các endpoint `(job)` (lập dự thảo hàng loạt, phát hành kỳ, nhắc nợ, A3, retention) chạy bằng hàng đợi PostgreSQL và trả **202** kèm `job_id`; client poll `GET /jobs/{id}`. **Trạng thái tổng hợp (PROPOSAL rev.3, SEQ-F1):** với job cha (vd phát hành lô), `GET /jobs/{id}` trả `status` tổng hợp từ các job con theo `job_queue.parent_job_id`: `running` nếu còn con `queued/running`; `failed`/`dead` nếu có con lỗi (kèm số con lỗi); `done` chỉ khi mọi con `done`; `result` = cộng dồn `job_queue.result` của con (số phát hành, `missing_reading`, bị chặn; không PII). Việc ghi tiền/QR/đặt chỗ **không** đi qua hàng đợi (đồng bộ, NFR-05).
 
 ## 9. Hợp đồng chi tiết cho các endpoint rủi ro cao
 
@@ -449,7 +451,7 @@ Yêu cầu tạo: `{"kind":"adjust_notice"|"reverse_payment"|"move_payment"|"neg
 
 ### 9.6. `POST /fee-batches/{id}/issue` (FR-FEE-08/09, rev.1: phát hành theo lô đã duyệt)
 
-Trả `202 {"job_id"}`. Kết quả job: số thông báo phát hành, số căn `missing_reading`, số căn bị chặn do thiếu diện tích/loại diện tích (EX-302). Chạy lại với cùng key hoặc cùng `(period_id)` không nhân đôi (`UNIQUE(unit_id, period_id)` một phần).
+Trả `202 {"job_id"}`. Kết quả job: số thông báo phát hành, số căn `missing_reading`, số căn bị chặn do thiếu diện tích/loại diện tích (EX-302). Chạy lại với cùng key hoặc cùng `(period_id)` không nhân đôi (`UNIQUE(unit_id, period_id)` một phần). Lô chưa duyệt hoặc đã đổi nội dung ⇒ 409 `BATCH_NOT_APPROVED` (không tạo job). **Trạng thái lô khi đang phát hành (PROPOSAL rev.3):** `GET /fee-batches/{id}` trả thêm `issue_state` = `issuing` từ lúc job cha được tạo; `issued` chỉ khi mọi job con `done` (lúc đó đặt `issued_at`); `partially_failed` nếu có con `failed/dead` (chunk đã commit vẫn `issued`, không sửa tại chỗ, INV-6). Tiến độ chi tiết lấy từ `GET /jobs/{job_id}`.
 
 ### 9.7. Điều khiển AI (ADR-P15, D-050)
 

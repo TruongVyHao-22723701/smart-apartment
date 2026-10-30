@@ -69,7 +69,7 @@ note over W1, W2: Một lần claim: một worker xử lý. Cả vòng lease c�
 
 == Gửi theo từng người nhận (retry claim lại queued/failed) ==
 W1 -> DB: SELECT notice_delivery WHERE announcement_id=? AND status IN ('queued','failed') AND attempts < max_delivery_attempts
-note right: Chạy lại CHỈ bỏ qua bản đã sent/delivered/read. failed đủ điều kiện (còn lần thử) được claim lại.\nmax_delivery_attempts: giá trị OPEN.
+note right: Chạy lại CHỈ bỏ qua bản đã sent/delivered/read. failed đủ điều kiện (còn lần thử) được claim lại.\nmax_delivery_attempts: khóa cấu hình kỹ thuật (mặc định đề xuất 5, chưa duyệt).
 loop từng delivery (một giao dịch ngắn mỗi bản)
   W1 -> DB: BEGIN; SELECT notice_delivery WHERE id=? AND status IN ('queued','failed') FOR UPDATE SKIP LOCKED
   alt channel = in_app
@@ -94,7 +94,7 @@ W1 -> DB: SELECT count(*) notice_delivery WHERE announcement_id=? AND status IN 
 alt còn delivery chưa xong và còn lần thử
   W1 -> Q: fail(job) => status='queued', run_at = now() + backoff + jitter (KHÔNG đặt done)
 else mọi delivery đã xong hoặc hết lần thử
-  W1 -> DB: BEGIN; UPDATE job_queue SET status='done', payload=tóm tắt (số sent, số failed hết lần thử) WHERE id=? AND locked_by=w1 AND status='running'
+  W1 -> DB: BEGIN; UPDATE job_queue SET status='done', result=tóm tắt (số sent, số failed hết lần thử), finished_at=now() WHERE id=? AND locked_by=w1 AND status='running'
   alt 0 hàng (mất lease)
     W1 -> DB: ROLLBACK
   else 1 hàng

@@ -36,6 +36,13 @@ Enum notice_status {
   cancelled
 }
 
+Enum batch_issue_state {
+  not_started
+  issuing
+  issued
+  partially_failed
+}
+
 Enum config_category {
   money
   deadline
@@ -256,10 +263,12 @@ Table fee_batch {
   submitted_by bigint
   submitted_at timestamptz
   issued_at timestamptz
+  issue_state batch_issue_state [not null, default: 'not_started', note: 'PROPOSAL rev.3 (SEQ-F2): not_started → issuing (job cha được tạo) → issued (mọi job con done, đặt issued_at và status=issued dưới khóa lô) | partially_failed (có con failed/dead; chunk đã COMMIT vẫn issued, INV-6)']
+  issue_job_id bigint [note: 'job cha fee.generate của lần phát hành; tiến độ/kết quả cộng dồn từ job con (job_queue.parent_job_id, result), không lưu bộ đếm ở đây để tránh tranh chấp hàng']
   indexes {
     (period_id, building_id, version) [unique]
   }
-  Note: 'Lô duyệt kỳ × tòa (FR-FEE-07, D-075). Duyệt qua approval_request (subject_type=fee_batch, round).'
+  Note: 'Lô duyệt kỳ × tòa (FR-FEE-07, D-075). Duyệt qua approval_request (subject_type=fee_batch, round). status = trạng thái duyệt (notice_status); issue_state = trạng thái phát hành (SEQ-F2).'
 }
 
 Table fee_notice {
@@ -320,6 +329,11 @@ Table unit [headercolor: #888888] {
   Note: 'tham chiếu - bảng thuộc hình khác'
 }
 
+Table job_queue [headercolor: #888888] {
+  id bigint [pk]
+  Note: 'tham chiếu - bảng thuộc hình khác'
+}
+
 Ref: billing_period.project_id > project.id
 Ref: meter.building_id > building.id
 Ref: meter.unit_id > unit.id
@@ -333,6 +347,7 @@ Ref: fee_notice.period_id > billing_period.id
 Ref: fee_notice.replaces_notice_id - fee_notice.id
 Ref: fee_notice_line.notice_id > fee_notice.id
 Ref: fee_notice_line.fee_type_id > fee_type.id
+Ref: fee_batch.issue_job_id > job_queue.id
 Ref: ocr_attempt.meter_id > meter.id
 Ref: ocr_attempt.reading_id > meter_reading.id
 Ref: config_value.change_request_id > config_change_request.id
