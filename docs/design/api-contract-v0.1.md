@@ -70,7 +70,7 @@ Thân yêu cầu quá lớn hoặc `Content-Type` không hỗ trợ ngoài `POST
 Ba mã `EVIDENCE_REQUIRED`, `BATCH_NOT_APPROVED`, `CAPACITY_FULL` được suy ra từ sequence-detailed §7.1 và bổ sung ở rev.3 (PROPOSAL, SQ-5); `BATCH_REVOKED` chỉ là mã lỗi nội bộ của job (`last_error`), không phải mã HTTP.
 Rev.4 (PROPOSAL) thêm: 409 `CREDIT_ALREADY_APPLIED` (đảo/chuyển khi `credit_in` đã tiêu, AF-009); `REFUND_EXCEEDS_CREDIT` (422 lúc đề nghị, 409 lúc duyệt, AF-010).
 
-Quy tắc phân biệt 403/404: đối tượng cư dân không thuộc quan hệ hiệu lực, hoặc ngoài tòa được gán ⇒ **404** (FR-AUTH-03); đã thấy được đối tượng nhưng thiếu action ⇒ **403**. Cả hai ghi `authz.denied` (không nội dung), có giới hạn tần suất theo (người, action, đối tượng) trong một cửa sổ cấu hình; số lần bị gộp ghi ở `suppressed` của bản ghi kế tiếp, log ứng dụng ghi đủ mọi lần (D-102, CR-003 B4).
+Quy tắc phân biệt 403/404: đối tượng cư dân không thuộc quan hệ hiệu lực, hoặc ngoài tòa được gán ⇒ **404** (FR-AUTH-03); đã thấy được đối tượng nhưng thiếu action ⇒ **403**. Cả hai ghi `authz.denied` (không nội dung), có giới hạn tần suất theo (người, action, loại đối tượng) trong một cửa sổ cấu hình; số lần bị gộp ghi ở `suppressed` của bản ghi kế tiếp, log ứng dụng ghi đủ mọi lần (D-103, CR-003 B4).
 
 ## 4. Phân trang, lọc, sắp xếp
 

@@ -29,8 +29,14 @@ PR's "Constraint delta". Do not copy this list into other files; point here.
 - **Scope of current work:** slice L0A, following the approved brief `docs/handoff/codex/slice-00-l0a.md`
   (D-089). D-002 is lifted for slice L0A only (D-086, D-088): code is allowed for tasks T08-L0A-1…15 of the
   plan, including Docker Compose (L0A-1) and GitHub Actions (L0A-12) (D-087). Only the packages and pinned
-  versions in the brief §4.1–4.4 are approved (D-089); any other package, the §4.5 list, Dockerfiles and
-  release pipelines (L0B-10), and all code outside L0A still need the user's consent.
+  versions in the brief §4.1–4.4 are approved (D-089); any other package, Dockerfiles and release pipelines
+  (L0B-10), and all code outside L0A and L0B (below) still need the user's consent.
+- **Slice L0B (D-101, 31/10/2026):** brief `docs/handoff/codex/slice-01-l0b.md` approved with defaults Q1–Q12.
+  D-002 is lifted for T08-L0B-1…9, 11, 12, 13 (not L0B-10), each task starting when its plan dependencies are met
+  (L0A closed first). Approved additions: `@playwright/test` 1.64.1 + Chromium, `zxing-wasm` 3.1.5 (self-hosted
+  `.wasm`, only if `BarcodeDetector` is missing on the test iPhone), image `caddy:2.11.7-alpine` (Compose profile
+  `demo`, LAN only). Rate limit, service worker and scheduler are hand-written. L0B-10 (Dockerfile, release
+  pipeline) stays blocked; D-092 autonomy does not extend to L0B.
 - **Autonomy for L0A (D-092, 30/10/2026):** Claude may implement the lane A tasks of L0A in order and merge
   L0A PRs (its own and Codex's lane B PRs) without asking, only when CI is green, the cross-review and re-check
   are done with no open High/Medium finding (opus-architect stands in if Codex does not respond; "+ opus" tasks

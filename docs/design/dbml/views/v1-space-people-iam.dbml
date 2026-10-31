@@ -126,7 +126,7 @@ Table user_account {
   password_changed_at timestamptz [not null, default: `now()`]
   created_by bigint
   created_at timestamptz [not null, default: `now()`]
-  Note: 'FR-AUTH-01, NFR-01. Ngưỡng/thời gian khóa là cấu hình (SR-03).'
+  Note: 'FR-AUTH-01, NFR-01. Ngưỡng/thời gian khóa là cấu hình (SR-03). Ràng buộc: UNIQUE chỉ mục lower(login_id); CHECK failed_count >= 0 (CR-003 A4).'
 }
 
 Table role {

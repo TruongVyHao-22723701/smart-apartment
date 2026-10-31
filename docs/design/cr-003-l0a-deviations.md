@@ -1,13 +1,13 @@
 # CR-003 — Gom các lệch giữa code L0A và bộ thiết kế Gate 3
 
-**Trạng thái:** DRAFT chờ người dùng duyệt. CR chỉ đề xuất; chưa sửa `api-contract`, `ui-flows`, `security-design`, `data-model`, DBML, `implementation-plan` hay SRS.
+**Trạng thái:** ĐÃ DUYỆT ngày 31/10/2026 — loại A theo D-102, loại B theo D-103; đã áp văn bản ở PR #56 (xếp chồng trên PR #54). Bản gốc dưới đây giữ nguyên làm hồ sơ đề xuất; mục A12 thêm khi review R56-03; khóa giới hạn B4 sửa theo R56-02.
 **Ngày:** 31/10/2026 · **Nhánh:** `claude/l0a-13-design-cr` (từ `main` @ `51f765b`) · **Tác giả:** Claude (Sonnet 5.5)
 **Đánh số:** `docs/requirements/change-request-cr-002-v0.1.md` đã dùng số CR-002 (CR của SRS), nên CR này lấy số kế tiếp **CR-003** (grep `CR-003` = 0 kết quả trước khi tạo). Tệp: `docs/design/cr-003-l0a-deviations.md`.
 **Gốc:** bộ `docs/design/*` APPROVED (D-084); chỉ sửa qua CR có người dùng duyệt (`AGENTS.md`). Code L0A (#28…#52) đã lệch ở một số chỗ và được ghi "CR ở L0A-13" (D-093, `docs/poc/poc-results-v0.1.md` mục "Lệch thiết kế / CR đề xuất").
 
 ## 1. Tóm tắt
 
-16 lệch: **11 loại A (chỉ đồng bộ tài liệu)** và **5 loại B (đổi hành vi, cần người dùng duyệt)**. Bảng dưới là chỉ mục; chi tiết từng lệch ở §3 và §4.
+17 lệch: **12 loại A (chỉ đồng bộ tài liệu)** và **5 loại B (đổi hành vi, cần người dùng duyệt)**. Bảng dưới là chỉ mục; chi tiết từng lệch ở §3 và §4.
 
 - **A** = tài liệu chỉ đuổi kịp điều đã build/đã chốt, không đổi hành vi người dùng thấy; duyệt gộp một lần.
 - **B** = văn bản mới đổi hành vi, bảo mật, dữ liệu hoặc con số chưa duyệt; duyệt riêng từng mục. Mục B nào đã có quyết định (D-xxx) thì ghi rõ: quyết định đã có, CR chỉ xin duyệt **văn bản** sửa tài liệu APPROVED.
@@ -25,6 +25,7 @@
 | A9 | `GET /jobs/{id}`: thân phản hồi, quy tắc 404 | A | api §8.17 | #38 |
 | A10 | D-099 BQL thu hồi QR: còn thiếu ở ui-flows | A | ui-flows (BQL), security SEC-08 | D-099 |
 | A11 | D-100 shell mặc định khi nhiều vai trò | A | ui-flows §2 | D-100 |
+| A12 | Action audit L0A thiếu trong security §8 (thêm khi review R56-03) | A | security §8 | R54-02, R56-03 |
 | B1 | Bỏ `ACCOUNT_LOCKED`, đăng nhập sai luôn 401 chung | B | api §3, ui-flows §5 | D-093(a) |
 | B2 | Giới hạn tệp 5 MB ảnh / 10 MB tài liệu | B | security §10, api §8.15 | PROPOSAL #49 |
 | B3 | Kế toán/Thủ quỹ chỉ thấy tên + căn (không SĐT che một phần) | B | security §9 | D-097 Q2, A30 |
@@ -118,6 +119,13 @@ Cột và kiểu khớp DBML; chỉ có ràng buộc thêm, đều thắt chặt
 - **Văn bản đề xuất:** `ui-flows` thêm một dòng ở luồng BQL (UF-B*): "Thu hồi QR khách/shipper trong tòa mình: danh sách QR của tòa (`GET /access-passes`, `access_pass.read`) → [Thu hồi ngay] (`POST /access-passes/{id}/revoke`, `access_pass.revoke`); tòa khác ⇒ 404; Hành chính/CSKH không có nút." Ở security SEC-08 chuyển mục (b) từ "câu hỏi mở" thành "đã chốt (D-099)".
 - **Bằng chứng:** D-099; SRS rev.3; PR #48.
 - **Ảnh hưởng:** thấp; quyết định đã có, đây chỉ là đuổi kịp ở ui-flows.
+
+### A12. Action audit của code L0A thiếu trong security §8
+- **Tài liệu:** `security-design-v0.1.md` §8.
+- **Hiện trạng:** code ghi `file.upload` (`apps/api/src/files/file.service.ts:178`), `approval.request` (`pg-approval.service.ts:148`), `separation_disabled` (`:253`), `approval.cancel` (`:360`); danh mục §8 không có.
+- **Văn bản đề xuất:** thêm hàng "Nền tảng (L0A)" vào §8 cho bốn action.
+- **Bằng chứng:** review R54-02, R56-03; PR #28, #41, #49.
+- **Ảnh hưởng:** thấp.
 
 ### A11. D-100 — shell mặc định khi có nhiều vai trò
 - **Tài liệu:** `ui-flows-v0.1.md` §2 dòng 52 ("thấy bộ chọn 'Vào với tư cách…'").

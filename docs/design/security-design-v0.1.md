@@ -44,7 +44,7 @@ Quản trị hệ thống (SYSADMIN) **không** tự động có quyền nghiệ
 6. **Quan hệ cư trú** (chỉ RESIDENT, hoặc staff hành động với tư cách cư dân như tạo QR/đặt tiện ích): tồn tại `residency` `active`, hôm nay trong khoảng hiệu lực, `unit_id = resource.unit_id`; nếu không → DENY 404. **Nhánh riêng cho `history.read_own` (REV1-04):** thay điều kiện "active hôm nay" bằng: người gọi có một quan hệ (kể cả `ended`) với căn của bản ghi, bản ghi **liên hệ trực tiếp đã xác minh** với người đó (§20) và nằm trong [`valid_from`, `valid_to`] của quan hệ đó, chưa quá thời hạn lưu (SR-10: đề xuất theo D-081, §20.1); không thỏa → 404. Nhánh này chỉ áp cho action `history.read_own`; mọi action khác vẫn đòi quan hệ active. Quyền chi tiết theo `residency.type` (chủ/thuê/ở cùng) **chưa xác định** (F-12): mặc định chủ và thuê = như nhau; ở cùng = chỉ xem + tạo ticket/QR, không đăng ký xe/duyệt (ASSUMPTION cần xác nhận, SR-nâng).
 7. **Tách lập/duyệt** (maker-checker): với action có bước duyệt, `actor ≠ requested_by` khi `separation_of_duties=true` (cấu hình, mặc định bật, FR-AUTH-04). Bước BQT (`step=2`) chỉ tồn tại khi cấu hình bật (D-018); BQT chỉ thực hiện bước duyệt đó.
 8. **Điều kiện trạng thái đối tượng** (ví dụ chỉ duyệt khi `pending`, không sửa khi `issued`) — thuộc nghiệp vụ nhưng vi phạm cũng trả lỗi nghiệp vụ, không 403.
-9. **Ghi audit** mọi từ chối 403/404 thành `authz.denied` (§8), nhưng bản ghi audit bị giới hạn tần suất theo (người, action, đối tượng) trong một cửa sổ cấu hình (PROPOSAL, chưa chốt giá trị); số lần bị gộp ghi ở `suppressed` của bản ghi kế tiếp, log ứng dụng ghi đủ mọi lần (D-102); ALLOW ghi audit ở sự kiện nghiệp vụ.
+9. **Ghi audit** mọi từ chối 403/404 thành `authz.denied` (§8), nhưng bản ghi audit bị giới hạn tần suất theo (người, action, **loại** đối tượng) trong một cửa sổ cấu hình (PROPOSAL, chưa chốt giá trị); số lần bị gộp ghi ở `suppressed` của bản ghi kế tiếp, log ứng dụng ghi đủ mọi lần (D-103). Bộ đếm là best-effort: theo từng process, mất khi khởi động lại, tối đa 10.000 khóa (`enforcer.ts`); ALLOW ghi audit ở sự kiện nghiệp vụ.
 
 Quy tắc bổ sung:
 - **BQT** (FR-AUTH-05, BR-784): chỉ `V (tổng hợp)` và `D (nếu bật)`; không có quyền ghi dữ liệu vận hành; không thấy PII chi tiết.
@@ -235,7 +235,7 @@ PWA camera cần HTTPS (secure context) — ràng buộc triển khai (ADR-P08),
 
 ## 8. Sự kiện nhật ký (audit) — FR-AUD-02
 
-Mỗi hàng là một `action` trong `audit_log` (một sự kiện ⇒ đúng một bản ghi, ghi cùng giao dịch). Trường chung: người, thời điểm, đối tượng, trước/sau (**không giá trị PII**), lý do, `correlation_id`.
+Mỗi hàng là một `action` trong `audit_log` (một sự kiện ⇒ đúng một bản ghi, ghi cùng giao dịch; **ngoại lệ** `authz.denied`: các lần từ chối lặp trong cửa sổ được gộp vào `suppressed` của bản ghi kế tiếp, §3 bước 9). Trường chung: người, thời điểm, đối tượng, trước/sau (**không giá trị PII**), lý do, `correlation_id`.
 
 | Nhóm | `action` | Nguồn FR |
 |---|---|---|
@@ -252,7 +252,8 @@ Mỗi hàng là một `action` trong `audit_log` (một sự kiện ⇒ đúng m
 | Thông báo | `announcement.publish`, `.withdraw`, `.correct` | FR-NTF |
 | Tiện ích | `booking.create`, `.cancel`, `.noshow`, `.amenity_config` | FR-AMN |
 | AI | `ai.suggest`, `.decide`, `.flag_open`, `.flag_close`, `ai.control_change` (Kill Switch, cờ A1/A2/A3/OCR, cờ External LLM, đổi nhà cung cấp/hạn mức), `ai.blocked_by_guard` | FR-AI, ADR-P15 §2.2 |
-| Bảo mật | `auth.login_success` (tùy cấu hình), `auth.login_fail` (qua `login_attempt`), `auth.logout`, `auth.session_revoked`, `auth.account_temp_locked` (khóa tạm do vượt ngưỡng đăng nhập sai; đối tượng `user_account`, người thực hiện = hệ thống, không ghi tên đăng nhập nhập sai), `authz.denied` (cặp vai trò/action/đối tượng, không nội dung) | FR-AUTH-02, NFR-01 |
+| Bảo mật | `auth.login_success` (tùy cấu hình), `auth.login_fail` (qua `login_attempt`), `auth.logout`, `auth.session_revoked`, `auth.account_temp_locked` (khóa tạm do vượt ngưỡng đăng nhập sai; đối tượng `user_account`, người thực hiện = hệ thống, không ghi tên đăng nhập nhập sai), `authz.denied` (cặp vai trò/action/loại đối tượng, không nội dung; có `suppressed` khi gộp) | FR-AUTH-02, NFR-01 |
+| Nền tảng (L0A) | `file.upload` (đối tượng `file_object`), `approval.request`, `approval.cancel`, `separation_disabled` (quyết định khi cấu hình tắt tách quyền, NT-D3) | FR-MTR-01, FR-AUTH-04 |
 | Đính chính | `audit.correct` (`corrects_audit_id`) | FR-AUD-07 |
 
 Quy tắc: audit đọc theo quyền (§5: xem nhật ký); không có endpoint ghi/sửa/xóa (FR-AUD-01); Kill Switch có audit `người, thời điểm, giá trị cũ/mới, lý do` (ADR-P15 §2.2). Log ứng dụng (JSON) tách riêng, không PII, có mã tương quan.
@@ -261,7 +262,7 @@ Quy tắc: audit đọc theo quyền (§5: xem nhật ký); không có endpoint 
 
 Phân loại theo cột: [data-model §9](data-model-v0.1.md). Quy tắc hiển thị (FR-AUTH-06, SC-413):
 
-- **Mặc định che**: SĐT/email cư dân: chủ thể, Hành chính/CSKH, Trưởng/phó BQL thấy đủ; Kế toán/Thủ quỹ chỉ thấy tên và căn (không SĐT/email, không che một phần; D-102, A30); BQT, Bảo vệ, Kỹ thuật không thấy (trừ phạm vi đã duyệt); biển số chỉ cho Hành chính/BQL/Bảo vệ tra cứu.
+- **Mặc định che**: SĐT/email cư dân: chủ thể, Hành chính/CSKH, Trưởng/phó BQL thấy đủ; Kế toán/Thủ quỹ chỉ thấy tên và căn (không SĐT/email, không che một phần; D-103, A30); BQT, Bảo vệ, Kỹ thuật không thấy (trừ phạm vi đã duyệt); biển số chỉ cho Hành chính/BQL/Bảo vệ tra cứu.
 - **Xuất báo cáo** (FR-AUD-05): chỉ cột cần thiết; không PII thừa; vai trò `sa_report` không đọc bảng PII.
 - **Gửi ngoài**: C2 (PII, ảnh cư dân, văn bản tự do của cư dân) **không bao giờ** ra External LLM (D-022, FR-AI-04); PayloadGuard phát hiện PII chỉ là lớp chặn thêm, không phải căn cứ cho phép (ADR-P06).
 - **Log**: không ghi PII/mật khẩu/token/mã QR; ghi id.
@@ -271,7 +272,7 @@ Phân loại theo cột: [data-model §9](data-model-v0.1.md). Quy tắc hiển 
 
 | Mục | Thiết kế (PROPOSAL) |
 |---|---|
-| Tải lên | giới hạn kích thước/loại MIME theo `purpose` (ảnh ≤ 5 MB, tài liệu ≤ 10 MB, D-102; đổi ở một chỗ, vượt ⇒ 422 `FILE_TOO_LARGE`; không nén hay xóa EXIF); kiểm magic bytes; đổi tên về khóa nội bộ; không phục vụ trực tiếp từ đường dẫn; tải qua endpoint kiểm quyền |
+| Tải lên | giới hạn kích thước/loại MIME theo `purpose` (ảnh ≤ 5 MB, tài liệu ≤ 10 MB, đã duyệt D-103; đổi ở một chỗ, vượt ⇒ 422 `FILE_TOO_LARGE`; không nén hay xóa EXIF); kiểm magic bytes; đổi tên về khóa nội bộ; không phục vụ trực tiếp từ đường dẫn; tải qua endpoint kiểm quyền |
 | Ảnh | ảnh đồng hồ/ticket gắn `building_id`; chỉ người có quyền đối tượng tải; không gửi ra ngoài |
 | Đầu vào | kiểm lược đồ mọi request (thư viện chọn ở api-contract); từ chối trường lạ; tham số hóa truy vấn; mã hóa đầu ra giao diện |
 | Header | CSP chặt, `X-Content-Type-Options`, `Referrer-Policy`, HSTS ở proxy TLS |
@@ -472,7 +473,7 @@ Cơ sở: nhóm chương của OWASP ASVS (**SOURCE CLAIM từ kiến thức nh�
 | SEC-03 | Ngưỡng khóa/hạn phiên/độ dài mật khẩu (SR-03) | (5 lần, 15 phút), idle (30 phút), tuyệt đối (12 giờ), (12 ký tự) — cấu hình |
 | SEC-04 | BQL_HEAD có được hủy Kill Switch? | Không (D-050: chỉ SYSADMIN) |
 | SEC-05 | Quyền xem PII của BQT trong phạm vi duyệt (BR-784) | Chỉ tổng hợp; PII chi tiết khi cần duyệt hiện tối thiểu hóa |
-| SEC-06 | Che SĐT theo vai trò (mức che) | **Đã chốt (D-102, A30):** Kế toán/Thủ quỹ không thấy SĐT/email; vai trò liên hệ thấy đủ |
+| SEC-06 | Che SĐT theo vai trò (mức che) | **Đã chốt (D-103, A30):** Kế toán/Thủ quỹ không thấy SĐT/email; vai trò liên hệ thấy đủ |
 | SEC-08 | Đối tượng của ô `D` hàng 1 (BQL) và nhóm action của hàng 18 (BQL thu hồi QR; **hàng 18 đã chốt D-099, mục (b) đã đóng**) | `profile.approve`; BQL được `access_pass.revoke` theo FR-QR-06 |
 | SEC-07 | Bảo vệ tài khoản SYSADMIN khi chưa có MFA | Phiên ngắn hơn, audit đầy đủ, mật khẩu mạnh; ghi R-13 |
 | SEC-09 | Hàng chờ chưa định danh (cấp dự án) có cho KT/TQ gán theo tòa thấy? | Không, chỉ `global` (data-model §4A, DM-09) |
