@@ -19,6 +19,7 @@
     "action": "ticket.create",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
   },
   {
@@ -26,6 +27,7 @@
     "action": "ticket.create",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
   },
   {
@@ -33,6 +35,7 @@
     "action": "ticket.create",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
   },
   {
@@ -40,6 +43,7 @@
     "action": "ticket.create",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
   },
   {
@@ -47,6 +51,7 @@
     "action": "ticket.create",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
   },
   {
@@ -54,6 +59,7 @@
     "action": "ticket.create",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
   },
   {
@@ -61,6 +67,7 @@
     "action": "ticket.create",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
   },
   {
@@ -68,6 +75,7 @@
     "action": "ticket.create",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
   },
   {
@@ -90,6 +98,7 @@
     "action": "ticket.read_own",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
   },
   {
@@ -97,6 +106,7 @@
     "action": "ticket.read_own",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
   },
   {
@@ -104,6 +114,7 @@
     "action": "ticket.read_own",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
   },
   {
@@ -111,6 +122,7 @@
     "action": "ticket.read_own",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
   },
   {
@@ -118,6 +130,7 @@
     "action": "ticket.read_own",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
   },
   {
@@ -125,6 +138,7 @@
     "action": "ticket.read_own",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
   },
   {
@@ -132,6 +146,7 @@
     "action": "ticket.read_own",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
   },
   {
@@ -139,6 +154,7 @@
     "action": "ticket.read_own",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
   },
   {
@@ -161,6 +177,7 @@
     "action": "ticket.confirm",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
   },
   {
@@ -168,6 +185,7 @@
     "action": "ticket.confirm",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
   },
   {
@@ -175,6 +193,7 @@
     "action": "ticket.confirm",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
   },
   {
@@ -182,6 +201,7 @@
     "action": "ticket.confirm",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
   },
   {
@@ -189,6 +209,7 @@
     "action": "ticket.confirm",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
   },
   {
@@ -196,6 +217,7 @@
     "action": "ticket.confirm",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
   },
   {
@@ -203,6 +225,7 @@
     "action": "ticket.confirm",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
   },
   {
@@ -210,6 +233,7 @@
     "action": "ticket.confirm",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
   },
   {
@@ -232,6 +256,7 @@
     "action": "ticket.reopen",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
   },
   {
@@ -239,6 +264,7 @@
     "action": "ticket.reopen",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
   },
   {
@@ -246,6 +272,7 @@
     "action": "ticket.reopen",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
   },
   {
@@ -253,6 +280,7 @@
     "action": "ticket.reopen",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
   },
   {
@@ -260,6 +288,7 @@
     "action": "ticket.reopen",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
   },
   {
@@ -267,6 +296,7 @@
     "action": "ticket.reopen",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
   },
   {
@@ -274,6 +304,7 @@
     "action": "ticket.reopen",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
   },
   {
@@ -281,6 +312,7 @@
     "action": "ticket.reopen",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
   },
   {
@@ -288,6 +320,7 @@
     "action": "ticket.create_on_behalf",
     "scope": "unit",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01; security §5.2"
   },
   {
@@ -310,6 +343,7 @@
     "action": "ticket.create_on_behalf",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01; security §5.2"
   },
   {
@@ -317,6 +351,7 @@
     "action": "ticket.create_on_behalf",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01; security §5.2"
   },
   {
@@ -324,6 +359,7 @@
     "action": "ticket.create_on_behalf",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01; security §5.2"
   },
   {
@@ -331,6 +367,7 @@
     "action": "ticket.create_on_behalf",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01; security §5.2"
   },
   {
@@ -338,6 +375,7 @@
     "action": "ticket.create_on_behalf",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01; security §5.2"
   },
   {
@@ -345,6 +383,7 @@
     "action": "ticket.create_on_behalf",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01; security §5.2"
   },
   {
@@ -352,6 +391,7 @@
     "action": "ticket.create_on_behalf",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01; security §5.2"
   },
   {
@@ -359,6 +399,7 @@
     "action": "ticket.update",
     "scope": "unit",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01; security §5.2"
   },
   {
@@ -381,6 +422,7 @@
     "action": "ticket.update",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01; security §5.2"
   },
   {
@@ -388,6 +430,7 @@
     "action": "ticket.update",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01; security §5.2"
   },
   {
@@ -395,6 +438,7 @@
     "action": "ticket.update",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01; security §5.2"
   },
   {
@@ -402,6 +446,7 @@
     "action": "ticket.update",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01; security §5.2"
   },
   {
@@ -409,6 +454,7 @@
     "action": "ticket.update",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01; security §5.2"
   },
   {
@@ -416,6 +462,7 @@
     "action": "ticket.update",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01; security §5.2"
   },
   {
@@ -423,6 +470,7 @@
     "action": "ticket.update",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01; security §5.2"
   },
   {
@@ -430,6 +478,7 @@
     "action": "ticket.read",
     "scope": "unit",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
   },
   {
@@ -467,6 +516,7 @@
     "action": "ticket.read",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
   },
   {
@@ -474,6 +524,7 @@
     "action": "ticket.read",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
   },
   {
@@ -481,6 +532,7 @@
     "action": "ticket.read",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
   },
   {
@@ -488,6 +540,7 @@
     "action": "ticket.read",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
   },
   {
@@ -495,6 +548,7 @@
     "action": "ticket.read",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
   },
   {
@@ -502,6 +556,7 @@
     "action": "ticket.read",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
   },
   {
@@ -509,6 +564,7 @@
     "action": "ticket.confirm_handover",
     "scope": "unit",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-07, security §5.2 SEC-08(c), PROPOSAL; security §5.2"
   },
   {
@@ -516,6 +572,7 @@
     "action": "ticket.confirm_handover",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-07, security §5.2 SEC-08(c), PROPOSAL; security §5.2"
   },
   {
@@ -538,6 +595,7 @@
     "action": "ticket.confirm_handover",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-07, security §5.2 SEC-08(c), PROPOSAL; security §5.2"
   },
   {
@@ -545,6 +603,7 @@
     "action": "ticket.confirm_handover",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-07, security §5.2 SEC-08(c), PROPOSAL; security §5.2"
   },
   {
@@ -552,6 +611,7 @@
     "action": "ticket.confirm_handover",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-07, security §5.2 SEC-08(c), PROPOSAL; security §5.2"
   },
   {
@@ -559,6 +619,7 @@
     "action": "ticket.confirm_handover",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-07, security §5.2 SEC-08(c), PROPOSAL; security §5.2"
   },
   {
@@ -566,6 +627,7 @@
     "action": "ticket.confirm_handover",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-07, security §5.2 SEC-08(c), PROPOSAL; security §5.2"
   },
   {
@@ -573,6 +635,7 @@
     "action": "ticket.confirm_handover",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-07, security §5.2 SEC-08(c), PROPOSAL; security §5.2"
   },
   {
@@ -580,6 +643,7 @@
     "action": "ticket.read_assigned",
     "scope": "unit",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-05; security §5.2"
   },
   {
@@ -587,6 +651,7 @@
     "action": "ticket.read_assigned",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-05; security §5.2"
   },
   {
@@ -594,6 +659,7 @@
     "action": "ticket.read_assigned",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-05; security §5.2"
   },
   {
@@ -601,6 +667,7 @@
     "action": "ticket.read_assigned",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-05; security §5.2"
   },
   {
@@ -608,6 +675,7 @@
     "action": "ticket.read_assigned",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-05; security §5.2"
   },
   {
@@ -630,6 +698,7 @@
     "action": "ticket.read_assigned",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-05; security §5.2"
   },
   {
@@ -637,6 +706,7 @@
     "action": "ticket.read_assigned",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-05; security §5.2"
   },
   {
@@ -644,6 +714,7 @@
     "action": "ticket.read_assigned",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-05; security §5.2"
   },
   {
@@ -651,6 +722,7 @@
     "action": "ticket.update_progress",
     "scope": "unit",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-05; security §5.2"
   },
   {
@@ -658,6 +730,7 @@
     "action": "ticket.update_progress",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-05; security §5.2"
   },
   {
@@ -665,6 +738,7 @@
     "action": "ticket.update_progress",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-05; security §5.2"
   },
   {
@@ -672,6 +746,7 @@
     "action": "ticket.update_progress",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-05; security §5.2"
   },
   {
@@ -679,6 +754,7 @@
     "action": "ticket.update_progress",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-05; security §5.2"
   },
   {
@@ -701,6 +777,7 @@
     "action": "ticket.update_progress",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-05; security §5.2"
   },
   {
@@ -708,6 +785,7 @@
     "action": "ticket.update_progress",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-05; security §5.2"
   },
   {
@@ -715,6 +793,7 @@
     "action": "ticket.update_progress",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-TKT-05; security §5.2"
   },
   {
@@ -722,6 +801,7 @@
     "action": "ticket_summary.read",
     "scope": "unit",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-AUTH-05; security §5.2"
   },
   {
@@ -729,6 +809,7 @@
     "action": "ticket_summary.read",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-AUTH-05; security §5.2"
   },
   {
@@ -736,6 +817,7 @@
     "action": "ticket_summary.read",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-AUTH-05; security §5.2"
   },
   {
@@ -743,6 +825,7 @@
     "action": "ticket_summary.read",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-AUTH-05; security §5.2"
   },
   {
@@ -750,6 +833,7 @@
     "action": "ticket_summary.read",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-AUTH-05; security §5.2"
   },
   {
@@ -757,6 +841,7 @@
     "action": "ticket_summary.read",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-AUTH-05; security §5.2"
   },
   {
@@ -764,6 +849,7 @@
     "action": "ticket_summary.read",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-AUTH-05; security §5.2"
   },
   {
@@ -771,6 +857,7 @@
     "action": "ticket_summary.read",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 13; FR-AUTH-05; security §5.2"
   },
   {
@@ -793,6 +880,7 @@
     "action": "ticket.triage",
     "scope": "unit",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 14; FR-TKT-02/03; security §5.2"
   },
   {
@@ -815,6 +903,7 @@
     "action": "ticket.triage",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 14; FR-TKT-02/03; security §5.2"
   },
   {
@@ -822,6 +911,7 @@
     "action": "ticket.triage",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 14; FR-TKT-02/03; security §5.2"
   },
   {
@@ -829,6 +919,7 @@
     "action": "ticket.triage",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 14; FR-TKT-02/03; security §5.2"
   },
   {
@@ -836,6 +927,7 @@
     "action": "ticket.triage",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 14; FR-TKT-02/03; security §5.2"
   },
   {
@@ -843,6 +935,7 @@
     "action": "ticket.triage",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 14; FR-TKT-02/03; security §5.2"
   },
   {
@@ -850,6 +943,7 @@
     "action": "ticket.triage",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 14; FR-TKT-02/03; security §5.2"
   },
   {
@@ -857,6 +951,7 @@
     "action": "ticket.triage",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 14; FR-TKT-02/03; security §5.2"
   },
   {
@@ -864,6 +959,7 @@
     "action": "ticket.assign",
     "scope": "unit",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 14; FR-TKT-02/03; security §5.2"
   },
   {
@@ -886,6 +982,7 @@
     "action": "ticket.assign",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 14; FR-TKT-02/03; security §5.2"
   },
   {
@@ -893,6 +990,7 @@
     "action": "ticket.assign",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 14; FR-TKT-02/03; security §5.2"
   },
   {
@@ -900,6 +998,7 @@
     "action": "ticket.assign",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 14; FR-TKT-02/03; security §5.2"
   },
   {
@@ -907,6 +1006,7 @@
     "action": "ticket.assign",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 14; FR-TKT-02/03; security §5.2"
   },
   {
@@ -914,6 +1014,7 @@
     "action": "ticket.assign",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 14; FR-TKT-02/03; security §5.2"
   },
   {
@@ -921,6 +1022,7 @@
     "action": "ticket.assign",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 14; FR-TKT-02/03; security §5.2"
   },
   {
@@ -928,6 +1030,7 @@
     "action": "ticket.assign",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 14; FR-TKT-02/03; security §5.2"
   },
   {
@@ -935,6 +1038,7 @@
     "action": "ticket.assign_approve",
     "scope": "unit",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 14; FR-TKT-03; security §5.2"
   },
   {
@@ -942,6 +1046,7 @@
     "action": "ticket.assign_approve",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 14; FR-TKT-03; security §5.2"
   },
   {
@@ -964,6 +1069,7 @@
     "action": "ticket.assign_approve",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 14; FR-TKT-03; security §5.2"
   },
   {
@@ -971,6 +1077,7 @@
     "action": "ticket.assign_approve",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 14; FR-TKT-03; security §5.2"
   },
   {
@@ -978,6 +1085,7 @@
     "action": "ticket.assign_approve",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 14; FR-TKT-03; security §5.2"
   },
   {
@@ -985,6 +1093,7 @@
     "action": "ticket.assign_approve",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 14; FR-TKT-03; security §5.2"
   },
   {
@@ -992,6 +1101,7 @@
     "action": "ticket.assign_approve",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 14; FR-TKT-03; security §5.2"
   },
   {
@@ -999,6 +1109,7 @@
     "action": "ticket.assign_approve",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 14; FR-TKT-03; security §5.2"
   }
 ]

@@ -68,6 +68,14 @@ def compare(fixtures, matrix_path):
             if scenario in scenarios and scenarios[scenario] != outcome:
                 errors.append(f'{where}: kỳ vọng xung đột cho {scenario}')
             scenarios[scenario] = outcome
+            # api-contract §3: thiếu action trong phạm vi = 403; sai tòa/căn = 404.
+            # Ca building của action project giữ PROPOSAL L6-10 (nguồn trong note).
+            if expected == 'deny':
+                expected_status = 404 if scope in {'other-building', 'other-unit'} else 403
+                if row.get('status') != expected_status:
+                    errors.append(f'{where}: deny cần status {expected_status}, nhận {row.get("status")}')
+            elif 'status' in row:
+                errors.append(f'{where}: allow không được có status từ chối')
             # Ca ngoài phạm vi là ca bổ sung, không được che mất cặp chuẩn còn thiếu.
             if scope in {'project', 'building', 'unit'}:
                 seen.add((role, action))

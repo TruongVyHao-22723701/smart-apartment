@@ -19,6 +19,7 @@
     "action": "amenity_booking.create",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-02/05; security §5.2"
   },
   {
@@ -26,6 +27,7 @@
     "action": "amenity_booking.create",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-02/05; security §5.2"
   },
   {
@@ -33,6 +35,7 @@
     "action": "amenity_booking.create",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-02/05; security §5.2"
   },
   {
@@ -40,6 +43,7 @@
     "action": "amenity_booking.create",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-02/05; security §5.2"
   },
   {
@@ -47,6 +51,7 @@
     "action": "amenity_booking.create",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-02/05; security §5.2"
   },
   {
@@ -54,6 +59,7 @@
     "action": "amenity_booking.create",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-02/05; security §5.2"
   },
   {
@@ -61,6 +67,7 @@
     "action": "amenity_booking.create",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-02/05; security §5.2"
   },
   {
@@ -68,6 +75,7 @@
     "action": "amenity_booking.create",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-02/05; security §5.2"
   },
   {
@@ -90,6 +98,7 @@
     "action": "amenity_booking.cancel_own",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-02/05; security §5.2"
   },
   {
@@ -97,6 +106,7 @@
     "action": "amenity_booking.cancel_own",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-02/05; security §5.2"
   },
   {
@@ -104,6 +114,7 @@
     "action": "amenity_booking.cancel_own",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-02/05; security §5.2"
   },
   {
@@ -111,6 +122,7 @@
     "action": "amenity_booking.cancel_own",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-02/05; security §5.2"
   },
   {
@@ -118,6 +130,7 @@
     "action": "amenity_booking.cancel_own",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-02/05; security §5.2"
   },
   {
@@ -125,6 +138,7 @@
     "action": "amenity_booking.cancel_own",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-02/05; security §5.2"
   },
   {
@@ -132,6 +146,7 @@
     "action": "amenity_booking.cancel_own",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-02/05; security §5.2"
   },
   {
@@ -139,6 +154,7 @@
     "action": "amenity_booking.cancel_own",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-02/05; security §5.2"
   },
   {
@@ -161,6 +177,7 @@
     "action": "amenity_booking.read_own",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-02/05; security §5.2"
   },
   {
@@ -168,6 +185,7 @@
     "action": "amenity_booking.read_own",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-02/05; security §5.2"
   },
   {
@@ -175,6 +193,7 @@
     "action": "amenity_booking.read_own",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-02/05; security §5.2"
   },
   {
@@ -182,6 +201,7 @@
     "action": "amenity_booking.read_own",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-02/05; security §5.2"
   },
   {
@@ -189,6 +209,7 @@
     "action": "amenity_booking.read_own",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-02/05; security §5.2"
   },
   {
@@ -196,6 +217,7 @@
     "action": "amenity_booking.read_own",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-02/05; security §5.2"
   },
   {
@@ -203,6 +225,7 @@
     "action": "amenity_booking.read_own",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-02/05; security §5.2"
   },
   {
@@ -210,6 +233,7 @@
     "action": "amenity_booking.read_own",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-02/05; security §5.2"
   },
   {
@@ -217,6 +241,7 @@
     "action": "amenity_booking.read_pending",
     "scope": "unit",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2"
   },
   {
@@ -239,6 +264,7 @@
     "action": "amenity_booking.read_pending",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2"
   },
   {
@@ -246,6 +272,7 @@
     "action": "amenity_booking.read_pending",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2"
   },
   {
@@ -253,6 +280,7 @@
     "action": "amenity_booking.read_pending",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2"
   },
   {
@@ -260,6 +288,7 @@
     "action": "amenity_booking.read_pending",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2"
   },
   {
@@ -267,6 +296,7 @@
     "action": "amenity_booking.read_pending",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2"
   },
   {
@@ -274,6 +304,7 @@
     "action": "amenity_booking.read_pending",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2"
   },
   {
@@ -281,6 +312,7 @@
     "action": "amenity_booking.read_pending",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2"
   },
   {
@@ -288,6 +320,7 @@
     "action": "amenity_booking.approve",
     "scope": "unit",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2"
   },
   {
@@ -310,6 +343,7 @@
     "action": "amenity_booking.approve",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2"
   },
   {
@@ -317,6 +351,7 @@
     "action": "amenity_booking.approve",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2"
   },
   {
@@ -324,6 +359,7 @@
     "action": "amenity_booking.approve",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2"
   },
   {
@@ -331,6 +367,7 @@
     "action": "amenity_booking.approve",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2"
   },
   {
@@ -338,6 +375,7 @@
     "action": "amenity_booking.approve",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2"
   },
   {
@@ -345,6 +383,7 @@
     "action": "amenity_booking.approve",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2"
   },
   {
@@ -352,6 +391,7 @@
     "action": "amenity_booking.approve",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2"
   },
   {
@@ -359,6 +399,7 @@
     "action": "amenity_booking.read",
     "scope": "unit",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2"
   },
   {
@@ -366,6 +407,7 @@
     "action": "amenity_booking.read",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2"
   },
   {
@@ -388,6 +430,7 @@
     "action": "amenity_booking.read",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2"
   },
   {
@@ -395,6 +438,7 @@
     "action": "amenity_booking.read",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2"
   },
   {
@@ -402,6 +446,7 @@
     "action": "amenity_booking.read",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2"
   },
   {
@@ -409,6 +454,7 @@
     "action": "amenity_booking.read",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2"
   },
   {
@@ -416,6 +462,7 @@
     "action": "amenity_booking.read",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2"
   },
   {
@@ -423,6 +470,7 @@
     "action": "amenity_booking.read",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2"
   },
   {
@@ -430,6 +478,7 @@
     "action": "amenity.configure",
     "scope": "unit",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-01; security §5.2"
   },
   {
@@ -437,6 +486,7 @@
     "action": "amenity.configure",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-01; security §5.2"
   },
   {
@@ -444,6 +494,7 @@
     "action": "amenity.configure",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-01; security §5.2"
   },
   {
@@ -451,6 +502,7 @@
     "action": "amenity.configure",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-01; security §5.2"
   },
   {
@@ -458,6 +510,7 @@
     "action": "amenity.configure",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-01; security §5.2"
   },
   {
@@ -465,6 +518,7 @@
     "action": "amenity.configure",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-01; security §5.2"
   },
   {
@@ -472,6 +526,7 @@
     "action": "amenity.configure",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-01; security §5.2"
   },
   {
@@ -494,6 +549,7 @@
     "action": "amenity.configure",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 22; FR-AMN-01; security §5.2"
   },
   {
@@ -501,6 +557,7 @@
     "action": "amenity.close_for_maintenance",
     "scope": "unit",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 44; FR-AMN-08; security §5.2"
   },
   {
@@ -508,6 +565,7 @@
     "action": "amenity.close_for_maintenance",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 44; FR-AMN-08; security §5.2"
   },
   {
@@ -530,6 +588,7 @@
     "action": "amenity.close_for_maintenance",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 44; FR-AMN-08; security §5.2"
   },
   {
@@ -537,6 +596,7 @@
     "action": "amenity.close_for_maintenance",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 44; FR-AMN-08; security §5.2"
   },
   {
@@ -544,6 +604,7 @@
     "action": "amenity.close_for_maintenance",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 44; FR-AMN-08; security §5.2"
   },
   {
@@ -551,6 +612,7 @@
     "action": "amenity.close_for_maintenance",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 44; FR-AMN-08; security §5.2"
   },
   {
@@ -558,6 +620,7 @@
     "action": "amenity.close_for_maintenance",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 44; FR-AMN-08; security §5.2"
   },
   {
@@ -565,6 +628,7 @@
     "action": "amenity.close_for_maintenance",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 44; FR-AMN-08; security §5.2"
   }
 ]

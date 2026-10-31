@@ -46,10 +46,10 @@ Không có phát hiện High hoặc Medium.
 
 | ID | Quyết định (ACCEPT / REJECT / DEFER) | Lý do (đã kiểm thế nào) | Hành động / theo dõi |
 |---|---|---|---|
-| L14-01 | | | |
-| L14-02 | | | |
-| L14-03 | | | |
-| L14-04 | | | |
+| L14-01 | ACCEPT | Đối chiếu api-contract §3 và security §3 bước 5–6: ngoài tòa/căn là 404, còn 10 ca đang xét là thiếu action cấp project khi chỉ có vai tòa. Giữ phân loại PROPOSAL L6-10, không lấy Policy/harness làm nguồn. | Sửa note của đúng 10 ca trong control/period/system và README; không đổi kỳ vọng. |
+| L14-02 | ACCEPT | 1089 ca deny chuẩn đều có scope unit/building/project và đối tượng trong phạm vi; api-contract §3 quy định thiếu action là 403. Không áp cho 205 ca ngoài tòa/căn (404). | Thêm status 403 cho đúng 1089 dòng; compare_fixture kiểm thiếu/sai status để không mất ghim; harness gốc kiểm mã thực tế. |
+| L14-03 | ACCEPT | Rà lại nguồn và tính phụ thuộc: fixture khớp ma trận không chứng minh ánh xạ SRS → ma trận vì grants cũng dùng ma trận. Script/bảng thủ công không commit không đủ làm bằng chứng tái lập. | README nói rõ giới hạn và danh sách cần người rà NT-A2 (216 allow, 20 SEC-08, 10 project 403, QR D-099, ngoại lệ FAQ); không tự ghi người dùng đã nghiệm thu. |
+| L14-04 | DEFER | Xác minh ticket.close không có trong permission-matrix; security §14.1 vẫn dùng ví dụ đó (sau CR-003 hiện dòng 340). Đây là tài liệu APPROVED ngoài allowlist task. | Giao L0A-13 ghi lệch cần CR theo queue §3.4b; đề xuất ví dụ BQT ticket.update, chỉ sửa security sau khi người dùng duyệt CR. |
 
 ## Kiểm lại (reviewer, sau khi sửa)
 
