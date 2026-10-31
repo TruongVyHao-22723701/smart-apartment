@@ -1,0 +1,22 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-brand-50: #f0fdfa;
+  --color-brand-700: #0f766e;
+  --color-brand-900: #134e4a;
+  --color-ink: #0f172a;
+  --color-muted: #475569;
+  --color-surface: #ffffff;
+  --color-canvas: #f8fafc;
+  --radius-control: 0.75rem;
+}
+
+@layer base {
+  :focus-visible {
+    outline: 3px solid #0f766e;
+    outline-offset: 3px;
+  }
+  dialog::backdrop {
+    background: rgb(15 23 42 / 55%);
+  }
+}
