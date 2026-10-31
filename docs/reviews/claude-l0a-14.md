@@ -72,6 +72,15 @@ Không có phát hiện High hoặc Medium.
 
 ## Kết luận
 
+**Cập nhật quyết định người dùng sau review (31/10/2026):** người dùng trả lời
+“Duyệt cả hai mặc định” cho câu hỏi NT-A2 và seed BQL. D-104 chấp nhận nghiệm thu
+NT-A2 dựa trên kiểm mẫu của review này; không tuyên bố người dùng đã rà từng hàng
+hoặc NT-A tự phát hiện lỗi ánh xạ SRS → ma trận. D-105 chốt seed `BQL_HEAD` ở
+phạm vi `global`, một BQL cho cả hai tòa; mã seed L0A-11 đã đúng, không cần sửa.
+Hai mục chờ người dùng tương ứng ở trên đã được giải quyết; SEC-08(a)/(c) vẫn
+giữ nhãn PROPOSAL. PR #61 trả lời các Low vẫn cần reviewer re-check, PR #60/#61
+không được tự merge và L0A chưa đóng. Xem [decision log](../../research/decision-log.md).
+
 **Có thể merge** sau khi tác giả trả lời L14-01…L14-04. Cả bốn đều Low, không chặn merge theo D-092. CI xanh, đủ 1305 cặp, 0 ca lọt.
 Sau khi merge: PR riêng gỡ `AUTHZ_ALLOW_MISSING_FIXTURE` (`.github/workflows/ci.yml:80`) và cập nhật ghi chú tạm trong `AGENTS.md` § Tooling.
 
