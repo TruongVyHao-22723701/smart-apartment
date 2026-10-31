@@ -1,6 +1,6 @@
 # CR-004 — Buộc đổi mật khẩu sau khi Quản trị HT đặt lại
 
-**Trạng thái:** DRAFT rev.1 (sửa theo review opus `docs/reviews/opus-cr-004.md`, C4-01…10) — chờ người dùng duyệt. Chưa sửa tài liệu APPROVED, chưa có migration hay code.
+**Trạng thái:** ĐÃ DUYỆT ngày 31/10/2026 theo mặc định Q1–Q8 (D-107). Văn bản đã áp vào DBML, data-model, api-contract, security-design, ui-flows (PR #74). Migration và code: PR làn A sau khi L0B-1 merge. Bản dưới giữ làm hồ sơ đề xuất (rev.1, sau review opus C4-01…12).
 **Ngày:** 31/10/2026 · **Nhánh:** `claude/cr-004-password-change` (từ `main`) · **Tác giả:** Claude (Opus 5.5)
 **Đánh số:** CR-001/002 (SRS, `docs/requirements/`), CR-003 (`docs/design/cr-003-l0a-deviations.md`); grep `CR-004` = 0 kết quả trước khi tạo.
 **Gốc:** bộ `docs/design/*` APPROVED (D-084) chỉ sửa qua CR có người dùng duyệt (`AGENTS.md`). Đụng DBML (APPROVED) và bảo mật ⇒ mức **ASK**.
