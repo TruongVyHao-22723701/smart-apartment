@@ -4,6 +4,7 @@
     "action": "audit.read",
     "scope": "unit",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 25; FR-AUD-01/02; security §5.2"
   },
   {
@@ -11,6 +12,7 @@
     "action": "audit.read",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 25; FR-AUD-01/02; security §5.2"
   },
   {
@@ -33,6 +35,7 @@
     "action": "audit.read",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 25; FR-AUD-01/02; security §5.2"
   },
   {
@@ -40,6 +43,7 @@
     "action": "audit.read",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 25; FR-AUD-01/02; security §5.2"
   },
   {
@@ -47,6 +51,7 @@
     "action": "audit.read",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 25; FR-AUD-01/02; security §5.2"
   },
   {
@@ -54,6 +59,7 @@
     "action": "audit.read",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 25; FR-AUD-01/02; security §5.2"
   },
   {
@@ -76,6 +82,7 @@
     "action": "audit.read",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 25; FR-AUD-01/02; security §5.2"
   },
   {
@@ -83,6 +90,7 @@
     "action": "audit_summary.read",
     "scope": "unit",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 25; FR-AUTH-05; security §5.2"
   },
   {
@@ -90,6 +98,7 @@
     "action": "audit_summary.read",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 25; FR-AUTH-05; security §5.2"
   },
   {
@@ -97,6 +106,7 @@
     "action": "audit_summary.read",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 25; FR-AUTH-05; security §5.2"
   },
   {
@@ -104,6 +114,7 @@
     "action": "audit_summary.read",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 25; FR-AUTH-05; security §5.2"
   },
   {
@@ -111,6 +122,7 @@
     "action": "audit_summary.read",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 25; FR-AUTH-05; security §5.2"
   },
   {
@@ -118,6 +130,7 @@
     "action": "audit_summary.read",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 25; FR-AUTH-05; security §5.2"
   },
   {
@@ -125,6 +138,7 @@
     "action": "audit_summary.read",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 25; FR-AUTH-05; security §5.2"
   },
   {
@@ -132,6 +146,7 @@
     "action": "audit_summary.read",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 25; FR-AUTH-05; security §5.2"
   },
   {
@@ -154,6 +169,7 @@
     "action": "report.read",
     "scope": "unit",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 26; FR-AUD-03/04; security §5.2"
   },
   {
@@ -161,6 +177,7 @@
     "action": "report.read",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 26; FR-AUD-03/04; security §5.2"
   },
   {
@@ -213,6 +230,7 @@
     "action": "report.read",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 26; FR-AUD-03/04; security §5.2"
   },
   {
@@ -220,6 +238,7 @@
     "action": "report.read",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 26; FR-AUD-03/04; security §5.2"
   },
   {
@@ -242,6 +261,7 @@
     "action": "report.read",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 26; FR-AUD-03/04; security §5.2"
   },
   {
@@ -249,6 +269,7 @@
     "action": "report.read_technical",
     "scope": "unit",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 26; FR-AUD-04; security §5.2"
   },
   {
@@ -256,6 +277,7 @@
     "action": "report.read_technical",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 26; FR-AUD-04; security §5.2"
   },
   {
@@ -263,6 +285,7 @@
     "action": "report.read_technical",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 26; FR-AUD-04; security §5.2"
   },
   {
@@ -270,6 +293,7 @@
     "action": "report.read_technical",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 26; FR-AUD-04; security §5.2"
   },
   {
@@ -277,6 +301,7 @@
     "action": "report.read_technical",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 26; FR-AUD-04; security §5.2"
   },
   {
@@ -299,6 +324,7 @@
     "action": "report.read_technical",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 26; FR-AUD-04; security §5.2"
   },
   {
@@ -306,6 +332,7 @@
     "action": "report.read_technical",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 26; FR-AUD-04; security §5.2"
   },
   {
@@ -313,6 +340,7 @@
     "action": "report.read_technical",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 26; FR-AUD-04; security §5.2"
   },
   {
@@ -320,6 +348,7 @@
     "action": "report.read_summary",
     "scope": "unit",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 26; FR-AUD-04; security §5.2"
   },
   {
@@ -327,6 +356,7 @@
     "action": "report.read_summary",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 26; FR-AUD-04; security §5.2"
   },
   {
@@ -334,6 +364,7 @@
     "action": "report.read_summary",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 26; FR-AUD-04; security §5.2"
   },
   {
@@ -341,6 +372,7 @@
     "action": "report.read_summary",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 26; FR-AUD-04; security §5.2"
   },
   {
@@ -348,6 +380,7 @@
     "action": "report.read_summary",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 26; FR-AUD-04; security §5.2"
   },
   {
@@ -355,6 +388,7 @@
     "action": "report.read_summary",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 26; FR-AUD-04; security §5.2"
   },
   {
@@ -362,6 +396,7 @@
     "action": "report.read_summary",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 26; FR-AUD-04; security §5.2"
   },
   {
@@ -369,6 +404,7 @@
     "action": "report.read_summary",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 26; FR-AUD-04; security §5.2"
   },
   {
@@ -391,6 +427,7 @@
     "action": "audit.correct",
     "scope": "unit",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 45; FR-AUD-07; security §5.2"
   },
   {
@@ -398,6 +435,7 @@
     "action": "audit.correct",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 45; FR-AUD-07; security §5.2"
   },
   {
@@ -420,6 +458,7 @@
     "action": "audit.correct",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 45; FR-AUD-07; security §5.2"
   },
   {
@@ -427,6 +466,7 @@
     "action": "audit.correct",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 45; FR-AUD-07; security §5.2"
   },
   {
@@ -434,6 +474,7 @@
     "action": "audit.correct",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 45; FR-AUD-07; security §5.2"
   },
   {
@@ -441,6 +482,7 @@
     "action": "audit.correct",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 45; FR-AUD-07; security §5.2"
   },
   {
@@ -448,6 +490,7 @@
     "action": "audit.correct",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 45; FR-AUD-07; security §5.2"
   },
   {
@@ -455,6 +498,7 @@
     "action": "audit.correct",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 45; FR-AUD-07; security §5.2"
   }
 ]

@@ -49,6 +49,7 @@
     "action": "incident.report",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 33; SRS §3 CR-001: báo sự cố khẩn; security §5.2"
   },
   {
@@ -56,6 +57,7 @@
     "action": "incident.report",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 33; SRS §3 CR-001: báo sự cố khẩn; security §5.2"
   },
   {
@@ -93,6 +95,7 @@
     "action": "incident.report",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 33; SRS §3 CR-001: báo sự cố khẩn; security §5.2"
   },
   {
@@ -100,6 +103,7 @@
     "action": "incident.report",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 33; SRS §3 CR-001: báo sự cố khẩn; security §5.2"
   },
   {
@@ -107,6 +111,7 @@
     "action": "incident.open",
     "scope": "unit",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 34; SRS §3 CR-001: mở hồ sơ sự cố; security §5.2"
   },
   {
@@ -144,6 +149,7 @@
     "action": "incident.open",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 34; SRS §3 CR-001: mở hồ sơ sự cố; security §5.2"
   },
   {
@@ -151,6 +157,7 @@
     "action": "incident.open",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 34; SRS §3 CR-001: mở hồ sơ sự cố; security §5.2"
   },
   {
@@ -188,6 +195,7 @@
     "action": "incident.open",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 34; SRS §3 CR-001: mở hồ sơ sự cố; security §5.2"
   },
   {
@@ -195,6 +203,7 @@
     "action": "incident.open",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 34; SRS §3 CR-001: mở hồ sơ sự cố; security §5.2"
   },
   {
@@ -202,6 +211,7 @@
     "action": "incident.log_assigned",
     "scope": "unit",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 35; SRS §3 CR-001: diễn biến khi được phân công; security §5.2"
   },
   {
@@ -224,6 +234,7 @@
     "action": "incident.log_assigned",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 35; SRS §3 CR-001: diễn biến khi được phân công; security §5.2"
   },
   {
@@ -231,6 +242,7 @@
     "action": "incident.log_assigned",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 35; SRS §3 CR-001: diễn biến khi được phân công; security §5.2"
   },
   {
@@ -238,6 +250,7 @@
     "action": "incident.log_assigned",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 35; SRS §3 CR-001: diễn biến khi được phân công; security §5.2"
   },
   {
@@ -275,6 +288,7 @@
     "action": "incident.log_assigned",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 35; SRS §3 CR-001: diễn biến khi được phân công; security §5.2"
   },
   {
@@ -282,6 +296,7 @@
     "action": "incident.log_assigned",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 35; SRS §3 CR-001: diễn biến khi được phân công; security §5.2"
   },
   {
@@ -289,6 +304,7 @@
     "action": "incident.log",
     "scope": "unit",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 35; SRS §3 CR-001: diễn biến; security §5.2"
   },
   {
@@ -296,6 +312,7 @@
     "action": "incident.log",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 35; SRS §3 CR-001: diễn biến; security §5.2"
   },
   {
@@ -318,6 +335,7 @@
     "action": "incident.log",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 35; SRS §3 CR-001: diễn biến; security §5.2"
   },
   {
@@ -325,6 +343,7 @@
     "action": "incident.log",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 35; SRS §3 CR-001: diễn biến; security §5.2"
   },
   {
@@ -332,6 +351,7 @@
     "action": "incident.log",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 35; SRS §3 CR-001: diễn biến; security §5.2"
   },
   {
@@ -339,6 +359,7 @@
     "action": "incident.log",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 35; SRS §3 CR-001: diễn biến; security §5.2"
   },
   {
@@ -346,6 +367,7 @@
     "action": "incident.log",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 35; SRS §3 CR-001: diễn biến; security §5.2"
   },
   {
@@ -353,6 +375,7 @@
     "action": "incident.log",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 35; SRS §3 CR-001: diễn biến; security §5.2"
   },
   {
@@ -360,6 +383,7 @@
     "action": "incident.assign_when_bql_absent",
     "scope": "unit",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 36; D-066, SRS §3 (người mở khi BQL vắng); security §5.2"
   },
   {
@@ -382,6 +406,7 @@
     "action": "incident.assign_when_bql_absent",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 36; D-066, SRS §3 (người mở khi BQL vắng); security §5.2"
   },
   {
@@ -389,6 +414,7 @@
     "action": "incident.assign_when_bql_absent",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 36; D-066, SRS §3 (người mở khi BQL vắng); security §5.2"
   },
   {
@@ -396,6 +422,7 @@
     "action": "incident.assign_when_bql_absent",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 36; D-066, SRS §3 (người mở khi BQL vắng); security §5.2"
   },
   {
@@ -433,6 +460,7 @@
     "action": "incident.assign_when_bql_absent",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 36; D-066, SRS §3 (người mở khi BQL vắng); security §5.2"
   },
   {
@@ -440,6 +468,7 @@
     "action": "incident.assign_when_bql_absent",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 36; D-066, SRS §3 (người mở khi BQL vắng); security §5.2"
   },
   {
@@ -447,6 +476,7 @@
     "action": "incident.assign",
     "scope": "unit",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 36; D-066; security §5.2"
   },
   {
@@ -454,6 +484,7 @@
     "action": "incident.assign",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 36; D-066; security §5.2"
   },
   {
@@ -476,6 +507,7 @@
     "action": "incident.assign",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 36; D-066; security §5.2"
   },
   {
@@ -483,6 +515,7 @@
     "action": "incident.assign",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 36; D-066; security §5.2"
   },
   {
@@ -490,6 +523,7 @@
     "action": "incident.assign",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 36; D-066; security §5.2"
   },
   {
@@ -497,6 +531,7 @@
     "action": "incident.assign",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 36; D-066; security §5.2"
   },
   {
@@ -504,6 +539,7 @@
     "action": "incident.assign",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 36; D-066; security §5.2"
   },
   {
@@ -511,6 +547,7 @@
     "action": "incident.assign",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 36; D-066; security §5.2"
   },
   {
@@ -518,6 +555,7 @@
     "action": "incident.designate_confirmer",
     "scope": "unit",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 37; SRS §3 CR-001: chỉ định người xác nhận; security §5.2"
   },
   {
@@ -525,6 +563,7 @@
     "action": "incident.designate_confirmer",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 37; SRS §3 CR-001: chỉ định người xác nhận; security §5.2"
   },
   {
@@ -547,6 +586,7 @@
     "action": "incident.designate_confirmer",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 37; SRS §3 CR-001: chỉ định người xác nhận; security §5.2"
   },
   {
@@ -554,6 +594,7 @@
     "action": "incident.designate_confirmer",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 37; SRS §3 CR-001: chỉ định người xác nhận; security §5.2"
   },
   {
@@ -561,6 +602,7 @@
     "action": "incident.designate_confirmer",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 37; SRS §3 CR-001: chỉ định người xác nhận; security §5.2"
   },
   {
@@ -568,6 +610,7 @@
     "action": "incident.designate_confirmer",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 37; SRS §3 CR-001: chỉ định người xác nhận; security §5.2"
   },
   {
@@ -575,6 +618,7 @@
     "action": "incident.designate_confirmer",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 37; SRS §3 CR-001: chỉ định người xác nhận; security §5.2"
   },
   {
@@ -582,6 +626,7 @@
     "action": "incident.designate_confirmer",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 37; SRS §3 CR-001: chỉ định người xác nhận; security §5.2"
   },
   {
@@ -589,6 +634,7 @@
     "action": "incident.confirm_recovery",
     "scope": "unit",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 38; SRS §3 CR-001: xác nhận khi được chỉ định; security §5.2"
   },
   {
@@ -596,6 +642,7 @@
     "action": "incident.confirm_recovery",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 38; SRS §3 CR-001: xác nhận khi được chỉ định; security §5.2"
   },
   {
@@ -618,6 +665,7 @@
     "action": "incident.confirm_recovery",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 38; SRS §3 CR-001: xác nhận khi được chỉ định; security §5.2"
   },
   {
@@ -625,6 +673,7 @@
     "action": "incident.confirm_recovery",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 38; SRS §3 CR-001: xác nhận khi được chỉ định; security §5.2"
   },
   {
@@ -647,6 +696,7 @@
     "action": "incident.confirm_recovery",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 38; SRS §3 CR-001: xác nhận khi được chỉ định; security §5.2"
   },
   {
@@ -654,6 +704,7 @@
     "action": "incident.confirm_recovery",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 38; SRS §3 CR-001: xác nhận khi được chỉ định; security §5.2"
   },
   {
@@ -661,6 +712,7 @@
     "action": "incident.confirm_recovery",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 38; SRS §3 CR-001: xác nhận khi được chỉ định; security §5.2"
   },
   {
@@ -668,6 +720,7 @@
     "action": "incident.downgrade_request",
     "scope": "unit",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 39; SRS §3 CR-001: đề nghị hạ mức; security §5.2"
   },
   {
@@ -705,6 +758,7 @@
     "action": "incident.downgrade_request",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 39; SRS §3 CR-001: đề nghị hạ mức; security §5.2"
   },
   {
@@ -712,6 +766,7 @@
     "action": "incident.downgrade_request",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 39; SRS §3 CR-001: đề nghị hạ mức; security §5.2"
   },
   {
@@ -719,6 +774,7 @@
     "action": "incident.downgrade_request",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 39; SRS §3 CR-001: đề nghị hạ mức; security §5.2"
   },
   {
@@ -726,6 +782,7 @@
     "action": "incident.downgrade_request",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 39; SRS §3 CR-001: đề nghị hạ mức; security §5.2"
   },
   {
@@ -733,6 +790,7 @@
     "action": "incident.downgrade_request",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 39; SRS §3 CR-001: đề nghị hạ mức; security §5.2"
   },
   {
@@ -740,6 +798,7 @@
     "action": "incident.downgrade_request",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 39; SRS §3 CR-001: đề nghị hạ mức; security §5.2"
   },
   {
@@ -747,6 +806,7 @@
     "action": "incident.downgrade_decide",
     "scope": "unit",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 40; SRS §3 CR-001: quyết định hạ mức, đóng; security §5.2"
   },
   {
@@ -754,6 +814,7 @@
     "action": "incident.downgrade_decide",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 40; SRS §3 CR-001: quyết định hạ mức, đóng; security §5.2"
   },
   {
@@ -776,6 +837,7 @@
     "action": "incident.downgrade_decide",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 40; SRS §3 CR-001: quyết định hạ mức, đóng; security §5.2"
   },
   {
@@ -783,6 +845,7 @@
     "action": "incident.downgrade_decide",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 40; SRS §3 CR-001: quyết định hạ mức, đóng; security §5.2"
   },
   {
@@ -790,6 +853,7 @@
     "action": "incident.downgrade_decide",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 40; SRS §3 CR-001: quyết định hạ mức, đóng; security §5.2"
   },
   {
@@ -797,6 +861,7 @@
     "action": "incident.downgrade_decide",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 40; SRS §3 CR-001: quyết định hạ mức, đóng; security §5.2"
   },
   {
@@ -804,6 +869,7 @@
     "action": "incident.downgrade_decide",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 40; SRS §3 CR-001: quyết định hạ mức, đóng; security §5.2"
   },
   {
@@ -811,6 +877,7 @@
     "action": "incident.downgrade_decide",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 40; SRS §3 CR-001: quyết định hạ mức, đóng; security §5.2"
   },
   {
@@ -818,6 +885,7 @@
     "action": "incident.close",
     "scope": "unit",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 40; SRS §3 CR-001: quyết định hạ mức, đóng; security §5.2"
   },
   {
@@ -825,6 +893,7 @@
     "action": "incident.close",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 40; SRS §3 CR-001: quyết định hạ mức, đóng; security §5.2"
   },
   {
@@ -847,6 +916,7 @@
     "action": "incident.close",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 40; SRS §3 CR-001: quyết định hạ mức, đóng; security §5.2"
   },
   {
@@ -854,6 +924,7 @@
     "action": "incident.close",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 40; SRS §3 CR-001: quyết định hạ mức, đóng; security §5.2"
   },
   {
@@ -861,6 +932,7 @@
     "action": "incident.close",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 40; SRS §3 CR-001: quyết định hạ mức, đóng; security §5.2"
   },
   {
@@ -868,6 +940,7 @@
     "action": "incident.close",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 40; SRS §3 CR-001: quyết định hạ mức, đóng; security §5.2"
   },
   {
@@ -875,6 +948,7 @@
     "action": "incident.close",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 40; SRS §3 CR-001: quyết định hạ mức, đóng; security §5.2"
   },
   {
@@ -882,6 +956,7 @@
     "action": "incident.close",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 40; SRS §3 CR-001: quyết định hạ mức, đóng; security §5.2"
   },
   {
@@ -889,6 +964,7 @@
     "action": "incident_summary.read",
     "scope": "unit",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 40; FR-AUTH-05; security §5.2"
   },
   {
@@ -896,6 +972,7 @@
     "action": "incident_summary.read",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 40; FR-AUTH-05; security §5.2"
   },
   {
@@ -903,6 +980,7 @@
     "action": "incident_summary.read",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 40; FR-AUTH-05; security §5.2"
   },
   {
@@ -910,6 +988,7 @@
     "action": "incident_summary.read",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 40; FR-AUTH-05; security §5.2"
   },
   {
@@ -917,6 +996,7 @@
     "action": "incident_summary.read",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 40; FR-AUTH-05; security §5.2"
   },
   {
@@ -924,6 +1004,7 @@
     "action": "incident_summary.read",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 40; FR-AUTH-05; security §5.2"
   },
   {
@@ -931,6 +1012,7 @@
     "action": "incident_summary.read",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 40; FR-AUTH-05; security §5.2"
   },
   {
@@ -938,6 +1020,7 @@
     "action": "incident_summary.read",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 40; FR-AUTH-05; security §5.2"
   },
   {

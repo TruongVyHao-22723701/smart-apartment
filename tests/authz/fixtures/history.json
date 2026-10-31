@@ -19,6 +19,7 @@
     "action": "history.read_own",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 48; FR-RES-16; security §5.2"
   },
   {
@@ -26,6 +27,7 @@
     "action": "history.read_own",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 48; FR-RES-16; security §5.2"
   },
   {
@@ -33,6 +35,7 @@
     "action": "history.read_own",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 48; FR-RES-16; security §5.2"
   },
   {
@@ -40,6 +43,7 @@
     "action": "history.read_own",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 48; FR-RES-16; security §5.2"
   },
   {
@@ -47,6 +51,7 @@
     "action": "history.read_own",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 48; FR-RES-16; security §5.2"
   },
   {
@@ -54,6 +59,7 @@
     "action": "history.read_own",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 48; FR-RES-16; security §5.2"
   },
   {
@@ -61,6 +67,7 @@
     "action": "history.read_own",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 48; FR-RES-16; security §5.2"
   },
   {
@@ -68,6 +75,7 @@
     "action": "history.read_own",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 48; FR-RES-16; security §5.2"
   }
 ]

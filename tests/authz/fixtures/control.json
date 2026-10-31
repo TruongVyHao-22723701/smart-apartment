@@ -4,6 +4,7 @@
     "action": "ai.control.killswitch_activate",
     "scope": "unit",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 46; FR-AI-16, D-050; security §5.2"
   },
   {
@@ -11,6 +12,7 @@
     "action": "ai.control.killswitch_activate",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 46; FR-AI-16, D-050; security §5.2"
   },
   {
@@ -26,13 +28,14 @@
     "scope": "building",
     "expected": "deny",
     "status": 403,
-    "note": "SRS §3 hàng 46; FR-AI-16, D-050; security §5.2; security §3 bước 5–6, §5 phạm vi"
+    "note": "SRS §3 hàng 46; FR-AI-16, D-050; security §5.2; api-contract §3 (403 thiếu action trong phạm vi hợp lệ); permission-matrix: action cấp project; PROPOSAL L6-10 (cần vai global)"
   },
   {
     "role": "ACCOUNTANT",
     "action": "ai.control.killswitch_activate",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 46; FR-AI-16, D-050; security §5.2"
   },
   {
@@ -40,6 +43,7 @@
     "action": "ai.control.killswitch_activate",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 46; FR-AI-16, D-050; security §5.2"
   },
   {
@@ -47,6 +51,7 @@
     "action": "ai.control.killswitch_activate",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 46; FR-AI-16, D-050; security §5.2"
   },
   {
@@ -54,6 +59,7 @@
     "action": "ai.control.killswitch_activate",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 46; FR-AI-16, D-050; security §5.2"
   },
   {
@@ -69,13 +75,14 @@
     "scope": "building",
     "expected": "deny",
     "status": 403,
-    "note": "SRS §3 hàng 46; FR-AI-16, D-050; security §5.2; security §3 bước 5–6, §5 phạm vi"
+    "note": "SRS §3 hàng 46; FR-AI-16, D-050; security §5.2; api-contract §3 (403 thiếu action trong phạm vi hợp lệ); permission-matrix: action cấp project; PROPOSAL L6-10 (cần vai global)"
   },
   {
     "role": "BQT_REP",
     "action": "ai.control.killswitch_activate",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 46; FR-AI-16, D-050; security §5.2"
   },
   {
@@ -83,6 +90,7 @@
     "action": "ai.control.killswitch_release",
     "scope": "unit",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 47; FR-AI-16, D-050; security §5.2"
   },
   {
@@ -90,6 +98,7 @@
     "action": "ai.control.killswitch_release",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 47; FR-AI-16, D-050; security §5.2"
   },
   {
@@ -97,6 +106,7 @@
     "action": "ai.control.killswitch_release",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 47; FR-AI-16, D-050; security §5.2"
   },
   {
@@ -104,6 +114,7 @@
     "action": "ai.control.killswitch_release",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 47; FR-AI-16, D-050; security §5.2"
   },
   {
@@ -111,6 +122,7 @@
     "action": "ai.control.killswitch_release",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 47; FR-AI-16, D-050; security §5.2"
   },
   {
@@ -118,6 +130,7 @@
     "action": "ai.control.killswitch_release",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 47; FR-AI-16, D-050; security §5.2"
   },
   {
@@ -125,6 +138,7 @@
     "action": "ai.control.killswitch_release",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 47; FR-AI-16, D-050; security §5.2"
   },
   {
@@ -140,13 +154,14 @@
     "scope": "building",
     "expected": "deny",
     "status": 403,
-    "note": "SRS §3 hàng 47; FR-AI-16, D-050; security §5.2; security §3 bước 5–6, §5 phạm vi"
+    "note": "SRS §3 hàng 47; FR-AI-16, D-050; security §5.2; api-contract §3 (403 thiếu action trong phạm vi hợp lệ); permission-matrix: action cấp project; PROPOSAL L6-10 (cần vai global)"
   },
   {
     "role": "BQT_REP",
     "action": "ai.control.killswitch_release",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 47; FR-AI-16, D-050; security §5.2"
   },
   {
@@ -154,6 +169,7 @@
     "action": "ai.control.flags_write",
     "scope": "unit",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 47; FR-AI-16, D-050; security §5.2"
   },
   {
@@ -161,6 +177,7 @@
     "action": "ai.control.flags_write",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 47; FR-AI-16, D-050; security §5.2"
   },
   {
@@ -168,6 +185,7 @@
     "action": "ai.control.flags_write",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 47; FR-AI-16, D-050; security §5.2"
   },
   {
@@ -175,6 +193,7 @@
     "action": "ai.control.flags_write",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 47; FR-AI-16, D-050; security §5.2"
   },
   {
@@ -182,6 +201,7 @@
     "action": "ai.control.flags_write",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 47; FR-AI-16, D-050; security §5.2"
   },
   {
@@ -189,6 +209,7 @@
     "action": "ai.control.flags_write",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 47; FR-AI-16, D-050; security §5.2"
   },
   {
@@ -196,6 +217,7 @@
     "action": "ai.control.flags_write",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 47; FR-AI-16, D-050; security §5.2"
   },
   {
@@ -211,13 +233,14 @@
     "scope": "building",
     "expected": "deny",
     "status": 403,
-    "note": "SRS §3 hàng 47; FR-AI-16, D-050; security §5.2; security §3 bước 5–6, §5 phạm vi"
+    "note": "SRS §3 hàng 47; FR-AI-16, D-050; security §5.2; api-contract §3 (403 thiếu action trong phạm vi hợp lệ); permission-matrix: action cấp project; PROPOSAL L6-10 (cần vai global)"
   },
   {
     "role": "BQT_REP",
     "action": "ai.control.flags_write",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 47; FR-AI-16, D-050; security §5.2"
   }
 ]

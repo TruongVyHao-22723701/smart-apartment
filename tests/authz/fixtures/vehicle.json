@@ -19,6 +19,7 @@
     "action": "vehicle.register",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -26,6 +27,7 @@
     "action": "vehicle.register",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -33,6 +35,7 @@
     "action": "vehicle.register",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -40,6 +43,7 @@
     "action": "vehicle.register",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -47,6 +51,7 @@
     "action": "vehicle.register",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -54,6 +59,7 @@
     "action": "vehicle.register",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -61,6 +67,7 @@
     "action": "vehicle.register",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -68,6 +75,7 @@
     "action": "vehicle.register",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -90,6 +98,7 @@
     "action": "card.request",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -97,6 +106,7 @@
     "action": "card.request",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -104,6 +114,7 @@
     "action": "card.request",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -111,6 +122,7 @@
     "action": "card.request",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -118,6 +130,7 @@
     "action": "card.request",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -125,6 +138,7 @@
     "action": "card.request",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -132,6 +146,7 @@
     "action": "card.request",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -139,6 +154,7 @@
     "action": "card.request",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -161,6 +177,7 @@
     "action": "vehicle.read_own",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -168,6 +185,7 @@
     "action": "vehicle.read_own",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -175,6 +193,7 @@
     "action": "vehicle.read_own",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -182,6 +201,7 @@
     "action": "vehicle.read_own",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -189,6 +209,7 @@
     "action": "vehicle.read_own",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -196,6 +217,7 @@
     "action": "vehicle.read_own",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -203,6 +225,7 @@
     "action": "vehicle.read_own",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -210,6 +233,7 @@
     "action": "vehicle.read_own",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -217,6 +241,7 @@
     "action": "vehicle.read",
     "scope": "unit",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -269,6 +294,7 @@
     "action": "vehicle.read",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -276,6 +302,7 @@
     "action": "vehicle.read",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -283,6 +310,7 @@
     "action": "vehicle.read",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -290,6 +318,7 @@
     "action": "vehicle.read",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -297,6 +326,7 @@
     "action": "vehicle.read",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -304,6 +334,7 @@
     "action": "vehicle.approve",
     "scope": "unit",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -341,6 +372,7 @@
     "action": "vehicle.approve",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -348,6 +380,7 @@
     "action": "vehicle.approve",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -355,6 +388,7 @@
     "action": "vehicle.approve",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -362,6 +396,7 @@
     "action": "vehicle.approve",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -369,6 +404,7 @@
     "action": "vehicle.approve",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -376,6 +412,7 @@
     "action": "vehicle.approve",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -383,6 +420,7 @@
     "action": "card.issue",
     "scope": "unit",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -420,6 +458,7 @@
     "action": "card.issue",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -427,6 +466,7 @@
     "action": "card.issue",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -434,6 +474,7 @@
     "action": "card.issue",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -441,6 +482,7 @@
     "action": "card.issue",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -448,6 +490,7 @@
     "action": "card.issue",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -455,6 +498,7 @@
     "action": "card.issue",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
   },
   {
@@ -462,6 +506,7 @@
     "action": "vehicle.lookup",
     "scope": "unit",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-15; security §5.2"
   },
   {
@@ -469,6 +514,7 @@
     "action": "vehicle.lookup",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-15; security §5.2"
   },
   {
@@ -476,6 +522,7 @@
     "action": "vehicle.lookup",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-15; security §5.2"
   },
   {
@@ -483,6 +530,7 @@
     "action": "vehicle.lookup",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-15; security §5.2"
   },
   {
@@ -490,6 +538,7 @@
     "action": "vehicle.lookup",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-15; security §5.2"
   },
   {
@@ -497,6 +546,7 @@
     "action": "vehicle.lookup",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-15; security §5.2"
   },
   {
@@ -519,6 +569,7 @@
     "action": "vehicle.lookup",
     "scope": "project",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-15; security §5.2"
   },
   {
@@ -526,6 +577,7 @@
     "action": "vehicle.lookup",
     "scope": "building",
     "expected": "deny",
+    "status": 403,
     "note": "SRS §3 hàng 3; FR-RES-15; security §5.2"
   }
 ]
