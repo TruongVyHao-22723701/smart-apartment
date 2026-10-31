@@ -73,7 +73,7 @@ gán shell mặc định; 5xx không lộ `detail`; `request_id` hiện "Mã h�
 
 ## Needs the user
 - Mặc định vai trò khi tài khoản có nhiều vai trò (L10-08): mặc định đề xuất = vai trò đầu theo thứ
-  tự ui-flows §2 (Cư dân trước), người dùng đổi bằng "Vào với tư cách…". PROPOSAL, không chặn merge.
+  tự ui-flows §2 (Cư dân trước), người dùng đổi bằng "Vào với tư cách…". **Đã chốt: D-100 (USER DECISION 31/10/2026).**
 - Không có mục nào chạm nội dung APPROVED. L10-01 chỉ làm đúng D-093 đã duyệt, không cần quyết định mới.
 
 ## Checkpoint
