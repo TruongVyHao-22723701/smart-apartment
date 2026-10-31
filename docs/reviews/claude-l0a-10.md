@@ -48,15 +48,36 @@ gán shell mặc định; 5xx không lộ `detail`; `request_id` hiện "Mã h�
 ## Author response (filled by the other agent, one row per finding)
 | ID | Decision (ACCEPT / REJECT / DEFER) | Reason (verified how) | Action / follow-up |
 |---|---|---|---|
-| L10-01 | | | |
-| L10-02 | | | |
-| L10-03 | | | |
-| L10-04 | | | |
-| L10-05 | | | |
-| L10-06 | | | |
-| L10-07 | | | |
-| L10-08 | | | |
-| L10-09 | | | |
+| L10-01 | ACCEPT | Đối chiếu D-093(a) và LOGIN_FAILED của backend: đúng, câu client cũ thiếu khả năng khóa tạm. | Sửa câu chung cho mọi login401 thành “Tên đăng nhập hoặc mật khẩu không đúng, hoặc tài khoản đang tạm khóa. Vui lòng thử lại sau hoặc liên hệ ban quản lý.” Không hiện detail gợi ý riêng từng tài khoản. Hai ca UNAUTHENTICATED/ACCOUNT_LOCKED cùng câu, không lộ marker, đạt. |
+| L10-02 | ACCEPT | Refresh trước đây bỏ qua me.id, không đủ ràng buộc người gọi theo ui-flows §3.8. | Logout nhận expectedUserId từ phiên đang hiển thị; sau CSRF_INVALID so refreshed.id trước lần thử lại. Khác id → reset/onExpired/401 và chỉ 1 POST. Cùng id → lần POST thứ hai mang token cookie mới (test qua UI). Giữ RAM ưu tiên để không tự ghép token cookie phiên B với nội dung phiên A. Retry chỉ dành cho logout hiện tại; không dùng làm mẫu tự replay nghiệp vụ. |
+| L10-03 | ACCEPT | Đối chiếu ui-flows §5/api §3: mã chưa có trong bảng không nên mất giải thích nghiệp vụ. | 4xx ưu tiên detail rồi title, bảng câu làm dự phòng; giữ 401/404 chung theo D-093/FR-AUTH-03, 5xx không lộ chi tiết. Login400 hiển thị cạnh field được chỉ rõ, nối aria-invalid/aria-describedby. Regression mã CREDIT_ALREADY_APPLIED và field login_id đạt. Component form nghiệp vụ khác vẫn ở L0A-15/consumer. |
+| L10-04 | DEFER | Brief/queue L0A-10 yêu cầu 401 về đăng nhập, hiện chưa có nháp nghiệp vụ; không đưa thêm cơ chế quản lý thao tác chờ vào lát này. | Bàn giao cho T08-L0B-1 hoặc lát đầu tiên có biểu mẫu ghi nếu đến sớm hơn: modal tại chỗ khóa login_id gốc, nháp chỉ ở RAM gắn user/unit/residency/endpoint/body/key; đổi user phải xóa nháp trước khi hiện giao diện mới; cùng user mất scope thì bỏ thao tác; không tự gửi lại. Giữ ca kiểm UI-RV-02 của ui-flows §3.8 trong nghiệm thu consumer. Đã ghi trong PR #51. |
+| L10-05 | ACCEPT | GET lỗi không có thao tác ghi để gọi là chưa rõ kết quả; nút kết nối không phù hợp thông báo hết phiên. | Middleware truyền request.method; GET/HEAD5xx và lỗi mạng đọc có câu riêng + cờ retryConnection, POST5xx vẫn chưa rõ kết quả. LoginPage chỉ hiện nút kiểm kết nối khi có cờ; startup401 không hiện hết phiên/nút retry. Regression GET503, POST503 và startup401 đạt. |
+| L10-06 | ACCEPT | Assertion credentials cũ chỉ kiểm kết quả mặc định; thiếu các nhánh mà reviewer nêu. | Thêm spy constructor Request chứng minh init gán credentials, test UI retry CSRF kiểm chính token cookie mới, cross-user không retry, startup401, login429/5xx, validation/focus. FE32/32 đạt. Chưa đổi tên mô tả App.test.tsx cũ vì queue §3.3 chỉ cho App.tsx và vùng app/features; đây là cosmetic handoff khi phạm vi tệp được mở, smoke cũ vẫn chạy. |
+| L10-07 | REJECT | Queue-l0a §3.3 (nguồn giao việc cụ thể mới hơn brief) liệt kê rõ App.tsx, package.json web và package-lock.json trong “Được sửa”. Gói/version đều đúng D-089. | Không có mở rộng scope/constraint. PR #51 ghi rõ căn cứ queue và Constraint delta = none; không cần sửa brief APPROVED. |
+| L10-08 | ACCEPT | D-100 đã ghi trong nhánh review này; code đang chọn đúng thứ tự, không có quyết định vai trò mới ở lượt sửa. | Thêm comment U1/D-100: shell chỉ là tiện lợi UI, quyền luôn kiểm ở server. Chọn tòa/căn thật để lát RES/sau. Test thứ tự và đổi vai vẫn đạt; không coi giao diện là kiểm quyền. |
+| L10-09 | ACCEPT | Các điểm focus/landmark/cỡ chữ nền nằm trong vùng tệp đang sửa, xử lý trực tiếp được. | Heading nhận focus khi vào login/đổi shell; alert nhận focus khi lỗi; sidebar dùng aside có nhãn, nav giữ riêng; KY/BV có cỡ chữ nền18px. Test focus tiêu đề khi đổi vai và alert validation đạt. Không tuyên bố đã nghiệm thu screen reader hoặc mọi kích thước thiết bị; nền component chung vẫn ở L0A-15. |
+
+### Kiểm chứng của tác giả — 31/10/2026
+
+**Branch + commit SHA gửi re-check:**
+`codex/l0a-10-web-shell@68375ebd54113594dff3e103c913130a2449a86a`.
+Giữ nguyên Findings và bảng Re-check của reviewer; các phản hồi trên là kết quả
+tác giả đối chiếu nguồn và sửa code, chưa phải reviewer đã xác nhận đóng finding.
+
+- **PASS:** `npm run test -w apps/web` 32/32; `typecheck -w apps/web`, lint repo,
+  format:check, build web, api:client:check. CSS production10.71kB, JS276.24kB;
+  schema sinh không đổi.
+- **PASS:** `scripts/check.ps1 -Staged` và hook trên6tệp: doc0 ERROR/2 WARN
+  process-catalog có sẵn, decision-log0 lỗi, secret scan sạch;
+  `declog.py check`0 lỗi; `git diff --cached --check` sạch.
+- **NOT RUN trong lượt sửa review:** DB/full API test và trình duyệt thật;
+  không sửa backend/dependency. Kết quả API116/116 ở lượt mở PR là lịch sử,
+  không tính thành lần chạy mới. D-096: Codex trực tiếp kiểm, không gọi Advisor/model khác.
+
+**Bàn giao:** L10-04 chờ consumer có biểu mẫu ghi; đổi tên smoke cũ khi scope
+cho phép. Claude re-check các phản hồi/bản sửa; Codex không tự điền Re-check,
+không merge #51 hoặc #53.
 
 ## Re-check (reviewer, after fixes)
 | ID | Verified fixed? (YES / NO) | Note |
