@@ -30,12 +30,23 @@
 | R3-07 | DEFER | Cảnh báo thiếu `TRUST_PROXY` cần biết có proxy hay không | L0B-10 (khởi động theo môi trường); chưa có trong README ops/https, nhắc đặt `TRUST_PROXY=1` khi chạy sau Caddy là việc của L0B-10 |
 
 ## Re-check (reviewer)
+Re-check tại `claude/l0b-3-ratelimit@de2ab71e8d51cd084857647e77cdf8fac98e2efa`; `vitest run test/platform/ratelimit test/auth`: 4 tệp, 37 test đạt.
 | ID | Verified fixed? | Note |
 |---|---|---|
-| R3-01…07 | | |
+| R3-01 | YES | `evict` (store.ts) duyệt theo thứ tự LRU, bỏ khóa không chặn đầu tiên; khóa chặn (`hits.length>=limit` và mốc cũ nhất còn trong cửa sổ, `limit` lưu theo entry) chỉ bị đẩy khi toàn bộ đều chặn. Logic đúng, `hits[0]` an toàn vì `limit>=1`; test flood xác nhận. Chi phí O(n) nếu nhiều khóa chặn ở đầu, chấp nhận được. `clientIp`: `::1`, `::`, `2001:db8::`, dạng đầy đủ, chữ hoa/số 0 đầu đều ra cùng khóa chuẩn `…::/64`; `::ffff:a.b.c.d` -> IPv4; IPv4 giữ nguyên; thiếu địa chỉ -> `unknown`. Còn lại xem R3-08 (Low). |
+| R3-02 | YES (chấp nhận) | Ghi nhận, không đổi. |
+| R3-03 | YES (chấp nhận) | Fail closed, giữ. |
+| R3-04 | YES (DEFER hợp lệ) | Chỉ nhãn log. |
+| R3-05 | YES (chấp nhận) | Giữ. |
+| R3-06 | YES (chấp nhận) | Thiết kế D-109. |
+| R3-07 | YES (DEFER hợp lệ) | Chuyển L0B-10; cần theo dõi ở đó. |
+| R3-08 (mới, Low) | Mở | `clientIp` chỉ mở dạng thập phân `::ffff:a.b.c.d`. Dạng hex `::ffff:c000:201` bị gộp thành khóa `0:0:0:0::/64` chung (và khác khóa IPv4 cùng địa chỉ); chuỗi lạ có `:` cũng gộp tương tự. Node cấp dạng thập phân cho socket nên chỉ xảy ra khi proxy tin cậy chuyển tiếp chuỗi lạ. Đề xuất: nhận dạng hex `::ffff:xxxx:xxxx` -> IPv4, hoặc chấp nhận có ghi nhận. |
 
 ## Needs the user
 Không có mục chạm APPROVED. Mặc định đề xuất: sửa R3-01 trước khi merge (hoặc chấp nhận có ghi nhận vì khóa DB là chốt chặn); R3-02…07 chấp nhận.
 
 ## Checkpoint
-Done: đọc diff, chạy test nhắm đích (35 đạt). Open: R3-01. Next: tác giả phản hồi, reviewer re-check.
+Done: review + re-check tại de2ab71 (37 test đạt). R3-01 đã sửa đúng. Open: không còn High/Medium; R3-08 Low. Next: người dùng merge sau CI xanh; theo dõi R3-07 ở L0B-10.
+
+## Author response R3-08
+R3-08 | ACCEPT (ghi nhận): Node cấp dạng thập phân; chuỗi lạ chỉ đến từ proxy tin cậy và gộp vào khóa chung (fail closed). Không đổi.
