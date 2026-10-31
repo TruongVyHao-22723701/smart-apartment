@@ -35,18 +35,19 @@
 | S1-06 | ACCEPT | Tên test cũ | Đổi thành "RESIDENT on a real unit since S01-1" |
 
 ## Re-check (reviewer, after fixes)
+Re-check tại `claude/s01-1-space@2e01390d9ffed2f141f8890aca2d7a469ab3080d` (sau `9f4b407` + merge main). Chạy `npx vitest run test/res test/seed`: 2 file / 25 test xanh.
 | ID | Verified fixed? (YES / NO) | Note |
 |---|---|---|
-| S1-01 | | |
-| S1-02 | | |
-| S1-03 | | |
-| S1-04 | | |
-| S1-05 | | |
-| S1-06 | | |
+| S1-01 | YES | `space.test.ts` thêm test hợp phạm vi dùng `InMemoryResidencyReader`: HC tòa A + cư dân căn tòa B thấy đúng căn A và căn B của mình, không thấy căn B khác, PATCH căn B ⇒ 404; cư dân chỉ thấy căn mình, `?building_id=` tòa khác ⇒ rỗng. Phủ đúng nhánh `unitIds`. Chạy lại với reader thật ở S01-2 (đã ghi). |
+| S1-02 | YES | Phần chấp nhận (test hai action có trong `ACTIONS`) có; phần từ chối (action ghi `authz.denied`, decorator nhiều action) chấp nhận được vì Low, không đổi hợp đồng. |
+| S1-03 | YES | Thêm ca khác user cùng key ⇒ 422, thân không có `id`. TTL đã có ở test nền tảng. |
+| S1-04 | YES | `CHECK area_m2_x100 > 0` đã bỏ khỏi migration, khớp DBML; `@Min(1)` giữ ở DTO. Lưu ý: migration sửa tại chỗ vì chưa merge, DB dev đã migrate cần `db:reset`. |
+| S1-05 | YES | `@Transform(toNumber)`: chuỗi rỗng ⇒ NaN ⇒ 400 cho `floor` và `limit`; test `?floor=` và `?limit=` xanh. |
+| S1-06 | YES | Tên test đã đổi. Đổi D-107 ⇒ D-108 trong chú thích mã/migration/schema.ts nhất quán. |
 
 ## Needs the user
 - (Đã giải quyết, không cần người dùng) S1-04: tác giả bỏ CHECK để đúng DBML; kiểm `> 0` ở DTO.
 - Ghi chú vận hành (đã nêu trong PR, không phải finding): migration thất bại FK trên DB dev cũ còn `role_assignment.unit_id = 2000001`; cần `npm run db:reset`.
 
 ## Checkpoint
-Done: đọc toàn bộ diff trọng tâm, chạy 163 test API + 58 NT-A + deps/openapi/types/typecheck, đều xanh. Không có High. Decisions: không đổi mã. Open: S1-01 (test nhánh hợp phạm vi) nên xử lý trước merge hoặc hoãn có ghi vào S01-2. Next: tác giả trả lời, reviewer re-check.
+Done: review + re-check S1-01…S1-06 đều YES, test res/seed xanh (25). Không còn finding High/Medium mở. Decisions: không. Open: không. Next: người dùng merge sau CI xanh (merge PR brief #71 trước).
