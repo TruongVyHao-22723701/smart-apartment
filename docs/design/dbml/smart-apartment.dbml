@@ -339,6 +339,7 @@ Table user_account {
   failed_count integer [not null, default: 0, note: 'khóa tạm lưu DB (ADR-P04, NFR-01)']
   locked_until timestamptz
   password_changed_at timestamptz [not null, default: `now()`]
+  must_change_password boolean [not null, default: false, note: 'CR-004 (D-107): bật khi Quản trị HT đặt lại mật khẩu hoặc tạo tài khoản; khi bật chỉ được đổi mật khẩu/đăng xuất/xem phiên']
   created_by bigint
   created_at timestamptz [not null, default: `now()`]
   Note: 'FR-AUTH-01, NFR-01. Ngưỡng/thời gian khóa là cấu hình (SR-03). Ràng buộc: UNIQUE chỉ mục lower(login_id); CHECK failed_count >= 0 (CR-003 A4).'

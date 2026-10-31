@@ -4,6 +4,7 @@
 **Nguồn lược đồ:** [smart-apartment.dbml](dbml/smart-apartment.dbml) (rev.4: 75 bảng, 17 TableGroup, 147 quan hệ, parse OK 7 tệp 30/10/2026; rev.3: 74 bảng, 144 quan hệ; parse OK bằng `@dbml/core` 11.0.0 cho tệp chính và 6 view, 30/10/2026; bản 66 bảng đã parse bằng `@dbml/core`, bản rev.1 chỉ kiểm bằng script nội bộ — parse `@dbml/core` NOT RUN). ERD xuất ảnh bằng dbdiagram.io do **người dùng** thực hiện (D-056); tài liệu này là từ điển dữ liệu và quy tắc mà DBML không biểu diễn được.
 **Cơ sở:** D-053 (ADR-P03, P04, P07, P10, P12), D-054, D-056, D-022; [domain-model](../models/domain-model-v0.1.md), [SRS](../requirements/srs-v0.1.md). Nhãn: FACT · SOURCE CLAIM · ASSUMPTION · PROPOSAL · APPROVED. **Mọi lựa chọn trong tài liệu này là PROPOSAL** trừ ràng buộc nêu rõ là đã duyệt ở ADR.
 **CR-003 (áp dụng 31/10/2026, phần A + B5, D-102/D-103):** DBML thêm ràng buộc đã chạy ở migration L0A: `role_assignment.valid_to` bao gồm + CHECK, `file_object` FK/CHECK/chỉ mục, trigger và CHECK của `approval_request`, `user_account`/`job_queue` (ghi chú), 3 Ref `building_id`; `job_queue.requested_by` + Ref `user_account` (B5; code vẫn đọc từ `payload` đến PR migration riêng). Tổng 4 Ref thêm: 147 → 151 quan hệ (đếm tay; parse `@dbml/core` NOT RUN).
+**CR-004 (áp dụng 31/10/2026, D-107):** `user_account` thêm `must_change_password boolean NOT NULL DEFAULT false` (buộc đổi mật khẩu sau khi Quản trị HT đặt lại hoặc tạo tài khoản); migration ở PR code làn A. Mật khẩu tạm là SECRET (§9).
 
 **Không có** mã ứng dụng, script migration chạy được, Dockerfile hay dữ liệu thật. SQL dưới đây chỉ là **mô tả** để thiết kế migration ở bước implement.
 
@@ -329,6 +330,7 @@ Nhãn trong DBML: `PII:direct` (nhận diện trực tiếp), `PII:indirect` (nh
 | `ticket.description`, `incident_log.step_text`, `announcement.body`, `amenity_booking` (liên kết người) | free-text / indirect | theo quyền xem đối tượng | không đưa vào log ứng dụng; không gửi ra AI ngoài (D-022) |
 | `file_object` (ảnh đồng hồ, ảnh ticket, chứng cứ) | image | theo quyền đối tượng | không gửi ra ngoài; retention |
 | `user_account.password_hash` | SECRET | không bao giờ hiển thị/log | |
+| Mật khẩu tạm (không lưu cột nào; CR-004) | SECRET | chỉ Quản trị HT, một lần trong phản hồi `PATCH /accounts/{id}` | không vào `idempotency_key`, `audit_log`, log hay cache web |
 | `audit_log.before_data/after_data` | — | Trưởng/phó BQL, Quản trị HT, BQT tổng hợp | **không chứa giá trị PII**: trường PII ghi `{"changed":true}`; vì nhật ký chỉ-thêm không xóa được, quyết định này tránh vĩnh viễn hóa PII (SR-06 còn mở) |
 | `job_queue.payload` | — | — | chỉ id, không PII |
 
