@@ -17,7 +17,7 @@ import {
   normalizeEndpoint,
   requestHash,
 } from '../../../platform';
-import { type RequestInfo, badField, isRealDate } from './people.common';
+import { type RequestInfo, badField, dateText, isRealDate } from './people.common';
 import type { EndResidencyDto, ResidencyDto } from './people.dto';
 import { ResidencyService, type Row, view } from './residency.service';
 
@@ -183,7 +183,7 @@ export class ResidencyEndService implements OnModuleInit {
     const today = this.clock.today();
     const due = await tx.db
       .selectFrom('residency')
-      .select(['id', 'valid_to'])
+      .select(['id', dateText('valid_to').as('valid_to')])
       .where('status', '=', 'active')
       .where('valid_to', '<', today as unknown as Date)
       .orderBy('id')
@@ -193,7 +193,7 @@ export class ResidencyEndService implements OnModuleInit {
       await this.queue.enqueue(tx, {
         kind: APPLY_END_JOB,
         payload: { residency_id: id },
-        dedupeKey: `${APPLY_END_JOB}:${id}:${String(valid_to)}:sweep:${today}`,
+        dedupeKey: `${APPLY_END_JOB}:${id}:${valid_to}:sweep:${today}`,
         runAt: this.clock.now(),
       });
     }

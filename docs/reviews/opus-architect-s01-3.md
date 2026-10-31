@@ -44,8 +44,18 @@ thay đổi `create` trong `residency.service.ts` (`replaces_residency_id`); tê
 ## Re-check (reviewer, after fixes)
 | ID | Verified fixed? (YES / NO) | Note |
 |---|---|---|
-| RV-01 | | |
-| RV-02 | | |
+| RV-01 | YES | `end` :113-120: `before.valid_to < today && input.valid_to >= today` ⇒ 409 trước mọi ghi; ngày mới cũng ở quá khứ đi nhánh hồi tố (cần lý do, audit). So sánh chuỗi `YYYY-MM-DD` (`load` dùng `dateText`) nên đúng thứ tự. Test `RV-01` (:382) kiểm 409, `valid_to` không đổi, rồi hồi tố 200 ⇒ `ended`. Q-A vẫn là PROPOSAL chờ người dùng. |
+| RV-02 | YES | `sweepEnd` :182-201 chỉ enqueue, không gọi `markEnded`; mỗi `apply_end` = một giao dịch = một quan hệ. Test `RV-02` (:398): `failFor = bad` ⇒ `good` `ended`, `bad` còn `active`. Khóa dedupe (xem RC-01): không mất đóng — khóa chứa `today` nên job `dead` hôm trước không chặn lần quét sau (`dedupe_key` UNIQUE vĩnh viễn, `pg-job-queue.ts` :103); cùng `kind`, `parent_job_id` null ⇒ không ném `JOB_DEDUPE_CONFLICT`. Không trùng sự kiện — nhiều job cho cùng id (job gốc + fan-out, hoặc fan-out hai ngày) đều qua `load(..., true)` (FOR UPDATE) rồi `closeIfDue` kiểm lại `status = 'active'` ⇒ job thứ hai `noop`. |
+| RV-05 | YES | `markEnded(..., byUserId)`; `end` truyền `actor.userId` (:133), `closeIfDue` truyền `null` (:208). Đọc code; không có test riêng kiểm `cancelPending.userId` (Low, không chặn). |
+| RV-04 | DEFER chấp nhận | Policy chặn quyền theo ngày mỗi request; sweep 00:05 giờ fan-out ⇒ đóng hàng/phát sự kiện trễ vài phút. Đủ cho prototype. |
+| RV-06 | DEFER chấp nhận | Không có quy tắc SRS; Q-B giữ ở "Needs the user" với mặc định. |
+| RV-07 | PARTIAL chấp nhận | RV-01/RV-02 đã có test. Thiếu test đồng thời và mã HTTP của hoàn tác vẫn mở ở mức Low; FOR UPDATE thấy trong `end` :101 và `applyEnd` :174. |
+| RV-08 | DEFER chấp nhận, kèm RC-01 | Phép so `where` vẫn chạy nhờ PG ép kiểu. Nhưng xem RC-01: cùng nguyên nhân giờ ảnh hưởng khóa dedupe. |
+| RV-09 | DEFER chấp nhận | Theo đề xuất ban đầu. |
+| RC-01 (mới, Low) | ĐÃ SỬA (tác giả: `dateText('valid_to')`, test sweep PASS; chờ xác nhận) | `sweepEnd` :186 chọn `valid_to` thô; repo không đặt `setTypeParser` nên `pg` trả JS `Date`, `String(valid_to)` (:196) thành chuỗi kiểu `Sat Oct 31 2026 00:00:00 GMT+0700 (...)`, phụ thuộc TZ/ICU của tiến trình. Không gây mất đóng hay trùng sự kiện (khóa vẫn duy nhất theo `id` + `today`; `closeIfDue` idempotent); dài tối đa ~120 < 150. Chỉ là khóa xấu, khác giữa máy. Đề xuất: `dateText('valid_to').as('valid_to')` như `load`. |
+| RC-02 (mới, Low) | DEFER (không thực tế với 2 tòa; sweep hằng ngày) | Nếu ≥ 500 quan hệ quá hạn đều lỗi bền vững, `orderBy('id').limit(500)` quét lại cùng 500 id mỗi ngày (mỗi ngày thêm 500 job `dead`) và id sau đó không bao giờ được fan-out. Không thực tế với 2 tòa dữ liệu tổng hợp; ghi nhận cho lát sau. |
+
+Re-check tại `claude/s01-3-end@299ebab` (chỉ đọc code + tên test; không chạy test). Không còn High/Medium; RC-01, RC-02 là Low.
 
 ## Needs the user
 - **Q-A (RV-01, quy tắc nghiệp vụ chưa có trong SRS):** `POST /residencies/{id}/end` có được dời `valid_to` **về sau** không? Mặc định đề xuất (PROPOSAL): được, chỉ khi quan hệ chưa hết hạn (`valid_to` hiện tại ≥ hôm nay); quan hệ đã hết hạn thì 409, muốn ở tiếp phải tạo quan hệ mới. Có audit before/after.
