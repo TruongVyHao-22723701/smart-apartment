@@ -66,6 +66,8 @@ security review. Build, typecheck and test checks are added when implementation 
 |---|---|---|
 | Decision log | `.claude/skills/decision-log-keeper` (`declog.py`) | project skill |
 | Doc traceability | `.claude/skills/doc-trace-lint` | project skill |
+| Review → re-check → merge gate | `.claude/skills/review-cycle` (`review_status.py`) | project skill |
+| Shared worktrees | hook `.claude/hooks/worktree_guard.py` (blocks branch switch in a dirty worktree; `--free` lists clean ones) | project hook |
 | Polished diagrams | `.claude/skills/diagram-design` | project skill (third-party, licensed, reviewed) |
 | One-command check | `scripts/check.ps1`; edits: `scripts/mdpatch.py` | project scripts |
 | GitHub | `gh` CLI (logged in) | approved; MCP GitHub not enabled |
