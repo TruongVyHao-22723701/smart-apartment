@@ -117,6 +117,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/buildings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dự án và tòa trong phạm vi người gọi */
+        get: operations["SpaceController_buildings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/units": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách căn (lọc tòa, tầng), theo phạm vi người gọi */
+        get: operations["SpaceController_units"];
+        put?: never;
+        /** Tạo căn (diện tích, loại diện tích có thể để trống) */
+        post: operations["SpaceController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/units/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Cập nhật căn (không đổi tòa) */
+        patch: operations["SpaceController_update"];
+        trace?: never;
+    };
     "/jobs/{id}": {
         parameters: {
             query?: never;
@@ -178,6 +230,73 @@ export interface components {
             sha256: string;
             /** Format: date-time */
             created_at: string;
+        };
+        BuildingDto: {
+            /** @example 1 */
+            id: string;
+            /** @example 1 */
+            project_id: string;
+            /** @example Dự án Demo (dữ liệu tổng hợp) */
+            project_name: string;
+            /** @example A */
+            code: string;
+            /** @example Tòa A (tổng hợp) */
+            name: string;
+        };
+        BuildingListDto: {
+            items: components["schemas"]["BuildingDto"][];
+        };
+        UnitDto: {
+            /** @example 1 */
+            id: string;
+            /** @example 1 */
+            building_id: string;
+            /** @example 3 */
+            floor: number;
+            /** @example A-0305 */
+            code: string;
+            /**
+             * @description m² × 100
+             * @example 7420
+             */
+            area_m2_x100: number | null;
+            /** @enum {string|null} */
+            area_type: "thong_thuy" | "tim_tuong" | null;
+            /** @enum {string} */
+            occupancy_status: "vacant" | "occupied" | "renovating";
+        };
+        UnitListDto: {
+            items: components["schemas"]["UnitDto"][];
+            next_cursor: string | null;
+        };
+        CreateUnitDto: {
+            /** @example 1 */
+            building_id: string;
+            /** @example 3 */
+            floor: number;
+            /** @example A-0305 */
+            code: string;
+            /** @description m² × 100 */
+            area_m2_x100?: number | null;
+            /** @enum {string|null} */
+            area_type?: "thong_thuy" | "tim_tuong" | null;
+            /**
+             * @default vacant
+             * @enum {string}
+             */
+            occupancy_status: "vacant" | "occupied" | "renovating";
+        };
+        UpdateUnitDto: {
+            /** @example 3 */
+            floor?: number;
+            /** @example A-0305 */
+            code?: string;
+            /** @description m² × 100 */
+            area_m2_x100?: number | null;
+            /** @enum {string|null} */
+            area_type?: "thong_thuy" | "tim_tuong" | null;
+            /** @enum {string} */
+            occupancy_status?: "vacant" | "occupied" | "renovating";
         };
         JobChildrenDto: {
             total: number;
@@ -478,6 +597,244 @@ export interface operations {
             };
             /** @description Lỗi (application/problem+json, api-contract §3) */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    SpaceController_buildings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuildingListDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    SpaceController_units: {
+        parameters: {
+            query?: {
+                building_id?: string;
+                floor?: number;
+                limit?: number;
+                /** @description next_cursor của trang trước */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnitListDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    SpaceController_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateUnitDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnitDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    SpaceController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateUnitDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnitDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

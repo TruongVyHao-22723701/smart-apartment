@@ -31,13 +31,16 @@ PR's "Constraint delta". Do not copy this list into other files; point here.
   conclusions and hand-over list are in `docs/poc/poc-results-v0.1.md`. Packages: those already on `main`
   (L0A brief §4.1–4.4, D-089, D-095) plus the L0B additions below, at their pinned versions. Any other package or
   version change (including `npm audit fix`), Dockerfiles and release pipelines (L0B-10), and all code outside L0B
-  (including each S-slice, which needs its own brief and D-002 lift) still need the user's consent.
+  and S01 (each other S-slice needs its own brief and D-002 lift) still need the user's consent.
 - **Slice L0B (D-101, 31/10/2026):** brief `docs/handoff/codex/slice-01-l0b.md` approved with defaults Q1–Q12.
   D-002 is lifted for T08-L0B-1…9, 11, 12, 13 (not L0B-10), each task starting when its plan dependencies are met
   (L0A closed first). Approved additions: `@playwright/test` 1.64.1 + Chromium, `zxing-wasm` 3.1.5 (self-hosted
   `.wasm`, only if `BarcodeDetector` is missing on the test iPhone), image `caddy:2.11.7-alpine` (Compose profile
   `demo`, LAN only). Rate limit, service worker and scheduler are hand-written. L0B-10 (Dockerfile, release
   pipeline) stays blocked; D-092 autonomy does not extend to L0B.
+- **Slice S01 (D-108, 31/10/2026):** brief `docs/handoff/codex/slice-02-s01.md` approved with defaults Q1–Q7.
+  D-002 is lifted for T08-S01-1…4 (S01-3 after L0B-2). No new packages. Lane A may edit `db/seed/**` in S01-1/S01-2.
+  Residency maker ≠ approver is always on (D-072). opus reviews S01-2 and S01-3. The user merges S01 PRs.
 - **L0A autonomy expired (D-106):** D-092 (Claude merges L0A PRs) and D-094 (unattended L0A run) applied to L0A
   only and ended when L0A closed. L0B PRs are merged by the user after CI is green and review/re-check leave no
   open High/Medium finding; ASK items stop for the user. No force push, no repo-setting changes.
