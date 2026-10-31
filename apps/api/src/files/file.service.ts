@@ -1,0 +1,297 @@
+import { createHash } from 'node:crypto';
+import type { ReadStream } from 'node:fs';
+import { Inject, Injectable } from '@nestjs/common';
+import {
+  AppError,
+  AuditService,
+  IdempotencyService,
+  TxRunner,
+  type TxContext,
+  normalizeEndpoint,
+  requestHash,
+} from '../platform';
+import {
+  FileAccessRegistry,
+  type FileCaller,
+  type FileRecord,
+  FileReferenceRegistry,
+  FileScopePort,
+} from './file-registry';
+import { type FilePurpose, PURPOSE_RULES, detectMime, scopeActionsFor } from './file-rules';
+import { FileStorage } from './file-storage';
+
+/** An uploaded file as multer's memory storage gives it (`@types/multer` is not installed). */
+export interface UploadedBlob {
+  buffer: Buffer;
+  size: number;
+}
+
+export interface UploadInput {
+  file: UploadedBlob | undefined;
+  purpose: FilePurpose;
+  buildingId?: string;
+  idempotencyKey?: string;
+  /** Method and URL of the request, for the idempotency binding. */
+  method: string;
+  url: string;
+  requestId?: string;
+}
+
+/** `POST /files` answer (api-contract §8.15). Plain JSON, so it can be stored for replay. */
+export interface FileView {
+  id: string;
+  purpose: string;
+  mime_type: string;
+  size_bytes: number;
+  sha256: string;
+  created_at: string;
+}
+
+export interface FileDownload {
+  id: string;
+  mimeType: string;
+  sizeBytes: number;
+  stream: ReadStream;
+}
+
+/** FILES port for modules that store a `file_id` in their own tables (AF-014, NT-B7). */
+export abstract class FileAttachPort {
+  /**
+   * Call inside the transaction that writes the consuming row, BEFORE that row is inserted.
+   * Succeeds only if the file is the caller's own, has this purpose, is not deleted and is not
+   * referenced yet; anything else is the same 404 (no hint which condition failed). The file row is
+   * locked until the transaction ends, so two claims of one file run one after the other and the
+   * second sees the first one's committed reference. `buildingId` (the target object's building)
+   * must equal the file's building when the file has one (same scope, AF-014).
+   */
+  abstract claim(
+    tx: TxContext,
+    request: { fileId: string; callerId: string; purpose: string; buildingId?: string },
+  ): Promise<FileRecord>;
+}
+
+const BIGINT_ID = /^\d{1,18}$/;
+const notFound = () => new AppError(404, 'NOT_FOUND', 'Không tìm thấy');
+
+const COLUMNS = [
+  'id',
+  'building_id',
+  'purpose',
+  'uploaded_by',
+  'mime_type',
+  'size_bytes',
+  'storage_key',
+  'sha256',
+  'created_at',
+] as const;
+
+@Injectable()
+export class FileService extends FileAttachPort {
+  constructor(
+    private readonly tx: TxRunner,
+    private readonly storage: FileStorage,
+    private readonly audit: AuditService,
+    private readonly idempotency: IdempotencyService,
+    private readonly references: FileReferenceRegistry,
+    private readonly access: FileAccessRegistry,
+    @Inject(FileScopePort) private readonly scope: FileScopePort,
+  ) {
+    super();
+  }
+
+  async upload(caller: FileCaller, input: UploadInput): Promise<FileView> {
+    const { file, purpose } = input;
+    if (!file) {
+      throw new AppError(400, 'BAD_REQUEST', 'Thiếu tệp tải lên', undefined, [
+        { field: 'file', code: 'required' },
+      ]);
+    }
+    // The building decides first, so a caller outside it learns nothing about the file rules.
+    if (
+      input.buildingId !== undefined &&
+      !(await this.scope.buildingAllowed(caller, scopeActionsFor(purpose), input.buildingId))
+    ) {
+      throw notFound();
+    }
+    const rule = PURPOSE_RULES[purpose];
+    if (file.size > rule.maxBytes) {
+      throw new AppError(
+        422,
+        'FILE_TOO_LARGE',
+        'Tệp vượt quá dung lượng cho phép',
+        `Tối đa ${Math.floor(rule.maxBytes / (1024 * 1024))} MB cho loại tệp này.`,
+      );
+    }
+    const mime = detectMime(file.buffer.subarray(0, 16));
+    if (mime === undefined || !rule.mimes.includes(mime)) {
+      throw new AppError(
+        422,
+        'FILE_TYPE_NOT_ALLOWED',
+        'Loại tệp không được phép',
+        'Chỉ nhận các định dạng được hỗ trợ cho mục đích này.',
+      );
+    }
+    const sha256 = createHash('sha256').update(file.buffer).digest('hex');
+
+    let storedKey: string | undefined;
+    try {
+      return await this.tx.run(async (tx) => {
+        if (input.idempotencyKey !== undefined) {
+          const claim = await this.idempotency.claim(tx, {
+            key: input.idempotencyKey,
+            userId: caller.userId,
+            endpoint: normalizeEndpoint(input.method, input.url),
+            // The content enters the hash as its digest, not as bytes.
+            requestHash: requestHash({
+              purpose,
+              building_id: input.buildingId ?? null,
+              sha256,
+            }),
+          });
+          if (claim.kind === 'replay') return claim.body as FileView;
+        }
+        storedKey = await this.storage.write(file.buffer);
+        const row = await this.insert(tx, caller, {
+          storageKey: storedKey,
+          sha256,
+          mime,
+          size: file.size,
+          purpose,
+          buildingId: input.buildingId,
+        });
+        const view: FileView = {
+          id: row.id,
+          purpose,
+          mime_type: mime,
+          size_bytes: file.size,
+          sha256,
+          created_at: row.created_at.toISOString(),
+        };
+        await this.audit.record(tx, {
+          actorUserId: caller.userId,
+          action: 'file.upload',
+          objectType: 'file_object',
+          objectId: row.id,
+          buildingId: input.buildingId,
+          // Metadata only: no name (a file name can carry PII), no content.
+          after: { purpose, mime_type: mime, size_bytes: file.size },
+          correlationId: input.requestId,
+        });
+        if (input.idempotencyKey !== undefined) {
+          await this.idempotency.complete(tx, input.idempotencyKey, 201, view);
+        }
+        return view;
+      });
+    } catch (err) {
+      // The transaction rolled back: the content on disk would be an orphan.
+      if (storedKey !== undefined) await this.storage.remove(storedKey);
+      // building_id names no building: same answer as a building outside the caller's scope.
+      if ((err as { code?: string }).code === '23503') throw notFound();
+      throw err;
+    }
+  }
+
+  private async insert(
+    tx: TxContext,
+    caller: FileCaller,
+    v: {
+      storageKey: string;
+      sha256: string;
+      mime: string;
+      size: number;
+      purpose: string;
+      buildingId?: string;
+    },
+  ): Promise<{ id: string; created_at: Date }> {
+    const row = await tx.db
+      .insertInto('file_object')
+      .values({
+        building_id: v.buildingId ?? null,
+        storage_key: v.storageKey,
+        sha256: v.sha256,
+        mime_type: v.mime,
+        size_bytes: v.size,
+        purpose: v.purpose,
+        uploaded_by: caller.userId,
+      })
+      .returning(['id', 'created_at'])
+      .executeTakeFirstOrThrow();
+    return { id: String(row.id), created_at: row.created_at };
+  }
+
+  /**
+   * Object-level check of `GET /files/{id}` (security §4). Readable when (a) a resolver registered
+   * by a consuming module for this purpose says so, or (b) the caller uploaded it and nothing refers
+   * to it yet. Missing, deleted and "not yours" are one 404.
+   */
+  async download(caller: FileCaller, id: string): Promise<FileDownload> {
+    if (!BIGINT_ID.test(id)) throw notFound();
+    const found = await this.tx.run(async (tx) => {
+      const row = await tx.db
+        .selectFrom('file_object')
+        .select([...COLUMNS])
+        .where('id', '=', id)
+        .where('deleted_at', 'is', null)
+        .executeTakeFirst();
+      if (!row) return undefined;
+      const file = toRecord(row);
+      const allowed =
+        (await this.access.mayRead({ tx, caller, file })) ||
+        (file.uploadedBy === caller.userId && !(await this.references.isReferenced(tx, file.id)));
+      return allowed ? { file, storageKey: row.storage_key } : undefined;
+    });
+    if (!found) throw notFound();
+    return {
+      id: found.file.id,
+      mimeType: found.file.mimeType,
+      sizeBytes: found.file.sizeBytes,
+      stream: this.storage.open(found.storageKey),
+    };
+  }
+
+  async claim(
+    tx: TxContext,
+    request: { fileId: string; callerId: string; purpose: string; buildingId?: string },
+  ): Promise<FileRecord> {
+    if (!BIGINT_ID.test(request.fileId)) throw notFound();
+    // FOR UPDATE: a second claim of the same file waits here until the first transaction ends.
+    const row = await tx.db
+      .selectFrom('file_object')
+      .select([...COLUMNS])
+      .where('id', '=', request.fileId)
+      .where('deleted_at', 'is', null)
+      .forUpdate()
+      .executeTakeFirst();
+    const file = row && toRecord(row);
+    if (
+      !file ||
+      file.uploadedBy !== request.callerId ||
+      file.purpose !== request.purpose ||
+      (file.buildingId !== null &&
+        request.buildingId !== undefined &&
+        file.buildingId !== request.buildingId) ||
+      (await this.references.isReferenced(tx, file.id))
+    ) {
+      throw notFound();
+    }
+    return file;
+  }
+}
+
+function toRecord(row: {
+  id: string;
+  building_id: string | null;
+  purpose: string;
+  uploaded_by: string;
+  mime_type: string;
+  size_bytes: string;
+}): FileRecord {
+  return {
+    id: String(row.id),
+    buildingId: row.building_id === null ? null : String(row.building_id),
+    purpose: row.purpose,
+    uploadedBy: String(row.uploaded_by),
+    mimeType: row.mime_type,
+    sizeBytes: Number(row.size_bytes),
+  };
+}

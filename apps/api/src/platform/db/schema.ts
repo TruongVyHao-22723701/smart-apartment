@@ -9,6 +9,8 @@ export type AccountStatus = "active" | "disabled" | "locked";
 
 export type ApprovalStatus = "approved" | "cancelled" | "pending" | "rejected";
 
+export type DataOrigin = "real" | "simulated" | "synthetic";
+
 export type Generated<T> = T extends ColumnType<infer S, infer I, infer U>
   ? ColumnType<S, I | undefined, U>
   : ColumnType<T, T | undefined, T>;
@@ -101,6 +103,27 @@ export interface Building {
   id: Generated<Int8>;
   name: string;
   project_id: Int8;
+}
+
+export interface FileObject {
+  building_id: Int8 | null;
+  created_at: Generated<Timestamp>;
+  data_origin: Generated<DataOrigin>;
+  /**
+   * Xóa mềm bởi job retention; tệp thật bị xóa khỏi volume
+   */
+  deleted_at: Timestamp | null;
+  id: Generated<Int8>;
+  mime_type: string;
+  purpose: string;
+  retention_until: Timestamp | null;
+  sha256: string;
+  size_bytes: Int8;
+  /**
+   * Khóa nội bộ ngẫu nhiên trong volume; không chứa tên tệp gốc hay tên người
+   */
+  storage_key: string;
+  uploaded_by: Int8;
 }
 
 export interface IdempotencyKey {
@@ -204,6 +227,7 @@ export interface DB {
   audit_log: AuditLog;
   auth_session: AuthSession;
   building: Building;
+  file_object: FileObject;
   idempotency_key: IdempotencyKey;
   job_queue: JobQueue;
   login_attempt: LoginAttempt;

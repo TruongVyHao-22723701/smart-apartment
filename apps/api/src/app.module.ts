@@ -2,6 +2,8 @@ import { type DynamicModule, Module } from '@nestjs/common';
 import { LoggerModule } from 'nestjs-pino';
 import type { DestinationStream } from 'pino';
 import { type AuthConfig, AuthModule, authConfigFromEnv } from './auth';
+import { FilesModule, type FileConfig, fileConfigFromEnv } from './files';
+import { filesScope } from './files-scope';
 import { HealthController } from './health/health.controller';
 import { DbModule } from './platform/db/db.module';
 import { loggerParams } from './platform/logging/logger.params';
@@ -13,18 +15,26 @@ export interface AppOptions {
   logStream?: DestinationStream;
   /** Default: read from the environment (AUTH_HASH_KEY, session placeholders). */
   auth?: AuthConfig;
+  /** Default: read from the environment (FILE_STORAGE_DIR). */
+  files?: FileConfig;
 }
 
 @Module({})
 export class AppModule {
   static forRoot(options: AppOptions): DynamicModule {
+    // One instance, shared by AppModule and FilesModule (the scope adapter needs PolicyPort).
+    const auth = AuthModule.forRoot(options.auth ?? authConfigFromEnv());
     return {
       module: AppModule,
       imports: [
         LoggerModule.forRoot(loggerParams(options.logStream)),
         DbModule.forRoot(options.databaseUrl),
         PlatformModule,
-        AuthModule.forRoot(options.auth ?? authConfigFromEnv()),
+        auth,
+        FilesModule.forRoot({
+          config: options.files ?? fileConfigFromEnv(),
+          ...filesScope(auth),
+        }),
       ],
       controllers: [HealthController],
     };
