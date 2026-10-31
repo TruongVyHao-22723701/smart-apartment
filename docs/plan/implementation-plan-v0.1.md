@@ -94,7 +94,7 @@ Mục nào chặn lát nào thì chặn **lát đó** (hoặc một nhánh của
 | AF-025 | Đếm QR hiệu lực tính cả pass hết hạn | `S14-1` | Tác giả lát | Đếm `valid_until > now() AND remaining_uses > 0` |
 | AF-027 / AQ-12 | Đơn vị quota tiện ích | `S12-2` | Người dùng | Theo căn |
 | AF-028 / AQ-11 | Xóa/ẩn danh PII | Không chặn (TASK-011) | Người dùng | Ẩn danh hóa `person`, không tuyên bố tuân thủ |
-| Mục chưa duyệt | MFA/TOTP, LLM provider/budget, Payload Approval Policy, Web Push, RPO/RTO | Không lát nào cài như đã quyết | Người dùng | Đặt sau cổng "chờ duyệt" (mục 13) |
+| Mục chưa duyệt | MFA/TOTP, LLM provider/budget, Payload Approval Policy, Web Push (RPO/RTO đã duyệt 31/10/2026, D-098) | Không lát nào cài như đã quyết | Người dùng | Đặt sau cổng "chờ duyệt" (mục 13) |
 | Bộ ảnh OCR | 100–200 ảnh có quyền sử dụng (SC-404) | `S19` (toàn bộ) | Người dùng/nhóm | Không có ⇒ ghi "không đánh giá" |
 | ERD ảnh dbdiagram.io | TC3 | Không chặn | Người dùng | — |
 | Ghi chú thiết kế DN-1 | data-model §6A: bảng cấm cạnh cùng lớp nhưng hình vẽ có NTF → RES (L2 → L2); `S04` dùng cạnh này | `S04` (không chặn) | Người dùng xác nhận; sửa §6A qua PR thiết kế | Cho phép NTF → RES chỉ đọc qua `ResidencyReader` |
@@ -209,7 +209,7 @@ Quy ước mã cụ thể (thư mục, tên tệp, lệnh) để TASK-009 viết
 | L0B-a | Quản trị tài khoản/vai trò/phạm vi (QT), audit đổi vai trò | Nghiệm thu `S01` (trước đó dùng seed) | Seed đủ cho phát triển | FR-AUTH-07, NT-I1/I2 |
 | L0B-b | Bộ lập lịch theo slot (`cron:<kind>:<slot>`) trên `JobQueuePort` | `S01-3` (`sweep_end`), `S04` (nhắc), `S07` (nhắc nợ), `S09` (SLA, tự đóng), `S11` (sinh việc) | Lát đầu không có việc định kỳ | data-model §6 (SEQ-F5) |
 | L0B-c | Giới hạn tốc độ theo endpoint | `S14` (dò mã QR) | Khóa tạm đăng nhập đã ở `L0A-f` | api §7, NT-H5 |
-| L0B-d | Sao lưu/khôi phục (`pg_dump` + thư mục tệp, khôi phục vào DB tạm, kiểm `sha256`) | `S13` (nghiệm thu đợt 1) | Chưa có dữ liệu đáng giữ trước đó; RPO/RTO chưa duyệt | NFR-12, data-model §10 |
+| L0B-d | Sao lưu/khôi phục (`pg_dump` + thư mục tệp, khôi phục vào DB tạm, kiểm `sha256`) | `S13` (nghiệm thu đợt 1) | Chưa có dữ liệu đáng giữ trước đó; RPO 24 giờ / RTO 4 giờ (D-098) | NFR-12, data-model §10 |
 | L0B-e | Job retention bằng `sa_retention` | `S13`; `S14` (log QR 12 tháng) | Chưa có dữ liệu hết hạn | FR-AUD-06, data-model §7 |
 | L0B-f | Kill Switch + cờ AI: `ai_control_event`, endpoint §9.7, màn hình QT-09 | `S16` | Không lát đợt 1 nào gọi AI | FR-AI-16, ADR-P15, D-050 |
 | L0B-g | PWA: manifest, service worker, khung nhập bù ngoại tuyến | `S10` (FR-EMG-03), `S14` (FR-QR-10) | Lát đầu là desktop/online | NFR-13, ui-flows §8–§9 |
@@ -868,7 +868,7 @@ chạy tay theo kịch bản có ảnh/log làm bằng chứng.
 | Yêu cầu: NFR-09 cấu hình, adapter | `S02`; cổng L0 (`JobQueuePort`, `NotificationPort`, adapter thanh toán mô phỏng) | SC-117; rà mã |
 | Yêu cầu: NFR-10 khả năng kiểm thử | DoD mục 10.2; seed DS-1…DS-9 (mục 11.1) | Mỗi FR có test ở lát chủ |
 | Yêu cầu: NFR-11 giải thích AI | `S16`…`S18` | Báo cáo đánh giá success-criteria §5 |
-| Yêu cầu: NFR-12 sao lưu | `L0B-4`, `L0B-10` (sao lưu trước migrate) | Diễn tập khôi phục; RPO/RTO chưa duyệt |
+| Yêu cầu: NFR-12 sao lưu | `L0B-4`, `L0B-10` (sao lưu trước migrate) | Diễn tập khôi phục; RPO 24 giờ / RTO 4 giờ (D-098) |
 | Yêu cầu: NFR-13 ngoại tuyến hạn chế | `L0B-7`, `S10-2`, `S14-4` | Bản ghi nhập bù có cờ |
 
 ## 11. Dữ liệu tổng hợp và tích hợp
@@ -961,7 +961,7 @@ Không bao giờ cắt (D-009, D-079): L1–L9, V1, U1, Q1, Q2 và mọi lát n�
 | 6 | Critical path, chặng, quy tắc file nóng và chuỗi migration | 8 |
 | 7 | Cổng merge PR và DoD lát | 10 |
 | 8 | Sổ rủi ro và thứ tự cắt PROPOSAL (không có hiệu lực đến khi người dùng yêu cầu) | 12, 13 |
-| 9 | Mục chưa duyệt vẫn đứng sau cổng (MFA/TOTP, LLM, Payload Approval Policy, Web Push, RPO/RTO, CR-002) | 2.3 |
+| 9 | Mục chưa duyệt vẫn đứng sau cổng (MFA/TOTP, LLM, Payload Approval Policy, Web Push, CR-002; RPO/RTO đã duyệt ở D-098) | 2.3 |
 | 10 | Quyết định kèm Gate 4 (mỗi cái là ASK riêng): (a) gỡ D-002 cho `L0A`; (b) đồng ý danh sách gói của PoC (trình ở TASK-009 `L0A`); (c) cho phép Docker Compose (`L0A-1`), GitHub Actions (`L0A-12`) và, khi tới, Dockerfile/workflow phát hành (`L0B-10`); (d) mâu thuẫn U1 ở mục 13; (e) ghi chú thiết kế DN-1…DN-4 (2.3); (f) từng mặc định đề xuất ở 2.3 (AQ-08, AQ-12, SEC-10, DM-09/SEC-09), duyệt trước lát tương ứng | 2.3, 13, 15 |
 | 11 | Kết quả review độc lập `opus-architect` đã được xử lý | 16 |
 | 12 | rev.1: 4 task mới (`L0A-15`, `L0B-11`…`13`), NFR → lát, UC → lát; `L0A-15` được gỡ D-002 (D-088) | 5, 7, 10.4, phụ lục A |
