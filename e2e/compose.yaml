@@ -1,0 +1,17 @@
+# Throwaway database used only by e2e/run.mjs, never the dev Compose project or its volumes.
+services:
+  db:
+    image: postgres:17.10-bookworm
+    environment:
+      POSTGRES_USER: sa_e2e
+      POSTGRES_PASSWORD: ${E2E_POSTGRES_PASSWORD:?run npm run e2e}
+      POSTGRES_DB: smart_apartment_e2e
+    ports:
+      - '127.0.0.1:55448:5432'
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U sa_e2e -d smart_apartment_e2e']
+      interval: 1s
+      timeout: 3s
+      retries: 40
