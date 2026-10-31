@@ -34,12 +34,12 @@ const PERSON_COLUMNS = ['id', 'full_name', 'phone', 'email', 'created_at'] as co
 const PII_FIELDS = ['full_name', 'phone', 'email'] as const;
 const EDITABLE = PII_FIELDS;
 
-export type Scope = { all: true } | { all: false; buildingIds: string[] };
+export type Scope = { all: true } | { all: false; buildingIds: string[]; userId: string };
 
 /**
  * RES / person (FR-RES-02, FR-AUTH-06, T08-S01-2). Person is project-level data (no building column,
  * data-model §4A), so the scope of the staff caller is applied to who the person lives with
- * (PROPOSAL): a building-scoped staff member sees a person with no relation yet (just created) or
+ * (PROPOSAL, D-113): a building-scoped staff member sees a person they created and that has no relation yet, or one
  * with a relation in their buildings, and a person known only in another building answers 404.
  * PII is shown by role through `presentPii` (D-103); audit rows never hold a name, phone or email.
  */
@@ -126,7 +126,7 @@ export class PersonService {
       }
       const created = await tx.db
         .insertInto('person')
-        .values(values)
+        .values({ ...values, created_by: actor.userId })
         .returning(PERSON_COLUMNS)
         .executeTakeFirstOrThrow();
       await this.record(tx, actor, 'person.create', created.id, undefined, values, req);
@@ -194,7 +194,7 @@ export class PersonService {
     const scope = await this.enforcer.scopeFor(actor, action);
     if (scope.kind === 'all') return { all: true };
     if (scope.kind === 'buildings' && scope.ids.length > 0) {
-      return { all: false, buildingIds: scope.ids };
+      return { all: false, buildingIds: scope.ids, userId: actor.userId };
     }
     return undefined;
   }
@@ -252,8 +252,8 @@ export class PersonService {
 const pick = (row: PersonRow) => ({ full_name: row.full_name, phone: row.phone, email: row.email });
 
 /**
- * Which persons a staff scope sees: all, or those with no relation yet or with a relation in one of
- * the buildings. Written as a WHERE fragment on `person`, so list, read and write share it.
+ * Which persons a staff scope sees: all, or those with a relation in one of the buildings, or
+ * those with no relation yet that the caller created (D-113). Written as a WHERE fragment on `person`, so list, read and write share it.
  */
 function visible(scope: Scope): (eb: ExpressionBuilder<Db, 'person'>) => Expression<SqlBool> {
   return (eb) => {
@@ -263,7 +263,7 @@ function visible(scope: Scope): (eb: ExpressionBuilder<Db, 'person'>) => Express
       .select('residency.id')
       .whereRef('residency.person_id', '=', 'person.id');
     return eb.or([
-      eb.not(eb.exists(relations)),
+      eb.and([eb.not(eb.exists(relations)), eb('person.created_by', '=', scope.userId)]),
       eb.exists(relations.where('residency.building_id', 'in', scope.buildingIds)),
     ]);
   };

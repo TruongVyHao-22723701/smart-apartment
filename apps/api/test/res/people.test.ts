@@ -54,6 +54,8 @@ describe.skipIf(!hasDb)(
     let unitA2: string;
     let unitB1: string;
     let hcA: Session; // ADMIN_CSKH, building A: the maker
+    // A person the HC of building A created and has not placed yet (D-113: that is what the HC may see).
+    const madeByHc = () => insertPerson(pool, 'Test', hcA?.userId ?? null);
     let hcB: Session; // ADMIN_CSKH, building B
     let bql: Session; // BQL_HEAD, global: the checker
     let bql2: Session; // a second BQL_HEAD, global
@@ -65,7 +67,7 @@ describe.skipIf(!hasDb)(
 
     async function newSession(role: string, scope: Scope, personId?: string): Promise<Session> {
       const loginId = `Test.${randomUUID().slice(0, 12)}`;
-      const person = personId ?? (await insertPerson(pool));
+      const person = personId ?? (await madeByHc());
       const user = await db
         .insertInto('user_account')
         .values({
@@ -198,7 +200,7 @@ describe.skipIf(!hasDb)(
     });
 
     it('FR-RES-02: a new relation is pending with one BQL approval step and gives no app rights yet', async () => {
-      const person = await insertPerson(pool);
+      const person = await madeByHc();
       const made = await createResidency(hcA, relation(person, unitA1)).expect(201);
       expect(made.body).toMatchObject({
         person_id: person,
@@ -225,7 +227,7 @@ describe.skipIf(!hasDb)(
     });
 
     it('FR-RES-03, FR-AUTH-03: BQL approves, the relation becomes active and the resident sees the unit', async () => {
-      const person = await insertPerson(pool);
+      const person = await madeByHc();
       const resident = await newSession('RESIDENT', { unit: unitA1, building: buildingA }, person);
       const id = await activate(person, unitA1);
       const row = await owner.query(
@@ -242,15 +244,13 @@ describe.skipIf(!hasDb)(
     });
 
     it('NT-D5: HC cannot approve or reject (403); the maker cannot decide their own request', async () => {
-      const person = await insertPerson(pool);
+      const person = await madeByHc();
       const made = await createResidency(hcA, relation(person, unitA2)).expect(201);
       await write(hcA, 'post', `/residencies/${made.body.id}/approve`, {}).expect(403);
       await write(hcA, 'post', `/residencies/${made.body.id}/reject`, { reason: 'x' }).expect(403);
 
       // BQL as the maker: allowed to create, never to decide.
-      const mine = await createResidency(bql, relation(await insertPerson(pool), unitA2)).expect(
-        201,
-      );
+      const mine = await createResidency(bql, relation(await madeByHc(), unitA2)).expect(201);
       const approve = await write(bql, 'post', `/residencies/${mine.body.id}/approve`, {}).expect(
         403,
       );
@@ -271,7 +271,7 @@ describe.skipIf(!hasDb)(
     });
 
     it('FR-RES-03: rejecting needs a reason (422 REASON_REQUIRED); a rejected relation gives no rights', async () => {
-      const person = await insertPerson(pool);
+      const person = await madeByHc();
       const resident = await newSession('RESIDENT', { unit: unitA2, building: buildingA }, person);
       const made = await createResidency(hcA, relation(person, unitA2)).expect(201);
       for (const body of [{}, { reason: '   ' }]) {
@@ -290,11 +290,7 @@ describe.skipIf(!hasDb)(
 
     it('FR-RES-06 / NT-C3: two owners overlap only with a co-ownership note; the database says no', async () => {
       const unit = await newUnit(buildingA, 'own1');
-      const [p1, p2, p3] = [
-        await insertPerson(pool),
-        await insertPerson(pool),
-        await insertPerson(pool),
-      ];
+      const [p1, p2, p3] = [await madeByHc(), await madeByHc(), await madeByHc()];
       const owner1 = { type: 'owner' };
       await createResidency(hcA, relation(p1, unit, owner1)).expect(201);
       const second = await createResidency(hcA, relation(p2, unit, owner1)).expect(409);
@@ -324,12 +320,12 @@ describe.skipIf(!hasDb)(
       await createResidency(hcA, relation(p3, shared, { co_ownership_note: 'x' })).expect(400);
 
       // The other direction (review RV-01): the existing owner has a note, the new one has none.
-      const p4 = await insertPerson(pool);
+      const p4 = await madeByHc();
       await createResidency(hcA, relation(p4, shared, owner1)).expect(409);
     });
 
     it('FR-RES-06: one person holds several units, and sees all of them once approved (RS-02)', async () => {
-      const person = await insertPerson(pool);
+      const person = await madeByHc();
       const resident = await newSession('RESIDENT', { unit: unitA1, building: buildingA }, person);
       const homeB = await newUnit(buildingB, 'multi');
       const other = await newUnit(buildingA, 'multi-other');
@@ -354,7 +350,7 @@ describe.skipIf(!hasDb)(
     });
 
     it('FR-RES-09: BQL records the tenancy guidance; the audit names the day and the person, not the text', async () => {
-      const person = await insertPerson(pool);
+      const person = await madeByHc();
       const id = await activate(person, unitA1);
       const text = `Đã hướng dẫn tạm trú ${tag}`;
       const res = await write(hcA, 'patch', `/residencies/${id}/tenancy-note`, {
@@ -374,10 +370,10 @@ describe.skipIf(!hasDb)(
     });
 
     it('NT-B1/B2/B3/B5/B6: nobody learns that an object of another building or flat exists', async () => {
-      const mine = await insertPerson(pool);
+      const mine = await madeByHc();
       const resident = await newSession('RESIDENT', { unit: unitA1, building: buildingA }, mine);
       await activate(mine, unitA1);
-      const neighbour = await insertPerson(pool);
+      const neighbour = await madeByHc();
       const made = await createResidency(bql, relation(neighbour, unitB1)).expect(201);
       await write(bql2, 'post', `/residencies/${made.body.id}/approve`, {}).expect(200);
       const neighbourRel: string = made.body.id;
@@ -490,19 +486,25 @@ describe.skipIf(!hasDb)(
       await write(hcA, 'patch', `/persons/${first.body.id}`, {}).expect(400);
       await write(hcA, 'post', '/persons', { full_name: '' }).expect(400);
       await write(hcA, 'post', '/persons', { full_name: 'A', email: 'not-mail' }).expect(400);
-      // Building-scoped staff do not see a person who lives only in another building.
+      // D-113 (review RV-03): before a relation exists only the creator and project-wide staff see a
+      // person; another HC (even of the same building) gets 404.
       const outsider = await write(hcB, 'post', '/persons', { full_name: `Ngoài ${tag}` }).expect(
         201,
       );
-      await get(hcB, `/persons/${outsider.body.id}`).expect(200); // no relation yet: visible
-      await activate(outsider.body.id, unitA1);
-      await get(hcA, `/persons/${outsider.body.id}`).expect(200);
-      await get(hcB, `/persons/${outsider.body.id}`).expect(404); // now lives only in building A
+      await get(hcB, `/persons/${outsider.body.id}`).expect(200);
+      await get(hcA, `/persons/${outsider.body.id}`).expect(404);
       await get(bql, `/persons/${outsider.body.id}`).expect(200);
+      // A person nobody in the building created (a staff account's own row) stays hidden.
+      await get(hcA, `/persons/${await insertPerson(pool)}`).expect(404);
+      // A person who lives only in building A is invisible to HC of B.
+      const resident = await madeByHc();
+      await activate(resident, unitA1);
+      await get(hcA, `/persons/${resident}`).expect(200);
+      await get(hcB, `/persons/${resident}`).expect(404);
     });
 
     it('replays POST /residencies with the same Idempotency-Key: one relation, one approval request', async () => {
-      const person = await insertPerson(pool);
+      const person = await madeByHc();
       const key = `res-${randomUUID()}`;
       const body = relation(person, unitA2);
       const first = await createResidency(hcA, body, key).expect(201);
@@ -530,7 +532,7 @@ describe.skipIf(!hasDb)(
     });
 
     it('refuses bad dates and filters with 400/422', async () => {
-      const person = await insertPerson(pool);
+      const person = await madeByHc();
       const bad = await createResidency(
         hcA,
         relation(person, unitA1, { valid_from: '2026-02-30' }),
@@ -560,7 +562,7 @@ describe.skipIf(!hasDb)(
     });
 
     it('PgResidencyReader returns every relation of a person, any status, with plain dates', async () => {
-      const person = await insertPerson(pool);
+      const person = await madeByHc();
       const active = await activate(person, unitA1, { valid_to: '2027-10-31' });
       const pending = (await createResidency(hcA, relation(person, unitA2)).expect(201)).body.id;
       const reader = new PgResidencyReader(new TxRunner(db));
@@ -592,7 +594,7 @@ describe.skipIf(!hasDb)(
     });
 
     it('the database keeps relations: no DELETE, valid range, unit/building pair, maker-checker, person FK', async () => {
-      const person = await insertPerson(pool);
+      const person = await madeByHc();
       const id = await activate(person, unitA1);
       await expect(pool.query('DELETE FROM residency WHERE id = $1', [id])).rejects.toMatchObject({
         code: '42501',

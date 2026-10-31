@@ -12,8 +12,10 @@ CREATE TABLE person (
   full_name varchar(200) NOT NULL,
   phone varchar(30),
   email varchar(200),
-  created_at timestamptz NOT NULL DEFAULT now()
+  created_at timestamptz NOT NULL DEFAULT now(),
+  created_by bigint REFERENCES user_account (id)
 );
+COMMENT ON COLUMN person.created_by IS 'Người lập (null cho seed). Dùng giới hạn phạm vi xem của nhân viên theo tòa với người chưa có quan hệ cư trú (D-113, RV-03).';
 COMMENT ON TABLE person IS 'BR-103. Tách khỏi tài khoản và quan hệ cư trú. Dữ liệu tổng hợp (D-022). Cấp dự án, không có building_id.';
 COMMENT ON COLUMN person.full_name IS 'PII:direct';
 COMMENT ON COLUMN person.phone IS 'PII:direct';

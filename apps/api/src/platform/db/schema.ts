@@ -180,6 +180,10 @@ export interface LoginAttempt {
 export interface Person {
   created_at: Generated<Timestamp>;
   /**
+   * Người lập (null cho seed). Dùng giới hạn phạm vi xem của nhân viên theo tòa với người chưa có quan hệ cư trú (D-113, RV-03).
+   */
+  created_by: Int8 | null;
+  /**
    * PII:direct
    */
   email: string | null;
