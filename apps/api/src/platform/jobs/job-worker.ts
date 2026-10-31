@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, type OnModuleDestroy } from '@nestjs/common';
 import { AppError } from '../errors/app-error';
 import { TxRunner, type TxContext } from '../tx/tx-context';
 import {
@@ -33,10 +33,11 @@ const DEFAULTS: WorkerOptions = {
  * again after a crash. `runOnce`/`reap` are public so tests drive it without timers.
  */
 @Injectable()
-export class JobWorker {
+export class JobWorker implements OnModuleDestroy {
   private readonly handlers = new Map<string, JobHandler>();
   private options: WorkerOptions = DEFAULTS;
   private readonly timers = new Map<string, NodeJS.Timeout>();
+  private readonly inFlight = new Set<Promise<unknown>>();
   private running = false;
 
   constructor(
@@ -55,6 +56,7 @@ export class JobWorker {
   /** Claims due jobs of the registered kinds and runs them; returns how many were processed. */
   async runOnce(): Promise<number> {
     const { workerId, leaseMs, batch } = this.options;
+    if (this.handlers.size === 0) return 0; // nothing to claim: spare the pool a transaction
     const jobs = await this.tx.run((tx) =>
       this.queue.claim(tx, { workerId, kinds: [...this.handlers.keys()], limit: batch, leaseMs }),
     );
@@ -91,11 +93,13 @@ export class JobWorker {
     const loop = (name: string, fn: () => Promise<unknown>, ms: number): void => {
       const tick = (): void => {
         if (!this.running) return;
-        fn()
+        const pass = fn()
           .catch(() => undefined)
           .finally(() => {
+            this.inFlight.delete(pass);
             if (this.running) this.timers.set(name, setTimeout(tick, ms));
           });
+        this.inFlight.add(pass);
       };
       tick();
     };
@@ -103,10 +107,19 @@ export class JobWorker {
     loop('reap', () => this.reap(), this.options.reapMs);
   }
 
-  stop(): void {
+  /**
+   * Stops polling and waits for the batch in progress, so its jobs end (done, failed or rolled back)
+   * before the connection pool closes; nothing is left `running` until the lease expires.
+   */
+  async stop(): Promise<void> {
     this.running = false;
     for (const timer of this.timers.values()) clearTimeout(timer);
     this.timers.clear();
+    await Promise.all(this.inFlight);
+  }
+
+  async onModuleDestroy(): Promise<void> {
+    await this.stop();
   }
 
   private async process(job: ClaimedJob): Promise<void> {
