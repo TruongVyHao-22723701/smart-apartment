@@ -153,6 +153,8 @@ Do not hand-edit `research/decision-log.md`. Run `check` before finishing.
   always next to the readable branch or tag name.
 
 ## Cross-review protocol
+Claude runs this with the `review-cycle` skill; `review_status.py <review file> --pr N` checks the merge gate.
+Never switch branches in a worktree with uncommitted changes (Claude: enforced by `.claude/hooks/worktree_guard.py`).
 - **Working directory.** A git branch does not create its own working directory: switching branches
   changes the files the other agent is reading, and writing a review is a write. So:
   sequential review with the other agent paused may share `E:\SmartApartment` (switch branches in turn);

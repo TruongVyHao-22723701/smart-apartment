@@ -1,5 +1,19 @@
 {
   "permissions": {
     "ask": ["Read(./research/orginal/**)"]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/worktree_guard.py\"",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
   }
 }
