@@ -200,6 +200,25 @@ export interface RoleAssignment {
   valid_to: Timestamp | null;
 }
 
+export interface Unit {
+  /**
+   * diện tích nhân 100; null được lưu, bị chặn khi phát hành phí (EX-302)
+   */
+  area_m2_x100: number | null;
+  /**
+   * thong_thuy | tim_tuong (PROPOSAL, D-107); null bị chặn khi phát hành phí
+   */
+  area_type: string | null;
+  building_id: Int8;
+  code: string;
+  floor: number;
+  id: Generated<Int8>;
+  /**
+   * vacant | occupied | renovating (PROPOSAL, D-107)
+   */
+  occupancy_status: Generated<string>;
+}
+
 export interface UserAccount {
   created_at: Generated<Timestamp>;
   created_by: Int8 | null;
@@ -234,5 +253,6 @@ export interface DB {
   project: Project;
   role: Role;
   role_assignment: RoleAssignment;
+  unit: Unit;
   user_account: UserAccount;
 }
