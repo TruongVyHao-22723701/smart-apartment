@@ -45,7 +45,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       })
       .catch((error: unknown) => {
         if (active) {
-          setProblem(error instanceof ApiProblem && error.status === 401 ? null : problemOf(error));
+          setProblem(
+            error instanceof ApiProblem && error.status === 401 ? null : problemOf(error, 'GET'),
+          );
         }
       })
       .finally(() => {
@@ -64,7 +66,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setProblem(null);
   };
   const logout = async () => {
-    await api.logout();
+    if (!user) return;
+    await api.logout(user.id);
     setUser(null);
     setProblem(null);
   };

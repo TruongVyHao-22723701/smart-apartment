@@ -55,7 +55,7 @@ export function createSessionApi(onExpired: () => void) {
         reset();
         onExpired();
       }
-      throw mapProblem(response.status, body);
+      throw mapProblem(response.status, body, request.method);
     },
   });
 
@@ -73,13 +73,18 @@ export function createSessionApi(onExpired: () => void) {
       generation++;
       csrf = data.csrf_token;
     },
-    async logout(): Promise<void> {
+    async logout(expectedUserId: string): Promise<void> {
       try {
         await client.POST('/auth/logout');
       } catch (error) {
         if (!(error instanceof ApiProblem) || error.code !== 'CSRF_INVALID') throw error;
         // Refresh session/cookie once. No business payload is automatically replayed here.
-        await client.GET('/auth/me');
+        const { data: refreshed } = await client.GET('/auth/me');
+        if (refreshed?.id !== expectedUserId) {
+          reset();
+          onExpired();
+          throw mapProblem(401, { code: 'UNAUTHENTICATED' });
+        }
         csrf = undefined;
         try {
           await client.POST('/auth/logout');

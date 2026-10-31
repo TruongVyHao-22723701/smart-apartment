@@ -1,7 +1,10 @@
+import { useEffect, useRef } from 'react';
+
 export interface UiProblem {
   message: string;
   requestId?: string;
   fields?: { field: string; code: string }[];
+  retryConnection?: boolean;
 }
 
 export class ApiProblem extends Error {
@@ -41,27 +44,35 @@ const MESSAGES: Record<string, string> = {
 };
 
 /** Only business 4xx may display server text; never echo internal 5xx details. */
-export function mapProblem(status: number, raw: unknown): ApiProblem {
+export function mapProblem(status: number, raw: unknown, method = 'POST'): ApiProblem {
   const data = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
   const code = typeof data.code === 'string' ? data.code : '';
+  const read = method === 'GET' || method === 'HEAD';
+  const serverText =
+    typeof data.detail === 'string' && data.detail.trim()
+      ? data.detail
+      : typeof data.title === 'string' && data.title.trim()
+        ? data.title
+        : undefined;
   let message = MESSAGES[code];
-  if (status >= 500) message = 'Hệ thống gặp sự cố, chưa rõ thao tác đã được ghi hay chưa';
+  if (status >= 500)
+    message = read
+      ? 'Hệ thống gặp sự cố. Vui lòng thử lại.'
+      : 'Hệ thống gặp sự cố, chưa rõ thao tác đã được ghi hay chưa';
   else if (status === 401) message = 'Phiên đăng nhập đã hết. Vui lòng đăng nhập lại.';
   else if (status === 404) message = MESSAGES.NOT_FOUND;
-  else if (status === 405)
-    message = 'Thao tác này không được hỗ trợ. Vui lòng liên hệ ban quản lý.';
-  else if (!message && status === 403) message = MESSAGES.FORBIDDEN;
-  else if (!message && (status === 400 || status === 422)) {
-    message =
-      typeof data.detail === 'string'
-        ? data.detail
-        : typeof data.title === 'string'
-          ? data.title
-          : 'Vui lòng kiểm tra thông tin đã nhập.';
+  else if (status >= 400 && status < 500) {
+    message = serverText ?? message;
+    if (!message && status === 405)
+      message = 'Thao tác này không được hỗ trợ. Vui lòng liên hệ ban quản lý.';
+    if (!message && status === 403) message = MESSAGES.FORBIDDEN;
+    if (!message && (status === 400 || status === 422))
+      message = 'Vui lòng kiểm tra thông tin đã nhập.';
   }
   return new ApiProblem(status, code, {
     message: message ?? 'Không thể hoàn tất thao tác. Vui lòng thử lại.',
     requestId: typeof data.request_id === 'string' ? data.request_id : undefined,
+    retryConnection: read && status >= 500,
     fields: Array.isArray(data.errors)
       ? data.errors.filter((e): e is { field: string; code: string } =>
           Boolean(e && typeof e.field === 'string' && typeof e.code === 'string'),
@@ -70,19 +81,31 @@ export function mapProblem(status: number, raw: unknown): ApiProblem {
   });
 }
 
-export function problemOf(error: unknown): UiProblem {
+export function problemOf(error: unknown, method = 'POST'): UiProblem {
   return error instanceof ApiProblem
     ? error.problem
     : {
         message:
-          'Không kết nối được máy chủ. Chưa biết kết quả thao tác; vui lòng kiểm tra kết nối.',
+          method === 'GET' || method === 'HEAD'
+            ? 'Không kết nối được máy chủ. Vui lòng kiểm tra kết nối.'
+            : 'Không kết nối được máy chủ. Chưa biết kết quả thao tác; vui lòng kiểm tra kết nối.',
+        retryConnection: method === 'GET' || method === 'HEAD',
       };
 }
 
 export function ProblemNotice({ problem }: { problem: UiProblem | null }) {
+  const notice = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (problem) notice.current?.focus();
+  }, [problem]);
   if (!problem) return null;
   return (
-    <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-950">
+    <div
+      ref={notice}
+      tabIndex={-1}
+      role="alert"
+      className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-950"
+    >
       <p>{problem.message}</p>
       {problem.requestId && <p className="mt-2 text-sm">Mã hỗ trợ: {problem.requestId}</p>}
     </div>

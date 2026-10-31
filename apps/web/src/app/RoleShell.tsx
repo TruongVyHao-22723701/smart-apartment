@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ProblemNotice, problemOf, type UiProblem } from './problems';
 import { useSession } from '../features/auth/session';
 
 /** Order matches ui-flows §2 (KT precedes TQ within their shared row). */
+// U1 / D-100: shell selection is UI convenience; the server always decides authorization.
 export const ROLE_SHELLS = [
   { code: 'RESIDENT', label: 'Cư dân', mobile: true },
   { code: 'ADMIN_CSKH', label: 'Hành chính / CSKH', mobile: false },
@@ -20,6 +21,10 @@ export function RoleShell() {
   const roles = ROLE_SHELLS.filter((role) => user?.roles.some((r) => r.role_code === role.code));
   const [selected, setSelected] = useState<string>();
   const role = roles.find((r) => r.code === selected) ?? roles[0];
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus();
+  }, [role?.code]);
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState<UiProblem | null>(null);
   async function signOut() {
@@ -36,10 +41,13 @@ export function RoleShell() {
   }
   return (
     <div
-      className={`min-h-dvh bg-slate-50 text-slate-900 ${role?.mobile ? 'mx-auto max-w-2xl' : 'lg:grid lg:grid-cols-[16rem_1fr]'}`}
+      className={`min-h-dvh bg-slate-50 text-slate-900 ${role?.code === 'GUARD' || role?.code === 'TECH' ? 'text-lg' : 'text-base'} ${role?.mobile ? 'mx-auto max-w-2xl' : 'lg:grid lg:grid-cols-[16rem_1fr]'}`}
       data-layout={role?.mobile ? 'mobile' : 'desktop'}
     >
-      <header className="border-b border-slate-200 bg-white p-6 lg:border-r">
+      <aside
+        aria-label="Khu vực và tài khoản"
+        className="border-b border-slate-200 bg-white p-6 lg:border-r"
+      >
         <p className="text-sm font-bold tracking-wider text-teal-800">SMART APARTMENT</p>
         <p className="mt-5 text-lg font-semibold">{role?.label ?? 'Tài khoản'}</p>
         {roles.length > 1 && (
@@ -75,11 +83,11 @@ export function RoleShell() {
         >
           {pending ? 'Đang đăng xuất…' : 'Đăng xuất'}
         </button>
-      </header>
+      </aside>
       <main className="p-6 lg:p-12">
         <ProblemNotice problem={problem} />
         <p className="mt-8 text-sm font-medium text-teal-800">KHU VỰC LÀM VIỆC</p>
-        <h1 className="mt-3 text-3xl font-semibold">
+        <h1 ref={heading} tabIndex={-1} className="mt-3 text-3xl font-semibold">
           {role ? `Trang chủ · ${role.label}` : 'Chưa có vai trò được hỗ trợ'}
         </h1>
         <p className="mt-4 max-w-xl text-slate-600">

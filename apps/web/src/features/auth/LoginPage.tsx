@@ -1,9 +1,13 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiProblem, ProblemNotice, problemOf, type UiProblem } from '../../app/problems';
 import { useSession } from './session';
 
 export function LoginPage() {
   const session = useSession();
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus();
+  }, []);
   const [loginId, setLoginId] = useState('');
   const [password, setPassword] = useState('');
   const [pending, setPending] = useState(false);
@@ -20,7 +24,8 @@ export function LoginPage() {
       setProblem(
         error instanceof ApiProblem && error.status === 401
           ? {
-              message: 'Thông tin đăng nhập không hợp lệ. Vui lòng thử lại.',
+              message:
+                'Tên đăng nhập hoặc mật khẩu không đúng, hoặc tài khoản đang tạm khóa. Vui lòng thử lại sau hoặc liên hệ ban quản lý.',
               requestId: error.problem.requestId,
             }
           : problemOf(error),
@@ -55,7 +60,7 @@ export function LoginPage() {
         aria-labelledby="login-title"
       >
         <div className="w-full max-w-sm">
-          <h2 id="login-title" className="text-3xl font-semibold">
+          <h2 ref={heading} tabIndex={-1} id="login-title" className="text-3xl font-semibold">
             Đăng nhập
           </h2>
           <p className="mt-3 text-slate-600">Sử dụng tài khoản được cấp để tiếp tục.</p>
@@ -75,8 +80,19 @@ export function LoginPage() {
                 value={loginId}
                 onChange={(e) => setLoginId(e.target.value)}
                 disabled={pending}
+                aria-invalid={problem?.fields?.some((e) => e.field === 'login_id') || undefined}
+                aria-describedby={
+                  problem?.fields?.some((e) => e.field === 'login_id')
+                    ? 'login-id-error'
+                    : undefined
+                }
                 className="mt-2 min-h-12 w-full rounded-lg border border-slate-400 bg-white px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
               />
+              {problem?.fields?.some((e) => e.field === 'login_id') && (
+                <p id="login-id-error" className="mt-2 text-sm text-red-800">
+                  Vui lòng kiểm tra tên đăng nhập.
+                </p>
+              )}
             </div>
             <div>
               <label htmlFor="password" className="block font-medium">
@@ -91,8 +107,19 @@ export function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 disabled={pending}
+                aria-invalid={problem?.fields?.some((e) => e.field === 'password') || undefined}
+                aria-describedby={
+                  problem?.fields?.some((e) => e.field === 'password')
+                    ? 'password-error'
+                    : undefined
+                }
                 className="mt-2 min-h-12 w-full rounded-lg border border-slate-400 bg-white px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
               />
+              {problem?.fields?.some((e) => e.field === 'password') && (
+                <p id="password-error" className="mt-2 text-sm text-red-800">
+                  Vui lòng kiểm tra mật khẩu.
+                </p>
+              )}
             </div>
             <button
               type="submit"
@@ -105,7 +132,7 @@ export function LoginPage() {
           <p className="mt-6 text-sm leading-relaxed text-slate-600">
             Cần hỗ trợ tài khoản? Vui lòng liên hệ ban quản lý.
           </p>
-          {session.problem && (
+          {session.problem?.retryConnection && (
             <button type="button" className="mt-3 min-h-12 underline" onClick={session.reload}>
               Kiểm tra lại kết nối
             </button>

@@ -75,6 +75,7 @@ describe('login and role shells (T08-L0A-10)', () => {
     expect(seen.every((r) => r.credentials === 'same-origin')).toBe(true);
     expect(storage).not.toHaveBeenCalled();
     expect(window.location.pathname).toBe('/login');
+    expect(screen.queryByRole('button', { name: 'Kiểm tra lại kết nối' })).toBeNull();
   });
 
   it.each(['UNAUTHENTICATED', 'ACCOUNT_LOCKED'])(
@@ -86,7 +87,9 @@ describe('login and role shells (T08-L0A-10)', () => {
       );
       render(<App />);
       await fillLogin();
-      await screen.findByText('Thông tin đăng nhập không hợp lệ. Vui lòng thử lại.');
+      await screen.findByText(
+        'Tên đăng nhập hoặc mật khẩu không đúng, hoặc tài khoản đang tạm khóa. Vui lòng thử lại sau hoặc liên hệ ban quản lý.',
+      );
       expect(screen.queryByText(/internal account hint/)).toBeNull();
       expect((screen.getByLabelText('Mật khẩu') as HTMLInputElement).value).toBe('');
       expect(window.location.pathname).toBe('/login');
@@ -118,6 +121,9 @@ describe('login and role shells (T08-L0A-10)', () => {
       target: { value: 'ACCOUNTANT' },
     });
     expect(screen.getByRole('heading', { name: 'Trang chủ · Kế toán' })).toBeTruthy();
+    expect(document.activeElement).toBe(
+      screen.getByRole('heading', { name: 'Trang chủ · Kế toán' }),
+    );
   });
 
   it('does not invent a resident or admin role for an account without supported roles', async () => {
@@ -183,14 +189,160 @@ describe('login and role shells (T08-L0A-10)', () => {
     await screen.findByText('Hệ thống gặp sự cố, chưa rõ thao tác đã được ghi hay chưa');
     expect(screen.queryByText(/internal SQL marker/)).toBeNull();
   });
+
+  it('opens an anonymous page without claiming an expired session or offering a connection retry', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => fail(401, 'UNAUTHENTICATED')),
+    );
+    render(<App />);
+    await screen.findByRole('heading', { name: 'Đăng nhập' });
+    expect(screen.queryByText('Phiên đăng nhập đã hết. Vui lòng đăng nhập lại.')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Kiểm tra lại kết nối' })).toBeNull();
+  });
+
+  it('keeps a read failure separate from an uncertain write and allows connection retry', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => fail(503, 'INTERNAL', 'synthetic internal marker')),
+    );
+    render(<App />);
+    await screen.findByText('Hệ thống gặp sự cố. Vui lòng thử lại.');
+    expect(screen.queryByText(/chưa rõ thao tác/)).toBeNull();
+    expect(screen.queryByText(/internal marker/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Kiểm tra lại kết nối' })).toBeTruthy();
+  });
+
+  it.each([
+    [429, 'RATE_LIMITED', 'Vui lòng chờ trước khi đăng nhập lại.'],
+    [503, 'INTERNAL', 'Hệ thống gặp sự cố, chưa rõ thao tác đã được ghi hay chưa'],
+  ] as const)(
+    'shows login HTTP %s without exposing internal 5xx text',
+    async (status, code, message) => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (request: Request) =>
+          request.method === 'GET'
+            ? fail(401, 'UNAUTHENTICATED')
+            : fail(status, code, status === 429 ? message : 'synthetic internal marker'),
+        ),
+      );
+      render(<App />);
+      await fillLogin();
+      await screen.findByText(message);
+      expect(screen.queryByText(/internal marker/)).toBeNull();
+    },
+  );
+
+  it('shows validation beside the identified login field', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (request: Request) =>
+        request.method === 'GET'
+          ? fail(401, 'UNAUTHENTICATED')
+          : json(
+              {
+                code: 'BAD_REQUEST',
+                title: 'Dữ liệu chưa hợp lệ',
+                errors: [{ field: 'login_id', code: 'is_string' }],
+              },
+              400,
+            ),
+      ),
+    );
+    render(<App />);
+    await fillLogin();
+    await screen.findByText('Vui lòng kiểm tra tên đăng nhập.');
+    const input = screen.getByLabelText('Tên đăng nhập');
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(document.getElementById(input.getAttribute('aria-describedby')!)?.textContent).toBe(
+      'Vui lòng kiểm tra tên đăng nhập.',
+    );
+    expect(screen.getByLabelText('Mật khẩu').getAttribute('aria-invalid')).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole('alert'));
+  });
+
+  it('uses server text for an unmapped business code rather than losing the explanation', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (request: Request) =>
+        pathname(request).endsWith('/logout')
+          ? fail(409, 'CREDIT_ALREADY_APPLIED', 'Khoản dư đã được sử dụng.')
+          : json(me()),
+      ),
+    );
+    render(<App />);
+    await screen.findByRole('heading', { name: 'Trang chủ · Kế toán' });
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng xuất' }));
+    await screen.findByText('Khoản dư đã được sử dụng.');
+  });
+
+  it('retries logout through the UI with the refreshed cookie token', async () => {
+    document.cookie = '__Host-sa_csrf=synthetic-old; Path=/; Secure';
+    let reads = 0;
+    const tokens: (string | null)[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (request: Request) => {
+        if (request.method === 'GET') {
+          if (++reads === 2) document.cookie = '__Host-sa_csrf=synthetic-refreshed; Path=/; Secure';
+          return json(me());
+        }
+        tokens.push(request.headers.get('X-CSRF-Token'));
+        return tokens.length === 1
+          ? fail(403, 'CSRF_INVALID')
+          : new Response(null, { status: 204 });
+      }),
+    );
+    render(<App />);
+    await screen.findByRole('heading', { name: 'Trang chủ · Kế toán' });
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng xuất' }));
+    await screen.findByRole('heading', { name: 'Đăng nhập' });
+    expect(tokens).toEqual(['synthetic-old', 'synthetic-refreshed']);
+    expect(reads).toBe(2);
+  });
 });
 
 describe('session API middleware', () => {
+  it('explicitly configures credentials instead of relying only on the Request default', async () => {
+    const NativeRequest = globalThis.Request;
+    const initializers: (RequestInit | undefined)[] = [];
+    class InspectRequest extends NativeRequest {
+      constructor(input: ConstructorParameters<typeof NativeRequest>[0], init?: RequestInit) {
+        super(input, init);
+        if (input instanceof NativeRequest) initializers.push(init);
+      }
+    }
+    vi.stubGlobal('Request', InspectRequest);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(null, { status: 204 })),
+    );
+    await createSessionApi(vi.fn()).logout('1');
+    expect(initializers.some((init) => init?.credentials === 'same-origin')).toBe(true);
+  });
+
+  it('does not retry a state-changing request under another account after CSRF refresh', async () => {
+    const expired = vi.fn();
+    let posts = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (request: Request) => {
+        if (request.method === 'GET') return json({ ...me(), id: '2' });
+        posts++;
+        return fail(403, 'CSRF_INVALID');
+      }),
+    );
+    await expect(createSessionApi(expired).logout('1')).rejects.toMatchObject({ status: 401 });
+    expect(posts).toBe(1);
+    expect(expired).toHaveBeenCalledTimes(1);
+  });
+
   it('restores CSRF from the readable host cookie after a page reload', async () => {
     document.cookie = '__Host-sa_csrf=synthetic-cookie-token; Path=/; Secure; SameSite=Lax';
     const fetcher = vi.fn(async () => new Response(null, { status: 204 }));
     vi.stubGlobal('fetch', fetcher);
-    await createSessionApi(vi.fn()).logout();
+    await createSessionApi(vi.fn()).logout('1');
     expect((fetcher.mock.calls[0] as unknown as [Request])[0].headers.get('X-CSRF-Token')).toBe(
       'synthetic-cookie-token',
     );
@@ -207,7 +359,7 @@ describe('session API middleware', () => {
         return fail(403, 'CSRF_INVALID');
       }),
     );
-    await expect(createSessionApi(expired).logout()).rejects.toMatchObject({
+    await expect(createSessionApi(expired).logout('1')).rejects.toMatchObject({
       code: 'CSRF_INVALID',
     });
     expect(posts).toBe(2);
