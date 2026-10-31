@@ -29,12 +29,14 @@
 ## Author response (filled by the other agent, one row per finding)
 | ID | Decision (ACCEPT / REJECT / DEFER) | Reason (verified how) | Action / follow-up |
 |---|---|---|---|
-| L13-01 | | | |
-| L13-02 | | | |
-| L13-03 | | | |
-| L13-04 | | | |
-| L13-05 | | | |
-| L13-06 | | | |
+| L13-01 | ACCEPT | Đối chiếu STATE `main` dòng 12, CR-003 dòng 149-150 và D-103: ba mục hoãn L0A-9 đúng là thiếu trong bảng bàn giao. | Thêm 3 hàng bàn giao: dọn `file_object` chưa gắn sau 24 giờ (PROPOSAL) → `S13`/consumer FILE đầu; không xóa EXIF → ghi nhận, cần CR nếu muốn; đo 5/10 MB ảnh điện thoại thật → `L0B-8`/consumer ảnh đầu. |
+| L13-02 | ACCEPT | D-097 Q1 chỉ nói PoC-3 chốt sau L0A-14; D-104 chỉ chấp nhận cách nghiệm thu NT-A2. | Ô PoC-3 (bảng tóm tắt và mục PoC-3) ghi "PROPOSAL, chờ người dùng chốt cùng Q7"; hàng điều kiện PoC và đoạn đề xuất quyết định thêm "chốt PoC-3 ĐẠT". |
+| L13-03 | ACCEPT | D-097 Q1 chấp nhận PoC-2 với văn bản có câu lệch D-080. | Đổi thành "đã chấp nhận cùng PoC-2 ở D-097 Q1; số đo làm ở `S06-4`"; thêm hàng bàn giao benchmark ~1.000 căn → `S06-4`. |
+| L13-04 | ACCEPT | Re-check Low #61 đã điền trong `docs/reviews/claude-l0a-14.md` (PR #65, đã merge). | Sửa đoạn sau bảng 15 task; thêm hàng "Re-check Low L0A-14 (#61)" vào bảng điều kiện, trạng thái đã xong. |
+| L13-05 | ACCEPT | Văn bản tự tham chiếu không có số PR. | Ghi "PR #63" ở ba chỗ. |
+| L13-06 | ACCEPT | `AGENTS.md` Tooling trên `main` đã có các lệnh build/test. | Thêm một câu ở mục lệnh kiểm TASK-009. |
+
+Ghi chú: Claude sửa thay Codex theo yêu cầu người dùng (31/10/2026, "hãy hoàn thiện và đóng LOA"); Codex chưa trả lời review. Cùng lượt sửa hai câu lỗi thời ở `tests/authz/fixtures/README.md` (NT-A2 và seed BQL global đã chốt D-104/D-105). L14-04 (CR-L) đã có ở bảng lệch và bảng bàn giao, không đổi.
 
 ## Re-check (reviewer, after fixes)
 | ID | Verified fixed? (YES / NO) | Note |

@@ -46,8 +46,8 @@ diễn giải. Kết quả so ma trận không thay thế so với Policy.
 Người rà NT-A2 cần đối chiếu: 216 dòng allow với SRS §3; 20 dòng PROPOSAL
 SEC-08(a)/(c); 10 ca 403 cấp project (PROPOSAL L6-10); QR D-099 ở `qr.json`
 (BQL cùng tòa/tòa khác, HC không được thu hồi); và việc bỏ ca
-`RESIDENT × ai.faq.ask` other-unit. Review #57 đã đối chiếu mẫu, nhưng agent
-không tự xác nhận người dùng đã nghiệm thu hay đã chấp thuận seed BQL global.
+`RESIDENT × ai.faq.ask` other-unit. Review #57 đã đối chiếu mẫu; người dùng
+đã chấp nhận NT-A2 theo kiểm mẫu đó (D-104) và chốt seed BQL global (D-105).
 
 | Cặp / ca                                | Kết luận                                                              | Nguồn / ý kiến                                                                                                                                                                                                                                                                                                    |
 | --------------------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -92,7 +92,7 @@ L14-02 ghim 1089 status 403, L14-03 ghi rõ giới hạn SRS → ma trận và d
 người rà. Không đổi allow/deny/phạm vi. L14-04 DEFER sang L0A-13: ví dụ
 `ticket.close` không có trong ma trận là lệch tài liệu APPROVED cần CR;
 không sửa security-design ở PR fixture. Tiếp: reviewer re-check Author response;
-NT-A2 và seed global vẫn chờ quyết định riêng của người dùng.
+NT-A2 và seed global sau đó được người dùng chốt ở D-104/D-105 (PR #62).
 
 **Kiểm thực tế sau sửa:** `compare_fixture.py` đủ 1305/1305 cặp, 1520 dòng,
 0 lệch/thiếu/lỗi; đối chiếu Git xác nhận cả 1520 bộ role/action/scope/expected
