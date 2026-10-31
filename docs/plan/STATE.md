@@ -1,5 +1,6 @@
 # Project state (short) — update at the end of every task
 
+31/10/2026: L0A-11 (#52): seed tổng hợp tất định (`db:reset` = drop → migrate → seed): 1 dự án, 2 tòa, 10 tài khoản đủ 9 vai (nhân viên chỉ một tòa; cư dân với `unit_id`/`person_id` giữ chỗ), mật khẩu ngẫu nhiên in một lần ở dev; chặn `NODE_ENV=production` và host lạ; CI so hai lần reset. Dời tới S01: phần tầng/căn/diện tích của DS-1 (cần bảng `unit`), thay giữ chỗ bằng FK thật.
 31/10/2026: L0A-9 (#49): module FILE — POST/GET /files, magic bytes + giới hạn theo purpose (PROPOSAL: ảnh 5 MB, tài liệu 10 MB), 404 gộp, FileAttachPort.claim (AF-014/NT-B7) + registry checker có test FK. Hoãn: dọn tệp chưa gắn (PROPOSAL 24 giờ, lát có job retention), xóa EXIF (ngoài SRS, không làm), đồng bộ DBML với FK/CHECK/enum data_origin của migration (CR khi rà DBML), mã 422 FILE_* vào api §3.
 31/10/2026: D-099 — chốt SEC-08 (b): BQL thu hồi QR trong tòa mình (SRS §3 rev.3); mở khóa L0A-14 của Codex (PR #48). L0A-9 (module FILE) mở PR #49, đang review.
 31/10/2026: D-098 — duyệt RPO 24 giờ / RTO 4 giờ (NFR-12); sao lưu hằng ngày, diễn tập khôi phục trước demo; cài ở L0B-4/L0B-10/S13-3. Claude tiếp L0A-9 (module FILE) → L0A-11 (seed) theo queue §3.
