@@ -1,4 +1,5 @@
 # Project state (short) — update at the end of every task
+31/10/2026: D-102 — người dùng duyệt CR-003 loại B (B1…B5) trên PR #56: 401 chung (bỏ `ACCOUNT_LOCKED`), tệp 5/10 MB, Kế toán/Thủ quỹ không thấy SĐT/email, `authz.denied` giới hạn tần suất, cột `job_queue.requested_by` (DBML đã thêm; migration + đổi code ở PR riêng khi consumer đầu cần, S04/S06).
 31/10/2026: D-101 — người dùng duyệt CR-003 loại A (nhánh `claude/apply-cr-003-a`, xếp chồng trên PR #54): áp A1…A11 vào api §3/§8.17, security §4/§8/§14.1, ui-flows UF-B12, DBML + views, data-model, gate3-closure, sequence, plan; A11 theo D-100. Loại B (B1…B5, gồm con số tệp 5/10 MB) chờ người dùng. DBML chưa parse lại.
 31/10/2026: CR-003 DRAFT (nhánh `claude/l0a-13-design-cr`, `docs/design/cr-003-l0a-deviations.md`): gom 16 lệch code L0A so với Gate 3 — 11 loại A (chỉ đồng bộ tài liệu) và 5 loại B (đổi hành vi, cần duyệt: ACCOUNT_LOCKED, giới hạn tệp 5/10 MB, PII Kế toán/Thủ quỹ, tần suất authz.denied, `job_queue.requested_by`); số CR-002 đã dùng ở `docs/requirements/`. Chờ người dùng duyệt; chưa sửa tài liệu APPROVED.
 

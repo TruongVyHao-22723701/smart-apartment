@@ -53,7 +53,7 @@ Dạng `application/problem+json` (RFC 9457; SOURCE CLAIM, chưa đối chiếu 
 | HTTP | Khi nào | Ví dụ `code` |
 |---|---|---|
 | 400 | đầu vào sai định dạng | `BAD_REQUEST` |
-| 401 | chưa đăng nhập/phiên hết hạn/thu hồi/tài khoản khóa tạm | `UNAUTHENTICATED`, `ACCOUNT_LOCKED` |
+| 401 | chưa đăng nhập/phiên hết hạn/thu hồi/tài khoản khóa tạm | `UNAUTHENTICATED` |
 | 403 | thiếu action trong phạm vi hợp lệ; sai CSRF | `FORBIDDEN`, `CSRF_INVALID`, `SEPARATION_OF_DUTIES`, `AI_STOPPED` |
 | 404 | không tồn tại **hoặc ngoài phạm vi/quan hệ cư trú** (không phân biệt) | `NOT_FOUND` |
 | 405 | không có thao tác sửa/xóa (sổ cái, nhật ký) | `METHOD_NOT_ALLOWED` |
@@ -65,10 +65,12 @@ Dạng `application/problem+json` (RFC 9457; SOURCE CLAIM, chưa đối chiếu 
 
 Thân yêu cầu quá lớn hoặc `Content-Type` không hỗ trợ ngoài `POST /files` ⇒ 400 `BAD_REQUEST` (CR-003 A5).
 
+Đăng nhập thất bại vì bất kỳ lý do nào, kể cả khóa tạm, trả 401 `UNAUTHENTICATED` với cùng thông điệp, nhắc khả năng đang tạm khóa; không tiết lộ tài khoản có tồn tại hay đang khóa (NFR-01; D-093a, CR-003 B1).
+
 Ba mã `EVIDENCE_REQUIRED`, `BATCH_NOT_APPROVED`, `CAPACITY_FULL` được suy ra từ sequence-detailed §7.1 và bổ sung ở rev.3 (PROPOSAL, SQ-5); `BATCH_REVOKED` chỉ là mã lỗi nội bộ của job (`last_error`), không phải mã HTTP.
 Rev.4 (PROPOSAL) thêm: 409 `CREDIT_ALREADY_APPLIED` (đảo/chuyển khi `credit_in` đã tiêu, AF-009); `REFUND_EXCEEDS_CREDIT` (422 lúc đề nghị, 409 lúc duyệt, AF-010).
 
-Quy tắc phân biệt 403/404: đối tượng cư dân không thuộc quan hệ hiệu lực, hoặc ngoài tòa được gán ⇒ **404** (FR-AUTH-03); đã thấy được đối tượng nhưng thiếu action ⇒ **403**. Cả hai ghi `authz.denied` (không nội dung).
+Quy tắc phân biệt 403/404: đối tượng cư dân không thuộc quan hệ hiệu lực, hoặc ngoài tòa được gán ⇒ **404** (FR-AUTH-03); đã thấy được đối tượng nhưng thiếu action ⇒ **403**. Cả hai ghi `authz.denied` (không nội dung), có giới hạn tần suất theo (người, action, đối tượng) trong một cửa sổ cấu hình; số lần bị gộp ghi ở `suppressed` của bản ghi kế tiếp, log ứng dụng ghi đủ mọi lần (D-102, CR-003 B4).
 
 ## 4. Phân trang, lọc, sắp xếp
 

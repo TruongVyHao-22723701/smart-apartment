@@ -193,7 +193,7 @@ Quy tắc chung: mọi lỗi hiển thị `title`/`detail` tiếng Việt từ m
 |---|---|
 | 400 `BAD_REQUEST` | Báo lỗi cạnh trường nếu có `errors[].field`; không đóng biểu mẫu |
 | 401 `UNAUTHENTICATED` | Hộp thoại đăng nhập lại tại chỗ, khóa theo tài khoản ban đầu; đổi tài khoản thì xóa nháp và thao tác chờ, không tự gửi lại (§3.8) |
-| 401 `ACCOUNT_LOCKED` | Màn hình đăng nhập: "Tài khoản tạm khóa, thử lại sau hoặc liên hệ BQL"; không tiết lộ thời hạn chính xác nếu máy chủ không trả |
+| 401 `UNAUTHENTICATED` ở `POST /auth/login` | Màn hình đăng nhập hiện đúng thông điệp máy chủ ("…hoặc tài khoản đang tạm khóa. Hãy thử lại sau"); không có màn hình khóa riêng và không đếm ngược (D-093a, CR-003 B1) |
 | 403 `FORBIDDEN` | "Bạn không có quyền thực hiện thao tác này" + ẩn nút ở lần hiển thị sau; không gợi ý quyền nào thiếu |
 | 403 `CSRF_INVALID` | Lấy lại phiên (`GET /auth/me`) rồi thử lại **một lần** với đúng `Idempotency-Key`; vẫn lỗi thì yêu cầu đăng nhập lại |
 | 403 `SEPARATION_OF_DUTIES` | "Bạn là người lập, cần người khác duyệt" tại nút Duyệt; nút bị vô hiệu cho đối tượng đó |

@@ -3,7 +3,7 @@
 **Trạng thái:** DRAFT (chưa Gate 3; chờ Codex review chéo) · **Ngày:** 19/10/2026
 **Nguồn lược đồ:** [smart-apartment.dbml](dbml/smart-apartment.dbml) (rev.4: 75 bảng, 17 TableGroup, 147 quan hệ, parse OK 7 tệp 30/10/2026; rev.3: 74 bảng, 144 quan hệ; parse OK bằng `@dbml/core` 11.0.0 cho tệp chính và 6 view, 30/10/2026; bản 66 bảng đã parse bằng `@dbml/core`, bản rev.1 chỉ kiểm bằng script nội bộ — parse `@dbml/core` NOT RUN). ERD xuất ảnh bằng dbdiagram.io do **người dùng** thực hiện (D-056); tài liệu này là từ điển dữ liệu và quy tắc mà DBML không biểu diễn được.
 **Cơ sở:** D-053 (ADR-P03, P04, P07, P10, P12), D-054, D-056, D-022; [domain-model](../models/domain-model-v0.1.md), [SRS](../requirements/srs-v0.1.md). Nhãn: FACT · SOURCE CLAIM · ASSUMPTION · PROPOSAL · APPROVED. **Mọi lựa chọn trong tài liệu này là PROPOSAL** trừ ràng buộc nêu rõ là đã duyệt ở ADR.
-**CR-003 (áp dụng 31/10/2026, phần A):** DBML thêm ràng buộc đã chạy ở migration L0A: `role_assignment.valid_to` bao gồm + CHECK, `file_object` FK/CHECK/chỉ mục, trigger và CHECK của `approval_request`, 3 Ref `building_id`. Số bảng/quan hệ ở dòng trên chưa tính lại (+3 quan hệ; parse `@dbml/core` NOT RUN).
+**CR-003 (áp dụng 31/10/2026, phần A):** DBML thêm ràng buộc đã chạy ở migration L0A: `role_assignment.valid_to` bao gồm + CHECK, `file_object` FK/CHECK/chỉ mục, trigger và CHECK của `approval_request`, 3 Ref `building_id`; `job_queue.requested_by` + Ref `user_account` (B5, D-102; code vẫn đọc từ `payload` đến PR migration riêng). Số bảng/quan hệ ở dòng trên chưa tính lại (+3 quan hệ; parse `@dbml/core` NOT RUN).
 
 **Không có** mã ứng dụng, script migration chạy được, Dockerfile hay dữ liệu thật. SQL dưới đây chỉ là **mô tả** để thiết kế migration ở bước implement.
 

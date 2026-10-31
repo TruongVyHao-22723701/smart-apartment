@@ -229,6 +229,7 @@ Table job_queue {
   id bigint [pk, increment]
   kind varchar(50) [not null, note: 'notify.deliver, notify.remind, fee.generate, maintenance.generate, ticket.overdue, retention.sweep, ai.a3.run, ticket.autoclose, residency.apply_end, residency.sweep_end (AF-006), alert.generate (AF-011)']
   payload jsonb [not null]
+  requested_by bigint [note: 'người khởi tạo (null = hệ thống/cron); quyền xem GET /jobs/{id}; thay khóa requested_by trong payload (D-102, CR-003 B5)']
   parent_job_id bigint [note: 'PROPOSAL rev.3 (SEQ-F1): job con trỏ job cha (fee.generate chunk ~50 căn); GET /jobs/{cha} tổng hợp từ con']
   dedupe_key varchar(150) [unique, note: 'chống tạo việc trùng; consumer idempotent. Quy ước chứa slot/kỳ (SEQ-F5): cron:<kind>:<slot>, fee.generate:{batch}:{version} (cha), fee.generate:{batch}:{version}:{chunk} (con). Không xóa dòng done trước hạn khử trùng (retention cấu hình): xóa dòng done = mất chống trùng']
   run_at timestamptz [not null, default: `now()`]
