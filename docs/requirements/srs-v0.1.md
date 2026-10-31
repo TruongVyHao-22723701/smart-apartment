@@ -1,7 +1,7 @@
 # Đặc tả yêu cầu hệ thống (SRS gọn) — v0.1 (TASK-005)
 
 **Trạng thái:** APPROVED (Gate 1, 19/10/2026, D-036, D-039 bản PlantUML; mức nghiệp vụ, ASSUMPTION và SR-xx vẫn là mặc định) · **Ngày:** 18/10/2026
-**Sửa đổi:** rev.2 — NFR-12 đặt RPO/RTO theo D-098 (31/10/2026, USER DECISION). rev.1 — áp dụng [CR-001](change-request-cr-001-v0.1.md) ngày 19/10/2026 theo lệnh người dùng (D-061…D-077). Các mục CR-001 là USER DECISION; **không** phải phê duyệt Gate 3. Dòng có "(CR-001)" là nội dung mới/sửa; mục OPEN của CR-001 ghi ở §8 (SR-10…SR-14).
+**Sửa đổi:** rev.3 — ô BQL hàng "Tạo QR khách/shipper" làm rõ quyền thu hồi theo D-099 (31/10/2026). rev.2 — NFR-12 đặt RPO/RTO theo D-098 (31/10/2026, USER DECISION). rev.1 — áp dụng [CR-001](change-request-cr-001-v0.1.md) ngày 19/10/2026 theo lệnh người dùng (D-061…D-077). Các mục CR-001 là USER DECISION; **không** phải phê duyệt Gate 3. Dòng có "(CR-001)" là nội dung mới/sửa; mục OPEN của CR-001 ghi ở §8 (SR-10…SR-14).
 **Cơ sở cho phép:** D-031 (gỡ D-002 chỉ cho SRS + AC). **Chưa** kiến trúc, stack, ERD, API, code.
 **Đầu vào:** [process-catalog](../analysis/process-catalog-v0.1.md) (P, BR, EX, ST) · [success-criteria](../analysis/success-criteria-v0.1.md) (SC, DEMO) · [boundary](../analysis/business-domain-and-boundary-v0.1.md) · [decision-log](../../research/decision-log.md) (D-009…D-032).
 **Cấu trúc tham chiếu (PROPOSAL):** ISO/IEC/IEEE 29148 (mức chọn lọc) và ISO/IEC 25010 cho NFR; chưa đối chiếu văn bản chuẩn.
@@ -66,7 +66,7 @@ Ký hiệu: **X** = thực hiện (tạo/sửa theo luồng) · **D** = duyệt 
 | Xử lý work order, checklist | – | – | V | – | – | X | – | – | – |
 | Lập/duyệt kế hoạch bảo trì | – | – | X+D | – | – | X (lập) | – | – | D (nếu bật) |
 | Quét QR thiết bị | – | – | – | – | – | X | – | – | – |
-| Tạo QR khách/shipper | X (căn mình) | V | V | – | – | – | V | – | – |
+| Tạo QR khách/shipper | X (căn mình) | V | V + thu hồi (FR-QR-06, D-099) | – | – | – | V | – | – |
 | Duyệt chuyển đồ/thi công | X (yêu cầu) | D | D | – | – | – | V | – | – |
 | Quét/xác nhận tại chốt | – | – | – | – | – | – | X | – | – |
 | Soạn/phát thông báo | V (nhận) | X | D (thông báo chung) | – | – | – | – | – | – |
