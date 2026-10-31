@@ -5,6 +5,7 @@ Thêm dòng mới ở đầu mục 1 khi kết thúc task; `STATE.md` chỉ gi�
 
 ## 1. Nhật ký
 
+- 31/10/2026: S01-2 (`claude/s01-2-people`, PR #81): person/residency, `PgResidencyReader`, seed thật; #78 (D-110, D-111) và #76 (L0B-1) đã merge; opus review: RV-01/02 sửa, RV-03 (PII chéo tòa) chờ người dùng nên #81 chưa merge
 - 31/10/2026: L0B-1 (`codex/l0b-1-account-admin`): 6 endpoint quản trị tài khoản/vai trò, QT-01/02, reset thu hồi phiên tường minh kể cả cùng timestamp, audit không PII/secret, POST idempotency không mật khẩu, port CR-004 giữ chỗ. Test API 148/148, NT-A 58/58, admin PG 7/7, web 43/43; suite admin có lệnh riêng trong README, chưa tự chạy trong CI chung. Buộc đổi lần đầu chưa có (code CR-004 làn A sau merge). Chờ Claude + opus review, không tự merge.
 
 - 31/10/2026: L0B-3 (`claude/l0b-3-ratelimit`): giới hạn tốc độ trong tiến trình sau `RateLimitStore` (cửa sổ trượt, dọn khóa, trần 10 000 khóa); middleware trước mọi guard cho đăng nhập (IP + băm login id, trước argon2), request ẩn danh theo IP, request có cookie theo IP (chặn cookie giả); interceptor theo người dùng; 429 `RATE_LIMITED` + `Retry-After`; `TRUST_PROXY` (mặc định tắt). Giá trị mặc định duyệt ở D-109. NT-H5 bằng route test; NT-A 58/58, test ratelimit/auth 35/35.
