@@ -65,6 +65,8 @@ Quy tắc bổ sung:
 | Thông báo (announcement) | có `notice_delivery` cho residency của mình | `person_id` |
 | Xe/thẻ | căn mình, đăng ký qua `residency` hiệu lực | `unit_id` |
 | Hỏi đáp A2 | chỉ tài liệu `approved` còn hiệu lực; không dữ liệu căn khác (FR-AI-09) | — |
+| Việc được giao (`ticket.read_assigned`, `work_order.*`, `checklist.submit`, `asset_qr.scan`, `incident.log_assigned`, `incident.confirm_recovery`, `incident.assign_when_bql_absent`) | nhân viên là người được giao (`assignee`) của đối tượng, hoặc ca/thiết bị được giao; kiểm ở service của module sở hữu đối tượng, Policy chỉ kiểm vai trò + tòa (CR-003 A8) | `building_id` |
+| Hồ sơ/căn của chính mình (`person.read_own`, `unit.read_own`, `ai.faq.ask`) | `person_id` của tài khoản; căn qua `residency` hiệu lực; `ai.faq.ask` chỉ cần phiên | `person_id`, `unit_id` |
 
 Staff: lọc theo `building_id` của `role_assignment`. Truy vấn danh sách luôn thêm điều kiện phạm vi ở tầng repository (không chỉ kiểm sau khi đọc), để không lộ qua số lượng/phân trang.
 
@@ -250,7 +252,7 @@ Mỗi hàng là một `action` trong `audit_log` (một sự kiện ⇒ đúng m
 | Thông báo | `announcement.publish`, `.withdraw`, `.correct` | FR-NTF |
 | Tiện ích | `booking.create`, `.cancel`, `.noshow`, `.amenity_config` | FR-AMN |
 | AI | `ai.suggest`, `.decide`, `.flag_open`, `.flag_close`, `ai.control_change` (Kill Switch, cờ A1/A2/A3/OCR, cờ External LLM, đổi nhà cung cấp/hạn mức), `ai.blocked_by_guard` | FR-AI, ADR-P15 §2.2 |
-| Bảo mật | `auth.login_success` (tùy cấu hình), `auth.login_fail` (qua `login_attempt`), `auth.logout`, `auth.session_revoked`, `authz.denied` (cặp vai trò/action/đối tượng, không nội dung) | FR-AUTH-02, NFR-01 |
+| Bảo mật | `auth.login_success` (tùy cấu hình), `auth.login_fail` (qua `login_attempt`), `auth.logout`, `auth.session_revoked`, `auth.account_temp_locked` (khóa tạm do vượt ngưỡng đăng nhập sai; đối tượng `user_account`, người thực hiện = hệ thống, không ghi tên đăng nhập nhập sai), `authz.denied` (cặp vai trò/action/đối tượng, không nội dung) | FR-AUTH-02, NFR-01 |
 | Đính chính | `audit.correct` (`corrects_audit_id`) | FR-AUD-07 |
 
 Quy tắc: audit đọc theo quyền (§5: xem nhật ký); không có endpoint ghi/sửa/xóa (FR-AUD-01); Kill Switch có audit `người, thời điểm, giá trị cũ/mới, lý do` (ADR-P15 §2.2). Log ứng dụng (JSON) tách riêng, không PII, có mã tương quan.
@@ -334,7 +336,7 @@ Cổng CI: **mọi ca dưới đây phải đạt** trước khi gộp.
 
 ### 14.1. Nhóm A — ma trận action × vai trò (sinh từ dữ liệu, kỳ vọng độc lập)
 
-NT-A1: với **mỗi cặp (vai trò, action)** của §5.2 (1.260 cặp ở rev.1; số sinh tự động ở dòng Quy mô) sinh một ca: cặp được cấp ⇒ cho phép trong phạm vi hợp lệ; cặp không được cấp ⇒ 403/404 và có `authz.denied`. Cổng này kiểm cả ô có giá trị (không chỉ ô "–"), ví dụ BQT `ticket.close` bị chặn dù BQT có `ticket_summary.read`; Bảo vệ `vehicle.approve` bị chặn dù có `vehicle.lookup`; Kế toán `fee_notice.approve` bị chặn dù có `fee_notice.review`.
+NT-A1: với **mỗi cặp (vai trò, action)** của §5.2 (1.305 cặp, 145 action × 9 vai trò; số sinh tự động ở dòng Quy mô) sinh một ca: cặp được cấp ⇒ cho phép trong phạm vi hợp lệ; cặp không được cấp ⇒ 403/404 và có `authz.denied`. Cổng này kiểm cả ô có giá trị (không chỉ ô "–"), ví dụ BQT `ticket.close` bị chặn dù BQT có `ticket_summary.read`; Bảo vệ `vehicle.approve` bị chặn dù có `vehicle.lookup`; Kế toán `fee_notice.approve` bị chặn dù có `fee_notice.review`.
 NT-A2: **kỳ vọng độc lập với Policy:** bảng kỳ vọng nằm trong tệp fixture kiểm thử riêng, tạo từ SRS §3 và được người rà soát đối chiếu từng hàng; test **không** import dữ liệu Policy để tự xác nhận. Một kiểm tự động phụ: ô "–" trong SRS ⇒ vai trò không có action nào trong hàng.
 NT-A3: ca riêng cho phân biệt đọc / tạo / thu hồi / duyệt: người tạo QR và BQL thu hồi được, Hành chính chỉ đọc; V không tự thành quyền revoke (FR-QR-06).
 
@@ -471,7 +473,7 @@ Cơ sở: nhóm chương của OWASP ASVS (**SOURCE CLAIM từ kiến thức nh�
 | SEC-04 | BQL_HEAD có được hủy Kill Switch? | Không (D-050: chỉ SYSADMIN) |
 | SEC-05 | Quyền xem PII của BQT trong phạm vi duyệt (BR-784) | Chỉ tổng hợp; PII chi tiết khi cần duyệt hiện tối thiểu hóa |
 | SEC-06 | Che SĐT theo vai trò (mức che) | Che giữa; vai trò liên hệ thấy đủ |
-| SEC-08 | Đối tượng của ô `D` hàng 1 (BQL) và nhóm action của hàng 18 (BQL thu hồi QR; **hàng 18 đã chốt D-099**) | `profile.approve`; BQL được `access_pass.revoke` theo FR-QR-06 |
+| SEC-08 | Đối tượng của ô `D` hàng 1 (BQL) và nhóm action của hàng 18 (BQL thu hồi QR; **hàng 18 đã chốt D-099, mục (b) đã đóng**) | `profile.approve`; BQL được `access_pass.revoke` theo FR-QR-06 |
 | SEC-07 | Bảo vệ tài khoản SYSADMIN khi chưa có MFA | Phiên ngắn hơn, audit đầy đủ, mật khẩu mạnh; ghi R-13 |
 | SEC-09 | Hàng chờ chưa định danh (cấp dự án) có cho KT/TQ gán theo tòa thấy? | Không, chỉ `global` (data-model §4A, DM-09) |
 | SEC-10 | Trần thời gian xem lịch sử với dữ liệu giữ toàn bộ (SR-10) | Chưa đặt trần (theo retention loại dữ liệu, D-081); cần quyết nếu luật (A09) đòi |

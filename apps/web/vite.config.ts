@@ -14,6 +14,7 @@ export default defineConfig({
   },
   test: {
     include: ['src/**/*.test.{ts,tsx}'],
-    environment: 'node',
+    environment: 'jsdom',
+    environmentOptions: { jsdom: { url: 'https://smart-apartment.local' } },
   },
 });

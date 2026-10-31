@@ -358,14 +358,14 @@ Table role_assignment {
   building_id bigint [note: 'bắt buộc khi scope=building']
   unit_id bigint [note: 'bắt buộc khi scope=unit']
   valid_from date [not null]
-  valid_to date
+  valid_to date [note: 'ngày kết thúc, có tính: hiệu lực [valid_from, valid_to] như residency (D-093); CHECK valid_to >= valid_from']
   granted_by bigint [not null]
   created_at timestamptz [not null, default: `now()`]
   indexes {
     (user_id, valid_to)
     (role_code, building_id)
   }
-  Note: 'FR-AUTH-02, FR-AUTH-07. Thay đổi ghi audit_log. Role RESIDENT: quyền thực tế suy từ residency hiệu lực, không từ scope.'
+  Note: 'FR-AUTH-02, FR-AUTH-07. Thay đổi ghi audit_log. Role RESIDENT: quyền thực tế suy từ residency hiệu lực, không từ scope. CHECK hình dạng theo scope: global ⇒ không tòa/căn; building ⇒ có tòa, không căn; unit ⇒ có căn.'
 }
 
 Table auth_session {
@@ -418,7 +418,7 @@ Table approval_request {
     (subject_type, subject_id, round, step) [unique]
     (status, step_role, building_id)
   }
-  Note: 'FR-AUTH-04: CHECK decided_by <> requested_by khi cấu hình tách quyền bật (kiểm ở service + trigger). BQT bật/tắt = cấu hình (D-018).'
+  Note: 'FR-AUTH-04: CHECK decided_by <> requested_by khi cấu hình tách quyền bật (kiểm ở service + trigger). BQT bật/tắt = cấu hình (D-018). Trigger sa_approval_request_guard giữ máy trạng thái (chỉ pending → approved/rejected/cancelled; bước sau chỉ khi bước trước approved) và maker-checker (decided_by khác requested_by và người đã duyệt bước trước), trừ khi giao dịch đặt GUC sa.separation_disabled = on (service đặt khi cấu hình tắt tách quyền; lớp phòng thủ thứ hai, không phải kiểm soát truy cập). CHECK: trạng thái khớp decided_by/decided_at/reason; cancelled có decided_at, decided_by có thể NULL (hệ thống hủy). Không DELETE (CR-003 A4).'
 }
 
 // ===================== MODULE: FILES =====================
@@ -435,7 +435,10 @@ Table file_object {
   created_at timestamptz [not null, default: `now()`]
   retention_until date [note: 'FR-AUD-06: ảnh đồng hồ (12 tháng, cấu hình)']
   deleted_at timestamptz [note: 'xóa mềm bởi job retention; tệp thật xóa khỏi volume']
-  Note: 'Ảnh cư dân/đồng hồ có thể chứa PII (PII:image). Không gửi ra ngoài (D-022, FR-AI-04).'
+  indexes {
+    (uploaded_by, created_at)
+  }
+  Note: 'Ảnh cư dân/đồng hồ có thể chứa PII (PII:image). Không gửi ra ngoài (D-022, FR-AI-04). CHECK: sha256 là 64 hex thường; size_bytes > 0. sa_app chỉ INSERT/SELECT và UPDATE deleted_at. Không có cột đã-gắn (AF-014): FileAttachPort.claim quyết định (CR-003 A3).'
 }
 
 // ===================== MODULE: VEHICLE =====================
@@ -1547,6 +1550,8 @@ Ref: auth_session.user_id > user_account.id
 Ref: approval_request.requested_by > user_account.id
 Ref: approval_request.decided_by > user_account.id
 Ref: file_object.uploaded_by > user_account.id
+Ref: file_object.building_id > building.id
+Ref: approval_request.building_id > building.id
 Ref: vehicle.residency_id > residency.id
 Ref: vehicle.unit_id > unit.id
 Ref: card.residency_id > residency.id
@@ -1648,6 +1653,7 @@ Ref: ocr_attempt.reading_id > meter_reading.id
 Ref: iot_device.building_id > building.id
 Ref: iot_event.device_id > iot_device.id
 Ref: audit_log.actor_user_id > user_account.id
+Ref: audit_log.building_id > building.id
 Ref: audit_log.corrects_audit_id - audit_log.id
 Ref: ai_control_event.changed_by > user_account.id
 

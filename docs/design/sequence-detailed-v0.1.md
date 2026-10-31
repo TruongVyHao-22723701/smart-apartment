@@ -99,7 +99,7 @@ External LLM ngoài L0, Payload Approval Policy, PayloadGuard (chỉ điểm ch�
 
 | # | Câu hỏi | Mặc định đề xuất |
 |---|---|---|
-| SQ-1 | Tự dựng hay pg-boss? | Giữ `JobQueuePort`; PoC pg-boss trước (migration bằng vai riêng, runtime không DDL, enqueue/complete cùng giao dịch nghiệp vụ, kill/reclaim, stale completion). PoC **NOT RUN**, cài gói bên thứ ba cần người dùng đồng ý. Chỉ khi PoC không đạt mới tự dựng tối thiểu |
+| SQ-1 | Tự dựng hay pg-boss? | Giữ `JobQueuePort`; PoC pg-boss trước (migration bằng vai riêng, runtime không DDL, enqueue/complete cùng giao dịch nghiệp vụ, kill/reclaim, stale completion). PoC **NOT RUN**, cài gói bên thứ ba cần người dùng đồng ý. Chỉ khi PoC không đạt mới tự dựng tối thiểu. **Kết quả (PoC-2, D-097 Q1, CR-003 A1):** pg-boss không đạt; đã tự dựng `SKIP LOCKED` trên `job_queue` đúng DBML |
 | SQ-2 | Sửa DBML cho SEQ-F2/F3 và data-model §6 (SEQ-F1) | **Đã xử lý rev.3** (DBML, view sinh lại, parse 7 tệp OK, data-model §6/§15A, api §3/§8.17/§9.6); chờ Codex re-check |
 | SQ-3 | Cỡ chunk phát hành lô | 50 căn, đo lại trên dữ liệu tổng hợp |
 | SQ-4 | `failed` vs `dead` | **Đã xử lý rev.3** như SEQ-F4 |

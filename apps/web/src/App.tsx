@@ -1,30 +1,37 @@
-import { useEffect, useState } from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { RoleShell } from './app/RoleShell';
+import { LoginPage } from './features/auth/LoginPage';
+import { SessionProvider, useSession } from './features/auth/session';
 
-type ApiState = 'checking' | 'ready' | 'unavailable';
-
-const LABEL: Record<ApiState, string> = {
-  checking: 'Đang kiểm tra kết nối…',
-  ready: 'API và cơ sở dữ liệu sẵn sàng',
-  unavailable: 'Không kết nối được API hoặc cơ sở dữ liệu',
-};
-
-/** Placeholder page for the skeleton (T08-L0A-1); the real shell arrives in T08-L0A-10. */
-export function App() {
-  const [api, setApi] = useState<ApiState>('checking');
-
-  useEffect(() => {
-    fetch('/api/v1/ready')
-      .then((res) => setApi(res.ok ? 'ready' : 'unavailable'))
-      .catch(() => setApi('unavailable'));
-  }, []);
-
+function SessionRoutes() {
+  const { user, loading } = useSession();
+  if (loading)
+    return (
+      <main className="mx-auto max-w-xl p-6">
+        <h1 className="text-2xl font-semibold">Smart Apartment</h1>
+        <p role="status" className="mt-4">
+          Đang kiểm tra kết nối và phiên đăng nhập…
+        </p>
+      </main>
+    );
   return (
-    <main className="mx-auto max-w-xl p-6">
-      <h1 className="text-2xl font-semibold">Smart Apartment</h1>
-      <p className="mt-2 text-slate-600">Hệ thống thông tin quản lý chung cư (bản khung)</p>
-      <p role="status" className="mt-4 text-sm">
-        {LABEL[api]}
-      </p>
-    </main>
+    <Routes>
+      <Route path="/login" element={user ? <Navigate to="/" replace /> : <LoginPage />} />
+      <Route
+        path="/"
+        element={user ? <RoleShell key={user.id} /> : <Navigate to="/login" replace />}
+      />
+      <Route path="*" element={<Navigate to={user ? '/' : '/login'} replace />} />
+    </Routes>
+  );
+}
+
+export function App() {
+  return (
+    <BrowserRouter>
+      <SessionProvider>
+        <SessionRoutes />
+      </SessionProvider>
+    </BrowserRouter>
   );
 }

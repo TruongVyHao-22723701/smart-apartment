@@ -59,9 +59,11 @@ Dạng `application/problem+json` (RFC 9457; SOURCE CLAIM, chưa đối chiếu 
 | 405 | không có thao tác sửa/xóa (sổ cái, nhật ký) | `METHOD_NOT_ALLOWED` |
 | 409 | xung đột trạng thái/đồng thời; cảnh báo trùng cần xác nhận | `SLOT_TAKEN`, `CAPACITY_FULL`, `PAYMENT_DUPLICATE_WARNING`, `PASS_NO_USES`, `STATE_CONFLICT`, `PERIOD_LOCKED`, `BATCH_NOT_APPROVED` (lô chưa duyệt hoặc nội dung/phiên bản đổi so với bản đã duyệt) |
 | 412 | `If-Match` không khớp phiên bản | `VERSION_MISMATCH` |
-| 422 | đầu vào hợp lệ về cú pháp nhưng sai quy tắc nghiệp vụ | `READING_DECREASE`, `PHOTO_REQUIRED`, `QUOTA_EXCEEDED`, `IDEMPOTENCY_MISMATCH`, `REASON_REQUIRED`, `EVIDENCE_REQUIRED` (thiếu chứng từ/chứng cứ bắt buộc), `AREA_MISSING` |
+| 422 | đầu vào hợp lệ về cú pháp nhưng sai quy tắc nghiệp vụ | `READING_DECREASE`, `PHOTO_REQUIRED`, `QUOTA_EXCEEDED`, `IDEMPOTENCY_MISMATCH`, `REASON_REQUIRED`, `EVIDENCE_REQUIRED` (thiếu chứng từ/chứng cứ bắt buộc), `AREA_MISSING`, `FILE_TYPE_NOT_ALLOWED` (loại/MIME/magic bytes không khớp `purpose`), `FILE_TOO_LARGE` (vượt giới hạn của `purpose`) |
 | 429 | vượt giới hạn tốc độ | `RATE_LIMITED` (kèm `Retry-After`; dùng cả ở quét QR, seq-01) |
 | 5xx | lỗi hệ thống; chi tiết chỉ trong log (không PII) | `INTERNAL` |
+
+Thân yêu cầu quá lớn hoặc `Content-Type` không hỗ trợ ngoài `POST /files` ⇒ 400 `BAD_REQUEST` (CR-003 A5).
 
 Ba mã `EVIDENCE_REQUIRED`, `BATCH_NOT_APPROVED`, `CAPACITY_FULL` được suy ra từ sequence-detailed §7.1 và bổ sung ở rev.3 (PROPOSAL, SQ-5); `BATCH_REVOKED` chỉ là mã lỗi nội bộ của job (`last_error`), không phải mã HTTP.
 Rev.4 (PROPOSAL) thêm: 409 `CREDIT_ALREADY_APPLIED` (đảo/chuyển khi `credit_in` đã tiêu, AF-009); `REFUND_EXCEEDS_CREDIT` (422 lúc đề nghị, 409 lúc duyệt, AF-010).
@@ -389,6 +391,8 @@ Quy tắc id tham chiếu (AF-014): `file_id` trong thân yêu cầu chỉ gắn
 | Endpoint | Mô tả | Quyền (action) | Idem | FR |
 |---|---|---|---|---|
 | `GET /jobs/{id}` | Trạng thái việc nền do mình khởi tạo (202 → poll) | theo người tạo job | - | FR-FEE-06, FR-FEE-08, FR-PAY-09 |
+
+Thân 200 của `GET /jobs/{id}`: `id`, `kind`, `status`, `result`, `children{total,active,done,failed,dead}`, `created_at`, `finished_at`. Chỉ người đã yêu cầu job xem được; người khác và job hệ thống (cron) ⇒ 404 `NOT_FOUND` để không dò được id (CR-003 A9).
 
 Ghi chú: các endpoint `(job)` (lập dự thảo hàng loạt, phát hành kỳ, nhắc nợ, A3, retention) chạy bằng hàng đợi PostgreSQL và trả **202** kèm `job_id`; client poll `GET /jobs/{id}`. **Trạng thái tổng hợp (PROPOSAL rev.3, SEQ-F1):** với job cha (vd phát hành lô), `GET /jobs/{id}` trả `status` tổng hợp từ các job con theo `job_queue.parent_job_id`: `running` nếu còn con `queued/running`; `failed`/`dead` nếu có con lỗi (kèm số con lỗi); `done` chỉ khi mọi con `done`; `result` = cộng dồn `job_queue.result` của con (số phát hành, `missing_reading`, bị chặn; không PII). Việc ghi tiền/QR/đặt chỗ **không** đi qua hàng đợi (đồng bộ, NFR-05).
 

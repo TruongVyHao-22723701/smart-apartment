@@ -48,7 +48,7 @@ Nhãn đề xuất: FIX = sửa DRAFT trước Gate 3; DEFER = dời sang lát N
 | SEQ-F4 | Ngữ nghĩa `failed` vs `dead` (trùng SQ-4) | DBML, job | FIX | `failed` = lỗi nghiệp vụ không thử lại; `dead` = hết lần thử |
 | SEQ-F5 | `dedupe_key UNIQUE` toàn cục: dọn `done` xóa chống trùng; job định kỳ cần slot | DBML, job | FIX | Key chứa slot/kỳ; không xóa `done` trước hạn khử trùng |
 | SEQ-F6 | `adjustment` thiếu cột nối hai giao dịch `move_payment` | DBML, tiền | FIX (xác nhận) | Nối qua `ledger_entry.adjustment_id` + `approval_request`; xác nhận bằng Codex |
-| SQ-1 | Hàng đợi: tự dựng hay pg-boss | Kiến trúc | DEFER chốt sang lát 0 (PoC); giữ `JobQueuePort` | PoC pg-boss trước; chỉ khi PoC không đạt mới tự dựng tối thiểu |
+| SQ-1 | Hàng đợi: tự dựng hay pg-boss | Kiến trúc | DEFER chốt sang lát 0 (PoC); giữ `JobQueuePort` | PoC pg-boss trước; chỉ khi PoC không đạt mới tự dựng tối thiểu. **Kết quả (PoC-2, D-097 Q1, CR-003 A1):** pg-boss 12.38.0 không đạt điều kiện 5 (khử trùng sau `done`) và 7 (cha/con cộng dồn `result`); đã chọn dự phòng tự dựng `SKIP LOCKED` trên `job_queue` sau `JobQueuePort`; DBML giữ nguyên |
 | SQ-2 | Đồng bộ DBML/data-model/API với SEQ-F1…F3: DBML (`fee_batch`, `job_queue`), data-model §6, api (trạng thái lô nếu cần, mã lỗi SQ-5), sau đó sinh lại view `dbml_split.py`, parse lại, Codex re-check | Đồng bộ | FIX trước Gate 3 | Có, ở rev kế tiếp (sequence §9) |
 | SQ-3 | Cỡ chunk phát hành lô | Hiệu năng | DEFER sang lát 0/lát 2 (benchmark 10/50/100 trên ~1.000 căn tổng hợp) | 50 căn; UNKNOWN đến khi đo |
 | SQ-4 | `failed` vs `dead` | DBML | FIX (= SEQ-F4) | Như SEQ-F4 |
