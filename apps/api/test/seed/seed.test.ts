@@ -31,7 +31,15 @@ describe('seed guards', () => {
 
   it('refuses seed and reset when NODE_ENV=production, before any connection', () => {
     for (const script of ['seed/seed.mjs', 'tools/reset.mjs']) {
-      const out = run(script, { NODE_ENV: 'production' });
+      // Unreachable URLs: if the guard ever broke, the script fails to connect instead of dropping
+      // the test database (opus L11-09).
+      const dead = 'postgres://u:p@127.0.0.1:1/x';
+      const out = run(script, {
+        NODE_ENV: 'production',
+        ADMIN_DATABASE_URL: dead,
+        OWNER_DATABASE_URL: dead,
+        DATABASE_URL: dead,
+      });
       expect(out.status).not.toBe(0);
       expect(out.stderr).toContain('NODE_ENV=production');
     }
