@@ -39,9 +39,9 @@ PROPOSAL 1–9: 1 xem RV-05; 2 đáng ngại, xem RV-03; 3 đúng hướng nhưn
 ## Re-check (reviewer, after fixes)
 | ID | Verified fixed? (YES / NO) | Note |
 |---|---|---|
-| RV-01 | | |
-| RV-02 | | |
-| RV-03 | | |
+| RV-01 | YES | Re-check tại `claude/s01-2-people@44c5090`. `requireMutualNote` nay chạy cho mọi chủ: mới không ghi chú ⇒ 409 nếu có chủ chồng **có** ghi chú; mới có ghi chú ⇒ 409 nếu có chủ chồng **không** ghi chú; hai bên cùng không ghi chú ⇒ EXCLUDE. Test chiều ngược có trong `people.test.ts` (`p4` ⇒ 409). |
+| RV-02 | YES | Khóa `unit` `FOR UPDATE` trước khi kiểm, trong cùng giao dịch. FACT: `TxRunner` dùng `db.transaction()` không đặt mức cô lập ⇒ READ COMMITTED mặc định (ASSUMPTION: DB không đổi `default_transaction_isolation`), nên giao dịch thứ hai chờ khóa rồi thấy dòng đã commit. Low còn lại: chưa có test đồng thời cho ca này. |
+| RV-03 | YES | D-113: `visible()` chỉ cho người chưa có quan hệ khi `person.created_by = caller`; cột `created_by` (FK `user_account`, null cho seed) trong migration; test: HC khác 404, người của nhân viên (seed, null) 404, người chỉ ở tòa A với HC tòa B 404. Low còn lại: DBML `docs/design` chưa có cột `person.created_by` (D-113 ghi cần CR nhỏ). |
 
 ## Needs the user
 - **RV-03 / PROPOSAL 2 (quyền riêng tư, phạm vi):** phạm vi xem/sửa `person` cho nhân viên theo tòa. Mặc định đề xuất: nhân viên theo tòa
