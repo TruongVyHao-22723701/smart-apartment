@@ -101,6 +101,7 @@ to read, open questions). Claude delegates reading a file over ~20 KB (FR matrix
 - Start from `docs/plan/STATE.md` (short current state, ≤ ~30 lines) instead of re-reading long documents. At the end of each
   task add one line to the top of `docs/plan/state-history.md` §1 and update STATE's Phase/Next; never append history to STATE.
 - Choosing skills/tools and delegating to agents: follow `.claude/skills/skill-router/SKILL.md`
+- Frontend/UI work (`apps/web`): Claude consults `.claude/skills/ui-ux-pro-max` first (project rules and `apps/web/src/ui` win). Codex does not load it: follow `docs/design/ui-flows-v0.1.md`, `apps/web/src/ui/README.md`.
   (reuse first, discover only on a real gap, ask before installing third-party tools).
 
 ## Decision log
