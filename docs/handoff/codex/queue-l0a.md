@@ -58,6 +58,8 @@ Codex **không** làm `l0a-9` và `l0a-11` nữa, trừ khi tệp này giao lạ
 | 2 | `l0a-14` | Implement | ngay (`L0A-6` đã merge, #39) | `codex/l0a-14-authz-fixture` |
 | 3 | `l0a-10` | Implement | ngay (`L0A-5` #34 và `L0A-8` #40 đã merge; Node máy 22.23.2) | `codex/l0a-10-web-shell` |
 | 4 | `l0a-15` | Implement | PR `l0a-10` đã merge | `codex/l0a-15-ui-kit` |
+| 5 | `l0a-14-lows` | Trả lời review | ngay (#48, #57 đã merge) | `codex/l0a-14-lows` |
+| 6 | `l0a-13` | Implement (giao lại từ Claude, 31/10/2026) | PR `l0a-15` đã merge | `codex/l0a-13-poc-summary` |
 
 `l0a-14` và `l0a-10` không đụng tệp của nhau. Codex làm lần lượt, mỗi việc một PR; làm xong `l0a-14` thì làm tiếp `l0a-10`, không chờ review.
 Nếu không việc nào đủ điều kiện, Codex báo "chưa có việc" và dừng, không tự chọn việc khác.
@@ -114,6 +116,31 @@ Nếu không việc nào đủ điều kiện, Codex báo "chưa có việc" và
 | Ghi chú | Không gói mới: dùng React + Tailwind + `Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })` và `Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })`. Ô "tải ảnh" chỉ làm phần giao diện (chọn tệp, xem trước, báo lỗi loại/cỡ); API tải lên là `L0A-9` của Claude, nối khi cả hai đã merge |
 | Nghiệm thu | Test định dạng VND và ngày giờ (kể cả mốc qua nửa đêm giờ Việt Nam); test component cơ bản (nhãn, focus, bàn phím); ảnh chụp trang mẫu ở 375 px và 1280 px trong PR |
 | Commit | `feat(web): add shared ui kit and sample page` |
+
+### 3.4a. `l0a-14-lows` — trả lời review L0A-14
+
+| | |
+|---|---|
+| Mục tiêu | Trả lời L14-01…04 trong `docs/reviews/claude-l0a-14.md` (ACCEPT / REJECT / DEFER kèm lý do) và sửa phần ACCEPT |
+| Gợi ý | L14-01: sửa ghi chú 10 hàng 403 (nguồn = api-contract §3 + phạm vi `project` của ma trận + L6-10, nhãn PROPOSAL), sửa `tests/authz/fixtures/README.md:24`. L14-02: thêm `status: 403` cho hàng bị chặn hoặc DEFER. L14-03: README ghi rõ NT-A không bắt được lỗi ánh xạ SRS→ma trận, chỉ người rà (NT-A2). L14-04: ngoài phạm vi, DEFER sang L0A-13 |
+| Được sửa | `tests/authz/fixtures/**`, `tests/authz/compare_fixture.py`, `docs/reviews/claude-l0a-14.md` (chỉ cột/mục Author response) |
+| Kiểm tra | `python tests/authz/compare_fixture.py`; `npm run test:authz`; `npm run format:check`; `scripts/check.ps1` |
+| Commit | `test(authz): answer l0a-14 review findings` |
+
+### 3.4b. `l0a-13` — tổng hợp PoC (T08-L0A-13, giao lại từ Claude)
+
+| | |
+|---|---|
+| Mục tiêu | Brief §6, mục `T08-L0A-13`. Cập nhật `docs/poc/poc-results-v0.1.md` (đã có, D-097): kết quả PoC-3 (fixture #48 merged, cờ CI đã gỡ ở #58), PoC-5 phần build (#51), sau `l0a-15`; đề xuất lệnh build/test cho TASK-009; dẫn CR-003 (D-102/D-103) cho các lệch thiết kế |
+| Phải sửa | Dòng 21, 46, 47, 127 của `poc-results` còn nêu "gỡ cờ `AUTHZ_ALLOW_MISSING_FIXTURE`" là điều kiện mở hoặc bảo đặt cờ: cờ đã gỡ (#58), sửa lại. L14-04 (ví dụ `ticket.close` ở security §14.1 không có trong ma trận): ghi là lệch cần CR, không sửa security-design (APPROVED) |
+| Được sửa | `docs/poc/**`, `docs/plan/STATE.md` (một dòng). Không sửa `docs/design/**`, không ghi decision-log (đề xuất trong PR) |
+| Dừng và hỏi | Đóng L0A là quyền người dùng (Q7): PR chỉ đề xuất, không ghi "L0A đã đóng" |
+| Commit | `docs(poc): summarize l0a poc results` |
+
+### 3.4c. Khi Claude vắng (31/10/2026)
+
+Claude hết hạn mức. Trong lúc vắng: Codex vẫn **không merge**. PR của Codex chờ Claude review khi quay lại, hoặc người dùng tự review và merge khi CI xanh.
+Việc đang mở: PR #56 (áp CR-003, chờ người dùng merge), #54 (draft CR-003, đóng sau #56). Quyết định còn chờ người dùng: NT-A2 (người rà hàng fixture), phạm vi trưởng/phó BQL khi seed (mặc định `global`, xem PR #57).
 
 ### 3.5. Ghi chú cho việc Claude làm (để Codex review)
 
