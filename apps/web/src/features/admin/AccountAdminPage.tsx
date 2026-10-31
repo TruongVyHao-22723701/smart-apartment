@@ -11,7 +11,6 @@ type Assignment = components['schemas']['AssignmentViewDto'];
 type Grant = components['schemas']['GrantRoleDto'];
 type AdminApi = ReturnType<typeof createSessionApi>;
 const ROLES = [
-  ['RESIDENT', 'Cư dân'],
   ['ADMIN_CSKH', 'Hành chính / CSKH'],
   ['BQL_HEAD', 'Trưởng / phó BQL'],
   ['ACCOUNTANT', 'Kế toán'],
@@ -21,6 +20,8 @@ const ROLES = [
   ['SYSADMIN', 'Quản trị hệ thống'],
   ['BQT_REP', 'Đại diện BQT'],
 ] as const;
+// Resident rights come from residency, not from this screen; these roles only make sense project-wide.
+const GLOBAL_ONLY = ['SYSADMIN', 'BQT_REP'];
 const STATUS = { active: 'Hoạt động', locked: 'Đã khóa', disabled: 'Ngừng sử dụng' };
 
 /** QT-01/02. API remains the authority; no query cache, browser storage or saved credentials. */
@@ -264,6 +265,7 @@ function AccountEditor({
   const [problem, setProblem] = useState<UiProblem | null>(null);
   const [message, setMessage] = useState('');
   const [scope, setScope] = useState<Grant['scope']>('global');
+  const [roleCode, setRoleCode] = useState<string>(ROLES[0][0]);
   const [temporary, setTemporary] = useState<string | null>(null);
   const grantAttempt = useRef<{ body: string; key: string } | null>(null);
   useEffect(() => {
@@ -404,7 +406,7 @@ function AccountEditor({
       <div className="flex flex-wrap gap-3">
         <Button
           variant="secondary"
-          disabled={busy}
+          disabled={busy || (account.id === ownId && account.status === 'active')}
           onClick={() => void patch({ status: account.status === 'active' ? 'locked' : 'active' })}
         >
           {account.status === 'active' ? 'Khóa tài khoản' : 'Mở khóa tài khoản'}
@@ -418,7 +420,9 @@ function AccountEditor({
         </Button>
       </div>
       {account.id === ownId && (
-        <p className="text-sm text-slate-600">Không đặt lại mật khẩu của chính mình.</p>
+        <p className="text-sm text-slate-600">
+          Không khóa, đặt lại mật khẩu hoặc đổi vai trò của chính mình.
+        </p>
       )}
       <h3 className="text-lg font-semibold">Vai trò và phạm vi</h3>
       <p className="text-sm text-slate-600">
@@ -454,7 +458,7 @@ function AccountEditor({
                   max={role.valid_to ?? undefined}
                   disabled={busy}
                 />
-                <Button type="submit" variant="secondary" disabled={busy}>
+                <Button type="submit" variant="secondary" disabled={busy || account.id === ownId}>
                   Kết thúc gán
                 </Button>
               </form>
@@ -493,7 +497,16 @@ function AccountEditor({
         className="grid gap-4 border-t border-slate-200 pt-5 sm:grid-cols-2"
       >
         <h3 className="text-lg font-semibold sm:col-span-2">Gán vai trò</h3>
-        <SelectField label="Vai trò" name="role_code" disabled={busy}>
+        <SelectField
+          label="Vai trò"
+          name="role_code"
+          value={roleCode}
+          onChange={(e) => {
+            setRoleCode(e.target.value);
+            if (GLOBAL_ONLY.includes(e.target.value)) setScope('global');
+          }}
+          disabled={busy}
+        >
           {ROLES.map(([code, label]) => (
             <option key={code} value={code}>
               {label}
@@ -507,8 +520,12 @@ function AccountEditor({
           disabled={busy}
         >
           <option value="global">Toàn dự án</option>
-          <option value="building">Theo tòa</option>
-          <option value="unit">Theo căn</option>
+          <option value="building" disabled={GLOBAL_ONLY.includes(roleCode)}>
+            Theo tòa
+          </option>
+          <option value="unit" disabled={GLOBAL_ONLY.includes(roleCode)}>
+            Theo căn
+          </option>
         </SelectField>
         {scope !== 'global' && (
           <TextField
@@ -537,7 +554,7 @@ function AccountEditor({
           type="date"
           disabled={busy}
         />
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" disabled={busy || account.id === ownId}>
           Gán vai trò
         </Button>
       </form>

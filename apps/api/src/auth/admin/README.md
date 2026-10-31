@@ -18,6 +18,23 @@ thay bản giữ chỗ theo CR-004; **buộc đổi lần đầu: chưa có, ch�
   tự xóa sau 60 giây, đóng hộp thoại, chuyển tài khoản hoặc unmount. Không lưu trong
   cache truy vấn, localStorage hay sessionStorage; không tự gửi lại lệnh reset.
 
+## Quy tắc bổ sung (sau review opus)
+
+- Bảo vệ quyền cuối cùng: khóa/vô hiệu tài khoản hoặc kết thúc gán SYSADMIN toàn dự án bị chặn
+  (409 `STATE_CONFLICT`) nếu sau đó không còn tài khoản `active` nào giữ SYSADMIN toàn dự án
+  (kiểm tại ngày sau `valid_to` mới). Mọi mutation quản trị lấy `pg_advisory_xact_lock` cố định
+  để hai yêu cầu song song không cùng vượt qua.
+- Không tự gán / tự kết thúc vai trò của chính mình (403 `SEPARATION_OF_DUTIES`).
+- Chặn gán `RESIDENT` (quyền cư dân đến từ `residency`); `SYSADMIN`/`BQT_REP` chỉ `global`;
+  `scope=unit` chỉ nhận `unit_id` (không `building_id`); tòa/căn không tồn tại ⇒ 422 nhờ FK
+  (module auth không đọc bảng của res).
+- `valid_to` khi kết thúc gán không lùi quá `max(valid_from, hôm nay − 1)` (422).
+
+## Giới hạn đã biết
+
+- L1-03: theo D-093 một gán bắt đầu hôm nay/tương lai không hủy được ngay. Muốn chặn ngay: khóa tài
+  khoản. Xóa hàng gán chưa hiệu lực cần quyết định riêng.
+
 ## Kiểm thử
 
 Dùng DB dev/test riêng đã xác định, migrate + seed trước (không reset DB của người khác).
@@ -40,4 +57,5 @@ trên trước merge. Test giao diện trong `features/admin` được suite web
 - Quyết định mới: không có; giữ hiệu lực ngày D-093 và phân công CR-004.
 - Còn mở: Claude + opus review/re-check; nối cờ buộc đổi ở code CR-004 của làn A;
   tích hợp suite admin vào cấu hình CI dùng chung khi phạm vi được mở.
+- Review opus L1-01…05 đã xử lý (xem trên); L1-03 hoãn, L1-06/07 không đổi.
 - Bước tiếp: chạy các gate của brief, mở PR; không tự merge.

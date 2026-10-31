@@ -32,6 +32,17 @@ const id = (value: string) => {
   return value;
 };
 const date = (value: string) => sql<Date>`${value}::date`;
+const invalid = (message = 'Tham chiếu hoặc phạm vi không hợp lệ') =>
+  new AppError(422, 'VALIDATION_FAILED', message);
+const addDays = (day: string, days: number) => {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+};
+// One fixed key serializes every admin mutation so the "last SYSADMIN" count cannot be raced.
+const ADMIN_MUTATION_LOCK = 7_608_001;
+// Roles whose actions are all project-wide (P): a building/unit scope would grant nothing.
+const GLOBAL_ONLY_ROLES: ReadonlySet<string> = new Set(['SYSADMIN', 'BQT_REP']);
 class LatePolicyDenial extends Error {
   constructor(
     readonly actor: Actor,
@@ -72,6 +83,7 @@ export class AccountAdminService {
   /** Mutations serialize against login and other admin writes. Lock ids in numeric order. */
   private async authorize(tx: TxContext, actor: Actor, action: string, target?: string) {
     const ids = [...new Set([id(actor.userId), ...(target ? [id(target)] : [])])];
+    await sql`select pg_advisory_xact_lock(${ADMIN_MUTATION_LOCK})`.execute(tx.db);
     const users = await tx.db
       .selectFrom('user_account')
       .select(['id', 'person_id', 'status'])
@@ -133,6 +145,25 @@ export class AccountAdminService {
       throw error;
     }
   }
+  /** Throws when no active account would keep a project-wide SYSADMIN on `checkDate`. */
+  private async assertSysadminRemains(tx: TxContext, checkDate: string) {
+    const row = await tx.db
+      .selectFrom('role_assignment as r')
+      .innerJoin('user_account as u', 'u.id', 'r.user_id')
+      .select(sql<string>`count(*)`.as('n'))
+      .where('r.role_code', '=', 'SYSADMIN')
+      .where('r.scope', '=', 'global')
+      .where('u.status', '=', 'active')
+      .where('r.valid_from', '<=', date(checkDate))
+      .where((eb) => eb.or([eb('r.valid_to', 'is', null), eb('r.valid_to', '>=', date(checkDate))]))
+      .executeTakeFirstOrThrow();
+    if (Number(row.n) === 0)
+      throw new AppError(
+        409,
+        'STATE_CONFLICT',
+        'Không thể thực hiện: hệ thống phải còn ít nhất một quản trị viên đang hoạt động',
+      );
+  }
   private async revoke(tx: TxContext, userId: string, reason: string) {
     await tx.db
       .updateTable('auth_session')
@@ -175,6 +206,13 @@ export class AccountAdminService {
         query.limit,
       );
     });
+  }
+  private selfRoleChange() {
+    return new AppError(
+      403,
+      'SEPARATION_OF_DUTIES',
+      'Không tự thay đổi vai trò của chính mình; nhờ quản trị viên khác',
+    );
   }
   async create(actor: Actor, body: CreateAccountDto, key?: string, requestId?: string) {
     id(body.person_id);
@@ -256,6 +294,8 @@ export class AccountAdminService {
         .where('id', '=', accountId)
         .returning(ACCOUNT_COLUMNS)
         .executeTakeFirstOrThrow();
+      if (!reset && before.status === 'active' && account.status !== 'active')
+        await this.assertSysadminRemains(tx, this.clock.today());
       await this.revoke(tx, accountId, reset ? 'password_reset' : 'account_status_change');
       if (reset) await this.flag.require(tx, accountId);
       await this.audit.record(tx, {
@@ -326,6 +366,14 @@ export class AccountAdminService {
       throw bad();
     if (body.building_id !== undefined) id(body.building_id);
     if (body.unit_id !== undefined) id(body.unit_id);
+    if (accountId === actor.userId) throw this.selfRoleChange();
+    // Resident rights come from `residency` (S01-2); Policy ignores RESIDENT in role_assignment.
+    if (body.role_code === 'RESIDENT') throw invalid('Quyền cư dân được cấp theo cư trú');
+    if (GLOBAL_ONLY_ROLES.has(body.role_code) && body.scope !== ADMIN_SCOPES.global)
+      throw invalid('Vai trò này chỉ có phạm vi toàn dự án');
+    // Existence of the building/unit is enforced by the FKs (23503 -> 422): auth must not read res tables.
+    // A unit scope carries the unit only; Policy ignores a building on it, so none is accepted.
+    if (body.scope === ADMIN_SCOPES.unit && body.building_id !== undefined) throw invalid();
     return this.run(async (tx) => {
       await this.authorize(tx, actor, 'role.assign', accountId);
       const replay = await this.replay(
@@ -376,6 +424,7 @@ export class AccountAdminService {
   ) {
     id(accountId);
     id(assignmentId);
+    if (accountId === actor.userId) throw this.selfRoleChange();
     return this.run(async (tx) => {
       await this.authorize(tx, actor, 'role.assign', accountId);
       const before = await this.roleSelect(tx)
@@ -385,12 +434,20 @@ export class AccountAdminService {
       if (!before) throw notFound();
       if (validTo < before.valid_from || (before.valid_to && validTo > before.valid_to))
         throw conflict();
+      // No silent rewrite of history: at most yesterday (or the start date when later).
+      const earliest = addDays(this.clock.today(), -1);
+      if (validTo < (before.valid_from > earliest ? before.valid_from : earliest))
+        throw invalid('Ngày kết thúc không được lùi quá ngày hôm qua');
       await tx.db
         .updateTable('role_assignment')
         .set({ valid_to: date(validTo) })
         .where('id', '=', assignmentId)
         .where('user_id', '=', accountId)
         .execute();
+      if (before.role_code === 'SYSADMIN' && before.scope === 'global') {
+        const next = addDays(validTo, 1);
+        await this.assertSysadminRemains(tx, next > this.clock.today() ? next : this.clock.today());
+      }
       await this.revoke(tx, accountId, 'role_change');
       await this.audit.record(tx, {
         actorUserId: actor.userId,

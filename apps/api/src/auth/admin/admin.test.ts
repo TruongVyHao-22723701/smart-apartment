@@ -3,18 +3,24 @@ import { randomUUID } from 'node:crypto';
 import { Writable } from 'node:stream';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { Kysely, PostgresDialect } from 'kysely';
+import { Kysely, PostgresDialect, sql } from 'kysely';
 import { Pool } from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../../app.module';
 import { configureApp } from '../../app.setup';
-import { Clock, FixedClock, type TxContext } from '../../platform';
+import {
+  AuditService,
+  Clock,
+  FixedClock,
+  IdempotencyService,
+  type TxContext,
+} from '../../platform';
 import type { DB } from '../../platform/db/schema';
 import { PasswordChangeFlag } from '../password-change-flag';
 import { hashPassword, verifyPassword } from '../password';
 import { AccountAdminService } from './admin.service';
-import { ActorLoader, type Actor } from '../policy';
+import { ActorLoader, type Actor, PolicyEnforcer, PolicyPort } from '../policy';
 import { sha256 } from '../session.service';
 
 const ORIGIN = 'https://smart-apartment.local';
@@ -31,12 +37,24 @@ describe('L0B-1 real PostgreSQL: NT-I1/I2, AUTH-RV-01', { timeout: 30_000 }, () 
   let normal: { id: string; login: string };
   const logs: string[] = [];
   const requireFlag = vi.fn<(tx: TxContext, userId: string) => Promise<void>>(async () => {});
+  // The shared dev DB may already carry the person FK of a later slice; create the row when the table exists.
+  async function person(): Promise<string> {
+    const table = await sql<{
+      t: string | null;
+    }>`select to_regclass('public.person')::text as t`.execute(db);
+    if (!table.rows[0]!.t)
+      return String(BigInt(`0x${randomUUID().replaceAll('-', '').slice(0, 12)}`));
+    const row = await sql<{
+      id: string;
+    }>`insert into person (full_name) values ('Test.Admin') returning id::text`.execute(db);
+    return row.rows[0]!.id;
+  }
   async function fixture(role?: string, scope: 'global' | 'building' = 'global') {
     const login = `synthetic.${randomUUID()}@example.test`;
     const row = await db
       .insertInto('user_account')
       .values({
-        person_id: String(BigInt(`0x${randomUUID().replaceAll('-', '').slice(0, 12)}`)),
+        person_id: await person(),
         login_id: login,
         password_hash: await hashPassword(secret),
         password_changed_at: clock.now(),
@@ -161,7 +179,7 @@ describe('L0B-1 real PostgreSQL: NT-I1/I2, AUTH-RV-01', { timeout: 30_000 }, () 
     const session = await login(admin);
     const key = randomUUID();
     const input = {
-      person_id: String(BigInt(`0x${randomUUID().replaceAll('-', '').slice(0, 12)}`)),
+      person_id: await person(),
       login_id: `create.${randomUUID()}@example.test`,
     };
     requireFlag.mockClear();
@@ -271,7 +289,7 @@ describe('L0B-1 real PostgreSQL: NT-I1/I2, AUTH-RV-01', { timeout: 30_000 }, () 
       .where('id', '=', target.id)
       .executeTakeFirstOrThrow();
     expect(after.password_hash === before.password_hash).toBe(true);
-    const input = { person_id: '9200000001', login_id: `rollback.${randomUUID()}@example.test` };
+    const input = { person_id: await person(), login_id: `rollback.${randomUUID()}@example.test` };
     requireFlag.mockRejectedValueOnce(new Error('synthetic flag failure'));
     await write(session, 'post', '/accounts').send(input).expect(500);
     const rows = await db
@@ -373,5 +391,167 @@ describe('L0B-1 real PostgreSQL: NT-I1/I2, AUTH-RV-01', { timeout: 30_000 }, () 
       .expect(401);
     await write(session, 'patch', `/accounts/${target.id}`).send({ status: 'active' }).expect(200);
     await login(target);
+  });
+
+  it('L1-02: validates role/scope shape and references', async () => {
+    const session = await login(admin);
+    const target = await fixture();
+    const post = (body: object) =>
+      write(session, 'post', `/accounts/${target.id}/roles`).send({
+        valid_from: '2026-01-01',
+        ...body,
+      });
+    const building = await db.selectFrom('building').select('id').executeTakeFirstOrThrow();
+    await post({ role_code: 'RESIDENT', scope: 'global' }).expect(422);
+    await post({ role_code: 'SYSADMIN', scope: 'building', building_id: building.id }).expect(422);
+    await post({ role_code: 'BQT_REP', scope: 'building', building_id: building.id }).expect(422);
+    await post({ role_code: 'TECH', scope: 'unit', unit_id: '9223372036854775807' }).expect(422);
+    const unit = await db
+      .insertInto('unit')
+      .values({ building_id: building.id, floor: 1, code: `Test.${randomUUID().slice(0, 12)}` })
+      .returning(['id', 'building_id'])
+      .executeTakeFirstOrThrow();
+    await post({
+      role_code: 'TECH',
+      scope: 'unit',
+      unit_id: unit.id,
+      building_id: building.id,
+    }).expect(422);
+    const ok = await post({ role_code: 'TECH', scope: 'unit', unit_id: unit.id }).expect(201);
+    expect(ok.body.unit_id).toBe(unit.id);
+    await post({ role_code: 'TECH', scope: 'building', building_id: building.id }).expect(201);
+  });
+
+  it('L1-05: nobody changes their own roles', async () => {
+    const session = await login(admin);
+    await write(session, 'post', `/accounts/${admin.id}/roles`)
+      .send({ role_code: 'TECH', scope: 'global', valid_from: '2026-01-01' })
+      .expect(403)
+      .expect((r) => expect(r.body.code).toBe('SEPARATION_OF_DUTIES'));
+    const own = await db
+      .selectFrom('role_assignment')
+      .select('id')
+      .where('user_id', '=', admin.id)
+      .executeTakeFirstOrThrow();
+    await write(session, 'delete', `/accounts/${admin.id}/roles/${own.id}`)
+      .send({ valid_to: '2026-11-02' })
+      .expect(403)
+      .expect((r) => expect(r.body.code).toBe('SEPARATION_OF_DUTIES'));
+  });
+
+  it('L1-04: valid_to cannot be moved further back than yesterday', async () => {
+    const session = await login(admin);
+    const target = await fixture();
+    const grant = await write(session, 'post', `/accounts/${target.id}/roles`)
+      .send({ role_code: 'TECH', scope: 'global', valid_from: '2026-01-01' })
+      .expect(201);
+    const path = `/accounts/${target.id}/roles/${grant.body.id}`;
+    await write(session, 'delete', path).send({ valid_to: '2026-03-01' }).expect(422);
+    await write(session, 'delete', path).send({ valid_to: '2026-11-01' }).expect(200);
+  });
+
+  describe('L1-01: last SYSADMIN protection', () => {
+    // Shared dev DB: the service runs in ONE transaction that first expires every other project-wide
+    // SYSADMIN grant and is always rolled back, so nothing of other users is ever committed.
+    class Rollback extends Error {}
+    function isolatedService(keep: string[]) {
+      const isolated = {
+        run: async <T>(work: (tx: TxContext) => Promise<T>): Promise<T> => {
+          let result!: { ok: true; value: T } | { ok: false; error: unknown };
+          try {
+            await db.transaction().execute(async (trx) => {
+              await trx
+                .updateTable('role_assignment')
+                .set({ valid_to: new Date('2026-01-01T00:00:00Z') })
+                .where('role_code', '=', 'SYSADMIN')
+                .where('scope', '=', 'global')
+                .where('user_id', 'not in', keep)
+                .execute();
+              try {
+                result = { ok: true, value: await work({ db: trx }) };
+              } catch (error) {
+                result = { ok: false, error };
+              }
+              throw new Rollback();
+            });
+          } catch (error) {
+            if (!(error instanceof Rollback)) throw error;
+          }
+          if (!result.ok) throw result.error;
+          return result.value;
+        },
+      };
+      const get = <C>(token: abstract new (...args: never[]) => C) => app.get(token as never) as C;
+      return new AccountAdminService(
+        isolated as never,
+        get(PolicyEnforcer),
+        get(Clock),
+        get(AuditService),
+        get(IdempotencyService),
+        get(PasswordChangeFlag),
+        get(PolicyPort),
+      );
+    }
+    const asUser = (userId: string): Actor => ({ userId, personId: '1', assignments: [] });
+
+    it('refuses self-lock/disable of the last SYSADMIN', async () => {
+      const b = await fixture('SYSADMIN');
+      const lone = isolatedService([b.id]);
+      await expect(lone.patch(asUser(b.id), b.id, { status: 'locked' })).rejects.toMatchObject({
+        status: 409,
+        code: 'STATE_CONFLICT',
+      });
+      await expect(lone.patch(asUser(b.id), b.id, { status: 'disabled' })).rejects.toMatchObject({
+        status: 409,
+      });
+      // Locking an unrelated account stays allowed, and a second holder lets B lock itself.
+      await expect(
+        lone.patch(asUser(b.id), normal.id, { status: 'locked' }),
+      ).resolves.toMatchObject({ account: { status: 'locked' } });
+      const a = await fixture('SYSADMIN');
+      await expect(
+        isolatedService([a.id, b.id]).patch(asUser(b.id), b.id, { status: 'locked' }),
+      ).resolves.toMatchObject({ account: { status: 'locked' } });
+    });
+    it('refuses ending the grant that would leave nobody tomorrow', async () => {
+      const a = await fixture('SYSADMIN');
+      const b = await fixture('SYSADMIN');
+      // B's own grant expires today, so after A's grant ends nobody holds it tomorrow.
+      await db
+        .updateTable('role_assignment')
+        .set({ valid_to: new Date('2026-11-02T00:00:00Z') })
+        .where('user_id', '=', b.id)
+        .execute();
+      const grantA = await db
+        .selectFrom('role_assignment')
+        .select('id')
+        .where('user_id', '=', a.id)
+        .executeTakeFirstOrThrow();
+      await expect(
+        isolatedService([a.id, b.id]).end(asUser(b.id), a.id, grantA.id, '2026-11-02'),
+      ).rejects.toMatchObject({ status: 409, code: 'STATE_CONFLICT' });
+      // With a third open-ended holder the same change is allowed.
+      const c = await fixture('SYSADMIN');
+      await expect(
+        isolatedService([a.id, b.id, c.id]).end(asUser(b.id), a.id, grantA.id, '2026-11-02'),
+      ).resolves.toMatchObject({ valid_to: '2026-11-02' });
+    });
+    it('mutual concurrent locks complete without deadlock and leave a holder', async () => {
+      const a = await fixture('SYSADMIN');
+      const b = await fixture('SYSADMIN');
+      const [sa, sb] = [await login(a), await login(b)];
+      const results = await Promise.all([
+        write(sa, 'patch', `/accounts/${b.id}`).send({ status: 'locked' }),
+        write(sb, 'patch', `/accounts/${a.id}`).send({ status: 'locked' }),
+      ]);
+      expect(results.every((r) => [200, 401].includes(r.status))).toBe(true);
+      const active = await db
+        .selectFrom('user_account')
+        .select('id')
+        .where('id', 'in', [a.id, b.id])
+        .where('status', '=', 'active')
+        .execute();
+      expect(active.length).toBeGreaterThanOrEqual(1);
+    });
   });
 });
