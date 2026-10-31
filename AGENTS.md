@@ -42,8 +42,10 @@ PR's "Constraint delta". Do not copy this list into other files; point here.
   D-002 is lifted for T08-S01-1…4 (S01-3 after L0B-2). No new packages. Lane A may edit `db/seed/**` in S01-1/S01-2.
   Residency maker ≠ approver is always on (D-072). opus reviews S01-2 and S01-3. The user merges S01 PRs.
 - **L0A autonomy expired (D-106):** D-092 (Claude merges L0A PRs) and D-094 (unattended L0A run) applied to L0A
-  only and ended when L0A closed. L0B PRs are merged by the user after CI is green and review/re-check leave no
-  open High/Medium finding; ASK items stop for the user. No force push, no repo-setting changes.
+  only and ended when L0A closed. **Merge authority (D-110, 31/10/2026):** Claude merges every PR (its own and
+  Codex's, L0B and S-slices) without asking, only when CI is green on the head and review/re-check leave no open
+  High/Medium finding; ASK items still stop for the user. No force push, no repo-setting changes. Closing a slice and
+  real-device acceptance stay with the user.
 - **Still NOT approved** (do not implement as if decided): detailed MVP cut list (D-079 only orders waves: wave 1 first; no FR is cut), MFA/TOTP, LLM provider and
   budget, Payload Approval Policy, requirement changes outside the SRS (including a FR for the kill
   switch), Web Push, and every PROPOSAL / TASK-007 detail inside an ADR.
