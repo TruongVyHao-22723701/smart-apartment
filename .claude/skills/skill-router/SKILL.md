@@ -72,6 +72,7 @@ security review. Build, typecheck and test checks are added when implementation 
 | Review → re-check → merge gate | `.claude/skills/review-cycle` (`review_status.py`) | project skill |
 | Shared worktrees | hook `.claude/hooks/worktree_guard.py` (blocks branch switch in a dirty worktree; `--free` lists clean ones) | project hook |
 | Polished diagrams | `.claude/skills/diagram-design` | project skill (third-party, licensed, reviewed) |
+| UI/UX frontend (`apps/web`, `.tsx`, screens, components) | `.claude/skills/ui-ux-pro-max` | project skill (third-party, MIT, D-112). Run it before building or reviewing any screen; project rules win. Pass this to subagents in the prompt; Codex does not read `.claude/skills/`, so Codex briefs cite `docs/design/ui-flows-v0.1.md` and `apps/web/src/ui` instead |
 | One-command check | `scripts/check.ps1`; edits: `scripts/mdpatch.py` | project scripts |
 | GitHub | `gh` CLI (logged in) | approved; MCP GitHub not enabled |
 | Skill discovery (`vercel-labs/skills` find-skills) | not installed | **not approved**: its install flow uses `-g -y` |
