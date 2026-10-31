@@ -41,10 +41,13 @@ cost-effective and defensible solutions.
 
 ## Skills and agents
 - Before specialised work apply `.claude/skills/skill-router/SKILL.md`: reuse project tools first, search
-  externally only for a real capability gap, never install third-party tools without approval.
-- Use installed skills/plugins automatically when they fit the task. Third-party
-  skills/repos: clone to an isolated scratch dir and read before installing; never
-  install or update one on your own initiative.
+  externally only for a real capability gap.
+- Use installed skills/plugins automatically when they fit the task. USER DECISION 31/10/2026: Claude may
+  install a third-party skill/plugin on its own initiative when it clearly helps the project or the current
+  task, after cloning it to an isolated scratch dir and reading SKILL.md, scripts and hooks (security gate in
+  skill-router). Project scope only (`.claude/`), no global config, no secrets, no remote install scripts run
+  blindly; report what was installed and why. Project dependencies (npm packages) are not covered: AGENTS.md
+  § Active constraints still applies.
 - Delegation is opt-in: the main session does simple work itself. Project agents (`.claude/agents/`):
   `haiku-scout` (read-only discovery), `sonnet-engineer` (substantial engineering), `opus-architect`
   (high-risk architecture/review). One agent per independent workstream, disjoint files, no nesting.
