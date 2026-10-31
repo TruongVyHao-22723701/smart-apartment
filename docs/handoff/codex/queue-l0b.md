@@ -18,7 +18,7 @@ Tiến độ theo dõi bằng PR, không ghi vào tệp này. Mẫu: `docs/hando
 
 | Làn | Người chủ (D-090) | Agent | Task theo chặng (brief §5.2) |
 |---|---|---|---|
-| A | Trương Vỹ Hào | Claude | E1: `L0B-2` → lát `S01`; E6: `L0B-3`, `L0B-5`, `L0B-12`; E8: `L0B-6`; `L0B-10` chỉ khi người dùng đồng ý riêng |
+| A | Trương Vỹ Hào | Claude | E1: `L0B-2` → lát `S01` (cần brief riêng, người dùng gỡ D-002); E6: `L0B-3`, `L0B-5`, `L0B-12`; E8: `L0B-6`; `L0B-10` chỉ khi người dùng đồng ý riêng |
 | B | Nguyễn Nhật Minh Quang | Codex | E1: `L0B-11` → `L0B-1`; E2: `L0B-13` phần 1; E3: `L0B-7`; E4–E5: `L0B-8`, `L0B-13` phần 2; E6: `L0B-4`, `L0B-9` |
 
 Giới hạn WIP (plan §8.4): mỗi người ≤ 1 task đang làm, toàn dự án ≤ 2 worktree implement.
@@ -31,6 +31,7 @@ Giới hạn WIP (plan §8.4): mỗi người ≤ 1 task đang làm, toàn dự 
   `git fetch && git worktree add ../SmartApartment-<id> -b codex/<id>-<chủ-đề> origin/main`
 - Chỉ sửa tệp trong ô "Được sửa" của task ở brief §6. Tệp nóng (brief §3): `compose.yaml` một PR tại một thời điểm;
   chuỗi migration do làn A giữ (cần migration thì dừng và hỏi Claude); không sửa khởi động `apps/api` khi PR khác đang sửa.
+  Tệp đăng ký dùng chung (`auth.module.ts`, `App.tsx`, `RoleShell.tsx`, `main.tsx`, `index.html`): chỉ thêm dòng đăng ký, một PR tại một thời điểm.
 - Chỉ cài gói có trong brief §4.1, đúng bản ghim, khi tới task tương ứng. Không cài gói ở brief §4.2 cột "Phương án gói".
 - Không làm mục chưa duyệt (MFA/TOTP, Web Push, LLM ngoài, Payload Approval Policy, FR mới cho Kill Switch). Không bắt đầu `L0B-10`.
 - PR điền đủ `.github/pull_request_template.md`; một dòng `docs/plan/STATE.md`. Commit theo `type(scope): ...`.
@@ -75,7 +76,7 @@ Nếu không việc nào đủ điều kiện, Codex báo "chưa có việc" và
 | | |
 |---|---|
 | Mục tiêu | Brief §6 `T08-L0B-1`: api §8.1 (`/accounts`, `/accounts/{id}/roles`), màn hình QT-01, QT-02; không sửa lõi Policy/Guard |
-| Được sửa | `apps/api/src/auth/admin/**`, `apps/web/src/features/admin/**` (QT-01/02), hàng fixture NT-A cho action mới nếu thiếu, tệp sinh lại bằng `npm run openapi` / `api:client` |
+| Được sửa | `apps/api/src/auth/admin/**`, `apps/web/src/features/admin/**` (QT-01/02); chỉ phần đăng ký trong `apps/api/src/auth/auth.module.ts` (controller/provider), `apps/web/src/App.tsx` và `apps/web/src/app/RoleShell.tsx` (route/menu); hàng fixture NT-A cho action mới nếu thiếu, tệp sinh lại bằng `npm run openapi` / `api:client` |
 | Nghiệm thu | FR-AUTH-07; NT-I1, NT-I2; NT-A `account.manage`, `role.assign`; thu hồi phiên khi đổi vai trò/khóa; audit không PII; AUTH-RV-01 (test biên `password_changed_at`) |
 | Review | Claude + **opus-architect** (D-101 Q11: điểm leo thang quyền) |
 | Dừng và hỏi | Cần email đặt lại mật khẩu (SEC-02); cần đổi lõi Policy; cần migration (chuỗi làn A) |
@@ -96,7 +97,7 @@ Nếu không việc nào đủ điều kiện, Codex báo "chưa có việc" và
 | | |
 |---|---|
 | Mục tiêu | Brief §6 `T08-L0B-7`: manifest, service worker viết tay (D-101 Q4) chỉ cache vỏ, không cache `/api/*`, `GET /files/*`; băng "Có bản mới"; phát hiện mất mạng; PoC-5 phần PWA |
-| Được sửa | `apps/web/public/manifest.webmanifest`, `apps/web/src/pwa/**`, `apps/web/src/app/**` (băng trạng thái), `vite.config.*`; header `no-store` ở `apps/api` chỉ khi không có PR khác đang sửa khởi động `apps/api` |
+| Được sửa | `apps/web/public/manifest.webmanifest`, `apps/web/src/pwa/**`, `apps/web/src/app/**` (băng trạng thái), `vite.config.*`, `apps/web/index.html` (link manifest), `apps/web/src/main.tsx` (đăng ký SW); header `no-store` ở `apps/api` chỉ khi không có PR khác đang sửa khởi động `apps/api` |
 | Nghiệm thu | Theo brief; cài trên Android Chrome và iPhone Safari qua HTTPS của `l0b-11` do người dùng chạy, ảnh chụp trong PR |
 | Dừng và hỏi | Cần Web Push; đồng bộ ngoại tuyến tự động; PWA không đạt trên iOS (xin `vite-plugin-pwa` 2.0.0, D-101 Q4) |
 | Commit | `feat(web): add pwa shell and offline banner` |

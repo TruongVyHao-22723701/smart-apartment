@@ -4,7 +4,7 @@
 **Người dùng chấp nhận các mặc định Q1…Q8 (D-097): PoC-1, 2, 4, 7 được chấp nhận; PoC-3 chốt sau L0A-14; PoC-5 phần PWA và PoC-6 hoãn. `L0A` chưa đóng tại D-097; đóng ở D-106.**
 D-097 không biến nội dung thiết kế nào thành APPROVED; các CR vẫn phải qua PR thiết kế riêng. Số đo lấy từ nội dung PR đã merge và ghi chú review; chạy lại bằng lệnh ở từng mục.
 
-**Bổ sung L0A-13 ngày 31/10/2026 (PROPOSAL tổng hợp, không đóng L0A):** sau khi #48, #51, #58, #60, #61, #62 merge, PoC-3 đã có fixture đầy đủ và PoC-5 đã có bằng chứng build/UI. D-104 chấp nhận NT-A2 theo kiểm mẫu review #57; D-105 chốt seed BQL global. Các câu Q1…Q8 và đoạn D-097 ở trên là hồ sơ quyết định tại thời điểm ban đầu, không phải danh sách việc còn thiếu hiện nay. Phần PWA/QR vẫn chưa chạy, theo D-097/D-101.
+**Bổ sung L0A-13 ngày 31/10/2026 (hồ sơ trước khi đóng; L0A đóng ở D-106, xem mục điều kiện đóng):** sau khi #48, #51, #58, #60, #61, #62 merge, PoC-3 đã có fixture đầy đủ và PoC-5 đã có bằng chứng build/UI. D-104 chấp nhận NT-A2 theo kiểm mẫu review #57; D-105 chốt seed BQL global. Các câu Q1…Q8 và đoạn D-097 ở trên là hồ sơ quyết định tại thời điểm ban đầu, không phải danh sách việc còn thiếu hiện nay. Phần PWA/QR vẫn chưa chạy, theo D-097/D-101.
 
 Điều kiện chung để chạy lại: Node ≥ 22.22.2 (`.nvmrc`: 22.23.2), Docker với PostgreSQL 17.10. Trên **DB dev/test dùng một lần**, chạy `npm ci`, `npm run env:init`, rồi `docker compose up -d db`; đợi DB healthy trước `npm run db:migrate`. `.env` chỉ ở máy, không đưa nội dung/mật khẩu seed vào PR. `db:reset` xóa DB đích nên chỉ dùng môi trường dev/CI đã xác định; không dùng DB có dữ liệu cần giữ.
 
@@ -118,7 +118,7 @@ còn mở chỉ là đề xuất/bàn giao; không sửa thiết kế APPROVED t
 | `trust proxy` (IP đúng sau reverse proxy; HMAC IP phụ thuộc) | `L0B-3` / `L0B-11` |
 | Kiểm `building_id` của đối tượng ở phạm vi `unit` (Policy chỉ biết unit đã tải) | `S01` |
 | Bộ quét `deps:check` có giới hạn: bỏ sót nối bằng dấu phẩy, `sql.table`; chỉ bắt literal | theo dõi, cải tiến khi gặp |
-| `JobWorker` chưa khởi động trong `main.ts` (`start()/stop()` sẵn) | `S04` / `S06` |
+| `JobWorker` chưa khởi động trong `main.ts` (`start()/stop()` sẵn) | `L0B-2` (brief L0B §6), trước `S04` / `S06` |
 | Cột `requested_by` cho `job_queue`: DBML đã duyệt/áp (D-103), migration + bỏ khóa payload chưa làm | PR triển khai riêng khi consumer đầu cần, `S04` / `S06` |
 | L4-03: trùng `dedupe_key` trả id job của người khác ⇒ use case phải trả trạng thái nghiệp vụ hoặc 409, không trả job id; quyền xem job là PROPOSAL | `S06` |
 | L4-12: con cuối cùng phải khóa hàng cha/lô trước khi đặt `fee_batch.issue_state='issued'` | brief `S06` |
@@ -250,5 +250,5 @@ xác nhận đóng lát ở D-106 (31/10/2026).
 - **Đã xong:** cập nhật PoC-3/5 từ #48/#51/#58/#60/#61/#62; đối chiếu 15 task, CR-003 và L14-04; đề xuất lệnh kiểm/bàn giao; xác nhận CI main sau #62 SUCCESS, fixture 1305/1305 cặp/1520 ca/0 lệch.
 - **Quyết định:** không ghi mới hoặc đổi APPROVED; dẫn D-095/D-097/D-101…D-105. Kết luận tổng hợp bổ sung là PROPOSAL, L0A chưa đóng.
 - **Câu hỏi mở:** Q7 (đóng L0A); CR-C/CR-L cần đồng bộ tài liệu riêng; các nghĩa vụ consumer và PWA/QR theo bảng bàn giao. Re-check Low #61 đã xong (`docs/reviews/claude-l0a-14.md`, PR #65).
-- **Đóng L0A (31/10/2026):** người dùng duyệt Q7 (D-106) sau merge #63; PoC-3 ĐẠT; bảng bàn giao là việc của các lát sau. Các dòng Checkpoint dưới đây là hồ sơ trước khi đóng.
+- **Đóng L0A (31/10/2026):** người dùng duyệt Q7 (D-106) sau merge #63; PoC-3 ĐẠT; bảng bàn giao là việc của các lát sau. Các câu "chưa đóng" ở trên và các dòng Checkpoint còn lại là hồ sơ trước khi đóng. Bằng chứng: CI `main` sau merge #63 [41180353600](https://github.com/TruongVyHao-22723701/smart-apartment/actions/runs/41180353600) success tại `accfa2a`.
 - **Bước tiếp (trước D-106):** reviewer xem PR tổng hợp này → merge theo quyền người dùng → CI main xanh → xin người dùng quyết định Q7 riêng; sau khi đóng L0A mới làm các task L0B đủ phụ thuộc. Codex không tự merge PR mới này hoặc tự đóng lát.

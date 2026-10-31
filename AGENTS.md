@@ -29,8 +29,9 @@ PR's "Constraint delta". Do not copy this list into other files; point here.
 - **Scope of current work:** slice L0B, following the approved brief `docs/handoff/codex/slice-01-l0b.md`
   (D-101); Codex queue `docs/handoff/codex/queue-l0b.md`. **Slice L0A is closed (D-106, 31/10/2026)**; its PoC
   conclusions and hand-over list are in `docs/poc/poc-results-v0.1.md`. Packages: those already on `main`
-  (L0A brief §4.1–4.4, D-089, D-095) plus the L0B additions below. Any other package, Dockerfiles and release
-  pipelines (L0B-10), and all code outside L0B still need the user's consent.
+  (L0A brief §4.1–4.4, D-089, D-095) plus the L0B additions below, at their pinned versions. Any other package or
+  version change (including `npm audit fix`), Dockerfiles and release pipelines (L0B-10), and all code outside L0B
+  (including each S-slice, which needs its own brief and D-002 lift) still need the user's consent.
 - **Slice L0B (D-101, 31/10/2026):** brief `docs/handoff/codex/slice-01-l0b.md` approved with defaults Q1–Q12.
   D-002 is lifted for T08-L0B-1…9, 11, 12, 13 (not L0B-10), each task starting when its plan dependencies are met
   (L0A closed first). Approved additions: `@playwright/test` 1.64.1 + Chromium, `zxing-wasm` 3.1.5 (self-hosted
@@ -39,7 +40,7 @@ PR's "Constraint delta". Do not copy this list into other files; point here.
   pipeline) stays blocked; D-092 autonomy does not extend to L0B.
 - **L0A autonomy expired (D-106):** D-092 (Claude merges L0A PRs) and D-094 (unattended L0A run) applied to L0A
   only and ended when L0A closed. L0B PRs are merged by the user after CI is green and review/re-check leave no
-  open High/Medium finding; ASK items stop for the user.
+  open High/Medium finding; ASK items stop for the user. No force push, no repo-setting changes.
 - **Still NOT approved** (do not implement as if decided): detailed MVP cut list (D-079 only orders waves: wave 1 first; no FR is cut), MFA/TOTP, LLM provider and
   budget, Payload Approval Policy, requirement changes outside the SRS (including a FR for the kill
   switch), Web Push, and every PROPOSAL / TASK-007 detail inside an ADR.
