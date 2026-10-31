@@ -123,7 +123,12 @@ Nếu không việc nào đủ điều kiện, Codex báo "chưa có việc" và
 
 ```text
 Đọc AGENTS.md, docs/plan/STATE.md và docs/handoff/codex/queue-l0a.md.
-Làm việc đầu tiên ở mục 3 có điều kiện "Bắt đầu khi" đã thỏa và chưa có nhánh codex/<id>-* hoặc PR đang mở
-(kiểm bằng: git fetch && git branch -r; gh pr list nếu có). Theo đúng mục 2 và mô tả của việc đó.
-Xong thì mở PR, báo số PR và tóm tắt. Không merge. Nếu không có việc đủ điều kiện, báo "chưa có việc" và dừng.
+Lặp cho tới khi hết việc:
+1. git fetch; xem git branch -r và gh pr list.
+2. Chọn việc đầu tiên ở mục 3 có điều kiện "Bắt đầu khi" đã thỏa và chưa làm
+   (việc implement: chưa có nhánh codex/<id>-* hay PR; re-check/review: bảng Re-check hoặc tệp review còn trống).
+3. Làm theo đúng mục 2 và mô tả của việc đó, trong worktree mới từ origin/main; mở PR. Không merge.
+4. Báo một dòng: số PR và tóm tắt. KHÔNG dừng ở đây, KHÔNG chờ review: quay lại bước 1.
+Chỉ dừng khi: không còn việc đủ điều kiện (báo "chưa có việc"), hoặc gặp điều kiện "Dừng và hỏi"
+(báo câu hỏi kèm mặc định đề xuất). Lúc dừng, liệt kê mọi PR đã mở trong lượt này.
 ```
