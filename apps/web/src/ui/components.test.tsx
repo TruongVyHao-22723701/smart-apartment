@@ -1,0 +1,151 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { useState } from 'react';
+import { Button, SelectField, TextField } from './controls';
+import { DataRegion, DataTable, LoadMore } from './data';
+import { ReasonDialog } from './dialog';
+import { ImagePicker } from './ImagePicker';
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+beforeEach(() => {
+  // jsdom does not implement native dialog focus/inert behaviour; browser QA covers it.
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+    this.querySelector('textarea')?.focus();
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+  };
+});
+
+describe('shared controls', () => {
+  it('links labels, errors and hints, preserves native keyboard/focus controls', () => {
+    render(
+      <>
+        <TextField label="Tiêu đề" hint="Mô tả ngắn" error="Bắt buộc" />
+        <SelectField label="Tòa">
+          <option>A</option>
+        </SelectField>
+      </>,
+    );
+    const input = screen.getByLabelText('Tiêu đề');
+    input.focus();
+    expect(document.activeElement).toBe(input);
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    for (const id of input.getAttribute('aria-describedby')!.split(' '))
+      expect(document.getElementById(id)).not.toBeNull();
+    expect(screen.getByLabelText('Tòa').tagName).toBe('SELECT');
+  });
+  it('blocks blank reasons, trims accepted text, closes by Escape and restores focus', () => {
+    const confirm = vi.fn();
+    function Example() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <Button onClick={() => setOpen(true)}>Mở</Button>
+          <ReasonDialog
+            open={open}
+            title="Xác nhận"
+            onClose={() => setOpen(false)}
+            onConfirm={confirm}
+          />
+        </>
+      );
+    }
+    render(<Example />);
+    const trigger = screen.getByText('Mở');
+    trigger.focus();
+    fireEvent.click(trigger);
+    const input = screen.getByLabelText('Lý do (bắt buộc)');
+    expect(document.activeElement).toBe(input);
+    fireEvent.keyDown(input, { key: 'Tab', shiftKey: true });
+    expect(document.activeElement).toBe(screen.getByText('Xác nhận', { selector: 'button' }));
+    fireEvent.keyDown(document.activeElement!, { key: 'Tab' });
+    expect(document.activeElement).toBe(input);
+    fireEvent.click(screen.getByText('Xác nhận', { selector: 'button' }));
+    expect(confirm).not.toHaveBeenCalled();
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    fireEvent.change(input, { target: { value: '  Sai dữ liệu mẫu  ' } });
+    fireEvent.click(screen.getByText('Xác nhận', { selector: 'button' }));
+    expect(confirm).toHaveBeenCalledWith('Sai dữ liệu mẫu');
+    fireEvent.click(screen.getByText('Xác nhận', { selector: 'button' }));
+    expect(confirm).toHaveBeenCalledTimes(1);
+    fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true, bubbles: true }));
+    expect(document.activeElement).toBe(trigger);
+    fireEvent.click(trigger);
+    expect((screen.getByLabelText('Lý do (bắt buộc)') as HTMLTextAreaElement).value).toBe('');
+  });
+  it('locks confirmation and cancellation during a pending write', () => {
+    const close = vi.fn();
+    const confirm = vi.fn();
+    render(<ReasonDialog open title="Đang gửi" pending onClose={close} onConfirm={confirm} />);
+    fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }));
+    expect(close).not.toHaveBeenCalled();
+    expect((screen.getByText('Đang gửi…') as HTMLButtonElement).disabled).toBe(true);
+  });
+  it('renders loading, empty, error and ready states and forwards exact cursors', () => {
+    const retry = vi.fn();
+    const load = vi.fn();
+    const { rerender } = render(<DataRegion state={{ kind: 'loading' }} />);
+    expect(screen.getByRole('status').textContent).toContain('Đang tải');
+    rerender(<DataRegion state={{ kind: 'empty', message: 'Chưa có dữ liệu' }} />);
+    expect(screen.getByText('Chưa có dữ liệu')).toBeTruthy();
+    rerender(<DataRegion state={{ kind: 'error', message: 'Lỗi kết nối', onRetry: retry }} />);
+    fireEvent.click(screen.getByText('Thử lại'));
+    expect(retry).toHaveBeenCalledOnce();
+    rerender(
+      <DataRegion state={{ kind: 'ready' }}>
+        <DataTable
+          caption="Bảng mẫu"
+          rows={[{ id: 'a' }]}
+          rowKey={(r) => r.id}
+          columns={[{ key: 'id', header: 'Mã', render: (r) => r.id }]}
+        />
+        <LoadMore nextCursor="opaque-cursor" onLoad={load} />
+      </DataRegion>,
+    );
+    expect(screen.getByRole('columnheader').getAttribute('scope')).toBe('col');
+    fireEvent.click(screen.getByText('Tải thêm'));
+    expect(load).toHaveBeenCalledWith('opaque-cursor');
+    rerender(<LoadMore nextCursor="opaque-cursor" onLoad={load} loading />);
+    expect((screen.getByRole('button') as HTMLButtonElement).disabled).toBe(true);
+    rerender(<LoadMore nextCursor={null} onLoad={load} />);
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+  it('rejects unsupported, oversized and empty images, releases preview URLs', () => {
+    const change = vi.fn();
+    const create = vi.fn(() => 'blob:synthetic-preview');
+    const revoke = vi.fn();
+    vi.stubGlobal(
+      'URL',
+      class extends URL {
+        static override createObjectURL = create;
+        static override revokeObjectURL = revoke;
+      },
+    );
+    const { unmount } = render(<ImagePicker label="Ảnh" maxBytes={4} onChange={change} />);
+    const input = screen.getByLabelText('Ảnh');
+    for (const file of [
+      new File(['x'], 'bad.svg', { type: 'image/svg+xml' }),
+      new File(['12345'], 'large.png', { type: 'image/png' }),
+      new File([], 'empty.png', { type: 'image/png' }),
+    ]) {
+      fireEvent.change(input, { target: { files: [file] } });
+      expect(screen.getByRole('alert')).toBeTruthy();
+      expect(change).toHaveBeenLastCalledWith(null);
+    }
+    const file = new File(['123'], 'ok.png', { type: 'image/png' });
+    fireEvent.change(input, { target: { files: [file] } });
+    expect(change).toHaveBeenLastCalledWith(file);
+    expect(screen.getByAltText('Ảnh đã chọn, chưa tải lên')).toBeTruthy();
+    fireEvent.click(screen.getByText('Bỏ ảnh'));
+    expect(revoke).toHaveBeenCalledWith('blob:synthetic-preview');
+    fireEvent.change(screen.getByLabelText('Ảnh'), { target: { files: [file] } });
+    unmount();
+    expect(revoke).toHaveBeenCalledTimes(2);
+    vi.unstubAllGlobals();
+  });
+});

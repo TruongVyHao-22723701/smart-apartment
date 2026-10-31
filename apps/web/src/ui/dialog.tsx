@@ -1,0 +1,140 @@
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { Button, TextArea } from './controls';
+
+export function Dialog({
+  open,
+  title,
+  onClose,
+  children,
+  busy = false,
+}: {
+  open: boolean;
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+  busy?: boolean;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!open || !dialog) return;
+    const previous = document.activeElement as HTMLElement | null;
+    dialog.showModal();
+    return () => {
+      dialog.close();
+      previous?.focus();
+    };
+  }, [open]);
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={titleId}
+      aria-busy={busy}
+      onKeyDown={(e) => {
+        if (e.key !== 'Tab') return;
+        const controls = Array.from(
+          e.currentTarget.querySelectorAll<HTMLElement>(
+            'button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex="0"]',
+          ),
+        ).filter((element) => !element.closest('[hidden]'));
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last?.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first?.focus();
+        }
+      }}
+      onCancel={(e) => {
+        e.preventDefault();
+        if (!busy) onClose();
+      }}
+      className="m-auto max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-lg overflow-auto rounded-2xl border border-slate-300 bg-white p-6 text-ink shadow-xl"
+    >
+      <h2 id={titleId} className="mb-5 text-2xl font-semibold">
+        {title}
+      </h2>
+      {children}
+    </dialog>
+  );
+}
+
+export function ReasonDialog({
+  open,
+  title,
+  onClose,
+  onConfirm,
+  pending = false,
+  error,
+}: {
+  open: boolean;
+  title: string;
+  onClose: () => void;
+  onConfirm: (reason: string) => void;
+  pending?: boolean;
+  error?: string;
+}) {
+  const [reason, setReason] = useState('');
+  const [missing, setMissing] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+  const submitted = useRef(false);
+  useEffect(() => {
+    if (!open) {
+      setReason('');
+      setMissing(false);
+      submitted.current = false;
+    }
+  }, [open]);
+  useEffect(() => {
+    if (!pending) submitted.current = false;
+  }, [pending, error]);
+  return (
+    <Dialog {...{ open, title, onClose }} busy={pending}>
+      <form
+        ref={form}
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (pending || submitted.current) return;
+          if (!reason.trim()) {
+            setMissing(true);
+            form.current?.querySelector('textarea')?.focus();
+            return;
+          }
+          submitted.current = true;
+          onConfirm(reason.trim());
+        }}
+        className="space-y-5"
+      >
+        <TextArea
+          label="Lý do (bắt buộc)"
+          required
+          value={reason}
+          disabled={pending}
+          error={missing ? 'Vui lòng nhập lý do.' : undefined}
+          onChange={(e) => {
+            setReason(e.target.value);
+            setMissing(false);
+            submitted.current = false;
+          }}
+        />
+        {error && (
+          <p role="alert" className="text-red-800">
+            {error}
+          </p>
+        )}
+        <div className="flex flex-wrap justify-end gap-3">
+          <Button variant="secondary" disabled={pending} onClick={onClose}>
+            Quay lại
+          </Button>
+          <Button type="submit" variant="danger" disabled={pending}>
+            {pending ? 'Đang gửi…' : 'Xác nhận'}
+          </Button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
