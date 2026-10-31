@@ -11,6 +11,10 @@ import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/app.setup';
 import { type AuthConfig, hashPassword } from '../../src/auth';
 import { Clock, FixedClock } from '../../src/platform';
+import {
+  RATE_LIMIT_CONFIG,
+  rateLimitConfigFromEnv,
+} from '../../src/platform/ratelimit/rate-limit.config';
 import type { DB } from '../../src/platform/db/schema';
 import { appUrl, hasDb } from '../db/db-urls';
 
@@ -48,6 +52,16 @@ describe.skipIf(!hasDb)('authentication and sessions (NT-F1…F7)', { timeout: 6
     })
       .overrideProvider(Clock)
       .useValue(clock)
+      // The frozen test clock would trip the HTTP rate limit (L0B-3); these tests cover the DB lockout only.
+      .overrideProvider(RATE_LIMIT_CONFIG)
+      .useValue(
+        rateLimitConfigFromEnv({
+          RATE_LIMIT_LOGIN_IP_MAX: '100000',
+          RATE_LIMIT_LOGIN_ACCOUNT_MAX: '100000',
+          RATE_LIMIT_WRITE_MAX: '100000',
+          RATE_LIMIT_READ_MAX: '100000',
+        }),
+      )
       .compile();
     const instance = moduleRef.createNestApplication({ bufferLogs: true });
     configureApp(instance);
