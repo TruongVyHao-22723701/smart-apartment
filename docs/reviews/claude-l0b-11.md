@@ -33,10 +33,10 @@ nên việc mọi điện thoại cùng mang IP proxy không gây khóa chéo (F
 ## Re-check (reviewer, after fixes)
 | ID | Verified fixed? (YES / NO) | Note |
 |---|---|---|
-| L11-01 | | |
-| L11-02 | | |
-| L11-03 | | |
-| L11-04 | | |
+| L11-01 | YES | Chú thích Caddyfile nêu NAT chỉ là phòng thủ thêm; README ghi kiểm soát chính là bind IP và firewall (`git diff e84fb4c dd79e00`). |
+| L11-02 | YES | README thêm lệnh chỉ đọc liệt kê rule Docker Inbound và hướng dẫn thu hẹp rule rộng, không tắt firewall. |
+| L11-03 | YES | `find /srv -mindepth 1 -delete` trước `cp -a`, tệp băm cũ không tích lũy; Codex đã thử bằng sentinel trong volume riêng. |
+| L11-04 | YES | README nêu rõ tác động (dựng lại DB/deps/API, `APP_ORIGINS` đổi, Vite bị 403 CSRF) và cách khôi phục; giữ cách dựng lại là chấp nhận được. |
 
 ## Needs the user
 - **Nghiệm thu thiết bị thật (brief §6 L0B-11):** HTTPS không cảnh báo, đăng nhập, CSRF, `getUserMedia` trên Android Chrome và iPhone
@@ -55,3 +55,7 @@ PASS: Caddy validate, web build và kiểm sentinel trong volume riêng; Prettie
 Không chạy lại suite API vì chỉ đổi chú thích/tài liệu và thao tác dọn volume web;
 không ghi kết quả cũ thành lượt test mới. Không sửa bảng Re-check của reviewer.
 Còn mở: Claude re-check 4 mục, Android/iPhone/camera thật NOT RUN, người dùng quyết định merge.
+
+## Re-check checkpoint — 31/10/2026
+
+Claude re-check 4/4 YES tại sau `dd79e00` (đã gộp `main`). Không còn High/Medium. Nghiệm thu thiết bị thật (Android/iPhone/camera) vẫn NOT RUN: việc của người dùng, ghi ở STATE "Chờ người dùng"; không chặn merge vì PR chỉ thêm profile `demo` (LAN), không đổi hành vi mặc định.
