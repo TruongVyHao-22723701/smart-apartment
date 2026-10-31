@@ -1,0 +1,93 @@
+import { useState } from 'react';
+import { ProblemNotice, problemOf, type UiProblem } from './problems';
+import { useSession } from '../features/auth/session';
+
+/** Order matches ui-flows §2 (KT precedes TQ within their shared row). */
+export const ROLE_SHELLS = [
+  { code: 'RESIDENT', label: 'Cư dân', mobile: true },
+  { code: 'ADMIN_CSKH', label: 'Hành chính / CSKH', mobile: false },
+  { code: 'BQL_HEAD', label: 'Trưởng / phó ban quản lý', mobile: false },
+  { code: 'BQT_REP', label: 'Ban quản trị', mobile: false },
+  { code: 'ACCOUNTANT', label: 'Kế toán', mobile: false },
+  { code: 'TREASURER', label: 'Thủ quỹ', mobile: false },
+  { code: 'TECH', label: 'Kỹ thuật', mobile: true },
+  { code: 'GUARD', label: 'Bảo vệ', mobile: true },
+  { code: 'SYSADMIN', label: 'Quản trị hệ thống', mobile: false },
+] as const;
+
+export function RoleShell() {
+  const { user, logout } = useSession();
+  const roles = ROLE_SHELLS.filter((role) => user?.roles.some((r) => r.role_code === role.code));
+  const [selected, setSelected] = useState<string>();
+  const role = roles.find((r) => r.code === selected) ?? roles[0];
+  const [pending, setPending] = useState(false);
+  const [problem, setProblem] = useState<UiProblem | null>(null);
+  async function signOut() {
+    if (pending) return;
+    setPending(true);
+    setProblem(null);
+    try {
+      await logout();
+    } catch (error) {
+      setProblem(problemOf(error));
+    } finally {
+      setPending(false);
+    }
+  }
+  return (
+    <div
+      className={`min-h-dvh bg-slate-50 text-slate-900 ${role?.mobile ? 'mx-auto max-w-2xl' : 'lg:grid lg:grid-cols-[16rem_1fr]'}`}
+      data-layout={role?.mobile ? 'mobile' : 'desktop'}
+    >
+      <header className="border-b border-slate-200 bg-white p-6 lg:border-r">
+        <p className="text-sm font-bold tracking-wider text-teal-800">SMART APARTMENT</p>
+        <p className="mt-5 text-lg font-semibold">{role?.label ?? 'Tài khoản'}</p>
+        {roles.length > 1 && (
+          <div className="mt-5">
+            <label htmlFor="role" className="block text-sm font-medium">
+              Vào với tư cách…
+            </label>
+            <select
+              id="role"
+              value={role?.code}
+              onChange={(e) => {
+                setSelected(e.target.value);
+                setProblem(null);
+              }}
+              className="mt-2 min-h-12 w-full rounded-lg border border-slate-400 bg-white px-3"
+            >
+              {roles.map((r) => (
+                <option key={r.code} value={r.code}>
+                  {r.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+        <nav aria-label="Menu khu vực" className="mt-6 min-h-12">
+          <p className="text-sm text-slate-500">Chưa có mục nghiệp vụ.</p>
+        </nav>
+        <button
+          type="button"
+          onClick={signOut}
+          disabled={pending}
+          className="mt-5 min-h-12 w-full rounded-lg border border-slate-400 px-4 font-medium hover:bg-slate-100 disabled:opacity-60"
+        >
+          {pending ? 'Đang đăng xuất…' : 'Đăng xuất'}
+        </button>
+      </header>
+      <main className="p-6 lg:p-12">
+        <ProblemNotice problem={problem} />
+        <p className="mt-8 text-sm font-medium text-teal-800">KHU VỰC LÀM VIỆC</p>
+        <h1 className="mt-3 text-3xl font-semibold">
+          {role ? `Trang chủ · ${role.label}` : 'Chưa có vai trò được hỗ trợ'}
+        </h1>
+        <p className="mt-4 max-w-xl text-slate-600">
+          {role
+            ? 'Bạn đã đăng nhập. Các chức năng nghiệp vụ sẽ được bổ sung trong các lát tiếp theo.'
+            : 'Tài khoản chưa có vai trò hiệu lực được hỗ trợ. Vui lòng liên hệ ban quản lý.'}
+        </p>
+      </main>
+    </div>
+  );
+}
