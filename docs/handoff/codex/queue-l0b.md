@@ -75,11 +75,13 @@ Nếu không việc nào đủ điều kiện, Codex báo "chưa có việc" và
 
 | | |
 |---|---|
-| Mục tiêu | Brief §6 `T08-L0B-1`: api §8.1 (`/accounts`, `/accounts/{id}/roles`), màn hình QT-01, QT-02; không sửa lõi Policy/Guard |
-| Được sửa | `apps/api/src/auth/admin/**`, `apps/web/src/features/admin/**` (QT-01/02); chỉ phần đăng ký trong `apps/api/src/auth/auth.module.ts` (controller/provider), `apps/web/src/App.tsx` và `apps/web/src/app/RoleShell.tsx` (route/menu); hàng fixture NT-A cho action mới nếu thiếu, tệp sinh lại bằng `npm run openapi` / `api:client` |
-| Nghiệm thu | FR-AUTH-07; NT-I1, NT-I2; NT-A `account.manage`, `role.assign`; thu hồi phiên khi đổi vai trò/khóa; audit không PII; AUTH-RV-01 (test biên `password_changed_at`) |
+| Mục tiêu | Brief §6 `T08-L0B-1`: api §8.1 (`/accounts`, `/accounts/{id}/roles`), màn hình QT-01, QT-02; không sửa lõi Policy/Guard. **Trừ cờ buộc đổi mật khẩu** (security §6 dòng "Đặt lại mật khẩu", PROPOSAL, SEC-02): phần đó thuộc CR-004 (DRAFT, chờ người dùng duyệt), không làm ở task này |
+| Đặt lại mật khẩu (31/10/2026) | `PATCH /accounts/{id}` đặt lại = trong **một** transaction: máy chủ sinh mật khẩu tạm ngẫu nhiên (≥ 16 ký tự, đạt chính sách độ dài của `password.ts`), băm argon2id như L0A-5, đặt `password_changed_at = clock.now()` (thu hồi mọi phiên cũ qua kiểm `created_at >= password_changed_at`, kèm test biên AUTH-RV-01), xóa `failed_count`/`locked_until`, ghi audit `auth.password_reset` (đối tượng `user_account`, không mật khẩu/tên đăng nhập), rồi gọi `PasswordChangeFlag.require(tx, userId)`. Mật khẩu tạm trả **một lần** trong thân phản hồi (`Cache-Control: no-store`), không log, không audit, không lưu rõ (PROPOSAL, chờ người dùng xác nhận cùng CR-004) |
+| Điểm nối CR-004 | Tạo `apps/api/src/auth/password-change-flag.ts`: lớp trừu tượng `PasswordChangeFlag` với `require(tx: TxContext, userId: string): Promise<void>` và bản giữ chỗ `NoPasswordChangeFlag` (không làm gì, chú thích "thay bằng CR-004"), đăng ký `{ provide: PasswordChangeFlag, useClass: NoPasswordChangeFlag }` trong `auth.module.ts` theo mẫu `ClosedBqtStepFlag`/`NoResidencyReader`. Không thêm cột, migration, guard hay `POST /auth/password`; khi CR-004 được duyệt, làn A thay bản giữ chỗ |
+| Được sửa | `apps/api/src/auth/admin/**`, `apps/web/src/features/admin/**` (QT-01/02); chỉ phần đăng ký trong `apps/api/src/auth/auth.module.ts` (controller/provider), `apps/web/src/App.tsx` và `apps/web/src/app/RoleShell.tsx` (route/menu); hàng fixture NT-A cho action mới nếu thiếu, tệp sinh lại bằng `npm run openapi` / `api:client`; tệp mới `apps/api/src/auth/password-change-flag.ts` (chỉ điểm nối ở trên) |
+| Nghiệm thu | FR-AUTH-07; NT-I1, NT-I2; NT-A `account.manage`, `role.assign`; thu hồi phiên khi đổi vai trò/khóa; audit không PII; AUTH-RV-01 (test biên `password_changed_at`); test: sau đặt lại, phiên cũ 401, đăng nhập bằng mật khẩu tạm được, `PasswordChangeFlag.require` được gọi đúng một lần trong cùng transaction. PR ghi rõ "buộc đổi lần đầu: chưa có, chờ CR-004" |
 | Review | Claude + **opus-architect** (D-101 Q11: điểm leo thang quyền) |
-| Dừng và hỏi | Cần email đặt lại mật khẩu (SEC-02); cần đổi lõi Policy; cần migration (chuỗi làn A) |
+| Dừng và hỏi | Cần email đặt lại mật khẩu (SEC-02); cần đổi lõi Policy; cần migration (chuỗi làn A); cần cột/guard/endpoint của CR-004 |
 | Commit | `feat(auth): add account and role admin` |
 
 ### 3.4. `l0b-13-p1` — E2E phần 1 (T08-L0B-13, D-101 Q8)
