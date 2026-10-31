@@ -6,9 +6,8 @@ import { fileURLToPath } from 'node:url';
 import * as argon2 from 'argon2';
 import pg from 'pg';
 import { ownerUrl } from '../tools/db-env.mjs';
+import { assertDevOrCi, quiet } from './guard.mjs';
 import { ACCOUNTS, BUILDINGS, PROJECT, SEED_DATE, SEED_TIME, personId } from './data.mjs';
-
-const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]', 'db']);
 
 // Same parameters as apps/api/src/auth/password.ts (ARGON2_OPTIONS); a test checks they agree.
 export const ARGON2_OPTIONS = {
@@ -19,31 +18,24 @@ export const ARGON2_OPTIONS = {
 };
 export const hashPassword = (password) => argon2.hash(password.normalize('NFC'), ARGON2_OPTIONS);
 
-const TABLES = [
-  'project',
-  'building',
-  'user_account',
-  'role_assignment',
-  'auth_session',
-  'login_attempt',
-  'audit_log',
-  'idempotency_key',
-  'job_queue',
-  'approval_request',
-];
-
 export const newPassword = () => randomBytes(12).toString('base64url');
 
-/** Throws unless the database is local/CI and empty of data. */
-async function assertSeedable(client, url) {
-  if (!LOCAL_HOSTS.has(url.hostname) && process.env.CI !== 'true') {
-    throw new Error(`seed only runs on a local or CI database, not ${url.hostname}`);
-  }
-  for (const table of TABLES) {
-    const { rows } = await client.query(`SELECT count(*)::int AS n FROM ${table}`);
+/** Reference data loaded by migrations; every other public table must be empty before seeding. */
+const REFERENCE_TABLES = ['role', 'pgmigrations'];
+
+/** Throws if any public table (except reference data) already has rows. */
+async function assertEmpty(client) {
+  const { rows: tables } = await client.query(
+    "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename",
+  );
+  for (const { tablename } of tables) {
+    if (REFERENCE_TABLES.includes(tablename)) continue;
+    const { rows } = await client.query(
+      `SELECT count(*)::int AS n FROM ${client.escapeIdentifier(tablename)}`,
+    );
     if (rows[0].n > 0) {
       throw new Error(
-        `Bảng ${table} đã có dữ liệu: chạy npm run db:reset thay vì seed chồng lên DB cũ.`,
+        `Bảng ${tablename} đã có dữ liệu: chạy npm run db:reset thay vì seed chồng lên DB cũ.`,
       );
     }
   }
@@ -51,11 +43,11 @@ async function assertSeedable(client, url) {
 
 /** Inserts the base data and returns [{ login, role, scope, password }] (passwords in clear, once). */
 export async function seed() {
-  const url = new URL(ownerUrl());
+  assertDevOrCi([new URL(ownerUrl())], 'seed'); // before any connection
   const client = new pg.Client({ connectionString: ownerUrl() });
   await client.connect();
   try {
-    await assertSeedable(client, url);
+    await assertEmpty(client);
     await client.query('BEGIN');
     const project = await client.query(
       'INSERT INTO project (name, created_at) VALUES ($1, $2) RETURNING id',
@@ -87,13 +79,14 @@ export async function seed() {
       const userId = rows[0].id;
       sysadminId ??= userId; // the first account (system admin) grants every role, itself included
       await client.query(
-        `INSERT INTO role_assignment (user_id, role_code, scope, building_id, valid_from, granted_by, created_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        `INSERT INTO role_assignment (user_id, role_code, scope, building_id, unit_id, valid_from, granted_by, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
         [
           userId,
           account.role,
-          account.building ? 'building' : 'global',
+          account.unit ? 'unit' : account.building ? 'building' : 'global',
           account.building ? buildingId[account.building] : null,
+          account.unit ?? null,
           SEED_DATE,
           sysadminId,
           SEED_TIME,
@@ -102,7 +95,11 @@ export async function seed() {
       result.push({
         login: account.login,
         role: account.role,
-        scope: account.building ? `tòa ${account.building}` : 'toàn dự án',
+        scope: account.unit
+          ? 'căn giữ chỗ'
+          : account.building
+            ? `tòa ${account.building}`
+            : 'toàn dự án',
         password,
       });
     }
@@ -121,7 +118,7 @@ export function printCredentials(accounts) {
   console.log(
     `Đã seed dữ liệu tổng hợp: 1 dự án, ${BUILDINGS.length} tòa, ${accounts.length} tài khoản.`,
   );
-  if (process.env.CI === 'true') return;
+  if (quiet()) return;
   console.log('Tài khoản dev (mật khẩu ngẫu nhiên, chỉ hiện một lần):');
   console.table(
     accounts.map(({ login, role, scope, password }) => ({ login, role, scope, password })),

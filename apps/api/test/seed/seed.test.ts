@@ -1,3 +1,5 @@
+import { spawnSync } from 'node:child_process';
+import { join } from 'node:path';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ROLE_CODES } from '../../src/auth/policy/roles';
@@ -16,14 +18,39 @@ interface Account {
   login: string;
   role: string;
   building?: string;
+  unit?: string;
 }
 const ACCOUNTS: Account[] = seedData.ACCOUNTS;
-// RESIDENT needs a unit (table unit does not exist yet), so the seed has no resident account.
-const SEEDED_ROLES = ROLE_CODES.filter((r) => r !== 'RESIDENT');
+
+describe('seed guards', () => {
+  const run = (script: string, env: Record<string, string>) =>
+    spawnSync(process.execPath, [join(__dirname, '../../../../db', script)], {
+      env: { ...process.env, ...env },
+      encoding: 'utf8',
+    });
+
+  it('refuses seed and reset when NODE_ENV=production, before any connection', () => {
+    for (const script of ['seed/seed.mjs', 'tools/reset.mjs']) {
+      const out = run(script, { NODE_ENV: 'production' });
+      expect(out.status).not.toBe(0);
+      expect(out.stderr).toContain('NODE_ENV=production');
+    }
+  });
+
+  it('refuses a non-local host before connecting, even when SEED_QUIET is set', () => {
+    const out = run('seed/seed.mjs', {
+      CI: '',
+      SEED_QUIET: '1',
+      OWNER_DATABASE_URL: 'postgres://u:p@prod.example.test:5432/x',
+    });
+    expect(out.status).not.toBe(0);
+    expect(out.stderr).toContain('not prod.example.test');
+  });
+});
 
 describe('seed definition', () => {
-  it('has an account for every role except the unit-scoped RESIDENT', () => {
-    expect(new Set(ACCOUNTS.map((a) => a.role))).toEqual(new Set(SEEDED_ROLES));
+  it('has an account for every role (RESIDENT with a placeholder unit)', () => {
+    expect(new Set(ACCOUNTS.map((a) => a.role))).toEqual(new Set(ROLE_CODES));
   });
 
   it('uses only the reserved domain example.test and synthetic names', () => {
@@ -66,14 +93,15 @@ describe.skipIf(!hasDb)('seeded database', () => {
          FROM user_account u
          JOIN role_assignment ra ON ra.user_id = u.id
          LEFT JOIN building b ON b.id = ra.building_id
-        WHERE u.login_id LIKE '%@example.test'
+        WHERE u.login_id = ANY($1)
         ORDER BY u.id`,
+      [ACCOUNTS.map((a) => a.login)],
     );
     expect(rows.map((r) => [r.login_id, r.role_code, r.scope, r.code])).toEqual(
       ACCOUNTS.map((a) => [
         a.login,
         a.role,
-        a.building ? 'building' : 'global',
+        a.unit ? 'unit' : a.building ? 'building' : 'global',
         a.building ?? null,
       ]),
     );

@@ -7,6 +7,9 @@
 export const SEED_TIME = '2026-01-01T00:00:00Z';
 export const SEED_DATE = '2026-01-01';
 
+/** Placeholder unit id for the demo resident (no table unit yet). */
+const PLACEHOLDER_UNIT_ID = '2000001';
+
 export const PROJECT = { name: 'Dự án Demo (dữ liệu tổng hợp)' };
 
 export const BUILDINGS = [
@@ -16,9 +19,9 @@ export const BUILDINGS = [
 
 /**
  * One account per role the base tables can hold. `building` is a building code for a building-scoped
- * assignment, absent for a global one. RESIDENT is missing on purpose: its assignment is unit-scoped
- * and table `unit` does not exist yet (module RES, a later slice).
- * person_id is a placeholder until table person exists (S01).
+ * assignment, absent for a global one. The RESIDENT assignment is unit-scoped; table `unit` does not
+ * exist yet (module RES, S01), so its unit_id is a placeholder like person_id (no foreign key yet;
+ * when S01 adds it, the seed fails loudly and must be updated).
  */
 export const ACCOUNTS = [
   { login: 'sysadmin.demo@example.test', role: 'SYSADMIN' },
@@ -29,6 +32,7 @@ export const ACCOUNTS = [
   { login: 'bqt.demo@example.test', role: 'BQT_REP' },
   { login: 'kythuat.toa-a.demo@example.test', role: 'TECH', building: 'A' },
   { login: 'kythuat.toa-b.demo@example.test', role: 'TECH', building: 'B' },
+  { login: 'cudan.demo@example.test', role: 'RESIDENT', unit: PLACEHOLDER_UNIT_ID },
   { login: 'baove.toa-a.demo@example.test', role: 'GUARD', building: 'A' },
 ];
 

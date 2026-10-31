@@ -2,16 +2,12 @@
 // give the same schema and seed data (passwords aside). reset = drop -> migrate -> seed.
 import pg from 'pg';
 import { adminUrl, appUrl, databaseName, ownerUrl, withDatabase } from './db-env.mjs';
+import { assertDevOrCi } from '../seed/guard.mjs';
 import { printCredentials, seed } from '../seed/seed.mjs';
 import { migrate } from './migrate.mjs';
 
-const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]', 'db']);
 const urls = [adminUrl(), ownerUrl(), appUrl()].map((u) => new URL(u));
-for (const url of urls) {
-  if (!LOCAL_HOSTS.has(url.hostname) && process.env.CI !== 'true') {
-    throw new Error(`db:reset only runs on a local or CI database, not ${url.hostname}`);
-  }
-}
+assertDevOrCi(urls, 'db:reset');
 const database = databaseName(adminUrl());
 if (urls.some((u) => u.host !== urls[0].host || databaseName(u.toString()) !== database)) {
   throw new Error('ADMIN_DATABASE_URL, OWNER_DATABASE_URL and DATABASE_URL must name one database');
