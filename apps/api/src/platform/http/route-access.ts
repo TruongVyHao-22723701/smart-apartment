@@ -6,7 +6,9 @@ export const ACTION_KEY = 'sa:action';
 export const SESSION_ONLY = Symbol('session-only');
 
 /**
- * "Session" in the api-contract: no role is needed, the answer holds the caller's own data only
- * (`/auth/me`, `/auth/logout`, `GET /me/alerts`, `GET /jobs/{id}`). Never use it for data of other people.
+ * "Session" in the api-contract: no role is needed. Either the answer holds the caller's own data only
+ * (`/auth/me`, `/auth/logout`, `GET /me/alerts`, `GET /jobs/{id}`), or the route is "by object" and the
+ * service checks the loaded object itself (`GET /files/{id}`). Never use it for data of other people
+ * without such an object check.
  */
 export const SessionOnly = () => SetMetadata(ACTION_KEY, SESSION_ONLY);
