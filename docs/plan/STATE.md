@@ -1,5 +1,6 @@
 # Project state (short) — update at the end of every task
 
+31/10/2026: D-099 — chốt SEC-08 (b): BQL thu hồi QR trong tòa mình (SRS §3 rev.3); mở khóa L0A-14 của Codex (PR #48). L0A-9 (module FILE) mở PR #49, đang review.
 31/10/2026: D-098 — duyệt RPO 24 giờ / RTO 4 giờ (NFR-12); sao lưu hằng ngày, diễn tập khôi phục trước demo; cài ở L0B-4/L0B-10/S13-3. Claude tiếp L0A-9 (module FILE) → L0A-11 (seed) theo queue §3.
 30/10/2026: D-096 (PR #26, trước ghi nhầm D-091) — người dùng bỏ Advisor của Codex; xóa mục bắt buộc tham vấn trong `AGENTS.md`. Codex trực tiếp đối chiếu nguồn và kiểm thử, không tự gọi model khác để tham vấn; quyền duyệt không đổi.
 

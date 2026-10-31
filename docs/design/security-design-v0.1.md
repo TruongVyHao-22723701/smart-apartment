@@ -189,7 +189,7 @@ Vai trò viết tắt: RES cư dân · HC Hành chính/CSKH · BQL Trưởng/ph�
 
 Các action `kb.read`, `config.fee.read`, `*.read_pending`, `*.read_for_approval`, `unit.read`, `person.read` là **quyền đọc có giới hạn** (danh sách việc chờ hoặc đối tượng đang xử lý, trường tối thiểu), thêm theo API-RV-03 để người lập/duyệt có đường đọc; **không** suy rộng mọi ghi/duyệt thành quyền đọc toàn bộ PII.
 
-Ghi chú diễn giải (cần xác nhận, SEC-08): (a) hàng 1 ô `D` của BQL ánh xạ `profile.approve` (SRS không nêu rõ đối tượng duyệt); (b) hàng 18: `access_pass.revoke` cho BQL lấy từ FR-QR-06 ("người tạo hoặc BQL") dù ô SRS của BQL chỉ là V; (c) hàng 13: `ticket.confirm_handover` của BQL là bước "V+D" (FR-TKT-07).
+Ghi chú diễn giải (cần xác nhận, SEC-08): (a) hàng 1 ô `D` của BQL ánh xạ `profile.approve` (SRS không nêu rõ đối tượng duyệt); (b) hàng 18: `access_pass.revoke` cho BQL lấy từ FR-QR-06 ("người tạo hoặc BQL") — **đã chốt D-099 (31/10/2026): BQL thu hồi trong tòa mình, SRS §3 đã làm rõ**; (c) hàng 13: `ticket.confirm_handover` của BQL là bước "V+D" (FR-TKT-07).
 
 **Quyền trước đây ngoài ma trận SRS:** từ rev.1 (CR-001, 19/10/2026) đã thành hàng riêng ở SRS §3 và nằm trong bảng 5.1/5.2: duyệt thay đồng hồ (`meter_replacement.*`, D-060/D-071), nhập biên bản nhà thầu (`contractor_record.write`), Kill Switch (`ai.control.*`: vai trò theo D-050, APPROVED qua D-053/ADR-P15; FR-AI-16 thêm bởi CR-001 là USER DECISION D-074, chưa Gate 3). `permission-matrix.json` không còn mục `extra`.
 
@@ -471,7 +471,7 @@ Cơ sở: nhóm chương của OWASP ASVS (**SOURCE CLAIM từ kiến thức nh�
 | SEC-04 | BQL_HEAD có được hủy Kill Switch? | Không (D-050: chỉ SYSADMIN) |
 | SEC-05 | Quyền xem PII của BQT trong phạm vi duyệt (BR-784) | Chỉ tổng hợp; PII chi tiết khi cần duyệt hiện tối thiểu hóa |
 | SEC-06 | Che SĐT theo vai trò (mức che) | Che giữa; vai trò liên hệ thấy đủ |
-| SEC-08 | Đối tượng của ô `D` hàng 1 (BQL) và nhóm action của hàng 18 (BQL thu hồi QR) | `profile.approve`; BQL được `access_pass.revoke` theo FR-QR-06 |
+| SEC-08 | Đối tượng của ô `D` hàng 1 (BQL) và nhóm action của hàng 18 (BQL thu hồi QR; **hàng 18 đã chốt D-099**) | `profile.approve`; BQL được `access_pass.revoke` theo FR-QR-06 |
 | SEC-07 | Bảo vệ tài khoản SYSADMIN khi chưa có MFA | Phiên ngắn hơn, audit đầy đủ, mật khẩu mạnh; ghi R-13 |
 | SEC-09 | Hàng chờ chưa định danh (cấp dự án) có cho KT/TQ gán theo tòa thấy? | Không, chỉ `global` (data-model §4A, DM-09) |
 | SEC-10 | Trần thời gian xem lịch sử với dữ liệu giữ toàn bộ (SR-10) | Chưa đặt trần (theo retention loại dữ liệu, D-081); cần quyết nếu luật (A09) đòi |
