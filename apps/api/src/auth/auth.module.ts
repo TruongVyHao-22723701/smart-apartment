@@ -4,6 +4,9 @@ import { AUTH_CONFIG, type AuthConfig } from './auth.config';
 import { AuthController } from './auth.controller';
 import { AuthGuard } from './auth.guard';
 import { AuthService } from './auth.service';
+import { AccountAdminController } from './admin/admin.controller';
+import { AccountAdminService } from './admin/admin.service';
+import { PasswordChangeFlag, NoPasswordChangeFlag } from './password-change-flag';
 import {
   ActorLoader,
   BqtStepFlag,
@@ -23,11 +26,13 @@ export class AuthModule {
   static forRoot(config: AuthConfig): DynamicModule {
     return {
       module: AuthModule,
-      controllers: [AuthController],
+      controllers: [AuthController, AccountAdminController],
       providers: [
         { provide: AUTH_CONFIG, useValue: config },
         SessionService,
         AuthService,
+        AccountAdminService,
+        { provide: PasswordChangeFlag, useClass: NoPasswordChangeFlag },
         // Order matters: the session check first, then the action check.
         { provide: APP_GUARD, useClass: AuthGuard },
         { provide: APP_GUARD, useClass: PolicyGuard },

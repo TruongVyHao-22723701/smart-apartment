@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { RoleShell } from './app/RoleShell';
 import { LoginPage } from './features/auth/LoginPage';
 import { SessionProvider, useSession } from './features/auth/session';
+import { AccountAdminPage } from './features/admin/AccountAdminPage';
 
 function SessionRoutes() {
   const { user, loading } = useSession();
@@ -16,6 +17,10 @@ function SessionRoutes() {
     );
   return (
     <Routes>
+      <Route
+        path="/admin/accounts"
+        element={user ? <AccountAdminPage key={user.id} /> : <Navigate to="/login" replace />}
+      />
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <LoginPage />} />
       <Route
         path="/"
