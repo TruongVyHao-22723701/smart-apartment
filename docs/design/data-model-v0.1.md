@@ -335,7 +335,7 @@ Quy tắc: không PII thật trong repo/dữ liệu demo (NFR-04, D-022); log �
 
 | Chủ đề | Thiết kế | Căn cứ |
 |---|---|---|
-| Sao lưu | `pg_dump` hằng ngày + trước mỗi migrate + sao lưu thư mục tệp (`file_object.storage_key`); khôi phục vào DB tạm để kiểm tra khớp. **RPO 24h/RTO 4h chỉ là mục tiêu ứng viên, chưa duyệt.** | NFR-12, ADR-P09 |
+| Sao lưu | `pg_dump` hằng ngày + trước mỗi migrate + sao lưu thư mục tệp (`file_object.storage_key`); khôi phục vào DB tạm để kiểm tra khớp. **RPO 24h/RTO 4h đã duyệt (D-098, 31/10/2026).** | NFR-12, ADR-P09 |
 | Khôi phục tệp ↔ DB | `file_object.sha256` cho phép kiểm tệp sau khôi phục; tệp thiếu → báo cáo không tự xóa dòng | NFR-12 |
 | Nhập bù (NFR-13) | cột `is_backfill` + `occurred_at/actual_at` (thực tế) khác `recorded_at` ở `gate_scan_log`, `incident_log`, `payment_txn`, `meter_reading`; không ghi đè bản ghi thật | FR-QR-10, FR-EMG-03 |
 | Dữ liệu mẫu | khôi phục trạng thái đầu kịch bản bằng seed tổng hợp; không bao gồm trong thiết kế này | NFR-07 |
@@ -397,7 +397,7 @@ Ràng buộc bắt buộc (options §11.2, ADR-P02): migration có phiên bản 
 | FR Kill Switch | `ai_control_event` là cơ chế lưu theo ADR-P15; chưa có FR ⇒ change request (Open Question DM-04) |
 | Web Push (chưa duyệt) | không có `push_subscription`; thông báo trong ứng dụng + kênh mô phỏng (`notice_delivery.channel`) |
 | Khóa QR theo số lần sai (RV-02) | không có cột đếm lần sai; nếu duyệt thì thêm vào `gate_scan_log`/`access_pass` |
-| RPO/RTO | chỉ mục tiêu ứng viên (§10) |
+| RPO/RTO | đã duyệt 24h/4h (§10, D-098) |
 | Chuỗi băm audit (F-05) | không làm; thêm cột `prev_hash` sau nếu cần |
 | Redis/Kafka/K8s/MQTT/Python ML Worker | không đưa vào |
 

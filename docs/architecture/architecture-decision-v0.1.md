@@ -284,9 +284,9 @@ Cột "Đảo ngược": mức dễ đổi lại nếu sai (Dễ / Vừa / Khó)
 
 | Mục | Nội dung |
 |---|---|
-| Trạng thái | **USER SELECTION (B)**: Docker Compose một máy; RPO/RTO là **mục tiêu ứng viên** |
+| Trạng thái | **USER SELECTION (B)**: Docker Compose một máy; RPO/RTO là **mục tiêu ứng viên** *(cập nhật 31/10/2026: đã duyệt RPO 24 giờ / RTO 4 giờ, D-098)* |
 | Quyết định | **Docker Compose** trên máy của nhóm (baseline); VPS tùy chọn (hosting baseline 0 đồng, Q-A5); image multi-stage; reverse proxy TLS; web không giữ trạng thái; seed dữ liệu tổng hợp; không GPU. **Không** Kubernetes, nhiều VPS, HA |
-| **RPO/RTO** | **RPO 24 giờ / RTO 4 giờ là mục tiêu ứng viên, KHÔNG phải cam kết** (giữ theo yêu cầu 19/10/2026); phải kiểm bằng **restore test** (sao lưu `pg_dump` hằng ngày + trước mỗi migrate + volume tệp, khôi phục vào DB tạm) |
+| **RPO/RTO** | **RPO 24 giờ / RTO 4 giờ là mục tiêu ứng viên, KHÔNG phải cam kết** (giữ theo yêu cầu 19/10/2026) *(cập nhật 31/10/2026: đã duyệt RPO 24 giờ / RTO 4 giờ, D-098)*; phải kiểm bằng **restore test** (sao lưu `pg_dump` hằng ngày + trước mỗi migrate + volume tệp, khôi phục vào DB tạm) |
 | Điều kiện kích hoạt hướng khác | Kubernetes/nhiều VPS/HA: options §2.4 |
 | Đảo ngược | Dễ |
 
@@ -352,7 +352,7 @@ Mọi ADR trong bảng: **APPROVED (D-053)** ở phạm vi nêu ở cột Trạn
 | P06 AI Gateway | Duyệt riêng | USER CONFIRMED (§1) | D-049, D-050 |
 | P07 Việc nền | HÀM Ý | USER SELECTION (B), DRAFT §5 | D-046, D-051 |
 | P08 PWA | HÀM Ý | USER SELECTION (B), DRAFT §5 | D-046, D-051 |
-| P09 Compose | HÀM Ý | USER SELECTION (B); RPO/RTO ứng viên | D-046, D-051 |
+| P09 Compose | HÀM Ý | USER SELECTION (B); RPO/RTO đã duyệt (D-098) | D-046, D-051 |
 | P10 Nhật ký bất biến | Duyệt riêng | USER CONFIRMED | D-048 |
 | P11 CI/CD | HÀM Ý + TASK-007 | USER SELECTION (B), DRAFT §5 | D-046, D-051 |
 | P12 Phát hành/rollback | HÀM Ý + TASK-007 | USER SELECTION (B), DRAFT §5 | D-046, D-051 |

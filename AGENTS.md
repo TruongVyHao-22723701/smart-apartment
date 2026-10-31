@@ -47,7 +47,7 @@ PR's "Constraint delta". Do not copy this list into other files; point here.
   budget, Payload Approval Policy, requirement changes outside the SRS (including a FR for the kill
   switch), Web Push, and every PROPOSAL / TASK-007 detail inside an ADR.
 - **RPO/RTO (D-098):** RPO 24h, RTO 4h for the prototype: daily `pg_dump` + file folder backup, one restore
-  drill before the demo. Built in L0B-4/L0B-10/S13-3; no HA, replica or second machine.
+  drill before the demo. Built in L0B-4/L0B-10/S13-3 (L0B-10 still gated); no HA, replica or second machine.
 - **D-022:** never send resident PII or images to an external AI service. Synthetic data only.
   No real personal data, secrets, API keys or `.env` files in the repo.
 - Never add Redis, Kafka, Kubernetes, microservices or MQTT to the MVP; they are DEFERRED or

@@ -441,7 +441,7 @@ Cơ sở: nhóm chương của OWASP ASVS (**SOURCE CLAIM từ kiến thức nh�
 | LLM provider/ngân sách/Payload Approval Policy | chưa duyệt; `ai_control_event` có chỗ chừa |
 | Khóa QR theo số lần sai (RV-02) | chưa duyệt (§7) |
 | FR Kill Switch | change request SRS; quyền dựa D-050 |
-| RPO/RTO | chỉ mục tiêu ứng viên |
+| RPO/RTO | đã duyệt 24h/4h (D-098) |
 | Redis, SSO/OIDC, WebAuthn | DEFERRED; không đưa vào |
 
 ## 18. Truy vết

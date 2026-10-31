@@ -1,7 +1,7 @@
 # Đặc tả yêu cầu hệ thống (SRS gọn) — v0.1 (TASK-005)
 
 **Trạng thái:** APPROVED (Gate 1, 19/10/2026, D-036, D-039 bản PlantUML; mức nghiệp vụ, ASSUMPTION và SR-xx vẫn là mặc định) · **Ngày:** 18/10/2026
-**Sửa đổi:** rev.1 — áp dụng [CR-001](change-request-cr-001-v0.1.md) ngày 19/10/2026 theo lệnh người dùng (D-061…D-077). Các mục CR-001 là USER DECISION; **không** phải phê duyệt Gate 3. Dòng có "(CR-001)" là nội dung mới/sửa; mục OPEN của CR-001 ghi ở §8 (SR-10…SR-14).
+**Sửa đổi:** rev.2 — NFR-12 đặt RPO/RTO theo D-098 (31/10/2026, USER DECISION). rev.1 — áp dụng [CR-001](change-request-cr-001-v0.1.md) ngày 19/10/2026 theo lệnh người dùng (D-061…D-077). Các mục CR-001 là USER DECISION; **không** phải phê duyệt Gate 3. Dòng có "(CR-001)" là nội dung mới/sửa; mục OPEN của CR-001 ghi ở §8 (SR-10…SR-14).
 **Cơ sở cho phép:** D-031 (gỡ D-002 chỉ cho SRS + AC). **Chưa** kiến trúc, stack, ERD, API, code.
 **Đầu vào:** [process-catalog](../analysis/process-catalog-v0.1.md) (P, BR, EX, ST) · [success-criteria](../analysis/success-criteria-v0.1.md) (SC, DEMO) · [boundary](../analysis/business-domain-and-boundary-v0.1.md) · [decision-log](../../research/decision-log.md) (D-009…D-032).
 **Cấu trúc tham chiếu (PROPOSAL):** ISO/IEC/IEEE 29148 (mức chọn lọc) và ISO/IEC 25010 cho NFR; chưa đối chiếu văn bản chuẩn.
@@ -342,7 +342,7 @@ Mỗi bảng: **ID · Yêu cầu · Đợt · Ưu tiên · Truy vết · AC (Giv
 | NFR-09 | Dễ bảo trì/cấu hình | Giá trị nghiệp vụ không gắn cứng; phụ thuộc ngoài đi qua giao diện chuẩn (adapter) | 1 | FR-CFG-01; proposal §3.2D | **Given** rà soát mã **When** tìm hằng số nghiệp vụ **Then** không có đơn giá/ngưỡng/quota cứng. **R** |
 | NFR-10 | Khả năng kiểm thử | Mỗi FR có test tương ứng; có bộ dữ liệu tổng hợp tham số hóa (DS-1…DS-9) | 1 | success-criteria §7 | **Given** FR đã làm **When** chạy test **Then** có test truy vết về FR. **R** |
 | NFR-11 | Khả năng giải thích AI | AI kèm độ tin cậy và nguồn; lưu mô hình/phiên bản; tách dữ liệu tổng hợp/công khai/thật khi đánh giá | 3 | proposal §4.3; E3, E4 | **Given** báo cáo đánh giá **When** xem **Then** mỗi chỉ số ghi cỡ mẫu và loại dữ liệu. **R**; BR-766, 776 |
-| NFR-12 | Sao lưu | Sao lưu PostgreSQL và thư mục tệp hằng ngày; **RPO 24 giờ, RTO 4 giờ** (D-098); diễn tập khôi phục trước demo | 1 | USER DECISION (D-098) | **Given** sao lưu **When** khôi phục **Then** dữ liệu khớp. **T** |
+| NFR-12 | Sao lưu | Sao lưu PostgreSQL và thư mục tệp hằng ngày; **RPO 24 giờ, RTO 4 giờ** (D-098); diễn tập khôi phục trước demo | 1 | USER DECISION (D-098) | **Given** bản sao lưu hằng ngày **When** diễn tập khôi phục **Then** dữ liệu khớp, khôi phục xong ≤ 4 giờ, mất ≤ 24 giờ dữ liệu. **T** |
 | NFR-13 | Khả dụng ngoại tuyến (hạn chế) | Mất mạng tại chốt/hiện trường: quy trình **nhập bù** thủ công; không cam kết đồng bộ tự động ở phiên bản đầu | 2 | EX-723, 743; O-18 | **Given** mất mạng giả lập **When** nhập bù **Then** bản ghi đánh dấu và có thời điểm thực tế. **S** |
 
 ---
