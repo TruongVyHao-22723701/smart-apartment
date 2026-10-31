@@ -26,29 +26,20 @@ PR's "Constraint delta". Do not copy this list into other files; point here.
   baseline (slices, tasks, PoC gates). The separate ASKs in its §14 row 10 (lift D-002 for L0A, package
   list, Compose/Actions/Dockerfile, PROPOSAL thresholds, U1 conflict, DN-1…DN-4, §2.3 defaults) are not
   approved by it.
-- **Scope of current work:** slice L0A, following the approved brief `docs/handoff/codex/slice-00-l0a.md`
-  (D-089). D-002 is lifted for slice L0A only (D-086, D-088): code is allowed for tasks T08-L0A-1…15 of the
-  plan, including Docker Compose (L0A-1) and GitHub Actions (L0A-12) (D-087). Only the packages and pinned
-  versions in the brief §4.1–4.4 are approved (D-089); any other package, Dockerfiles and release pipelines
-  (L0B-10), and all code outside L0A and L0B (below) still need the user's consent.
+- **Scope of current work:** slice L0B, following the approved brief `docs/handoff/codex/slice-01-l0b.md`
+  (D-101); Codex queue `docs/handoff/codex/queue-l0b.md`. **Slice L0A is closed (D-106, 31/10/2026)**; its PoC
+  conclusions and hand-over list are in `docs/poc/poc-results-v0.1.md`. Packages: those already on `main`
+  (L0A brief §4.1–4.4, D-089, D-095) plus the L0B additions below. Any other package, Dockerfiles and release
+  pipelines (L0B-10), and all code outside L0B still need the user's consent.
 - **Slice L0B (D-101, 31/10/2026):** brief `docs/handoff/codex/slice-01-l0b.md` approved with defaults Q1–Q12.
   D-002 is lifted for T08-L0B-1…9, 11, 12, 13 (not L0B-10), each task starting when its plan dependencies are met
   (L0A closed first). Approved additions: `@playwright/test` 1.64.1 + Chromium, `zxing-wasm` 3.1.5 (self-hosted
   `.wasm`, only if `BarcodeDetector` is missing on the test iPhone), image `caddy:2.11.7-alpine` (Compose profile
   `demo`, LAN only). Rate limit, service worker and scheduler are hand-written. L0B-10 (Dockerfile, release
   pipeline) stays blocked; D-092 autonomy does not extend to L0B.
-- **Autonomy for L0A (D-092, 30/10/2026):** Claude may implement the lane A tasks of L0A in order and merge
-  L0A PRs (its own and Codex's lane B PRs) without asking, only when CI is green, the cross-review and re-check
-  are done with no open High/Medium finding (opus-architect stands in if Codex does not respond; "+ opus" tasks
-  always get it), and no ASK item is touched. ASK items still stop for the user: packages or versions outside
-  D-089 (including the Multer bump, D-091), APPROVED content, a failed PoC whose fallback changes the design,
-  undecided security/privacy/MVP questions, closing L0A. No force push, no repo-setting changes.
-- **Unattended L0A run (D-094, 31/10/2026):** opus-architect replaces Codex as reviewer and re-checker of lane A
-  PRs (Codex is not running); D-092 merge rules otherwise unchanged. Routine pieces may go to cheaper
-  subagents (haiku-scout, sonnet-engineer). While the user is away, Claude picks the safest in-plan default for an
-  open design, security or MVP question instead of stopping, records it as PROPOSAL (decision log + PR) for the
-  user to confirm, and moves on. Hard stops stay: packages outside D-089, APPROVED content, closing L0A, a failed
-  PoC whose fallback changes the design (skip to the next task), force push, repo settings.
+- **L0A autonomy expired (D-106):** D-092 (Claude merges L0A PRs) and D-094 (unattended L0A run) applied to L0A
+  only and ended when L0A closed. L0B PRs are merged by the user after CI is green and review/re-check leave no
+  open High/Medium finding; ASK items stop for the user.
 - **Still NOT approved** (do not implement as if decided): detailed MVP cut list (D-079 only orders waves: wave 1 first; no FR is cut), MFA/TOTP, LLM provider and
   budget, Payload Approval Policy, requirement changes outside the SRS (including a FR for the kill
   switch), Web Push, and every PROPOSAL / TASK-007 detail inside an ADR.
@@ -183,5 +174,5 @@ Do not hand-edit `research/decision-log.md`. Run `check` before finishing.
   work is split in parallel.
 - **Work queue for Codex:** `docs/handoff/codex/queue-<slice>.md` lists Codex's tasks in order, with start
   conditions, and one fixed prompt the user sends. Progress is tracked by PRs, not in the queue file;
-  Claude edits the queue through PRs. Current: `docs/handoff/codex/queue-l0a.md`.
+  Claude edits the queue through PRs. Current: `docs/handoff/codex/queue-l0b.md` (`queue-l0a.md` is archived).
 
