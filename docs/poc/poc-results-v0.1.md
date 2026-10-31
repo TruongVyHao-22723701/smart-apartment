@@ -1,10 +1,10 @@
 # Kết quả PoC lát L0A (T08-L0A-13)
 
-**Trạng thái:** DRAFT / PROPOSAL · **Ngày:** 31/10/2026 · **Nguồn:** plan §5.3, brief `docs/handoff/codex/slice-00-l0a.md` §6 và §8.
-**Các kết luận ĐẠT / KHÔNG ĐẠT dưới đây là đề xuất của tác giả. Người dùng chưa chấp nhận kết luận nào và chưa đóng `L0A`.**
-Không mục nào trong tài liệu này là APPROVED. Số đo lấy từ nội dung PR đã merge và ghi chú review; chạy lại bằng lệnh ở từng mục.
+**Trạng thái:** ĐÃ DUYỆT KẾT LUẬN (USER DECISION D-097, 31/10/2026) · **Ngày:** 31/10/2026 · **Nguồn:** plan §5.3, brief `docs/handoff/codex/slice-00-l0a.md` §6 và §8.
+**Người dùng chấp nhận các mặc định Q1…Q8 (D-097): PoC-1, 2, 4, 7 được chấp nhận; PoC-3 chốt sau L0A-14; PoC-5 phần PWA và PoC-6 hoãn. `L0A` chưa đóng.**
+D-097 không biến nội dung thiết kế nào thành APPROVED; các CR vẫn phải qua PR thiết kế riêng. Số đo lấy từ nội dung PR đã merge và ghi chú review; chạy lại bằng lệnh ở từng mục.
 
-Điều kiện chung để chạy lại: Node ≥ 22.22.2 (máy cục bộ hiện 22.18; CI dùng `.nvmrc`), `docker compose up -d` (PG 17.10, cổng máy 5433), `npm ci`, `npm run env:init`, `npm run db:migrate`.
+Điều kiện chung để chạy lại: Node ≥ 22.22.2 (máy cục bộ đã nâng lên 22.23.2 ngày 31/10/2026, khớp `.nvmrc`), `docker compose up -d` (PG 17.10, cổng máy 5433), `npm ci`, `npm run env:init`, `npm run db:migrate`.
 
 ## Bảng tóm tắt
 
@@ -122,13 +122,13 @@ Tất cả là PROPOSAL; sửa tài liệu thiết kế cần người dùng đ�
 | `npm ls` thoát mã 1 vì override TypeScript cho `openapi-typescript` (transitive, vô hại) | ghi nhận |
 | Biến Scarf telemetry cũng phải đặt trong Dockerfile | `L0B-10` |
 | Node cục bộ 22.18 < 22.22.2 yêu cầu | máy dev; CI dùng `.nvmrc` |
-| `npm audit`: 2 high (`@nestjs/platform-express` → multer); nâng Multer là ASK (D-091) | người dùng |
+| ~~`npm audit`: 2 high (multer)~~ — đã xử lý: overrides multer 2.5.0 (D-095, PR #43) | xong |
 | Từ chối tự phê duyệt (L0A-7) không để lại audit vì giao dịch rollback; cần audit ở lớp controller/exception | consumer đầu tiên của approval |
 | Gỡ `AUTHZ_ALLOW_MISSING_FIXTURE=1` khỏi CI khi L0A-14 merge | khi L0A-14 merge |
 
-## Câu hỏi cho người dùng
+## Câu hỏi cho người dùng (đã trả lời, D-097)
 
-| # | Câu hỏi | Mặc định đề xuất |
+| # | Câu hỏi | Mặc định đề xuất (người dùng chấp nhận, D-097) |
 |---|---|---|
 | Q1 | Chấp nhận các kết luận PoC ở bảng tóm tắt (PoC-1, 2, 7 đạt; PoC-4 đạt có điều kiện; PoC-3 chờ fixture; PoC-5/6 chưa chạy)? | Chấp nhận PoC-1, 2, 4, 7; PoC-3 chỉ chốt sau L0A-14; PoC-6 hoãn đến khi có thiết bị |
 | Q2 | Kế toán/Thủ quỹ có thấy SĐT/email cư dân không (security §9 và data-model §9 lệch nhau)? | Chỉ tên + căn (đang áp, chặt hơn) |
@@ -137,11 +137,11 @@ Tất cả là PROPOSAL; sửa tài liệu thiết kế cần người dùng đ�
 | Q5 | L0A-7 (#41): (1) denial của tự phê duyệt cần audit ngoài giao dịch, đặt ở đâu? (2) `step_role` bước 2 là `BQT_REP`? (3) `cancelled` cho phép `decided_by` NULL (hệ thống)? (4) trigger + biến giao dịch `sa.separation_disabled` thay cho CHECK thuần? | (1) làm ở controller/exception khi có consumer đầu; (2) `BQT_REP`; (3) cho phép; (4) chấp nhận |
 | Q6 | Thêm cột `job_queue.requested_by` (CR-I) và `GET /jobs/{id}` vào api §8.17? | Có, qua PR thiết kế riêng sau L0A |
 | Q7 | Đóng `L0A`? | Chỉ người dùng quyết; đề xuất đợi: 15 task merge, bỏ cờ fixture, CI xanh trên `main`, `db:reset` lặp lại được |
-| Q8 | Nâng Multer (D-091) để hết 2 high của `npm audit`? | Nâng khi có bản vá tương thích, cần đồng ý gói |
+| Q8 | Nâng Multer (D-091) để hết 2 high của `npm audit`? | Đã duyệt và áp: multer 2.5.0 qua overrides (D-095, PR #43) |
 
 ## Checkpoint
 
 - **Đã xong:** tổng hợp bằng chứng PoC-1…7 từ PR #22, #28, #31, #34, #38, #39, #40, #41 (L0A-7, đã merge sau review opus).
-- **Quyết định:** không có; mọi kết luận là PROPOSAL.
-- **Câu hỏi mở:** Q1…Q8 ở trên.
-- **Bước tiếp:** người dùng duyệt; L0A-14 → gỡ cờ fixture; L0A-9/10/11/15 làn B; sau đó trình đóng `L0A`.
+- **Quyết định:** D-097 (chấp nhận mặc định Q1…Q8; A30, A31 chốt thành D-097); D-095 (Multer).
+- **Câu hỏi mở:** chỉ còn Q7 — người dùng xác nhận đóng `L0A` khi đủ điều kiện.
+- **Bước tiếp:** L0A-14 → gỡ cờ fixture; L0A-9/10/11/15 làn B; sau đó trình người dùng đóng `L0A` (Q7).

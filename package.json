@@ -45,6 +45,7 @@
   "overrides": {
     "openapi-typescript": {
       "typescript": "$typescript"
-    }
+    },
+    "multer": "2.5.0"
   }
 }
