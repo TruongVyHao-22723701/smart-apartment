@@ -52,22 +52,23 @@ không xét HTTP server đóng sau pool (có từ trước, ngoài PR).
 ## Re-check (reviewer, after fixes)
 | ID | Verified fixed? (YES / NO) | Note |
 |---|---|---|
-| L2-01 | | |
-| L2-02 | | |
-| L2-03 | | |
-| L2-04 | | |
-| L2-05 | | |
-| L2-06 | | |
-| L2-07 | | |
-| L2-08 | | |
+| L2-01 | YES | `949507a`: test 2 job cùng lô, cả hai `done`; `order` ghi tên sau khi `onModuleDestroy` xong, `pool` phải cuối ⇒ chứng minh vòng lặp dừng xong trước `pool.end`. Khớp probe của reviewer (không hook ⇒ `done,running`). Tác giả báo đã tạm bỏ chờ lô ⇒ đỏ (SOURCE CLAIM, khớp FACT probe). Bỏ khẳng định "vẫn `queued`" là hợp lý (không phân biệt được). |
+| L2-02 | YES | `job-worker.ts`: `Math.min(Math.max(leaseMs / 3, 1), MAX_TIMER_MS)`; test dùng `LONG_LEASE` 7 ngày. Chạy lại `vitest run test/platform/jobs`: 33/33, không còn `TimeoutOverflowWarning` (FACT, 31/10/2026). |
+| L2-03 | YES | Claim trong "a slot already done" dùng `LONG_LEASE`. Không tách cấu hình Vitest: chấp nhận (phần dài hạn, không gấp). |
+| L2-04 | DEFER chấp nhận | Chưa có handler dài; ghi bàn giao `S06-4` (dừng sau job hiện tại, giới hạn thời gian tắt theo thời gian ân hạn container L0B-10). |
+| L2-05 | YES | Chú thích "Keep this module non-global" ở `jobs.module.ts`; thứ tự `pool` cuối được khẳng định trong test L2-01. |
+| L2-06 | YES | `job-queue.test.ts:77` thành `await worker.stop();`. |
+| L2-07 | DEFER chấp nhận | Chỉ ảnh hưởng chẩn đoán; làm cùng Dockerfile ở `L0B-10`. |
+| L2-08 | DEFER chấp nhận | Ghi vào brief/runbook `L0B-5`; người làm L0B-5 cần thấy dòng này (đề xuất nhắc trong PR L0B-5). |
 
 ## Needs the user
 Không có. L4-18 (pool riêng cho worker) **chưa cần** ở L0B-2 (lý do ở phần "Đã kiểm"); giữ mốc `S06-4`. Không chạm APPROVED,
 bảo mật/riêng tư, chi phí hay phạm vi. Người dùng merge (D-106).
 
 ## Checkpoint
-- Done: review PR #68 tại `claude/l0b-2-scheduler@d7f76bb`; chạy test jobs (33/33) và probe tạm về thứ tự tắt (đã xóa).
+- Done (vòng 1): review `d7f76bb`; chạy test jobs (33/33) và probe tạm về thứ tự tắt (đã xóa).
+- Done (re-check, 31/10/2026): kiểm `git diff d7f76bb..949507a` (`job-worker.ts`, `jobs.module.ts`, hai tệp test); `vitest run test/platform/jobs` 33/33, không cảnh báo tràn timer.
+- Kết quả: L2-01, L2-02, L2-03, L2-05, L2-06 đã sửa (YES); L2-04 → `S06-4`, L2-07 → `L0B-10`, L2-08 → `L0B-5` hoãn, reviewer chấp nhận.
 - Decisions: không có quyết định mới; L4-18 không kích hoạt.
-- Open: 1 Medium (L2-01, bằng chứng nghiệm thu "dừng sạch") cần sửa trước merge theo quy tắc review (không còn High/Medium mở);
-  7 Low, trong đó L2-02, L2-03, L2-06 sửa nhanh trong test, L2-04/L2-08 chuyển bàn giao `S06-4`/`L0B-5`.
-- Next: tác giả trả lời từng finding trong tệp này, sửa L2-01 (+ các Low rẻ), reviewer re-check.
+- Open: không còn High/Medium mở. Còn 3 Low hoãn có chủ đích.
+- Next: người dùng merge PR #68 (D-106); khi làm `L0B-5`, `S06-4`, `L0B-10` mang theo L2-08, L2-04, L2-07.
