@@ -20,6 +20,8 @@ python $S add-assumption --text "..." --status "ASSUMPTION — chờ Q08"
 python $S supersede A12 --by D-017                 # gạch bỏ giả định đã chốt
 python $S add-log --text "TASK-xxx: ..."           # dòng nhật ký có ngày hôm nay
 python $S check                                    # kiểm tra bảng/ID/nhãn
+python $S show D-101 A31                           # in đúng các dòng có ID đó
+python $S find "kill switch" [--full]              # ID + nhãn + 120 ký tự đầu của dòng khớp
 ```
 
 ## Quy trình mỗi task

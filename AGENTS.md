@@ -57,8 +57,17 @@ PR's "Constraint delta". Do not copy this list into other files; point here.
 2. `docs/architecture/architecture-decision-v0.1.md` (approved decisions; §6 status table).
 3. `docs/requirements/srs-v0.1.md` and `docs/analysis/success-criteria-v0.1.md`.
 4. `docs/architecture/architecture-options-v0.1.md` only for rationale (analysis, not authority).
-5. `research/decision-log.md` (D-xxx decisions, Axx assumptions).
+5. Decisions: look up single entries with `declog.py show D-xxx` / `declog.py find <keyword>`; never read the
+   whole `research/decision-log.md` (~100 KB). The active set is § Active constraints above.
 Do not bulk-read `research/` (it holds sources and proposals, not decisions).
+Steps 2–4 only for the section a task needs, never whole files. Past progress lives in `docs/plan/state-history.md`
+(not loaded by default).
+
+**Context budget (prompts and handoffs).** `AGENTS.md`/`CLAUDE.md` load automatically: a task prompt does not tell the
+agent to re-read them. A prompt or handoff names files **with section numbers** (e.g. "brief §6 T08-L0B-2"), not
+whole documents. A task that spans sessions leaves `docs/plan/handoff-<task>.md` (≤ 2 pages: state, files + sections
+to read, open questions). Claude delegates reading a file over ~20 KB (FR matrix, briefs, DBML, poc-results) to
+`haiku-scout` and keeps only its summary.
 
 ## Decisions and evidence
 - Decision authority — AUTO: low-risk, reversible. PROPOSE: medium impact with trade-offs.
@@ -84,13 +93,14 @@ Do not bulk-read `research/` (it holds sources and proposals, not decisions).
 - `python scripts/mdpatch.py FILE SPEC.json`: atomic Markdown edits from a JSON spec (replace, replace_line, insert_after, insert_before, append); `--dry-run` to preview.
 - Build and test (repo root, Node >= 22.22.2, PG via `docker compose up -d`, `npm run env:init` once): `npm ci`; `npm run db:migrate` (roles + migrations), `db:reset` (local/CI only); `npm run db:types` / `db:types:check` (Kysely types; the check fails on drift); `npm run deps:check` (module layers + cross-module tables); `npm test`; `npm run test:authz` (NT-A harness against the L0A-14 fixture in `tests/authz/fixtures`; a missing fixture fails); `npm run openapi` / `api:client` regenerate and `openapi:check` fails when stale; `typecheck`, `lint`, `format:check`, `build`.
 - Code conventions: `platform` must not import `auth` or business modules (`deps:check`); generated files (`platform/db/schema.ts`, `openapi.json`, `apps/web/src/api/schema.ts`) are never hand-edited, regenerate them; time comes from `Clock` (Vietnam business day), never `new Date()` or DB `now()` in domain logic.
-- Start from `docs/plan/STATE.md` (short current state) instead of re-reading long documents; update it at the end of each task.
+- Start from `docs/plan/STATE.md` (short current state, ≤ ~30 lines) instead of re-reading long documents. At the end of each
+  task add one line to the top of `docs/plan/state-history.md` §1 and update STATE's Phase/Next; never append history to STATE.
 - Choosing skills/tools and delegating to agents: follow `.claude/skills/skill-router/SKILL.md`
   (reuse first, discover only on a real gap, ask before installing third-party tools).
 
 ## Decision log
 Record decisions only through `.claude/skills/decision-log-keeper/scripts/declog.py`
-(`next`, `add-decision`, `add-assumption`, `add-log`, `check`; set `PYTHONIOENCODING=utf-8`).
+(`next`, `add-decision`, `add-assumption`, `add-log`, `check`; look up with `show`, `find`; set `PYTHONIOENCODING=utf-8`).
 Do not hand-edit `research/decision-log.md`. Run `check` before finishing.
 
 ## Documents and diagrams

@@ -8,6 +8,8 @@ Lệnh:
   declog.py add-log --text T [--date dd/mm/yyyy]
   declog.py supersede A12 --by D-017         gạch bỏ giả định và ghi ĐÃ THAY/ĐÃ CHỐT
   declog.py check                            kiểm tra bảng và ID
+  declog.py show D-101 [A31 ...]             in đúng các dòng có ID đó (không đọc cả log)
+  declog.py find TỪ-KHÓA [--full]            liệt kê ID + nhãn + 120 ký tự đầu của dòng khớp
 
 Cấu trúc file mong đợi (theo dự án Smart Apartment): mục "## A." bảng quyết định 5 cột,
 "## B." quyết định mở, "## C." bảng giả định 3 cột, "## D." nhật ký (gạch đầu dòng), "## E." ghi chú.
@@ -141,6 +143,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd")
     ap.add_argument("arg", nargs="?")
+    ap.add_argument("more", nargs="*")
+    ap.add_argument("--full", action="store_true")
     ap.add_argument("--file", default="research/decision-log.md")
     ap.add_argument("--text")
     ap.add_argument("--label")
@@ -196,6 +200,22 @@ def main():
                 print("Đã cập nhật", a.arg)
                 return
         sys.exit(f"Không thấy {a.arg}")
+    elif a.cmd == "show":
+        want = {x.upper() for x in [a.arg] + a.more if x}
+        if not want:
+            sys.exit("Cần ít nhất một ID")
+        hits = [ln for ln in lines if (m := re.match(r"^\|\s*(D-\d+|A\d+)\s*\|", ln)) and m.group(1) in want]
+        print("\n".join(hits) if hits else "Không thấy")
+    elif a.cmd == "find":
+        if not a.arg:
+            sys.exit("Cần từ khóa")
+        kw = " ".join([a.arg] + a.more).lower()
+        for ln in lines:
+            m = re.match(r"^\|\s*(D-\d+|A\d+)\s*\|", ln)
+            if m and kw in ln.lower():
+                cells = [c.strip() for c in re.split(r"(?<!\\)\|", ln.strip().strip("|"))]
+                label = cells[2] if m.group(1).startswith("D") and len(cells) > 2 else cells[-1]
+                print(ln if a.full else f"{m.group(1)} · {label[:40]} · {cells[1][:120]}")
     elif a.cmd == "check":
         errs = check(lines)
         for e in errs:
