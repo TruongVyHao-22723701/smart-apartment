@@ -10,7 +10,8 @@ làn B (Codex, `docs/handoff/codex/queue-l0b.md`) `L0B-11` HTTPS demo → `L0B-1
 Sau `L0B-1`: làn A làm code CR-004 (D-107, buộc đổi mật khẩu; migration + guard + `POST /auth/password`, + opus). `L0B-10` vẫn chặn. Mỗi PR L0B: CI xanh, review/re-check xong, người dùng merge.
 
 ## Chờ người dùng
-- Merge các PR L0B; CR tài liệu CR-C (422) và CR-L (`ticket.close`); đồng ý riêng cho `L0B-10`.
+- Kiểm thiết bị thật cho `L0B-11` (Android Chrome, iPhone Safari, camera; README `ops/https`);
+- Merge các PR L0B còn lại; CR tài liệu CR-C (422) và CR-L (`ticket.close`); đồng ý riêng cho `L0B-10`.
 - Chạy trên thiết bị thật: HTTPS demo, cài PWA, PoC-6 QR (iPhone + Android).
 
 ## Approved / NOT approved
