@@ -19,11 +19,29 @@ D-101, D-106; chỉ dữ liệu seed tổng hợp. Không dùng tên miền th�
    `https://<BindIP>:<Port>` vào `APP_ORIGINS` của API, giữ kiểm CSRF.
    Compose cài đúng lockfile, migrate, build web rồi chạy Caddy; dùng một API hiện có.
    Script đợi API `/ready` đạt qua healthcheck của proxy (tối đa 240 giây); API dev cần biên dịch lần đầu.
+   Mỗi lần chạy dựng lại cả DB dev, deps, migrate và API; phiên/kết nối hoặc test
+   đang dùng DB/API sẽ bị ngắt. Dừng công việc dùng chung trước khi chạy, hoặc dùng
+   project/cổng/DB thử riêng. `APP_ORIGINS` của API được đổi toàn bộ sang origin demo:
+   Vite ở `http://localhost:5173` sẽ bị 403 CSRF trong lúc này. Sau demo, dừng proxy và
+   khởi động lại API dev với `APP_ORIGINS` dev để dùng Vite trở lại.
    Chưa seed thì chạy `docker compose run --rm migrate npm run seed` trên DB demo tổng hợp.
    Không reset DB đang được người khác dùng. Tài khoản seed in mật khẩu một lần ở dev;
    không đưa đầu ra đó vào PR, ảnh hay log chia sẻ.
 4. Windows Firewall chỉ cho TCP 8443 trên profile Private, remote scope LocalSubnet,
    local address đúng IP đã chọn; không tạo rule Public/Any. Script không sửa firewall.
+   Kiểm cả các rule Docker Desktop đã có (rule cho phép theo chương trình có thể rộng hơn rule cổng):
+
+   ```powershell
+   Get-NetFirewallRule -Direction Inbound -Enabled True |
+     Where-Object DisplayName -match 'Docker' |
+     Format-Table DisplayName, Profile, Action
+   ```
+
+   Nếu có rule Allow với profile Public/Any hoặc phạm vi remote rộng, người vận hành
+   cần thu hẹp hoặc tắt riêng rule đó trong lúc demo, rồi kiểm lại từ LAN.
+   Không tắt toàn bộ firewall. Matcher `remote_ip` trong Caddy chỉ là phòng thủ thêm:
+   Docker NAT có thể làm mọi client xuất hiện bằng IP gateway riêng; kiểm soát chính
+   là bind IP của máy và các rule firewall hiệu lực.
    Không bật port forwarding/UPnP trên router. DB/API/Vite vẫn chỉ publish loopback như cấu hình dev.
 5. Mở `https://192.168.1.20:8443` sau khi cài CA theo mục dưới. Nếu đổi IP/cổng,
    chạy lại script để origin và chứng chỉ đồng bộ. Không chạy `docker compose up` trần
@@ -97,11 +115,14 @@ khởi động trên project thử riêng, DB/cổng riêng. Smoke TLS/SPA/API/c
 đăng xuất đạt với tài khoản tổng hợp và CA xuất từ volume. Lượt cuối chạy toàn bộ
 `start.ps1` với cấu hình Compose mặc định, đợi proxy healthy rồi smoke đạt;
 không dùng override. Suite API đạt 141/141, web 40/40 (một worker); NT-A 58/58.
+Sau sửa review #72: Caddy validate và web build đạt; thử cài tệp cũ vào volume demo
+riêng rồi chạy lại `demo-web-build` xác nhận tệp cũ mất, `index.html` và assets mới còn.
 Đây là kiểm HTTP bằng Node, không thay cho kiểm trình duyệt/thiết bị thật.
 
 ## Checkpoint
 
 - Đã làm: profile demo, Caddy ghim digest, web build, script kiểm IP/origin, hướng dẫn CA.
+- Sửa review #72: ghi giới hạn NAT/firewall và tác động restart/origin; dọn volume web trước khi chép build mới.
 - Quyết định mới: không có; giữ D-101. Không đổi `trust proxy`.
 - Còn mở: kiểm Android/iPhone và camera thật, review/re-check trước merge.
 - Bước tiếp: người dùng chạy ma trận thiết bị; làn A tiếp `trust proxy` ở `L0B-3`.

@@ -87,7 +87,7 @@ services:
   demo-web-build:
     <<: *node
     profiles: ['demo']
-    command: sh -ec 'npm run build -w apps/web && cp -a apps/web/dist/. /srv/'
+    command: sh -ec 'npm run build -w apps/web && find /srv -mindepth 1 -delete && cp -a apps/web/dist/. /srv/'
     volumes:
       - .:/repo
       - node-modules:/repo/node_modules

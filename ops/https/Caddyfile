@@ -8,6 +8,8 @@
 https://{$DEMO_HOST}:443 {
 	tls internal
 
+	# Defence in depth only: Docker NAT can hide clients behind a private gateway.
+	# The primary LAN boundary is the host RFC1918 bind plus its firewall rules.
 	@outside not remote_ip private_ranges
 	respond @outside 403
 
