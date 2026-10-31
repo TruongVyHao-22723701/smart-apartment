@@ -64,6 +64,8 @@ jobs:
           grep -q 'CREATE TABLE public.audit_log' /tmp/schema-1.sql
           # sa_backup must be able to take a full dump (data-model §7).
           docker exec ${{ job.services.postgres.id }} pg_dump -U sa_ci --role=sa_backup smart_apartment > /dev/null
+      - name: Seed is deterministic (T08-L0A-11, two resets, same data except password hashes)
+        run: node db/seed/verify-deterministic.mjs
       - name: Migrations are idempotent (second run applies nothing)
         run: npm run db:migrate
       - name: Kysely types match the migrated schema (PoC-1 drift check)
