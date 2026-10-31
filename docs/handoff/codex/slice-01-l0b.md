@@ -1,7 +1,8 @@
 # Slice 01 — `L0B`: hoàn thiện nền theo nhu cầu lát sau
 
-**Trạng thái:** DRAFT 31/10/2026, chờ người dùng duyệt. Mọi nội dung là PROPOSAL cho tới khi người dùng trả lời mục 9.
-Chưa gỡ D-002 cho `L0B`: brief này không cho phép viết mã, không cài gói, không sửa Compose hay CI.
+**Trạng thái:** APPROVED 31/10/2026 (D-101): người dùng duyệt brief và mặc định Q1–Q12 ở mục 9.
+D-002 được gỡ cho `T08-L0B-1…9, 11, 12, 13`; mỗi task bắt đầu khi đủ phụ thuộc (đóng `L0A` trước). `L0B-10` vẫn bị chặn.
+Gói ở mục 4.1 được cài khi tới task tương ứng; quyền tự merge D-092 chỉ áp cho `L0A`.
 **Căn cứ:**
 - `docs/plan/implementation-plan-v0.1.md` (Gate 4 APPROVED, D-085): §5.2 (`L0B-a…m`), §5.3 (PoC-5, PoC-6), §7 (bảng task `T08-L0B-1…13`), §8.2–§8.4, §10.
 - Mẫu brief đã duyệt: `docs/handoff/codex/slice-00-l0a.md` (D-089). Quy ước ở §3 của brief đó giữ nguyên, brief này chỉ ghi phần khác.
@@ -62,7 +63,7 @@ Giữ nguyên `slice-00-l0a.md` §3 (cấu trúc repo, lệnh, nhánh, commit, P
 - Tệp nóng (plan §8.4): khởi động `apps/api` (`L0B-3`, `L0B-12`) một PR tại một thời điểm; chuỗi migration do A giữ (`L0B-6`, và migration bật `LOGIN` cho `sa_retention`/`sa_backup`); `compose.yaml` chỉ một PR tại một thời điểm (`L0B-4`, `L0B-11`).
 - Thời gian luôn lấy từ `Clock`; vai DB mới chỉ dùng mật khẩu từ biến môi trường, không commit.
 
-## 4. Gói và công cụ mới (ASK — **chưa duyệt**)
+## 4. Gói và công cụ mới (mục 4.1 đã duyệt, D-101)
 
 **Nguyên tắc:** tự viết khi gọn và đủ an toàn; chỉ xin gói khi tự viết tốn nhiều hoặc rủi ro hơn.
 Quy tắc ghim giữ như `L0A` (bản chính xác, lockfile, phát hành ≥ 14 ngày trước ngày duyệt). Nếu duyệt ngày 31/10/2026 thì mốc là ≤ 17/10/2026.
@@ -329,7 +330,7 @@ Giữ nguyên `slice-00-l0a.md` §7, thêm:
 - trước `S14-3`: `L0B-3`, `L0B-8` (PoC-6 đạt hoặc đã chọn phương án);
 - trước `S16-1`: `L0B-6`.
 
-## 9. Cần người dùng duyệt (mỗi mục kèm mặc định đề xuất)
+## 9. Cần người dùng duyệt (đã trả lời 31/10/2026: Q1–Q12 theo mặc định, D-101)
 
 | # | Câu hỏi | Mặc định đề xuất |
 |---|---|---|
@@ -358,3 +359,4 @@ Giữ nguyên `slice-00-l0a.md` §7, thêm:
 - **Quyết định:** không có. Không ghi decision-log; các đề xuất nằm trong PR.
 - **Câu hỏi mở:** Q1–Q12 ở mục 9.
 - **Bước tiếp:** người dùng trả lời Q1–Q12 → ghi decision-log → `L0B-2` (làn A) và `L0B-11` (làn B) sau khi đóng `L0A`.
+- **Cập nhật 31/10/2026:** người dùng duyệt theo mặc định (D-101); `AGENTS.md` § Active constraints thêm mục `L0B`.
