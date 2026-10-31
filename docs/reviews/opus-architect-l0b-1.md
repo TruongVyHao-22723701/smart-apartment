@@ -35,13 +35,13 @@ OpenAPI/`api:client` sinh lại và phần còn lại của FE không rà chi ti
 ## Author response (filled by the other agent, one row per finding)
 | ID | Decision (ACCEPT / REJECT / DEFER) | Reason (verified how) | Action / follow-up |
 |---|---|---|---|
-| L1-01 | | | |
-| L1-02 | | | |
-| L1-03 | | | |
-| L1-04 | | | |
-| L1-05 | | | |
-| L1-06 | | | |
-| L1-07 | | | |
+| L1-01 | ACCEPT | Đúng: security §13; kiểm bằng test `L1-01` (3 test, giao dịch rollback nên không đụng dữ liệu người khác) | `assertSysadminRemains` trong cùng giao dịch cho khóa/vô hiệu và kết thúc gán SYSADMIN toàn dự án (409 `STATE_CONFLICT`); `pg_advisory_xact_lock` cố định cho mọi mutation quản trị; FE tắt nút khóa với chính mình. Không dùng 403 cho tự khóa khi còn người khác (chỉ chặn khi về 0) |
+| L1-02 | ACCEPT | Test `L1-02`: RESIDENT 422; SYSADMIN/BQT_REP theo tòa 422; unit không tồn tại 422 (FK 23503); unit kèm building_id 422; unit hợp lệ và building hợp lệ 201 | Service chặn RESIDENT, ép SYSADMIN/BQT_REP global, unit chỉ nhận `unit_id`. Tòa/căn tồn tại do FK vì `deps:check` cấm auth đọc bảng res. FE bỏ "Cư dân", khóa phạm vi tòa/căn cho vai trò toàn dự án |
+| L1-03 | DEFER | Giữ D-093 (phương án A) | README mục "Giới hạn đã biết": muốn chặn ngay thì khóa tài khoản; xóa hàng gán chưa hiệu lực cần quyết định riêng |
+| L1-04 | ACCEPT | Test `L1-04`: 2026-03-01 ⇒ 422, hôm qua ⇒ 200 | `end` yêu cầu `valid_to >= max(valid_from, hôm nay − 1)` (Clock), 422 |
+| L1-05 | ACCEPT | Test `L1-05`: tự gán và tự kết thúc ⇒ 403 `SEPARATION_OF_DUTIES` (mã có sẵn ở api §3) | Chặn trong `grant` và `end` khi `accountId === actor.userId`; FE tắt nút |
+| L1-06 | ACCEPT (một phần) | Không đổi cấu hình test/CI ở PR này | Lệnh: `cd apps/api && npx --no-install vitest run --config src/auth/admin/vitest.config.mts` ⇒ 1 file, 13/13 test pass; web `vitest run src/features/admin` 3/3. Đưa vào CI: PR riêng |
+| L1-07 | REJECT | Rủi ro đã ghi nhận ở CR-004 C4-07 | Không sửa |
 
 ## Re-check (reviewer, after fixes)
 | ID | Verified fixed? (YES / NO) | Note |
