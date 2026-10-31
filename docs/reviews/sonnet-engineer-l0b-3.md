@@ -27,7 +27,7 @@
 | R3-04 | DEFER | Chỉ ảnh hưởng nhãn log của 429 | Làm khi có dashboard log (L0B-5) |
 | R3-05 | ACCEPT (ghi nhận) | `ratelimit.test.ts` phủ tổ hợp giới hạn mặc định với khóa DB | Giữ |
 | R3-06 | ACCEPT (thiết kế) | Đã duyệt (D-109); khóa DB và 429 theo tài khoản là hợp đồng | Giữ |
-| R3-07 | DEFER | Cảnh báo thiếu `TRUST_PROXY` cần biết có proxy hay không | L0B-10 (khởi động theo môi trường); README ops/https đã nhắc đặt `TRUST_PROXY` |
+| R3-07 | DEFER | Cảnh báo thiếu `TRUST_PROXY` cần biết có proxy hay không | L0B-10 (khởi động theo môi trường); chưa có trong README ops/https, nhắc đặt `TRUST_PROXY=1` khi chạy sau Caddy là việc của L0B-10 |
 
 ## Re-check (reviewer)
 | ID | Verified fixed? | Note |
