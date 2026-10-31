@@ -65,6 +65,22 @@ Reduced motion: `MotionConfig reducedMotion="user"` + `@media (prefers-reduced-m
 
 Dark mode, bộ icon, font tiếng Việt, license các mã mẫu, kế hoạch đóng gói APK (Capacitor hay TWA; cần consent và brief riêng).
 
+## 8. Checklist cho agent và review (mọi PR frontend)
+
+Anti-slop:
+- [ ] Không gradient trang trí, glassmorphism/blur, glow, card lồng card, icon bọc ô tròn lặp lại.
+- [ ] Radius, spacing, màu lấy từ token; không giá trị riêng cho một màn hình.
+- [ ] Màu trạng thái mang nghĩa nghiệp vụ và luôn kèm chữ/icon.
+- [ ] Không KPI/chart trang trí hoặc dữ liệu giả; một hành động chính mỗi màn hình.
+- [ ] Đủ 4 trạng thái (tải, rỗng, lỗi, có dữ liệu) và trạng thái quyền.
+
+Motion:
+- [ ] Dùng token §3; chỉ `transform`/`opacity`; ngắt/đảo chiều được; không layout shift.
+- [ ] Không animate số tiền, chart, KPI; kết quả ghi chỉ hiện sau khi server trả lời (U4).
+- [ ] Có reduced-motion và thao tác bằng bàn phím; focus trả đúng chỗ khi đóng panel/dialog.
+- [ ] Không animation liên tục ngoài màn hình; không stagger trong bảng đặc.
+- [ ] Hiệu năng chỉ báo "đạt" khi có số đo (DevTools/thiết bị Android thật), nếu không ghi NOT RUN.
+
 ## Checkpoint
 
 - Đã xong: tài liệu hướng; D-114, D-115.

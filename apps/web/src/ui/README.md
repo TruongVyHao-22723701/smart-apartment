@@ -3,6 +3,11 @@
 Nhập component từ `src/ui` (barrel `index.ts`); barrel nạp `tokens.css`, gồm
 Tailwind và token màu/bán kính. Component dùng React và HTML gốc, không thêm gói.
 
+**Trước khi làm giao diện:** đọc `docs/design/ui-motion-direction-v0.1.md` (hướng thị giác,
+motion tokens, §8 checklist chống AI slop và motion). Thư viện `motion` chỉ được thêm khi
+brief của slice nêu phiên bản ghim; đến lúc đó dùng token trong tài liệu, không tự chọn
+giá trị riêng cho từng màn hình.
+
 ## Trang mẫu
 
 Chạy `npm run dev -w apps/web`, mở
