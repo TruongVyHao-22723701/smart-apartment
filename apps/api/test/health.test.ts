@@ -41,12 +41,23 @@ describe('probes without a database', () => {
   it('GET /api/v1/health is 200 even when the DB is down', async () => {
     const res = await request(app.getHttpServer()).get('/api/v1/health').expect(200);
     expect(res.body).toEqual({ status: 'ok' });
+    expect(res.headers['cache-control']).toBe('no-store');
   });
 
   it('GET /api/v1/ready is 503 when the DB is down', async () => {
     const res = await request(app.getHttpServer()).get('/api/v1/ready').expect(503);
     // Problem format (api-contract §3); nothing about the DB failure is exposed.
     expect(res.body).toMatchObject({ status: 503, code: 'INTERNAL' });
+    expect(res.headers['cache-control']).toBe('no-store');
+  });
+
+  it('does not cache unknown API routes or rejected writes', async () => {
+    for (const method of ['get', 'post'] as const) {
+      const response = await request(app.getHttpServer())
+        [method]('/api/v1/nonexistent')
+        .expect(404);
+      expect(response.headers['cache-control']).toBe('no-store');
+    }
   });
 
   it('logs the request id but no headers, query string or secrets', async () => {
