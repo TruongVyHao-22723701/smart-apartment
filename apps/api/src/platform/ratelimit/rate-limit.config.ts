@@ -39,7 +39,7 @@ const rule = (env: NodeJS.ProcessEnv, name: string, limit: number, windowSec: nu
 });
 
 /**
- * PROPOSAL (not approved, T08-L0B-3): login 20 per 5 min per IP and 10 per 5 min per account,
+ * Defaults approved by the user (D-109, T08-L0B-3): login 20 per 5 min per IP and 10 per 5 min per account,
  * QR scan 30/min, A2 question 10/min, other writes 120/min, reads 600/min, any request with a session cookie 1200/min per IP. Read from the
  * environment so they can be tuned without code changes.
  */
