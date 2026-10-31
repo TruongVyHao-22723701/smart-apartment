@@ -1,0 +1,40 @@
+param(
+  [string]$BindIP = '127.0.0.1',
+  [ValidateRange(1024, 65535)][int]$Port = 8443
+)
+$ErrorActionPreference = 'Stop'
+
+# Only loopback or RFC1918 IPv4 assigned to this machine. No wildcard/public bind.
+$address = $null
+if (-not [Net.IPAddress]::TryParse($BindIP, [ref]$address) -or
+    $address.AddressFamily -ne [Net.Sockets.AddressFamily]::InterNetwork) {
+  throw 'BindIP must be a loopback or private IPv4 address.'
+}
+$bytes = $address.GetAddressBytes()
+$private = $bytes[0] -eq 10 -or
+  ($bytes[0] -eq 172 -and $bytes[1] -ge 16 -and $bytes[1] -le 31) -or
+  ($bytes[0] -eq 192 -and $bytes[1] -eq 168)
+if ($BindIP -ne '127.0.0.1' -and -not $private) {
+  throw 'Public, wildcard and non-RFC1918 addresses are forbidden for this demo.'
+}
+if ($BindIP -ne '127.0.0.1' -and
+    -not (Get-NetIPAddress -AddressFamily IPv4 -IPAddress $BindIP -ErrorAction SilentlyContinue)) {
+  throw 'BindIP must belong to this machine.'
+}
+
+$names = @('DEMO_BIND_IP', 'DEMO_HTTPS_PORT', 'APP_ORIGINS')
+$saved = @{}
+foreach ($name in $names) { $saved[$name] = [Environment]::GetEnvironmentVariable($name, 'Process') }
+Push-Location (Join-Path $PSScriptRoot '../..')
+try {
+  $env:DEMO_BIND_IP = $BindIP
+  $env:DEMO_HTTPS_PORT = "$Port"
+  $env:APP_ORIGINS = "https://${BindIP}:$Port"
+  # Explicit target: one API instance, no Vite dev server on the LAN.
+  & docker compose --profile demo up -d --force-recreate --always-recreate-deps --wait --wait-timeout 240 demo-caddy
+  if ($LASTEXITCODE -ne 0) { throw 'Demo startup failed.' }
+  Write-Host "Demo: $env:APP_ORIGINS (install the local root certificate before browsing)"
+} finally {
+  Pop-Location
+  foreach ($name in $names) { [Environment]::SetEnvironmentVariable($name, $saved[$name], 'Process') }
+}
