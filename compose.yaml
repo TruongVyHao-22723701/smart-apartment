@@ -84,7 +84,48 @@ services:
       deps:
         condition: service_completed_successfully
 
+  demo-web-build:
+    <<: *node
+    profiles: ['demo']
+    command: sh -ec 'npm run build -w apps/web && cp -a apps/web/dist/. /srv/'
+    volumes:
+      - .:/repo
+      - node-modules:/repo/node_modules
+      - api-node-modules:/repo/apps/api/node_modules
+      - web-node-modules:/repo/apps/web/node_modules
+      - demo-web:/srv
+    depends_on:
+      deps:
+        condition: service_completed_successfully
+
+  demo-caddy:
+    profiles: ['demo']
+    image: caddy:2.11.7-alpine@sha256:e70b164da81ef698b3ad19af799ea6086ce6d9e48ed4079eb9fe26f6fbf14ee5
+    environment:
+      DEMO_HOST: ${DEMO_BIND_IP:-127.0.0.1}
+    ports:
+      - '${DEMO_BIND_IP:-127.0.0.1}:${DEMO_HTTPS_PORT:-8443}:443/tcp'
+    volumes:
+      - ./ops/https/Caddyfile:/etc/caddy/Caddyfile:ro
+      - demo-web:/srv:ro
+      # CA private keys stay in a Docker volume, never a source bind mount.
+      - demo-caddy-data:/data
+      - demo-caddy-config:/config
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://api:3000/api/v1/ready']
+      interval: 5s
+      timeout: 3s
+      retries: 36
+    depends_on:
+      api:
+        condition: service_started
+      demo-web-build:
+        condition: service_completed_successfully
+
 volumes:
+  demo-web:
+  demo-caddy-data:
+  demo-caddy-config:
   db-data:
   file-data:
   node-modules:
