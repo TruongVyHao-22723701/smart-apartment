@@ -24,12 +24,14 @@ interface Entry {
   /** Timestamps (ms) of the allowed hits still inside the window, oldest first (sliding log). */
   hits: number[];
   windowMs: number;
+  limit: number;
 }
 
 /**
  * Sliding-log counter in a Map. Memory is bounded twice: expired keys are removed by `cleanup`
  * (timer in the Nest lifecycle) and the number of keys has a hard cap (least recently used goes
- * first). Each key holds at most `limit` numbers. Single instance only.
+ * first, but a key that is blocking right now goes last: flooding with random keys must not reset the
+ * counter of a client that was already stopped; review R3-01). Each key holds at most `limit` numbers. Single instance only.
  */
 @Injectable()
 export class InProcessRateLimitStore
@@ -58,8 +60,9 @@ export class InProcessRateLimitStore
   }
 
   hit(key: string, limit: number, windowMs: number, now: number): HitResult {
-    const entry = this.entries.get(key) ?? { hits: [], windowMs };
+    const entry = this.entries.get(key) ?? { hits: [], windowMs, limit };
     entry.windowMs = windowMs;
+    entry.limit = limit;
     const from = now - windowMs;
     let drop = 0;
     while (drop < entry.hits.length && entry.hits[drop]! <= from) drop++;
@@ -75,11 +78,17 @@ export class InProcessRateLimitStore
       result = { allowed: true, retryAfterMs: 0 };
     }
     this.entries.set(key, entry);
-    while (this.entries.size > this.config.maxKeys) {
-      const oldest = this.entries.keys().next().value as string;
-      this.entries.delete(oldest);
-    }
+    while (this.entries.size > this.config.maxKeys) this.evict(now);
     return result;
+  }
+
+  /** Drops the least recently used key that is not blocking; only if all block, the oldest one. */
+  private evict(now: number): void {
+    for (const [key, entry] of this.entries) {
+      const blocking = entry.hits.length >= entry.limit && entry.hits[0]! + entry.windowMs > now;
+      if (!blocking) return void this.entries.delete(key);
+    }
+    this.entries.delete(this.entries.keys().next().value as string);
   }
 
   cleanup(now: number): number {

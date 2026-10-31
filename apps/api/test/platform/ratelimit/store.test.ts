@@ -6,6 +6,7 @@ import {
   trustProxyFromEnv,
 } from '../../../src/platform/ratelimit/rate-limit.config';
 import { InProcessRateLimitStore } from '../../../src/platform/ratelimit/rate-limit.store';
+import { clientIp } from '../../../src/platform/ratelimit/rate-limit.service';
 
 const config = (over: Partial<RateLimitConfig> = {}): RateLimitConfig => ({
   ...rateLimitConfigFromEnv({}),
@@ -53,13 +54,29 @@ describe('InProcessRateLimitStore', () => {
 
   it('caps the number of keys and evicts the least recently used', () => {
     const store = make({ maxKeys: 3 });
-    for (const key of ['a', 'b', 'c']) store.hit(key, 1, 60_000, T0);
+    for (const key of ['a', 'b', 'c']) store.hit(key, 5, 60_000, T0);
     store.hit('a', 5, 60_000, T0 + 1); // a is now the most recent
     store.hit('d', 1, 60_000, T0 + 2); // evicts b
     expect(store.size()).toBe(3);
     expect(store.hit('b', 1, 60_000, T0 + 3).allowed).toBe(true); // b was forgotten (fresh key)
     expect(store.size()).toBe(3);
     expect(store.hit('d', 1, 60_000, T0 + 4).allowed).toBe(false); // d survived
+  });
+
+  it('flooding with random keys does not evict a key that is blocking (R3-01)', () => {
+    const store = make({ maxKeys: 10 });
+    expect(store.hit('victim', 1, 60_000, T0).allowed).toBe(true);
+    expect(store.hit('victim', 1, 60_000, T0 + 1).allowed).toBe(false);
+    for (let i = 0; i < 50; i++) store.hit(`noise-${i}`, 5, 60_000, T0 + 2 + i);
+    expect(store.hit('victim', 1, 60_000, T0 + 100).allowed).toBe(false); // still blocked
+  });
+
+  it('groups IPv6 by /64 and unwraps IPv4-mapped addresses (R3-01)', () => {
+    expect(clientIp('2001:db8:1:2:aaaa:bbbb:cccc:dddd')).toBe(clientIp('2001:DB8:1:2::1'));
+    expect(clientIp('2001:db8:1:3::1')).not.toBe(clientIp('2001:db8:1:2::1'));
+    expect(clientIp('::ffff:203.0.113.7')).toBe('203.0.113.7');
+    expect(clientIp('203.0.113.7')).toBe('203.0.113.7');
+    expect(clientIp(undefined)).toBe('unknown');
   });
 
   it('timer starts unref-ed and is stopped on shutdown', () => {

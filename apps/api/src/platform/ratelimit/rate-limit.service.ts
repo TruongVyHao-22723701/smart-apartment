@@ -78,7 +78,7 @@ export class RateLimitService {
 
   /** Login: per client IP, then per normalized login id; runs before the password is verified. */
   checkLogin(req: RlRequest, res: RlResponse): void {
-    const ip = req.ip ?? 'unknown';
+    const ip = clientIp(req.ip);
     this.enforce(res, `login:ip:${ip}`, this.config.loginIp);
     const body = req.body as { login_id?: unknown } | undefined;
     if (typeof body?.login_id === 'string' && body.login_id.length > 0) {
@@ -91,12 +91,12 @@ export class RateLimitService {
   /** Requests without a session cookie are counted per IP before authentication. */
   checkAnonymous(req: RlRequest, res: RlResponse, meta: RateLimitMeta | undefined): void {
     const cls = this.classOf(req, meta);
-    this.enforce(res, `${cls}:ip:${req.ip ?? 'unknown'}`, this.ruleOf(cls));
+    this.enforce(res, `${cls}:ip:${clientIp(req.ip)}`, this.ruleOf(cls));
   }
 
   /** Requests with a session cookie, per IP, before the cookie is checked (forged-cookie floods). */
   checkCookieIp(req: RlRequest, res: RlResponse): void {
-    this.enforce(res, `cookie:ip:${req.ip ?? 'unknown'}`, this.config.cookieIp);
+    this.enforce(res, `cookie:ip:${clientIp(req.ip)}`, this.config.cookieIp);
   }
 
   /** After the auth guard: per user (+ extra part), per IP if the cookie did not give a session. */
@@ -104,7 +104,7 @@ export class RateLimitService {
     const cls = this.classOf(req, meta);
     const userId = req.session?.userId;
     const extra = meta?.extra?.(req);
-    const who = userId === undefined ? `ip:${req.ip ?? 'unknown'}` : `u:${userId}`;
+    const who = userId === undefined ? `ip:${clientIp(req.ip)}` : `u:${userId}`;
     this.enforce(res, `${cls}:${who}${extra === undefined ? '' : `:${extra}`}`, this.ruleOf(cls));
   }
 
@@ -130,4 +130,26 @@ export class RateLimitService {
     res.setHeader('Retry-After', Math.max(1, Math.ceil(result.retryAfterMs / 1000)));
     throw new AppError(429, 'RATE_LIMITED', 'Quá nhiều yêu cầu, hãy thử lại sau');
   }
+}
+
+/**
+ * One client address for the counters. An IPv6 user owns a whole /64, so the prefix is the key:
+ * otherwise a client rotating addresses inside its /64 would get a fresh counter every time
+ * (review R3-01). A missing address shares one key (fail closed).
+ */
+export function clientIp(ip: string | undefined): string {
+  if (!ip) return 'unknown';
+  const v4 = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(ip);
+  if (v4) return v4[1]!;
+  if (!ip.includes(':')) return ip;
+  const [head = '', tail = ''] = ip.split('::', 2);
+  const front = head === '' ? [] : head.split(':');
+  const back = ip.includes('::') && tail !== '' ? tail.split(':') : [];
+  const groups = ip.includes('::')
+    ? [...front, ...Array<string>(Math.max(0, 8 - front.length - back.length)).fill('0'), ...back]
+    : front;
+  return `${groups
+    .slice(0, 4)
+    .map((g) => g.toLowerCase().replace(/^0+(?=.)/, ''))
+    .join(':')}::/64`;
 }
