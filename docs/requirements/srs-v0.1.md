@@ -342,7 +342,7 @@ Mỗi bảng: **ID · Yêu cầu · Đợt · Ưu tiên · Truy vết · AC (Giv
 | NFR-09 | Dễ bảo trì/cấu hình | Giá trị nghiệp vụ không gắn cứng; phụ thuộc ngoài đi qua giao diện chuẩn (adapter) | 1 | FR-CFG-01; proposal §3.2D | **Given** rà soát mã **When** tìm hằng số nghiệp vụ **Then** không có đơn giá/ngưỡng/quota cứng. **R** |
 | NFR-10 | Khả năng kiểm thử | Mỗi FR có test tương ứng; có bộ dữ liệu tổng hợp tham số hóa (DS-1…DS-9) | 1 | success-criteria §7 | **Given** FR đã làm **When** chạy test **Then** có test truy vết về FR. **R** |
 | NFR-11 | Khả năng giải thích AI | AI kèm độ tin cậy và nguồn; lưu mô hình/phiên bản; tách dữ liệu tổng hợp/công khai/thật khi đánh giá | 3 | proposal §4.3; E3, E4 | **Given** báo cáo đánh giá **When** xem **Then** mỗi chỉ số ghi cỡ mẫu và loại dữ liệu. **R**; BR-766, 776 |
-| NFR-12 | Sao lưu (giữ chỗ) | Có cách sao lưu/khôi phục dữ liệu demo; chưa đặt RPO/RTO | 1 | ASSUMPTION | **Given** sao lưu **When** khôi phục **Then** dữ liệu khớp. **T** |
+| NFR-12 | Sao lưu | Sao lưu PostgreSQL và thư mục tệp hằng ngày; **RPO 24 giờ, RTO 4 giờ** (D-098); diễn tập khôi phục trước demo | 1 | USER DECISION (D-098) | **Given** sao lưu **When** khôi phục **Then** dữ liệu khớp. **T** |
 | NFR-13 | Khả dụng ngoại tuyến (hạn chế) | Mất mạng tại chốt/hiện trường: quy trình **nhập bù** thủ công; không cam kết đồng bộ tự động ở phiên bản đầu | 2 | EX-723, 743; O-18 | **Given** mất mạng giả lập **When** nhập bù **Then** bản ghi đánh dấu và có thời điểm thực tế. **S** |
 
 ---

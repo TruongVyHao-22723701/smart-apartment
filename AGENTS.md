@@ -45,7 +45,9 @@ PR's "Constraint delta". Do not copy this list into other files; point here.
   PoC whose fallback changes the design (skip to the next task), force push, repo settings.
 - **Still NOT approved** (do not implement as if decided): detailed MVP cut list (D-079 only orders waves: wave 1 first; no FR is cut), MFA/TOTP, LLM provider and
   budget, Payload Approval Policy, requirement changes outside the SRS (including a FR for the kill
-  switch), Web Push, RPO/RTO (candidate 24h/4h only), and every PROPOSAL / TASK-007 detail inside an ADR.
+  switch), Web Push, and every PROPOSAL / TASK-007 detail inside an ADR.
+- **RPO/RTO (D-098):** RPO 24h, RTO 4h for the prototype: daily `pg_dump` + file folder backup, one restore
+  drill before the demo. Built in L0B-4/L0B-10/S13-3; no HA, replica or second machine.
 - **D-022:** never send resident PII or images to an external AI service. Synthetic data only.
   No real personal data, secrets, API keys or `.env` files in the repo.
 - Never add Redis, Kafka, Kubernetes, microservices or MQTT to the MVP; they are DEFERRED or

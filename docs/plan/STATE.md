@@ -1,5 +1,6 @@
 # Project state (short) — update at the end of every task
 
+31/10/2026: D-098 — duyệt RPO 24 giờ / RTO 4 giờ (NFR-12); sao lưu hằng ngày, diễn tập khôi phục trước demo; cài ở L0B-4/L0B-10/S13-3. Claude tiếp L0A-9 (module FILE) → L0A-11 (seed) theo queue §3.
 30/10/2026: D-096 (PR #26, trước ghi nhầm D-091) — người dùng bỏ Advisor của Codex; xóa mục bắt buộc tham vấn trong `AGENTS.md`. Codex trực tiếp đối chiếu nguồn và kiểm thử, không tự gọi model khác để tham vấn; quyền duyệt không đổi.
 
 **Updated:** 31/10/2026 · **Phase:** slice L0A đang code, chế độ tự động (D-092): Claude làm làn A, Codex làm làn B (`docs/handoff/codex/queue-l0a.md`) · **Next:** L0A-14 (fixture NT-A) rồi gỡ cờ `AUTHZ_ALLOW_MISSING_FIXTURE` khỏi CI; làn B L0A-9/10/11/15; đủ điều kiện thì người dùng xác nhận đóng L0A (Q7, D-097).
@@ -46,7 +47,7 @@ This file tracks progress only; do not copy the constraint list here.
 - User to confirm PREFERENCE answers Q-A2…Q-A10 as working direction.
 - Change requests for SRS: MFA (NFR-01) and kill-switch permissions/audit.
 - Decide whether `research/orginal` ever goes into the repo.
-- Verify: Web Push and QR scanning on iOS (F-02, F-25); backup/restore test (RPO/RTO).
+- Verify: Web Push and QR scanning on iOS (F-02, F-25); backup/restore drill (RPO 24h / RTO 4h, D-098).
 - Python ML Worker: not in MVP; feasibility for A1/A3/OCR assessed in the ADR §1.7.
 
 ## Where things are
