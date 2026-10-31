@@ -5,6 +5,7 @@ import { type AuthConfig, AuthModule, authConfigFromEnv } from './auth';
 import { FilesModule, type FileConfig, fileConfigFromEnv } from './files';
 import { filesScope } from './files-scope';
 import { HealthController } from './health/health.controller';
+import { PeopleModule, PgResidencyReader } from './modules/res/people';
 import { SpaceModule } from './modules/res/space';
 import { DbModule } from './platform/db/db.module';
 import { loggerParams } from './platform/logging/logger.params';
@@ -24,7 +25,9 @@ export interface AppOptions {
 export class AppModule {
   static forRoot(options: AppOptions): DynamicModule {
     // One instance, shared by AppModule and FilesModule (the scope adapter needs PolicyPort).
-    const auth = AuthModule.forRoot(options.auth ?? authConfigFromEnv());
+    const auth = AuthModule.forRoot(options.auth ?? authConfigFromEnv(), {
+      residencyReader: PgResidencyReader,
+    });
     return {
       module: AppModule,
       imports: [
@@ -37,6 +40,7 @@ export class AppModule {
           ...filesScope(auth),
         }),
         SpaceModule.register(auth),
+        PeopleModule.register(auth),
       ],
       controllers: [HealthController],
     };

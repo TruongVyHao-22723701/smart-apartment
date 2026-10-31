@@ -10,9 +10,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/app.setup';
 import { type AuthConfig, hashPassword } from '../../src/auth';
-import { ACTIONS, InMemoryResidencyReader, ResidencyReader } from '../../src/auth/policy';
+import { ACTIONS } from '../../src/auth/policy';
 import { Clock, FixedClock } from '../../src/platform';
 import type { DB } from '../../src/platform/db/schema';
+import { insertPerson } from '../fixtures/person';
 import { appUrl, hasDb, ownerUrl } from '../db/db-urls';
 
 // T08-S01-1: RES / space (FR-RES-01) against a real PostgreSQL, through the HTTP API.
@@ -49,19 +50,16 @@ describe.skipIf(!hasDb)('RES space: buildings and units (T08-S01-1)', { timeout:
   let bql: Session; // BQL_HEAD, global
   let accountant: Session; // ACCOUNTANT, global: reads, never writes
   let tech: Session; // TECH, building A: no unit.* action
-  let resident: Session; // RESIDENT, unit scope: no residency reader until S01-2
+  let resident: Session; // RESIDENT, unit scope, no residency row
 
-  const reader = new InMemoryResidencyReader();
+  /** An active relation made by HC and approved by BQL (the maker differs from the checker). */
   const residency = (personId: string, unitId: string, buildingId: string) =>
-    reader.add({
-      id: String(Math.floor(Math.random() * 1e9)),
-      personId,
-      unitId,
-      buildingId,
-      status: 'active',
-      validFrom: '2026-01-01',
-      validTo: null,
-    });
+    owner.query(
+      `INSERT INTO residency (person_id, unit_id, building_id, type, status, valid_from,
+                              approved_by, approved_at, created_by)
+       VALUES ($1, $2, $3, 'owner', 'active', '2026-01-01', $4, now(), $5)`,
+      [personId, unitId, buildingId, bql.userId, hcA.userId],
+    );
   const http = () => request(app.getHttpServer());
   const code = (n: string) => `${tag}-${n}`;
 
@@ -70,7 +68,7 @@ describe.skipIf(!hasDb)('RES space: buildings and units (T08-S01-1)', { timeout:
     const user = await db
       .insertInto('user_account')
       .values({
-        person_id: personId ?? String(Math.floor(Math.random() * 2 ** 50)),
+        person_id: personId ?? (await insertPerson(pool)),
         login_id: loginId,
         password_hash: await hashPassword(PASSWORD),
         password_changed_at: new Date('2026-01-01T00:00:00Z'),
@@ -145,9 +143,6 @@ describe.skipIf(!hasDb)('RES space: buildings and units (T08-S01-1)', { timeout:
         }),
       ],
     })
-      // Stand-in for the residency table of S01-2, so the resident scope of GET /units is tested now.
-      .overrideProvider(ResidencyReader)
-      .useValue(reader)
       .overrideProvider(Clock)
       .useValue(clock)
       .compile();
@@ -348,8 +343,8 @@ describe.skipIf(!hasDb)('RES space: buildings and units (T08-S01-1)', { timeout:
     const elseB = await createUnit(bql, { building_id: buildingB, floor: 12, code: code('1202') });
     const homeA = await createUnit(bql, { building_id: buildingA, floor: 12, code: code('1203') });
     // HC of building A who also lives in building B.
-    const person = String(Math.floor(Math.random() * 2 ** 50));
-    residency(person, homeB.body.id, buildingB);
+    const person = await insertPerson(pool);
+    await residency(person, homeB.body.id, buildingB);
     const mixed = await newSession('ADMIN_CSKH', { building: buildingA }, person);
     const seen = (await get(mixed, '/units?limit=100').expect(200)).body.items.map(
       (u: { id: string; building_id: string }) => u,
@@ -366,8 +361,8 @@ describe.skipIf(!hasDb)('RES space: buildings and units (T08-S01-1)', { timeout:
     await write(mixed, 'patch', `/units/${homeB.body.id}`, { floor: 13 }).expect(404);
 
     // A resident with an effective residency lists exactly that unit.
-    const tenant = String(Math.floor(Math.random() * 2 ** 50));
-    residency(tenant, homeA.body.id, buildingA);
+    const tenant = await insertPerson(pool);
+    await residency(tenant, homeA.body.id, buildingA);
     const res = await newSession('RESIDENT', { unit: homeA.body.id, building: buildingA }, tenant);
     const own = await get(res, '/units').expect(200);
     expect(own.body.items.map((u: { id: string }) => u.id)).toEqual([homeA.body.id]);
@@ -416,7 +411,7 @@ describe.skipIf(!hasDb)('RES space: buildings and units (T08-S01-1)', { timeout:
     await createUnit(tech, { building_id: buildingA, floor: 1, code: code('T1') }).expect(403);
   });
 
-  it('a resident without an effective residency is refused (NT-C2; the real reader comes in S01-2)', async () => {
+  it('a resident without an effective residency is refused (NT-C2)', async () => {
     const res = await get(resident, '/units').expect(403);
     expect(res.body.code).toBe('FORBIDDEN');
     await get(resident, '/buildings').expect(403);

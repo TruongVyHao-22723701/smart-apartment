@@ -1,4 +1,4 @@
-import { type DynamicModule, Module } from '@nestjs/common';
+import { type DynamicModule, Module, type Type } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { AUTH_CONFIG, type AuthConfig } from './auth.config';
 import { AuthController } from './auth.controller';
@@ -17,10 +17,18 @@ import {
 } from './policy';
 import { SessionService } from './session.service';
 
+export interface AuthModuleOptions {
+  /**
+   * The real reader of residency relations. It lives in the RES module (L2), which `auth` (L1) may
+   * not import, so the app passes the class in. Default: nobody has a residency (fail closed).
+   */
+  residencyReader?: Type<ResidencyReader>;
+}
+
 /** AUTH (layer L1, data-model §6A): accounts, sessions, CSRF. The guard applies to every route. */
 @Module({})
 export class AuthModule {
-  static forRoot(config: AuthConfig): DynamicModule {
+  static forRoot(config: AuthConfig, options: AuthModuleOptions = {}): DynamicModule {
     return {
       module: AuthModule,
       controllers: [AuthController],
@@ -36,8 +44,8 @@ export class AuthModule {
         { provide: PolicyPort, useClass: PolicyService },
         // Replaced by the approval service of L0A-7; until then every *_bqt action is refused.
         { provide: BqtStepFlag, useClass: ClosedBqtStepFlag },
-        // Replaced by the RES module's reader in S01-2; until then residents are denied.
-        { provide: ResidencyReader, useClass: NoResidencyReader },
+        // The RES module's reader (S01-2) is passed in by the app; without it residents are denied.
+        { provide: ResidencyReader, useClass: options.residencyReader ?? NoResidencyReader },
       ],
       exports: [
         AuthService,

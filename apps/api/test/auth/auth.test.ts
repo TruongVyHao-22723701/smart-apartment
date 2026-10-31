@@ -12,6 +12,7 @@ import { configureApp } from '../../src/app.setup';
 import { type AuthConfig, hashPassword } from '../../src/auth';
 import { Clock, FixedClock } from '../../src/platform';
 import type { DB } from '../../src/platform/db/schema';
+import { insertPerson } from '../fixtures/person';
 import { appUrl, hasDb } from '../db/db-urls';
 
 // Security §14 NT-F1…F7 against a real PostgreSQL, through the HTTP API.
@@ -61,7 +62,7 @@ describe.skipIf(!hasDb)('authentication and sessions (NT-F1…F7)', { timeout: 6
     const user = await db
       .insertInto('user_account')
       .values({
-        person_id: String(Math.floor(Math.random() * 2 ** 50)),
+        person_id: await insertPerson(pool),
         login_id: loginId,
         password_hash: await hashPassword(PASSWORD),
         // Same time source as the sessions (the test Clock), not the DB's now() (OPUS-L5-15).
