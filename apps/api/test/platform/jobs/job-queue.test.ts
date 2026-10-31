@@ -74,7 +74,7 @@ describe.skipIf(!hasDb)('job queue (PoC-2)', { timeout: 30_000 }, () => {
   });
 
   afterAll(async () => {
-    worker.stop();
+    await worker.stop();
     await owner.query(`DELETE FROM job_queue WHERE kind LIKE $1 AND parent_job_id IS NOT NULL`, [
       `test.${run}.%`,
     ]);

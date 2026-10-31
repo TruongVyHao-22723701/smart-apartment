@@ -4,7 +4,7 @@ Giữ tệp này ≤ ~30 dòng: chỉ trạng thái hiện tại, bước tiếp
 thêm **một dòng** vào đầu `docs/plan/state-history.md` §1 và sửa dòng Phase/Next ở dưới; không thêm nhật ký vào đây.
 
 **Updated:** 31/10/2026 · **Phase:** slice L0B (brief `docs/handoff/codex/slice-01-l0b.md`, D-101); `L0A` đã đóng (D-106).
-**Next:** làn A (Claude) `L0B-2` lập lịch, rồi lát `S01` (cần brief riêng và người dùng gỡ D-002 cho S01);
+**Next:** làn A (Claude) `L0B-2` lập lịch đã merge (#68), tiếp `L0B-3` rate limit; rồi lát `S01` (cần brief riêng và người dùng gỡ D-002 cho S01);
 làn B (Codex, `docs/handoff/codex/queue-l0b.md`) `L0B-11` HTTPS demo → `L0B-1` quản trị tài khoản (+ opus) → `L0B-13` phần 1 / `L0B-7`.
 Sau `L0B-1`: làn A làm code CR-004 (D-107, buộc đổi mật khẩu; migration + guard + `POST /auth/password`, + opus). `L0B-10` vẫn chặn. Mỗi PR L0B: CI xanh, review/re-check xong, người dùng merge.
 
