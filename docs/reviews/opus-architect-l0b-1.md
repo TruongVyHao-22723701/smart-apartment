@@ -46,9 +46,15 @@ OpenAPI/`api:client` sinh lại và phần còn lại của FE không rà chi ti
 ## Re-check (reviewer, after fixes)
 | ID | Verified fixed? (YES / NO) | Note |
 |---|---|---|
-| L1-01 | | |
-| L1-02 | | |
-| L1-03 | | |
+| L1-01 | YES | Kiểm tại `codex/l0b-1-account-admin@787e57df301a8e18251ab67e5f096d49991f3856`. `authorize` lấy `pg_advisory_xact_lock(7608001)` trước khóa hàng ở mọi mutation (create/patch/grant/end); `assertSysadminRemains` chạy sau UPDATE trong cùng giao dịch (patch: khi active ⇒ không active; end: SYSADMIN `global`, kiểm tại `max(valid_to + 1, hôm nay)`). An toàn đua vì `TxRunner` dùng mức cô lập mặc định READ COMMITTED (không cấu hình RR/SERIALIZABLE ở `platform/tx`, compose, migration), nên câu đếm sau khi chờ khóa thấy dữ liệu đã commit. Tự khóa khi còn SYSADMIN khác được phép (FE tắt nút); chấp nhận vì security §13 chỉ đòi giữ quyền cuối. Ghi chú Low còn lại: (a) test đua `mutual concurrent locks` đi qua khóa hàng caller+target trùng nhau, nên vẫn đạt khi bỏ khóa tư vấn; ca thực sự cần khóa tư vấn (hai SYSADMIN **cùng lúc tự khóa** chính mình, tập hàng rời nhau) chưa có test; (b) nếu sau này nâng mức cô lập lên RR thì snapshot có trước lúc chờ khóa, cơ chế này hỏng (cùng lưu ý như `file.service.ts:270`). Không chặn merge |
+| L1-02 | YES | `grant`: `RESIDENT` ⇒ 422; `SYSADMIN`/`BQT_REP` khác `global` ⇒ 422; `unit` kèm `building_id` ⇒ 422; tòa/căn không tồn tại ⇒ 422 nhờ FK (sau khi merge main có `20261031130000_res_unit.sql:26-27` thêm FK `role_assignment.unit_id`). FE bỏ "Cư dân", khóa phạm vi về `global` cho SYSADMIN/BQT_REP. Vai trò staff theo căn vẫn nhận được (FK bảo đảm tồn tại); khác chữ ui-flows §4.9 "phạm vi tòa" nhưng không phải leo thang quyền, để S01 quyết |
+| L1-03 | DEFER (chấp nhận tạm) | Theo mặc định (A) ở "Needs the user": giữ D-093, README ghi giới hạn và cách chặn ngay bằng khóa tài khoản. Vẫn chờ người dùng xác nhận (A) hay chọn (B)/(C) |
+| L1-04 | YES | `end` yêu cầu `valid_to >= max(valid_from, hôm nay − 1)` theo `Clock`, 422; có test |
+| L1-05 | YES (chờ người dùng xác nhận quy tắc) | `grant`/`end` với `accountId === actor.userId` ⇒ 403 `SEPARATION_OF_DUTIES` trước giao dịch; FE tắt nút. Quy tắc nghiệp vụ là mặc định đề xuất, cần người dùng xác nhận và ghi decision-log |
+| L1-06 | Một phần | Reviewer tự chạy ở `E:\SmartApartment-fix76`: `npx --no-install vitest run --config src/auth/admin/vitest.config.mts` ⇒ 1 file, **13/13 pass** (31/10/2026). Suite vẫn ngoài CI; giữ mục "Needs the user" số 4 |
+| L1-07 | Chấp nhận REJECT | Rủi ro còn lại đã ghi ở CR-004 C4-07; không cần sửa ở L0B-1 |
+
+**Kết luận re-check:** không còn High; Medium L1-01, L1-02 đã sửa và kiểm; L1-03 (Medium) hoãn theo mặc định (A), chỉ còn chờ người dùng xác nhận, không chặn merge nếu người dùng chấp nhận (A).
 
 ## Needs the user
 1. **L1-03 — hủy ngay gán vai trò chưa/vừa hiệu lực.** Phương án: (A) giữ D-093, ghi giới hạn và dùng khóa tài khoản để chặn ngay;
