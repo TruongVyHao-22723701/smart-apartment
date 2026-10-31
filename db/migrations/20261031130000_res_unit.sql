@@ -12,7 +12,6 @@ CREATE TABLE unit (
   area_type varchar(30),
   occupancy_status varchar(20) NOT NULL DEFAULT 'vacant',
   CONSTRAINT unit_building_code_key UNIQUE (building_id, code),
-  CONSTRAINT unit_area_check CHECK (area_m2_x100 IS NULL OR area_m2_x100 > 0),
   CONSTRAINT unit_area_type_check CHECK (area_type IS NULL OR area_type IN ('thong_thuy', 'tim_tuong')),
   CONSTRAINT unit_occupancy_status_check
     CHECK (occupancy_status IN ('vacant', 'occupied', 'renovating'))

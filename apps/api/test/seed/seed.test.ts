@@ -57,7 +57,7 @@ describe('seed guards', () => {
 });
 
 describe('seed definition', () => {
-  it('has an account for every role (RESIDENT with a placeholder unit)', () => {
+  it('has an account for every role (RESIDENT on a real unit since S01-1)', () => {
     expect(new Set(ACCOUNTS.map((a) => a.role))).toEqual(new Set(ROLE_CODES));
   });
 

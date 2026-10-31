@@ -10,6 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/app.setup';
 import { type AuthConfig, hashPassword } from '../../src/auth';
+import { ACTIONS, InMemoryResidencyReader, ResidencyReader } from '../../src/auth/policy';
 import { Clock, FixedClock } from '../../src/platform';
 import type { DB } from '../../src/platform/db/schema';
 import { appUrl, hasDb, ownerUrl } from '../db/db-urls';
@@ -50,15 +51,26 @@ describe.skipIf(!hasDb)('RES space: buildings and units (T08-S01-1)', { timeout:
   let tech: Session; // TECH, building A: no unit.* action
   let resident: Session; // RESIDENT, unit scope: no residency reader until S01-2
 
+  const reader = new InMemoryResidencyReader();
+  const residency = (personId: string, unitId: string, buildingId: string) =>
+    reader.add({
+      id: String(Math.floor(Math.random() * 1e9)),
+      personId,
+      unitId,
+      buildingId,
+      status: 'active',
+      validFrom: '2026-01-01',
+      validTo: null,
+    });
   const http = () => request(app.getHttpServer());
   const code = (n: string) => `${tag}-${n}`;
 
-  async function newSession(role: string, scope: Scope): Promise<Session> {
+  async function newSession(role: string, scope: Scope, personId?: string): Promise<Session> {
     const loginId = `Test.${randomUUID().slice(0, 12)}`;
     const user = await db
       .insertInto('user_account')
       .values({
-        person_id: String(Math.floor(Math.random() * 2 ** 50)),
+        person_id: personId ?? String(Math.floor(Math.random() * 2 ** 50)),
         login_id: loginId,
         password_hash: await hashPassword(PASSWORD),
         password_changed_at: new Date('2026-01-01T00:00:00Z'),
@@ -133,6 +145,9 @@ describe.skipIf(!hasDb)('RES space: buildings and units (T08-S01-1)', { timeout:
         }),
       ],
     })
+      // Stand-in for the residency table of S01-2, so the resident scope of GET /units is tested now.
+      .overrideProvider(ResidencyReader)
+      .useValue(reader)
       .overrideProvider(Clock)
       .useValue(clock)
       .compile();
@@ -323,6 +338,51 @@ describe.skipIf(!hasDb)('RES space: buildings and units (T08-S01-1)', { timeout:
     expect(rows).toHaveLength(1);
     const other = await createUnit(hcA, { ...body, floor: 11 }, key).expect(422);
     expect(other.body.code).toBe('IDEMPOTENCY_MISMATCH');
+    // Same key and body from another user: refused, the first answer is not handed over.
+    const stranger = await createUnit(bql, body, key).expect(422);
+    expect(stranger.body).not.toHaveProperty('id');
+  });
+
+  it('GET /units joins the staff building scope and the own residency units (S1-01)', async () => {
+    const homeB = await createUnit(bql, { building_id: buildingB, floor: 12, code: code('1201') });
+    const elseB = await createUnit(bql, { building_id: buildingB, floor: 12, code: code('1202') });
+    const homeA = await createUnit(bql, { building_id: buildingA, floor: 12, code: code('1203') });
+    // HC of building A who also lives in building B.
+    const person = String(Math.floor(Math.random() * 2 ** 50));
+    residency(person, homeB.body.id, buildingB);
+    const mixed = await newSession('ADMIN_CSKH', { building: buildingA }, person);
+    const seen = (await get(mixed, '/units?limit=100').expect(200)).body.items.map(
+      (u: { id: string; building_id: string }) => u,
+    );
+    expect(seen.some((u: { id: string }) => u.id === homeB.body.id)).toBe(true);
+    expect(seen.some((u: { id: string }) => u.id === elseB.body.id)).toBe(false);
+    expect(
+      seen.every(
+        (u: { id: string; building_id: string }) =>
+          u.building_id === buildingA || u.id === homeB.body.id,
+      ),
+    ).toBe(true);
+    // Living in B grants no write there: unit.write is staff-only.
+    await write(mixed, 'patch', `/units/${homeB.body.id}`, { floor: 13 }).expect(404);
+
+    // A resident with an effective residency lists exactly that unit.
+    const tenant = String(Math.floor(Math.random() * 2 ** 50));
+    residency(tenant, homeA.body.id, buildingA);
+    const res = await newSession('RESIDENT', { unit: homeA.body.id, building: buildingA }, tenant);
+    const own = await get(res, '/units').expect(200);
+    expect(own.body.items.map((u: { id: string }) => u.id)).toEqual([homeA.body.id]);
+    await get(res, `/units?building_id=${buildingB}`).expect(200, { items: [], next_cursor: null });
+  });
+
+  it('the two actions of GET /units are catalogue actions (S1-02: @SessionOnly hides them from routes.test)', () => {
+    expect(Object.hasOwn(ACTIONS, 'unit.read')).toBe(true);
+    expect(Object.hasOwn(ACTIONS, 'unit.read_own')).toBe(true);
+  });
+
+  it('an empty floor or limit is a 400, not floor 0 (S1-05)', async () => {
+    const floor = await get(hcA, '/units?floor=').expect(400);
+    expect(floor.body.errors.map((e: { field: string }) => e.field)).toEqual(['floor']);
+    await get(hcA, '/units?limit=').expect(400);
   });
 
   it('pages with an opaque cursor and refuses a forged one', async () => {

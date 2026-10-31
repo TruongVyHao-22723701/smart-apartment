@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform } from 'class-transformer';
 import {
   IsIn,
   IsInt,
@@ -27,6 +27,10 @@ const MAX_FLOOR = 200;
 const MAX_AREA_X100 = 100_000_000;
 export const DEFAULT_LIMIT = 25;
 export const MAX_LIMIT = 100;
+
+/** Query text to a number; an empty `?floor=` becomes NaN and fails `IsInt` instead of reading as 0. */
+const toNumber = ({ value }: { value: unknown }) =>
+  typeof value === 'string' && value.trim() === '' ? Number.NaN : Number(value);
 
 /** Present only when sent: `null` is refused for a NOT NULL column (ValidateIf skips undefined only). */
 const sent = (_: object, value: unknown) => value !== undefined;
@@ -93,7 +97,7 @@ export class ListUnitsQuery {
 
   @ApiProperty({ required: false, example: 3 })
   @IsOptional()
-  @Type(() => Number)
+  @Transform(toNumber)
   @IsInt()
   @Min(MIN_FLOOR)
   @Max(MAX_FLOOR)
@@ -101,7 +105,7 @@ export class ListUnitsQuery {
 
   @ApiProperty({ required: false, default: DEFAULT_LIMIT, maximum: MAX_LIMIT })
   @IsOptional()
-  @Type(() => Number)
+  @Transform(toNumber)
   @IsInt()
   @Min(1)
   @Max(MAX_LIMIT)
