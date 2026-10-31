@@ -249,5 +249,5 @@ xác nhận đóng lát.
 
 - **Đã xong:** cập nhật PoC-3/5 từ #48/#51/#58/#60/#61/#62; đối chiếu 15 task, CR-003 và L14-04; đề xuất lệnh kiểm/bàn giao; xác nhận CI main sau #62 SUCCESS, fixture 1305/1305 cặp/1520 ca/0 lệch.
 - **Quyết định:** không ghi mới hoặc đổi APPROVED; dẫn D-095/D-097/D-101…D-105. Kết luận tổng hợp bổ sung là PROPOSAL, L0A chưa đóng.
-- **Câu hỏi mở:** Q7 (đóng L0A); CR-C/CR-L cần đồng bộ tài liệu riêng; các nghĩa vụ consumer và PWA/QR theo bảng bàn giao. Re-check Low của reviewer không tự được điền sau merge #61.
+- **Câu hỏi mở:** Q7 (đóng L0A); CR-C/CR-L cần đồng bộ tài liệu riêng; các nghĩa vụ consumer và PWA/QR theo bảng bàn giao. Re-check Low #61 đã xong (`docs/reviews/claude-l0a-14.md`, PR #65).
 - **Bước tiếp:** reviewer xem PR tổng hợp này → merge theo quyền người dùng → CI main xanh → xin người dùng quyết định Q7 riêng; sau khi đóng L0A mới làm các task L0B đủ phụ thuộc. Codex không tự merge PR mới này hoặc tự đóng lát.

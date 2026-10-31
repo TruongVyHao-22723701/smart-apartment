@@ -39,14 +39,20 @@
 Ghi chú: Claude sửa thay Codex theo yêu cầu người dùng (31/10/2026, "hãy hoàn thiện và đóng LOA"); Codex chưa trả lời review. Cùng lượt sửa hai câu lỗi thời ở `tests/authz/fixtures/README.md` (NT-A2 và seed BQL global đã chốt D-104/D-105). L14-04 (CR-L) đã có ở bảng lệch và bảng bàn giao, không đổi.
 
 ## Re-check (reviewer, after fixes)
+**Re-checked at:** `codex/l0a-13-poc-summary@16bc2c4` (commit sửa `16bc2c4`, sau merge `origin/main` `9f00923` gồm #64/#65), ngày 31/10/2026. Số dòng theo tệp tại 16bc2c4.
+
 | ID | Verified fixed? (YES / NO) | Note |
 |---|---|---|
-| L13-01 | | |
-| L13-02 | | |
-| L13-03 | | |
-| L13-04 | | |
-| L13-05 | | |
-| L13-06 | | |
+| L13-01 | YES | `poc-results-v0.1.md:140-142` có đủ 3 hàng: dọn `file_object` 24 giờ (PROPOSAL) → `S13`/consumer FILE đầu; không xóa EXIF → ghi nhận, cần CR (khớp security §10 dòng 275 "không nén hay xóa EXIF" và CR-003 dòng 149); 5/10 MB chưa đo ảnh thật (D-103 UNKNOWN) → `L0B-8`/consumer ảnh đầu. |
+| L13-02 | YES | Ô PoC-3 dòng 17 và mục PoC-3 dòng 46 ghi "PROPOSAL, chờ người dùng chốt cùng Q7"; dòng 196 và 202-204 thêm "chốt PoC-3 ĐẠT". Tiêu đề dòng 3 giữ nhãn D-097 (lịch sử), dòng 4 vẫn ghi "PoC-3 chốt sau L0A-14" và dòng 7 ghi PROPOSAL, nên không còn đọc nhầm là đã duyệt. |
+| L13-03 | YES | Dòng 39 ghi "đã chấp nhận cùng PoC-2 ở D-097 Q1"; hàng bàn giao benchmark ~1.000 căn → `S06-4` ở dòng 143 (khớp plan SQ-3 `S06-4`). Ghi chú nhỏ: dòng 39 lặp hai lần "S06-4", chỉ là câu chữ. |
+| L13-04 | YES | Dòng 165-167 và hàng điều kiện dòng 199 dẫn re-check L14-01…04 ở `docs/reviews/claude-l0a-14.md` mục "Kiểm lại" (dòng 54-67), PR #65 MERGED 31/10/2026 (`gh pr view 65`). Còn sót: Checkpoint dòng 252 vẫn ghi "Re-check Low của reviewer không tự được điền sau merge #61" (xem L13-07). |
+| L13-05 | YES | "PR #63" ở dòng 23, 161, 195; không còn câu "chưa merge" tự tham chiếu. |
+| L13-06 | YES | Dòng 172 thêm câu "Đầu ra AGENTS Tooling của brief §6 đã có sẵn trên `main`"; không sửa `AGENTS.md`. |
+| README fixture | YES | `tests/authz/fixtures/README.md:49-50` và `:95` khớp D-104 (chấp nhận NT-A2 theo kiểm mẫu #57) và D-105 (seed `BQL_HEAD` global), đều thuộc PR #62 (`4d02f05`); không tuyên bố rà đủ 1520 dòng, không đóng L0A. Đóng nhận xét lỗi thời ở `claude-l0a-14.md:64`, `:100`. |
+| L13-07 (mới) | Low, mở | `poc-results-v0.1.md:252` (Checkpoint, Câu hỏi mở) còn câu lỗi thời về re-check #61, mâu thuẫn dòng 165-167/199. Đề nghị đổi thành "Re-check Low #61 đã xong (`claude-l0a-14.md`, PR #65)". Không chặn merge. |
+
+Kiểm thêm: không chỗ nào ghi L0A đã đóng (dòng 4, 7, 23, 191, 200, 251-253); không gắn nhãn APPROVED mới (dòng 5, 96, 137, 251 chỉ nói không đổi APPROVED); diff 16bc2c4 chỉ chạm `docs/poc/`, review này và README fixture.
 
 ## Needs the user
 
@@ -59,4 +65,5 @@ Ghi chú: Claude sửa thay Codex theo yêu cầu người dùng (31/10/2026, "h
 - **Quyết định:** không có; reviewer không sửa tài liệu được review.
 - **Câu hỏi mở:** Q7, CR-C/CR-L (mục trên).
 - **Bước tiếp:** tác giả trả lời L13-01…06 trong tệp này; sửa L13-01 trước merge; reviewer re-check.
+- **Re-check (31/10/2026, `codex/l0a-13-poc-summary@16bc2c4`):** L13-01…06 YES; README khớp D-104/D-105; 0 High/Medium mở; một Low mới L13-07 (Checkpoint dòng 252 lỗi thời), không chặn merge.
 - **Kết luận:** CHẤP NHẬN CÓ SỬA. Không có High; một Medium (L13-01) cần sửa trước merge; các Low có thể sửa cùng lượt.
