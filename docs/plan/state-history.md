@@ -5,6 +5,7 @@ Thêm dòng mới ở đầu mục 1 khi kết thúc task; `STATE.md` chỉ gi�
 
 ## 1. Nhật ký
 
+- 31/10/2026: D-107 — người dùng duyệt brief `S01` (`slice-02-s01.md`, PR #71) theo mặc định Q1–Q7: gỡ D-002 cho T08-S01-1…4; seed thay giữ chỗ bằng FK thật; dự án/tòa chỉ đọc; giá trị `area_type`/`occupancy_status`; tách lập/duyệt cư trú luôn bật; opus cho S01-2.
 - Updated: 31/10/2026 · Phase: slice L0B (brief `docs/handoff/codex/slice-01-l0b.md`, D-101); `L0A` đã đóng (D-106) · Next: làn A (Claude) `L0B-2` lập lịch, rồi lát `S01` (cần brief riêng và người dùng gỡ D-002 cho S01); làn B (Codex, `docs/handoff/codex/queue-l0b.md`) `L0B-11` HTTPS demo → `L0B-1` quản trị tài khoản (+ opus) → `L0B-13` phần 1 / `L0B-7`. `L0B-10` vẫn chặn. Mỗi PR L0B: CI xanh, review/re-check xong, người dùng merge. (dòng trạng thái trước khi tách STATE, 31/10/2026)
 - 31/10/2026: D-106 — người dùng đóng `L0A` (15/15 task merged, #63 là L0A-13; CI `main` xanh), chấp nhận kết luận PoC (PoC-3 ĐẠT). D-092/D-094 hết hiệu lực. Bắt đầu `L0B` theo D-101; hàng việc Codex `docs/handoff/codex/queue-l0b.md`. PR L0B do người dùng merge.
 - 31/10/2026: #60/#61/#62 đã merge theo yêu cầu người dùng; L0A-13 (`codex/l0a-13-poc-summary`) cập nhật PoC-3 đủ 1305 cặp/1520 ca, PoC-5 build/UI, cờ fixture đã gỡ, CR-003 đã áp, L14-04 và phần văn bản 422 còn lại cần CR; CI main sau #62 SUCCESS. PR tổng hợp cuối chờ review/merge; L0A chưa đóng (Q7), PWA/QR còn ở L0B-7/8.
