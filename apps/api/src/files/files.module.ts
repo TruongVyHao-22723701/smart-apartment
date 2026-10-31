@@ -1,0 +1,35 @@
+import { type DynamicModule, Module, type Provider } from '@nestjs/common';
+import { FileAccessRegistry, FileReferenceRegistry, FileScopePort } from './file-registry';
+import { FILE_CONFIG, type FileConfig, FileStorage } from './file-storage';
+import { FileAttachPort, FileService } from './file.service';
+import { FilesController } from './files.controller';
+
+export interface FilesModuleOptions {
+  config: FileConfig;
+  /** Modules that export what `scope` needs (the app wiring passes the AUTH module). */
+  imports?: NonNullable<DynamicModule['imports']>;
+  /** Implements FileScopePort; lives in the app wiring because FILES (L1) may not import AUTH (L1). */
+  scope: { useFactory: (...deps: never[]) => FileScopePort; inject: NonNullable<unknown>[] };
+}
+
+/** FILES (layer L1, data-model §6A): upload, download, and the attach rule of AF-014. */
+@Module({})
+export class FilesModule {
+  static forRoot(options: FilesModuleOptions): DynamicModule {
+    return {
+      module: FilesModule,
+      imports: options.imports ?? [],
+      controllers: [FilesController],
+      providers: [
+        { provide: FILE_CONFIG, useValue: options.config },
+        { provide: FileScopePort, ...options.scope } as Provider,
+        FileStorage,
+        FileReferenceRegistry,
+        FileAccessRegistry,
+        FileService,
+        { provide: FileAttachPort, useExisting: FileService },
+      ],
+      exports: [FileAttachPort, FileReferenceRegistry, FileAccessRegistry],
+    };
+  }
+}
