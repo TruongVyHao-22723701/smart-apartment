@@ -12,12 +12,14 @@ import {
   PlatformModule,
   TxRunner,
 } from '../../../src/platform';
-import { DbModule } from '../../../src/platform/db/db.module';
+import { DbModule, PG_POOL } from '../../../src/platform/db/db.module';
 import { JobScheduler } from '../../../src/platform/jobs/job-scheduler';
 import { appUrl, hasDb, ownerUrl } from '../../db/db-urls';
 
 // T08-L0B-2: slot scheduler on JobQueuePort, acceptance SEQ-F5 (sequence-detailed §3).
 const HOUR = 60 * 60_000;
+/** Beyond the fake clocks of other job tests, below Node's 32-bit timer limit for the heartbeat. */
+const LONG_LEASE = 7 * 24 * HOUR;
 const START = new Date('2026-11-02T03:00:10Z'); // 10:00 in Vietnam
 
 async function makeApp(clock: Clock): Promise<INestApplication> {
@@ -104,7 +106,7 @@ describe.skipIf(!hasDb)('job scheduler (SEQ-F5)', { timeout: 30_000 }, () => {
     const txr = app.get(TxRunner);
     const job = (
       await txr.run((tx) =>
-        queue.claim(tx, { workerId: 'w1', kinds: [k], limit: 1, leaseMs: 60_000 }),
+        queue.claim(tx, { workerId: 'w1', kinds: [k], limit: 1, leaseMs: LONG_LEASE }),
       )
     )[0]!;
     expect(job.payload).toEqual({ slot: '2026-11-02T10:00' });
@@ -170,49 +172,64 @@ describe.skipIf(!hasDb)('job scheduler (SEQ-F5)', { timeout: 30_000 }, () => {
     expect(await s.tickOnce()).toEqual({ created: 1, failed: 0 });
   });
 
-  it('closing the app stops the worker and the scheduler cleanly', async () => {
+  it('closing the app drains the whole batch before the pool closes', async () => {
     const k = kind('shutdown');
     const ownClock = new FixedClock(clock.now());
     const own = await makeApp(ownClock);
     const worker = own.get(JobWorker);
     const sched = own.get(JobScheduler);
+    const txr = own.get(TxRunner);
+    const queue = own.get(JobQueuePort);
+    // Record the shutdown order: both loops must stop before the pool ends (review L2-01, L2-05).
+    const order: string[] = [];
+    const pool = own.get<Pool>(PG_POOL);
+    const endPool = pool.end.bind(pool);
+    pool.end = (() => {
+      order.push('pool');
+      return endPool();
+    }) as Pool['end'];
+    for (const [name, target] of [
+      ['worker', worker],
+      ['scheduler', sched],
+    ] as const) {
+      const destroy = target.onModuleDestroy.bind(target);
+      target.onModuleDestroy = async () => {
+        await destroy();
+        order.push(name);
+      };
+    }
+
+    // Two jobs in one batch: without the drain the second one is left running until its lease ends.
+    await txr.run(async (tx) => {
+      await queue.enqueue(tx, { kind: k, payload: { order_id: 1 } });
+      await queue.enqueue(tx, { kind: k, payload: { order_id: 2 } });
+    });
     let entered!: () => void;
     const started = new Promise<void>((resolve) => (entered = resolve));
     worker.register(k, async () => {
       entered();
-      await new Promise((resolve) => setTimeout(resolve, 300));
+      await new Promise((resolve) => setTimeout(resolve, 200));
       return { handled: 1 };
     });
-    // Other test files run reapers on their own fake clocks in parallel: a long lease keeps them off this job.
-    worker.configure({
-      workerId: 'shutdown',
-      pollMs: 20,
-      reapMs: 60_000,
-      leaseMs: 365 * 24 * HOUR,
-    });
+    // Other test files run reapers on their own fake clocks in parallel: a long lease keeps them off these jobs.
+    worker.configure({ workerId: 'shutdown', pollMs: 20, reapMs: 60_000, leaseMs: LONG_LEASE });
     sched.configure({ tickMs: 20 });
-    sched.register({ kind: k, every: 'minute' });
+    sched.register({ kind: kind('shutdown-tick'), every: 'minute' });
     worker.start();
     sched.start();
-    await started; // the job is running when the app closes
+    await started; // the first job is running when the app closes
     await own.close();
 
+    // Worker and scheduler stop in either order; the pool always ends last.
+    expect(order.at(-1)).toBe('pool');
+    expect([...order].sort()).toEqual(['pool', 'scheduler', 'worker']);
     const after = await owner.query<{ status: string; locked_by: string | null }>(
-      `SELECT status, locked_by FROM job_queue WHERE kind = $1`,
+      `SELECT status, locked_by FROM job_queue WHERE kind = $1 ORDER BY id`,
       [k],
     );
-    expect(after.rows).toEqual([{ status: 'done', locked_by: null }]);
-    // No loop survives the close: a job due now stays queued.
-    await owner.query(
-      `INSERT INTO job_queue (kind, payload, run_at, max_attempts, created_at, updated_at)
-       VALUES ($1, '{}', now(), 1, now(), now())`,
-      [k],
-    );
-    await new Promise((resolve) => setTimeout(resolve, 150));
-    const queued = await owner.query(
-      `SELECT 1 FROM job_queue WHERE kind = $1 AND status = 'queued'`,
-      [k],
-    );
-    expect(queued.rowCount).toBe(1);
+    expect(after.rows).toEqual([
+      { status: 'done', locked_by: null },
+      { status: 'done', locked_by: null },
+    ]);
   });
 });

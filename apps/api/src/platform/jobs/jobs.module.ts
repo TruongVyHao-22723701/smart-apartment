@@ -8,6 +8,8 @@ import { PgJobQueue } from './pg-job-queue';
 /**
  * Job queue behind `JobQueuePort` (PoC-2: SKIP LOCKED on job_queue). The worker and the scheduler
  * are started by `main.ts` only, so tests and scripts that build the app run no background loop.
+ * Keep this module non-global: Nest destroys global modules last, so the worker and the scheduler
+ * stop before `DbModule` ends the pool (review L2-05, asserted in job-scheduler.test).
  */
 @Module({
   controllers: [JobsController],

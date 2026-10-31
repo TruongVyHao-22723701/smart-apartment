@@ -20,6 +20,8 @@ export interface WorkerOptions {
   reapMs: number;
 }
 
+const MAX_TIMER_MS = 2_147_483_647;
+
 const DEFAULTS: WorkerOptions = {
   workerId: 'worker',
   leaseMs: 60_000,
@@ -70,7 +72,8 @@ export class JobWorker implements OnModuleDestroy {
           void this.tx.run((tx) => this.queue.heartbeat(tx, job, leaseMs)).catch(() => undefined);
         }
       },
-      Math.max(leaseMs / 3, 1),
+      // Node turns a delay above 2^31 - 1 ms into 1 ms; clamp so a long lease never beats every millisecond.
+      Math.min(Math.max(leaseMs / 3, 1), MAX_TIMER_MS),
     );
     try {
       for (const job of jobs) {
