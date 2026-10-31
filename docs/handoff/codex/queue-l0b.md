@@ -107,7 +107,7 @@ Nếu không việc nào đủ điều kiện, Codex báo "chưa có việc" và
 Mô hình đề xuất: Codex mặc định của người dùng (không đổi).
 
 ```text
-Đọc AGENTS.md, docs/plan/STATE.md và docs/handoff/codex/queue-l0b.md.
+Đọc docs/plan/STATE.md và docs/handoff/codex/queue-l0b.md (AGENTS.md đã tự nạp). Brief chỉ đọc mục của task.
 Lặp cho tới khi hết việc:
 1. git fetch; xem git branch -r và gh pr list.
 2. Chọn việc đầu tiên ở mục 3 có điều kiện "Bắt đầu khi" đã thỏa và chưa làm
