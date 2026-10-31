@@ -1,0 +1,51 @@
+{
+  "name": "smart-apartment",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Smart Apartment Management Information System (graduation thesis prototype)",
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "engines": {
+    "node": ">=22.22.2"
+  },
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "lint": "eslint apps scripts/dev db tests",
+    "format": "prettier --write apps scripts/dev db tests compose.yaml eslint.config.mjs package.json tsconfig.base.json",
+    "format:check": "prettier --check apps scripts/dev db tests compose.yaml eslint.config.mjs package.json tsconfig.base.json",
+    "typecheck": "npm run typecheck --workspaces && tsc --noEmit -p tests/authz/harness/tsconfig.json",
+    "test": "npm run test --workspaces",
+    "env:init": "node scripts/dev/init-env.mjs",
+    "db:migrate": "node db/tools/migrate.mjs",
+    "db:reset": "node db/tools/reset.mjs",
+    "db:types": "node db/tools/types.mjs",
+    "db:types:check": "node db/tools/types.mjs --verify",
+    "seed": "node scripts/dev/todo.mjs T08-L0A-11",
+    "deps:check": "depcruise apps/api/src --config .dependency-cruiser.cjs && node scripts/deps/check-tables.mjs apps/api/src",
+    "openapi": "npm run openapi -w apps/api",
+    "api:client": "npm run api:client -w apps/web",
+    "test:authz": "node tests/authz/harness/preflight.mjs && vitest run --config tests/authz/harness/vitest.config.mts",
+    "api:client:check": "npm run api:client:check -w apps/web",
+    "openapi:check": "npm run openapi:check -w apps/api && npm run api:client:check"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "dependency-cruiser": "18.6.0",
+    "eslint": "10.12.0",
+    "prettier": "3.9.10",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.71.2",
+    "vitest": "5.0.5"
+  },
+  "scarfSettings": {
+    "enabled": false
+  },
+  "overrides": {
+    "openapi-typescript": {
+      "typescript": "$typescript"
+    },
+    "multer": "2.5.0"
+  }
+}

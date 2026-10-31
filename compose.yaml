@@ -1,0 +1,83 @@
+# Dev only (T08-L0A-1). No Dockerfile: api and web run from the official node image with the
+# source bind-mounted; node_modules live in named volumes so Linux binaries never mix with the host's.
+name: smart-apartment
+
+x-node: &node
+  image: node:22.23.2-bookworm-slim
+  working_dir: /repo
+  volumes:
+    - .:/repo
+    - node-modules:/repo/node_modules
+    - api-node-modules:/repo/apps/api/node_modules
+    - web-node-modules:/repo/apps/web/node_modules
+
+services:
+  db:
+    image: postgres:17.10-bookworm
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sa_dev}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?chạy npm run env:init để tạo .env}
+      POSTGRES_DB: ${POSTGRES_DB:-smart_apartment}
+    ports:
+      - '127.0.0.1:${DB_PORT:-5433}:5432'
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  deps:
+    <<: *node
+    command: npm ci
+
+  # Roles + pending migrations (sa_owner) before the api starts; the api itself runs as sa_app.
+  migrate:
+    <<: *node
+    command: npm run db:migrate
+    environment:
+      ADMIN_DATABASE_URL: postgres://${POSTGRES_USER:-sa_dev}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-smart_apartment}
+      OWNER_DATABASE_URL: postgres://sa_owner:${SA_OWNER_PASSWORD:?chạy npm run env:init}@db:5432/${POSTGRES_DB:-smart_apartment}
+      DATABASE_URL: postgres://sa_app:${SA_APP_PASSWORD:?chạy npm run env:init}@db:5432/${POSTGRES_DB:-smart_apartment}
+    depends_on:
+      db:
+        condition: service_healthy
+      deps:
+        condition: service_completed_successfully
+
+  api:
+    <<: *node
+    command: npm run dev -w apps/api
+    environment:
+      DATABASE_URL: postgres://sa_app:${SA_APP_PASSWORD}@db:5432/${POSTGRES_DB:-smart_apartment}
+      HOST: 0.0.0.0
+      PORT: '3000'
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      AUTH_HASH_KEY: ${AUTH_HASH_KEY:?chạy npm run env:init}
+      APP_ORIGINS: ${APP_ORIGINS:-http://localhost:5173}
+      TSC_WATCHFILE: DynamicPriorityPolling
+    ports:
+      - '127.0.0.1:3000:3000'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    <<: *node
+    command: npm run dev -w apps/web
+    environment:
+      VITE_HOST: 0.0.0.0
+      VITE_POLLING: '1'
+      API_PROXY_TARGET: http://api:3000
+    ports:
+      - '127.0.0.1:5173:5173'
+    depends_on:
+      deps:
+        condition: service_completed_successfully
+
+volumes:
+  db-data:
+  node-modules:
+  api-node-modules:
+  web-node-modules:

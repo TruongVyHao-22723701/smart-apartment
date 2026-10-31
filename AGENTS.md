@@ -31,6 +31,18 @@ PR's "Constraint delta". Do not copy this list into other files; point here.
   plan, including Docker Compose (L0A-1) and GitHub Actions (L0A-12) (D-087). Only the packages and pinned
   versions in the brief §4.1–4.4 are approved (D-089); any other package, the §4.5 list, Dockerfiles and
   release pipelines (L0B-10), and all code outside L0A still need the user's consent.
+- **Autonomy for L0A (D-092, 30/10/2026):** Claude may implement the lane A tasks of L0A in order and merge
+  L0A PRs (its own and Codex's lane B PRs) without asking, only when CI is green, the cross-review and re-check
+  are done with no open High/Medium finding (opus-architect stands in if Codex does not respond; "+ opus" tasks
+  always get it), and no ASK item is touched. ASK items still stop for the user: packages or versions outside
+  D-089 (including the Multer bump, D-091), APPROVED content, a failed PoC whose fallback changes the design,
+  undecided security/privacy/MVP questions, closing L0A. No force push, no repo-setting changes.
+- **Unattended L0A run (D-094, 31/10/2026):** opus-architect replaces Codex as reviewer and re-checker of lane A
+  PRs (Codex is not running); D-092 merge rules otherwise unchanged. Routine pieces may go to cheaper
+  subagents (haiku-scout, sonnet-engineer). While the user is away, Claude picks the safest in-plan default for an
+  open design, security or MVP question instead of stopping, records it as PROPOSAL (decision log + PR) for the
+  user to confirm, and moves on. Hard stops stay: packages outside D-089, APPROVED content, closing L0A, a failed
+  PoC whose fallback changes the design (skip to the next task), force push, repo settings.
 - **Still NOT approved** (do not implement as if decided): detailed MVP cut list (D-079 only orders waves: wave 1 first; no FR is cut), MFA/TOTP, LLM provider and
   budget, Payload Approval Policy, requirement changes outside the SRS (including a FR for the kill
   switch), Web Push, RPO/RTO (candidate 24h/4h only), and every PROPOSAL / TASK-007 detail inside an ADR.
@@ -112,7 +124,7 @@ Do not hand-edit `research/decision-log.md`. Run `check` before finishing.
 - Before ending a task, leave a short checkpoint at the end of the output file:
   done, decisions, open questions, next step.
 
-- **Codex (D-091):** không dùng Advisor, không tự động gọi model khác để tham vấn.
+- **Codex (D-096):** không dùng Advisor, không tự động gọi model khác để tham vấn.
   Codex trực tiếp kiểm chứng bằng tài liệu nguồn và kiểm thử; quyền duyệt của người dùng không đổi.
 
 ## Commit and branch naming (short and readable)

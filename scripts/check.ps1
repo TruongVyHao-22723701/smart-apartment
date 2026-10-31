@@ -9,7 +9,7 @@ $env:PYTHONIOENCODING = 'utf-8'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8   # git prints non-ASCII file names
 
 $py = $null
-foreach ($c in @('python', 'py')) { if (Get-Command $c -ErrorAction SilentlyContinue) { $py = $c; break } }
+foreach ($c in @('python', 'py', 'python3')) { if (Get-Command $c -ErrorAction SilentlyContinue) { $py = $c; break } }
 if (-not $py) { Write-Host 'FAIL: python not found'; exit 2 }
 $pyArgs = @(); if ($py -eq 'py') { $pyArgs = @('-3') }
 
@@ -33,7 +33,8 @@ $pat = 'AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{35}|gh[pousr]_[A-
 $hits = @()
 foreach ($f in $files) {
     if (-not $f -or $f -match $skip -or -not (Test-Path -LiteralPath $f)) { continue }
-    if ($f -match '(^|/)\.env(\.|$)|\.(pem|key|p12|pfx)$') { $hits += "$f (sensitive file name)"; continue }
+    # .env.example is the committed template (.gitignore allows it); its content is still scanned.
+    if ($f -notmatch '(^|/)\.env\.example$' -and $f -match '(^|/)\.env(\.|$)|\.(pem|key|p12|pfx)$') { $hits += "$f (sensitive file name)"; continue }
     $hit = Select-String -LiteralPath $f -Pattern $pat -Quiet -ErrorAction SilentlyContinue
     if ($hit) { $hits += $f }
 }
