@@ -101,6 +101,7 @@
 | D-093 | T08-L0A-5 (review opus OPUS-L5-02/03): (a) mọi lần đăng nhập thất bại, kể cả khi tài khoản đang khóa tạm, trả 401 UNAUTHENTICATED chung, thông điệp nhắc khả năng đang tạm khóa; không trả ACCOUNT_LOCKED. Phần lệch với api-contract §3 và ui-flows (màn hình khóa) ghi CR để sửa ở L0A-13. (b) role_assignment.valid_to tính bao gồm ngày cuối như residency (FR-RES-05): hiệu lực [valid_from, valid_to], CHECK valid_to >= valid_from. | USER DECISION (31/10/2026) | Câu trả lời người dùng 31/10/2026 ('401 chung + CR', 'Bao gồm'); PR #34 | Chọn đúng mặc định đề xuất của opus. Không sửa tài liệu APPROVED trong PR #34; CR ở L0A-13. |
 | D-094 | Chạy L0A không người trực (người dùng ngủ): opus-architect thay Codex review và re-check PR làn A (Codex không chạy); điều kiện merge D-092 giữ nguyên. Phần việc nhỏ giao subagent rẻ hơn (haiku-scout, sonnet-engineer). Khi người dùng vắng, Claude chọn mặc định an toàn nhất trong plan cho câu hỏi thiết kế/bảo mật/MVP còn mở, ghi PROPOSAL (decision log + PR) để người dùng xác nhận, rồi làm tiếp. Vẫn dừng cứng: gói ngoài D-089, nội dung APPROVED, đóng L0A, PoC trượt làm đổi thiết kế (bỏ qua sang task sau), force push, cài đặt repo. | USER DECISION (31/10/2026) | Tin nhắn người dùng 31/10/2026 ('cho phép bạn k cần hỏi tôi khi tôi ngủ… tự chọn phương án tối ưu nhất đúng scope/plan'; 'đồng ý opus thay codex review') | Bổ sung D-092; sửa AGENTS.md § Active constraints. |
 | D-095 | Nâng Multer theo D-091(b): thêm overrides multer 2.5.0 ở package.json gốc (giữ nguyên @nestjs/* 12.1.3 của D-089), xử lý advisory GHSA-q7qp-rjg7-q26m; npm audit hết 2 high. Áp ngay dù bản 2.5.0 (22/10/2026) mới 9 ngày, chưa đủ 14 ngày như D-091 ghi, vì người dùng duyệt trực tiếp. 15 moderate còn lại là công cụ dev (eslint, minimatch, glob...), có từ trước, không thuộc quyết định này. | USER DECISION (31/10/2026) | Tin nhắn người dùng 31/10/2026 ('Duyệt bản nâng Multer... Làm giúp tôi luôn đi') | Bỏ overrides khi @nestjs/platform-express được nâng lên bản đã kèm multer >= 2.5.0. |
+| D-096 | Bỏ Advisor của Codex: xóa quy tắc bắt buộc tham vấn GPT-6 Astra trong AGENTS.md; Codex không dùng Advisor hoặc tự động gọi model khác để tham vấn. | USER DECISION (30/10/2026) | Tin nhắn người dùng ngày 30/10/2026: bỏ advisor, xóa nó, không dùng nữa | Có hiệu lực ngay; Codex trực tiếp kiểm chứng bằng nguồn và kiểm thử. Không đổi quyền duyệt, phạm vi triển khai hoặc lịch sử review; không thay cấu hình agent của Claude Code. Số cũ trong PR #26 là D-091 (trùng), đổi thành D-096 ngày 31/10/2026. |
 
 ## B. Quyết định đang mở
 
@@ -223,6 +224,7 @@ Theo [03-gaps-and-decisions.md](gptwork-synthesis/03-gaps-and-decisions.md) — 
 - 30/10/2026 — D-091: xác nhận ngoại lệ phạm vi L0A-1 và hoãn advisory Multer đến trước L0A-9.
 - 30/10/2026 — D-092: người dùng ủy quyền Claude tự làm và tự merge các task L0A trong giới hạn ghi ở D-092.
 - 31/10/2026 — 31/10/2026 — D-095: duyệt và áp bản nâng Multer 2.5.0 qua overrides.
+- 30/10/2026 — Bỏ quy tắc Advisor cho Codex theo yêu cầu người dùng (D-096, trước ghi nhầm D-091); cập nhật AGENTS.md và STATE, giữ lịch sử review và quyền duyệt hiện có.
 
 ## E. Ghi chú mâu thuẫn nguồn (chưa quyết định)
 
