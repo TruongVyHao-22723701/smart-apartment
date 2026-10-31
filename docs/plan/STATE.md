@@ -3,10 +3,11 @@
 Giữ tệp này ≤ ~30 dòng: chỉ trạng thái hiện tại, bước tiếp và chỗ tìm tài liệu. Khi xong task:
 thêm **một dòng** vào đầu `docs/plan/state-history.md` §1 và sửa dòng Phase/Next ở dưới; không thêm nhật ký vào đây.
 
-**Updated:** 31/10/2026 · **Phase:** slice L0B (brief `docs/handoff/codex/slice-01-l0b.md`, D-101); `L0A` đã đóng (D-106).
-**Next:** làn A (Claude) `T08-S01-1` (brief `docs/handoff/codex/slice-02-s01.md`, D-107); `L0B-3` và `S01-3` chờ PR #68 (`L0B-2`) merge;
+**Updated:** 31/10/2026 · **Phase:** slice L0B (brief `docs/handoff/codex/slice-01-l0b.md`, D-101) song song lát `S01` (brief `docs/handoff/codex/slice-02-s01.md`, D-108); `L0A` đã đóng (D-106).
+**Next:** làn A (Claude) `L0B-2` đã merge (#68); `S01-1` không gian (PR #75) chờ người dùng merge (merge PR brief #71 trước);
+tiếp `S01-2` (+ opus) sau khi `S01-1` merge; `L0B-3` rate limit sau khi PR `S01-1` merge (cùng tệp nóng `app.module.ts`);
 làn B (Codex, `docs/handoff/codex/queue-l0b.md`) `L0B-11` HTTPS demo → `L0B-1` quản trị tài khoản (+ opus) → `L0B-13` phần 1 / `L0B-7`.
-`L0B-10` vẫn chặn. Mỗi PR L0B: CI xanh, review/re-check xong, người dùng merge.
+Sau `L0B-1`: làn A làm code CR-004 (D-107, buộc đổi mật khẩu; migration + guard + `POST /auth/password`, + opus). `L0B-10` vẫn chặn. Mỗi PR L0B: CI xanh, review/re-check xong, người dùng merge.
 
 ## Chờ người dùng
 - Merge các PR L0B; CR tài liệu CR-C (422) và CR-L (`ticket.close`); đồng ý riêng cho `L0B-10`.

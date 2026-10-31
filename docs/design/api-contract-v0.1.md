@@ -54,12 +54,12 @@ Dạng `application/problem+json` (RFC 9457; SOURCE CLAIM, chưa đối chiếu 
 |---|---|---|
 | 400 | đầu vào sai định dạng | `BAD_REQUEST` |
 | 401 | chưa đăng nhập/phiên hết hạn/thu hồi/tài khoản khóa tạm | `UNAUTHENTICATED` |
-| 403 | thiếu action trong phạm vi hợp lệ; sai CSRF | `FORBIDDEN`, `CSRF_INVALID`, `SEPARATION_OF_DUTIES`, `AI_STOPPED` |
+| 403 | thiếu action trong phạm vi hợp lệ; sai CSRF | `FORBIDDEN`, `CSRF_INVALID`, `SEPARATION_OF_DUTIES`, `AI_STOPPED`, `PASSWORD_CHANGE_REQUIRED` (cờ buộc đổi mật khẩu đang bật; chỉ `POST /auth/password`, `POST /auth/logout`, `GET /auth/me` được; CR-004) |
 | 404 | không tồn tại **hoặc ngoài phạm vi/quan hệ cư trú** (không phân biệt) | `NOT_FOUND` |
 | 405 | không có thao tác sửa/xóa (sổ cái, nhật ký) | `METHOD_NOT_ALLOWED` |
 | 409 | xung đột trạng thái/đồng thời; cảnh báo trùng cần xác nhận | `SLOT_TAKEN`, `CAPACITY_FULL`, `PAYMENT_DUPLICATE_WARNING`, `PASS_NO_USES`, `STATE_CONFLICT`, `PERIOD_LOCKED`, `BATCH_NOT_APPROVED` (lô chưa duyệt hoặc nội dung/phiên bản đổi so với bản đã duyệt) |
 | 412 | `If-Match` không khớp phiên bản | `VERSION_MISMATCH` |
-| 422 | đầu vào hợp lệ về cú pháp nhưng sai quy tắc nghiệp vụ | `READING_DECREASE`, `PHOTO_REQUIRED`, `QUOTA_EXCEEDED`, `IDEMPOTENCY_MISMATCH`, `REASON_REQUIRED`, `EVIDENCE_REQUIRED` (thiếu chứng từ/chứng cứ bắt buộc), `AREA_MISSING`, `FILE_TYPE_NOT_ALLOWED` (loại/MIME/magic bytes không khớp `purpose`), `FILE_TOO_LARGE` (vượt giới hạn của `purpose`) |
+| 422 | đầu vào hợp lệ về cú pháp nhưng sai quy tắc nghiệp vụ | `READING_DECREASE`, `PHOTO_REQUIRED`, `QUOTA_EXCEEDED`, `IDEMPOTENCY_MISMATCH`, `REASON_REQUIRED`, `EVIDENCE_REQUIRED` (thiếu chứng từ/chứng cứ bắt buộc), `AREA_MISSING`, `FILE_TYPE_NOT_ALLOWED` (loại/MIME/magic bytes không khớp `purpose`), `FILE_TOO_LARGE` (vượt giới hạn của `purpose`), `PASSWORD_INVALID` (`POST /auth/password`: mật khẩu hiện tại sai, tài khoản đang khóa tạm, hoặc mật khẩu mới không đạt chính sách; CR-004) |
 | 429 | vượt giới hạn tốc độ | `RATE_LIMITED` (kèm `Retry-After`; dùng cả ở quét QR, seq-01) |
 | 5xx | lỗi hệ thống; chi tiết chỉ trong log (không PII) | `INTERNAL` |
 
@@ -112,13 +112,13 @@ Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một s�
 
 | Endpoint | Mô tả | Quyền (action) | Idem | FR |
 |---|---|---|---|---|
-| `POST /auth/login` | Đăng nhập, cấp phiên + CSRF | public (giới hạn tốc độ) | - | NFR-01 |
+| `POST /auth/login` | Đăng nhập, cấp phiên + CSRF; trả `must_change_password` (CR-004) | public (giới hạn tốc độ) | - | NFR-01 |
 | `POST /auth/logout` | Đăng xuất, thu hồi phiên | session | - | NFR-01 |
-| `GET /auth/me` | Thông tin phiên, vai trò, căn hiệu lực | session | - | FR-AUTH-01, FR-AUTH-03 |
-| `POST /auth/password` | Đổi mật khẩu của mình | session | - | NFR-01 |
+| `GET /auth/me` | Thông tin phiên, vai trò, căn hiệu lực; trả `must_change_password` (CR-004) | session | - | FR-AUTH-01, FR-AUTH-03 |
+| `POST /auth/password` | Đổi mật khẩu của mình: thân `{ current_password, new_password }`; thành công tắt cờ buộc đổi, thu hồi mọi phiên, cấp phiên mới, trả 200 `{ csrf_token, must_change_password: false }`; 422 `PASSWORD_INVALID`, 409 `STATE_CONFLICT` khi bị đặt lại đồng thời (CR-004) | session | - | NFR-01 |
 | `GET /accounts` | Danh sách tài khoản | `account.manage` | - | FR-AUTH-07 |
-| `POST /accounts` | Tạo tài khoản (gán person) | `account.manage` | I | FR-AUTH-01, FR-AUTH-07 |
-| `PATCH /accounts/{id}` | Khóa/mở khóa, đặt lại mật khẩu | `account.manage` | - | FR-AUTH-07 |
+| `POST /accounts` | Tạo tài khoản (gán person); **không trả mật khẩu**, bật cờ buộc đổi; mật khẩu tạm đầu tiên lấy bằng đặt lại (CR-004) | `account.manage` | I | FR-AUTH-01, FR-AUTH-07 |
+| `PATCH /accounts/{id}` | Khóa/mở khóa, đặt lại mật khẩu (máy chủ sinh mật khẩu tạm, trả **một lần**, `Cache-Control: no-store`; thu hồi mọi phiên; bật cờ buộc đổi; không áp cho chính người gọi ⇒ 403 `FORBIDDEN`; CR-004) | `account.manage` | - | FR-AUTH-07 |
 | `GET /accounts/{id}/roles` | Vai trò và phạm vi | `role.assign` | - | FR-AUTH-02 |
 | `POST /accounts/{id}/roles` | Gán vai trò + phạm vi (audit) | `role.assign` | I | FR-AUTH-02, FR-AUTH-07 |
 | `DELETE /accounts/{id}/roles/{rid}` | Kết thúc gán (đặt valid_to) | `role.assign` | - | FR-AUTH-07 |

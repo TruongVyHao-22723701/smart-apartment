@@ -38,7 +38,7 @@ PR's "Constraint delta". Do not copy this list into other files; point here.
   `.wasm`, only if `BarcodeDetector` is missing on the test iPhone), image `caddy:2.11.7-alpine` (Compose profile
   `demo`, LAN only). Rate limit, service worker and scheduler are hand-written. L0B-10 (Dockerfile, release
   pipeline) stays blocked; D-092 autonomy does not extend to L0B.
-- **Slice S01 (D-107, 31/10/2026):** brief `docs/handoff/codex/slice-02-s01.md` approved with defaults Q1–Q7.
+- **Slice S01 (D-108, 31/10/2026):** brief `docs/handoff/codex/slice-02-s01.md` approved with defaults Q1–Q7.
   D-002 is lifted for T08-S01-1…4 (S01-3 after L0B-2). No new packages. Lane A may edit `db/seed/**` in S01-1/S01-2.
   Residency maker ≠ approver is always on (D-072). opus reviews S01-2 and S01-3. The user merges S01 PRs.
 - **L0A autonomy expired (D-106):** D-092 (Claude merges L0A PRs) and D-094 (unattended L0A run) applied to L0A

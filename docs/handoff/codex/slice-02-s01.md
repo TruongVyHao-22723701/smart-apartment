@@ -1,6 +1,6 @@
 # Slice 02 — `S01`: không gian, cư dân, quan hệ cư trú
 
-**Trạng thái:** APPROVED 31/10/2026 (D-107): người dùng duyệt brief và mặc định Q1–Q7 ở mục 9.
+**Trạng thái:** APPROVED 31/10/2026 (D-108): người dùng duyệt brief và mặc định Q1–Q7 ở mục 9.
 D-002 được gỡ cho `T08-S01-1…4`; mỗi task bắt đầu khi đủ phụ thuộc (`S01-3` sau `L0B-2`). PR `S01` do người dùng merge.
 **Căn cứ:**
 - `docs/plan/implementation-plan-v0.1.md` (Gate 4 APPROVED, D-085): §4 bảng 3.2 dòng `S01`, §6 khối `S01`, §7 dòng `T08-S01-1…4`.
@@ -130,7 +130,7 @@ Giữ `slice-00-l0a.md` §7 và `slice-01-l0b.md` §7, thêm:
 - `ResidencyEnded` có registry và test hợp đồng; `sweep_end` chạy theo lịch.
 - Người dùng xác nhận DEMO-07 phần cư trú.
 
-## 9. Cần người dùng duyệt (đã trả lời 31/10/2026: Q1–Q7 theo mặc định, D-107)
+## 9. Cần người dùng duyệt (đã trả lời 31/10/2026: Q1–Q7 theo mặc định, D-108)
 
 | # | Câu hỏi | Mặc định đề xuất |
 |---|---|---|
@@ -149,4 +149,4 @@ Giữ `slice-00-l0a.md` §7 và `slice-01-l0b.md` §7, thêm:
 - **Quyết định:** không có. Không ghi decision-log.
 - **Câu hỏi mở:** Q1–Q7 ở mục 9.
 - **Bước tiếp:** người dùng trả lời Q1–Q7 → ghi decision-log → `T08-S01-1` (làn A). `S01-3` chờ PR #68 (`L0B-2`) merge.
-- **Cập nhật 31/10/2026:** người dùng duyệt theo mặc định (D-107); `AGENTS.md` § Active constraints thêm mục `S01`.
+- **Cập nhật 31/10/2026:** người dùng duyệt theo mặc định (D-108); `AGENTS.md` § Active constraints thêm mục `S01`.
