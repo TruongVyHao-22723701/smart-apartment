@@ -50,7 +50,7 @@ Ghi chú: Claude sửa thay Codex theo yêu cầu người dùng (31/10/2026, "h
 | L13-05 | YES | "PR #63" ở dòng 23, 161, 195; không còn câu "chưa merge" tự tham chiếu. |
 | L13-06 | YES | Dòng 172 thêm câu "Đầu ra AGENTS Tooling của brief §6 đã có sẵn trên `main`"; không sửa `AGENTS.md`. |
 | README fixture | YES | `tests/authz/fixtures/README.md:49-50` và `:95` khớp D-104 (chấp nhận NT-A2 theo kiểm mẫu #57) và D-105 (seed `BQL_HEAD` global), đều thuộc PR #62 (`4d02f05`); không tuyên bố rà đủ 1520 dòng, không đóng L0A. Đóng nhận xét lỗi thời ở `claude-l0a-14.md:64`, `:100`. |
-| L13-07 (mới) | Low, mở | `poc-results-v0.1.md:252` (Checkpoint, Câu hỏi mở) còn câu lỗi thời về re-check #61, mâu thuẫn dòng 165-167/199. Đề nghị đổi thành "Re-check Low #61 đã xong (`claude-l0a-14.md`, PR #65)". Không chặn merge. |
+| L13-07 (mới) | Low, đã sửa ở 92eb791 (Claude thay Codex) | `poc-results-v0.1.md:252` (Checkpoint, Câu hỏi mở) còn câu lỗi thời về re-check #61, mâu thuẫn dòng 165-167/199. Đề nghị đổi thành "Re-check Low #61 đã xong (`claude-l0a-14.md`, PR #65)". Không chặn merge. |
 
 Kiểm thêm: không chỗ nào ghi L0A đã đóng (dòng 4, 7, 23, 191, 200, 251-253); không gắn nhãn APPROVED mới (dòng 5, 96, 137, 251 chỉ nói không đổi APPROVED); diff 16bc2c4 chỉ chạm `docs/poc/`, review này và README fixture.
 
