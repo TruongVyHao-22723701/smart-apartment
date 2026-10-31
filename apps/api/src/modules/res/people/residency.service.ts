@@ -1,0 +1,526 @@
+import { Injectable } from '@nestjs/common';
+import { sql } from 'kysely';
+import { type Actor, PolicyEnforcer, type Resource } from '../../../auth';
+import {
+  ApprovalPort,
+  AppError,
+  AuditService,
+  Clock,
+  IdempotencyService,
+  SeparationOfDutiesError,
+  TxRunner,
+  type TxContext,
+  normalizeEndpoint,
+  requestHash,
+} from '../../../platform';
+import {
+  type RequestInfo,
+  badField,
+  dateText,
+  decodeCursor,
+  encodeCursor,
+  isRealDate,
+  notFound,
+  pgCode,
+} from './people.common';
+import {
+  type CreateResidencyDto,
+  DEFAULT_LIMIT,
+  ID,
+  type ListResidenciesQuery,
+  type RejectResidencyDto,
+  type ResidencyDto,
+  type ResidencyListDto,
+  type ResidencyStatus,
+  type ResidencyType,
+  type TenancyNoteDto,
+} from './people.dto';
+import { PersonService } from './person.service';
+
+/** Role that decides step 1 of a residency approval (D-072: Trưởng/phó BQL). One step, no BQT step. */
+const APPROVER_ROLE = 'BQL_HEAD';
+const SUBJECT = 'residency';
+
+interface Row {
+  id: string;
+  person_id: string;
+  unit_id: string;
+  building_id: string;
+  type: ResidencyType;
+  status: ResidencyStatus;
+  valid_from: string;
+  valid_to: string | null;
+  co_ownership_note: string | null;
+  replaces_residency_id: string | null;
+  reject_reason: string | null;
+  tenancy_registration_note: string | null;
+  retro_end_reason: string | null;
+  approved_by: string | null;
+  approved_at: Date | null;
+  created_by: string;
+  created_at: Date;
+}
+
+const conflict = (title: string, detail?: string) =>
+  new AppError(409, 'STATE_CONFLICT', title, detail);
+
+/**
+ * RES / residency (FR-RES-02, 03, 06, 09, FR-AUTH-03; T08-S01-2). A relation is created `pending` with
+ * no rights until the BQL head approves it (D-072). The maker never approves or rejects their own
+ * request: checked here (always on, D-108 Q5, not a configuration switch), in `ApprovalService` and by
+ * a CHECK in the table. Overlapping owners are refused by an EXCLUDE constraint in the database.
+ */
+@Injectable()
+export class ResidencyService {
+  constructor(
+    private readonly tx: TxRunner,
+    private readonly enforcer: PolicyEnforcer,
+    private readonly audit: AuditService,
+    private readonly idempotency: IdempotencyService,
+    private readonly approvals: ApprovalPort,
+    private readonly people: PersonService,
+    private readonly clock: Clock,
+  ) {}
+
+  /**
+   * `GET /residencies` serves two actions (api-contract §8.2): staff read the relations of their
+   * buildings (`unit.read`), a resident reads only their own relations on units they hold today
+   * (`unit.read_own`): never the other people of the flat (NT-B2, NT-B6).
+   */
+  async list(
+    actor: Actor,
+    query: ListResidenciesQuery,
+    requestId?: string,
+  ): Promise<ResidencyListDto> {
+    const [staff, own] = await Promise.all([
+      this.enforcer.scopeFor(actor, 'unit.read'),
+      this.enforcer.scopeFor(actor, 'unit.read_own'),
+    ]);
+    const all = staff.kind === 'all';
+    const buildingIds = staff.kind === 'buildings' ? staff.ids : [];
+    const unitIds =
+      own.kind === 'units' ? own.ids : own.kind === 'buildings' ? (own.unitIds ?? []) : [];
+    if (!all && buildingIds.length === 0 && unitIds.length === 0) {
+      const resident = actor.assignments.some((a) => a.role === 'RESIDENT');
+      await this.enforcer.authorizeAction(
+        actor,
+        resident ? 'unit.read_own' : 'unit.read',
+        requestId,
+      );
+      return { items: [], next_cursor: null };
+    }
+    const personId = actor.personId;
+    const limit = query.limit ?? DEFAULT_LIMIT;
+    const after = query.cursor === undefined ? undefined : decodeCursor(query.cursor);
+    const rows = await this.tx.run(({ db }) => {
+      let q = selectResidency(db)
+        .orderBy('id')
+        .limit(limit + 1);
+      if (!all) {
+        q = q.where((eb) =>
+          eb.or([
+            ...(buildingIds.length > 0 ? [eb('building_id', 'in', buildingIds)] : []),
+            ...(unitIds.length > 0 && personId !== undefined
+              ? [eb.and([eb('unit_id', 'in', unitIds), eb('person_id', '=', personId)])]
+              : []),
+          ]),
+        );
+      }
+      // Filters narrow the scope, never widen it.
+      if (query.person_id !== undefined) q = q.where('person_id', '=', query.person_id);
+      if (query.unit_id !== undefined) q = q.where('unit_id', '=', query.unit_id);
+      if (query.building_id !== undefined) q = q.where('building_id', '=', query.building_id);
+      if (query.status !== undefined) q = q.where('status', '=', query.status);
+      if (after !== undefined) q = q.where('id', '>', after);
+      return q.execute();
+    });
+    const page = rows.slice(0, limit);
+    const last = page.at(-1);
+    return {
+      items: page.map((r) => view(r, all || buildingIds.includes(r.building_id))),
+      next_cursor: rows.length > limit && last ? encodeCursor(last.id) : null,
+    };
+  }
+
+  async create(actor: Actor, input: CreateResidencyDto, req: RequestInfo): Promise<ResidencyDto> {
+    this.checkDates(input.valid_from, input.valid_to);
+    if (input.co_ownership_note && input.type !== 'owner') {
+      throw badField('co_ownership_note', 'owner_only');
+    }
+    // The unit is loaded, and Policy decides on its stored building (NT-B5): a missing unit and one
+    // outside the scope are the same 404. The role-level 403 comes first.
+    const unit = await this.enforcer.authorizeObject(
+      actor,
+      'residency.create',
+      () => this.unitRef(input.unit_id),
+      req.requestId,
+    );
+    const scope = await this.people.staffScope(actor, 'residency.create');
+    const values = {
+      person_id: input.person_id,
+      unit_id: input.unit_id,
+      type: input.type,
+      valid_from: input.valid_from,
+      valid_to: input.valid_to ?? null,
+      co_ownership_note: input.co_ownership_note ?? null,
+    };
+    try {
+      const row = await this.tx.run(async (tx) => {
+        if (!scope || !(await this.people.visibleTo(tx, scope, input.person_id))) {
+          throw notFound(); // unknown person, or one the caller may not see
+        }
+        if (req.idempotencyKey !== undefined) {
+          const claim = await this.idempotency.claim(tx, {
+            key: req.idempotencyKey,
+            userId: actor.userId,
+            endpoint: normalizeEndpoint(req.method, req.url),
+            requestHash: requestHash(values),
+          });
+          if (claim.kind === 'replay') return this.load(tx, (claim.body as { id: string }).id);
+        }
+        await this.requireMutualNote(tx, values);
+        const inserted = await tx.db
+          .insertInto('residency')
+          .values({
+            ...values,
+            building_id: unit.buildingId as string,
+            status: 'pending',
+            created_by: actor.userId,
+          })
+          .returning('id')
+          .executeTakeFirstOrThrow();
+        await this.approvals.create(tx, {
+          subjectType: SUBJECT,
+          subjectId: inserted.id,
+          buildingId: unit.buildingId as string,
+          stepRole: APPROVER_ROLE,
+          requestedBy: actor.userId,
+        });
+        const row = await this.load(tx, inserted.id);
+        await this.audit.record(tx, {
+          actorUserId: actor.userId,
+          action: 'residency.create',
+          objectType: 'residency',
+          objectId: row.id,
+          buildingId: row.building_id,
+          after: {
+            person_id: row.person_id,
+            unit_id: row.unit_id,
+            type: row.type,
+            status: row.status,
+            valid_from: row.valid_from,
+            valid_to: row.valid_to,
+            // The note is free text and may name people: only the fact that it exists is logged.
+            has_co_ownership_note: row.co_ownership_note !== null,
+          },
+          correlationId: req.requestId,
+        });
+        if (req.idempotencyKey !== undefined) {
+          await this.idempotency.complete(tx, req.idempotencyKey, 201, { id: row.id });
+        }
+        return row;
+      });
+      return view(row, true);
+    } catch (err) {
+      throw this.mapDbError(err);
+    }
+  }
+
+  approve(actor: Actor, id: string, req: RequestInfo): Promise<ResidencyDto> {
+    return this.decide(actor, id, 'approved', undefined, req);
+  }
+
+  async reject(
+    actor: Actor,
+    id: string,
+    input: RejectResidencyDto,
+    req: RequestInfo,
+  ): Promise<ResidencyDto> {
+    return this.decide(actor, id, 'rejected', input.reason, req);
+  }
+
+  /** FR-RES-09: guidance / confirmation of temporary residence; BQL level, no call to any state service. */
+  async setTenancyNote(
+    actor: Actor,
+    id: string,
+    input: TenancyNoteDto,
+    req: RequestInfo,
+  ): Promise<ResidencyDto> {
+    await this.enforcer.authorizeObject(
+      actor,
+      'residency.create',
+      () => this.residencyRef(id),
+      req.requestId,
+    );
+    const row = await this.tx.run(async (tx) => {
+      const before = await this.load(tx, id, true);
+      if (before.status !== 'pending' && before.status !== 'active') {
+        throw conflict('Quan hệ cư trú đã kết thúc hoặc bị từ chối');
+      }
+      await tx.db
+        .updateTable('residency')
+        .set({ tenancy_registration_note: input.note })
+        .where('id', '=', id)
+        .execute();
+      // Date and person are the audit row's own time and actor; the note text may name people.
+      await this.audit.record(tx, {
+        actorUserId: actor.userId,
+        action: 'residency.tenancy_note',
+        objectType: 'residency',
+        objectId: id,
+        buildingId: before.building_id,
+        before: { has_note: before.tenancy_registration_note !== null },
+        after: { has_note: true, noted_on: this.clock.today() },
+        correlationId: req.requestId,
+      });
+      return this.load(tx, id);
+    });
+    return view(row, true);
+  }
+
+  private async decide(
+    actor: Actor,
+    id: string,
+    decision: 'approved' | 'rejected',
+    reason: string | undefined,
+    req: RequestInfo,
+  ): Promise<ResidencyDto> {
+    const action = decision === 'approved' ? 'residency.approve' : 'residency.reject';
+    // 403 for a role that never decides (HC approving its own request is NT-D5); 404 outside the scope.
+    const ref = await this.enforcer.authorizeObject(
+      actor,
+      action,
+      () => this.residencyRef(id),
+      req.requestId,
+    );
+    const why = reason?.trim();
+    if (decision === 'rejected' && !why) {
+      throw new AppError(422, 'REASON_REQUIRED', 'Cần nhập lý do từ chối', undefined, [
+        { field: 'reason', code: 'REQUIRED' },
+      ]);
+    }
+    const roles = actor.assignments
+      .filter((a) => a.scope === 'global' || a.buildingId === ref.buildingId)
+      .map((a) => a.role as string);
+    const row = await this.tx.run(async (tx) => {
+      if (req.idempotencyKey !== undefined) {
+        const claim = await this.idempotency.claim(tx, {
+          key: req.idempotencyKey,
+          userId: actor.userId,
+          endpoint: normalizeEndpoint(req.method, req.url),
+          requestHash: requestHash({ decision, reason: why ?? null }),
+        });
+        if (claim.kind === 'replay') return this.load(tx, (claim.body as { id: string }).id);
+      }
+      // Lock order: the relation first, then the approval rows (ApprovalPort locks its own chain).
+      const before = await this.load(tx, id, true);
+      if (before.status !== 'pending') {
+        throw conflict(
+          'Quan hệ cư trú không ở trạng thái chờ duyệt',
+          `trạng thái ${before.status}`,
+        );
+      }
+      // Always on for residencies (D-072, D-108 Q5), whatever FR-AUTH-04 switch says.
+      if (before.created_by === actor.userId) throw new SeparationOfDutiesError();
+      const pending = (
+        await this.approvals.listForSubject(tx, { subjectType: SUBJECT, subjectId: id })
+      )
+        .filter((a) => a.status === 'pending')
+        .sort((a, b) => a.step - b.step)[0];
+      if (!pending) throw conflict('Quan hệ cư trú không có yêu cầu duyệt đang chờ');
+      const result = await this.approvals.decide(tx, {
+        approvalId: pending.id,
+        decision,
+        actor: { userId: actor.userId, roles },
+        reason: why,
+      });
+      if (decision === 'rejected') {
+        await tx.db
+          .updateTable('residency')
+          .set({ status: 'rejected', reject_reason: why })
+          .where('id', '=', id)
+          .execute();
+      } else if (result.chainApproved) {
+        await tx.db
+          .updateTable('residency')
+          .set({ status: 'active', approved_by: actor.userId, approved_at: this.clock.now() })
+          .where('id', '=', id)
+          .execute();
+      }
+      const after = await this.load(tx, id);
+      await this.audit.record(tx, {
+        actorUserId: actor.userId,
+        action: decision === 'approved' ? 'residency.approve' : 'residency.reject',
+        objectType: 'residency',
+        objectId: id,
+        buildingId: after.building_id,
+        before: { status: before.status },
+        after: { status: after.status },
+        reason: why,
+        correlationId: req.requestId,
+      });
+      if (req.idempotencyKey !== undefined) {
+        await this.idempotency.complete(tx, req.idempotencyKey, 200, { id });
+      }
+      return after;
+    });
+    return view(row, true);
+  }
+
+  /**
+   * FR-RES-06: a co-ownership note is needed on both sides (a service rule; the table allows either).
+   * Overlapping owners must both carry a note or both lack one (the EXCLUDE then refuses). The unit
+   * row is locked first, so two concurrent creates on the same unit are checked one after the other.
+   */
+  private async requireMutualNote(
+    tx: TxContext,
+    v: {
+      unit_id: string;
+      type: string;
+      valid_from: string;
+      valid_to: string | null;
+      co_ownership_note: string | null;
+    },
+  ): Promise<void> {
+    if (v.type !== 'owner') return;
+    await tx.db.selectFrom('unit').select('id').where('id', '=', v.unit_id).forUpdate().execute();
+    const hasNote = v.co_ownership_note !== null;
+    const clash = await tx.db
+      .selectFrom('residency')
+      .select('id')
+      .where('unit_id', '=', v.unit_id)
+      .where('type', '=', 'owner')
+      .where('status', 'in', ['pending', 'active'])
+      .where('co_ownership_note', hasNote ? 'is' : 'is not', null)
+      .where(
+        sql<boolean>`daterange(valid_from, valid_to, '[]') && daterange(${v.valid_from}::date, ${v.valid_to}::date, '[]')`,
+      )
+      .limit(1)
+      .executeTakeFirst();
+    if (clash) {
+      throw conflict(
+        hasNote
+          ? 'Chủ sở hữu hiện tại chưa có ghi chú đồng sở hữu'
+          : 'Chủ sở hữu hiện tại đã có ghi chú đồng sở hữu',
+        'Đồng sở hữu cần ghi chú ở cả hai bên: chuyển Trưởng/phó BQL xử lý.',
+      );
+    }
+  }
+
+  private mapDbError(err: unknown): unknown {
+    switch (pgCode(err)) {
+      case '23P01':
+        return conflict(
+          'Căn đã có chủ sở hữu trong khoảng thời gian này',
+          'Đồng sở hữu cần ghi chú đồng sở hữu; nếu không, chuyển Trưởng/phó BQL xử lý (FR-RES-06).',
+        );
+      case '23503':
+        return notFound();
+      case '23514': {
+        const constraint = (err as { constraint?: string }).constraint ?? '';
+        const detail = constraint.includes('valid')
+          ? { field: 'valid_to', code: 'BEFORE_VALID_FROM' }
+          : { field: 'body', code: 'CONSTRAINT' };
+        return new AppError(422, 'VALIDATION', 'Dữ liệu không hợp lệ', undefined, [detail]);
+      }
+      default:
+        return err;
+    }
+  }
+
+  private checkDates(from: string, to: string | null | undefined): void {
+    if (!isRealDate(from)) throw badField('valid_from', 'invalid');
+    if (to === undefined || to === null) return;
+    if (!isRealDate(to)) throw badField('valid_to', 'invalid');
+    if (to < from) {
+      throw new AppError(422, 'VALIDATION', 'Dữ liệu không hợp lệ', undefined, [
+        { field: 'valid_to', code: 'BEFORE_VALID_FROM' },
+      ]);
+    }
+  }
+
+  /** The stored scope of a unit, for object authorisation; undefined for an unknown id. */
+  private async unitRef(id: string): Promise<Resource | undefined> {
+    if (!ID.test(id)) return undefined;
+    const row = await this.tx.run(({ db }) =>
+      db.selectFrom('unit').select(['id', 'building_id']).where('id', '=', id).executeTakeFirst(),
+    );
+    return row && { type: 'unit', id: row.id, buildingId: row.building_id, unitId: row.id };
+  }
+
+  /** The stored scope of a relation, for object authorisation; undefined for an unknown id. */
+  private async residencyRef(id: string): Promise<Resource | undefined> {
+    if (!ID.test(id)) return undefined;
+    const row = await this.tx.run(({ db }) =>
+      db
+        .selectFrom('residency')
+        .select(['id', 'building_id', 'unit_id', 'person_id'])
+        .where('id', '=', id)
+        .executeTakeFirst(),
+    );
+    return (
+      row && {
+        type: 'residency',
+        id: row.id,
+        buildingId: row.building_id,
+        unitId: row.unit_id,
+        personId: row.person_id,
+      }
+    );
+  }
+
+  private async load(tx: TxContext, id: string, lock = false): Promise<Row> {
+    let q = selectResidency(tx.db).where('id', '=', id);
+    if (lock) q = q.forUpdate();
+    const row = await q.executeTakeFirst();
+    if (!row) throw notFound();
+    return row;
+  }
+}
+
+/** Columns of a relation with the dates as plain text. */
+const selectResidency = (db: TxContext['db']) =>
+  db
+    .selectFrom('residency')
+    .select([
+      'id',
+      'person_id',
+      'unit_id',
+      'building_id',
+      'type',
+      'status',
+      dateText('valid_from').as('valid_from'),
+      dateText('valid_to').as('valid_to'),
+      'co_ownership_note',
+      'replaces_residency_id',
+      'reject_reason',
+      'tenancy_registration_note',
+      'retro_end_reason',
+      'approved_by',
+      'approved_at',
+      'created_by',
+      'created_at',
+    ]);
+
+/** `full` = staff of the building; a resident sees the plain facts of their own relation only. */
+function view(row: Row, full: boolean): ResidencyDto {
+  return {
+    id: row.id,
+    person_id: row.person_id,
+    unit_id: row.unit_id,
+    building_id: row.building_id,
+    type: row.type,
+    status: row.status,
+    valid_from: row.valid_from,
+    valid_to: row.valid_to,
+    co_ownership_note: full ? row.co_ownership_note : null,
+    replaces_residency_id: row.replaces_residency_id,
+    reject_reason: full ? row.reject_reason : null,
+    tenancy_registration_note: full ? row.tenancy_registration_note : null,
+    retro_end_reason: full ? row.retro_end_reason : null,
+    approved_by: full ? row.approved_by : null,
+    approved_at: full ? (row.approved_at?.toISOString() ?? null) : null,
+    created_by: full ? row.created_by : null,
+    created_at: row.created_at.toISOString(),
+  };
+}

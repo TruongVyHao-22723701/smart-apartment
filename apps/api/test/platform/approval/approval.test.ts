@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { randomInt, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { Test } from '@nestjs/testing';
 import { sql } from 'kysely';
 import { Pool } from 'pg';
@@ -16,6 +16,7 @@ import {
 } from '../../../src/platform';
 import { DbModule } from '../../../src/platform/db/db.module';
 import { appUrl, hasDb, ownerUrl, sqlState } from '../../db/db-urls';
+import { insertPerson } from '../../fixtures/person';
 import type { INestApplication } from '@nestjs/common';
 
 // T08-L0A-7: approval_request and the shared approval service, against a real PostgreSQL.
@@ -81,7 +82,7 @@ describe.skipIf(!hasDb)('approval service (NT-D1…D3)', { timeout: 30_000 }, ()
     const { rows } = await owner.query(
       `INSERT INTO user_account (person_id, login_id, password_hash)
        VALUES ($1, $2, 'x') RETURNING id`,
-      [String(randomInt(1, 2 ** 40) * 1000 + randomInt(1, 1000)), `appr-${run}-${randomUUID()}`],
+      [await insertPerson(owner, 'Appr'), `appr-${run}-${randomUUID()}`],
     );
     return String(rows[0].id);
   }

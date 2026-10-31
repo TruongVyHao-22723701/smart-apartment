@@ -7,7 +7,16 @@ import * as argon2 from 'argon2';
 import pg from 'pg';
 import { ownerUrl } from '../tools/db-env.mjs';
 import { assertDevOrCi, quiet } from './guard.mjs';
-import { ACCOUNTS, BUILDINGS, PROJECT, SEED_DATE, SEED_TIME, personId, units } from './data.mjs';
+import {
+  ACCOUNTS,
+  BUILDINGS,
+  PEOPLE,
+  PROJECT,
+  RESIDENCIES,
+  SEED_DATE,
+  SEED_TIME,
+  units,
+} from './data.mjs';
 
 // Same parameters as apps/api/src/auth/password.ts (ARGON2_OPTIONS); a test checks they agree.
 export const ARGON2_OPTIONS = {
@@ -79,22 +88,28 @@ export async function seed() {
       ],
     );
     const unitId = Object.fromEntries(unitRows.rows.map((r) => [r.code, r.id]));
+    const unitBuilding = Object.fromEntries(all.map((u) => [u.code, buildingId[u.building]]));
+    // Synthetic people (D-022), one by one in a fixed order: two resets give the same ids.
+    const personIds = [];
+    for (const p of PEOPLE) {
+      const { rows } = await client.query(
+        'INSERT INTO person (full_name, phone, email, created_at) VALUES ($1, $2, $3, $4) RETURNING id',
+        [p.fullName, p.phone, p.email, SEED_TIME],
+      );
+      personIds.push(rows[0].id);
+    }
     const result = [];
     let sysadminId;
+    const userIdByLogin = {};
     for (const [i, account] of ACCOUNTS.entries()) {
       const password = newPassword();
       const { rows } = await client.query(
         `INSERT INTO user_account (person_id, login_id, password_hash, password_changed_at, created_by, created_at)
          VALUES ($1, $2, $3, $4, $5, $4) RETURNING id`,
-        [
-          personId(i + 1),
-          account.login,
-          await hashPassword(password),
-          SEED_TIME,
-          sysadminId ?? null,
-        ],
+        [personIds[i], account.login, await hashPassword(password), SEED_TIME, sysadminId ?? null],
       );
       const userId = rows[0].id;
+      userIdByLogin[account.login] = userId;
       sysadminId ??= userId; // the first account (system admin) grants every role, itself included
       await client.query(
         `INSERT INTO role_assignment (user_id, role_code, scope, building_id, unit_id, valid_from, granted_by, created_at)
@@ -121,6 +136,26 @@ export async function seed() {
         password,
       });
     }
+    // Active relations: made by the system admin, approved by the BQL head (maker != checker).
+    const bqlId = userIdByLogin[ACCOUNTS.find((a) => a.role === 'BQL_HEAD').login];
+    for (const r of RESIDENCIES) {
+      await client.query(
+        `INSERT INTO residency (person_id, unit_id, building_id, type, status, valid_from, valid_to,
+                                approved_by, approved_at, created_by, created_at)
+         VALUES ($1, $2, $3, $4, 'active', $5, $6, $7, $8, $9, $8)`,
+        [
+          personIds[r.person - 1],
+          unitId[r.unit],
+          unitBuilding[r.unit],
+          r.type,
+          r.validFrom,
+          r.validTo,
+          bqlId,
+          SEED_TIME,
+          sysadminId,
+        ],
+      );
+    }
     await client.query('COMMIT');
     return result;
   } catch (err) {
@@ -134,7 +169,7 @@ export async function seed() {
 /** Prints the login → password table once; nothing is printed in CI and nothing is written to disk. */
 export function printCredentials(accounts) {
   console.log(
-    `Đã seed dữ liệu tổng hợp: 1 dự án, ${BUILDINGS.length} tòa, ${units().length} căn, ${accounts.length} tài khoản.`,
+    `Đã seed dữ liệu tổng hợp: 1 dự án, ${BUILDINGS.length} tòa, ${units().length} căn, ${PEOPLE.length} cá nhân, ${RESIDENCIES.length} quan hệ cư trú, ${accounts.length} tài khoản.`,
   );
   if (quiet()) return;
   console.log('Tài khoản dev (mật khẩu ngẫu nhiên, chỉ hiện một lần):');
