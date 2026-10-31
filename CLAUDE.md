@@ -35,6 +35,8 @@ cost-effective and defensible solutions.
   write detailed findings to Markdown files, not chat.
 - Preserve source references and unresolved questions.
 - Never sacrifice accuracy to reduce tokens.
+- Context budget rules (decision lookup, STATE size, prompts with sections, handoff, haiku-scout for
+  files over ~20 KB) are in `AGENTS.md` § Read order.
 
 ## Skills and agents
 - Before specialised work apply `.claude/skills/skill-router/SKILL.md`: reuse project tools first, search
