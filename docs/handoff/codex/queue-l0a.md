@@ -1,6 +1,6 @@
 # Hàng việc của Codex — slice `L0A`
 
-**Trạng thái:** đang dùng, cập nhật 31/10/2026. Brief của lát: `docs/handoff/codex/slice-00-l0a.md` (APPROVED, D-089).
+**Trạng thái:** LƯU TRỮ — `L0A` đã đóng (D-106, 31/10/2026); hàng việc hiện hành là `docs/handoff/codex/queue-l0b.md`. Cập nhật cuối 31/10/2026. Brief của lát: `docs/handoff/codex/slice-00-l0a.md` (APPROVED, D-089).
 Tệp này là nơi giao việc cho Codex. Người dùng chỉ cần gửi Codex một prompt cố định (mục 4).
 Tiến độ theo dõi bằng PR, không ghi vào tệp này.
 

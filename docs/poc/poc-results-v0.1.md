@@ -1,10 +1,10 @@
 # Kết quả PoC lát L0A (T08-L0A-13)
 
-**Trạng thái:** ĐÃ DUYỆT KẾT LUẬN (USER DECISION D-097, 31/10/2026) · **Ngày:** 31/10/2026 · **Nguồn:** plan §5.3, brief `docs/handoff/codex/slice-00-l0a.md` §6 và §8.
-**Người dùng chấp nhận các mặc định Q1…Q8 (D-097): PoC-1, 2, 4, 7 được chấp nhận; PoC-3 chốt sau L0A-14; PoC-5 phần PWA và PoC-6 hoãn. `L0A` chưa đóng.**
+**Trạng thái:** ĐÃ DUYỆT KẾT LUẬN (USER DECISION D-097, D-106, 31/10/2026); `L0A` ĐÃ ĐÓNG (D-106) · **Ngày:** 31/10/2026 · **Nguồn:** plan §5.3, brief `docs/handoff/codex/slice-00-l0a.md` §6 và §8.
+**Người dùng chấp nhận các mặc định Q1…Q8 (D-097): PoC-1, 2, 4, 7 được chấp nhận; PoC-3 chốt sau L0A-14; PoC-5 phần PWA và PoC-6 hoãn. `L0A` chưa đóng tại D-097; đóng ở D-106.**
 D-097 không biến nội dung thiết kế nào thành APPROVED; các CR vẫn phải qua PR thiết kế riêng. Số đo lấy từ nội dung PR đã merge và ghi chú review; chạy lại bằng lệnh ở từng mục.
 
-**Bổ sung L0A-13 ngày 31/10/2026 (PROPOSAL tổng hợp, không đóng L0A):** sau khi #48, #51, #58, #60, #61, #62 merge, PoC-3 đã có fixture đầy đủ và PoC-5 đã có bằng chứng build/UI. D-104 chấp nhận NT-A2 theo kiểm mẫu review #57; D-105 chốt seed BQL global. Các câu Q1…Q8 và đoạn D-097 ở trên là hồ sơ quyết định tại thời điểm ban đầu, không phải danh sách việc còn thiếu hiện nay. Phần PWA/QR vẫn chưa chạy, theo D-097/D-101.
+**Bổ sung L0A-13 ngày 31/10/2026 (hồ sơ trước khi đóng; L0A đóng ở D-106, xem mục điều kiện đóng):** sau khi #48, #51, #58, #60, #61, #62 merge, PoC-3 đã có fixture đầy đủ và PoC-5 đã có bằng chứng build/UI. D-104 chấp nhận NT-A2 theo kiểm mẫu review #57; D-105 chốt seed BQL global. Các câu Q1…Q8 và đoạn D-097 ở trên là hồ sơ quyết định tại thời điểm ban đầu, không phải danh sách việc còn thiếu hiện nay. Phần PWA/QR vẫn chưa chạy, theo D-097/D-101.
 
 Điều kiện chung để chạy lại: Node ≥ 22.22.2 (`.nvmrc`: 22.23.2), Docker với PostgreSQL 17.10. Trên **DB dev/test dùng một lần**, chạy `npm ci`, `npm run env:init`, rồi `docker compose up -d db`; đợi DB healthy trước `npm run db:migrate`. `.env` chỉ ở máy, không đưa nội dung/mật khẩu seed vào PR. `db:reset` xóa DB đích nên chỉ dùng môi trường dev/CI đã xác định; không dùng DB có dữ liệu cần giữ.
 
@@ -14,13 +14,13 @@ D-097 không biến nội dung thiết kế nào thành APPROVED; các CR vẫn 
 |---|---|---|---|
 | PoC-1 | SQL-first + lớp truy vấn có kiểu | ĐẠT | #28 |
 | PoC-2 | Hàng đợi | ĐẠT bằng dự phòng đã duyệt (pg-boss KHÔNG ĐẠT) | #38 |
-| PoC-3 | Xác thực/Policy | ĐẠT cổng L0A (PROPOSAL, chờ người dùng chốt cùng Q7): NT-A đủ 1305 cặp, 1520 ca; NT-A2 được chấp nhận (D-104). Quan hệ thật kiểm lại ở S01 | #34, #39, #48, #58, #61, #62 |
+| PoC-3 | Xác thực/Policy | ĐẠT cổng L0A (người dùng chốt, D-106): NT-A đủ 1305 cặp, 1520 ca; NT-A2 được chấp nhận (D-104). Quan hệ thật kiểm lại ở S01 | #34, #39, #48, #58, #61, #62 |
 | PoC-4 | class-validator + OpenAPI | ĐẠT CÓ ĐIỀU KIỆN (4 khoảng trống) | #40 |
 | PoC-5 | Build FE | Phần build/UI ĐẠT (L0A-10/L0A-15); phần PWA CHƯA CHẠY, thuộc L0B-7 | #22, #51, #60 |
 | PoC-6 | Giải mã QR | CHƯA CHẠY | - |
 | PoC-7 | Ranh giới module | ĐẠT | #31 |
 
-L0A-9/10/11/14/15 đều đã merge. `AUTHZ_ALLOW_MISSING_FIXTURE` đã gỡ ở #58; preflight hiện thất bại khi thiếu fixture, không dùng cờ bỏ qua trong lệnh tái lập. Bản tổng hợp cuối L0A-13 (PR #63) còn cần review/merge, kiểm CI của `main` sau merge và người dùng xác nhận đóng L0A; xem bảng điều kiện phía dưới. Không xem lệnh merge #60/#61/#62 là xác nhận đóng L0A.
+L0A-9/10/11/14/15 đều đã merge. `AUTHZ_ALLOW_MISSING_FIXTURE` đã gỡ ở #58; preflight hiện thất bại khi thiếu fixture, không dùng cờ bỏ qua trong lệnh tái lập. (Trước D-106:) bản tổng hợp cuối L0A-13 (PR #63) còn cần review/merge, kiểm CI của `main` sau merge và người dùng xác nhận đóng L0A; xem bảng điều kiện phía dưới. Không xem lệnh merge #60/#61/#62 là xác nhận đóng L0A.
 
 ## PoC-1 — SQL-first + lớp truy vấn có kiểu
 
@@ -43,7 +43,7 @@ L0A-9/10/11/14/15 đều đã merge. `AUTHZ_ALLOW_MISSING_FIXTURE` đã gỡ ở
 ## PoC-3 — Xác thực / Policy
 
 - **Tiêu chí:** NT-A chạy hết cặp sinh từ ma trận, 0 ca lọt; NT-F1…F7 đạt; khóa/phiên còn sau khởi động lại; quan hệ cư trú theo ngày qua stub `ResidencyReader`. Không đạt ⇒ chặn đóng `L0A`.
-- **Kết quả đề xuất:** ĐẠT cổng L0A trong phạm vi fixture giả lập và NT-F (PROPOSAL, chờ người dùng chốt cùng Q7); NT-A2 được người dùng chấp nhận theo kiểm mẫu review #57 (D-104). Không suy rộng thành đã kiểm mọi quan hệ cư trú/PII ở module nghiệp vụ thật.
+- **Kết quả đề xuất:** ĐẠT cổng L0A trong phạm vi fixture giả lập và NT-F (người dùng chốt, D-106); NT-A2 được người dùng chấp nhận theo kiểm mẫu review #57 (D-104). Không suy rộng thành đã kiểm mọi quan hệ cư trú/PII ở module nghiệp vụ thật.
 - **Bằng chứng lịch sử:** PR #34 (L0A-5) kiểm NT-F1…F7, argon2id m=19456/t=2/p=1 và khóa/phiên nằm trong DB; review L0A-5 ghi AUTH-RV-01 Low hoãn tới luồng đổi/reset mật khẩu L0B-1. PR #39 (L0A-6) cung cấp Policy/Guard từ chối mặc định và harness qua `PolicyEnforcer`. Không dùng số smoke ban đầu làm độ phủ fixture hiện tại.
 - **Bằng chứng đủ cặp (#48, #57, #61):** 18 tệp fixture; 145 action × 9 vai = **1305/1305 cặp**, **1520 ca** = 216 allow + 1089 deny trong phạm vi + 205 deny ngoài tòa/căn (404) + 10 deny action project khi chỉ có vai tòa (403). Sau #61, cả 1099 ca 403 đều được ghim status; không đổi bộ role/action/scope/expected. `compare_fixture.py`: 0 lệch/thiếu/lỗi; `test:authz`: **58/58 test**, 5 tệp, 0 ca lọt theo harness. CI #61 chạy PG 17.10 thật; lần chạy cục bộ cùng lượt cũng đạt 58/58 với `CI=true`, không bỏ fixture.
 - **Giới hạn độc lập:** grants và phép đối chiếu đều dùng ma trận nên NT-A không tự bắt lỗi ánh xạ SRS → ma trận; D-104 chấp nhận nghiệm thu bằng kiểm mẫu, không tuyên bố đã rà thủ công toàn bộ 1520 dòng. SEC-08(a)/(c) vẫn PROPOSAL; `ai.faq.ask` không có đối tượng căn để tạo ca other-unit, chống rò A2 còn kiểm ở NT-G5/S17. Seed BQL global cho hai tòa được chốt D-105, đã có ở #52.
@@ -118,7 +118,7 @@ còn mở chỉ là đề xuất/bàn giao; không sửa thiết kế APPROVED t
 | `trust proxy` (IP đúng sau reverse proxy; HMAC IP phụ thuộc) | `L0B-3` / `L0B-11` |
 | Kiểm `building_id` của đối tượng ở phạm vi `unit` (Policy chỉ biết unit đã tải) | `S01` |
 | Bộ quét `deps:check` có giới hạn: bỏ sót nối bằng dấu phẩy, `sql.table`; chỉ bắt literal | theo dõi, cải tiến khi gặp |
-| `JobWorker` chưa khởi động trong `main.ts` (`start()/stop()` sẵn) | `S04` / `S06` |
+| `JobWorker` chưa khởi động trong `main.ts` (`start()/stop()` sẵn) | `L0B-2` (brief L0B §6), trước `S04` / `S06` |
 | Cột `requested_by` cho `job_queue`: DBML đã duyệt/áp (D-103), migration + bỏ khóa payload chưa làm | PR triển khai riêng khi consumer đầu cần, `S04` / `S06` |
 | L4-03: trùng `dedupe_key` trả id job của người khác ⇒ use case phải trả trạng thái nghiệp vụ hoặc 409, không trả job id; quyền xem job là PROPOSAL | `S06` |
 | L4-12: con cuối cùng phải khóa hàng cha/lô trước khi đặt `fee_batch.issue_state='issued'` | brief `S06` |
@@ -188,7 +188,7 @@ PR này (queue §3.4b). Đầu ra "AGENTS Tooling" của brief §6 đã có sẵ
    `python .claude/skills/decision-log-keeper/scripts/declog.py check` với
    `PYTHONIOENCODING=utf-8`; `git diff --check`.
 
-## Đề xuất xử lý điều kiện đóng L0A (chưa đóng)
+## Điều kiện đóng L0A (đã đóng, D-106)
 
 | Điều kiện brief §8 | Trạng thái tại bản tổng hợp này | Hành động tiếp |
 |---|---|---|
@@ -197,9 +197,9 @@ PR này (queue §3.4b). Đầu ra "AGENTS Tooling" của brief §6 đã có sẵ
 | CI xanh trên main | PASS run sau #62: [41176127446](https://github.com/TruongVyHao-22723701/smart-apartment/actions/runs/41176127446), gồm mã #60/#61 và quyết định #62 | Vẫn phải xanh trên main chứa bản tổng hợp sau merge, không dùng CI PR thay thế |
 | db:reset lặp lại được | CI #60/#61/#62 xanh với bước reset/so schema hai lần và kiểm seed tất định; không phải đo lại cục bộ ở lượt docs | Giữ nguyên kiểm này ở CI/main |
 | Re-check Low L0A-14 (#61) (không thuộc brief §8, nên làm trước Q7) | Đã điền trong `docs/reviews/claude-l0a-14.md`, PR #65 | Không còn việc |
-| Người dùng xác nhận đóng L0A | **CHƯA CÓ**; D-104/D-105 chỉ chốt NT-A2/seed, lệnh merge #60/#61/#62 không đóng lát | Sau review/merge và main CI xanh, trình người dùng Q7 riêng |
+| Người dùng xác nhận đóng L0A | **ĐÃ CÓ** (D-106, 31/10/2026, sau merge #63): đóng L0A, chốt PoC-3 ĐẠT | Bắt đầu L0B theo D-101, `docs/handoff/codex/queue-l0b.md` |
 
-**Đề xuất ghi nhận sau này (PROPOSAL, không ghi decision-log ở PR này):** nếu
+**Đề xuất trước D-106 (đã thực hiện ở D-106):** nếu
 người dùng duyệt Q7, ghi quyết định đóng L0A, chốt PoC-3 ĐẠT, cùng các điều kiện
 bàn giao còn lại (PoC-4, quan hệ thật S01, PWA/QR L0B-7/8, CR-C/CR-L, requested_by S04/S06).
 Không thêm quyết định hoặc chuyển sang code L0B chỉ từ bản đề xuất này.
@@ -242,12 +242,13 @@ chứa mã thật, không phải kết quả chạy ứng dụng cục bộ mớ
 Q1…Q8 ở trên giữ nội dung lịch sử D-097. Khi đọc trạng thái hiện tại dùng bảng
 tóm tắt/điều kiện đóng và D-102…D-105: CR-003 đã áp ở #56; NT-A2/seed đã chốt ở
 #62. Riêng Q4 không được dùng để tự nâng nhãn giá trị cửa sổ audit thành quyết
-định mới: D-103 vẫn ghi giá trị cửa sổ là PROPOSAL. Q7 vẫn chưa được người dùng
-xác nhận đóng lát.
+định mới: D-103 vẫn ghi giá trị cửa sổ là PROPOSAL. Q7 được người dùng
+xác nhận đóng lát ở D-106 (31/10/2026).
 
 ## Checkpoint
 
 - **Đã xong:** cập nhật PoC-3/5 từ #48/#51/#58/#60/#61/#62; đối chiếu 15 task, CR-003 và L14-04; đề xuất lệnh kiểm/bàn giao; xác nhận CI main sau #62 SUCCESS, fixture 1305/1305 cặp/1520 ca/0 lệch.
 - **Quyết định:** không ghi mới hoặc đổi APPROVED; dẫn D-095/D-097/D-101…D-105. Kết luận tổng hợp bổ sung là PROPOSAL, L0A chưa đóng.
 - **Câu hỏi mở:** Q7 (đóng L0A); CR-C/CR-L cần đồng bộ tài liệu riêng; các nghĩa vụ consumer và PWA/QR theo bảng bàn giao. Re-check Low #61 đã xong (`docs/reviews/claude-l0a-14.md`, PR #65).
-- **Bước tiếp:** reviewer xem PR tổng hợp này → merge theo quyền người dùng → CI main xanh → xin người dùng quyết định Q7 riêng; sau khi đóng L0A mới làm các task L0B đủ phụ thuộc. Codex không tự merge PR mới này hoặc tự đóng lát.
+- **Đóng L0A (31/10/2026):** người dùng duyệt Q7 (D-106) sau merge #63; PoC-3 ĐẠT; bảng bàn giao là việc của các lát sau. Các câu "chưa đóng" ở trên và các dòng Checkpoint còn lại là hồ sơ trước khi đóng. Bằng chứng: CI `main` sau merge #63 [41180353600](https://github.com/TruongVyHao-22723701/smart-apartment/actions/runs/41180353600) success tại `accfa2a`.
+- **Bước tiếp (trước D-106):** reviewer xem PR tổng hợp này → merge theo quyền người dùng → CI main xanh → xin người dùng quyết định Q7 riêng; sau khi đóng L0A mới làm các task L0B đủ phụ thuộc. Codex không tự merge PR mới này hoặc tự đóng lát.
