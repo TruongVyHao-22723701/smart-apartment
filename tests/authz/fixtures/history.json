@@ -1,0 +1,73 @@
+[
+  {
+    "role": "RESIDENT",
+    "action": "history.read_own",
+    "scope": "unit",
+    "expected": "allow",
+    "note": "SRS §3 hàng 48; FR-RES-16; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "history.read_own",
+    "scope": "other-unit",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 48; FR-RES-16; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "history.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 48; FR-RES-16; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "history.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 48; FR-RES-16; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "history.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 48; FR-RES-16; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "history.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 48; FR-RES-16; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "history.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 48; FR-RES-16; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "history.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 48; FR-RES-16; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "history.read_own",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 48; FR-RES-16; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "history.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 48; FR-RES-16; security §5.2"
+  }
+]

@@ -1,0 +1,302 @@
+[
+  {
+    "role": "RESIDENT",
+    "action": "config.fee.read",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 4; FR-CFG-01, security §5.2 (đọc để duyệt); security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "config.fee.read",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 4; FR-CFG-01, security §5.2 (đọc để duyệt); security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "config.fee.read",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 4; FR-CFG-01, security §5.2 (đọc để duyệt); security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "config.fee.read",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 4; FR-CFG-01, security §5.2 (đọc để duyệt); security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "config.fee.read",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 4; FR-CFG-01, security §5.2 (đọc để duyệt); security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "config.fee.read",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 4; FR-CFG-01, security §5.2 (đọc để duyệt); security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "config.fee.read",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 4; FR-CFG-01, security §5.2 (đọc để duyệt); security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "config.fee.read",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 4; FR-CFG-01, security §5.2 (đọc để duyệt); security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "config.fee.read",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 4; FR-CFG-01, security §5.2 (đọc để duyệt); security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "config.fee.read",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 4; FR-CFG-01, security §5.2 (đọc để duyệt); security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "config.fee.read",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 4; FR-CFG-01, security §5.2 (đọc để duyệt); security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "config.fee.write",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 4; FR-CFG-01; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "config.fee.write",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 4; FR-CFG-01; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "config.fee.write",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 4; FR-CFG-01; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "config.fee.write",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 4; FR-CFG-01; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "config.fee.write",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 4; FR-CFG-01; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "TREASURER",
+    "action": "config.fee.write",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 4; FR-CFG-01; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "config.fee.write",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 4; FR-CFG-01; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "config.fee.write",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 4; FR-CFG-01; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "config.fee.write",
+    "scope": "project",
+    "expected": "allow",
+    "note": "SRS §3 hàng 4; FR-CFG-01; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "config.fee.write",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 4; FR-CFG-01; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "config.fee.write",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 4; FR-CFG-01; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "config.fee.approve",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 4; FR-CFG-01; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "config.fee.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 4; FR-CFG-01; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "config.fee.approve",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 4; FR-CFG-01; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "config.fee.approve",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 4; FR-CFG-01; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "config.fee.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 4; FR-CFG-01; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "config.fee.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 4; FR-CFG-01; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "config.fee.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 4; FR-CFG-01; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "config.fee.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 4; FR-CFG-01; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "config.fee.approve",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 4; FR-CFG-01; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "config.fee.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 4; FR-CFG-01; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "config.fee.approve_bqt",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 4; FR-AUTH-05, D-018 (bước BQT bật); security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "config.fee.approve_bqt",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 4; FR-AUTH-05, D-018 (bước BQT bật); security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "config.fee.approve_bqt",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 4; FR-AUTH-05, D-018 (bước BQT bật); security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "config.fee.approve_bqt",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 4; FR-AUTH-05, D-018 (bước BQT bật); security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "config.fee.approve_bqt",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 4; FR-AUTH-05, D-018 (bước BQT bật); security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "config.fee.approve_bqt",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 4; FR-AUTH-05, D-018 (bước BQT bật); security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "config.fee.approve_bqt",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 4; FR-AUTH-05, D-018 (bước BQT bật); security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "config.fee.approve_bqt",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 4; FR-AUTH-05, D-018 (bước BQT bật); security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "config.fee.approve_bqt",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 4; FR-AUTH-05, D-018 (bước BQT bật); security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "config.fee.approve_bqt",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 4; FR-AUTH-05, D-018 (bước BQT bật); security §5.2; security §3 bước 5–6, §5 phạm vi"
+  }
+]

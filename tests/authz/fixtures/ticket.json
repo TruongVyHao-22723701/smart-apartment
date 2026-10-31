@@ -1,0 +1,1004 @@
+[
+  {
+    "role": "RESIDENT",
+    "action": "ticket.create",
+    "scope": "unit",
+    "expected": "allow",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "ticket.create",
+    "scope": "other-unit",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "ticket.create",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "ticket.create",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "ticket.create",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "ticket.create",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "ticket.create",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "ticket.create",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "ticket.create",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "ticket.create",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "ticket.read_own",
+    "scope": "unit",
+    "expected": "allow",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "ticket.read_own",
+    "scope": "other-unit",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "ticket.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "ticket.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "ticket.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "ticket.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "ticket.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "ticket.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "ticket.read_own",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "ticket.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "ticket.confirm",
+    "scope": "unit",
+    "expected": "allow",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "ticket.confirm",
+    "scope": "other-unit",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "ticket.confirm",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "ticket.confirm",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "ticket.confirm",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "ticket.confirm",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "ticket.confirm",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "ticket.confirm",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "ticket.confirm",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "ticket.confirm",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "ticket.reopen",
+    "scope": "unit",
+    "expected": "allow",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "ticket.reopen",
+    "scope": "other-unit",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "ticket.reopen",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "ticket.reopen",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "ticket.reopen",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "ticket.reopen",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "ticket.reopen",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "ticket.reopen",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "ticket.reopen",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "ticket.reopen",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "ticket.create_on_behalf",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "ticket.create_on_behalf",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 13; FR-TKT-01; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "ticket.create_on_behalf",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 13; FR-TKT-01; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "ticket.create_on_behalf",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "ticket.create_on_behalf",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "ticket.create_on_behalf",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "ticket.create_on_behalf",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "ticket.create_on_behalf",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "ticket.create_on_behalf",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "ticket.create_on_behalf",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "ticket.update",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "ticket.update",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 13; FR-TKT-01; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "ticket.update",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 13; FR-TKT-01; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "ticket.update",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "ticket.update",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "ticket.update",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "ticket.update",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "ticket.update",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "ticket.update",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "ticket.update",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "ticket.read",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "ticket.read",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "ticket.read",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "ticket.read",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "ticket.read",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "ticket.read",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "ticket.read",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "ticket.read",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "ticket.read",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "ticket.read",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "ticket.read",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-01/07; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "ticket.confirm_handover",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-07, security §5.2 SEC-08(c), PROPOSAL; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "ticket.confirm_handover",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-07, security §5.2 SEC-08(c), PROPOSAL; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "ticket.confirm_handover",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 13; FR-TKT-07, security §5.2 SEC-08(c), PROPOSAL; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "ticket.confirm_handover",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 13; FR-TKT-07, security §5.2 SEC-08(c), PROPOSAL; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "ticket.confirm_handover",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-07, security §5.2 SEC-08(c), PROPOSAL; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "ticket.confirm_handover",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-07, security §5.2 SEC-08(c), PROPOSAL; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "ticket.confirm_handover",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-07, security §5.2 SEC-08(c), PROPOSAL; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "ticket.confirm_handover",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-07, security §5.2 SEC-08(c), PROPOSAL; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "ticket.confirm_handover",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-07, security §5.2 SEC-08(c), PROPOSAL; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "ticket.confirm_handover",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-07, security §5.2 SEC-08(c), PROPOSAL; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "ticket.read_assigned",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-05; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "ticket.read_assigned",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-05; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "ticket.read_assigned",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-05; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "ticket.read_assigned",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-05; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "ticket.read_assigned",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-05; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "ticket.read_assigned",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 13; FR-TKT-05; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "ticket.read_assigned",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 13; FR-TKT-05; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "GUARD",
+    "action": "ticket.read_assigned",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-05; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "ticket.read_assigned",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-05; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "ticket.read_assigned",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-05; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "ticket.update_progress",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-05; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "ticket.update_progress",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-05; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "ticket.update_progress",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-05; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "ticket.update_progress",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-05; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "ticket.update_progress",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-05; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "ticket.update_progress",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 13; FR-TKT-05; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "ticket.update_progress",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 13; FR-TKT-05; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "GUARD",
+    "action": "ticket.update_progress",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-05; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "ticket.update_progress",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-05; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "ticket.update_progress",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-TKT-05; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "ticket_summary.read",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-AUTH-05; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "ticket_summary.read",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-AUTH-05; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "ticket_summary.read",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-AUTH-05; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "ticket_summary.read",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-AUTH-05; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "ticket_summary.read",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-AUTH-05; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "ticket_summary.read",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-AUTH-05; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "ticket_summary.read",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-AUTH-05; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "ticket_summary.read",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 13; FR-AUTH-05; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "ticket_summary.read",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 13; FR-AUTH-05; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "ticket_summary.read",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 13; FR-AUTH-05; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "ticket.triage",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 14; FR-TKT-02/03; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "ticket.triage",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 14; FR-TKT-02/03; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "ticket.triage",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 14; FR-TKT-02/03; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "ticket.triage",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 14; FR-TKT-02/03; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "ticket.triage",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 14; FR-TKT-02/03; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "ticket.triage",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 14; FR-TKT-02/03; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "ticket.triage",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 14; FR-TKT-02/03; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "ticket.triage",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 14; FR-TKT-02/03; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "ticket.triage",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 14; FR-TKT-02/03; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "ticket.triage",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 14; FR-TKT-02/03; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "ticket.assign",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 14; FR-TKT-02/03; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "ticket.assign",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 14; FR-TKT-02/03; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "ticket.assign",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 14; FR-TKT-02/03; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "ticket.assign",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 14; FR-TKT-02/03; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "ticket.assign",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 14; FR-TKT-02/03; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "ticket.assign",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 14; FR-TKT-02/03; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "ticket.assign",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 14; FR-TKT-02/03; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "ticket.assign",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 14; FR-TKT-02/03; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "ticket.assign",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 14; FR-TKT-02/03; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "ticket.assign",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 14; FR-TKT-02/03; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "ticket.assign_approve",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 14; FR-TKT-03; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "ticket.assign_approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 14; FR-TKT-03; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "ticket.assign_approve",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 14; FR-TKT-03; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "ticket.assign_approve",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 14; FR-TKT-03; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "ticket.assign_approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 14; FR-TKT-03; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "ticket.assign_approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 14; FR-TKT-03; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "ticket.assign_approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 14; FR-TKT-03; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "ticket.assign_approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 14; FR-TKT-03; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "ticket.assign_approve",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 14; FR-TKT-03; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "ticket.assign_approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 14; FR-TKT-03; security §5.2"
+  }
+]

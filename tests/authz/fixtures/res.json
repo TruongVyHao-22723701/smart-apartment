@@ -1,0 +1,910 @@
+[
+  {
+    "role": "RESIDENT",
+    "action": "unit.read_own",
+    "scope": "unit",
+    "expected": "allow",
+    "note": "SRS §3 hàng 1; FR-RES-01, FR-AUTH-03; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "unit.read_own",
+    "scope": "other-unit",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 1; FR-RES-01, FR-AUTH-03; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "unit.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-01, FR-AUTH-03; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "unit.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-01, FR-AUTH-03; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "unit.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-01, FR-AUTH-03; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "unit.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-01, FR-AUTH-03; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "unit.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-01, FR-AUTH-03; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "unit.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-01, FR-AUTH-03; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "unit.read_own",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-01, FR-AUTH-03; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "unit.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-01, FR-AUTH-03; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "person.read_own",
+    "scope": "unit",
+    "expected": "allow",
+    "note": "SRS §3 hàng 1; FR-RES-01, FR-AUTH-03; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "person.read_own",
+    "scope": "other-unit",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 1; FR-RES-01, FR-AUTH-03; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "person.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-01, FR-AUTH-03; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "person.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-01, FR-AUTH-03; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "person.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-01, FR-AUTH-03; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "person.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-01, FR-AUTH-03; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "person.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-01, FR-AUTH-03; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "person.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-01, FR-AUTH-03; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "person.read_own",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-01, FR-AUTH-03; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "person.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-01, FR-AUTH-03; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "unit.read",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "unit.read",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "unit.read",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "unit.read",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "unit.read",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "unit.read",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "unit.read",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "TREASURER",
+    "action": "unit.read",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "unit.read",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "unit.read",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "unit.read",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "unit.read",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "person.read",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-02, security §5.2 (đọc tối thiểu); security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "person.read",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 1; FR-RES-02, security §5.2 (đọc tối thiểu); security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "person.read",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 1; FR-RES-02, security §5.2 (đọc tối thiểu); security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "person.read",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 1; FR-RES-02, security §5.2 (đọc tối thiểu); security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "person.read",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 1; FR-RES-02, security §5.2 (đọc tối thiểu); security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "person.read",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-02, security §5.2 (đọc tối thiểu); security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "person.read",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-02, security §5.2 (đọc tối thiểu); security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "person.read",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-02, security §5.2 (đọc tối thiểu); security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "person.read",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-02, security §5.2 (đọc tối thiểu); security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "person.read",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-02, security §5.2 (đọc tối thiểu); security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "person.read",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-02, security §5.2 (đọc tối thiểu); security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "person.read_min",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-02, security §5.2 (đọc tối thiểu); security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "person.read_min",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-02, security §5.2 (đọc tối thiểu); security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "person.read_min",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-02, security §5.2 (đọc tối thiểu); security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "person.read_min",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 1; FR-RES-02, security §5.2 (đọc tối thiểu); security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "person.read_min",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 1; FR-RES-02, security §5.2 (đọc tối thiểu); security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "TREASURER",
+    "action": "person.read_min",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-02, security §5.2 (đọc tối thiểu); security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "person.read_min",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-02, security §5.2 (đọc tối thiểu); security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "person.read_min",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-02, security §5.2 (đọc tối thiểu); security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "person.read_min",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-02, security §5.2 (đọc tối thiểu); security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "person.read_min",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-02, security §5.2 (đọc tối thiểu); security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "unit.write",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "unit.write",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "unit.write",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "unit.write",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "unit.write",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "unit.write",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "unit.write",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "unit.write",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "unit.write",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "unit.write",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "unit.write",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "person.write",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "person.write",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "person.write",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "person.write",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "person.write",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "person.write",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "person.write",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "person.write",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "person.write",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "person.write",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "person.write",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "residency.create",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "residency.create",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "residency.create",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "residency.create",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "residency.create",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "residency.create",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "residency.create",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "residency.create",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "residency.create",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "residency.create",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "residency.create",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; FR-RES-01/02; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "profile.approve",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; security §5.2 SEC-08(a), PROPOSAL; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "profile.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; security §5.2 SEC-08(a), PROPOSAL; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "profile.approve",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 1; security §5.2 SEC-08(a), PROPOSAL; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "profile.approve",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 1; security §5.2 SEC-08(a), PROPOSAL; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "profile.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; security §5.2 SEC-08(a), PROPOSAL; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "profile.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; security §5.2 SEC-08(a), PROPOSAL; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "profile.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; security §5.2 SEC-08(a), PROPOSAL; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "profile.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; security §5.2 SEC-08(a), PROPOSAL; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "profile.approve",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; security §5.2 SEC-08(a), PROPOSAL; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "profile.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 1; security §5.2 SEC-08(a), PROPOSAL; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "residency.approve",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 2; FR-RES-03; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "residency.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 2; FR-RES-03; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "residency.approve",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 2; FR-RES-03; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "residency.approve",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 2; FR-RES-03; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "residency.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 2; FR-RES-03; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "residency.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 2; FR-RES-03; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "residency.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 2; FR-RES-03; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "residency.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 2; FR-RES-03; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "residency.approve",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 2; FR-RES-03; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "residency.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 2; FR-RES-03; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "residency.reject",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 2; FR-RES-03; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "residency.reject",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 2; FR-RES-03; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "residency.reject",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 2; FR-RES-03; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "residency.reject",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 2; FR-RES-03; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "residency.reject",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 2; FR-RES-03; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "residency.reject",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 2; FR-RES-03; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "residency.reject",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 2; FR-RES-03; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "residency.reject",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 2; FR-RES-03; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "residency.reject",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 2; FR-RES-03; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "residency.reject",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 2; FR-RES-03; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "residency.end",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 2; FR-RES-04, security §5.2; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "residency.end",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 2; FR-RES-04, security §5.2; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "residency.end",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 2; FR-RES-04, security §5.2; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "residency.end",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 2; FR-RES-04, security §5.2; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "residency.end",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 2; FR-RES-04, security §5.2; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "residency.end",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 2; FR-RES-04, security §5.2; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "residency.end",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 2; FR-RES-04, security §5.2; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "residency.end",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 2; FR-RES-04, security §5.2; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "residency.end",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 2; FR-RES-04, security §5.2; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "residency.end",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 2; FR-RES-04, security §5.2; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "residency.end",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 2; FR-RES-04, security §5.2; security §5.2"
+  }
+]

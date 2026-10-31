@@ -1,0 +1,215 @@
+[
+  {
+    "role": "RESIDENT",
+    "action": "billing_period.close",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 30; SRS §3 CR-001: đóng sổ tài chính; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "billing_period.close",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 30; SRS §3 CR-001: đóng sổ tài chính; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "billing_period.close",
+    "scope": "project",
+    "expected": "allow",
+    "note": "SRS §3 hàng 30; SRS §3 CR-001: đóng sổ tài chính; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "billing_period.close",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "SRS §3 hàng 30; SRS §3 CR-001: đóng sổ tài chính; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "billing_period.close",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 30; SRS §3 CR-001: đóng sổ tài chính; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "billing_period.close",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 30; SRS §3 CR-001: đóng sổ tài chính; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "billing_period.close",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 30; SRS §3 CR-001: đóng sổ tài chính; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "billing_period.close",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 30; SRS §3 CR-001: đóng sổ tài chính; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "billing_period.close",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 30; SRS §3 CR-001: đóng sổ tài chính; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "billing_period.close",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 30; SRS §3 CR-001: đóng sổ tài chính; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "billing_period.reconciliation_prepare",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 30; SRS §3 CR-001: đóng sổ tài chính; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "billing_period.reconciliation_prepare",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 30; SRS §3 CR-001: đóng sổ tài chính; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "billing_period.reconciliation_prepare",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 30; SRS §3 CR-001: đóng sổ tài chính; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "billing_period.reconciliation_prepare",
+    "scope": "project",
+    "expected": "allow",
+    "note": "SRS §3 hàng 30; SRS §3 CR-001: đóng sổ tài chính; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "billing_period.reconciliation_prepare",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "SRS §3 hàng 30; SRS §3 CR-001: đóng sổ tài chính; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "TREASURER",
+    "action": "billing_period.reconciliation_prepare",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 30; SRS §3 CR-001: đóng sổ tài chính; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "billing_period.reconciliation_prepare",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 30; SRS §3 CR-001: đóng sổ tài chính; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "billing_period.reconciliation_prepare",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 30; SRS §3 CR-001: đóng sổ tài chính; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "billing_period.reconciliation_prepare",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 30; SRS §3 CR-001: đóng sổ tài chính; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "billing_period.reconciliation_prepare",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 30; SRS §3 CR-001: đóng sổ tài chính; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "period_close_summary.read",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 30; SRS §3 CR-001: đóng sổ tài chính; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "period_close_summary.read",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 30; SRS §3 CR-001: đóng sổ tài chính; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "period_close_summary.read",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 30; SRS §3 CR-001: đóng sổ tài chính; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "period_close_summary.read",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 30; SRS §3 CR-001: đóng sổ tài chính; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "period_close_summary.read",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 30; SRS §3 CR-001: đóng sổ tài chính; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "period_close_summary.read",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 30; SRS §3 CR-001: đóng sổ tài chính; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "period_close_summary.read",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 30; SRS §3 CR-001: đóng sổ tài chính; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "period_close_summary.read",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 30; SRS §3 CR-001: đóng sổ tài chính; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "period_close_summary.read",
+    "scope": "project",
+    "expected": "allow",
+    "note": "SRS §3 hàng 30; SRS §3 CR-001: đóng sổ tài chính; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "period_close_summary.read",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "SRS §3 hàng 30; SRS §3 CR-001: đóng sổ tài chính; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  }
+]

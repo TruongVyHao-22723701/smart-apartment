@@ -1,0 +1,689 @@
+[
+  {
+    "role": "RESIDENT",
+    "action": "payment.record",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 10; FR-PAY-01; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "payment.record",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 10; FR-PAY-01; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "payment.record",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 10; FR-PAY-01; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "payment.record",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 10; FR-PAY-01; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "payment.record",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 10; FR-PAY-01; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "TREASURER",
+    "action": "payment.record",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 10; FR-PAY-01; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "payment.record",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 10; FR-PAY-01; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "TECH",
+    "action": "payment.record",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 10; FR-PAY-01; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "payment.record",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 10; FR-PAY-01; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "payment.record",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 10; FR-PAY-01; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "payment.record",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 10; FR-PAY-01; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "payment.assign",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 10; FR-PAY-01; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "payment.assign",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 10; FR-PAY-01; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "payment.assign",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 10; FR-PAY-01; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "payment.assign",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 10; FR-PAY-01; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "payment.assign",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 10; FR-PAY-01; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "TREASURER",
+    "action": "payment.assign",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 10; FR-PAY-01; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "payment.assign",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 10; FR-PAY-01; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "TECH",
+    "action": "payment.assign",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 10; FR-PAY-01; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "payment.assign",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 10; FR-PAY-01; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "payment.assign",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 10; FR-PAY-01; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "payment.assign",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 10; FR-PAY-01; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "adjustment.request",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 11; FR-PAY-05; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "adjustment.request",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 11; FR-PAY-05; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "adjustment.request",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 11; FR-PAY-05; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "adjustment.request",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 11; FR-PAY-05; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "adjustment.request",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 11; FR-PAY-05; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "TREASURER",
+    "action": "adjustment.request",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 11; FR-PAY-05; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "adjustment.request",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 11; FR-PAY-05; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "TECH",
+    "action": "adjustment.request",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 11; FR-PAY-05; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "adjustment.request",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 11; FR-PAY-05; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "adjustment.request",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 11; FR-PAY-05; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "adjustment.request",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 11; FR-PAY-05; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "adjustment.approve",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 12; FR-PAY-05; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "adjustment.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 12; FR-PAY-05; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "adjustment.approve",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 12; FR-PAY-05; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "adjustment.approve",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 12; FR-PAY-05; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "adjustment.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 12; FR-PAY-05; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "adjustment.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 12; FR-PAY-05; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "adjustment.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 12; FR-PAY-05; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "adjustment.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 12; FR-PAY-05; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "adjustment.approve",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 12; FR-PAY-05; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "adjustment.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 12; FR-PAY-05; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "adjustment.read_for_approval",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 12; FR-AUTH-05, D-018 (bước BQT bật); security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "adjustment.read_for_approval",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 12; FR-AUTH-05, D-018 (bước BQT bật); security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "adjustment.read_for_approval",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 12; FR-AUTH-05, D-018 (bước BQT bật); security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "adjustment.read_for_approval",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 12; FR-AUTH-05, D-018 (bước BQT bật); security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "adjustment.read_for_approval",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 12; FR-AUTH-05, D-018 (bước BQT bật); security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "adjustment.read_for_approval",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 12; FR-AUTH-05, D-018 (bước BQT bật); security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "adjustment.read_for_approval",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 12; FR-AUTH-05, D-018 (bước BQT bật); security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "adjustment.read_for_approval",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 12; FR-AUTH-05, D-018 (bước BQT bật); security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "adjustment.read_for_approval",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 12; FR-AUTH-05, D-018 (bước BQT bật); security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "adjustment.read_for_approval",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 12; FR-AUTH-05, D-018 (bước BQT bật); security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "adjustment.approve_bqt",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 12; FR-AUTH-05, D-018 (bước BQT bật); security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "adjustment.approve_bqt",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 12; FR-AUTH-05, D-018 (bước BQT bật); security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "adjustment.approve_bqt",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 12; FR-AUTH-05, D-018 (bước BQT bật); security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "adjustment.approve_bqt",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 12; FR-AUTH-05, D-018 (bước BQT bật); security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "adjustment.approve_bqt",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 12; FR-AUTH-05, D-018 (bước BQT bật); security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "adjustment.approve_bqt",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 12; FR-AUTH-05, D-018 (bước BQT bật); security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "adjustment.approve_bqt",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 12; FR-AUTH-05, D-018 (bước BQT bật); security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "adjustment.approve_bqt",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 12; FR-AUTH-05, D-018 (bước BQT bật); security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "adjustment.approve_bqt",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 12; FR-AUTH-05, D-018 (bước BQT bật); security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "adjustment.approve_bqt",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 12; FR-AUTH-05, D-018 (bước BQT bật); security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "payment.payer_link_read",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 31; FR-RES-16, D-077; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "payment.payer_link_read",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 31; FR-RES-16, D-077; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "payment.payer_link_read",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 31; FR-RES-16, D-077; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "payment.payer_link_read",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 31; FR-RES-16, D-077; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "payment.payer_link_read",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 31; FR-RES-16, D-077; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "payment.payer_link_read",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 31; FR-RES-16, D-077; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "TREASURER",
+    "action": "payment.payer_link_read",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 31; FR-RES-16, D-077; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "payment.payer_link_read",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 31; FR-RES-16, D-077; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "TECH",
+    "action": "payment.payer_link_read",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 31; FR-RES-16, D-077; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "payment.payer_link_read",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 31; FR-RES-16, D-077; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "payment.payer_link_read",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 31; FR-RES-16, D-077; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "payment.payer_link_read",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 31; FR-RES-16, D-077; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "payment.payer_verify",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 31; FR-RES-16, D-077; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "payment.payer_verify",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 31; FR-RES-16, D-077; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "payment.payer_verify",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 31; FR-RES-16, D-077; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "payment.payer_verify",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 31; FR-RES-16, D-077; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "payment.payer_verify",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 31; FR-RES-16, D-077; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "payment.payer_verify",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 31; FR-RES-16, D-077; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "payment.payer_verify",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 31; FR-RES-16, D-077; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "payment.payer_verify",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 31; FR-RES-16, D-077; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "payment.payer_verify",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 31; FR-RES-16, D-077; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "payment.payer_verify",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 31; FR-RES-16, D-077; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "payment.payer_link_request",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 31; FR-RES-16, D-077; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "payment.payer_link_request",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 31; FR-RES-16, D-077; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "payment.payer_link_request",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 31; FR-RES-16, D-077; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "payment.payer_link_request",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 31; FR-RES-16, D-077; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "payment.payer_link_request",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 31; FR-RES-16, D-077; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "TREASURER",
+    "action": "payment.payer_link_request",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 31; FR-RES-16, D-077; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "payment.payer_link_request",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 31; FR-RES-16, D-077; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "TECH",
+    "action": "payment.payer_link_request",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 31; FR-RES-16, D-077; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "payment.payer_link_request",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 31; FR-RES-16, D-077; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "payment.payer_link_request",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 31; FR-RES-16, D-077; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "payment.payer_link_request",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 31; FR-RES-16, D-077; security §5.2"
+  }
+]

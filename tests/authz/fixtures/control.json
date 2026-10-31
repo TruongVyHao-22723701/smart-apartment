@@ -1,0 +1,223 @@
+[
+  {
+    "role": "RESIDENT",
+    "action": "ai.control.killswitch_activate",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 46; FR-AI-16, D-050; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "ai.control.killswitch_activate",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 46; FR-AI-16, D-050; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "ai.control.killswitch_activate",
+    "scope": "project",
+    "expected": "allow",
+    "note": "SRS §3 hàng 46; FR-AI-16, D-050; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "ai.control.killswitch_activate",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "SRS §3 hàng 46; FR-AI-16, D-050; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "ai.control.killswitch_activate",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 46; FR-AI-16, D-050; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "ai.control.killswitch_activate",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 46; FR-AI-16, D-050; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "ai.control.killswitch_activate",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 46; FR-AI-16, D-050; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "ai.control.killswitch_activate",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 46; FR-AI-16, D-050; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "ai.control.killswitch_activate",
+    "scope": "project",
+    "expected": "allow",
+    "note": "SRS §3 hàng 46; FR-AI-16, D-050; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "ai.control.killswitch_activate",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "SRS §3 hàng 46; FR-AI-16, D-050; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "ai.control.killswitch_activate",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 46; FR-AI-16, D-050; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "ai.control.killswitch_release",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 47; FR-AI-16, D-050; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "ai.control.killswitch_release",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 47; FR-AI-16, D-050; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "ai.control.killswitch_release",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 47; FR-AI-16, D-050; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "ai.control.killswitch_release",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 47; FR-AI-16, D-050; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "ai.control.killswitch_release",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 47; FR-AI-16, D-050; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "ai.control.killswitch_release",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 47; FR-AI-16, D-050; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "ai.control.killswitch_release",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 47; FR-AI-16, D-050; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "ai.control.killswitch_release",
+    "scope": "project",
+    "expected": "allow",
+    "note": "SRS §3 hàng 47; FR-AI-16, D-050; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "ai.control.killswitch_release",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "SRS §3 hàng 47; FR-AI-16, D-050; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "ai.control.killswitch_release",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 47; FR-AI-16, D-050; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "ai.control.flags_write",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 47; FR-AI-16, D-050; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "ai.control.flags_write",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 47; FR-AI-16, D-050; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "ai.control.flags_write",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 47; FR-AI-16, D-050; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "ai.control.flags_write",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 47; FR-AI-16, D-050; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "ai.control.flags_write",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 47; FR-AI-16, D-050; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "ai.control.flags_write",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 47; FR-AI-16, D-050; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "ai.control.flags_write",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 47; FR-AI-16, D-050; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "ai.control.flags_write",
+    "scope": "project",
+    "expected": "allow",
+    "note": "SRS §3 hàng 47; FR-AI-16, D-050; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "ai.control.flags_write",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "SRS §3 hàng 47; FR-AI-16, D-050; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "ai.control.flags_write",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 47; FR-AI-16, D-050; security §5.2"
+  }
+]
