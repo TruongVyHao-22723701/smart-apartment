@@ -1,5 +1,6 @@
 # Project state (short) — update at the end of every task
 
+31/10/2026: Claude hết hạn mức, bàn giao cho Codex qua `queue-l0a.md` §3 (thêm `l0a-14-lows`, giao lại `l0a-13`); Codex không merge, PR chờ Claude hoặc người dùng.
 31/10/2026: L0A-14 (#48, Codex) merged sau review opus (PR #57, 4 Low); gỡ cờ CI `AUTHZ_ALLOW_MISSING_FIXTURE`: thiếu fixture giờ làm cổng NT-A thất bại. L0A-10 (#51) merged. Còn L0A-15 (Codex) và L0A-13.
 31/10/2026: D-101 — người dùng duyệt brief `L0B` theo mặc định Q1–Q12: gỡ D-002 cho L0B (trừ L0B-10), duyệt 3 gói/công cụ, L0B-6 giữ E8. Bắt đầu L0B-2/L0B-11 sau khi đóng L0A.
 31/10/2026: brief `L0B` (`docs/handoff/codex/slice-01-l0b.md`, nhánh `claude/l0b-brief`): 13 task, sơ đồ làn đối chiếu plan (L0B-6 giữ E8, L0B-13 tách hai PR); gói xin: `@playwright/test` 1.64.1, `zxing-wasm` 3.1.5, image Caddy 2.11.7; SW và rate limit tự viết. Chưa duyệt, chưa gỡ D-002 cho L0B (Q1–Q12).
