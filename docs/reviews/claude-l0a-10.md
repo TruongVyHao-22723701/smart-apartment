@@ -80,17 +80,30 @@ cho phép. Claude re-check các phản hồi/bản sửa; Codex không tự đi�
 không merge #51 hoặc #53.
 
 ## Re-check (reviewer, after fixes)
+**Re-checked at:** `codex/l0a-10-web-shell@68375ebd54113594dff3e103c913130a2449a86a` (commit sửa
+"fix(web): address login and session review findings"), đối chiếu `git diff 642342c..68375eb` (6 tệp).
+Phản hồi tác giả ở trên do Codex viết (commit `d7c92cb` trên nhánh này); Codex sửa code ở `68375eb`.
+**Kết quả chạy của reviewer (FACT):** CI của PR #51 tại `68375eb` đạt (job `checks`, 1m44s).
+Chạy cục bộ trên thư mục tạm có sẵn `node_modules` (không `npm ci` mới vì thiếu đĩa):
+`tsc --noEmit -p apps/web` đạt (exit 0); `prettier --check apps/web` đạt.
+**NOT RUN:** `vitest` và `eslint` cục bộ (thư mục tạm thiếu gói bắc cầu, ví dụ
+`@jridgewell/sourcemap-codec`); dựa vào CI xanh và báo cáo 32/32 của tác giả (SOURCE CLAIM, CI xác nhận).
+Đã đọc tên và khẳng định của các test mới trong diff.
+
 | ID | Verified fixed? (YES / NO) | Note |
 |---|---|---|
-| L10-01 | | |
-| L10-02 | | |
-| L10-03 | | |
-| L10-04 | | |
-| L10-05 | | |
-| L10-06 | | |
-| L10-07 | | |
-| L10-08 | | |
-| L10-09 | | |
+| L10-01 | YES | `LoginPage.tsx`: mọi 401 khi đăng nhập dùng một câu có nhắc "tài khoản đang tạm khóa", "thử lại sau hoặc liên hệ ban quản lý"; vẫn không phân biệt sai mật khẩu và bị khóa, không hiện `detail`. Đúng D-093(a). Medium đã đóng. |
+| L10-02 | YES | `session-api.ts`: `logout(expectedUserId)` so `refreshed.id` sau `CSRF_INVALID`; khác id thì `reset()` + `onExpired()` + ném 401, chỉ 1 POST (có test). Nếu `GET /auth/me` trả 401 thì middleware đã xóa phiên trước khi ném, cũng không thử lại. Giữ token RAM ưu tiên là chấp nhận được khi đã có kiểm id. Ghi chú bàn giao "không dùng làm mẫu tự gửi lại nghiệp vụ" có trong phản hồi. |
+| L10-03 | YES | `problems.tsx`: 4xx ưu tiên `detail` ⇒ `title` của máy chủ (bỏ chuỗi rỗng), bảng `MESSAGES` làm dự phòng; 401/404 giữ câu chung; 5xx không lộ chi tiết (test "internal marker"). `fields` hiển thị cạnh ô đăng nhập với `aria-invalid`/`aria-describedby`. An toàn vì `problem.filter.ts` chỉ trả văn bản soạn sẵn cho 4xx. |
+| L10-04 | DEFER chấp nhận | Đúng brief L0A-10 (401 ⇒ về đăng nhập). Bàn giao rõ cho T08-L0B-1 hoặc lát đầu tiên có biểu mẫu ghi (hộp thoại tại chỗ, khóa `login_id` gốc, nháp chỉ trong RAM, đổi người dùng thì xóa nháp, không tự gửi lại, giữ ca UI-RV-02); đã ghi trong PR #51. |
+| L10-05 | YES | `mapProblem(status, raw, method)` nhận `request.method`: GET/HEAD 5xx và lỗi mạng khi đọc có câu riêng + cờ `retryConnection`; POST 5xx vẫn "chưa rõ thao tác đã được ghi hay chưa". Nút "Kiểm tra lại kết nối" chỉ hiện khi có cờ; 401 lúc khởi động không hiện thông báo hết phiên (có test). |
+| L10-06 | YES | Đã thêm: spy `Request` chứng minh `credentials` được gán tường minh; test UI thử lại CSRF kiểm đúng token cookie mới; khác người dùng không thử lại; khởi động 401; 429/5xx khi đăng nhập; validation/focus. Còn lại: mô tả cũ trong `App.test.tsx` chưa đổi vì tệp ngoài "Được sửa" của queue §3.3; chỉ là thẩm mỹ, chấp nhận bàn giao. |
+| L10-07 | REJECT chấp nhận | Đã kiểm `docs/handoff/codex/queue-l0a.md` dòng "Được sửa" của L0A-10: liệt kê rõ `App.tsx`, `apps/web/package.json`, `package-lock.json`. Reviewer rút finding; "Constraint delta: none" của PR #51 là đúng. |
+| L10-08 | YES | Có chú thích một dòng dẫn U1/D-100 trong `RoleShell.tsx`; mặc định vai trò đầu theo ui-flows §2 nay là USER DECISION D-100. Chọn tòa/căn để lát RES/sau. |
+| L10-09 | YES | Tiêu đề nhận focus khi vào trang đăng nhập và khi đổi shell; thông báo lỗi (`role="alert"`, `tabIndex=-1`) nhận focus; thanh bên đổi sang `<aside aria-label>`; Bảo vệ/Kỹ thuật dùng `text-lg` (18 px). Chưa nghiệm thu trình đọc màn hình (tác giả đã nói rõ); nền component chung vẫn ở L0A-15. |
+
+**Hồi quy (reviewer đọc diff):** không thấy hồi quy. `mapProblem` giữ tham số mặc định `POST` nên lời gọi cũ
+không đổi hành vi an toàn (lỗi không rõ ⇒ câu "chưa rõ kết quả"). `logout` thoát sớm khi không có `user`.
 
 ## Needs the user
 - Mặc định vai trò khi tài khoản có nhiều vai trò (L10-08): mặc định đề xuất = vai trò đầu theo thứ
@@ -98,7 +111,7 @@ không merge #51 hoặc #53.
 - Không có mục nào chạm nội dung APPROVED. L10-01 chỉ làm đúng D-093 đã duyệt, không cần quyết định mới.
 
 ## Checkpoint
-- **Done:** review PR #51 tại `642342c`; test/typecheck/lint/format/build/api:client:check đều đạt; PoC-5 phần build đạt.
-- **Decisions:** không có.
-- **Open questions:** mặc định vai trò nhiều vai trò (PROPOSAL, xem trên).
-- **Next step:** tác giả sửa L10-01 (Medium, bắt buộc trước merge theo D-092) và trả lời từng dòng; Low có thể ACCEPT hoặc DEFER kèm bàn giao; reviewer re-check.
+- **Done:** review PR #51 tại `642342c`; re-check tại `68375eb`: L10-01 (Medium) và L10-02/03/05/06/08/09 đã sửa; L10-04 DEFER và L10-07 REJECT được chấp nhận.
+- **Decisions:** D-100 (vai trò mặc định, USER DECISION). Không có quyết định mới trong lượt re-check.
+- **Open questions:** không còn High/Medium mở.
+- **Next step:** theo D-092/D-094, PR #51 đủ điều kiện merge khi CI xanh (đã xanh tại `68375eb`); merge PR #53 (review) cùng lúc; bàn giao L10-04 cho lát đầu có biểu mẫu ghi.
