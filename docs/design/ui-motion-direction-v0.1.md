@@ -1,0 +1,73 @@
+# Hướng UI/UX và motion — v0.1 (D-114, D-115)
+
+Trạng thái: hướng đã duyệt (D-114, D-115, 31/10/2026). Mọi giá trị số là **điểm khởi đầu, chưa đo trên thiết bị thật**. Chưa có mã. Mỗi prototype cần brief và D-002 lift riêng. Nền: `ui-flows-v0.1.md` §1, §9; `apps/web/src/ui/`.
+
+## 1. Ràng buộc đã xác minh
+
+| Mục | Nội dung | Nguồn |
+|---|---|---|
+| Stack | React + TS + Tailwind, Responsive Web/PWA; native DEFERRED | `architecture-decision-v0.1.md` §6 (ADR-P01) |
+| Android | Giữ PWA, đóng gói APK sau (D-115); cần cùng LAN + HTTPS demo `L0B-11` | D-115 |
+| Quy ước UX | chữ ≥ 16 px (BV/KY 18), vùng chạm ≥ 48 px, tương phản ≥ 4.5:1, 4 trạng thái danh sách | `ui-flows-v0.1.md` §1 |
+| Ghi tiền/QR | chỉ hiện kết quả sau khi server trả lời; trạng thái CHƯA RÕ không gọi "chưa ghi" | `ui-flows-v0.1.md` §1 U4, §3.9 |
+| Chưa duyệt | Web Push, haptic, dark mode, bộ icon, font | `ui-flows-v0.1.md` §9, §10.4 |
+
+## 2. Định hướng thị giác ("quiet operational")
+
+- Nền phẳng, viền mảnh; shadow chỉ cho lớp nổi (popover, dialog, sheet).
+- Không glassmorphism, không gradient trang trí, không card lồng card; dữ liệu dạng bảng thì dùng bảng.
+- Màu mang nghĩa nghiệp vụ (chip trạng thái `ui-flows` §3.2, thêm màu cho CHƯA RÕ); không chỉ dùng màu để phân biệt.
+- Một bộ icon nét đơn, không bọc ô tròn lặp lại; một hành động chính mỗi màn hình.
+- Radius 3 mức (sm 6, control 12, sheet 20); spacing thang 4 px; elevation 0/1/2.
+- Desktop (HC, BQL, KT/TQ, QT, BQT): sidebar + bảng đặc + panel chi tiết. Mobile PWA (RES, BV, KY): một cột, tab dưới/drawer, bottom sheet.
+
+## 3. Motion
+
+Quy tắc: ưu tiên `transform`/`opacity`; ngắt/đảo chiều được; không chặn input; không animate số tiền, chart, KPI (đổi giá trị tức thì).
+
+| Token | Giá trị khởi đầu | Dùng cho |
+|---|---|---|
+| `motion-instant` | 80–100 ms | nhấn, hover |
+| `motion-fast` | 150 ms | chip, toggle, tooltip |
+| `motion-standard` | 200–250 ms | panel, tab, filter |
+| `motion-complex` | 300–350 ms | shared-element, sheet |
+| easing ra / vào | `cubic-bezier(0.2,0,0,1)` / `cubic-bezier(0.4,0,1,1)` | chuyển không dùng spring |
+| spring UI | stiffness 400, damping 38, mass 1 | indicator, layout |
+| spring sheet | stiffness 300, damping 32 | bottom sheet |
+| stagger | ≤ 30 ms, tối đa 6 phần tử, chỉ lần vào đầu | không dùng trong bảng đặc |
+| gesture đóng sheet | > 30% chiều cao hoặc > 500 px/s | bottom sheet |
+
+Chọn: shared-element list → detail, tab/sidebar indicator, layout change danh sách ngắn, bottom sheet, skeleton → content, stepper đơn giản. Hoãn: swipe action, pull-to-refresh. Bỏ: hero lớn, Rive, haptic.
+
+Reduced motion: `MotionConfig reducedMotion="user"` + `@media (prefers-reduced-motion: reduce)`; thay chuyển vị trí bằng fade ≤ 150 ms; mọi trạng thái đọc được khi không có animation.
+
+## 4. Triển khai
+
+- CSS cho hover/focus/chip. `motion` (React) chỉ cho shared-element, layout, drag; dùng `LazyMotion` + `domMax`. Số đo bundle từ docs Motion (gzip, chưa đo trong repo): `m` + `LazyMotion` ≈ 5 kB, `domMax` +38 kB.
+- Chỉ một thư viện animation. Mã mẫu từ Motion Primitives, Animate UI, React Bits chỉ để tham chiếu và viết lại theo token dự án; kiểm LICENSE trong repo trước khi chép.
+- Không cài `motion` trước khi brief slice nêu phiên bản ghim.
+
+## 5. Prototype (Conceptual, cần brief và D-002 lift)
+
+| | A: Web | B: Mobile PWA (KY) |
+|---|---|---|
+| Luồng | danh sách sự cố/ticket → chi tiết → đổi trạng thái (XS-01, XS-03, `ReasonDialog`) | KY-01 → KY-02 → KY-03 (`ui-flows` §6.9) |
+| Motion | shared-element 300 ms, chip 150 ms, skeleton → content | tab dưới có indicator, sheet kéo đóng, chip hoàn tất |
+| Focus | mở panel vào panel; Esc trả focus về hàng | nút "Đóng" luôn có, không bắt buộc gesture |
+| Kiểm | không layout shift, đảo chiều giữa chừng không giật, U4 giữ nguyên | Android Chrome thật; vùng chạm ≥ 48 px; chưa kiểm iPhone |
+| Độ phức tạp | trung bình | trung bình–cao |
+
+## 6. Kiểm chứng
+
+60 FPS là **mục tiêu**, chưa phải kết quả đo. Đo bằng Chrome DevTools Performance và thiết bị Android thật; ghi số đo vào `docs/poc/` khi có.
+
+## 7. Còn mở
+
+Dark mode, bộ icon, font tiếng Việt, license các mã mẫu, kế hoạch đóng gói APK (Capacitor hay TWA; cần consent và brief riêng).
+
+## Checkpoint
+
+- Đã xong: tài liệu hướng; D-114, D-115.
+- Quyết định: Direction B; APK qua PWA.
+- Mở: §7.
+- Tiếp: brief cho Prototype A (cần D-002 lift và consent gói `motion`).
