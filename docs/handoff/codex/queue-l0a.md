@@ -1,6 +1,6 @@
 # Hàng việc của Codex — slice `L0A`
 
-**Trạng thái:** đang dùng, cập nhật 30/10/2026. Brief của lát: `docs/handoff/codex/slice-00-l0a.md` (APPROVED, D-089).
+**Trạng thái:** đang dùng, cập nhật 31/10/2026. Brief của lát: `docs/handoff/codex/slice-00-l0a.md` (APPROVED, D-089).
 Tệp này là nơi giao việc cho Codex. Người dùng chỉ cần gửi Codex một prompt cố định (mục 4).
 Tiến độ theo dõi bằng PR, không ghi vào tệp này.
 
@@ -23,7 +23,7 @@ Ngược lại, PR của Claude do Codex review: việc loại "Review" trong m�
 | Làn | Người chủ (D-090) | Agent | Task |
 |---|---|---|---|
 | A | Trương Vỹ Hào | Claude | `L0A-1` → `12` → `2` → (`3`, `5`) → `4` → `6` → `7` → `8` → `13` |
-| B | Nguyễn Nhật Minh Quang | Codex | `L0A-14`, `9`, `11`, `10`, `15`, và review PR của làn A |
+| B | Nguyễn Nhật Minh Quang | Codex + Claude | Codex: `L0A-14`, `10`, `15`; Claude: `9`, `11` (chia lại 31/10/2026, xem mục 3); mỗi bên review PR của bên kia |
 
 Đảo vai (Claude implement / Codex review) là cho phép theo plan AS-03 ("đảo vai được theo task").
 
@@ -40,64 +40,84 @@ Ngược lại, PR của Claude do Codex review: việc loại "Review" trong m�
 
 ## 3. Hàng việc (làm từ trên xuống; bỏ qua việc đã có nhánh `codex/<id>-*` hoặc PR đang mở)
 
+**Chia lại làn B (31/10/2026).** Làn A đã merge hết (`L0A-1…8`, `12`, `13`), nên Claude rảnh và nhận một phần làn B.
+Chia theo ranh giới module để hai bên không đụng cùng tệp (tối đa 2 worktree implement cùng lúc, plan §8.4):
+
+| Agent | Việc | Vùng tệp riêng |
+|---|---|---|
+| Codex | `l0a-14` → `l0a-10` → `l0a-15`, cùng review PR của Claude | `tests/authz/fixtures/**`, `tests/authz/compare_fixture.py`, `apps/web/**` |
+| Claude | `L0A-9` (module FILE) → `L0A-11` (seed), cùng review PR của Codex | `apps/api/src/files/**`, `db/**`, `compose.yaml`, `package.json` gốc, `.github/**` |
+
+`l0a-14` phải do Codex làm: Claude viết Policy và harness (`L0A-6`), nên fixture kỳ vọng cần người viết độc lập (NT-A2).
+Codex **không** làm `l0a-9` và `l0a-11` nữa, trừ khi tệp này giao lại.
+
 | Thứ tự | Id | Loại | Bắt đầu khi | Nhánh |
 |---|---|---|---|---|
 | 0 | `recheck-<task>` | Re-check | Tệp `docs/reviews/codex-<task>.md` của Codex đã có "Author response" nhưng bảng "Re-check" chưa điền | nhánh review cũ của Codex (`codex/review-<task>`) |
-| 2 | `l0a-14` | Implement | ngay | `codex/l0a-14-authz-fixture` |
-| 3 | `l0a-9` | Implement | `T08-L0A-6` đã merge | `codex/l0a-9-files` |
-| 4 | `l0a-11` | Implement | `T08-L0A-6` đã merge | `codex/l0a-11-seed` |
-| 5 | `l0a-10` | Implement | `T08-L0A-5` và `T08-L0A-8` đã merge; Node trên máy ≥ 22.22.2 | `codex/l0a-10-web-shell` |
-| 6 | `l0a-15` | Implement | `T08-L0A-10` đã merge | `codex/l0a-15-ui-kit` |
-| 1 | `review-l0a-2` | Review | PR #28 đang mở (xem §3.1, dòng `l0a-2`) | `codex/review-l0a-2` |
-| 1 | `review-l0a-3` | Review | PR #31 đang mở (xem §3.1, dòng `l0a-3`) | `codex/review-l0a-3` |
-| 1 | `review-l0a-5` | Review | PR #34 đang mở (xem §3.1, dòng `l0a-5`) | `codex/review-l0a-5` |
-| — | `review-<task>` | Review | mỗi PR mới của làn A (Claude sẽ thêm dòng) | `codex/review-<task>` |
+| 1 | `review-<task>` | Review | Claude thêm dòng ở đây khi mở PR `L0A-9` / `L0A-11` | `codex/review-<task>` |
+| 2 | `l0a-14` | Implement | ngay (`L0A-6` đã merge, #39) | `codex/l0a-14-authz-fixture` |
+| 3 | `l0a-10` | Implement | ngay (`L0A-5` #34 và `L0A-8` #40 đã merge; Node máy 22.23.2) | `codex/l0a-10-web-shell` |
+| 4 | `l0a-15` | Implement | PR `l0a-10` đã merge | `codex/l0a-15-ui-kit` |
 
+`l0a-14` và `l0a-10` không đụng tệp của nhau. Codex làm lần lượt, mỗi việc một PR; làm xong `l0a-14` thì làm tiếp `l0a-10`, không chờ review.
 Nếu không việc nào đủ điều kiện, Codex báo "chưa có việc" và dừng, không tự chọn việc khác.
 
-### 3.1. Mẫu cho mọi `review-<task>` (đã dùng ở `review-l0a-1` → PR #25, xong)
+### 3.1. Mẫu cho mọi `review-<task>`
 
-Với PR làn A khác: thay số PR, nhánh và mục brief tương ứng; tệp đầu ra `docs/reviews/codex-<task>.md`.
-
+Đã dùng cho `review-l0a-1` (#25), `review-l0a-2` (#30), `review-l0a-3` (#33), `review-l0a-5` (#36); các bản đó đã xong.
 
 | | |
 |---|---|
-| Worktree | `git worktree add ../SmartApartment-review-l0a-1 -b codex/review-l0a-1 origin/main`, rồi `git fetch origin claude/l0a-1-skeleton` để đọc diff. Không sửa mã của PR #22 |
-| Đối chiếu | Brief §3, §4, mục `T08-L0A-1` ở §6, §7. Kiểm: phạm vi tệp; gói đúng bản ghim (D-089); log không có PII; `/api/v1/health` và `/api/v1/ready`; `compose.yaml` không cần Dockerfile; `.env` thật không bị commit; các lệnh ở §3.2 |
-| Chạy | `npm ci`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`; `npm run env:init` + `docker compose up -d` nếu chạy được Docker (ghi NOT RUN nếu không) |
-| Đầu ra | `docs/reviews/codex-l0a-1.md` theo `docs/reviews/_template.md`, ghi nhánh và SHA đã review; mở PR riêng chỉ chứa tệp này |
-
-**`review-l0a-2` (PR #28, nhánh `claude/l0a-2-db-roles`):** đối chiếu brief mục `T08-L0A-2` ở §6, data-model §5.4 và §7, plan §5.3 (PoC-1).
-Kiểm thêm: thuộc tính và quyền của 5 vai DB; không có default privilege nào cho `sa_app`; trigger chỉ-thêm (NT-E1, NT-E3); `db:reset` chỉ chạy trên host local/CI; mật khẩu không lọt vào log hay repo.
-Chạy thêm `npm run db:reset`, `npm run db:migrate` (lần hai không có migration mới) và `npm run db:types:check`. Đầu ra: `docs/reviews/codex-l0a-2.md`.
-
-**`review-l0a-3` (PR #31, nhánh `claude/l0a-3-platform`, xếp chồng trên PR #28; chỉ review commit `e6da3ca`):** đối chiếu brief mục `T08-L0A-3` ở §6, data-model §5.5, §6A, §9, api-contract §3, §5, security NT-J1…J6.
-Kiểm thêm: binding Idempotency theo AF-023 (khác user, khác id, khác action đều → 422, không lộ phản hồi cũ); hành vi đồng thời NT-J5; rollback toàn luồng ở PoC-7; luật lớp trong `scripts/deps/modules.cjs` khớp §6A; khung lỗi không lộ nguyên nhân của 5xx.
-Chạy thêm `npm run deps:check`; thử thêm một import ngược vào `apps/api/src` (không commit) để xác nhận lệnh đỏ. Đầu ra: `docs/reviews/codex-l0a-3.md`.
-
-**`review-l0a-5` (PR #34, nhánh `claude/l0a-5-auth`, xếp chồng trên PR #31; chỉ review commit `747fa24`, phần gộp #31 đã review ở `review-l0a-3`):** đối chiếu brief mục `T08-L0A-5` ở §6, api-contract §8.1, security §6 và NT-F1…F7, data-model (bảng AUTH/IAM).
-Kiểm thêm: mã phiên ≥ 128 bit, DB chỉ lưu SHA-256; thuộc tính cookie `__Host-`; guard từ chối mặc định, chỉ `@Public` mở; CSRF + `Origin`/`Sec-Fetch-Site` cho mọi thao tác đổi trạng thái; khóa tạm và phiên thu hồi còn sau khởi động lại; sai tên và sai mật khẩu cùng câu trả lời, thời gian gần nhau; không mật khẩu/login_id rõ trong log hay DB; hạn phiên/ngưỡng khóa đọc từ cấu hình. Ghi nhận xét riêng cho 7 mục PROPOSAL trong mô tả PR #34.
-Chạy thêm `npm run db:migrate`, `npm run db:types:check`, `npm exec -w apps/api -- vitest run test/auth`. Đầu ra: `docs/reviews/codex-l0a-5.md`.
+| Worktree | `git worktree add ../SmartApartment-review-<task> -b codex/review-<task> origin/main`, rồi `git fetch origin <nhánh của PR>` để đọc diff. Không sửa mã của PR được review |
+| Đối chiếu | Mục `T08-<task>` ở brief §6, §3, §4, §7, và tài liệu thiết kế mà mục đó nêu. Kiểm: phạm vi tệp; gói đúng bản ghim (D-089); log không có PII; không commit `.env` thật |
+| Chạy | `npm ci`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, cùng lệnh riêng mà dòng review nêu; ghi NOT RUN nếu không chạy được Docker/PG |
+| Đầu ra | `docs/reviews/codex-<task>.md` theo `docs/reviews/_template.md`, ghi nhánh và SHA đã review; mở PR riêng chỉ chứa tệp này |
 
 ### 3.2. `l0a-14` — fixture kỳ vọng NT-A (T08-L0A-14)
 
 | | |
 |---|---|
-| Mục tiêu | Brief §6, mục `T08-L0A-14`. Fixture kỳ vọng cho mọi cặp (vai trò, action) theo security-design §14.1 (NT-A1/A2). Số cặp lấy từ dòng "Quy mô" ở security-design §5.2: 145 action × 9 vai trò = 1305 cặp (216 cho phép, 1089 chặn). Con số "1.260" ở §14.1 là số của rev.1, đã cũ |
-| Nguồn kỳ vọng | Viết **từ SRS §3** (`docs/requirements/srs-v0.1.md`). `docs/design/permission-matrix.json` chỉ dùng để lấy danh sách action và để đối chiếu, không dùng để sinh kỳ vọng |
-| Được sửa | `tests/authz/**`, và chỉ thư mục này |
-| Tệp | `tests/authz/fixtures/expected-permissions.json` (hoặc `.csv`); `tests/authz/fixtures/README.md` (định dạng, cách người rà); `tests/authz/compare_fixture.py` (Python thư viện chuẩn, chỉ đọc: in số cặp và mọi cặp khác với `permission-matrix.json`, exit 1 nếu số cặp sai) |
-| Nghiệm thu | Script chạy được, số cặp khớp; PR liệt kê mọi hàng khác nhau để người rà từng hàng (NT-A2); fixture không phụ thuộc mã Policy |
-| Kiểm tra | `python tests/authz/compare_fixture.py`; `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1` |
+| Mục tiêu | Brief §6, mục `T08-L0A-14`; security-design §14.1 (NT-A1/A2). Kỳ vọng cho phép/chặn cho **mọi cặp** (vai trò, action): 145 action × 9 vai trò = 1305 cặp (dòng "Quy mô" ở security §5.2; số "1.260" ở §14.1 là của rev.1, đã cũ) |
+| Nguồn kỳ vọng | Viết **từ SRS §3** (`docs/requirements/srs-v0.1.md`) và security-design §5 (phạm vi tòa/căn). `docs/design/permission-matrix.json` chỉ dùng để lấy danh sách action và để đối chiếu, **không** sinh kỳ vọng từ nó. Không đọc `apps/api/src/auth/policy/**` khi viết kỳ vọng |
+| Định dạng (bắt buộc) | Harness đã có, đọc mọi `tests/authz/fixtures/**/*.json`. Định dạng ở chú thích đầu `tests/authz/harness/fixture.ts`; mẫu ở `tests/authz/harness/smoke/mechanism-smoke.json`. Mỗi tệp là mảng JSON các dòng `{ "role", "action", "scope", "expected", "status"?, "note"? }`: `role` là một trong `RESIDENT, ADMIN_CSKH, BQL_HEAD, ACCOUNTANT, TREASURER, TECH, GUARD, SYSADMIN, BQT_REP`; `scope` là `project`, `building`, `other-building`, `unit` hoặc `other-unit` (nghĩa từng giá trị ở `fixture.ts`); `expected` là `allow`/`deny`; `status` (403/404) chỉ ghi khi api-contract §3 hoặc security §5 nói rõ; `note` ghi id nguồn (vd. `FR-TKT-03`, `security §5.2`) |
+| Phủ | Mỗi cặp (vai trò, action) có ít nhất một dòng: test "covers every (role, action) pair" trong `tests/authz/harness/nt-a.test.ts` đỏ nếu thiếu. Với cặp được phép mà SRS giới hạn theo tòa hoặc theo căn, thêm một dòng `other-building` hoặc `other-unit` với `deny` (ca phủ định) |
+| Được sửa | `tests/authz/fixtures/**` (gợi ý một tệp mỗi module, vd. `fixtures/ticket.json`) và `tests/authz/compare_fixture.py`. **Không** sửa `tests/authz/harness/**`, `.github/workflows/ci.yml` hay mã Policy (của Claude) |
+| Script đối chiếu | `tests/authz/compare_fixture.py`: Python thư viện chuẩn, chỉ đọc; in số cặp, số dòng; liệt kê mọi cặp mà fixture khác `permission-matrix.json` (cách đọc ma trận: xem `tests/authz/harness/gen-grants.mjs`, chỉ đọc dữ liệu); exit 1 nếu thiếu cặp hoặc có action lạ. Mở tệp bằng `encoding='utf-8'` |
+| Nghiệm thu | `npm run test:authz` xanh **không** đặt `AUTHZ_ALLOW_MISSING_FIXTURE`. Nếu một cặp đỏ vì Policy khác kỳ vọng: không sửa kỳ vọng cho khớp mã; ghi cặp đó vào PR mục "Khác nhau cần người rà" kèm nguồn SRS, để PR ở trạng thái draft và báo Claude |
+| PR | Bảng mọi hàng khác `permission-matrix.json` (cặp, kỳ vọng, nguồn SRS, ý kiến) để người rà từng hàng (NT-A2) |
+| Kiểm tra | `python tests/authz/compare_fixture.py`; `npm run test:authz`; `npm run lint`; `npm run format:check`; `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1` |
 | Dừng và hỏi | SRS §3 và `permission-matrix.json` mâu thuẫn ⇒ ghi danh sách trong PR, không tự chọn bên nào |
+| Sau merge | Claude gỡ cờ `AUTHZ_ALLOW_MISSING_FIXTURE` khỏi `.github/workflows/ci.yml` ở PR riêng |
 | Commit | `test(authz): add independent NT-A expectation fixture` |
 
-### 3.3. Các việc implement còn lại (`l0a-9`, `l0a-11`, `l0a-10`, `l0a-15`)
+### 3.3. `l0a-10` — khung FE (T08-L0A-10, phần build của PoC-5)
 
-Theo đúng mục tương ứng ở brief §6. Claude sẽ bổ sung ghi chú riêng ở đây khi việc gần tới lượt, ví dụ tên tệp hoặc lệnh làn A đã chốt.
-Nếu ghi chú chưa có thì làm theo brief.
+| | |
+|---|---|
+| Mục tiêu | Brief §6, mục `T08-L0A-10`: trang đăng nhập; shell theo vai trò (ui-flows §2); ánh xạ lỗi (ui-flows §5, api-contract §3); gửi CSRF; 401 ⇒ về trang đăng nhập |
+| Gói | Chỉ các gói đã duyệt ở brief §4.2, ghim đúng bản: `npm i -E -w apps/web react-router@8.4.0` và `npm i -E -D -w apps/web jsdom@30.1.3 @testing-library/react@16.3.3 @testing-library/dom@10.4.2`. Commit cả `package-lock.json`. Không thêm gói khác (state, form, UI kit…) |
+| API đã có (L0A-5, L0A-8) | Client sinh sẵn: `apps/web/src/api/client.ts` (`openapi-fetch`, base `/api/v1`) và `schema.ts`; **không** sửa tay `schema.ts` (sinh bằng `npm run api:client`). `POST /auth/login` nhận `{ login_id, password }`, trả `{ user, csrf_token }`; `POST /auth/logout`; `GET /auth/me` trả `{ id, login_id, roles: [{ role_code, scope, building_id, unit_id }] }`. Lỗi đăng nhập luôn 401 chung (D-093): giao diện chỉ hiện một câu chung, không phân biệt sai tên hay sai mật khẩu |
+| CSRF và phiên | Phiên ở cookie HttpOnly `__Host-sa_sid` (FE không đụng tới). Mọi request đổi trạng thái (POST/PUT/PATCH/DELETE) gửi header `X-CSRF-Token`; giá trị lấy từ `csrf_token` lúc đăng nhập, sau khi tải lại trang thì đọc cookie `__Host-sa_csrf` (không HttpOnly). Gắn header bằng middleware của `openapi-fetch`. Không lưu token vào `localStorage`/`sessionStorage`. Gửi `credentials: 'same-origin'` |
+| Shell | Chọn shell theo `role_code` từ `/auth/me`, theo bảng ui-flows §2 (mobile-first cho Cư dân/KY/BV, desktop cho vai còn lại). Người có nhiều vai trò: chọn vai đầu theo thứ tự ở ui-flows §2 và có chỗ đổi vai. Ở `L0A` mỗi shell chỉ cần khung (tiêu đề, menu trống, đăng xuất); màn hình nghiệp vụ thuộc lát sau |
+| Được sửa | `apps/web/src/app/**`, `apps/web/src/features/auth/**`, `apps/web/src/main.tsx`, `apps/web/src/App.tsx` (thay trang khung), `apps/web/vite.config.ts` (môi trường test `jsdom`), `apps/web/package.json`, `package-lock.json`. Không sửa `apps/api/**` |
+| Nghiệm thu | Test component (vitest + jsdom): đăng nhập đúng/sai; shell đúng theo vai trò; 401 ⇒ về đăng nhập; 403/404/422 hiện đúng thông điệp ui-flows §5; request đổi trạng thái có `X-CSRF-Token`. `npm run build -w apps/web` đạt và CSS Tailwind có trong bản build (PoC-5) |
+| Kiểm tra | `npm ci`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `npm run api:client:check`, `npm run format:check`, `scripts/check.ps1`. Nếu chạy được Docker: `docker compose up -d`, `npm run db:reset`, thử đăng nhập trên trình duyệt; tài khoản thử lấy từ seed `L0A-11` khi đã có, chưa có thì ghi NOT RUN |
+| Dừng và hỏi | API thiếu thứ màn hình cần ⇒ ghi trong PR, không sửa `apps/api`; vai trò không có trong ui-flows §2 |
+| Commit | `feat(web): add login, role shells and api error mapping` |
 
-- `l0a-11` (seed): test DB của L0A-2/L0A-3 ghi vào DB dev các dòng chỉ-thêm không xóa được (`audit_log`). Vì vậy seed tất định phải chạy ngay sau `db:reset`: `db:reset` = drop → migrate → seed. Không seed chồng lên DB đã chạy test (finding F4 của opus ở PR #28).
+### 3.4. `l0a-15` — nền giao diện dùng chung (T08-L0A-15)
+
+| | |
+|---|---|
+| Mục tiêu | Brief §6, mục `T08-L0A-15`, và quy ước màn hình dùng chung ở ui-flows §3 |
+| Được sửa | `apps/web/src/ui/**`, một trang mẫu trong `apps/web/src/app/**` (chỉ hiện ở chế độ dev, không có trong menu thật) |
+| Ghi chú | Không gói mới: dùng React + Tailwind + `Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })` và `Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })`. Ô "tải ảnh" chỉ làm phần giao diện (chọn tệp, xem trước, báo lỗi loại/cỡ); API tải lên là `L0A-9` của Claude, nối khi cả hai đã merge |
+| Nghiệm thu | Test định dạng VND và ngày giờ (kể cả mốc qua nửa đêm giờ Việt Nam); test component cơ bản (nhãn, focus, bàn phím); ảnh chụp trang mẫu ở 375 px và 1280 px trong PR |
+| Commit | `feat(web): add shared ui kit and sample page` |
+
+### 3.5. Ghi chú cho việc Claude làm (để Codex review)
+
+- `L0A-11` (seed): test DB của L0A-2/L0A-3 ghi vào DB dev các dòng chỉ-thêm không xóa được (`audit_log`). Vì vậy seed tất định phải chạy ngay sau `db:reset`: `db:reset` = drop → migrate → seed. Không seed chồng lên DB đã chạy test (finding F4 của opus ở PR #28).
 
 ## 4. Prompt cố định gửi Codex
 
