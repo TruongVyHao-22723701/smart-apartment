@@ -314,6 +314,7 @@ describe.skipIf(!hasDb)('FILES: upload, download, attach (T08-L0A-9)', { timeout
     expect(res.headers['x-content-type-options']).toBe('nosniff');
     expect(res.headers['content-disposition']).toBe(`attachment; filename="file-${body.id}.jpg"`);
     expect(res.headers['cache-control']).toBe('private, no-store');
+    expect(res.headers['content-security-policy']).toBe("sandbox; default-src 'none'");
     expect((res.body as Buffer).equals(bytes)).toBe(true);
   });
 
@@ -363,6 +364,65 @@ describe.skipIf(!hasDb)('FILES: upload, download, attach (T08-L0A-9)', { timeout
     expect(stolen.body.code).toBe('IDEMPOTENCY_MISMATCH');
   });
 
+  it('content gone from disk: 500 problem+json, no path or key leaks (L9-01)', async () => {
+    const { body } = await upload(techA, { file: png() }).expect(201);
+    const row = await db
+      .selectFrom('file_object')
+      .select('storage_key')
+      .where('id', '=', body.id)
+      .executeTakeFirstOrThrow();
+    rmSync(join(storageDir, ...row.storage_key.split('/')));
+    const res = await download(techA, body.id).expect(500);
+    expect(res.headers['content-type']).toMatch(/application\/problem\+json/);
+    const text = JSON.stringify(res.body) + res.text;
+    expect(text).not.toContain(row.storage_key);
+    expect(text).not.toContain(storageDir);
+    expect(text).not.toMatch(/ENOENT/);
+  });
+
+  it('every foreign key to file_object has a registered reference checker (L9-02)', async () => {
+    const referencing = async () =>
+      (
+        await owner.query<{ ref: string }>(
+          `SELECT c.conrelid::regclass::text || '.' || a.attname AS ref
+             FROM pg_constraint c
+             JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = ANY (c.conkey)
+            WHERE c.contype = 'f' AND c.confrelid = 'file_object'::regclass`,
+        )
+      ).rows.map((r) => r.ref);
+    const missing = async () => {
+      const names = app.get(FileReferenceRegistry).names();
+      return (await referencing()).filter((ref) => !names.includes(ref));
+    };
+    // Migrations of the consuming modules add their tables; each needs a checker named
+    // "table.column". Today there is no such table.
+    expect(await missing()).toEqual([]);
+    // The check itself works: a table pointing at file_object without a checker is reported.
+    const probe = `${refTable}_fk`;
+    await owner.query(`CREATE TABLE ${probe} (file_id bigint REFERENCES file_object (id))`);
+    try {
+      expect(await missing()).toEqual([`${probe}.file_id`]);
+    } finally {
+      await owner.query(`DROP TABLE ${probe}`);
+    }
+  });
+
+  it('claim refuses a transaction above READ COMMITTED (L9-03)', async () => {
+    const { body } = await upload(techA, { file: png() }).expect(201);
+    const claimUnder = (level: string) =>
+      db.transaction().execute(async (trx) => {
+        await sql.raw(`SET TRANSACTION ISOLATION LEVEL ${level}`).execute(trx);
+        return app
+          .get(FileAttachPort)
+          .claim(
+            { db: trx },
+            { fileId: body.id, callerId: techA.userId, purpose: 'meter_photo', buildingId: null },
+          );
+      });
+    await expect(claimUnder('REPEATABLE READ')).rejects.toThrow(/READ COMMITTED/);
+    await expect(claimUnder('READ COMMITTED')).resolves.toMatchObject({ id: body.id });
+  });
+
   describe('attach rule (AF-014, NT-B7)', () => {
     const runner = () => app.get(TxRunner);
     const attach = () => app.get(FileAttachPort);
@@ -370,7 +430,7 @@ describe.skipIf(!hasDb)('FILES: upload, download, attach (T08-L0A-9)', { timeout
       fileId: string,
       callerId: string,
       purpose = 'meter_photo',
-      buildingId?: string,
+      buildingId: string | null = null,
     ) => runner().run((tx) => attach().claim(tx, { fileId, callerId, purpose, buildingId }));
     const reference = (fileId: string) =>
       runner().run(async (tx) => {
@@ -412,6 +472,7 @@ describe.skipIf(!hasDb)('FILES: upload, download, attach (T08-L0A-9)', { timeout
             fileId: body.id,
             callerId: techA.userId,
             purpose: 'meter_photo',
+            buildingId: null,
           });
           await new Promise((r) => setTimeout(r, 150)); // widen the race window
           await sql`INSERT INTO ${sql.table(refTable)} (file_id) VALUES (${body.id})`.execute(

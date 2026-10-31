@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { type ReadStream, createReadStream } from 'node:fs';
-import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { Inject, Injectable } from '@nestjs/common';
 
@@ -51,8 +51,14 @@ export class FileStorage {
     await rm(this.path(key), { force: true }).catch(() => undefined);
   }
 
-  open(key: string): ReadStream {
-    return createReadStream(this.path(key));
+  /** Opens for reading; `undefined` when the content is gone (the caller decides what to answer). */
+  async open(key: string): Promise<ReadStream | undefined> {
+    const path = this.path(key);
+    const present = await stat(path).then(
+      (s) => s.isFile(),
+      () => false,
+    );
+    return present ? createReadStream(path) : undefined;
   }
 
   private path(key: string): string {

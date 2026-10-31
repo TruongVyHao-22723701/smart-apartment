@@ -37,7 +37,7 @@ interface FileRequest {
   id?: unknown;
   method: string;
   originalUrl: string;
-  actor?: FileCaller;
+  actor?: { userId: string };
 }
 
 const ALLOWED_DECLARED = new Set<string>(DOCUMENT_MIMES.concat(IMAGE_MIMES));
@@ -75,8 +75,10 @@ class UploadInterceptor implements NestInterceptor {
 }
 
 /**
- * api-contract §8.15. Both routes are `@SessionOnly()`: the action is "session" (upload) or "by
- * object" (download), and no catalogue action fits either. The object check is in FileService:
+ * api-contract §8.15. Both routes are `@SessionOnly()`: the route level only needs a live session
+ * (upload: "session"; download: "by object"), and no catalogue action fits either. This is NOT
+ * "own data only": the object check is in FileService (the guard cannot do it), and a download may
+ * serve a file of another person when a consuming module's resolver allows it:
  * download is 404 unless a registered resolver or "uploader, not attached yet" allows it; an upload
  * with a building_id needs that building in the caller's Policy scope.
  */
@@ -128,6 +130,8 @@ export class FilesController {
   @ApiProblemResponses(401, 404)
   @Header('X-Content-Type-Options', 'nosniff')
   @Header('Cache-Control', 'private, no-store')
+  // Defence in depth for a stored file opened in a browser: no script, no subresources.
+  @Header('Content-Security-Policy', "sandbox; default-src 'none'")
   async download(@Param('id') id: string, @Req() req: FileRequest): Promise<StreamableFile> {
     const file = await this.files.download(caller(req), id);
     return new StreamableFile(file.stream, {
@@ -135,6 +139,9 @@ export class FilesController {
       length: file.sizeBytes,
       // Generated name: the original name is never stored (it can carry PII).
       disposition: `attachment; filename="file-${file.id}.${EXTENSION[file.mimeType] ?? 'bin'}"`,
+    }).setErrorHandler((_err, res) => {
+      // A read error after the headers went out: cut the connection; never send err.message (it holds the path).
+      (res as { destroy?: () => void }).destroy?.();
     });
   }
 }
@@ -142,6 +149,6 @@ export class FilesController {
 function caller(req: FileRequest): FileCaller {
   if (!req.actor)
     throw new AppError(401, 'UNAUTHENTICATED', 'Chưa đăng nhập hoặc phiên đã hết hạn');
-  // The whole actor is passed on: the scope adapter in the app wiring needs its role assignments.
-  return req.actor;
+  // The actor travels opaque: only the scope adapter in the app wiring knows its shape.
+  return { userId: req.actor.userId, actor: req.actor };
 }

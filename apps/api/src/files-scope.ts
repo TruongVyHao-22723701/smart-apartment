@@ -14,8 +14,11 @@ export function filesScope(auth: DynamicModule) {
       inject: [PolicyPort],
       useFactory: (policy: PolicyPort): FileScopePort => ({
         async buildingAllowed(caller: FileCaller, actions: readonly string[], buildingId: string) {
+          // A caller without a full actor is refused (fail closed), never a 500.
+          if (!isActor(caller.actor)) return false;
+          const actor = caller.actor;
           for (const action of actions) {
-            const filter = await policy.scopeFor(caller as Actor, action);
+            const filter = await policy.scopeFor(actor, action);
             if (filter.kind === 'all') return true;
             if (filter.kind === 'buildings' && filter.ids.includes(buildingId)) return true;
           }
@@ -25,3 +28,9 @@ export function filesScope(auth: DynamicModule) {
     },
   };
 }
+
+const isActor = (value: unknown): value is Actor =>
+  typeof value === 'object' &&
+  value !== null &&
+  typeof (value as Actor).userId === 'string' &&
+  Array.isArray((value as Actor).assignments);

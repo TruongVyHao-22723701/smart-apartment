@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { ReadStream } from 'node:fs';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { sql } from 'kysely';
 import {
   AppError,
   AuditService,
@@ -62,11 +63,14 @@ export abstract class FileAttachPort {
    * referenced yet; anything else is the same 404 (no hint which condition failed). The file row is
    * locked until the transaction ends, so two claims of one file run one after the other and the
    * second sees the first one's committed reference. `buildingId` (the target object's building)
-   * must equal the file's building when the file has one (same scope, AF-014).
+   * must equal the file's building when the file has one (same scope, AF-014); pass `null` only
+   * when the target object belongs to no building (explicit, never forgotten).
+   * Needs READ COMMITTED (the TxRunner default): the reference check must see rows committed while
+   * this transaction waited for the lock. Any other isolation level throws.
    */
   abstract claim(
     tx: TxContext,
-    request: { fileId: string; callerId: string; purpose: string; buildingId?: string },
+    request: { fileId: string; callerId: string; purpose: string; buildingId: string | null },
   ): Promise<FileRecord>;
 }
 
@@ -87,6 +91,8 @@ const COLUMNS = [
 
 @Injectable()
 export class FileService extends FileAttachPort {
+  private readonly log = new Logger('files');
+
   constructor(
     private readonly tx: TxRunner,
     private readonly storage: FileStorage,
@@ -241,19 +247,34 @@ export class FileService extends FileAttachPort {
       return allowed ? { file, storageKey: row.storage_key } : undefined;
     });
     if (!found) throw notFound();
+    // Opened here, not in the controller: a row whose content is gone must not reach the client as
+    // a stream error carrying the server path (L9-01).
+    const stream = await this.storage.open(found.storageKey);
+    if (!stream) {
+      this.log.error(`file content missing for file_object ${found.file.id}`);
+      throw new AppError(500, 'FILE_UNAVAILABLE', 'Tệp tạm thời không đọc được');
+    }
     return {
       id: found.file.id,
       mimeType: found.file.mimeType,
       sizeBytes: found.file.sizeBytes,
-      stream: this.storage.open(found.storageKey),
+      stream,
     };
   }
 
   async claim(
     tx: TxContext,
-    request: { fileId: string; callerId: string; purpose: string; buildingId?: string },
+    request: { fileId: string; callerId: string; purpose: string; buildingId: string | null },
   ): Promise<FileRecord> {
     if (!BIGINT_ID.test(request.fileId)) throw notFound();
+    // Under REPEATABLE READ or stricter the snapshot predates the wait, so the reference check
+    // below could miss a just-committed attach (L9-03): refuse instead of attaching twice.
+    const level = await sql<{
+      level: string;
+    }>`SELECT current_setting('transaction_isolation') AS level`.execute(tx.db);
+    if (level.rows[0]?.level !== 'read committed') {
+      throw new Error('FileAttachPort.claim needs READ COMMITTED');
+    }
     // FOR UPDATE: a second claim of the same file waits here until the first transaction ends.
     const row = await tx.db
       .selectFrom('file_object')
@@ -267,9 +288,7 @@ export class FileService extends FileAttachPort {
       !file ||
       file.uploadedBy !== request.callerId ||
       file.purpose !== request.purpose ||
-      (file.buildingId !== null &&
-        request.buildingId !== undefined &&
-        file.buildingId !== request.buildingId) ||
+      (file.buildingId !== null && file.buildingId !== request.buildingId) ||
       (await this.references.isReferenced(tx, file.id))
     ) {
       throw notFound();

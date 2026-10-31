@@ -4,6 +4,8 @@ import type { TxContext } from '../platform';
 /** The caller as FILES needs it. Structurally an auth `Actor`; FILES (L1) may not import AUTH (L1). */
 export interface FileCaller {
   userId: string;
+  /** The auth Actor, opaque here; only the app wiring (files-scope.ts) knows its shape. */
+  actor?: unknown;
 }
 
 export interface FileRecord {
@@ -17,10 +19,14 @@ export interface FileRecord {
 
 /**
  * A consuming module tells FILES whether one of its rows still points at a file. It is how "not
- * attached yet" (AF-014, NT-B7) is decided without a column in `file_object`: the DBML has none, and
- * the rule "one file, one place" is enforced by the consumer with a UNIQUE index on its `*_file_id`.
+ * attached yet" (AF-014, NT-B7) is decided without a column in `file_object`: the DBML has none.
+ * Every column that references `file_object` MUST have a checker, or a second claim goes through
+ * (a test compares the foreign keys in the database with `names()`). A UNIQUE index on each
+ * consumer's `*_file_id` is a REQUIREMENT for future consumer tables, not in the DBML yet (CR when
+ * the table is created); it cannot stop an attach across two tables, the claim lock and checkers do.
  */
 export interface FileReferenceChecker {
+  /** `table.column` of the referencing column, so it can be matched with the database foreign keys. */
   readonly name: string;
   isReferenced(tx: TxContext, fileId: string): Promise<boolean>;
 }
@@ -39,6 +45,10 @@ export class FileReferenceRegistry {
 
   register(checker: FileReferenceChecker): void {
     this.checkers.push(checker);
+  }
+
+  names(): string[] {
+    return this.checkers.map((c) => c.name);
   }
 
   async isReferenced(tx: TxContext, fileId: string): Promise<boolean> {
