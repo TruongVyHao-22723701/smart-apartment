@@ -1,0 +1,33 @@
+{
+	admin off
+	auto_https disable_redirects
+	skip_install_trust
+	default_sni {$DEMO_HOST}
+}
+
+https://{$DEMO_HOST}:443 {
+	tls internal
+
+	# Defence in depth only: Docker NAT can hide clients behind a private gateway.
+	# The primary LAN boundary is the host RFC1918 bind plus its firewall rules.
+	@outside not remote_ip private_ranges
+	respond @outside 403
+
+	@api path /api /api/*
+	handle @api {
+		header Cache-Control no-store
+		reverse_proxy api:3000
+	}
+
+	# A file request must never fall through to the SPA or become a public static file.
+	handle /files/* {
+		respond 404
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		header Cache-Control no-cache
+		file_server
+	}
+}

@@ -5,6 +5,7 @@ import { type AuthConfig, AuthModule, authConfigFromEnv } from './auth';
 import { FilesModule, type FileConfig, fileConfigFromEnv } from './files';
 import { filesScope } from './files-scope';
 import { HealthController } from './health/health.controller';
+import { SpaceModule } from './modules/res/space';
 import { DbModule } from './platform/db/db.module';
 import { loggerParams } from './platform/logging/logger.params';
 import { PlatformModule } from './platform/platform.module';
@@ -35,6 +36,7 @@ export class AppModule {
           config: options.files ?? fileConfigFromEnv(),
           ...filesScope(auth),
         }),
+        SpaceModule.register(auth),
       ],
       controllers: [HealthController],
     };

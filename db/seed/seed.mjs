@@ -7,7 +7,7 @@ import * as argon2 from 'argon2';
 import pg from 'pg';
 import { ownerUrl } from '../tools/db-env.mjs';
 import { assertDevOrCi, quiet } from './guard.mjs';
-import { ACCOUNTS, BUILDINGS, PROJECT, SEED_DATE, SEED_TIME, personId } from './data.mjs';
+import { ACCOUNTS, BUILDINGS, PROJECT, SEED_DATE, SEED_TIME, personId, units } from './data.mjs';
 
 // Same parameters as apps/api/src/auth/password.ts (ARGON2_OPTIONS); a test checks they agree.
 export const ARGON2_OPTIONS = {
@@ -61,6 +61,24 @@ export async function seed() {
       );
       buildingId[b.code] = rows[0].id;
     }
+    // DS-1 units in one statement, in a fixed order: two resets give the same ids.
+    const all = units();
+    const unitRows = await client.query(
+      `INSERT INTO unit (building_id, floor, code, area_m2_x100, area_type, occupancy_status)
+       SELECT building_id, floor, code, area, area_type, status FROM unnest($1::bigint[], $2::smallint[], $3::varchar[], $4::int[], $5::varchar[], $6::varchar[])
+       WITH ORDINALITY AS u(building_id, floor, code, area, area_type, status, n)
+       ORDER BY n
+       RETURNING id, code`,
+      [
+        all.map((u) => buildingId[u.building]),
+        all.map((u) => u.floor),
+        all.map((u) => u.code),
+        all.map((u) => u.areaM2x100),
+        all.map((u) => u.areaType),
+        all.map((u) => u.occupancyStatus),
+      ],
+    );
+    const unitId = Object.fromEntries(unitRows.rows.map((r) => [r.code, r.id]));
     const result = [];
     let sysadminId;
     for (const [i, account] of ACCOUNTS.entries()) {
@@ -86,7 +104,7 @@ export async function seed() {
           account.role,
           account.unit ? 'unit' : account.building ? 'building' : 'global',
           account.building ? buildingId[account.building] : null,
-          account.unit ?? null,
+          account.unit ? unitId[account.unit] : null,
           SEED_DATE,
           sysadminId,
           SEED_TIME,
@@ -96,7 +114,7 @@ export async function seed() {
         login: account.login,
         role: account.role,
         scope: account.unit
-          ? 'căn giữ chỗ'
+          ? `căn ${account.unit}`
           : account.building
             ? `tòa ${account.building}`
             : 'toàn dự án',
@@ -116,7 +134,7 @@ export async function seed() {
 /** Prints the login → password table once; nothing is printed in CI and nothing is written to disk. */
 export function printCredentials(accounts) {
   console.log(
-    `Đã seed dữ liệu tổng hợp: 1 dự án, ${BUILDINGS.length} tòa, ${accounts.length} tài khoản.`,
+    `Đã seed dữ liệu tổng hợp: 1 dự án, ${BUILDINGS.length} tòa, ${units().length} căn, ${accounts.length} tài khoản.`,
   );
   if (quiet()) return;
   console.log('Tài khoản dev (mật khẩu ngẫu nhiên, chỉ hiện một lần):');
