@@ -284,6 +284,33 @@ export class CreateResidencyDto {
   @MinLength(1)
   @MaxLength(NOTE_MAX)
   co_ownership_note?: string | null;
+
+  @ApiProperty({
+    required: false,
+    type: String,
+    nullable: true,
+    description:
+      'Quan hệ cũ của cùng căn được thay khi đổi chủ/thuê (FR-RES-04); quan hệ cũ vẫn cần kết thúc riêng',
+  })
+  @IsOptional()
+  @Matches(ID)
+  replaces_residency_id?: string | null;
+}
+
+export class EndResidencyDto {
+  @ApiProperty({ example: '2026-11-30', description: 'YYYY-MM-DD, gồm ngày này' })
+  @Matches(DATE)
+  valid_to!: string;
+
+  @ApiProperty({
+    required: false,
+    description:
+      'Bắt buộc khi valid_to đã qua (hồi tố, FR-RES-10; 422 REASON_REQUIRED); không ghi dữ liệu cá nhân (D-022)',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(NOTE_MAX)
+  retro_end_reason?: string;
 }
 
 export class RejectResidencyDto {

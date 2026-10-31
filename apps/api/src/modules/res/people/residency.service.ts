@@ -41,7 +41,7 @@ import { PersonService } from './person.service';
 const APPROVER_ROLE = 'BQL_HEAD';
 const SUBJECT = 'residency';
 
-interface Row {
+export interface Row {
   id: string;
   person_id: string;
   unit_id: string;
@@ -163,6 +163,7 @@ export class ResidencyService {
       valid_from: input.valid_from,
       valid_to: input.valid_to ?? null,
       co_ownership_note: input.co_ownership_note ?? null,
+      replaces_residency_id: input.replaces_residency_id ?? null,
     };
     try {
       const row = await this.tx.run(async (tx) => {
@@ -177,6 +178,17 @@ export class ResidencyService {
             requestHash: requestHash(values),
           });
           if (claim.kind === 'replay') return this.load(tx, (claim.body as { id: string }).id);
+        }
+        if (values.replaces_residency_id !== null) {
+          // The replaced relation must be of the same unit (so it is inside the scope Policy checked).
+          const old = await tx.db
+            .selectFrom('residency')
+            .select('id')
+            .where('id', '=', values.replaces_residency_id)
+            .where('unit_id', '=', values.unit_id)
+            .where('status', 'in', ['active', 'ended'])
+            .executeTakeFirst();
+          if (!old) throw badField('replaces_residency_id', 'invalid');
         }
         await this.requireMutualNote(tx, values);
         const inserted = await tx.db
@@ -449,7 +461,7 @@ export class ResidencyService {
   }
 
   /** The stored scope of a relation, for object authorisation; undefined for an unknown id. */
-  private async residencyRef(id: string): Promise<Resource | undefined> {
+  async residencyRef(id: string): Promise<Resource | undefined> {
     if (!ID.test(id)) return undefined;
     const row = await this.tx.run(({ db }) =>
       db
@@ -469,7 +481,7 @@ export class ResidencyService {
     );
   }
 
-  private async load(tx: TxContext, id: string, lock = false): Promise<Row> {
+  async load(tx: TxContext, id: string, lock = false): Promise<Row> {
     let q = selectResidency(tx.db).where('id', '=', id);
     if (lock) q = q.forUpdate();
     const row = await q.executeTakeFirst();
@@ -479,7 +491,7 @@ export class ResidencyService {
 }
 
 /** Columns of a relation with the dates as plain text. */
-const selectResidency = (db: TxContext['db']) =>
+export const selectResidency = (db: TxContext['db']) =>
   db
     .selectFrom('residency')
     .select([
@@ -503,7 +515,7 @@ const selectResidency = (db: TxContext['db']) =>
     ]);
 
 /** `full` = staff of the building; a resident sees the plain facts of their own relation only. */
-function view(row: Row, full: boolean): ResidencyDto {
+export function view(row: Row, full: boolean): ResidencyDto {
   return {
     id: row.id,
     person_id: row.person_id,

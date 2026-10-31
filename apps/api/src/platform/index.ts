@@ -16,6 +16,7 @@ export { BUSINESS_TZ, Clock, FixedClock, SystemClock, businessDate } from './clo
 export { AppError, type FieldError } from './errors/app-error';
 export { ApiProblemResponses } from './errors/problem.dto';
 export { EventBus, type DomainEvents, type EventHandler, type EventName } from './events/event-bus';
+export type { ResidencyEndedPayload } from './events/residency-ended';
 export {
   IdempotencyService,
   normalizeEndpoint,
@@ -25,6 +26,7 @@ export {
 } from './idempotency/idempotency.service';
 export { ACTION_KEY, SESSION_ONLY, SessionOnly } from './http/route-access';
 export { cronDedupeKey, cronSlot, type SlotUnit } from './jobs/cron-slot';
+export { JobScheduler, type Schedule } from './jobs/job-scheduler';
 export { JobWorker, type JobHandler, type WorkerOptions } from './jobs/job-worker';
 export { assertIdOnlyPayload, type JobPayload } from './jobs/job-payload';
 export {

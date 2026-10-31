@@ -23,6 +23,7 @@ import type { RequestInfo } from './people.common';
 import {
   CreatePersonDto,
   CreateResidencyDto,
+  EndResidencyDto,
   ListPersonsQuery,
   ListResidenciesQuery,
   PersonDto,
@@ -34,6 +35,7 @@ import {
   UpdatePersonDto,
 } from './people.dto';
 import { PersonService } from './person.service';
+import { ResidencyEndService } from './residency-end.service';
 import { ResidencyService } from './residency.service';
 
 interface PeopleRequest {
@@ -49,13 +51,14 @@ const info = (req: PeopleRequest, idempotencyKey?: string): RequestInfo => ({
   idempotencyKey,
 });
 
-/** api-contract §8.2, people part (FR-RES-02, 03, 06, 09, FR-AUTH-06). `end` and `/me/history` are S01-3/4. */
+/** api-contract §8.2, people part (FR-RES-02, 03, 06, 09, FR-AUTH-06). `/me/history` is S01-4. */
 @ApiTags('res')
 @Controller()
 export class PeopleController {
   constructor(
     private readonly persons: PersonService,
     private readonly residencies: ResidencyService,
+    private readonly ending: ResidencyEndService,
   ) {}
 
   /** `@SessionOnly()`: the route serves `person.read` and `person.read_min`; the service checks both. */
@@ -177,6 +180,26 @@ export class PeopleController {
     @Headers('idempotency-key') idempotencyKey: string | undefined,
   ): Promise<ResidencyDto> {
     return this.residencies.reject(actor, id, body, info(req, idempotencyKey));
+  }
+
+  /** The route action is the coarse gate; `ResidencyEndService` re-checks `residency.end` on the stored building. */
+  @RequireAction('residency.end')
+  @Post('residencies/:id/end')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Kết thúc quan hệ cư trú (kể cả hồi tố, cần lý do); quyền hết sau valid_to',
+  })
+  @ApiHeader({ name: 'Idempotency-Key', required: false })
+  @ApiOkResponse({ type: ResidencyDto })
+  @ApiProblemResponses(400, 401, 403, 404, 409, 422)
+  endResidency(
+    @CurrentActor() actor: Actor,
+    @Param('id') id: string,
+    @Body() body: EndResidencyDto,
+    @Req() req: PeopleRequest,
+    @Headers('idempotency-key') idempotencyKey: string | undefined,
+  ): Promise<ResidencyDto> {
+    return this.ending.end(actor, id, body, info(req, idempotencyKey));
   }
 
   @RequireAction('residency.create')

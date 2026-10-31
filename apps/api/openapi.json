@@ -1949,6 +1949,115 @@
         ]
       }
     },
+    "/residencies/{id}/end": {
+      "post": {
+        "operationId": "PeopleController_endResidency",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EndResidencyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResidencyDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Kết thúc quan hệ cư trú (kể cả hồi tố, cần lý do); quyền hết sau valid_to",
+        "tags": [
+          "res"
+        ]
+      }
+    },
     "/residencies/{id}/tenancy-note": {
       "patch": {
         "operationId": "PeopleController_tenancyNote",
@@ -2936,6 +3045,11 @@
             "type": "string",
             "nullable": true,
             "description": "Ghi chú đồng sở hữu (FR-RES-06): chỉ cho chủ sở hữu; không ghi dữ liệu cá nhân"
+          },
+          "replaces_residency_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "Quan hệ cũ của cùng căn được thay khi đổi chủ/thuê (FR-RES-04); quan hệ cũ vẫn cần kết thúc riêng"
           }
         },
         "required": [
@@ -2953,6 +3067,23 @@
             "description": "Bắt buộc (422 REASON_REQUIRED nếu trống); không ghi dữ liệu cá nhân (D-022)"
           }
         }
+      },
+      "EndResidencyDto": {
+        "type": "object",
+        "properties": {
+          "valid_to": {
+            "type": "string",
+            "example": "2026-11-30",
+            "description": "YYYY-MM-DD, gồm ngày này"
+          },
+          "retro_end_reason": {
+            "type": "string",
+            "description": "Bắt buộc khi valid_to đã qua (hồi tố, FR-RES-10; 422 REASON_REQUIRED); không ghi dữ liệu cá nhân (D-022)"
+          }
+        },
+        "required": [
+          "valid_to"
+        ]
       },
       "TenancyNoteDto": {
         "type": "object",
