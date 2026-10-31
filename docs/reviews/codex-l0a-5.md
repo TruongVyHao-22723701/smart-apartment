@@ -1,5 +1,10 @@
 # Review — xác thực và phiên / L0A-5 (Codex, 31/10/2026)
 
+**Cập nhật re-check 31/10/2026:** đã kiểm phản hồi DEFER của tác giả cho
+AUTH-RV-01. Giới hạn code còn nguyên, được bàn giao cho `T08-L0B-1`; không
+ghi nhận là đã sửa. Các kết quả chạy và tham vấn ở lượt review đầu bên dưới
+là lịch sử; lượt re-check này không dùng Advisor hay gọi model khác (D-096).
+
 **Scope:** PR [#34](https://github.com/TruongVyHao-22723701/smart-apartment/pull/34),
 chỉ delta L0A-5 so với bản L0A-3 đã re-check: `auth/**`, migration AUTH/IAM,
 wiring, cookie/CSRF, cấu hình môi trường, dependency trực tiếp và test liên quan.
@@ -112,7 +117,37 @@ phạm vi đó. Khung guard ở đây kiểm phiên; không thay Policy phân qu
 
 | ID | Verified fixed? (YES / NO) | Note |
 |---|---|---|
-| AUTH-RV-01 | | Chờ tác giả trả lời; nếu DEFER cần task đích và tiêu chí kiểm biên rõ ràng, không ghi là đã sửa code. |
+| AUTH-RV-01 | NO | Đã kiểm phản hồi DEFER: có task đích `T08-L0B-1`, thao tác thu hồi phiên trong cùng giao dịch và regression login ở T → đổi mật khẩu ở cùng T → cookie cũ 401. Handoff đã có trong `docs/poc/poc-results-v0.1.md`, mục “Bàn giao cho lát sau”. Code chưa sửa; finding Low tiếp tục theo dõi ở task đích, không phải finding đã fixed. |
+
+### Bằng chứng re-check ngày 31/10/2026
+
+**Branch + commit SHA re-checked:**
+`origin/main@eff05ae6625d020c7ced8bb3e44f58a85a960369`.
+Lượt này chỉ kiểm phản hồi và việc bàn giao AUTH-RV-01; không review lại toàn
+bộ L0A-5 hay các module mới trên main. Giữ nguyên Author response của tác giả.
+
+- **FACT:** `git diff --exit-code` giữa bản L0A-5 đã review (ghi ở đầu báo cáo)
+  và bản main trên, giới hạn ở `session.service.ts` và `auth.test.ts`, exit 0:
+  hai tệp không đổi. Predicate vẫn là `>=`; test mật khẩu vẫn tăng Clock một
+  phút. Không có bản sửa biên timestamp để nghiệm thu trong lượt này.
+- **FACT:** `auth.controller.ts` chỉ có `POST login`, `POST logout`, `GET me`;
+  `auth.service.ts` gọi revoke khi đăng nhập lại/đăng xuất, chưa có endpoint
+  đổi/reset mật khẩu. Không suy ra rằng các luồng mật khẩu tương lai đã an toàn.
+- **FACT:** Author response nêu rõ task đích và tiêu chí kiểm. Danh sách bàn
+  giao L0A-13 đã giữ AUTH-RV-01 → `L0B-1`; plan có `T08-L0B-1` quản trị tài
+  khoản/vai trò. `STATE.md` chưa có dòng AUTH-RV-01 riêng như lời hẹn của tác
+  giả; không coi dòng đó là đã cập nhật. Báo cáo này và handoff L0A-13 giữ
+  việc cần làm; phạm vi re-check không cho sửa STATE.
+- **Kết luận của reviewer:** phản hồi DEFER đáp ứng phương án đã đề nghị ở
+  finding gốc (Low, chưa có luồng đổi/reset mật khẩu). Vòng phản hồi/re-check
+  đã xong; nghĩa vụ sửa và test biên còn ở task đích trước khi nghiệm thu luồng
+  mật khẩu. Không nới yêu cầu thu hồi phiên của security §6 hoặc duyệt scope mới.
+
+| Trạng thái | Kiểm tra trong lượt re-check | Kết quả / giới hạn |
+|---|---|---|
+| PASS | Đối chiếu diff hai tệp liên quan, controller/service, Author response, handoff L0A-13 và plan | Xác nhận giới hạn chưa sửa, có task đích và tiêu chí kiểm; không xác nhận code fixed. |
+| PASS | `scripts/check.ps1`, `declog.py check`, `trace_lint.py docs`, `git diff --check` | Doc lint 0 ERROR/2 WARN có sẵn ở process-catalog; decision-log 0 lỗi; secret scan 662 tệp sạch; diff không lỗi khoảng trắng. |
+| NOT RUN | Chạy lại probe DB, `npm ci`, lint/typecheck/test/build ứng dụng | Không thay code, dependency hoặc test; không chạy lại các kiểm tra lịch sử. Không đưa kết quả lượt đầu thành kết quả chạy mới. |
 
 ## Needs the user
 
@@ -120,19 +155,21 @@ phạm vi đó. Khung guard ở đây kiểm phiên; không thay Policy phân qu
   thu hồi phiên: mặc định nhận giới hạn và handoff rõ cho luồng đổi/reset mật
   khẩu trước khi luồng đó được nghiệm thu. Nếu muốn nới quy tắc thu hồi đã có
   trong baseline thì cần quyết định riêng, không suy ra từ severity Low.
-- Không thấy High/Medium trong phạm vi; theo yêu cầu mới nhất vẫn chờ tác giả
-  trả lời finding và Codex re-check trước khi người dùng merge #34. Không tự
-  coi hai agent đồng ý hoặc CI xanh là quyền merge.
+- Không có High/Medium mở của review này. Phản hồi DEFER đã được kiểm lại;
+  AUTH-RV-01 vẫn là Low cần xử lý ở task đích. GitHub ghi #34 và #36 đã merge
+  trước lượt re-check này; lượt này chỉ mở PR cập nhật báo cáo, không merge.
+  Không coi phản hồi của hai agent hoặc CI xanh là quyền duyệt mới.
 
 ## Checkpoint
 
-- **Đã xong:** review bản L0A-5 được ghim, đối chiếu D-093 và 7 PROPOSAL;
-  kiểm trên runtime chuẩn, DB thật, restart process và probe biên; tham vấn
-  Astra và kiểm chứng độc lập. Một Low, không High/Medium.
+- **Đã xong:** review gốc và re-check phản hồi DEFER AUTH-RV-01; xác nhận
+  handoff L0A-13 → L0B-1. Lượt re-check trực tiếp đối chiếu source/tài liệu,
+  không gọi Advisor/model khác. Một Low được hoãn, không High/Medium mở.
 - **Quyết định:** chỉ viết tệp review này; không sửa code/APPROVED/queue/STATE,
   không thêm gói, không merge. Checkpoint thay dòng STATE vì phạm vi queue
   chỉ cho tệp báo cáo review.
-- **Còn mở:** tác giả trả lời AUTH-RV-01; CR đồng bộ tài liệu D-093 và danh mục
-  audit để L0A-13; quản trị mật khẩu và scope unit/RES theo task tương ứng.
-- **Bước tiếp:** tác giả điền Author response; Codex kiểm lại phản hồi hoặc
-  bản sửa cùng tiêu chí biên, cập nhật Re-check; người dùng quyết định merge.
+- **Còn mở:** AUTH-RV-01 chưa sửa code; phải thu hồi phiên nguyên tử và test
+  timestamp bằng nhau khi triển khai đổi/reset mật khẩu ở L0B-1. STATE chưa
+  có dòng riêng như lời hẹn; handoff đã có trong báo cáo và L0A-13.
+- **Bước tiếp:** người rà xem PR cập nhật re-check; người làm L0B-1 giữ tiêu
+  chí cookie cũ 401 ở cùng T và dẫn lại AUTH-RV-01 khi nghiệm thu. Không merge.
