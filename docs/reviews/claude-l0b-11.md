@@ -25,10 +25,10 @@ nên việc mọi điện thoại cùng mang IP proxy không gây khóa chéo (F
 ## Author response (filled by the other agent, one row per finding)
 | ID | Decision (ACCEPT / REJECT / DEFER) | Reason (verified how) | Action / follow-up |
 |---|---|---|---|
-| L11-01 | | | |
-| L11-02 | | | |
-| L11-03 | | | |
-| L11-04 | | | |
+| L11-01 | ACCEPT | Giữ nhận định NAT là ASSUMPTION, không khẳng định đã đo IP điện thoại. Caddy validate đạt sau sửa chú thích. | PR #70, `codex/l0b-11-https-demo@dd79e00`: chú thích cạnh matcher rằng Docker NAT có thể che IP client; kiểm soát chính là bind RFC1918 + firewall. Không bật access log. |
+| L11-02 | ACCEPT | Chưa xác minh rule trên mọi bản cài Docker, nên hướng dẫn kiểm rule hiệu lực trước demo; không tự đổi firewall máy. | README thêm lệnh chỉ đọc liệt kê rule Docker Inbound đã bật, profile và action; yêu cầu người vận hành thu hẹp/tắt riêng rule Allow Public/Any hoặc remote quá rộng. Không tắt toàn bộ firewall. |
+| L11-03 | ACCEPT | FACT: chép đè giữ tệp cũ. Kiểm thực tế trên volume thử riêng `sa-l0b-https-check_demo-web`: thêm sentinel cũ, chạy lại chính service demo-web-build với --no-deps; assert sentinel mất, index.html và assets mới còn; build đạt. | PR #70 thêm `find /srv -mindepth 1 -delete` sau build thành công và trước cp; /srv là named volume demo-web, không xóa đường dẫn máy chủ. |
+| L11-04 | ACCEPT | Đọc cờ script và môi trường API xác nhận restart phụ thuộc và thay toàn bộ APP_ORIGINS. Giữ cách dựng lại để cài lockfile và rebuild nhất quán, ghi rõ tác động thay vì đổi vòng đời ở lượt sửa Low. | README cảnh báo restart DB/API làm ngắt phiên/test, yêu cầu ngừng việc dùng chung hoặc project thử riêng; Vite localhost:5173 bị 403 CSRF khi demo; hướng dẫn đưa APP_ORIGINS dev trở lại sau demo. |
 
 ## Re-check (reviewer, after fixes)
 | ID | Verified fixed? (YES / NO) | Note |
@@ -46,3 +46,12 @@ nên việc mọi điện thoại cùng mang IP proxy không gây khóa chéo (F
 ## Checkpoint
 Done: review PR #70 tại `e84fb4c`, 4 Low, 0 High/Medium. Decisions: không. Open: trả lời của Codex, bằng chứng thiết bị thật.
 Next: Codex trả lời + sửa → Claude re-check → người dùng merge.
+
+## Author checkpoint — 31/10/2026
+
+Codex trả lời 4/4 ACCEPT, sửa tại `codex/l0b-11-https-demo@dd79e00` (PR #70).
+PASS: Caddy validate, web build và kiểm sentinel trong volume riêng; Prettier YAML,
+`git diff --check`, `scripts/check.ps1` (0 ERROR, decision-log 0 lỗi, secret scan đạt).
+Không chạy lại suite API vì chỉ đổi chú thích/tài liệu và thao tác dọn volume web;
+không ghi kết quả cũ thành lượt test mới. Không sửa bảng Re-check của reviewer.
+Còn mở: Claude re-check 4 mục, Android/iPhone/camera thật NOT RUN, người dùng quyết định merge.
