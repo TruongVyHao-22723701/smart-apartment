@@ -1,61 +1,60 @@
-# NT-A2 — chờ xác nhận SEC-08 trước khi viết kỳ vọng
+# Fixture kỳ vọng NT-A2 — T08-L0A-14
 
-**Trạng thái:** BLOCKED / DRAFT, chưa có fixture JSON và chưa hoàn tất
-T08-L0A-14. Theo queue-l0a §3.2 và brief T08-L0A-14: khi SRS §3 mâu thuẫn
-`permission-matrix.json`, lập danh sách trong PR, không tự chọn bên nào.
+18 tệp JSON, 145 action × 9 vai trò = 1305 cặp chuẩn; 216 ca ngoài phạm vi
+bổ sung, tổng 1521 dòng. Mỗi dòng có nguồn ở `note`. Kỳ vọng viết độc lập từ
+SRS §3 (số hàng tính từ “Hồ sơ căn hộ/cư dân”, bắt đầu 1) và security §5;
+không import hoặc đọc mã Policy để viết kỳ vọng, không sinh quyền từ
+`permission-matrix.json`. Ma trận chỉ dùng kiểm danh sách action và đối chiếu.
+Script mở rộng bảng kỳ vọng thủ công không phải nguồn ma trận/Policy.
 
-**Bản nguồn đã đối chiếu:**
-`origin/main@824ce083ea68c57a3671ac4ac7ff6f6e5c879b52` (31/10/2026), trong worktree
-`codex/l0a-14-authz-fixture`. Chưa đọc mã trong `apps/api/src/auth/policy/**`
-để viết kỳ vọng; chưa sinh kỳ vọng từ ma trận.
+**Bản nguồn đối chiếu:**
+`origin/main@824ce083ea68c57a3671ac4ac7ff6f6e5c879b52` (31/10/2026).
+SEC-08(b) được người dùng xác nhận và ghi D-099 ở
+[PR #50](https://github.com/TruongVyHao-22723701/smart-apartment/pull/50): BQL
+thu hồi QR trong tòa mình, tòa khác bị chặn, HC không được thu hồi. Fixture
+áp đúng xác nhận này; không sửa baseline của Claude. SEC-08(a)/(c) vẫn là
+diễn giải PROPOSAL của security §5.2; ca tương ứng ghi nhãn trong `note`.
+
+## Phạm vi ca kiểm
+
+- Mỗi cặp có ca chuẩn `unit`, `building` hoặc `project`; vai trò không được
+  cấp action bị chặn. SYSADMIN không mặc nhiên có quyền nghiệp vụ.
+- Cặp được phép có ca `other-unit` (cư dân), `other-building` (staff) hoặc
+  `building` cho action chỉ ở cấp project; ca ngoài phạm vi bị chặn. Status
+  404 theo security §3 bước 5–6; cấp project cần vai global (harness L0A-6).
+- BQT giả định bước BQT bật theo D-018, như harness. BQT chỉ đọc tổng hợp
+  và duyệt bước của mình; không suy rộng quyền sang action vận hành.
+- Harness dùng tài nguyên/quan hệ giả lập. Quan hệ assignee/ca, maker-checker,
+  trạng thái nghiệp vụ, trường PII và quan hệ RES thật không được chứng minh
+  chỉ bởi fixture này; các consumer và NT chuyên biệt vẫn phải kiểm riêng.
 
 ## Khác nhau cần người rà
 
-| Cặp | SRS §3 | Ma trận máy đọc | Nguồn liên quan / ý kiến |
-|---|---|---|---|
-| `BQL_HEAD` × `access_pass.revoke` | Hàng “Tạo QR khách/shipper”, cột Trưởng/phó BQL = `V`; ký hiệu `V` chỉ xem. Nếu chỉ theo hàng này thì không có quyền thu hồi. | `A[17][1]["BQL"]` chứa `access_pass.revoke` bên cạnh `access_pass.read`; ma trận cấp quyền thu hồi. | SRS FR-QR-06 lại ghi “Thu hồi QR (người tạo hoặc BQL)”. Security §5.2 nêu chính lệch này trong ghi chú “cần xác nhận, SEC-08”; §19 có mặc định BQL được revoke theo FR-QR-06. Chưa chọn allow/deny cho fixture. |
+`python tests/authz/compare_fixture.py`: đủ 1305 cặp, 1521 dòng, không action
+lạ, không thiếu cặp; 0 khác nhau so với quyền ma trận + phạm vi được script
+diễn giải. Kết quả so ma trận không thay thế so với Policy.
 
-Đường dẫn nguồn (chỉ đọc):
+| Cặp / ca                                | Kỳ vọng  | Policy thực tế | Nguồn / ý kiến                                                                                                                                                                                                                                                                                                                                                           |
+| --------------------------------------- | -------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `RESIDENT` × `ai.faq.ask`, `other-unit` | deny 404 | allow          | Security §5.2 ghi phạm vi hàng FAQ “unit; project”; SRS FR-AI-09 cấm dữ liệu căn khác. Tuy nhiên SRS §3 ô FAQ chỉ ghi X và security §4 chỉ nói tài liệu đã duyệt, không dữ liệu căn khác. Resource U2 giả lập chưa biểu diễn nội dung câu hỏi hay tài liệu. Giữ nguyên ca đỏ để người rà xác định giới hạn Policy so với AI Gateway; không sửa kỳ vọng chỉ để test xanh. |
 
-- `docs/requirements/srs-v0.1.md`: §3, hàng QR khách; §4.9, FR-QR-06.
-- `docs/design/security-design-v0.1.md`: §5.2, hàng QR khách và ghi chú
-  SEC-08; §19, câu hỏi SEC-08.
-- `docs/design/permission-matrix.json`: `A[17]` (chỉ số bắt đầu từ 0).
-- `docs/poc/poc-results-v0.1.md`: Q1…Q8 đã chốt bởi D-097 không có SEC-08.
+PR giữ **draft** vì còn ca đỏ trên; không coi PoC-3/L0A-14 đã đạt. Ca BQL
+thu hồi QR cùng tòa / tòa khác và HC bị chặn đã có trong `qr.json` theo D-099.
+Không đổi Policy/harness hoặc gỡ cờ fixture của CI.
 
-Đây là khác nhau giữa quyền theo nhóm và quyền thu hồi cụ thể, chưa phải
-kết quả Policy chạy sai. Không có JSON kỳ vọng tạm để tránh biến một cách
-hiểu chưa được xác nhận thành kết quả kiểm thử được chấp nhận. Bảng trên
-là lệch đã xác minh trong bước đọc nguồn; chưa tuyên bố đã kiểm hết 1305 cặp.
+## Chạy và đối chiếu
 
-## Đề xuất chờ người dùng xác nhận
-
-Giữ quyền BQL thu hồi QR theo FR-QR-06; làm rõ ô BQL của hàng QR khách thành
-“V + thu hồi theo FR-QR-06”, rồi dùng `allow` trong đúng phạm vi, thêm ca
-`other-building` bị chặn theo security §5. Không mở rộng quyền cho Hành chính.
-Đây chỉ là PROPOSAL; chưa sửa SRS, security, ma trận, Policy hay decision log.
-
-Sau xác nhận, ghi quyết định qua `declog.py` và đồng bộ tài liệu baseline
-trong phạm vi được người dùng cho phép; tiếp tục fixture độc lập và script
-`tests/authz/compare_fixture.py` trên nhánh này. Không cài gói mới.
-
-## Kiểm chứng và giới hạn
-
-- PASS: Python thư viện chuẩn đọc JSON/SRS bằng UTF-8, assert ô BQL ở hàng
-  QR khách là `V` và action `access_pass.revoke` có trong ma trận cho BQL.
-- PASS: `scripts/check.ps1`, `declog.py check`, `trace_lint.py docs`:
-  0 ERROR, 2 WARN có sẵn ở process-catalog; decision log 0 lỗi.
-- FAIL (dự kiến): `node tests/authz/harness/preflight.mjs` không đặt cờ
-  `AUTHZ_ALLOW_MISSING_FIXTURE`, exit 1 vì chưa có JSON. README không làm
-  cổng NT-A chuyển xanh và không thay thế fixture.
-- NOT RUN: `compare_fixture.py`, `npm run test:authz`, lint/format/test/build
-  ứng dụng; fixture và script chưa viết do điều kiện dừng. Không coi L0A-14
-  đã đạt; không gỡ cờ fixture trong CI.
+`python tests/authz/compare_fixture.py` chỉ đọc dữ liệu, in bảng mọi lệch,
+exit 1 khi thiếu cặp, action lạ, dòng sai hoặc khác kỳ vọng. Có tùy chọn
+`--fixtures`/`--matrix` để kiểm các control bên ngoài repo; không ghi file.
+`npm run test:authz` chạy harness gốc, không đặt `AUTHZ_ALLOW_MISSING_FIXTURE`.
+Kết quả kiểm thực tế và giới hạn môi trường được ghi trong PR.
 
 ## Checkpoint
 
-- **Đã xong:** đọc nguồn và xác minh lệch SEC-08, ghi bằng chứng để người rà.
-- **Quyết định:** chưa chọn kỳ vọng; không sửa APPROVED/Policy/harness/STATE/queue.
-- **Còn mở:** xác nhận quyền BQL thu hồi QR khi hàng SRS §3 chỉ ghi `V`.
-- **Bước tiếp:** người dùng xác nhận mặc định hoặc cách giải quyết khác;
-  sau đó tiếp tục L0A-14, kiểm 1305 cặp và mở PR hoàn chỉnh. Không merge.
+- **Đã xong:** fixture độc lập đủ cặp và ca phạm vi, script so sánh chỉ đọc;
+  xác minh D-099 và nêu rõ một lệch với Policy, chưa thay kỳ vọng cho khớp mã.
+- **Quyết định:** không sửa APPROVED/Policy/harness/STATE/queue, không thêm gói.
+- **Còn mở:** người rà kết luận ca FAQ ở trên, SEC-08(a)/(c) vẫn PROPOSAL.
+- **Bước tiếp:** người rà từng lệch; sửa đúng tầng theo kết luận được duyệt,
+  chạy lại NT-A rồi mới nghiệm thu PoC-3; Claude gỡ cờ CI ở PR riêng sau merge.

@@ -1,0 +1,215 @@
+[
+  {
+    "role": "RESIDENT",
+    "action": "account.manage",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 49; FR-AUTH-07; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "account.manage",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 49; FR-AUTH-07; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "account.manage",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 49; FR-AUTH-07; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "account.manage",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 49; FR-AUTH-07; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "account.manage",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 49; FR-AUTH-07; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "account.manage",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 49; FR-AUTH-07; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "account.manage",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 49; FR-AUTH-07; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "account.manage",
+    "scope": "project",
+    "expected": "allow",
+    "note": "SRS §3 hàng 49; FR-AUTH-07; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "account.manage",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "SRS §3 hàng 49; FR-AUTH-07; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "account.manage",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 49; FR-AUTH-07; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "role.assign",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 49; FR-AUTH-07; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "role.assign",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 49; FR-AUTH-07; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "role.assign",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 49; FR-AUTH-07; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "role.assign",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 49; FR-AUTH-07; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "role.assign",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 49; FR-AUTH-07; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "role.assign",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 49; FR-AUTH-07; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "role.assign",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 49; FR-AUTH-07; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "role.assign",
+    "scope": "project",
+    "expected": "allow",
+    "note": "SRS §3 hàng 49; FR-AUTH-07; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "role.assign",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "SRS §3 hàng 49; FR-AUTH-07; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "role.assign",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 49; FR-AUTH-07; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "config.system",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 49; FR-AUTH-07; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "config.system",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 49; FR-AUTH-07; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "config.system",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 49; FR-AUTH-07; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "config.system",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 49; FR-AUTH-07; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "config.system",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 49; FR-AUTH-07; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "config.system",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 49; FR-AUTH-07; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "config.system",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 49; FR-AUTH-07; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "config.system",
+    "scope": "project",
+    "expected": "allow",
+    "note": "SRS §3 hàng 49; FR-AUTH-07; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "config.system",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "SRS §3 hàng 49; FR-AUTH-07; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "config.system",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 49; FR-AUTH-07; security §5.2"
+  }
+]

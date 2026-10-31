@@ -1,0 +1,531 @@
+[
+  {
+    "role": "RESIDENT",
+    "action": "vehicle.register",
+    "scope": "unit",
+    "expected": "allow",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "vehicle.register",
+    "scope": "other-unit",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "vehicle.register",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "vehicle.register",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "vehicle.register",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "vehicle.register",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "vehicle.register",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "vehicle.register",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "vehicle.register",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "vehicle.register",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "card.request",
+    "scope": "unit",
+    "expected": "allow",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "card.request",
+    "scope": "other-unit",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "card.request",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "card.request",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "card.request",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "card.request",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "card.request",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "card.request",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "card.request",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "card.request",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "vehicle.read_own",
+    "scope": "unit",
+    "expected": "allow",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "vehicle.read_own",
+    "scope": "other-unit",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "vehicle.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "vehicle.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "vehicle.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "vehicle.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "vehicle.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "vehicle.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "vehicle.read_own",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "vehicle.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "vehicle.read",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "vehicle.read",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "vehicle.read",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "vehicle.read",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "vehicle.read",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "vehicle.read",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "vehicle.read",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "TREASURER",
+    "action": "vehicle.read",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "vehicle.read",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "vehicle.read",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "vehicle.read",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "vehicle.read",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "vehicle.approve",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "vehicle.approve",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "vehicle.approve",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "vehicle.approve",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "vehicle.approve",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "vehicle.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "vehicle.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "vehicle.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "vehicle.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "vehicle.approve",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "vehicle.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "card.issue",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "card.issue",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "card.issue",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "card.issue",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "card.issue",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "card.issue",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "card.issue",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "card.issue",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "card.issue",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "card.issue",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "card.issue",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-11/12; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "vehicle.lookup",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-15; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "vehicle.lookup",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-15; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "vehicle.lookup",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-15; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "vehicle.lookup",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-15; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "vehicle.lookup",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-15; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "vehicle.lookup",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-15; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "vehicle.lookup",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 3; FR-RES-15; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "vehicle.lookup",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 3; FR-RES-15; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "vehicle.lookup",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-15; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "vehicle.lookup",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 3; FR-RES-15; security §5.2"
+  }
+]

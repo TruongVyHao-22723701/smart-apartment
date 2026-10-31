@@ -1,0 +1,1053 @@
+[
+  {
+    "role": "RESIDENT",
+    "action": "meter_reading.record",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 5; FR-MTR-01; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "meter_reading.record",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 5; FR-MTR-01; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "meter_reading.record",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 5; FR-MTR-01; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "meter_reading.record",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 5; FR-MTR-01; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "meter_reading.record",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 5; FR-MTR-01; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "TREASURER",
+    "action": "meter_reading.record",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 5; FR-MTR-01; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "meter_reading.record",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 5; FR-MTR-01; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "TECH",
+    "action": "meter_reading.record",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 5; FR-MTR-01; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "meter_reading.record",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 5; FR-MTR-01; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "GUARD",
+    "action": "meter_reading.record",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 5; FR-MTR-01; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "meter_reading.record",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 5; FR-MTR-01; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "meter_reading.record",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 5; FR-MTR-01; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "meter_reading.verify",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 6; FR-MTR-02; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "meter_reading.verify",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 6; FR-MTR-02; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "meter_reading.verify",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 6; FR-MTR-02; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "meter_reading.verify",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 6; FR-MTR-02; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "meter_reading.verify",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 6; FR-MTR-02; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "meter_reading.verify",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 6; FR-MTR-02; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "meter_reading.verify",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 6; FR-MTR-02; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "GUARD",
+    "action": "meter_reading.verify",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 6; FR-MTR-02; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "meter_reading.verify",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 6; FR-MTR-02; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "meter_reading.verify",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 6; FR-MTR-02; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "meter_replacement.approve",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 27; SRS §3 CR-001: thay đồng hồ, D-060/D-071; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "meter_replacement.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 27; SRS §3 CR-001: thay đồng hồ, D-060/D-071; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "meter_replacement.approve",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 27; SRS §3 CR-001: thay đồng hồ, D-060/D-071; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "meter_replacement.approve",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 27; SRS §3 CR-001: thay đồng hồ, D-060/D-071; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "meter_replacement.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 27; SRS §3 CR-001: thay đồng hồ, D-060/D-071; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "meter_replacement.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 27; SRS §3 CR-001: thay đồng hồ, D-060/D-071; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "meter_replacement.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 27; SRS §3 CR-001: thay đồng hồ, D-060/D-071; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "meter_replacement.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 27; SRS §3 CR-001: thay đồng hồ, D-060/D-071; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "meter_replacement.approve",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 27; SRS §3 CR-001: thay đồng hồ, D-060/D-071; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "meter_replacement.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 27; SRS §3 CR-001: thay đồng hồ, D-060/D-071; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "meter_replacement.read_pending",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 27; SRS §3 CR-001: thay đồng hồ, D-060/D-071; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "meter_replacement.read_pending",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 27; SRS §3 CR-001: thay đồng hồ, D-060/D-071; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "meter_replacement.read_pending",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 27; SRS §3 CR-001: thay đồng hồ, D-060/D-071; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "meter_replacement.read_pending",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 27; SRS §3 CR-001: thay đồng hồ, D-060/D-071; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "meter_replacement.read_pending",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 27; SRS §3 CR-001: thay đồng hồ, D-060/D-071; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "meter_replacement.read_pending",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 27; SRS §3 CR-001: thay đồng hồ, D-060/D-071; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "meter_replacement.read_pending",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 27; SRS §3 CR-001: thay đồng hồ, D-060/D-071; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "meter_replacement.read_pending",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 27; SRS §3 CR-001: thay đồng hồ, D-060/D-071; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "meter_replacement.read_pending",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 27; SRS §3 CR-001: thay đồng hồ, D-060/D-071; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "meter_replacement.read_pending",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 27; SRS §3 CR-001: thay đồng hồ, D-060/D-071; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "meter_replacement.request",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 27; SRS §3 CR-001: thay đồng hồ, D-060/D-071; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "meter_replacement.request",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 27; SRS §3 CR-001: thay đồng hồ, D-060/D-071; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "meter_replacement.request",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 27; SRS §3 CR-001: thay đồng hồ, D-060/D-071; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "meter_replacement.request",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 27; SRS §3 CR-001: thay đồng hồ, D-060/D-071; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "meter_replacement.request",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 27; SRS §3 CR-001: thay đồng hồ, D-060/D-071; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "TREASURER",
+    "action": "meter_replacement.request",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 27; SRS §3 CR-001: thay đồng hồ, D-060/D-071; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "meter_replacement.request",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 27; SRS §3 CR-001: thay đồng hồ, D-060/D-071; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "TECH",
+    "action": "meter_replacement.request",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 27; SRS §3 CR-001: thay đồng hồ, D-060/D-071; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "meter_replacement.request",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 27; SRS §3 CR-001: thay đồng hồ, D-060/D-071; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "GUARD",
+    "action": "meter_replacement.request",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 27; SRS §3 CR-001: thay đồng hồ, D-060/D-071; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "meter_replacement.request",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 27; SRS §3 CR-001: thay đồng hồ, D-060/D-071; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "meter_replacement.request",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 27; SRS §3 CR-001: thay đồng hồ, D-060/D-071; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "meter_reading_correction.read",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 28; SRS §3 CR-001: đính chính chỉ số; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "meter_reading_correction.read",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 28; SRS §3 CR-001: đính chính chỉ số; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "meter_reading_correction.read",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 28; SRS §3 CR-001: đính chính chỉ số; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "meter_reading_correction.read",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 28; SRS §3 CR-001: đính chính chỉ số; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "meter_reading_correction.read",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 28; SRS §3 CR-001: đính chính chỉ số; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "meter_reading_correction.read",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 28; SRS §3 CR-001: đính chính chỉ số; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "TREASURER",
+    "action": "meter_reading_correction.read",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 28; SRS §3 CR-001: đính chính chỉ số; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "meter_reading_correction.read",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 28; SRS §3 CR-001: đính chính chỉ số; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "TECH",
+    "action": "meter_reading_correction.read",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 28; SRS §3 CR-001: đính chính chỉ số; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "meter_reading_correction.read",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 28; SRS §3 CR-001: đính chính chỉ số; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "GUARD",
+    "action": "meter_reading_correction.read",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 28; SRS §3 CR-001: đính chính chỉ số; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "meter_reading_correction.read",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 28; SRS §3 CR-001: đính chính chỉ số; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "meter_reading_correction.read",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 28; SRS §3 CR-001: đính chính chỉ số; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "meter_reading_correction.approve",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 28; SRS §3 CR-001: đính chính chỉ số; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "meter_reading_correction.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 28; SRS §3 CR-001: đính chính chỉ số; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "meter_reading_correction.approve",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 28; SRS §3 CR-001: đính chính chỉ số; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "meter_reading_correction.approve",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 28; SRS §3 CR-001: đính chính chỉ số; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "meter_reading_correction.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 28; SRS §3 CR-001: đính chính chỉ số; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "meter_reading_correction.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 28; SRS §3 CR-001: đính chính chỉ số; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "meter_reading_correction.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 28; SRS §3 CR-001: đính chính chỉ số; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "meter_reading_correction.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 28; SRS §3 CR-001: đính chính chỉ số; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "meter_reading_correction.approve",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 28; SRS §3 CR-001: đính chính chỉ số; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "meter_reading_correction.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 28; SRS §3 CR-001: đính chính chỉ số; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "meter_reading_correction.request",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 28; SRS §3 CR-001: đính chính chỉ số; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "meter_reading_correction.request",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 28; SRS §3 CR-001: đính chính chỉ số; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "meter_reading_correction.request",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 28; SRS §3 CR-001: đính chính chỉ số; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "meter_reading_correction.request",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 28; SRS §3 CR-001: đính chính chỉ số; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "meter_reading_correction.request",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 28; SRS §3 CR-001: đính chính chỉ số; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "TREASURER",
+    "action": "meter_reading_correction.request",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 28; SRS §3 CR-001: đính chính chỉ số; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "meter_reading_correction.request",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 28; SRS §3 CR-001: đính chính chỉ số; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "TECH",
+    "action": "meter_reading_correction.request",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 28; SRS §3 CR-001: đính chính chỉ số; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "meter_reading_correction.request",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 28; SRS §3 CR-001: đính chính chỉ số; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "GUARD",
+    "action": "meter_reading_correction.request",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 28; SRS §3 CR-001: đính chính chỉ số; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "meter_reading_correction.request",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 28; SRS §3 CR-001: đính chính chỉ số; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "meter_reading_correction.request",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 28; SRS §3 CR-001: đính chính chỉ số; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "billing_period.lock_readings_approve",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 29; SRS §3 CR-001: khóa chỉ số kỳ; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "billing_period.lock_readings_approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 29; SRS §3 CR-001: khóa chỉ số kỳ; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "billing_period.lock_readings_approve",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 29; SRS §3 CR-001: khóa chỉ số kỳ; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "billing_period.lock_readings_approve",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 29; SRS §3 CR-001: khóa chỉ số kỳ; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "billing_period.lock_readings_approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 29; SRS §3 CR-001: khóa chỉ số kỳ; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "billing_period.lock_readings_approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 29; SRS §3 CR-001: khóa chỉ số kỳ; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "billing_period.lock_readings_approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 29; SRS §3 CR-001: khóa chỉ số kỳ; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "billing_period.lock_readings_approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 29; SRS §3 CR-001: khóa chỉ số kỳ; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "billing_period.lock_readings_approve",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 29; SRS §3 CR-001: khóa chỉ số kỳ; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "billing_period.lock_readings_approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 29; SRS §3 CR-001: khóa chỉ số kỳ; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "billing_period.lock_readings_request",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 29; SRS §3 CR-001: khóa chỉ số kỳ; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "billing_period.lock_readings_request",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 29; SRS §3 CR-001: khóa chỉ số kỳ; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "billing_period.lock_readings_request",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 29; SRS §3 CR-001: khóa chỉ số kỳ; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "billing_period.lock_readings_request",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 29; SRS §3 CR-001: khóa chỉ số kỳ; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "billing_period.lock_readings_request",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 29; SRS §3 CR-001: khóa chỉ số kỳ; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "TREASURER",
+    "action": "billing_period.lock_readings_request",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 29; SRS §3 CR-001: khóa chỉ số kỳ; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "billing_period.lock_readings_request",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 29; SRS §3 CR-001: khóa chỉ số kỳ; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "TECH",
+    "action": "billing_period.lock_readings_request",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 29; SRS §3 CR-001: khóa chỉ số kỳ; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "billing_period.lock_readings_request",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 29; SRS §3 CR-001: khóa chỉ số kỳ; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "GUARD",
+    "action": "billing_period.lock_readings_request",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 29; SRS §3 CR-001: khóa chỉ số kỳ; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "billing_period.lock_readings_request",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 29; SRS §3 CR-001: khóa chỉ số kỳ; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "billing_period.lock_readings_request",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 29; SRS §3 CR-001: khóa chỉ số kỳ; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "meter.change_read",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 42; SRS §3 CR-001: danh mục đồng hồ; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "meter.change_read",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 42; SRS §3 CR-001: danh mục đồng hồ; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "meter.change_read",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 42; SRS §3 CR-001: danh mục đồng hồ; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "meter.change_read",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 42; SRS §3 CR-001: danh mục đồng hồ; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "meter.change_read",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 42; SRS §3 CR-001: danh mục đồng hồ; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "meter.change_read",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 42; SRS §3 CR-001: danh mục đồng hồ; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "TREASURER",
+    "action": "meter.change_read",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 42; SRS §3 CR-001: danh mục đồng hồ; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "meter.change_read",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 42; SRS §3 CR-001: danh mục đồng hồ; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "TECH",
+    "action": "meter.change_read",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 42; SRS §3 CR-001: danh mục đồng hồ; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "meter.change_read",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 42; SRS §3 CR-001: danh mục đồng hồ; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "GUARD",
+    "action": "meter.change_read",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 42; SRS §3 CR-001: danh mục đồng hồ; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "meter.change_read",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 42; SRS §3 CR-001: danh mục đồng hồ; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "meter.change_read",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 42; SRS §3 CR-001: danh mục đồng hồ; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "meter.approve",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 42; SRS §3 CR-001: danh mục đồng hồ; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "meter.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 42; SRS §3 CR-001: danh mục đồng hồ; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "meter.approve",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 42; SRS §3 CR-001: danh mục đồng hồ; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "meter.approve",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 42; SRS §3 CR-001: danh mục đồng hồ; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "meter.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 42; SRS §3 CR-001: danh mục đồng hồ; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "meter.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 42; SRS §3 CR-001: danh mục đồng hồ; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "meter.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 42; SRS §3 CR-001: danh mục đồng hồ; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "meter.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 42; SRS §3 CR-001: danh mục đồng hồ; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "meter.approve",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 42; SRS §3 CR-001: danh mục đồng hồ; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "meter.approve",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 42; SRS §3 CR-001: danh mục đồng hồ; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "meter.request",
+    "scope": "unit",
+    "expected": "deny",
+    "note": "SRS §3 hàng 42; SRS §3 CR-001: danh mục đồng hồ; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "meter.request",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 42; SRS §3 CR-001: danh mục đồng hồ; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "meter.request",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 42; SRS §3 CR-001: danh mục đồng hồ; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "meter.request",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 42; SRS §3 CR-001: danh mục đồng hồ; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "meter.request",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 42; SRS §3 CR-001: danh mục đồng hồ; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "TREASURER",
+    "action": "meter.request",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 42; SRS §3 CR-001: danh mục đồng hồ; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "meter.request",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 42; SRS §3 CR-001: danh mục đồng hồ; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "TECH",
+    "action": "meter.request",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 42; SRS §3 CR-001: danh mục đồng hồ; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "meter.request",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 42; SRS §3 CR-001: danh mục đồng hồ; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "GUARD",
+    "action": "meter.request",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 42; SRS §3 CR-001: danh mục đồng hồ; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "meter.request",
+    "scope": "project",
+    "expected": "deny",
+    "note": "SRS §3 hàng 42; SRS §3 CR-001: danh mục đồng hồ; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "meter.request",
+    "scope": "building",
+    "expected": "deny",
+    "note": "SRS §3 hàng 42; SRS §3 CR-001: danh mục đồng hồ; security §5.2"
+  }
+]
