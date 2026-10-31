@@ -66,7 +66,7 @@ Không cần gói mới. Ước lượng: 1 migration, ~250–350 dòng API + te
 | Chặn ở frontend thôi | API vẫn dùng được bằng mật khẩu tạm; không đạt deny-by-default. Không chọn |
 | Thời hạn cho mật khẩu tạm (vd 72 giờ) | Hợp lý ở hệ thật; prototype 2 tòa, dữ liệu tổng hợp ⇒ để ngoài (Q3). Có thể thêm cột `temp_password_expires_at` sau |
 
-Rủi ro còn lại: mật khẩu tạm chưa ai dùng còn hiệu lực đến khi dùng (Q3); chưa có giới hạn tốc độ (L0B-3) cho `POST /auth/password`; khóa tạm theo `failed_count` (C5) bù phần dò mật khẩu.
+Rủi ro còn lại: không có đường khôi phục khẩn cấp khi Quản trị HT duy nhất quên mật khẩu hoặc bị khóa (Q7 làm hẹp thêm, C4-12) — prototype xử lý bằng người vận hành (`db:reset` ở dev, hoặc cập nhật DB bằng vai `sa_owner`), quy trình chính thức để sau MVP; mật khẩu tạm chưa ai dùng còn hiệu lực đến khi dùng (Q3); chưa có giới hạn tốc độ (L0B-3) cho `POST /auth/password`; khóa tạm theo `failed_count` (C5) bù phần dò mật khẩu.
 
 ## 5. Câu hỏi cho người dùng (mặc định đề xuất)
 

@@ -24,6 +24,8 @@ code `apps/api/src/auth/{auth.guard,auth.service,session.service,auth.controller
 | C4-08 | Low | CR-004:32 (C5), :76 (Q4) | Q4 hợp lý. Tuy vậy khi chạm ngưỡng khóa qua `/auth/password`, phiên đang dùng vẫn sống (`touch()` không xét `locked_until`), nên kẻ cướp phiên giữ được phiên đó. CR cũng chưa nói có ghi `auth.account_temp_locked` như lúc đăng nhập hay không | FACT: `session.service.ts:63-87` không kiểm `locked_until`; `auth.service.ts:198-205` ghi audit khóa | Khi chạm ngưỡng từ `/auth/password`: thu hồi mọi phiên của user và ghi `auth.account_temp_locked` (người thực hiện = hệ thống) |
 | C4-09 | Low | CR-004:31 (C4), :32 (C5) | (a) Đổi mật khẩu trả 204 + Set-Cookie, còn đăng nhập trả `csrf_token` trong thân; SPA phải đọc cookie `__Host-sa_csrf`. (b) Chưa nói kiểm cờ đứng trước hay sau CSRF. (c) Chưa nói `@AllowWhilePasswordChange()` chỉ đọc ở mức handler hay cả class | FACT: `auth.controller.ts:153-165`; `auth.guard.ts:75-77` | Trả 200 `{ csrf_token, must_change_password: false }`; kiểm cờ **sau** CSRF; chỉ đọc metadata ở handler; thêm test liệt kê route để chắc chỉ đúng 3 route mang metadata này |
 | C4-10 | Low | CR-004:26-36 (cột "Tài liệu bị sửa") | Còn thiếu tài liệu bị ảnh hưởng: security §16 (SEC-02 đóng/cập nhật); data-model §9 (mật khẩu tạm = SECRET, không vào idempotency/audit/log); api §5 (loại trừ thân phản hồi chứa mật khẩu); `poc-results-v0.1.md:117` (đích AUTH-RV-01); queue §3.3 (C4-01/02/04); `STATE.md`. Phía web: mật khẩu tạm không đưa vào cache React Query hay bộ nhớ lâu dài; DTO dùng `format: 'password'`, không có `example` | FACT: grep trên các tệp nêu trên; `logger.params.ts` không log body (đã an toàn) | Bổ sung các tệp trên vào bảng C1–C9 |
+| C4-11 (mới) | Low | queue §3.3 (`origin/claude/queue-l0b-1-reset@a220961`), dòng "Đặt lại mật khẩu"; CR-004:76, :81 (Q2, Q7) | Queue §3.3 đang giao cho Codex (L0B-1) làm luôn hai luật mà người dùng chưa quyết: cấm tự đặt lại (Q7) và `POST /accounts` không trả mật khẩu (Q2/C4-01). Cả hai là mặc định an toàn và có ghi PROPOSAL. Nhưng nếu người dùng bác Q7, code và NT-F9b của L0B-1 phải gỡ, mà queue chưa nói cách gỡ | FACT: queue §3.3 ghi "PROPOSAL CR-004 Q7" ngay trong yêu cầu L0B-1; CR-004 §5 vẫn để Q2, Q7 mở | Hỏi người dùng Q2/Q7 trước khi Codex bắt đầu L0B-1, hoặc ghi vào queue: "nếu Q7 bị bác: bỏ kiểm `id = người gọi` và NT-F9b" |
+| C4-12 (mới) | Low | CR-004:33 (C6), :81 (Q7); security §6 dòng "Đặt lại mật khẩu" (không có email) | Không có đường khôi phục khẩn cấp (break-glass) khi chỉ còn một SYSADMIN mà người đó quên mật khẩu hoặc bị khóa. Q7 làm trường hợp này rộng hơn một chút: SYSADMIN còn phiên nhưng quên mật khẩu hiện tại cũng không tự gỡ được. Đây là rủi ro vận hành, không phải lỗ để khai thác | ASSUMPTION: prototype có thể chỉ có một tài khoản SYSADMIN; chưa đọc seed | Ghi vào §4 là rủi ro còn lại, hoặc thêm một quy trình vận hành sau MVP (script chạy trên máy chủ, ghi `account.password_reset` với người thực hiện = hệ thống, in mật khẩu tạm một lần ra terminal). Không cần code trong CR này |
 
 **Đã kiểm, không thành finding (FACT):** log ứng dụng không ghi body, header hay URL thô (`logger.params.ts`), nên mật khẩu tạm không vào log.
 CSRF và Origin của `POST /auth/password` đã do `AuthGuard` lo cho mọi phương thức ghi. Có thể đọc cờ trong `UPDATE … FROM user_account … RETURNING`
@@ -46,27 +48,34 @@ còn hiệu lực mãi; ghi vào rủi ro còn lại). Q4 có, kèm C4-08. Q5 c�
 | C4-08 | ACCEPT (chờ người dùng) | FACT: `touch()` không xét `locked_until` | CR C5 + Q8 (mặc định có); NT-F10 |
 | C4-09 | ACCEPT | Đồng nhất với login | CR C4 (phiên → CSRF → cờ, metadata mức handler, test liệt kê route), C5 trả 200 `{ csrf_token, must_change_password }` |
 | C4-10 | ACCEPT | grep các tệp nêu | CR §3 bước 1 và cột tài liệu bổ sung data-model §9, api §5, security §16, poc-results, STATE; C6 thêm DTO `format: password`, không cache web |
+| C4-11 (mới) | ACCEPT | Đúng: Q2/Q7 chưa được người dùng duyệt | Không merge PR #73 trước khi người dùng trả lời Q2/Q7; queue §3.3 ghi cách gỡ nếu Q7 bị bác (bỏ kiểm `id = người gọi` và NT-F9b) |
+| C4-12 (mới) | ACCEPT | Suy luận hợp lý; số tài khoản QT trong seed chưa đếm | CR §4 ghi rủi ro còn lại: khôi phục khi QT duy nhất bị khóa/quên mật khẩu = người vận hành (`db:reset` ở dev, hoặc cập nhật DB bằng vai `sa_owner`); quy trình chính thức để sau MVP |
 
 ## Re-check (reviewer, after fixes)
+Re-checked at claude/cr-004-password-change@4cabb8b (CR-004 rev.1); queue §3.3 at `origin/claude/queue-l0b-1-reset@a220961`.
+
 | ID | Verified fixed? (YES / NO) | Note |
 |---|---|---|
-| C4-01 | | |
-| C4-02 | | |
-| C4-03 | | |
-| C4-04 | | |
-| C4-05 | | |
-| C4-06 | | |
-| C4-07 | | |
-| C4-08 | | |
-| C4-09 | | |
-| C4-10 | | |
+| C4-01 | YES | Tác giả chọn cách khác, chấp nhận được và đơn giản hơn: `POST /accounts` không trả mật khẩu, mật khẩu tạm đầu tiên lấy qua `PATCH` (không có Idempotency-Key, FACT api §8.1 dòng 121 = `-`), nên không có mật khẩu nào vào `idempotency_key`. CR C2 và queue §3.3 đều gọi `require` ở cả tạo lẫn đặt lại; NT-F9 có quét `idempotency_key`. Khi code cần chắc chuỗi ngẫu nhiên dùng CSPRNG ≥ 128 bit và không bao giờ trả ra |
+| C4-02 | YES | C5, C6 và queue §3.3 đều thu hồi tường minh (`password_change`/`password_reset`), giữ vị từ làm lớp hai; NT-F9 và NT-F11 có biên cùng mốc bằng FixedClock. Khớp hướng sửa ở `codex-l0a-5.md:114` |
+| C4-03 | YES | C5: verify ngoài transaction, `FOR UPDATE` và so hash, khác ⇒ 409 `STATE_CONFLICT`; C6 và queue khóa dòng khi đặt lại; NT-F10b đúng thứ tự |
+| C4-04 | YES | C7, NT-F9 và queue §3.3 đều dùng `account.password_reset`; chỉ thêm `auth.password_changed` |
+| C4-05 | YES | C6, Q7, NT-F9b, queue §3.3: chặn khi `id = người gọi` bằng 403 `FORBIDDEN` (mã đã có). Vẫn chờ người dùng quyết Q7; xem C4-11 |
+| C4-06 | YES | C5 ghi là chính sách mới (`AUTH_MIN_PASSWORD_LENGTH` = (12) sau NFC, tối đa 1024, danh sách viết tay, không thêm gói); queue §3.3 đã bỏ câu "chính sách của `password.ts`" |
+| C4-07 | YES | §4 đã viết lại thành rủi ro còn lại, không còn khẳng định là bảo đảm |
+| C4-08 | YES | C5, Q8, NT-F10: chạm ngưỡng thì thu hồi mọi phiên và ghi `auth.account_temp_locked`. Chờ người dùng quyết Q8 |
+| C4-09 | YES | C4: thứ tự phiên → Origin/CSRF → cờ, metadata đọc ở mức handler, có test liệt kê route; C5 trả 200 `{ csrf_token, must_change_password }` |
+| C4-10 | YES | Đã thêm data-model §9, api §5, security §16, poc-results, STATE (C1, C2, C6, §3 bước 1); C6 có DTO `format: 'password'`, không `example`, không giữ trong cache web |
+| C4-11 (mới) | — | Mở; Low; chờ tác giả |
+| C4-12 (mới) | — | Mở; Low; chờ tác giả |
 
 ## Needs the user
-- C4-01 (bảo mật): mật khẩu ban đầu của `POST /accounts` do máy chủ sinh; kho idempotency lưu thân phản hồi đã bỏ mật khẩu; phát lại không trả mật khẩu. **Mặc định: đồng ý.**
-- C4-04 (APPROVED security §8): dùng `account.password_reset` đã duyệt, thay vì đổi security §8. **Mặc định: dùng tên đã duyệt.**
-- C4-05 (luật bảo mật mới): cấm Quản trị HT tự đặt lại mật khẩu của chính mình qua `PATCH /accounts/{id}`. **Mặc định: cấm.**
-- C4-08: thu hồi mọi phiên khi khóa tạm do sai mật khẩu hiện tại. **Mặc định: có.**
+Sau re-check, các mục đã thành câu hỏi trong CR-004 §5:
+- Q2 (C4-01): tài khoản mới không có mật khẩu dùng được, Quản trị HT lấy mật khẩu tạm đầu tiên bằng "Đặt lại". **Mặc định: có.**
+- Q7 (C4-05): cấm Quản trị HT tự đặt lại mật khẩu của chính mình. **Mặc định: cấm.** Nên trả lời trước khi Codex bắt đầu L0B-1 (C4-11).
+- Q8 (C4-08): khóa tạm do sai mật khẩu hiện tại thì thu hồi mọi phiên. **Mặc định: có.**
+- C4-12: chấp nhận "không có khôi phục khẩn cấp cho SYSADMIN" là rủi ro còn lại của prototype. **Mặc định: chấp nhận, ghi vào §4.**
 
 ## Checkpoint
-Done: review CR-004 ở `claude/cr-004-password-change@3c956dc`, 10 finding (1 High, 4 Medium, 5 Low). Decisions: không có (chỉ là PROPOSAL).
-Open: 4 mục ở "Needs the user". Next: tác giả trả lời từng finding và sửa CR cùng queue §3.3 (C4-01/02/04) trước khi Codex code L0B-1, sau đó opus re-check.
+Done: review ở `@3c956dc` (10 finding); re-check ở `@4cabb8b`: C4-01…C4-10 YES; thêm 2 finding Low (C4-11, C4-12). Decisions: không có (chỉ là PROPOSAL).
+Open: Q1–Q8 của CR-004; C4-11, C4-12 chờ tác giả. Next: tác giả trả lời C4-11/12; người dùng duyệt CR-004 (Q7 trước khi L0B-1 bắt đầu).
