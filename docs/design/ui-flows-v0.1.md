@@ -84,7 +84,7 @@ Cột **Endpoint** dùng tên trong api-contract §8 (action trong ngoặc khi c
 
 | Luồng | Màn hình | Endpoint | FR/NFR | SC |
 |---|---|---|---|---|
-| UF-R1 Đăng nhập, chọn căn, trang chủ | RS-01 Đăng nhập (+ đổi mật khẩu) → RS-02 Chọn căn → RS-03 Trang chủ (thông báo chưa đọc, số còn nợ, QR sắp hết hạn, nút Báo khẩn, số điện thoại trực) | `POST /auth/login`, `GET /auth/me`, `POST /auth/password`, `POST /auth/logout`, `GET /me/notifications`, `GET /emergency-contact` | NFR-01, FR-AUTH-01, FR-AUTH-03, FR-RES-06, FR-EMG-04 | SC-109 |
+| UF-R1 Đăng nhập, chọn căn, trang chủ | RS-01 Đăng nhập (+ đổi mật khẩu; `must_change_password` bật ⇒ vào thẳng màn hình đổi mật khẩu dùng chung mọi vai trò, không mở shell, chỉ có nút đăng xuất, CR-004) → RS-02 Chọn căn → RS-03 Trang chủ (thông báo chưa đọc, số còn nợ, QR sắp hết hạn, nút Báo khẩn, số điện thoại trực) | `POST /auth/login`, `GET /auth/me`, `POST /auth/password`, `POST /auth/logout`, `GET /me/notifications`, `GET /emergency-contact` | NFR-01, FR-AUTH-01, FR-AUTH-03, FR-RES-06, FR-EMG-04 | SC-109 |
 | UF-R2 Xem phí, công nợ, Dư có | RS-04 Danh sách thông báo phí → RS-05 Chi tiết (từng dòng, nhãn không phải hóa đơn, liên kết bản thay thế) → RS-06 Công nợ & Dư có | `GET /fee-notices`, `GET /fee-notices/{id}`, `GET /receivables`, `GET /units/{id}/credit` (`fee_notice.read_own`, `receivable.read_own`) | FR-FEE-11, FR-PAY-03, FR-PAY-16, FR-PAY-17, FR-RES-07, FR-AUTH-03 | SC-104, SC-109, SC-423 |
 | UF-R3 Phản ánh | RS-07 Tạo phản ánh (mô tả, vị trí, ảnh, mức khẩn tự chọn) → RS-08 Danh sách → RS-09 Chi tiết (tiến độ, ảnh trước/sau, Xác nhận đạt / Mở lại trong hạn) | `POST /tickets`, `GET /tickets`, `GET /tickets/{id}`, `POST /tickets/{id}/confirm`, `POST /tickets/{id}/reopen`, `POST /files` | FR-TKT-01, FR-TKT-04, FR-TKT-06, FR-TKT-08 | SC-110 |
 | UF-R4 Báo khẩn | RS-10 Báo khẩn (mô tả ngắn, vị trí; **số điện thoại trực nổi bật, nút gọi trước**) → xác nhận đã gửi | `POST /incident-reports` (`incident.report`), `GET /emergency-contact` | FR-EMG-01, FR-EMG-04, FR-AI-03 | SC-111 |
@@ -178,7 +178,7 @@ Ghi chú: ghi chỉ số nước dùng chung màn hình `KY-05` (UF-Y3); KT/TQ t
 
 | Luồng | Màn hình | Endpoint | FR/NFR | SC |
 |---|---|---|---|---|
-| UF-Q1 Tài khoản và vai trò | QT-01 Danh sách tài khoản (khóa/mở khóa, đặt lại mật khẩu) → QT-02 Gán vai trò + phạm vi tòa, kết thúc gán; mọi thay đổi có nhật ký | `GET/POST/PATCH /accounts`, `GET/POST /accounts/{id}/roles`, `DELETE …/roles/{rid}` | FR-AUTH-01, FR-AUTH-02, FR-AUTH-07 | SC-109 |
+| UF-Q1 Tài khoản và vai trò | QT-01 Danh sách tài khoản (khóa/mở khóa, đặt lại mật khẩu: hiện mật khẩu tạm **một lần** kèm cảnh báo, không lưu trong cache; không có nút cho chính mình; tạo tài khoản không hiện mật khẩu, CR-004) → QT-02 Gán vai trò + phạm vi tòa, kết thúc gán; mọi thay đổi có nhật ký | `GET/POST/PATCH /accounts`, `GET/POST /accounts/{id}/roles`, `DELETE …/roles/{rid}` | FR-AUTH-01, FR-AUTH-02, FR-AUTH-07 | SC-109 |
 | UF-Q2 Cấu hình hệ thống | QT-03 Kỳ thanh toán (mở kỳ, một ngày chốt cho dự án) · QT-04 Loại phí (bật/tắt; điện căn hộ mặc định tắt) · QT-05 Giá trị cấu hình `technical` (đề nghị–duyệt) · QT-06 Retention · QT-07 Chạy A3 | `POST /billing-periods`, `PATCH /fee-types/{id}`, `POST /config/change-requests`, `POST /retention/run`, `POST /ai/a3/run` | FR-MTR-07, FR-FEE-01, FR-CFG-01, FR-CFG-02, FR-AUD-06, FR-AI-15 | SC-117 |
 | UF-Q3 Tiện ích | QT-08 Danh mục tiện ích + phiên bản cấu hình có ngày hiệu lực (giờ mở, sức chứa, chế độ slot/sức chứa, quota, đệm, duyệt tay) | `POST /amenities`, `POST /amenities/{id}/rules` | FR-AMN-01 | SC-117 |
 | UF-Q4 Điều khiển AI | QT-09 Trạng thái AI + cờ (AI cục bộ, External LLM, tính năng); Kích hoạt và **Hủy** Kill Switch (lý do). External LLM khác `L0` bị từ chối `NOT_APPROVED` | `GET /ai/status`, `POST/DELETE /ai/control/killswitch`, `PUT /ai/control/flags/{key}` | FR-AI-02, FR-AI-16 | SC-301, SC-305 |
@@ -196,6 +196,7 @@ Quy tắc chung: mọi lỗi hiển thị `title`/`detail` tiếng Việt từ m
 | 401 `UNAUTHENTICATED` ở `POST /auth/login` | Màn hình đăng nhập hiện đúng thông điệp máy chủ ("…hoặc tài khoản đang tạm khóa. Hãy thử lại sau"); không có màn hình khóa riêng và không đếm ngược (D-093a, CR-003 B1) |
 | 403 `FORBIDDEN` | "Bạn không có quyền thực hiện thao tác này" + ẩn nút ở lần hiển thị sau; không gợi ý quyền nào thiếu |
 | 403 `CSRF_INVALID` | Lấy lại phiên (`GET /auth/me`) rồi thử lại **một lần** với đúng `Idempotency-Key`; vẫn lỗi thì yêu cầu đăng nhập lại |
+| 403 `PASSWORD_CHANGE_REQUIRED` | Chuyển về màn hình đổi mật khẩu (RS-01); không hiện lỗi quyền (CR-004) |
 | 403 `SEPARATION_OF_DUTIES` | "Bạn là người lập, cần người khác duyệt" tại nút Duyệt; nút bị vô hiệu cho đối tượng đó |
 | 403 `AI_STOPPED` | Thẻ AI hiển thị "Trợ lý AI đang tạm dừng"; chức năng thủ công (phân loại tay, đọc tài liệu qua BQL) vẫn chạy; **không** chặn các màn hình nghiệp vụ khác và `ai.control.*` |
 | 404 `NOT_FOUND` | "Không tìm thấy" (không phân biệt không tồn tại với ngoài phạm vi/quan hệ cư trú — FR-AUTH-03); quay về danh sách |

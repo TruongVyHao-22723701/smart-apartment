@@ -212,7 +212,7 @@ Rev.4 (D-081) **không thêm action**: `GET /me/alerts` = `session` (chỉ dòng
 | Mật khẩu | băm chậm có muối (thuật toán hiện hành, tham số chốt khi implement; không tự chọn ở đây); độ dài tối thiểu ((12)), kiểm danh sách mật khẩu phổ biến; không buộc đổi định kỳ | PROPOSAL (SR-03) |
 | Khóa tài khoản | `failed_count` + `locked_until` trong `user_account`; (5) lần sai liên tiếp ⇒ khóa ((15 phút)), tăng dần được; lần sai thứ 6 bị từ chối kể cả mật khẩu đúng trong thời gian khóa; **sống sót qua khởi động lại** (lưu DB); phản hồi lỗi không phân biệt "sai tên"/"sai mật khẩu" | NFR-01 AC, ADR-P04 |
 | Giới hạn tốc độ | trong tiến trình theo IP/tài khoản/endpoint (đăng nhập, quét QR, hỏi A2); **cấm chạy nhiều bản sao** khi chưa có kho dùng chung | ADR-P13 (APPROVED) |
-| Đặt lại mật khẩu | do Quản trị HT thực hiện, buộc đổi lần đăng nhập đầu; **không** quy trình email tự phục vụ ở MVP (không thêm yêu cầu) | PROPOSAL; Open Question SEC-02 |
+| Đặt lại mật khẩu | do Quản trị HT thực hiện (`PATCH /accounts/{id}`, không cho chính mình): máy chủ sinh mật khẩu tạm ≥ 16 ký tự, trả một lần, không lưu rõ/log/audit/idempotency; thu hồi tường minh mọi phiên; bật `user_account.must_change_password` (cả khi tạo tài khoản, `POST /accounts` không trả mật khẩu). Khi cờ bật, `AuthGuard` (sau phiên và CSRF, trước Policy) chỉ cho `POST /auth/password`, `POST /auth/logout`, `GET /auth/me`; route khác 403 `PASSWORD_CHANGE_REQUIRED`. `POST /auth/password`: verify ngoài transaction, `FOR UPDATE` + so hash (409 khi đổi đồng thời); mới ≥ `AUTH_MIN_PASSWORD_LENGTH` (12) sau NFC, ≤ 1024, khác hiện tại, không trong danh sách phổ biến; sai mật khẩu hiện tại tính vào khóa tạm, chạm ngưỡng thu hồi mọi phiên; thành công tắt cờ, thu hồi mọi phiên, cấp phiên mới. Mật khẩu tạm không có thời hạn riêng. **Không** quy trình email tự phục vụ ở MVP | CR-004 (D-107); SEC-02 đóng |
 | Thiết bị gốc/app đóng gói | chưa có; nếu có thì token truy cập + làm mới thu hồi được, Policy không đổi | ADR-P04 |
 | **MFA/TOTP** | **chưa duyệt**. Điểm mở rộng: bước xác thực thứ hai sau mật khẩu cho SYSADMIN/ACCOUNTANT; `auth_session` thêm `mfa_verified_at`. Rủi ro R-13 và biện pháp thay thế (mật khẩu mạnh, khóa, phiên ngắn cho SYSADMIN, audit) ghi nhận | chưa duyệt |
 
@@ -252,7 +252,7 @@ Mỗi hàng là một `action` trong `audit_log` (một sự kiện ⇒ đúng m
 | Thông báo | `announcement.publish`, `.withdraw`, `.correct` | FR-NTF |
 | Tiện ích | `booking.create`, `.cancel`, `.noshow`, `.amenity_config` | FR-AMN |
 | AI | `ai.suggest`, `.decide`, `.flag_open`, `.flag_close`, `ai.control_change` (Kill Switch, cờ A1/A2/A3/OCR, cờ External LLM, đổi nhà cung cấp/hạn mức), `ai.blocked_by_guard` | FR-AI, ADR-P15 §2.2 |
-| Bảo mật | `auth.login_success` (tùy cấu hình), `auth.login_fail` (qua `login_attempt`), `auth.logout`, `auth.session_revoked`, `auth.account_temp_locked` (khóa tạm do vượt ngưỡng đăng nhập sai; đối tượng `user_account`, người thực hiện = hệ thống, không ghi tên đăng nhập nhập sai), `authz.denied` (cặp vai trò/action/loại đối tượng, không nội dung; có `suppressed` khi gộp) | FR-AUTH-02, NFR-01 |
+| Bảo mật | `auth.login_success` (tùy cấu hình), `auth.login_fail` (qua `login_attempt`), `auth.logout`, `auth.session_revoked`, `auth.password_changed` (chính chủ đổi mật khẩu, không mật khẩu; CR-004), `auth.account_temp_locked` (khóa tạm do vượt ngưỡng đăng nhập sai; đối tượng `user_account`, người thực hiện = hệ thống, không ghi tên đăng nhập nhập sai), `authz.denied` (cặp vai trò/action/loại đối tượng, không nội dung; có `suppressed` khi gộp) | FR-AUTH-02, NFR-01 |
 | Nền tảng (L0A) | `file.upload` (đối tượng `file_object`), `approval.request`, `approval.cancel`, `separation_disabled` (quyết định khi cấu hình tắt tách quyền, NT-D3) | FR-MTR-01, FR-AUTH-04 |
 | Đính chính | `audit.correct` (`corrects_audit_id`) | FR-AUD-07 |
 
@@ -376,6 +376,12 @@ NT-A3: ca riêng cho phân biệt đọc / tạo / thu hồi / duyệt: người
 | NT-F5 | Phiên bị thu hồi/đăng xuất dùng lại | 401 | ADR-P04 |
 | NT-F6 | Cookie thiếu `HttpOnly/Secure/SameSite` | kiểm tra đầu ra phản hồi | ADR-P04 |
 | NT-F7 | Mật khẩu xuất hiện trong log/DB dạng rõ | quét: không | NFR-01 |
+| NT-F8 | Cờ buộc đổi bật, gọi route nghiệp vụ (GET và POST có CSRF đúng) | 403 `PASSWORD_CHANGE_REQUIRED`; `/auth/me`, `/auth/logout` vẫn được | CR-004 |
+| NT-F9 | Đặt lại mật khẩu khi người dùng có 2 phiên (một phiên tạo cùng mốc `password_changed_at`) | cả hai 401; mật khẩu tạm đăng nhập được, cờ bật; `account.password_reset` không chứa mật khẩu; `idempotency_key`/`audit_log`/log không có mật khẩu tạm | CR-004, AUTH-RV-01 |
+| NT-F9b | Quản trị HT đặt lại tài khoản của chính mình | 403 `FORBIDDEN`, không đổi gì | CR-004 |
+| NT-F10 | `POST /auth/password` sai mật khẩu hiện tại 5 lần | 422 mỗi lần; khóa tạm, thu hồi mọi phiên, `auth.account_temp_locked` | CR-004 |
+| NT-F10b | Đặt lại và đổi mật khẩu đồng thời | một bên thắng; đặt lại commit trước ⇒ đổi trả 409, cờ vẫn bật | CR-004 |
+| NT-F11 | Đổi thành công khi có thêm phiên khác | cờ tắt; phiên khác và cookie cũ 401; phiên mới + CSRF mới; mật khẩu tạm hết dùng được | CR-004 |
 | NT-G1 | Kill Switch kích hoạt rồi gọi `ai.run.*` (A1/A2/A3/OCR) | từ chối, ghi `refused_kill_switch`; ticket/chỉ số/tra cứu thủ công vẫn chạy | ADR-P15, FR-AI-02 |
 | NT-G2 | Vai trò khác QT/BQL kích hoạt; BQL hủy kích hoạt | từ chối | D-050 |
 | NT-G7 | **Dương tính:** Kill Switch đang kích hoạt, SYSADMIN gọi `ai.control.killswitch_release` kèm lý do | thành công, ghi `ai_control_event` + audit; AI chạy lại | RV-02, D-050 |
@@ -469,7 +475,7 @@ Cơ sở: nhóm chương của OWASP ASVS (**SOURCE CLAIM từ kiến thức nh�
 | ID | Câu hỏi | Mặc định |
 |---|---|---|
 | SEC-01 | Quyền thành viên "ở cùng" (F-12) | Chỉ xem căn + tạo ticket/QR; không đăng ký xe, không duyệt |
-| SEC-02 | Quy trình quên mật khẩu | Quản trị HT đặt lại; không email tự phục vụ |
+| SEC-02 | Quy trình quên mật khẩu | **Đã chốt (D-107, CR-004):** Quản trị HT đặt lại, buộc đổi lần đăng nhập sau; không email tự phục vụ |
 | SEC-03 | Ngưỡng khóa/hạn phiên/độ dài mật khẩu (SR-03) | (5 lần, 15 phút), idle (30 phút), tuyệt đối (12 giờ), (12 ký tự) — cấu hình |
 | SEC-04 | BQL_HEAD có được hủy Kill Switch? | Không (D-050: chỉ SYSADMIN) |
 | SEC-05 | Quyền xem PII của BQT trong phạm vi duyệt (BR-784) | Chỉ tổng hợp; PII chi tiết khi cần duyệt hiện tối thiểu hóa |

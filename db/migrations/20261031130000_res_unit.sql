@@ -1,6 +1,6 @@
 -- Up Migration
 -- T08-S01-1: table unit (RES, space). Columns follow docs/design/dbml/smart-apartment.dbml (Table unit).
--- Values of area_type and occupancy_status are a PROPOSAL (D-107, Q4): the DBML lists none. A new
+-- Values of area_type and occupancy_status are a PROPOSAL (D-108, Q4): the DBML lists none. A new
 -- value needs a migration, so the rule holds for every writer, not only the service.
 
 CREATE TABLE unit (
@@ -19,8 +19,8 @@ CREATE TABLE unit (
 CREATE INDEX unit_building_floor_idx ON unit (building_id, floor);
 COMMENT ON TABLE unit IS 'FR-RES-01, FR-RES-07: nợ gắn Căn hộ. building_id là cột phạm vi tòa.';
 COMMENT ON COLUMN unit.area_m2_x100 IS 'diện tích nhân 100; null được lưu, bị chặn khi phát hành phí (EX-302)';
-COMMENT ON COLUMN unit.area_type IS 'thong_thuy | tim_tuong (PROPOSAL, D-107); null bị chặn khi phát hành phí';
-COMMENT ON COLUMN unit.occupancy_status IS 'vacant | occupied | renovating (PROPOSAL, D-107)';
+COMMENT ON COLUMN unit.area_type IS 'thong_thuy | tim_tuong (PROPOSAL, D-108); null bị chặn khi phát hành phí';
+COMMENT ON COLUMN unit.occupancy_status IS 'vacant | occupied | renovating (PROPOSAL, D-108)';
 
 -- The unit scope of a role now points at a real unit (auth_iam left it open until S01).
 ALTER TABLE role_assignment

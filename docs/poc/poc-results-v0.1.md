@@ -114,7 +114,7 @@ còn mở chỉ là đề xuất/bàn giao; không sửa thiết kế APPROVED t
 
 | Mục | Task đích |
 |---|---|
-| AUTH-RV-01 (Low): `s.created_at >= u.password_changed_at` giữ phiên cùng timestamp; thêm test biên khi có đổi/reset mật khẩu | `L0B-1` |
+| AUTH-RV-01 (Low): `s.created_at >= u.password_changed_at` giữ phiên cùng timestamp; thêm test biên khi có đổi/reset mật khẩu | `L0B-1` (đặt lại: thu hồi tường minh) và PR code CR-004 (đổi mật khẩu, NT-F9/F11; D-107) |
 | `trust proxy` (IP đúng sau reverse proxy; HMAC IP phụ thuộc) | `L0B-3` / `L0B-11` |
 | Kiểm `building_id` của đối tượng ở phạm vi `unit` (Policy chỉ biết unit đã tải) | `S01` |
 | Bộ quét `deps:check` có giới hạn: bỏ sót nối bằng dấu phẩy, `sql.table`; chỉ bắt literal | theo dõi, cải tiến khi gặp |

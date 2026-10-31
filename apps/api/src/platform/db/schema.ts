@@ -206,7 +206,7 @@ export interface Unit {
    */
   area_m2_x100: number | null;
   /**
-   * thong_thuy | tim_tuong (PROPOSAL, D-107); null bị chặn khi phát hành phí
+   * thong_thuy | tim_tuong (PROPOSAL, D-108); null bị chặn khi phát hành phí
    */
   area_type: string | null;
   building_id: Int8;
@@ -214,7 +214,7 @@ export interface Unit {
   floor: number;
   id: Generated<Int8>;
   /**
-   * vacant | occupied | renovating (PROPOSAL, D-107)
+   * vacant | occupied | renovating (PROPOSAL, D-108)
    */
   occupancy_status: Generated<string>;
 }

@@ -12,7 +12,7 @@ import {
   ValidateIf,
 } from 'class-validator';
 
-/** Values of `unit.area_type` and `unit.occupancy_status` (PROPOSAL, D-107 Q4); the DB checks them too. */
+/** Values of `unit.area_type` and `unit.occupancy_status` (PROPOSAL, D-108 Q4); the DB checks them too. */
 export const AREA_TYPES = ['thong_thuy', 'tim_tuong'] as const;
 export const OCCUPANCY_STATUSES = ['vacant', 'occupied', 'renovating'] as const;
 export type AreaType = (typeof AREA_TYPES)[number];
