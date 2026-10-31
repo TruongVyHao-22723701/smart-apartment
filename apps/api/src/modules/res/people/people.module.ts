@@ -1,6 +1,7 @@
 import { type DynamicModule, Module } from '@nestjs/common';
 import { PeopleController } from './people.controller';
 import { PersonService } from './person.service';
+import { ResidencyEndService } from './residency-end.service';
 import { ResidencyService } from './residency.service';
 
 /** RES / people (layer L2, data-model §6A): persons, residency relations and their approval. */
@@ -12,7 +13,7 @@ export class PeopleModule {
       module: PeopleModule,
       imports: [auth],
       controllers: [PeopleController],
-      providers: [PersonService, ResidencyService],
+      providers: [PersonService, ResidencyService, ResidencyEndService],
     };
   }
 }

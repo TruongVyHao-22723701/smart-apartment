@@ -327,6 +327,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/residencies/{id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Kết thúc quan hệ cư trú (kể cả hồi tố, cần lý do); quyền hết sau valid_to */
+        post: operations["PeopleController_endResidency"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/residencies/{id}/tenancy-note": {
         parameters: {
             query?: never;
@@ -623,10 +640,21 @@ export interface components {
             valid_to?: string | null;
             /** @description Ghi chú đồng sở hữu (FR-RES-06): chỉ cho chủ sở hữu; không ghi dữ liệu cá nhân */
             co_ownership_note?: string | null;
+            /** @description Quan hệ cũ của cùng căn được thay khi đổi chủ/thuê (FR-RES-04); quan hệ cũ vẫn cần kết thúc riêng */
+            replaces_residency_id?: string | null;
         };
         RejectResidencyDto: {
             /** @description Bắt buộc (422 REASON_REQUIRED nếu trống); không ghi dữ liệu cá nhân (D-022) */
             reason?: string;
+        };
+        EndResidencyDto: {
+            /**
+             * @description YYYY-MM-DD, gồm ngày này
+             * @example 2026-11-30
+             */
+            valid_to: string;
+            /** @description Bắt buộc khi valid_to đã qua (hồi tố, FR-RES-10; 422 REASON_REQUIRED); không ghi dữ liệu cá nhân (D-022) */
+            retro_end_reason?: string;
         };
         TenancyNoteDto: {
             /**
@@ -2079,6 +2107,87 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["RejectResidencyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResidencyDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    PeopleController_endResidency: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EndResidencyDto"];
             };
         };
         responses: {
