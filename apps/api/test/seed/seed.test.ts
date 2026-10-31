@@ -57,7 +57,7 @@ describe('seed guards', () => {
 });
 
 describe('seed definition', () => {
-  it('has an account for every role (RESIDENT with a placeholder unit)', () => {
+  it('has an account for every role (RESIDENT on a real unit since S01-1)', () => {
     expect(new Set(ACCOUNTS.map((a) => a.role))).toEqual(new Set(ROLE_CODES));
   });
 
@@ -119,5 +119,30 @@ describe.skipIf(!hasDb)('seeded database', () => {
       [seedData.PROJECT.name],
     );
     expect(buildings.rows.map((r) => r.code)).toEqual(['A', 'B']);
+  });
+
+  it('has the DS-1 units, the resident on a real unit and one unit without area (S01-1)', async () => {
+    const expected: { code: string; areaM2x100: number | null }[] = seedData.units();
+    const { rows } = await pool.query<{ code: string; area_m2_x100: number | null }>(
+      `SELECT u.code, u.area_m2_x100 FROM unit u
+         JOIN building b ON b.id = u.building_id JOIN project p ON p.id = b.project_id
+        WHERE p.name = $1 ORDER BY u.id`,
+      [seedData.PROJECT.name],
+    );
+    expect(rows.map((r) => [r.code, r.area_m2_x100])).toEqual(
+      expected.map((u) => [u.code, u.areaM2x100]),
+    );
+    expect(rows.length).toBe(
+      seedData.BUILDINGS.length * seedData.FLOORS * seedData.UNITS_PER_FLOOR,
+    );
+    expect(rows.filter((r) => r.area_m2_x100 === null).map((r) => r.code)).toEqual([
+      seedData.UNIT_WITHOUT_AREA,
+    ]);
+    const home = await pool.query(
+      `SELECT un.code FROM user_account u
+         JOIN role_assignment ra ON ra.user_id = u.id JOIN unit un ON un.id = ra.unit_id
+        WHERE u.login_id = 'cudan.demo@example.test'`,
+    );
+    expect(home.rows).toEqual([{ code: seedData.RESIDENT_UNIT }]);
   });
 });
