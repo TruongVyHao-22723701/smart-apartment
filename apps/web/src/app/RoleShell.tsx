@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router';
 import { ProblemNotice, problemOf, type UiProblem } from './problems';
 import { useSession } from '../features/auth/session';
 
@@ -73,7 +74,14 @@ export function RoleShell() {
           </div>
         )}
         <nav aria-label="Menu khu vực" className="mt-6 min-h-12">
-          <p className="text-sm text-slate-500">Chưa có mục nghiệp vụ.</p>
+          {role?.code === 'SYSADMIN' && (
+            <Link className="block min-h-12 py-3 text-teal-800 underline" to="/admin/accounts">
+              Tài khoản và vai trò
+            </Link>
+          )}
+          {role?.code !== 'SYSADMIN' && (
+            <p className="text-sm text-slate-500">Chưa có mục nghiệp vụ.</p>
+          )}
         </nav>
         <button
           type="button"
