@@ -110,7 +110,15 @@ export class ResidencyEndService implements OnModuleInit {
           { field: 'valid_to', code: 'BEFORE_VALID_FROM' },
         ]);
       }
-      const retroactive = input.valid_to < this.clock.today();
+      const today = this.clock.today();
+      if (before.valid_to !== null && before.valid_to < today && input.valid_to >= today) {
+        // Past its end date but not yet closed by the job: rights already stopped, so a later date would revive them.
+        throw conflict(
+          'Quan hệ đã quá hạn, không thể kéo dài ngày kết thúc',
+          `valid_to hiện tại ${before.valid_to}`,
+        );
+      }
+      const retroactive = input.valid_to < today;
       if (retroactive && !reason) {
         throw new AppError(422, 'REASON_REQUIRED', 'Cần nhập lý do kết thúc hồi tố', undefined, [
           { field: 'retro_end_reason', code: 'REQUIRED' },
@@ -122,7 +130,7 @@ export class ResidencyEndService implements OnModuleInit {
         .where('id', '=', id)
         .execute();
       if (retroactive) {
-        await this.markEnded(tx, { ...before, valid_to: input.valid_to }, true);
+        await this.markEnded(tx, { ...before, valid_to: input.valid_to }, true, actor.userId);
       } else {
         // The end date is today or later: stay `active`, the job closes the row after that day.
         await this.queue.enqueue(tx, {
@@ -166,21 +174,30 @@ export class ResidencyEndService implements OnModuleInit {
     return this.closeIfDue(tx, await this.residencies.load(tx, id, true));
   }
 
-  /** Job `residency.sweep_end`: safety net for `apply_end` jobs that were lost or late. */
+  /**
+   * Job `residency.sweep_end`: safety net for `apply_end` jobs that were lost or late. It only queues one
+   * `apply_end` job per overdue relation (own dedupe key per day), so a subscriber that keeps failing on one
+   * relation retries that job alone and never rolls back the others.
+   */
   async sweepEnd(tx: TxContext): Promise<JobResult> {
+    const today = this.clock.today();
     const due = await tx.db
       .selectFrom('residency')
-      .select('id')
+      .select(['id', 'valid_to'])
       .where('status', '=', 'active')
-      .where('valid_to', '<', this.clock.today() as unknown as Date)
+      .where('valid_to', '<', today as unknown as Date)
       .orderBy('id')
       .limit(SWEEP_LIMIT)
       .execute();
-    let ended = 0;
-    for (const { id } of due) {
-      ended += (await this.closeIfDue(tx, await this.residencies.load(tx, id, true))).ended ?? 0;
+    for (const { id, valid_to } of due) {
+      await this.queue.enqueue(tx, {
+        kind: APPLY_END_JOB,
+        payload: { residency_id: id },
+        dedupeKey: `${APPLY_END_JOB}:${id}:${String(valid_to)}:sweep:${today}`,
+        runAt: this.clock.now(),
+      });
     }
-    return { ended, scanned: due.length };
+    return { queued: due.length, scanned: due.length };
   }
 
   /** `row` is locked and freshly read; anything but "active and past its end date" is left alone. */
@@ -188,7 +205,7 @@ export class ResidencyEndService implements OnModuleInit {
     if (row.status !== 'active' || row.valid_to === null || row.valid_to >= this.clock.today()) {
       return { noop: 1 }; // changed since the job was queued, or not due yet
     }
-    await this.markEnded(tx, { ...row, valid_to: row.valid_to }, false);
+    await this.markEnded(tx, { ...row, valid_to: row.valid_to }, false, null);
     await this.audit.record(tx, {
       actorUserId: null,
       action: 'residency.end_applied',
@@ -210,6 +227,7 @@ export class ResidencyEndService implements OnModuleInit {
     tx: TxContext,
     row: Row & { valid_to: string },
     retroactive: boolean,
+    byUserId: string | null,
   ): Promise<void> {
     await tx.db
       .updateTable('residency')
@@ -219,7 +237,7 @@ export class ResidencyEndService implements OnModuleInit {
     await this.approvals.cancelPending(
       tx,
       { subjectType: 'residency', subjectId: row.id },
-      { userId: null, reason: 'Quan hệ cư trú đã kết thúc' },
+      { userId: byUserId, reason: 'Quan hệ cư trú đã kết thúc' },
     );
     await this.events.publish(tx, 'ResidencyEnded', {
       residencyId: row.id,

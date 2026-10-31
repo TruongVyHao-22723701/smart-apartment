@@ -70,6 +70,7 @@ describe.skipIf(!hasDb)('RES ending a relation (T08-S01-3)', { timeout: 60_000 }
   let guard: Session;
   // Fake subscribers (what QR / AMN will be): record every event; fail on demand.
   const seen: ResidencyEndedPayload[] = [];
+  let failFor: string | null = null;
   let failSubscriber = false;
 
   const http = () => request(app.getHttpServer());
@@ -228,7 +229,8 @@ describe.skipIf(!hasDb)('RES ending a relation (T08-S01-3)', { timeout: 60_000 }
     await app.init();
     app.get(EventBus).subscribe('ResidencyEnded', async (_tx, payload) => {
       seen.push(payload);
-      if (failSubscriber) throw new Error('injected failure in a ResidencyEnded subscriber');
+      if (failSubscriber || payload.residencyId === failFor)
+        throw new Error('injected failure in a ResidencyEnded subscriber');
     });
 
     hcA = await newSession('ADMIN_CSKH', { building: buildingA });
@@ -319,7 +321,7 @@ describe.skipIf(!hasDb)('RES ending a relation (T08-S01-3)', { timeout: 60_000 }
     );
     expect(again.rowCount).toBe(1);
     await drain();
-    expect(seen).toHaveLength(1);
+    expect(seen.filter((e) => e.residencyId === id)).toHaveLength(1);
     expect(await audits(id, 'residency.end_applied')).toHaveLength(1);
   });
 
@@ -356,11 +358,13 @@ describe.skipIf(!hasDb)('RES ending a relation (T08-S01-3)', { timeout: 60_000 }
     const tx = app.get(TxRunner);
     const service = app.get(ResidencyEndService);
     const first = await tx.run((t) => service.sweepEnd(t));
-    expect(first.ended).toBeGreaterThanOrEqual(1);
+    expect(first.queued).toBeGreaterThanOrEqual(1);
+    expect((await row(id)).status).toBe('active'); // the sweep only queues; each apply_end job ends one relation
+    await drain();
     expect((await row(id)).status).toBe('ended');
     expect(seen.map((e) => e.residencyId)).toContain(id);
-    const second = await tx.run((t) => service.sweepEnd(t));
-    expect(second.ended).toBe(0);
+    await tx.run((t) => service.sweepEnd(t));
+    await drain();
     expect(seen.filter((e) => e.residencyId === id)).toHaveLength(1);
 
     // The scheduler has the daily slot registered (00:05 Vietnam time = 17:05Z).
@@ -373,6 +377,45 @@ describe.skipIf(!hasDb)('RES ending a relation (T08-S01-3)', { timeout: 60_000 }
       ['cron:residency.sweep_end:2026-11-04'],
     );
     expect(jobs.rowCount).toBe(1);
+  });
+
+  it('RV-01: a relation past its end date cannot be revived by a later date', async () => {
+    await setClock(AT.morning);
+    const id = await activate(await madeByHc(), unitA1);
+    await endResidency(bql, id, { valid_to: DAY }).expect(200);
+    await owner.query(
+      `DELETE FROM job_queue WHERE kind = 'residency.apply_end' AND payload->>'residency_id' = $1`,
+      [id],
+    );
+    await setClock(AT.halfPast); // DAY has passed, the row is still active (job lost)
+    await endResidency(bql, id, { valid_to: '2026-12-31' }).expect(409);
+    expect((await row(id)).valid_to).toBe(DAY);
+    // A new date that is also in the past still takes the retroactive path.
+    await endResidency(bql, id, { valid_to: DAY, retro_end_reason: 'Chốt lại ngày' }).expect(200);
+    expect((await row(id)).status).toBe('ended');
+  });
+
+  it('RV-02: the sweep queues one job per relation, so one failing relation does not block the others', async () => {
+    await setClock(AT.morning);
+    const bad = await activate(await madeByHc(), unitA1);
+    const good = await activate(await madeByHc(), unitA2);
+    for (const id of [bad, good]) {
+      await endResidency(bql, id, { valid_to: DAY }).expect(200);
+      await owner.query(
+        `DELETE FROM job_queue WHERE kind = 'residency.apply_end' AND payload->>'residency_id' = $1`,
+        [id],
+      );
+    }
+    await setClock(AT.halfPast);
+    failFor = bad;
+    try {
+      await app.get(TxRunner).run((t) => app.get(ResidencyEndService).sweepEnd(t));
+      await drain();
+    } finally {
+      failFor = null;
+    }
+    expect((await row(good)).status).toBe('ended');
+    expect((await row(bad)).status).toBe('active');
   });
 
   it('a failing ResidencyEnded subscriber rolls the whole request back (mechanism B)', async () => {
