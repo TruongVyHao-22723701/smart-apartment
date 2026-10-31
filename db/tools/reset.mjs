@@ -1,7 +1,8 @@
 // npm run db:reset — drop and recreate the dev/CI database, then migrate. Deterministic: two runs
-// give the same schema. Seed data is added in T08-L0A-11.
+// give the same schema and seed data (passwords aside). reset = drop -> migrate -> seed.
 import pg from 'pg';
 import { adminUrl, appUrl, databaseName, ownerUrl, withDatabase } from './db-env.mjs';
+import { printCredentials, seed } from '../seed/seed.mjs';
 import { migrate } from './migrate.mjs';
 
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]', 'db']);
@@ -27,3 +28,4 @@ try {
 }
 console.log(`Đã tạo lại database ${database}.`);
 await migrate();
+printCredentials(await seed());

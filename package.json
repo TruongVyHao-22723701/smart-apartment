@@ -22,7 +22,7 @@
     "db:reset": "node db/tools/reset.mjs",
     "db:types": "node db/tools/types.mjs",
     "db:types:check": "node db/tools/types.mjs --verify",
-    "seed": "node scripts/dev/todo.mjs T08-L0A-11",
+    "seed": "node db/seed/seed.mjs",
     "deps:check": "depcruise apps/api/src --config .dependency-cruiser.cjs && node scripts/deps/check-tables.mjs apps/api/src",
     "openapi": "npm run openapi -w apps/api",
     "api:client": "npm run api:client -w apps/web",

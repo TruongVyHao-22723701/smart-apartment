@@ -1,0 +1,131 @@
+// npm run seed — base seed on a freshly migrated database (T08-L0A-11). Run by db:reset right after
+// migrate. It refuses a database that already holds data: tests write append-only rows (audit_log)
+// that cannot be removed, so seeding on top would break determinism (queue-l0a §3.5).
+import { randomBytes } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import * as argon2 from 'argon2';
+import pg from 'pg';
+import { ownerUrl } from '../tools/db-env.mjs';
+import { ACCOUNTS, BUILDINGS, PROJECT, SEED_DATE, SEED_TIME, personId } from './data.mjs';
+
+const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]', 'db']);
+
+// Same parameters as apps/api/src/auth/password.ts (ARGON2_OPTIONS); a test checks they agree.
+export const ARGON2_OPTIONS = {
+  type: argon2.argon2id,
+  memoryCost: 19_456,
+  timeCost: 2,
+  parallelism: 1,
+};
+export const hashPassword = (password) => argon2.hash(password.normalize('NFC'), ARGON2_OPTIONS);
+
+const TABLES = [
+  'project',
+  'building',
+  'user_account',
+  'role_assignment',
+  'auth_session',
+  'login_attempt',
+  'audit_log',
+  'idempotency_key',
+  'job_queue',
+  'approval_request',
+];
+
+export const newPassword = () => randomBytes(12).toString('base64url');
+
+/** Throws unless the database is local/CI and empty of data. */
+async function assertSeedable(client, url) {
+  if (!LOCAL_HOSTS.has(url.hostname) && process.env.CI !== 'true') {
+    throw new Error(`seed only runs on a local or CI database, not ${url.hostname}`);
+  }
+  for (const table of TABLES) {
+    const { rows } = await client.query(`SELECT count(*)::int AS n FROM ${table}`);
+    if (rows[0].n > 0) {
+      throw new Error(
+        `Bảng ${table} đã có dữ liệu: chạy npm run db:reset thay vì seed chồng lên DB cũ.`,
+      );
+    }
+  }
+}
+
+/** Inserts the base data and returns [{ login, role, scope, password }] (passwords in clear, once). */
+export async function seed() {
+  const url = new URL(ownerUrl());
+  const client = new pg.Client({ connectionString: ownerUrl() });
+  await client.connect();
+  try {
+    await assertSeedable(client, url);
+    await client.query('BEGIN');
+    const project = await client.query(
+      'INSERT INTO project (name, created_at) VALUES ($1, $2) RETURNING id',
+      [PROJECT.name, SEED_TIME],
+    );
+    const buildingId = {};
+    for (const b of BUILDINGS) {
+      const { rows } = await client.query(
+        'INSERT INTO building (project_id, code, name) VALUES ($1, $2, $3) RETURNING id',
+        [project.rows[0].id, b.code, b.name],
+      );
+      buildingId[b.code] = rows[0].id;
+    }
+    const result = [];
+    let sysadminId;
+    for (const [i, account] of ACCOUNTS.entries()) {
+      const password = newPassword();
+      const { rows } = await client.query(
+        `INSERT INTO user_account (person_id, login_id, password_hash, password_changed_at, created_by, created_at)
+         VALUES ($1, $2, $3, $4, $5, $4) RETURNING id`,
+        [
+          personId(i + 1),
+          account.login,
+          await hashPassword(password),
+          SEED_TIME,
+          sysadminId ?? null,
+        ],
+      );
+      const userId = rows[0].id;
+      sysadminId ??= userId; // the first account (system admin) grants every role, itself included
+      await client.query(
+        `INSERT INTO role_assignment (user_id, role_code, scope, building_id, valid_from, granted_by, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [
+          userId,
+          account.role,
+          account.building ? 'building' : 'global',
+          account.building ? buildingId[account.building] : null,
+          SEED_DATE,
+          sysadminId,
+          SEED_TIME,
+        ],
+      );
+      result.push({
+        login: account.login,
+        role: account.role,
+        scope: account.building ? `tòa ${account.building}` : 'toàn dự án',
+        password,
+      });
+    }
+    await client.query('COMMIT');
+    return result;
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => undefined);
+    throw err;
+  } finally {
+    await client.end();
+  }
+}
+
+/** Prints the login → password table once; nothing is printed in CI and nothing is written to disk. */
+export function printCredentials(accounts) {
+  console.log(
+    `Đã seed dữ liệu tổng hợp: 1 dự án, ${BUILDINGS.length} tòa, ${accounts.length} tài khoản.`,
+  );
+  if (process.env.CI === 'true') return;
+  console.log('Tài khoản dev (mật khẩu ngẫu nhiên, chỉ hiện một lần):');
+  console.table(
+    accounts.map(({ login, role, scope, password }) => ({ login, role, scope, password })),
+  );
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) printCredentials(await seed());
