@@ -322,6 +322,10 @@ describe.skipIf(!hasDb)(
       await createResidency(hcA, relation(p2, shared, note)).expect(201);
       // Not an owner: a note makes no sense.
       await createResidency(hcA, relation(p3, shared, { co_ownership_note: 'x' })).expect(400);
+
+      // The other direction (review RV-01): the existing owner has a note, the new one has none.
+      const p4 = await insertPerson(pool);
+      await createResidency(hcA, relation(p4, shared, owner1)).expect(409);
     });
 
     it('FR-RES-06: one person holds several units, and sees all of them once approved (RS-02)', async () => {

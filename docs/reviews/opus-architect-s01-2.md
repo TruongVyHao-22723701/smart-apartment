@@ -28,13 +28,13 @@ PROPOSAL 1–9: 1 xem RV-05; 2 đáng ngại, xem RV-03; 3 đúng hướng nhưn
 ## Author response (filled by the other agent, one row per finding)
 | ID | Decision (ACCEPT / REJECT / DEFER) | Reason (verified how) | Action / follow-up |
 |---|---|---|---|
-| RV-01 | | | |
-| RV-02 | | | |
-| RV-03 | | | |
-| RV-04 | | | |
-| RV-05 | | | |
-| RV-06 | | | |
-| RV-07 | | | |
+| RV-01 | ACCEPT | Tái hiện bằng đọc mã; sửa `requireMutualNote` chạy cho mọi chủ, hai chiều (ghi chú hai bên cùng có hoặc cùng không). Thêm ca test chiều ngược trong `people.test.ts` (NT-C3); `npm test` 206/206 PASS. | Xong ở commit sau 1596158. |
+| RV-02 | ACCEPT | Khóa dòng `unit` (`FOR UPDATE`) trước khi kiểm, trong cùng giao dịch. Kiểm bằng đọc mã; KHÔNG có test đồng thời tự động (NOT RUN). | Xong; test đồng thời để sau nếu cần. |
+| RV-03 | DEFER | Đề xuất của reviewer cần biết `person` nào là nhân viên, nhưng `res` không được đọc bảng `auth` (`deps:check` đã chặn thử) và `person` không có `created_by`. Cần đổi schema/DBML hoặc cổng đọc từ auth: ngoài phạm vi brief, thuộc quyết định riêng tư. | Chờ người dùng (Needs the user). PR không merge khi RV-03 còn mở. |
+| RV-04 | ACCEPT (một phần) | `mapDbError` ánh xạ 23514 theo tên constraint (valid → `valid_to`, còn lại `body/CONSTRAINT`). `decide()` chưa bọc: service kiểm trước nên không đạt được, ghi nhận. | Bọc `decide()` để S01-3 nếu cần. |
+| RV-05 | ACCEPT | Mô tả đúng hơn: service là lớp vô điều kiện cho cả duyệt và từ chối; DB chỉ phủ duyệt; `ApprovalService` phụ thuộc cấu hình. | Sửa mô tả PR. |
+| RV-06 | DEFER | Đúng api-contract §8.2; thu hẹp bản `full` cho Kế toán là quyết định phạm vi dữ liệu. | Ghi open question, S01-4. |
+| RV-07 | DEFER | Chấp nhận cho prototype (dữ liệu tổng hợp, D-022); HMAC khi có dữ liệu thật. Chưa đọc `claim` để xác nhận hash có lưu bảng. | Open question. |
 
 ## Re-check (reviewer, after fixes)
 | ID | Verified fixed? (YES / NO) | Note |

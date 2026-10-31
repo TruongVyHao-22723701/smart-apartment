@@ -178,7 +178,7 @@ export class ResidencyService {
           });
           if (claim.kind === 'replay') return this.load(tx, (claim.body as { id: string }).id);
         }
-        if (values.co_ownership_note !== null) await this.requireMutualNote(tx, values);
+        await this.requireMutualNote(tx, values);
         const inserted = await tx.db
           .insertInto('residency')
           .values({
@@ -367,19 +367,31 @@ export class ResidencyService {
     return view(row, true);
   }
 
-  /** FR-RES-06: a co-ownership note is needed on both sides (a service rule; the table allows either). */
+  /**
+   * FR-RES-06: a co-ownership note is needed on both sides (a service rule; the table allows either).
+   * Overlapping owners must both carry a note or both lack one (the EXCLUDE then refuses). The unit
+   * row is locked first, so two concurrent creates on the same unit are checked one after the other.
+   */
   private async requireMutualNote(
     tx: TxContext,
-    v: { unit_id: string; type: string; valid_from: string; valid_to: string | null },
+    v: {
+      unit_id: string;
+      type: string;
+      valid_from: string;
+      valid_to: string | null;
+      co_ownership_note: string | null;
+    },
   ): Promise<void> {
     if (v.type !== 'owner') return;
+    await tx.db.selectFrom('unit').select('id').where('id', '=', v.unit_id).forUpdate().execute();
+    const hasNote = v.co_ownership_note !== null;
     const clash = await tx.db
       .selectFrom('residency')
       .select('id')
       .where('unit_id', '=', v.unit_id)
       .where('type', '=', 'owner')
       .where('status', 'in', ['pending', 'active'])
-      .where('co_ownership_note', 'is', null)
+      .where('co_ownership_note', hasNote ? 'is' : 'is not', null)
       .where(
         sql<boolean>`daterange(valid_from, valid_to, '[]') && daterange(${v.valid_from}::date, ${v.valid_to}::date, '[]')`,
       )
@@ -387,7 +399,9 @@ export class ResidencyService {
       .executeTakeFirst();
     if (clash) {
       throw conflict(
-        'Chủ sở hữu hiện tại chưa có ghi chú đồng sở hữu',
+        hasNote
+          ? 'Chủ sở hữu hiện tại chưa có ghi chú đồng sở hữu'
+          : 'Chủ sở hữu hiện tại đã có ghi chú đồng sở hữu',
         'Đồng sở hữu cần ghi chú ở cả hai bên: chuyển Trưởng/phó BQL xử lý.',
       );
     }
@@ -402,10 +416,13 @@ export class ResidencyService {
         );
       case '23503':
         return notFound();
-      case '23514':
-        return new AppError(422, 'VALIDATION', 'Dữ liệu không hợp lệ', undefined, [
-          { field: 'valid_to', code: 'BEFORE_VALID_FROM' },
-        ]);
+      case '23514': {
+        const constraint = (err as { constraint?: string }).constraint ?? '';
+        const detail = constraint.includes('valid')
+          ? { field: 'valid_to', code: 'BEFORE_VALID_FROM' }
+          : { field: 'body', code: 'CONSTRAINT' };
+        return new AppError(422, 'VALIDATION', 'Dữ liệu không hợp lệ', undefined, [detail]);
+      }
       default:
         return err;
     }
