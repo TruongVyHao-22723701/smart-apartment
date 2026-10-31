@@ -53,12 +53,18 @@ Không có phát hiện High hoặc Medium.
 
 ## Kiểm lại (reviewer, sau khi sửa)
 
+**Kiểm lại tại:** `main@b26b3d95b56a397db3a1057d54c9646f8e3dac1d` (gồm PR #61 `codex/l0a-14-lows@2332f0d` và PR #62 D-104/D-105), ngày 31/10/2026.
+Cách kiểm (FACT): đọc diff PR #61; script đọc 18 tệp fixture ở main và ở `69c2ec3` (main trước #61), so bộ (role, action, scope, expected);
+đếm phân bố `status`; chạy `PYTHONIOENCODING=utf-8 python tests/authz/compare_fixture.py` (Python thường, không cần Node/DB).
+
 | ID | Đã sửa? (YES / NO) | Ghi chú |
 |---|---|---|
-| L14-01 | | |
-| L14-02 | | |
-| L14-03 | | |
-| L14-04 | | |
+| L14-01 | YES — đã xác minh | Đúng 10 dòng `status: 403` scope `building` có `note` mới: "api-contract §3 (403 thiếu action trong phạm vi hợp lệ); permission-matrix: action cấp project; PROPOSAL L6-10" — `control.json:31,78,157,236`, `period.json:31,118,237`, `system.json:71,150,229`. Không dòng 403 nào còn dẫn "security §3 bước 5". README:26-29 ghi 404 theo security §3 bước 5–6, 403 theo api-contract §3 + phạm vi project, nhãn PROPOSAL L6-10, "không lấy harness/Policy làm nguồn"; cụm "(harness L0A-6)" đã bỏ. Kỳ vọng không đổi (1520/1520 bộ giống `69c2ec3`). |
+| L14-02 | YES — đã xác minh | Phân bố ở main: `allow` 216 (không status); `deny`+403 trong phạm vi 1099 = 1089 cặp không được cấp + 10 ca project (L14-01); `deny`+404 = 184 `other-building` + 21 `other-unit`. Không còn dòng deny thiếu status. `compare_fixture.py:74-78` bắt buộc 404 ngoài tòa/căn, 403 trong phạm vi, cấm status trên `allow`; README:30-31, 66-68 ghi rõ. Chạy script: 1305/1305 cặp, 1520 dòng, "Khác nhau: 0; thiếu: 0; lỗi: 0", exit 0. Ba control âm (bỏ status, đổi 403↔404) do tác giả báo ở README:98-100: SOURCE CLAIM, reviewer không chạy lại; logic ở dòng 74-78 khớp. |
+| L14-03 | YES — đã xác minh | README:8-11 nêu NT-A "không tự phát hiện lỗi ánh xạ SRS → ma trận" vì grants cũng dùng ma trận, và không dùng bảng/script ngoài repo làm bằng chứng; README:46-50 liệt kê phần NT-A2 cần rà (216 allow, 20 SEC-08(a)/(c), 10 ca 403 L6-10, QR D-099, ca FAQ). Nhận xét nhỏ (không mở lại): README:49-50 và :94-95 vẫn ghi người dùng chưa nghiệm thu NT-A2/seed BQL global; sau PR #62 đã có D-104/D-105 nên câu này lỗi thời — sửa khi chạm README lần sau. |
+| L14-04 | DEFER chấp nhận | `ticket.close` vẫn ở `docs/design/security-design-v0.1.md:340` (APPROVED, ngoài phạm vi PR fixture). Theo dõi tại `docs/handoff/codex/queue-l0a.md:135` (L0A-13: ghi lệch cần CR, không sửa security-design). Tại main hiện tại poc-results chưa ghi nhận — còn mở cho L0A-13; cần CR + người dùng duyệt trước khi sửa ví dụ (đề xuất BQT `ticket.update`). |
+
+**Kết luận kiểm lại:** L14-01…L14-03 đã sửa và xác minh; L14-04 DEFER hợp lệ, theo dõi ở L0A-13. Không còn phát hiện mở trong phạm vi PR #48/#61.
 
 ## Cần người dùng
 
@@ -90,3 +96,5 @@ Sau khi merge: PR riêng gỡ `AUTHZ_ALLOW_MISSING_FIXTURE` (`.github/workflows/
 - **Quyết định:** không có (reviewer không quyết định).
 - **Câu hỏi mở:** ba mục ở "Cần người dùng".
 - **Bước tiếp:** Codex/tác giả trả lời các phát hiện → re-check → merge → PR gỡ cờ CI.
+- **Kiểm lại (31/10/2026, main@b26b3d9):** L14-01/02/03 verified, L14-04 DEFER chấp nhận (L0A-13 ghi lệch cần CR).
+  Còn mở: L14-04 ở L0A-13; câu lỗi thời về NT-A2/seed BQL trong README fixture (sau D-104/D-105).
