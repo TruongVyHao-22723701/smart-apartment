@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Header, HttpCode, Post, Req, Res } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { ApiProblemResponses } from '../platform';
+import { ApiProblemResponses, RateLimit } from '../platform';
 import { LoginDto, LoginResponseDto, MeDto } from './auth.dto';
 import { type AuthRequest, CSRF_COOKIE, Public, SESSION_COOKIE, sessionToken } from './auth.guard';
 import { AuthService, type LoginResult, type Me } from './auth.service';
@@ -31,6 +31,7 @@ export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
   @Public()
+  @RateLimit('login')
   @ApiOperation({ summary: 'Đăng nhập, cấp phiên + CSRF' })
   @ApiOkResponse({ type: LoginResponseDto })
   @ApiProblemResponses(400, 401, 429)

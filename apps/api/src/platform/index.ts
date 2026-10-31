@@ -38,5 +38,6 @@ export {
   type JobStatus,
   type JobView,
 } from './jobs/job-queue.port';
+export { RateLimit } from './ratelimit/rate-limit.service';
 export { PlatformModule } from './platform.module';
 export { TxRunner, type TxContext } from './tx/tx-context';

@@ -35,6 +35,7 @@ cost-effective and defensible solutions.
   write detailed findings to Markdown files, not chat.
 - Preserve source references and unresolved questions.
 - Never sacrifice accuracy to reduce tokens.
+- Terse git output: `git status -sb`, `git fetch -q`, `git diff --stat` first; full diff only for the file under review.
 - Context budget rules (decision lookup, STATE size, prompts with sections, handoff, haiku-scout for
   files over ~20 KB) are in `AGENTS.md` § Read order.
 
@@ -47,7 +48,9 @@ cost-effective and defensible solutions.
 - Delegation is opt-in: the main session does simple work itself. Project agents (`.claude/agents/`):
   `haiku-scout` (read-only discovery), `sonnet-engineer` (substantial engineering), `opus-architect`
   (high-risk architecture/review). One agent per independent workstream, disjoint files, no nesting.
-- USER DECISION 19/10/2026: the main session may call project agents on its own, without asking each time.
+- USER DECISION 19/10/2026: the main session may call project agents on its own, without asking each time
+  (narrowed 31/10/2026: only for isolatable, non-trivial work; main = Sonnet medium, Opus only for architecture,
+  complex security, key reviews, or after Sonnet failed with evidence; one task per session, handoff before switching).
   Routing: simple read-only flows (search, collecting, summarising, understanding context) go to `haiku-scout`;
   knowledge-heavy decisions on system design, full-stack engineering and deployment are first put to
   `opus-architect` as advisor, then the main session decides and reports what it advised. Agents never
