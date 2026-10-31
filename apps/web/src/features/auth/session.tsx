@@ -1,0 +1,89 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
+import { ApiProblem, problemOf, type UiProblem } from '../../app/problems';
+import { createSessionApi, type CurrentUser, type LoginInput } from './session-api';
+
+interface Session {
+  user: CurrentUser | null;
+  loading: boolean;
+  problem: UiProblem | null;
+  login: (input: LoginInput) => Promise<void>;
+  logout: () => Promise<void>;
+  reload: () => void;
+}
+
+const Context = createContext<Session | null>(null);
+
+export function SessionProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<CurrentUser | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [problem, setProblem] = useState<UiProblem | null>(null);
+  const [revision, setRevision] = useState(0);
+  const expired = useCallback(() => {
+    setUser(null);
+    setProblem({ message: 'Phiên đăng nhập đã hết. Vui lòng đăng nhập lại.' });
+  }, []);
+  const api = useMemo(() => createSessionApi(expired), [expired]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+    api
+      .me(controller.signal)
+      .then((me) => {
+        if (active) {
+          setUser(me);
+          setProblem(null);
+        }
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setProblem(
+            error instanceof ApiProblem && error.status === 401 ? null : problemOf(error, 'GET'),
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [api, revision]);
+
+  const login = async (input: LoginInput) => {
+    await api.login(input);
+    const me = await api.me();
+    setUser(me);
+    setProblem(null);
+  };
+  const logout = async () => {
+    if (!user) return;
+    await api.logout(user.id);
+    setUser(null);
+    setProblem(null);
+  };
+  const reload = () => {
+    setLoading(true);
+    setRevision((n) => n + 1);
+  };
+  return (
+    <Context.Provider value={{ user, loading, problem, login, logout, reload }}>
+      {children}
+    </Context.Provider>
+  );
+}
+
+export function useSession(): Session {
+  const context = useContext(Context);
+  if (!context) throw new Error('SessionProvider is required');
+  return context;
+}
