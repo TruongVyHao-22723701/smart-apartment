@@ -37,23 +37,27 @@
 | CL-08 | DEFER | Văn phong, không đổi nghĩa. | Để lượt sửa tài liệu sau. |
 
 ## Re-check (reviewer, after fixes)
+**Re-checked at:** `claude/close-l0a@f200466` (commit sửa `f200466`, sau `e65ca34`), ngày 31/10/2026. Số dòng theo tệp tại f200466.
+
 | ID | Verified fixed? (YES / NO) | Note |
 |---|---|---|
-| CL-01 | | |
-| CL-02 | | |
-| CL-03 | | |
-| CL-04 | | |
-| CL-05 | | |
-| CL-06 | | |
-| CL-07 | | |
-| CL-08 | | |
+| CL-01 | YES | `AGENTS.md:32-34`: "at their pinned versions", "Any other package or version change (including `npm audit fix`)". Ràng buộc về phiên bản đã trở lại. |
+| CL-02 | YES | `queue-l0b.md:79` (l0b-1) thêm `auth.module.ts`, `App.tsx`, `app/RoleShell.tsx`, chỉ phần đăng ký. `queue-l0b.md:100` (l0b-7) thêm `apps/web/index.html`, `apps/web/src/main.tsx`. `queue-l0b.md:34` thêm quy tắc "tệp đăng ký dùng chung … một PR tại một thời điểm". `app.module.ts` không có trong danh sách, nhưng chỉ làn A (L0B-2) có thể sửa nó, nên chấp nhận. |
+| CL-03 | YES | `AGENTS.md:43`: "No force push, no repo-setting changes." |
+| CL-04 | YES | `STATE.md:20`, `queue-l0b.md:21` và `AGENTS.md:34` đều ghi S01 / mỗi lát S cần brief riêng và người dùng gỡ D-002. |
+| CL-05 | NO (sửa một phần, còn Low, không chặn merge) | Đã sửa: dòng 7 có nhãn "hồ sơ trước khi đóng". Dòng 253 bỏ chữ "dưới đây" sai và nói rõ các câu "chưa đóng" ở trên là hồ sơ. Còn lại: dòng 23 vẫn ghi ở thì hiện tại "PR #63 còn cần review/merge … và người dùng xác nhận đóng L0A", ngay dưới bảng tóm tắt, không có nhãn lịch sử. Cột "Hành động tiếp" ở dòng 195-197 và đoạn "nếu người dùng duyệt Q7" ở dòng 202-205 cũng chưa có nhãn. Ghi chú ở dòng 253 nằm cuối tệp nên người đọc dòng 23 không thấy. Đề xuất (tùy chọn): thêm "(trước D-106)" vào câu cuối dòng 23 và vào tiêu đề đoạn dòng 202. Lý do giữ hồ sơ lịch sử của tác giả hợp lý. |
+| CL-06 | YES | `poc-results:253` dẫn run 41180353600, success tại `accfa2a` (FACT, `gh run list` lúc review). Hàng CI dòng 197 vẫn chỉ dẫn run cũ, nhưng bằng chứng đã có trong tệp. |
+| CL-07 | YES | `poc-results:121`: "`L0B-2` (brief L0B §6), trước `S04` / `S06`", khớp brief dòng 189. |
+| CL-08 | YES (chấp nhận DEFER) | Chỉ là văn phong, không đổi nghĩa. Ý (a) chuyển thành "Needs the user" 2. |
 
 ## Needs the user
 1. **Quyền tự động cho L0B.** Có cấp cho Claude quyền tự merge hoặc chạy không người trực ở L0B như D-092/D-094 không? Mặc định: **không**, giữ theo D-101 (người dùng merge mọi PR L0B).
 2. **Sửa lỗi mã L0A sau khi đóng lát.** Mặc định: được sửa nếu lỗi nằm trong ô "Được sửa" của task L0B đang làm. Nếu nằm ngoài, dừng và hỏi.
 
 ## Checkpoint
-- **Đã xong:** review PR #66 tại `claude/close-l0a@e65ca34`, gồm 2 Medium (CL-01 nới phiên bản gói, CL-02 thiếu tệp đăng ký trong phạm vi queue) và 6 Low. Kiểm D-106 với `poc-results`, D-097 Q7, D-101 và CI `main` (run 41180353600 success).
+- **Đã xong:** review PR #66 tại `claude/close-l0a@e65ca34`: 2 Medium (CL-01 nới phiên bản gói, CL-02 thiếu tệp đăng ký trong phạm vi queue) và 6 Low. Kiểm D-106 với `poc-results`, D-097 Q7, D-101 và CI `main` (run 41180353600 success).
+- **Re-check tại `f200466`:** CL-01…04, 06, 07 YES. CL-08 chấp nhận DEFER. CL-05 NO vì mới sửa một phần (dòng 23, 195-197, 202-205 vẫn ở thì hiện tại; Low, không chặn merge). Không có finding High/Medium mới. `declog.py check` 0 lỗi.
 - **Quyết định:** không ghi quyết định nào. Không sửa tệp được review.
-- **Câu hỏi mở:** hai mục ở "Needs the user".
-- **Bước tiếp:** tác giả trả lời CL-01…08 → reviewer re-check → CI PR xanh → người dùng merge.
+- **Câu hỏi mở:** hai mục ở "Needs the user". Tác giả có thể sửa nốt CL-05 (tùy chọn).
+- **Bước tiếp:** CI PR xanh → người dùng merge PR #66.
+- **Tác giả (31/10/2026):** sửa nốt CL-05 dòng 23 và 202 của `poc-results` (nhãn "Trước D-106") sau re-check f200466.

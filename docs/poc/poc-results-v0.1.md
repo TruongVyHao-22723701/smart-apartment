@@ -20,7 +20,7 @@ D-097 không biến nội dung thiết kế nào thành APPROVED; các CR vẫn 
 | PoC-6 | Giải mã QR | CHƯA CHẠY | - |
 | PoC-7 | Ranh giới module | ĐẠT | #31 |
 
-L0A-9/10/11/14/15 đều đã merge. `AUTHZ_ALLOW_MISSING_FIXTURE` đã gỡ ở #58; preflight hiện thất bại khi thiếu fixture, không dùng cờ bỏ qua trong lệnh tái lập. Bản tổng hợp cuối L0A-13 (PR #63) còn cần review/merge, kiểm CI của `main` sau merge và người dùng xác nhận đóng L0A; xem bảng điều kiện phía dưới. Không xem lệnh merge #60/#61/#62 là xác nhận đóng L0A.
+L0A-9/10/11/14/15 đều đã merge. `AUTHZ_ALLOW_MISSING_FIXTURE` đã gỡ ở #58; preflight hiện thất bại khi thiếu fixture, không dùng cờ bỏ qua trong lệnh tái lập. (Trước D-106:) bản tổng hợp cuối L0A-13 (PR #63) còn cần review/merge, kiểm CI của `main` sau merge và người dùng xác nhận đóng L0A; xem bảng điều kiện phía dưới. Không xem lệnh merge #60/#61/#62 là xác nhận đóng L0A.
 
 ## PoC-1 — SQL-first + lớp truy vấn có kiểu
 
@@ -199,7 +199,7 @@ PR này (queue §3.4b). Đầu ra "AGENTS Tooling" của brief §6 đã có sẵ
 | Re-check Low L0A-14 (#61) (không thuộc brief §8, nên làm trước Q7) | Đã điền trong `docs/reviews/claude-l0a-14.md`, PR #65 | Không còn việc |
 | Người dùng xác nhận đóng L0A | **ĐÃ CÓ** (D-106, 31/10/2026, sau merge #63): đóng L0A, chốt PoC-3 ĐẠT | Bắt đầu L0B theo D-101, `docs/handoff/codex/queue-l0b.md` |
 
-**Đề xuất ghi nhận sau này (PROPOSAL, không ghi decision-log ở PR này):** nếu
+**Đề xuất trước D-106 (đã thực hiện ở D-106):** nếu
 người dùng duyệt Q7, ghi quyết định đóng L0A, chốt PoC-3 ĐẠT, cùng các điều kiện
 bàn giao còn lại (PoC-4, quan hệ thật S01, PWA/QR L0B-7/8, CR-C/CR-L, requested_by S04/S06).
 Không thêm quyết định hoặc chuyển sang code L0B chỉ từ bản đề xuất này.
