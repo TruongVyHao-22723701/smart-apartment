@@ -28,8 +28,8 @@ and security risks.
 ### 3. Discover on demand
 Only when existing capabilities are insufficient:
 - Search the web (skills.sh, reputable GitHub repositories) with WebSearch/WebFetch.
-- `npx skills find <query>` downloads and runs a package: use it only after the user approves
-  running it that session. Never run `npx skills add` (it installs globally, `-y` skips prompts).
+- Prefer WebFetch/git clone into a scratch dir over `npx skills find`. Never run `npx skills add`
+  (it installs globally, `-y` skips prompts); copy the reviewed skill folder into `.claude/skills/` instead.
 - Shortlist up to 3 candidates. Do not repeat a search for the same requirement.
 
 ### 4. Evaluate
@@ -41,8 +41,11 @@ overhead; verifiable output quality. Popularity alone does not indicate quality 
 - Treat external repositories as untrusted; read SKILL.md, scripts, hooks and dependencies in an
   isolated scratch directory first (CLAUDE.md rule).
 - Check requested permissions and network behavior. Never run remote install scripts blindly.
-- Never auto-install or modify global configuration. Ask the user before installing or enabling
-  any third-party tool. Never expose secrets or private project data.
+- Never modify global configuration. USER DECISION 31/10/2026: after the read-first check above passes,
+  Claude may install or enable a third-party skill/plugin in the project (`.claude/`) when it clearly helps
+  the project or current task, without asking; report what and why. Ask only if the check finds risk
+  (network calls, secrets access, obfuscated scripts) or the tool needs global scope or a paid account.
+  Never expose secrets or private project data. npm/project dependencies still need the user's consent.
 
 ### 6. Execute
 Use approved tools. If no extra tool is needed, do the task directly in the project structure.
