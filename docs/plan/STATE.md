@@ -1,4 +1,7 @@
 # Project state (short) — update at the end of every task
+31/10/2026: D-103 — người dùng duyệt CR-003 loại B (B1…B5) trên PR #56 (sau D-102): 401 chung (bỏ `ACCOUNT_LOCKED`), tệp 5/10 MB, Kế toán/Thủ quỹ không thấy SĐT/email, `authz.denied` giới hạn tần suất, cột `job_queue.requested_by` (DBML đã thêm; migration + đổi code ở PR riêng khi consumer đầu cần, S04/S06).
+31/10/2026: D-102 — người dùng duyệt CR-003 loại A (PR #56, xếp chồng trên PR #54): áp A1…A12 vào api §3/§8.17, security §4/§8/§14.1, ui-flows UF-B13, DBML + views, data-model, gate3-closure, sequence, plan; A11 theo D-100. Chốt R56-02: khóa giới hạn `authz.denied` = (người, action, loại đối tượng), bộ đếm best-effort. Loại B đã duyệt ở D-103. DBML chưa parse lại.
+31/10/2026: CR-003 DRAFT (nhánh `claude/l0a-13-design-cr`, `docs/design/cr-003-l0a-deviations.md`): gom 16 lệch code L0A so với Gate 3 — 11 loại A (chỉ đồng bộ tài liệu) và 5 loại B (đổi hành vi, cần duyệt: ACCOUNT_LOCKED, giới hạn tệp 5/10 MB, PII Kế toán/Thủ quỹ, tần suất authz.denied, `job_queue.requested_by`); số CR-002 đã dùng ở `docs/requirements/`. Chờ người dùng duyệt; chưa sửa tài liệu APPROVED.
 
 31/10/2026: Claude hết hạn mức, bàn giao cho Codex qua `queue-l0a.md` §3 (thêm `l0a-14-lows`, giao lại `l0a-13`); Codex không merge, PR chờ Claude hoặc người dùng.
 31/10/2026: L0A-14 (#48, Codex) merged sau review opus (PR #57, 4 Low); gỡ cờ CI `AUTHZ_ALLOW_MISSING_FIXTURE`: thiếu fixture giờ làm cổng NT-A thất bại. L0A-10 (#51) merged. Còn L0A-15 (Codex) và L0A-13.

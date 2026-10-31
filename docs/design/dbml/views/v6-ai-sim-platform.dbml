@@ -184,7 +184,7 @@ Table approval_request {
     (subject_type, subject_id, round, step) [unique]
     (status, step_role, building_id)
   }
-  Note: 'FR-AUTH-04: CHECK decided_by <> requested_by khi cấu hình tách quyền bật (kiểm ở service + trigger). BQT bật/tắt = cấu hình (D-018).'
+  Note: 'FR-AUTH-04: Tách quyền khi cấu hình bật được giữ bằng service + trigger sa_approval_request_guard (không còn là CHECK cột). CHECK: step IN (1,2); round >= 1. BQT bật/tắt = cấu hình (D-018). Trigger sa_approval_request_guard giữ máy trạng thái (chỉ pending → approved/rejected/cancelled; bước sau chỉ khi bước trước approved) và maker-checker (decided_by khác requested_by và người đã duyệt bước trước), trừ khi giao dịch đặt GUC sa.separation_disabled = on (service đặt khi cấu hình tắt tách quyền; lớp phòng thủ thứ hai, không phải kiểm soát truy cập). CHECK: trạng thái khớp decided_by/decided_at/reason; cancelled có decided_at, decided_by có thể NULL (hệ thống hủy). Không DELETE (CR-003 A4).'
 }
 
 Table audit_log {
@@ -229,6 +229,7 @@ Table job_queue {
   id bigint [pk, increment]
   kind varchar(50) [not null, note: 'notify.deliver, notify.remind, fee.generate, maintenance.generate, ticket.overdue, retention.sweep, ai.a3.run, ticket.autoclose, residency.apply_end, residency.sweep_end (AF-006), alert.generate (AF-011)']
   payload jsonb [not null]
+  requested_by bigint [note: 'người khởi tạo (null = hệ thống/cron); quyền xem GET /jobs/{id}; thay khóa requested_by trong payload (D-103, CR-003 B5)']
   parent_job_id bigint [note: 'PROPOSAL rev.3 (SEQ-F1): job con trỏ job cha (fee.generate chunk ~50 căn); GET /jobs/{cha} tổng hợp từ con']
   dedupe_key varchar(150) [unique, note: 'chống tạo việc trùng; consumer idempotent. Quy ước chứa slot/kỳ (SEQ-F5): cron:<kind>:<slot>, fee.generate:{batch}:{version} (cha), fee.generate:{batch}:{version}:{chunk} (con). Không xóa dòng done trước hạn khử trùng (retention cấu hình): xóa dòng done = mất chống trùng']
   run_at timestamptz [not null, default: `now()`]
@@ -247,7 +248,7 @@ Table job_queue {
     (locked_until) [name: 'ix_job_reaper', note: 'partial: WHERE status = running — reaper trả job hết lease về queued/dead (SEQ-F3)']
     (parent_job_id, status)
   }
-  Note: 'ADR-P07: hàng đợi/outbox trong PostgreSQL, claim bằng FOR UPDATE SKIP LOCKED; INSERT cùng giao dịch nghiệp vụ. Không chứa PII trong payload (dùng id).'
+  Note: 'ADR-P07: hàng đợi/outbox trong PostgreSQL, claim bằng FOR UPDATE SKIP LOCKED; INSERT cùng giao dịch nghiệp vụ. Không chứa PII trong payload (dùng id). CHECK: payload là object JSON; attempts >= 0; max_attempts >= 1; status=running ⇔ có locked_by/locked_until; finished_at đặt ⇔ status in (done, failed, dead) (CR-003 A4).'
 }
 
 Table idempotency_key {
@@ -275,7 +276,10 @@ Table file_object {
   created_at timestamptz [not null, default: `now()`]
   retention_until date [note: 'FR-AUD-06: ảnh đồng hồ (12 tháng, cấu hình)']
   deleted_at timestamptz [note: 'xóa mềm bởi job retention; tệp thật xóa khỏi volume']
-  Note: 'Ảnh cư dân/đồng hồ có thể chứa PII (PII:image). Không gửi ra ngoài (D-022, FR-AI-04).'
+  indexes {
+    (uploaded_by, created_at)
+  }
+  Note: 'Ảnh cư dân/đồng hồ có thể chứa PII (PII:image). Không gửi ra ngoài (D-022, FR-AI-04). CHECK: sha256 là 64 hex thường; size_bytes > 0. sa_app chỉ INSERT/SELECT và UPDATE deleted_at. Không có cột đã-gắn (AF-014): FileAttachPort.claim quyết định (CR-003 A3).'
 }
 
 Table attachment {
@@ -290,6 +294,11 @@ Table attachment {
   Note: 'Liên kết đa hình tới tệp (không FK tới owner; kiểm ở service). FR-NTF-07, FR-TKT-01.'
 }
 
+Table building [headercolor: #888888] {
+  id bigint [pk]
+  Note: 'tham chiếu - bảng thuộc hình khác'
+}
+
 Table ticket [headercolor: #888888] {
   id bigint [pk]
   Note: 'tham chiếu - bảng thuộc hình khác'
@@ -300,11 +309,7 @@ Table meter_reading [headercolor: #888888] {
   Note: 'tham chiếu - bảng thuộc hình khác'
 }
 
-Table building [headercolor: #888888] {
-  id bigint [pk]
-  Note: 'tham chiếu - bảng thuộc hình khác'
-}
-
+Ref: approval_request.building_id > building.id
 Ref: job_queue.parent_job_id > job_queue.id
 Ref: attachment.file_id > file_object.id
 Ref: kb_document_version.document_id > kb_document.id
@@ -313,6 +318,7 @@ Ref: anomaly_flag.reading_id > meter_reading.id
 Ref: anomaly_flag.building_id > building.id
 Ref: iot_device.building_id > building.id
 Ref: iot_event.device_id > iot_device.id
+Ref: audit_log.building_id > building.id
 Ref: audit_log.corrects_audit_id - audit_log.id
 Ref: master_data_change.building_id > building.id
 

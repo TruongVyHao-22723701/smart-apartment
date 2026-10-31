@@ -49,7 +49,7 @@ Vai trò theo security §2/§5.2: RES Cư dân · HC Hành chính/CSKH · BQL Tr
 | BV | mobile | chốt (cổng), quét QR, nhập bù, tra cứu xe, nhật ký chốt | tra cứu xe **chỉ đọc, trường tối thiểu, không công nợ** |
 | QT | desktop | tài khoản/vai trò, cấu hình hệ thống, loại phí, tiện ích, trạng thái AI | không tự có quyền nghiệp vụ tài chính/vận hành |
 
-Đăng nhập chung một màn hình; sau đăng nhập `GET /auth/me` trả vai trò và căn hiệu lực, client chọn shell. Tài khoản nhiều vai trò (nhân viên cũng là cư dân) thấy bộ chọn "Vào với tư cách…" (tab Cư dân gắn căn riêng, FR-AUTH-01).
+Đăng nhập chung một màn hình; sau đăng nhập `GET /auth/me` trả vai trò và căn hiệu lực, client chọn shell. Tài khoản nhiều vai trò (nhân viên cũng là cư dân) thấy bộ chọn "Vào với tư cách…" (tab Cư dân gắn căn riêng, FR-AUTH-01). Mặc định mở shell của vai trò đứng đầu theo thứ tự bảng này (nhân viên kiêm cư dân vào Cư dân trước); người dùng đổi bằng bộ chọn. Chọn tòa/căn cụ thể làm ở lát RES (S01). Lọc shell chỉ là tiện lợi UI (U1), quyền vẫn do máy chủ kiểm (D-100, CR-003 A11).
 
 ---
 
@@ -121,6 +121,7 @@ Cột **Endpoint** dùng tên trong api-contract §8 (action trong ngoặc khi c
 | UF-B8 Duyệt danh mục & kế hoạch | BL-14 Thiết bị/đồng hồ/cổng (đề nghị–duyệt), kế hoạch bảo trì (BQT nối tiếp nếu bật), nhập biên bản nhà thầu hộ, xác nhận kết quả work order, kiểm sơ bộ bàn giao ticket | `POST /asset-changes/{id}/approve`, `/meter-changes/{id}/approve`, `/gate-changes/{id}/approve`, `/maintenance-plans/{id}/approve`, `POST /tickets/{id}/contractor-records`, `/work-orders/{id}/confirm`, `/tickets/{id}/handover-check` | FR-MNT-01, FR-MNT-05, FR-MNT-06, FR-MNT-09, FR-TKT-03, FR-TKT-07, FR-MTR-05, FR-QR-07 | SC-112 |
 | UF-B9 Tiện ích | BL-15 Đóng/mở tiện ích để bảo trì (xem trước số lượt tương lai sẽ hủy) ; danh sách đặt kèm cảnh báo nợ chỉ để BQL tham khảo | `POST /amenities/{id}/maintenance-close`, `GET /amenity-bookings` | FR-AMN-06, FR-AMN-08 | SC-116 |
 | UF-B10 Báo cáo, nhật ký | BL-16 Báo cáo (aging, ticket, bảo trì, chỉ số bất thường, thất thoát) + Xuất tệp · BL-17 Nhật ký thao tác (chỉ đọc; bản đính chính bổ sung) | `GET /reports/{name}`, `POST /reports/{name}/export`, `GET /audit-logs`, `POST /audit-logs/{id}/corrections` | FR-AUD-01…05, FR-AUD-07, FR-PAY-10, FR-TKT-10, FR-MNT-07, FR-AI-14 | SC-114, SC-411 |
+| UF-B13 Thu hồi QR khách/shipper trong tòa | BL-19 Danh sách QR của tòa mình → [Thu hồi ngay] (QR do người khác tạo); tòa khác không thấy (404); Hành chính/CSKH không có nút (D-099) | `GET /access-passes` (`access_pass.read`), `POST /access-passes/{id}/revoke` (`access_pass.revoke`) | FR-QR-06 | – |
 | UF-B11 Kill Switch (kích hoạt) | BL-18 Trạng thái AI (Kill Switch, AI cục bộ, External LLM `L0`, tính năng) + nút **Kích hoạt** kèm lý do; **không có nút hủy** (chỉ QT) | `GET /ai/status`, `POST /ai/control/killswitch` | FR-AI-02, FR-AI-16 | SC-301 |
 | UF-B12 Sự cố | xem UF-X | | | |
 
@@ -192,7 +193,7 @@ Quy tắc chung: mọi lỗi hiển thị `title`/`detail` tiếng Việt từ m
 |---|---|
 | 400 `BAD_REQUEST` | Báo lỗi cạnh trường nếu có `errors[].field`; không đóng biểu mẫu |
 | 401 `UNAUTHENTICATED` | Hộp thoại đăng nhập lại tại chỗ, khóa theo tài khoản ban đầu; đổi tài khoản thì xóa nháp và thao tác chờ, không tự gửi lại (§3.8) |
-| 401 `ACCOUNT_LOCKED` | Màn hình đăng nhập: "Tài khoản tạm khóa, thử lại sau hoặc liên hệ BQL"; không tiết lộ thời hạn chính xác nếu máy chủ không trả |
+| 401 `UNAUTHENTICATED` ở `POST /auth/login` | Màn hình đăng nhập hiện đúng thông điệp máy chủ ("…hoặc tài khoản đang tạm khóa. Hãy thử lại sau"); không có màn hình khóa riêng và không đếm ngược (D-093a, CR-003 B1) |
 | 403 `FORBIDDEN` | "Bạn không có quyền thực hiện thao tác này" + ẩn nút ở lần hiển thị sau; không gợi ý quyền nào thiếu |
 | 403 `CSRF_INVALID` | Lấy lại phiên (`GET /auth/me`) rồi thử lại **một lần** với đúng `Idempotency-Key`; vẫn lỗi thì yêu cầu đăng nhập lại |
 | 403 `SEPARATION_OF_DUTIES` | "Bạn là người lập, cần người khác duyệt" tại nút Duyệt; nút bị vô hiệu cho đối tượng đó |

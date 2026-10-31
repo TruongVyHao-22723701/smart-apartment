@@ -126,7 +126,7 @@ Table user_account {
   password_changed_at timestamptz [not null, default: `now()`]
   created_by bigint
   created_at timestamptz [not null, default: `now()`]
-  Note: 'FR-AUTH-01, NFR-01. Ngưỡng/thời gian khóa là cấu hình (SR-03).'
+  Note: 'FR-AUTH-01, NFR-01. Ngưỡng/thời gian khóa là cấu hình (SR-03). Ràng buộc: UNIQUE chỉ mục lower(login_id); CHECK failed_count >= 0 (CR-003 A4).'
 }
 
 Table role {
@@ -143,14 +143,14 @@ Table role_assignment {
   building_id bigint [note: 'bắt buộc khi scope=building']
   unit_id bigint [note: 'bắt buộc khi scope=unit']
   valid_from date [not null]
-  valid_to date
+  valid_to date [note: 'ngày kết thúc, có tính: hiệu lực [valid_from, valid_to] như residency (D-093); CHECK valid_to >= valid_from']
   granted_by bigint [not null]
   created_at timestamptz [not null, default: `now()`]
   indexes {
     (user_id, valid_to)
     (role_code, building_id)
   }
-  Note: 'FR-AUTH-02, FR-AUTH-07. Thay đổi ghi audit_log. Role RESIDENT: quyền thực tế suy từ residency hiệu lực, không từ scope.'
+  Note: 'FR-AUTH-02, FR-AUTH-07. Thay đổi ghi audit_log. Role RESIDENT: quyền thực tế suy từ residency hiệu lực, không từ scope. CHECK hình dạng theo scope: global ⇒ không tòa/căn; building ⇒ có tòa, không căn; unit ⇒ có căn.'
 }
 
 Table auth_session {
