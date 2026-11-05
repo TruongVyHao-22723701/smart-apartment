@@ -361,6 +361,91 @@ export interface paths {
         patch: operations["PeopleController_tenancyNote"];
         trace?: never;
     };
+    "/config/values": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Giá trị cấu hình hiệu lực tại một ngày, hoặc lịch sử phiên bản */
+        get: operations["ConfigController_values"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/config/water-tiers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bậc giá nước: bộ đang hiệu lực và các bộ trước đó */
+        get: operations["ConfigController_waterTiers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/config/change-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Đề nghị thay đổi cấu hình (kèm bậc nước dự thảo, căn cứ, các bước duyệt) */
+        get: operations["ConfigController_changeRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fee-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh mục loại phí */
+        get: operations["ConfigController_feeTypes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fee-types/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Bật/tắt một loại phí (QT-04) */
+        patch: operations["ConfigController_setFeeType"];
+        trace?: never;
+    };
     "/jobs/{id}": {
         parameters: {
             query?: never;
@@ -662,6 +747,112 @@ export interface components {
              * @example Đã hướng dẫn cư dân đăng ký tạm trú
              */
             note: string;
+        };
+        ConfigValueItemDto: {
+            /** @example fee.mgmt.unit_price_vnd_per_m2 */
+            param_key: string;
+            /** @enum {string} */
+            category: "money" | "deadline" | "resident_rights" | "technical" | "unclassified";
+            /** @description null = toàn dự án */
+            building_id: string | null;
+            /** @example 9500 */
+            value_text: string;
+            /** @enum {string} */
+            value_type: "int" | "decimal" | "bool" | "text" | "duration";
+            /** @example 2026-01-01 */
+            effective_from: string;
+            /** @description null chỉ với khóa technical */
+            change_request_id: string | null;
+        };
+        ConfigValueListDto: {
+            items: components["schemas"]["ConfigValueItemDto"][];
+        };
+        WaterTierDto: {
+            /** @example 1 */
+            tier_no: number;
+            /** @example 0 */
+            from_m3: number;
+            /**
+             * @description null = không giới hạn
+             * @example 10
+             */
+            to_m3: number | null;
+            /** @example 6000 */
+            price_vnd_per_m3: number;
+        };
+        WaterTierSetDto: {
+            /** @example 2026-01-01 */
+            effective_from: string;
+            /** @example per_meter */
+            norm_basis: string;
+            /** @example 1 */
+            change_request_id: string;
+            tiers: components["schemas"]["WaterTierDto"][];
+        };
+        WaterTiersDto: {
+            /** @description Bộ bậc đang hiệu lực tại `at` */
+            current: components["schemas"]["WaterTierSetDto"] | null;
+            /** @description Mọi bộ bậc, mới nhất trước */
+            items: components["schemas"]["WaterTierSetDto"][];
+        };
+        ApprovalStepDto: {
+            /** @example 1 */
+            step: number;
+            /** @example BQL_HEAD */
+            step_role: string;
+            /** @enum {string} */
+            status: "pending" | "approved" | "rejected" | "cancelled";
+            decided_by: string | null;
+            decided_at: string | null;
+            reason: string | null;
+        };
+        ChangeRequestDto: {
+            /** @example 1 */
+            id: string;
+            /** @example fee.mgmt.unit_price_vnd_per_m2 */
+            param_key: string;
+            /** @enum {string} */
+            category: "money" | "deadline" | "resident_rights" | "technical" | "unclassified";
+            building_id: string | null;
+            /** @description null với bộ bậc nước (xem tiers) */
+            value_text: string | null;
+            /** @enum {string} */
+            value_type: "int" | "decimal" | "bool" | "text" | "duration" | "water_tier";
+            /** @example 2026-12-01 */
+            effective_from: string;
+            /** @enum {string|null} */
+            basis_type: "contract" | "conference_resolution" | "tariff_decision" | "other" | null;
+            basis_file_id: string | null;
+            /** @enum {string} */
+            status: "pending" | "approved" | "rejected" | "cancelled";
+            /** @example 4 */
+            requested_by: string;
+            /** @example 2026-11-05T03:00:00.000Z */
+            created_at: string;
+            /** @description Bậc nước dự thảo (chỉ với value_type=water_tier) */
+            tiers: components["schemas"]["WaterTierDto"][];
+            approvals: components["schemas"]["ApprovalStepDto"][];
+        };
+        ChangeRequestListDto: {
+            items: components["schemas"]["ChangeRequestDto"][];
+            next_cursor: string | null;
+        };
+        FeeTypeDto: {
+            /** @example 1 */
+            id: string;
+            /** @example water */
+            code: string;
+            /** @example Phí nước */
+            name: string;
+            enabled: boolean;
+            /** @example 1 */
+            alloc_priority: number;
+        };
+        FeeTypeListDto: {
+            items: components["schemas"]["FeeTypeDto"][];
+        };
+        UpdateFeeTypeDto: {
+            enabled: boolean;
         };
         JobChildrenDto: {
             total: number;
@@ -2316,6 +2507,258 @@ export interface operations {
             };
             /** @description Lỗi (application/problem+json, api-contract §3) */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    ConfigController_values: {
+        parameters: {
+            query?: {
+                key?: string;
+                /** @description Thêm giá trị riêng của tòa; bỏ trống = cấp dự án */
+                building_id?: string;
+                /** @description Ngày áp dụng (mặc định hôm nay, giờ VN) */
+                at?: string;
+                /** @description true = mọi phiên bản (lịch sử) thay vì giá trị hiệu lực tại `at` */
+                history?: "true" | "false";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigValueListDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    ConfigController_waterTiers: {
+        parameters: {
+            query?: {
+                at?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaterTiersDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    ConfigController_changeRequests: {
+        parameters: {
+            query?: {
+                status?: "pending" | "approved" | "rejected" | "cancelled";
+                param_key?: string;
+                limit?: number;
+                /** @description next_cursor của trang trước */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeRequestListDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    ConfigController_feeTypes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeeTypeListDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    ConfigController_setFeeType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateFeeTypeDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeeTypeDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

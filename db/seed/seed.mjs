@@ -17,6 +17,7 @@ import {
   SEED_TIME,
   units,
 } from './data.mjs';
+import { APPROVED_VALUES, EFFECTIVE_FROM, TECHNICAL_VALUES, WATER_TIERS } from './cfg-data.mjs';
 
 // Same parameters as apps/api/src/auth/password.ts (ARGON2_OPTIONS); a test checks they agree.
 export const ARGON2_OPTIONS = {
@@ -30,7 +31,8 @@ export const hashPassword = (password) => argon2.hash(password.normalize('NFC'),
 export const newPassword = () => randomBytes(12).toString('base64url');
 
 /** Reference data loaded by migrations; every other public table must be empty before seeding. */
-const REFERENCE_TABLES = ['role', 'pgmigrations'];
+// config_key and fee_type are filled by the CFG migration (catalogue), like role.
+const REFERENCE_TABLES = ['role', 'pgmigrations', 'config_key', 'fee_type'];
 
 /** Throws if any public table (except reference data) already has rows. */
 async function assertEmpty(client) {
@@ -154,6 +156,65 @@ export async function seed() {
           SEED_TIME,
           sysadminId,
         ],
+      );
+    }
+    // Configuration baseline: approved requests (accountant proposes, BQL head approves) + technical keys.
+    const accountantId = userIdByLogin[ACCOUNTS.find((a) => a.role === 'ACCOUNTANT').login];
+    const approve = async (changeRequestId) => {
+      const { rows } = await client.query(
+        `INSERT INTO approval_request (subject_type, subject_id, step, step_role, requested_by, created_at)
+         VALUES ('config_change_request', $1, 1, 'BQL_HEAD', $2, $3) RETURNING id`,
+        [changeRequestId, accountantId, SEED_TIME],
+      );
+      await client.query(
+        `UPDATE approval_request SET status = 'approved', decided_by = $2, decided_at = $3 WHERE id = $1`,
+        [rows[0].id, bqlId, SEED_TIME],
+      );
+      await client.query(`UPDATE config_change_request SET status = 'approved' WHERE id = $1`, [
+        changeRequestId,
+      ]);
+    };
+    const newRequest = async (key, text, type, basis) => {
+      const { rows } = await client.query(
+        `INSERT INTO config_change_request (param_key, value_text, value_type, effective_from, basis_type,
+                                            requested_by, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+        [key, text, type, EFFECTIVE_FROM, basis, accountantId, SEED_TIME],
+      );
+      return rows[0].id;
+    };
+    for (const v of APPROVED_VALUES) {
+      const id = await newRequest(v.key, v.text, v.type, v.basis);
+      await approve(id);
+      await client.query(
+        `INSERT INTO config_value (param_key, value_text, value_type, effective_from, change_request_id,
+                                   created_by, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [v.key, v.text, v.type, EFFECTIVE_FROM, id, bqlId, SEED_TIME],
+      );
+    }
+    for (const v of TECHNICAL_VALUES) {
+      await client.query(
+        `INSERT INTO config_value (param_key, value_text, value_type, effective_from, created_by, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [v.key, v.text, v.type, EFFECTIVE_FROM, sysadminId, SEED_TIME],
+      );
+    }
+    const tierRequest = await newRequest('fee.water.tiers', null, 'water_tier', 'tariff_decision');
+    for (const t of WATER_TIERS) {
+      await client.query(
+        `INSERT INTO water_tier_draft (change_request_id, tier_no, from_m3, to_m3, price_vnd_per_m3)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [tierRequest, t.tier, t.from, t.to, t.price],
+      );
+    }
+    await approve(tierRequest);
+    for (const t of WATER_TIERS) {
+      await client.query(
+        `INSERT INTO water_tier (effective_from, tier_no, from_m3, to_m3, price_vnd_per_m3, change_request_id,
+                                 created_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [EFFECTIVE_FROM, t.tier, t.from, t.to, t.price, tierRequest, bqlId],
       );
     }
     await client.query('COMMIT');
