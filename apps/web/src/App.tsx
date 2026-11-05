@@ -28,6 +28,8 @@ function SessionRoutes() {
       <Route
         path="/admin/config"
         element={user ? <ConfigPage key={user.id} /> : <Navigate to="/login" replace />}
+      />
+      <Route
         path="/notices"
         element={user ? <ResidentInboxPage key={user.id} /> : <Navigate to="/login" replace />}
       />
