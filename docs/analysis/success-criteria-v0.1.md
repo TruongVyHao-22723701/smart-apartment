@@ -87,10 +87,10 @@ Cột "Cách kiểm chứng": **T** = test tự động · **S** = kịch bản 
 
 | ID | Tiêu chí | Cách | Bằng chứng |
 |---|---|---|---|
-| SC-501 | Simulator phát sự kiện **lặp, trễ, mất kết nối**; hệ thống có cơ chế **chống tạo trùng** theo định danh sự kiện (EX-713) | T | Test chuỗi sự kiện |
-| SC-502 | Dữ liệu gắn `nguồn = giả lập`; không dùng để kết luận thực tế (EX-774) | R | Dữ liệu mẫu |
-| SC-503 | Không có "bình thường" thay cho "không biết" khi thiết bị im lặng ([S13] §4.4) | T | Test im lặng |
-| SC-504 | Ghi rõ trong luận văn: simulator **không chứng minh** mạng/cảm biến thật | R | Mục hạn chế |
+| SC-501 | **CUT (D-117)** · Simulator phát sự kiện **lặp, trễ, mất kết nối**; hệ thống có cơ chế **chống tạo trùng** theo định danh sự kiện (EX-713) | T | Test chuỗi sự kiện |
+| SC-502 | **CUT (D-117)** · Dữ liệu gắn `nguồn = giả lập`; không dùng để kết luận thực tế (EX-774) | R | Dữ liệu mẫu |
+| SC-503 | **CUT (D-117)** · Không có "bình thường" thay cho "không biết" khi thiết bị im lặng ([S13] §4.4) | T | Test im lặng |
+| SC-504 | **CUT (D-117)** · Ghi rõ trong luận văn: simulator **không chứng minh** mạng/cảm biến thật | R | Mục hạn chế |
 
 ---
 
@@ -108,7 +108,7 @@ Chạy trên dữ liệu tổng hợp 2 tòa (§7). Mỗi kịch bản có ngư�
 | DEMO-06 | **Điều chỉnh sau phát hành:** phát hiện sai đơn giá; chưa thu → hủy và phát hành thay thế; đã thu → bút toán điều chỉnh; tra nhật ký | A-06, A-04, A-13 | SC-107, 108, 114 | 1 |
 | DEMO-07 | **Chuyển nhà giữa kỳ:** kết thúc quan hệ → quyền app/QR/thẻ thu hồi → quan hệ mới → nợ vẫn gắn căn | A-05, A-04 | SC-102, 115 | 1 |
 | DEMO-08 | **A2 và A3:** hỏi nội quy có nguồn; câu hỏi ngoài tài liệu bị từ chối; hỏi dữ liệu căn khác bị từ chối; chuỗi chỉ số bất thường gắn cờ | cư dân, A-08 | SC-303, 304 | 3 |
-| DEMO-09 | **IoT giả lập (nếu làm):** phát sự kiện trùng/trễ/mất; không tạo trùng | simulator | SC-501…503 | 5 |
+| DEMO-09 | **CUT (D-117)** · **IoT giả lập (nếu làm):** phát sự kiện trùng/trễ/mất; không tạo trùng | simulator | SC-501…503 | 5 |
 
 ---
 

@@ -1,7 +1,7 @@
 # Đặc tả yêu cầu hệ thống (SRS gọn) — v0.1 (TASK-005)
 
 **Trạng thái:** APPROVED (Gate 1, 19/10/2026, D-036, D-039 bản PlantUML; mức nghiệp vụ, ASSUMPTION và SR-xx vẫn là mặc định) · **Ngày:** 18/10/2026
-**Sửa đổi:** rev.3 — ô BQL hàng "Tạo QR khách/shipper" làm rõ quyền thu hồi theo D-099 (31/10/2026). rev.2 — NFR-12 đặt RPO/RTO theo D-098 (31/10/2026, USER DECISION). rev.1 — áp dụng [CR-001](change-request-cr-001-v0.1.md) ngày 19/10/2026 theo lệnh người dùng (D-061…D-077). Các mục CR-001 là USER DECISION; **không** phải phê duyệt Gate 3. Dòng có "(CR-001)" là nội dung mới/sửa; mục OPEN của CR-001 ghi ở §8 (SR-10…SR-14).
+**Sửa đổi:** rev.4 — áp [CR-005](../design/cr-005-online-scope.md) theo D-116/D-117 (05/11/2026): khung "production-grade, online, dữ liệu tổng hợp"; FR-SIM-01…04 đánh dấu CUT. rev.3 — ô BQL hàng "Tạo QR khách/shipper" làm rõ quyền thu hồi theo D-099 (31/10/2026). rev.2 — NFR-12 đặt RPO/RTO theo D-098 (31/10/2026, USER DECISION). rev.1 — áp dụng [CR-001](change-request-cr-001-v0.1.md) ngày 19/10/2026 theo lệnh người dùng (D-061…D-077). Các mục CR-001 là USER DECISION; **không** phải phê duyệt Gate 3. Dòng có "(CR-001)" là nội dung mới/sửa; mục OPEN của CR-001 ghi ở §8 (SR-10…SR-14).
 **Cơ sở cho phép:** D-031 (gỡ D-002 chỉ cho SRS + AC). **Chưa** kiến trúc, stack, ERD, API, code.
 **Đầu vào:** [process-catalog](../analysis/process-catalog-v0.1.md) (P, BR, EX, ST) · [success-criteria](../analysis/success-criteria-v0.1.md) (SC, DEMO) · [boundary](../analysis/business-domain-and-boundary-v0.1.md) · [decision-log](../../research/decision-log.md) (D-009…D-032).
 **Cấu trúc tham chiếu (PROPOSAL):** ISO/IEC/IEEE 29148 (mức chọn lọc) và ISO/IEC 25010 cho NFR; chưa đối chiếu văn bản chuẩn.
@@ -12,9 +12,9 @@ Nhãn: SOURCE CLAIM · ASSUMPTION · PROPOSAL · USER DECISION. Giá trị trong
 
 ## 1. Mục đích, phạm vi, nguyên tắc
 
-**Mục đích:** hệ thống thông tin quản lý vận hành một dự án chung cư (2 tòa trong demo), dùng chung một BQL; web cho BQL/kế toán/kỹ thuật/BQT, ứng dụng web/di động cho cư dân và bảo vệ. Prototype học thuật (D-004), dữ liệu tổng hợp (D-022).
+**Mục đích:** hệ thống thông tin quản lý vận hành một dự án chung cư (2 tòa trong demo), dùng chung một BQL; web cho BQL/kế toán/kỹ thuật/BQT, ứng dụng web/di động cho cư dân và bảo vệ. Sản phẩm production-grade, triển khai online, sẵn sàng pilot (D-116, CR-005); dữ liệu tổng hợp, không cư dân thật/PII thật (D-022). Phạm vi chức năng không đổi trừ IoT giả lập bị cắt (D-117). *(Trước rev.4: "Prototype học thuật, D-004".)*
 
-**Trong phạm vi (đợt):** Đợt 1 L1–L9 + V1 + U1 · Đợt 2 Q1–Q3 · Đợt 3 A1–A3 · Đợt 4 A4 · Đợt 5 IoT giả lập (D-009…D-012, D-017, D-025).
+**Trong phạm vi (đợt):** Đợt 1 L1–L9 + V1 + U1 · Đợt 2 Q1–Q3 · Đợt 3 A1–A3 · Đợt 4 A4 · ~~Đợt 5 IoT giả lập~~ **CUT** (D-117, CR-005; D-009…D-012, D-017, D-025).
 
 **Ngoài phạm vi:** tiền điện sinh hoạt (D-014); thanh toán thật, trung gian thanh toán, xử lý thẻ; hóa đơn thuế, kế toán thuế, ERP; quỹ bảo trì, hội nghị, biểu quyết, công khai tài chính; marketplace, OTA, bảo hiểm, tiện ích bên ngoài; ANPR, nhận diện khuôn mặt, barrier/van/thang máy/thẻ vật lý; BMS/CCTV/Access Control thật; dự báo bảo trì, BIM; thay thế đăng ký cư trú nhà nước. (proposal §3.2E; boundary §5, §8.)
 
@@ -320,10 +320,10 @@ Mỗi bảng: **ID · Yêu cầu · Đợt · Ưu tiên · Truy vết · AC (Giv
 | FR-OCR-01 | OCR đọc số từ ảnh đồng hồ; **người xác nhận trước khi lưu** | 4 | M | A4; SC-401 | **Given** ảnh hợp lệ **When** OCR trả số **Then** hiện để xác nhận; chưa lưu cho đến khi người xác nhận. **T** |
 | FR-OCR-02 | Không lưu số sai/chưa xác nhận; nhập tay luôn dùng được | 4 | M | SC-402 | **Given** OCR lỗi **When** người nhập tay **Then** lưu bằng nguồn `nhập tay`. **T** |
 | FR-OCR-03 | Chỉ bật khi có bộ ảnh có quyền sử dụng (100–200) và kiểm kê giấy phép | 4 | M | SC-403, 404; A05 | **Given** thiếu ảnh hợp lệ **When** đánh giá **Then** ghi "không đánh giá" thay vì dùng ảnh chưa rõ quyền. **R** |
-| FR-SIM-01 | Simulator phát sự kiện lặp, trễ, mất kết nối | 5 | S | SC-501 | **Given** simulator **When** chạy kịch bản **Then** sự kiện lặp/trễ/mất xuất hiện theo cấu hình. **T** |
-| FR-SIM-02 | Chống tạo trùng theo định danh sự kiện | 5 | S | EX-713; SC-501 | **Given** sự kiện trùng định danh **When** nhận **Then** chỉ ghi một bản. **T** |
-| FR-SIM-03 | Dữ liệu gắn `nguồn = giả lập`; không dùng để kết luận thực tế | 5 | S | EX-774; SC-502 | **Given** dữ liệu giả lập **When** hiển thị **Then** có nhãn; báo cáo tách riêng. **T** |
-| FR-SIM-04 | Thiết bị im lặng ≠ "bình thường" (trạng thái "không biết") | 5 | S | SC-503 | **Given** thiết bị không phát trong khoảng cấu hình **When** kiểm tra **Then** trạng thái Không rõ, không phải Bình thường. **T** |
+| FR-SIM-01 | **CUT (D-117)** · Simulator phát sự kiện lặp, trễ, mất kết nối | 5 | S | SC-501 | **Given** simulator **When** chạy kịch bản **Then** sự kiện lặp/trễ/mất xuất hiện theo cấu hình. **T** |
+| FR-SIM-02 | **CUT (D-117)** · Chống tạo trùng theo định danh sự kiện | 5 | S | EX-713; SC-501 | **Given** sự kiện trùng định danh **When** nhận **Then** chỉ ghi một bản. **T** |
+| FR-SIM-03 | **CUT (D-117)** · Dữ liệu gắn `nguồn = giả lập`; không dùng để kết luận thực tế | 5 | S | EX-774; SC-502 | **Given** dữ liệu giả lập **When** hiển thị **Then** có nhãn; báo cáo tách riêng. **T** |
+| FR-SIM-04 | **CUT (D-117)** · Thiết bị im lặng ≠ "bình thường" (trạng thái "không biết") | 5 | S | SC-503 | **Given** thiết bị không phát trong khoảng cấu hình **When** kiểm tra **Then** trạng thái Không rõ, không phải Bình thường. **T** |
 
 ---
 
@@ -337,7 +337,7 @@ Mỗi bảng: **ID · Yêu cầu · Đợt · Ưu tiên · Truy vết · AC (Giv
 | NFR-04 | Riêng tư — PII | Dữ liệu cá nhân gắn nhãn PII; tối thiểu hóa; không PII thật trong repo/dữ liệu demo; chưa chọn luật áp dụng (A09) | 1 | D-022; BA-03; SC-413, 414 | **Given** kho mã nguồn **When** quét **Then** không có dữ liệu cá nhân thật. **R + T** |
 | NFR-05 | Toàn vẹn | Giao dịch tiền và nhật ký không mất khi lỗi giữa chừng; ghi nhận tiền/lượt QR/đặt chỗ theo giao dịch nguyên tử | 1 | SC-203, 407, 422 | **Given** lỗi giữa lúc ghi thu **When** khôi phục **Then** hoặc đã ghi đủ hoặc không ghi. **T** |
 | NFR-06 | Tiền tệ, thời gian, ngôn ngữ | VND (số nguyên đồng, không sai số làm tròn); múi giờ Asia/Ho_Chi_Minh; giao diện tiếng Việt có dấu | 1 | proposal §5.6; SC-412 | **Given** phép tính phí **When** so tính tay **Then** không lệch đồng; ngày giờ hiển thị theo múi giờ. **T** |
-| NFR-07 | Khả dụng demo | Chạy trên môi trường demo của nhóm; có thể khôi phục dữ liệu mẫu; không cam kết sẵn sàng vận hành thật | 1 | D-004; SC-431 | **Given** môi trường demo **When** nạp lại dữ liệu mẫu **Then** trạng thái đầu kịch bản được khôi phục. **T** |
+| NFR-07 | Khả dụng demo / online | Chạy online trên VPS staging và prod của nhóm (D-116) với dữ liệu tổng hợp; có thể khôi phục dữ liệu mẫu; sẵn sàng pilot nhưng không cam kết SLA hay vận hành với cư dân thật *(rev.4, CR-005)* | 1 | D-004; SC-431 | **Given** môi trường demo **When** nạp lại dữ liệu mẫu **Then** trạng thái đầu kịch bản được khôi phục. **T** |
 | NFR-08 | Hiệu năng demo (giữ chỗ) | Phát hành 1 kỳ cho toàn bộ căn ≤ ((60 s)); thao tác thường ≤ ((2 s)) với dữ liệu 2 tòa | 1 | SC-431, 432; T-02 | **Given** dữ liệu 2 tòa **When** phát hành kỳ **Then** trong ngưỡng cấu hình; số liệu chỉ phục vụ demo. **T** |
 | NFR-09 | Dễ bảo trì/cấu hình | Giá trị nghiệp vụ không gắn cứng; phụ thuộc ngoài đi qua giao diện chuẩn (adapter) | 1 | FR-CFG-01; proposal §3.2D | **Given** rà soát mã **When** tìm hằng số nghiệp vụ **Then** không có đơn giá/ngưỡng/quota cứng. **R** |
 | NFR-10 | Khả năng kiểm thử | Mỗi FR có test tương ứng; có bộ dữ liệu tổng hợp tham số hóa (DS-1…DS-9) | 1 | success-criteria §7 | **Given** FR đã làm **When** chạy test **Then** có test truy vết về FR. **R** |
@@ -352,7 +352,7 @@ Mỗi bảng: **ID · Yêu cầu · Đợt · Ưu tiên · Truy vết · AC (Giv
 | ID | Ràng buộc/giả định | Nhãn · Nguồn |
 |---|---|---|
 | C-1 | Nhóm 2 người; thời gian chưa biết; không rubric; tiêu chí tự xác định | USER · D-029, D-032 |
-| C-2 | Prototype, 2 tòa dữ liệu mô phỏng, không PII thật | USER · D-004, D-022, D-023 |
+| C-2 | Production-grade online, 2 tòa dữ liệu mô phỏng, không PII thật (rev.4: thay "Prototype") | USER · D-004, D-022, D-023, D-116 |
 | C-3 | IoT chỉ giả lập; không CCTV/barrier/BMS/thẻ vật lý/ANPR | USER · D-012, D-017 |
 | C-4 | Thanh toán thật và tiền điện sinh hoạt ngoài | USER · D-014; BA-05 |
 | C-5 | BQL chỉ trả lời khảo sát; các mục cần BQL xác nhận (Q05, Q08, Q10, C03) là **ASSUMPTION** chưa kiểm chứng | USER · D-027; BA-16 |
@@ -380,7 +380,7 @@ Mỗi bảng: **ID · Yêu cầu · Đợt · Ưu tiên · Truy vết · AC (Giv
 | P-14 | FR-AUD-01…07 | SC-114, 411 | — |
 | P-15 | FR-RES-11…15 | SC-115 | DEMO-07 |
 | P-16 | FR-AMN-01…09 | SC-116, 407 | DEMO-05 |
-| IoT giả lập | FR-SIM-01…04 | SC-501…504 | DEMO-09 |
+| IoT giả lập — **CUT (D-117)** | FR-SIM-01…04 | SC-501…504 | DEMO-09 |
 | NFR | NFR-01…13 | SC-411…414, 421…423, 431…432 | — |
 
 **Phủ khả năng đã duyệt:** L1 (RES), L2 (AUTH), L3 (FEE, CFG), L4 (MTR), L5 (PAY), L6 (TKT, EMG), L7 (MNT), L8 (NTF), L9 (AUD), V1 (RES-11…15), U1 (AMN), Q1–Q3 (QR), A1–A3 (AI), A4 (OCR), IoT giả lập (SIM). Không có FR ngoài phạm vi proposal.
@@ -406,7 +406,7 @@ Mỗi bảng: **ID · Yêu cầu · Đợt · Ưu tiên · Truy vết · AC (Giv
 
 ## 9. Checkpoint TASK-005
 
-- *Đã xong:* SRS gọn gồm ma trận quyền, các FR bản đầu (rev.1 nâng lên 146 FR, xem §10) (RES 15, AUTH 7, CFG 2, FEE 11, MTR 8, PAY 17, TKT 10, EMG 4, MNT 9, QR 12, NTF 8, AMN 9, AUD 7, AI 15, OCR 3, SIM 4) kèm AC Given/When/Then, 13 NFR, ràng buộc, ma trận truy vết P→FR→SC.
+- *Đã xong:* SRS gọn gồm ma trận quyền, các FR bản đầu (rev.1 nâng lên 146 FR, xem §10; từ rev.4 trừ 4 FR SIM bị CUT thì còn 142 trong phạm vi; số hiện tại: RES 16, AUTH 7, CFG 2, FEE 11, MTR 9, PAY 18, TKT 10, EMG 5, MNT 9, QR 12, NTF 8, AMN 9, AUD 7, AI 16, OCR 3, SIM 4 CUT) kèm AC Given/When/Then, 13 NFR, ràng buộc, ma trận truy vết P→FR→SC.
 - *Quyết định mới:* không có USER DECISION mới; mọi quyền và giá trị là PROPOSAL/ASSUMPTION có nhãn.
 - *Chờ:* SR-01…SR-09; bạn duyệt SRS sau khi có bộ mô hình UML (TASK-005b) — **Gate 1**.
 - *Bước tiếp:* TASK-005b (use case, domain model, activity, state, sequence mức hệ thống). Vẫn chưa kiến trúc/ERD/API/code.

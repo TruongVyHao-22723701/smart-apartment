@@ -2,6 +2,7 @@
 
 **Trạng thái:** Gate 4 APPROVED 30/10/2026 (D-085); các ASK ở mục 14 dòng 10 vẫn chờ duyệt riêng · **Ngày:** 30/10/2026
 **rev.1 (30/10/2026):** thêm 4 task (`L0A-15` nền giao diện, `L0B-11` HTTPS demo, `L0B-12` rà ASVS, `L0B-13` E2E), log có cấu trúc ở `L0A-3`, bảng NFR → lát (10.4), phụ lục A use case → lát.
+**rev.2 (05/11/2026, DR-18, theo D-116/D-117/D-118; chỉ cộng thêm):** `S20` bị CẮT (D-117; còn 19 lát nghiệp vụ, 142 FR); thêm workstream `DEP` (image, deploy VPS, backup), `PAY-LIVE` (VietQR + SePay: chờ DR-06…09), `MOB` (TWA sau M2), `UXE` (đánh giá UX 5–8 người), `REL` (tài liệu, kịch bản bảo vệ); mốc M0 online staging · M1 thu phí end-to-end (mock) · M2 nghiệm thu đợt 1 trên staging · M3 đợt 2–3 · M4 hardening và diễn tập khôi phục · M5 RC đóng băng 02/12/2026; bảo vệ ≈ 05/12/2026. Lịch và chi tiết: `docs/plan/kickoff-review-v0.1.md` §C.9; thứ tự cắt §13 bỏ hàng 1 (`S20` đã cắt).
 **Nhánh:** `claude/task-008-plan` (tách từ `main` @ `2f85b73`, sau PR #17) · **Phạm vi:** chỉ lập kế hoạch. Không mã,
 không cài gói, không build, không sửa SRS/ADR/`docs/design/*`/DBML/script/`AGENTS.md`.
 **Nhãn:** FACT · SOURCE CLAIM · ASSUMPTION · PROPOSAL · APPROVED DECISION (theo `AGENTS.md`). Mọi hạng mục kế hoạch
