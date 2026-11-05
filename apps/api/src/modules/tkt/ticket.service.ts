@@ -874,6 +874,16 @@ export class TicketService {
     return this.tx.run(async (tx) => {
       const t = await this.load(tx, id, true);
       if (!OPEN_STATUSES.includes(t.status) && t.status !== 'closed') throw notFound();
+      // Claim first: once a record points at the file, FILES counts it as taken (AF-014).
+      await this.attachments.attach(tx, {
+        ownerType: OWNER,
+        ownerId: id,
+        callerId: actor.userId,
+        purpose: 'contractor_report',
+        buildingId: t.building_id,
+        fileIds: [input.report_file_id],
+        role: 'contractor_report',
+      });
       const row = await tx.db
         .insertInto('contractor_record')
         .values({
@@ -884,14 +894,6 @@ export class TicketService {
         })
         .returning(['id', 'ticket_id', 'entered_at'])
         .executeTakeFirstOrThrow();
-      await this.attachments.attach(tx, {
-        ownerType: 'contractor_record',
-        ownerId: row.id,
-        callerId: actor.userId,
-        purpose: 'contractor_report',
-        buildingId: t.building_id,
-        fileIds: [input.report_file_id],
-      });
       if (input.external_party !== undefined)
         await this.touch(tx, t, { external_party: input.external_party });
       await this.audit.record(tx, {
