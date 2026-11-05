@@ -1,18 +1,32 @@
-import { type DynamicModule, Module } from '@nestjs/common';
+import { type DynamicModule, Module, type Provider } from '@nestjs/common';
 import { DebtSummaryReader } from '../../platform';
 import { PgDebtSummaryReader } from './debt-summary.reader';
 import { LedgerReconciler } from './ledger.reconciler';
 import { LedgerService } from './ledger.service';
+import { PaymentController } from './payment.controller';
+import { PaymentService } from './payment.service';
 
-/** PAY (layer L3, data-model §6A): the ledger core. S06-1 has no endpoint; S07 adds payments. */
+/** PAY (layer L3, data-model §6A): the ledger core (S06-1) and recording receipts (S07-1). */
 @Module({})
 export class PayModule {
-  /** `cfg` is the app's CFG module instance (`ConfigReader` for the fee-type allocation order). */
-  static register(cfg: DynamicModule): DynamicModule {
+  /**
+   * `auth`/`cfg`/`space` are the app's module instances: `PolicyEnforcer`, `ConfigReader` (fee-type allocation
+   * order), `UnitAreaReader` (unit → building). `period` provides `BookingPeriodSource` (the app wires an adapter
+   * over MTR, because PAY and MTR are the same layer).
+   */
+  static register(
+    auth: DynamicModule,
+    cfg: DynamicModule,
+    space: DynamicModule,
+    period: { imports: DynamicModule[]; provider: Provider },
+  ): DynamicModule {
     return {
       module: PayModule,
-      imports: [cfg],
+      imports: [auth, cfg, space, ...period.imports],
+      controllers: [PaymentController],
       providers: [
+        PaymentService,
+        period.provider,
         LedgerService,
         LedgerReconciler,
         { provide: DebtSummaryReader, useClass: PgDebtSummaryReader },
