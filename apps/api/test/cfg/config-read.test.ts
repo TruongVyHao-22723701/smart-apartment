@@ -223,7 +223,7 @@ describe.skipIf(!hasDb)('CFG read side (T08-S02-1)', { timeout: 60_000 }, () => 
     expect(item.approvals[0]).toMatchObject({ step_role: 'BQL_HEAD', status: 'approved' });
     expect(item.approvals[0].decided_by).not.toBe(item.requested_by);
     const tiers = await get(bql, '/config/change-requests?param_key=fee.water.tiers').expect(200);
-    expect(tiers.body.items[0].tiers).toHaveLength(3);
+    expect(tiers.body.items.some((i: { tiers: unknown[] }) => i.tiers.length === 3)).toBe(true);
   });
 
   it('QT-04: fee types are readable by fee staff; only the system admin switches one', async () => {

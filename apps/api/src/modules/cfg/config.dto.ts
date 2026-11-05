@@ -1,6 +1,9 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
   IsBoolean,
   IsIn,
   IsInt,
@@ -10,6 +13,7 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateNested,
 } from 'class-validator';
 import { CATEGORIES, REQUEST_VALUE_TYPES, VALUE_TYPES } from './config.values';
 
@@ -270,4 +274,104 @@ export class UpdateFeeTypeDto {
   @ApiProperty()
   @IsBoolean()
   enabled!: boolean;
+}
+
+export class TierInputDto {
+  @ApiProperty({ example: 1 })
+  @IsInt()
+  @Min(1)
+  @Max(20)
+  tier_no!: number;
+
+  @ApiProperty({ example: 0 })
+  @IsInt()
+  @Min(0)
+  @Max(1_000_000)
+  from_m3!: number;
+
+  @ApiProperty({ type: Number, nullable: true, required: false, example: 10 })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(1_000_000)
+  to_m3?: number | null;
+
+  @ApiProperty({ example: 6000 })
+  @IsInt()
+  @Min(0)
+  @Max(1_000_000_000)
+  price_vnd_per_m3!: number;
+}
+
+export class CreateChangeRequestDto {
+  @ApiProperty({ example: 'fee.mgmt.unit_price_vnd_per_m2' })
+  @IsString()
+  @MaxLength(80)
+  param_key!: string;
+
+  @ApiProperty({ required: false, description: 'Bỏ trống = cấp dự án' })
+  @IsOptional()
+  @Matches(ID)
+  building_id?: string;
+
+  @ApiProperty({ required: false, description: 'Không dùng với value_type=water_tier' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  value_text?: string;
+
+  @ApiProperty({ enum: REQUEST_VALUE_TYPES })
+  @IsIn(REQUEST_VALUE_TYPES)
+  value_type!: string;
+
+  @ApiProperty({ example: '2026-12-01', description: 'Không lùi về quá khứ (D-062)' })
+  @Matches(DATE)
+  effective_from!: string;
+
+  @ApiProperty({ required: false, enum: BASIS_TYPES, description: 'Bắt buộc với khóa money' })
+  @IsOptional()
+  @IsIn(BASIS_TYPES)
+  basis_type?: string;
+
+  @ApiProperty({ required: false, description: 'Tệp căn cứ đã tải lên (purpose=evidence)' })
+  @IsOptional()
+  @Matches(ID)
+  basis_file_id?: string;
+
+  @ApiProperty({
+    type: [TierInputDto],
+    required: false,
+    description: 'Bắt buộc với value_type=water_tier',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(20)
+  @ValidateNested({ each: true })
+  @Type(() => TierInputDto)
+  tiers?: TierInputDto[];
+}
+
+export class ChangeResultDto {
+  @ApiProperty({
+    type: ChangeRequestDto,
+    nullable: true,
+    description: 'null với khóa technical (ghi trực tiếp)',
+  })
+  request!: ChangeRequestDto | null;
+
+  @ApiProperty({ type: ConfigValueItemDto, nullable: true, description: 'Có với khóa technical' })
+  value!: ConfigValueItemDto | null;
+}
+
+export class DecideChangeRequestDto {
+  @ApiProperty({ enum: ['approved', 'rejected'] })
+  @IsIn(['approved', 'rejected'])
+  decision!: 'approved' | 'rejected';
+
+  @ApiProperty({ required: false, description: 'Bắt buộc khi từ chối' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  reason?: string;
 }
