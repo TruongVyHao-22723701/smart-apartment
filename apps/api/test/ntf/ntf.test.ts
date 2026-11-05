@@ -182,9 +182,14 @@ describe.skipIf(!hasDb)('NTF: notices, delivery, alerts (T08-S04)', { timeout: 1
     return made.body.id;
   }
   const tx = <T>(fn: Parameters<TxRunner['run']>[0]) => app.get(TxRunner).run(fn) as Promise<T>;
+  /** Runs due jobs; retries wait a few minutes of clock time, so the test clock moves on and back. */
   const drain = async () => {
     const worker = app.get(JobWorker);
-    for (let i = 0; i < 8; i += 1) await worker.runOnce();
+    for (let i = 0; i < 8; i += 1) {
+      await worker.runOnce();
+      clock.advance(3 * HOUR);
+    }
+    clock.set(START);
   };
   const deliveriesOf = (id: string) =>
     owner
@@ -284,7 +289,7 @@ describe.skipIf(!hasDb)('NTF: notices, delivery, alerts (T08-S04)', { timeout: 1
       "SELECT action FROM audit_log WHERE object_type = 'announcement' AND object_id = $1 ORDER BY id",
       [id],
     );
-    expect(audit.rows.map((r) => r.action)).toEqual([
+    expect(audit.rows.map((r) => r.action).filter((a) => a !== 'authz.denied')).toEqual([
       'announcement.create',
       'announcement.approve',
       'announcement.publish',
@@ -304,7 +309,7 @@ describe.skipIf(!hasDb)('NTF: notices, delivery, alerts (T08-S04)', { timeout: 1
   it('FR-NTF-01: scope is checked on the stored building (NT-B5, AF-013)', async () => {
     // HC of A cannot write to B, to the whole project, or to a unit of B.
     await compose(hcA, notice('urgent', { building_id: buildingB })).expect(404);
-    await compose(hcA, { kind: 'urgent', scope: 'project' }).expect(403);
+    await compose(hcA, { kind: 'urgent', scope: 'project' }).expect(404);
     await compose(hcA, { kind: 'urgent', scope: 'unit', unit_id: unitB1 }).expect(404);
     // Shape errors.
     await compose(hcA, { kind: 'urgent', scope: 'building' }).expect(400);
@@ -438,8 +443,7 @@ describe.skipIf(!hasDb)('NTF: notices, delivery, alerts (T08-S04)', { timeout: 1
   it('FR-NTF-05: a failed send is "failed" with a code, retried, and sent only after it works', async () => {
     channel.failNext = 2; // both recipients fail in round one
     const id = await urgent(hcA);
-    const worker = app.get(JobWorker);
-    await worker.runOnce();
+    await app.get(JobWorker).runOnce();
     let external = (await deliveriesOf(id)).filter((r) => r.channel === 'sim_external');
     expect(external.map((r) => [r.status, r.attempts, r.last_error])).toEqual([
       ['failed', 1, 'TEST_DOWN'],

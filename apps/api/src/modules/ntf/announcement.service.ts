@@ -730,6 +730,7 @@ export class AnnouncementService {
       const rows = await tx.db
         .selectFrom('announcement')
         .select(COLUMNS)
+        .where('announcement.status', '=', 'published')
         .where((eb) => deliveredTo(eb, personId, now))
         .where((eb) =>
           eb.exists(
