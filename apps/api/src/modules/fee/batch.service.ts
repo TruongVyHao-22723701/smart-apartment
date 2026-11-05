@@ -690,7 +690,7 @@ export class BatchService {
             actor: { userId: actor.userId, roles },
             reason,
           });
-        } else if (action === A.review) {
+        } else if (action === A.review && batch.status === 'pending_review') {
           await this.approvals.cancelPending(
             tx,
             { subjectType: BATCH_SUBJECT, subjectId: batch.id },

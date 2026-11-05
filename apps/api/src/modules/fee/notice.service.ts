@@ -4,6 +4,7 @@ import { type Actor, PolicyEnforcer } from '../../auth';
 import {
   AuditService,
   IdempotencyService,
+  JobQueuePort,
   TxRunner,
   type TxContext,
   normalizeEndpoint,
@@ -156,6 +157,7 @@ export class NoticeService {
     private readonly audit: AuditService,
     private readonly idempotency: IdempotencyService,
     private readonly config: ConfigReader,
+    private readonly queue: JobQueuePort,
   ) {}
 
   /**
@@ -268,17 +270,36 @@ export class NoticeService {
     );
   }
 
-  /** Bumps the batch version and clears its submission fingerprint: an edit means "submit again". */
+  /** An edit clears the submission fingerprint (it is checked again at submit); `version` moves only on a rerun. */
   private async touchBatch(tx: TxContext, batchId: string | null): Promise<void> {
     if (batchId === null) return;
     await tx.db
       .updateTable('fee_batch')
-      .set({ version: sql<number>`version + 1`, content_hash: null })
+      .set({ content_hash: null })
       .where('id', '=', batchId)
       .execute();
   }
 
+  /**
+   * Lock order batch → notice (draft chunks and submit lock the batch first). Refuses while the draft job
+   * of the batch is still running: a chunk would overwrite the edit.
+   */
   private async lockDraft(tx: TxContext, id: string): Promise<NoticeRow> {
+    const pre = await loadNotice(tx, id);
+    if (pre?.batch_id) {
+      const batch = await tx.db
+        .selectFrom('fee_batch')
+        .select(['id', 'draft_job_id'])
+        .where('id', '=', pre.batch_id)
+        .forUpdate()
+        .executeTakeFirst();
+      if (batch?.draft_job_id) {
+        const job = await this.queue.getStatus(tx, batch.draft_job_id);
+        if (job && (job.status === 'queued' || job.status === 'running')) {
+          throw conflict('DRAFT_RUNNING', 'Việc lập dự thảo đang chạy, chưa sửa được');
+        }
+      }
+    }
     const row = await loadNotice(tx, id, true);
     if (!row) throw notFound();
     if (row.status !== 'draft') {

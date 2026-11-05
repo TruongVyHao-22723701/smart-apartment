@@ -64,6 +64,10 @@ CREATE TABLE fee_notice (
     FOREIGN KEY (unit_id, building_id) REFERENCES unit (id, building_id)
 );
 -- One live notice per unit and period (replacement drafts are made only once the old one is replaced or cancelled).
+-- An issued (or later replaced) notice carries who/when and the due date; the guards key on issued_at, so a
+-- notice cancelled after issue stays frozen too.
+ALTER TABLE fee_notice ADD CONSTRAINT fee_notice_issued_check CHECK (
+  status NOT IN ('issued', 'replaced') OR (issued_at IS NOT NULL AND issued_by IS NOT NULL AND due_date IS NOT NULL));
 CREATE UNIQUE INDEX fee_notice_unit_period_key ON fee_notice (unit_id, period_id)
   WHERE status IN ('draft', 'pending_review', 'pending_bqt', 'issued');
 CREATE INDEX fee_notice_building_period_status_idx ON fee_notice (building_id, period_id, status);
@@ -105,12 +109,12 @@ CREATE FUNCTION fee_notice_guard() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
   IF TG_OP = 'DELETE' THEN
-    IF OLD.status IN ('issued', 'replaced') THEN
+    IF OLD.issued_at IS NOT NULL THEN
       RAISE EXCEPTION 'thông báo % đã phát hành, không được xóa', OLD.id USING ERRCODE = 'check_violation';
     END IF;
     RETURN OLD;
   END IF;
-  IF OLD.status IN ('issued', 'replaced') THEN
+  IF OLD.issued_at IS NOT NULL THEN
     IF OLD.status = 'replaced' AND NEW.status <> 'replaced' THEN
       RAISE EXCEPTION 'thông báo % đã được thay thế', OLD.id USING ERRCODE = 'check_violation';
     END IF;
@@ -135,18 +139,18 @@ CREATE TRIGGER fee_notice_guard BEFORE UPDATE OR DELETE ON fee_notice
 CREATE FUNCTION fee_notice_line_guard() RETURNS trigger
 LANGUAGE plpgsql AS $$
 DECLARE
-  parent_status text;
+  parent_issued timestamptz;
 BEGIN
   IF TG_OP IN ('UPDATE', 'DELETE') THEN
-    SELECT status INTO parent_status FROM fee_notice WHERE id = OLD.notice_id;
-    IF parent_status IN ('issued', 'replaced') THEN
+    SELECT issued_at INTO parent_issued FROM fee_notice WHERE id = OLD.notice_id;
+    IF parent_issued IS NOT NULL THEN
       RAISE EXCEPTION 'thông báo % đã phát hành, dòng % không được sửa hoặc xóa (INV-6)', OLD.notice_id, OLD.id
         USING ERRCODE = 'check_violation';
     END IF;
   END IF;
   IF TG_OP IN ('INSERT', 'UPDATE') THEN
-    SELECT status INTO parent_status FROM fee_notice WHERE id = NEW.notice_id;
-    IF parent_status IN ('issued', 'replaced') THEN
+    SELECT issued_at INTO parent_issued FROM fee_notice WHERE id = NEW.notice_id;
+    IF parent_issued IS NOT NULL THEN
       RAISE EXCEPTION 'thông báo % đã phát hành, không thêm dòng (INV-6)', NEW.notice_id
         USING ERRCODE = 'check_violation';
     END IF;

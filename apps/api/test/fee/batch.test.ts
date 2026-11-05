@@ -58,6 +58,7 @@ describe.skipIf(!hasDb)(
     let bqlA: Session;
     let bqlB: Session;
     let techA: Session;
+    let both: Session; // ACCOUNTANT and BQL_HEAD at once: may submit, may not approve own batch
     let batchId: string;
 
     const http = () => request(app.getHttpServer());
@@ -191,6 +192,19 @@ describe.skipIf(!hasDb)(
       acctA = await newSession('ACCOUNTANT', bldA);
       acctA2 = await newSession('ACCOUNTANT', bldA);
       acctB = await newSession('ACCOUNTANT', bldB);
+      both = await newSession('ACCOUNTANT', bldA);
+      await db
+        .insertInto('role_assignment')
+        .values({
+          user_id: both.userId,
+          role_code: 'BQL_HEAD',
+          scope: 'building',
+          building_id: bldA,
+          unit_id: null,
+          valid_from: new Date('2026-01-01T00:00:00Z'),
+          granted_by: both.userId,
+        })
+        .execute();
       bqlA = await newSession('BQL_HEAD', bldA);
       bqlB = await newSession('BQL_HEAD', bldB);
       for (const building of [bldA, bldB]) {
@@ -302,10 +316,10 @@ describe.skipIf(!hasDb)(
 
     it('D-075: submit, reject with a reason, resubmit, review by someone else, approve by another', async () => {
       await post(bqlA, `/fee-batches/${batchId}/submit`).expect(403); // BQL head does not submit
-      const submitted = await post(acctA, `/fee-batches/${batchId}/submit`).expect(200);
+      const submitted = await post(both, `/fee-batches/${batchId}/submit`).expect(200);
       expect(submitted.body).toMatchObject({
         status: 'pending_review',
-        submitted_by: acctA.userId,
+        submitted_by: both.userId,
       });
       expect(submitted.body.steps).toHaveLength(1);
       // A submitted batch cannot be edited or drafted again.
@@ -317,6 +331,10 @@ describe.skipIf(!hasDb)(
         period_id: lockedPeriod,
         building_id: bldA,
       }).expect(409);
+      // Maker ≠ approver (D-075): the submitter holding BQL_HEAD too is refused at the approval step.
+      await post(acctA2, `/fee-batches/${batchId}/review`).expect(200);
+      const own = await post(both, `/fee-batches/${batchId}/approve`).expect(403);
+      expect(own.body.code).toBe('SEPARATION_OF_DUTIES');
       // The BQL head of another building cannot see it; reject needs a reason.
       await post(bqlB, `/fee-batches/${batchId}/reject`, { reason: 'x' }).expect(404);
       await post(bqlA, `/fee-batches/${batchId}/reject`, {}).expect(400);
