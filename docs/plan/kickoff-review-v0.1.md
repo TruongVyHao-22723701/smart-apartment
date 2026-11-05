@@ -239,7 +239,25 @@ Không nhân bản ma trận FR (plan §3, `fr_matrix.py --check`). Chỉ thêm:
 | UXE-01 | Tiêu chí thành công (bổ sung SC khi áp CR-005) | |
 | REL-01…03 | NFR-07 (sửa qua CR-005), DEMO-01…09 | |
 
+### C.9 Kế hoạch nén 4 tuần (sau D-116: bảo vệ ≈ 05/12/2026, không cắt FR)
+
+**Rủi ro (FACT từ số liệu):** còn ~130 điểm / 4 tuần = **~33 điểm/tuần**, gấp 2–3 lần ước lượng §C.2. Chỉ khả thi khi chạy 3–4 làn song song
+liên tục và giảm vòng duyệt. Không cắt FR theo yêu cầu; nếu cuối tuần 2 S08 chưa merge thì người dùng phải chọn: trễ hay cắt theo §13.
+
+| Tuần | Làn A: Claude, critical path | Làn B: Codex, FE/seed/E2E | Làn C/D: session Claude phụ, worktree riêng | Mốc |
+|---|---|---|---|---|
+| T1 (05–11/11) | DEP-01, DEP-02 (staging online); CR-004; L0B-4 | merge #84, #85; S01-4; L0B-8 QR | S02, S03, S04 (theo ranh giới module) | **M0** online |
+| T2 (12–18/11) | S05 → S06 → S07 (opus review tiền) | FE cho S02–S07 | S09, S10, S11, S12 | **M1** thu phí end-to-end (mock) |
+| T3 (19–25/11) | S08, S13; PAY-01/02 sandbox (nếu duyệt DR-06…09) | FE S08–S13; E2E hành trình xuyên vai | S14–S20 | **M2** nghiệm thu đợt 1 trên staging |
+| T4 (26/11–02/12) | hardening, ASVS, diễn tập khôi phục, prod deploy, PAY-03 Live demo | sửa lỗi UX, MOB-01 TWA | UXE-01 nhanh (5 người), REL tài liệu và kịch bản bảo vệ | **M5** RC, đóng băng 02/12 |
+
+**Điều kiện tăng tốc (cần người dùng):** (1) gỡ D-002 một lần cho S02…S20 theo plan đã duyệt, brief do Claude viết ngắn, không chờ duyệt từng
+lát (ASK nghiệp vụ/bảo mật vẫn dừng); (2) Codex chạy liên tục theo queue; (3) opus chỉ review lát tiền, auth, PAY, DEP; lát khác Sonnet review;
+(4) người dùng kiểm thiết bị thật ở M0, M2 và M5.
+
 ## D. One-Time Decision Package
+
+**Trạng thái (05/11/2026):** DR-01…DR-05 **đã duyệt** (D-116). DR-06…DR-18 còn chờ.
 
 Các mục đã APPROVED không hỏi lại. "Blocker" = chặn workstream nêu trong cột Impact. Hạn = mốc cần quyết.
 

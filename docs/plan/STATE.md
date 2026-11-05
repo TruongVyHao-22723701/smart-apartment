@@ -8,7 +8,8 @@ thêm **một dòng** vào đầu `docs/plan/state-history.md` §1 và sửa dò
 Tiếp: CR-004 (D-107, buộc đổi mật khẩu, + opus) → `L0B-4`… → `S01-4` làn B (Codex). `L0B-10` vẫn chặn. Claude tự merge PR khi CI xanh và không còn High/Medium mở (D-110).
 
 ## Chờ người dùng
-- Decision Register DR-01…18 trong `docs/plan/kickoff-review-v0.1.md` §D (khung sản phẩm, hạn bảo vệ, host, domain, L0B-10, thanh toán thật);
+- DR-01…05 đã duyệt (D-116: online, VPS + Cloudflare, L0B-10 mở, bảo vệ ≈ 05/12/2026); còn DR-06…18 và gỡ D-002 cho S02…S20 (`docs/plan/kickoff-review-v0.1.md` §C.9, §D);
+- Mua domain + VPS + Cloudflare, nhập secret vào GitHub Environments (cho DEP-02);
 - Kiểm thiết bị thật cho `L0B-11` (Android Chrome, iPhone Safari, camera; README `ops/https`);
 - CR tài liệu CR-C (422) và CR-L (`ticket.close`); đồng ý riêng cho `L0B-10`.
 - Chạy trên thiết bị thật: HTTPS demo, cài PWA, PoC-6 QR (iPhone + Android).
