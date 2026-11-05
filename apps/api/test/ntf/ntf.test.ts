@@ -250,6 +250,8 @@ describe.skipIf(!hasDb)('NTF: notices, delivery, alerts (T08-S04)', { timeout: 1
     resB1 = await newSession('RESIDENT', { unit: unitB1, building: buildingB }, pB1);
   }, 90_000);
   afterAll(async () => {
+    // Leave no due ntf jobs behind: other suites share this queue and count what their worker runs.
+    await owner?.query(`DELETE FROM job_queue WHERE kind LIKE 'ntf.%' AND status = 'queued'`);
     await app?.close();
     await pool?.end();
     await owner?.end();

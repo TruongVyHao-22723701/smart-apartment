@@ -74,7 +74,11 @@ export function ResidentInboxPage() {
         </Link>
         <h1 className="text-2xl font-semibold">Thông báo của tôi</h1>
         <p role="status" className="text-muted">
-          {loading ? 'Đang tải…' : unread > 0 ? `${unread} thông báo chưa đọc` : 'Bạn đã đọc hết thông báo.'}
+          {loading
+            ? 'Đang tải…'
+            : unread > 0
+              ? `${unread} thông báo chưa đọc`
+              : 'Bạn đã đọc hết thông báo.'}
         </p>
       </header>
       <ProblemNotice problem={problem} />
