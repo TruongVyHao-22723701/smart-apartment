@@ -134,9 +134,10 @@ export class LedgerService {
   /**
    * Open receivables of a unit (balance > 0), oldest first: due date, then `fee_type.alloc_priority`
    * (water → parking → management → other, FR-PAY-02), then id. Shared by `applyCredit` and the payment
-   * allocation of S07 so both use one order. Call under the unit lock.
+   * allocation of S07 so both use one order. Takes the unit lock itself.
    */
   async outstandingOrdered(tx: TxContext, unitId: string): Promise<OpenReceivable[]> {
+    await this.lockUnits(tx, [unitId]);
     const rows = await tx.db
       .selectFrom('v_receivable_balance')
       .select([

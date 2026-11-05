@@ -37,3 +37,4 @@ và `scripts/check.ps1`. Trước merge: rebase `origin/main`, đổi timestamp 
 - Q1 (đã chốt): nợ cũ nhất theo `due_date` rồi `alloc_priority`; không thêm cột chụp `cutoff_date` (không lệch DBML).
 - Q2: S06-1 không có endpoint (`GET /receivables` thuộc api §8.6, giao S07-2/S07-3). Nếu cần sớm cho UI S06-3 ⇒ thêm ở S07, không ở đây.
 - Q3 (cho S07): kỳ ghi sổ (`period_id`) của ghi thu cần nguồn "kỳ hiện tại"; cần cổng L0 `BillingPeriodReader` do MTR cài (sửa MTR, ngoài S06). Đề xuất chủ S07 xin phối hợp.
+- Ghi chú opus (code review S06-1): S06-3/4 khi thay thông báo phải đảo hai chân `credit_apply` trước `charge` (M7, "chưa có thu" tính cả `credit_apply`); S07 `move_payment` đảo `credit_apply` trước `credit_in` (trigger Dư có chạy ngay); S06-4 `lockUnits` cả chunk trước vòng lặp và kiểm `buildingId` khớp căn; S07 cân nhắc CHECK `txn_id` cho `allocation`/`credit_in`/`refund`.

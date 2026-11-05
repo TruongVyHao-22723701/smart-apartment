@@ -148,6 +148,30 @@ $$;
 CREATE TRIGGER ledger_entry_credit_guard BEFORE INSERT ON ledger_entry
   FOR EACH ROW EXECUTE FUNCTION ledger_entry_check_credit();
 
+-- A receivable is never over-paid by an allocation or an offset (opus MED-1): such a line takes the unit lock
+-- itself and refuses when the balance of its receivable would go below 0. Reversals and adjustments are free
+-- (FR-PAY-17 lets a balance go negative and reclassifies it to Dư có in the same transaction).
+CREATE FUNCTION ledger_entry_check_receivable() RETURNS trigger
+LANGUAGE plpgsql AS $$
+DECLARE
+  balance bigint;
+BEGIN
+  IF NEW.account <> 'receivable' OR NEW.amount_vnd >= 0 OR NEW.entry_type NOT IN ('allocation', 'credit_apply') THEN
+    RETURN NEW;
+  END IF;
+  PERFORM pay_lock_unit(NEW.unit_id);
+  SELECT COALESCE(SUM(amount_vnd), 0) INTO balance
+    FROM ledger_entry WHERE receivable_id = NEW.receivable_id AND account = 'receivable';
+  IF balance + NEW.amount_vnd < 0 THEN
+    RAISE EXCEPTION 'khoản phải thu % không được âm (còn %, gạch %)', NEW.receivable_id, balance, -NEW.amount_vnd
+      USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+CREATE TRIGGER ledger_entry_receivable_guard BEFORE INSERT ON ledger_entry
+  FOR EACH ROW EXECUTE FUNCTION ledger_entry_check_receivable();
+
 SELECT sa_make_append_only('receivable');
 SELECT sa_make_append_only('ledger_entry');
 

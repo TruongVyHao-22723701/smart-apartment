@@ -298,6 +298,21 @@ describe.skipIf(!hasDb)('PAY ledger core (T08-S06-1)', { timeout: 60_000 }, () =
     expect(await sqlState(() => spend(-10_000))).toBeUndefined();
   });
 
+  it('refuses an allocation or offset that would drive a receivable below 0 (MED-1)', async () => {
+    const u = await newUnit();
+    const r = await post(u, 'water', 10_000);
+    const take = (type: string, amount: number) =>
+      owner.query(
+        `INSERT INTO ledger_entry (unit_id, building_id, account, receivable_id, entry_type, amount_vnd, period_id, posted_by)
+         VALUES ($1, $2, 'receivable', $3, $4, $5, $6, $7)`,
+        [u, building, r.receivableId, type, amount, period, user],
+      );
+    expect(await sqlState(() => take('allocation', -10_001))).toBe('23514');
+    expect(await sqlState(() => take('allocation', -10_000))).toBeUndefined();
+    expect(await sqlState(() => take('allocation', -1))).toBe('23514');
+    expect(await balances(u)).toEqual({ receivable: 0, credit: 0 });
+  });
+
   it('the reconciler reports an unpaired credit_apply leg and a missing charge', async () => {
     const u = await newUnit();
     const r = await post(u, 'water', 10_000);
