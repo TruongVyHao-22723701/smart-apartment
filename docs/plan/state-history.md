@@ -5,6 +5,7 @@ Thêm dòng mới ở đầu mục 1 khi kết thúc task; `STATE.md` chỉ gi�
 
 ## 1. Nhật ký
 
+- 05/11/2026: Claude review L0B-7 (#84, `docs/reviews/claude-l0b-7.md`): 6 Low, L0B7-01 (epoch ở lần nhận diện đầu) đã sửa, 5 DEFER/REJECT; merge theo D-110; PoC-5 thiết bị thật còn chờ người dùng
 - 05/11/2026: D-117 cắt S20 (IoT giả lập, FR-SIM-01…04); D-118 gỡ D-002 một lần cho S02…S19, chạy nhiều session song song; AGENTS § Active constraints cập nhật
 - 05/11/2026: Kickoff review (`claude/kickoff-review`): `docs/plan/kickoff-review-v0.1.md` audit plan/SRS/mã, so sánh hosting, thiết kế adapter VietQR + SePay, audit mobile, Decision Register DR-01…18 (PROPOSAL); chờ người dùng trả lời DR-01…05
 - 31/10/2026: S01-3 (`claude/s01-3-end`, PR #88): `POST /residencies/{id}/end` (hồi tố), job `apply_end` + `sweep_end` (fan-out), sự kiện L0 `ResidencyEnded`; opus review: RV-01 (hồi sinh quan hệ quá hạn) và RV-02 (sweep một giao dịch) đã sửa; FR-RES-10 mới một phần (đề nghị điều chỉnh thuộc S07)
