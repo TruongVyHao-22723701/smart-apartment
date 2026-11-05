@@ -46,6 +46,14 @@ export interface Me {
  * lock, disabled account), so the response tells nothing about whether an account exists (NT-F3).
  * No ACCOUNT_LOCKED code (D-093); the message mentions the lock as a possibility.
  */
+const invalidCurrent = () =>
+  // One message for a wrong password and a lock, as the login does (no oracle on the lock).
+  new AppError(
+    422,
+    'PASSWORD_INVALID',
+    'Mật khẩu hiện tại không đúng, hoặc tài khoản đang tạm khóa. Hãy thử lại sau.',
+  );
+
 const LOGIN_FAILED = () =>
   new AppError(
     401,
@@ -198,6 +206,9 @@ export class AuthService {
     if (!found || found.status !== 'active') {
       throw new AppError(401, 'UNAUTHENTICATED', 'Chưa đăng nhập hoặc phiên đã hết hạn');
     }
+    // C4C-01: while the account is locked nothing is verified or hashed, so a stolen session cannot
+    // guess the current password for free and a right guess is not slower than a wrong one.
+    if (found.locked_until && found.locked_until > this.clock.now()) throw invalidCurrent();
     const currentOk = await verifyPassword(found.password_hash, input.currentPassword);
     const sameAsCurrent =
       currentOk && normalizeText(input.currentPassword) === normalizeText(input.newPassword);
@@ -211,6 +222,15 @@ export class AuthService {
       if (!user || user.status !== 'active') return { kind: 'gone' as const };
       if (user.password_hash !== found.password_hash) return { kind: 'conflict' as const };
       if (user.locked_until && user.locked_until > now) return { kind: 'invalid' as const };
+      // C4C-02: a session revoked since the guard (role change, logout elsewhere) opens no new one.
+      const live = await tx.db
+        .selectFrom('auth_session')
+        .select('id_hash')
+        .where('id_hash', '=', session.idHash)
+        .where('revoked_at', 'is', null)
+        .forUpdate()
+        .executeTakeFirst();
+      if (!live) return { kind: 'gone' as const };
       if (!currentOk) {
         const failed = user.failed_count + 1;
         const lockNow = failed >= this.config.maxFailedLogins;
@@ -280,12 +300,7 @@ export class AuthService {
       case 'gone':
         throw new AppError(401, 'UNAUTHENTICATED', 'Chưa đăng nhập hoặc phiên đã hết hạn');
       case 'invalid':
-        // One message for a wrong password and a lock, as the login does (no oracle on the lock).
-        throw new AppError(
-          422,
-          'PASSWORD_INVALID',
-          'Mật khẩu hiện tại không đúng, hoặc tài khoản đang tạm khóa. Hãy thử lại sau.',
-        );
+        throw invalidCurrent();
     }
   }
 

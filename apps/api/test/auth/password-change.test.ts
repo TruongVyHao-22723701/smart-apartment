@@ -172,6 +172,15 @@ describe.skipIf(!hasDb)('forced password change (CR-004, NT-F8…F11)', { timeou
       .expect(403);
     expect(wrote.body.code).toBe('PASSWORD_CHANGE_REQUIRED');
 
+    // CSRF is checked before the flag: a write without the token is CSRF_INVALID, not the flag's 403.
+    const noToken = await http()
+      .post('/api/v1/accounts')
+      .set('Origin', ORIGIN)
+      .set('Cookie', session.cookie)
+      .send({ person_id: '1', login_id: 'x@example.test' })
+      .expect(403);
+    expect(noToken.body.code).toBe('CSRF_INVALID');
+
     const me = await get(session, '/auth/me').expect(200);
     expect(me.body.must_change_password).toBe(true);
     await write(session, 'post', '/auth/logout').expect((res) => {
@@ -341,6 +350,26 @@ describe.skipIf(!hasDb)('forced password change (CR-004, NT-F8…F11)', { timeou
       .where('object_id', '=', user.id)
       .execute();
     expect(audit.filter((a) => a.action === 'auth.account_temp_locked')).toHaveLength(1);
+  });
+
+  it('C4C-01: while the account is locked a live session gets no free guesses, even with the right password', async () => {
+    const user = await createUser({ flagged: true });
+    const session = await login(user.loginId);
+    const lockedUntil = new Date(clock.now().getTime() + 15 * MINUTE);
+    await db
+      .updateTable('user_account')
+      .set({ locked_until: lockedUntil, failed_count: 2 })
+      .where('id', '=', user.id)
+      .execute();
+    const before = await row(user.id);
+    for (const current of [START, 'sai-mat-khau-hien-tai']) {
+      const res = await change(session, current, CHOSEN).expect(422);
+      expect(res.body.code).toBe('PASSWORD_INVALID');
+    }
+    const after = await row(user.id);
+    expect(after.failed_count).toBe(2);
+    expect(after.password_hash).toBe(before.password_hash);
+    expect(after.must_change_password).toBe(true);
   });
 
   it('NT-F10b: a reset that commits while a change waits for the row wins; the change is 409 and the flag stays', async () => {

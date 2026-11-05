@@ -76,9 +76,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   };
   const changePassword = async (input: ChangePasswordInput) => {
     await api.changePassword(input);
-    const me = await api.me();
-    setUser(me);
-    setProblem(null);
+    // The password is already changed: if reading the session fails, reload it instead of sending
+    // the user back to a form whose temporary password no longer works (C4C-04).
+    try {
+      setUser(await api.me());
+      setProblem(null);
+    } catch {
+      reload();
+    }
   };
   const logout = async () => {
     if (!user) return;

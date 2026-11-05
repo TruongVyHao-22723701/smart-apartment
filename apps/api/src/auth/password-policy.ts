@@ -71,7 +71,6 @@ const COMMON = new Set(
     'quantrivien12',
     'nguoidung1234',
     'vietnam123456',
-    'vietnam2026',
     'hanoi12345678',
     'saigon12345678',
     'smartapartment',
