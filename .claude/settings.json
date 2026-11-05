@@ -1,6 +1,8 @@
 {
   "permissions": {
-    "ask": ["Read(./research/orginal/**)"]
+    "ask": [
+      "Read(./research/orginal/**)"
+    ]
   },
   "hooks": {
     "PreToolUse": [
@@ -14,6 +16,23 @@
           }
         ]
       }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/context_guard.py\"",
+            "timeout": 10
+          }
+        ]
+      }
     ]
+  },
+  "env": {
+    "SA_HANDOFF_TOKENS": "300000",
+    "SA_HANDOFF_WARN": "260000",
+    "SA_HANDOFF_EVERY": "15",
+    "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "400000"
   }
 }

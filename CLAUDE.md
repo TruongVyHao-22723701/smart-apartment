@@ -59,6 +59,10 @@ cost-effective and defensible solutions.
   `opus-architect` as advisor, then the main session decides and reports what it advised. Agents never
   commit; ASK-level items (MVP, security/privacy, cost, unverified business rules) still go to the user.
 
+## Parallel sessions and handoff (D-119)
+Follow `docs/plan/orchestration-v0.1.md`: one `coordinator` session, at most 4 worker sessions, detach every session Claude starts,
+model/effort by its §3 table, and hand off to a fresh session when `context_guard` reports ≥ 300k tokens (§4).
+
 ## Diagram skills
 The diagram policy itself is in `AGENTS.md` § Documents and diagrams.
 - `diagram-design` (`.claude/skills/diagram-design`): presentation-quality figures for the thesis
