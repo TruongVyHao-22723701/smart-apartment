@@ -57,10 +57,14 @@
 ## Re-check (reviewer, after fixes)
 | ID | Verified fixed? (YES / NO) | Note |
 |---|---|---|
-| RV-01 | | |
-| RV-02 | | |
-| RV-03 | | |
-| RV-04 | | |
+| RV-01 | YES | `images.yml`: job `build` chỉ `pull_request`, `contents: read`; job `publish` chỉ khi không phải PR và ref là `main` hoặc tag `v*`, mới có `packages: write`; cả hai checkout `persist-credentials: false`; `GITHUB_TOKEN` chỉ nằm trong env của bước push. |
+| RV-02 | YES | `README.md` bước 3: lọc 443 bằng cloud firewall hoặc `DOCKER-USER`, ghi rõ `ufw` không đủ, `@direct 403` là lớp phụ. Nit (Low, không chặn): chú thích `edge/Caddyfile:2` vẫn ghi "network sa-edge". |
+| RV-03 | YES | `Caddyfile.app:46-53`: CSP chặt (`frame-ancestors 'none'`, `object-src 'none'`, `'wasm-unsafe-eval'` cho zxing), `X-Frame-Options DENY`, `Permissions-Policy` trên tài liệu SPA. `apps/web/index.html` không có script/style inline. Hành vi QR/camera/PWA với CSP vẫn phải kiểm trên staging (DEP-02), như tác giả đã ghi. |
+| RV-04 | YES (DEFER chấp nhận) | `README.md` § "Cổng chặn prod": cấm deploy `sa-prod` khi chưa có backup hằng ngày `pg_dump -Fc` + tar `file-data`, một lần khôi phục thử có biên bản, và backup trước mỗi lần deploy prod. Đúng điều kiện DEFER đã nêu; job thực hiện ở L0B-4. |
+
+Re-check tại `claude/dep-01-images@bb844cd`, 05/11/2026: `docker compose config -q` đạt cho `compose.app.yaml` (với biến giả) và `edge/compose.yaml`;
+mạng edge tách `sa-edge-staging`/`sa-edge-prod` (RV-06) đã thấy trong cả hai tệp compose. Không còn finding High/Medium nào mở:
+RV-01…RV-03 đã sửa, RV-04 DEFER có cổng chặn ghi lại; RV-05 (Low) DEFER sang DEP-02; RV-06…RV-12 (Low) ACCEPT.
 
 ## Needs the user
 - **RV-04 (D-098, chi phí/vận hành):** lưu bản sao lưu ở đâu (chỉ trên VPS, hay thêm một bản ngoài VPS). Mặc định: `pg_dump` + tar hằng ngày trên VPS, giữ 7 bản, tải bản mới nhất về máy nhóm mỗi tuần; không thêm dịch vụ trả phí.
