@@ -7,3 +7,4 @@ export {
   type OccupancyStatus,
   type UnitDto,
 } from './space.dto';
+export { ProjectReader } from './project.reader';

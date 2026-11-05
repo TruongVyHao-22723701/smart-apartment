@@ -91,6 +91,18 @@ export async function seed() {
     );
     const unitId = Object.fromEntries(unitRows.rows.map((r) => [r.code, r.id]));
     const unitBuilding = Object.fromEntries(all.map((u) => [u.code, buildingId[u.building]]));
+    // Water meters (S05, FR-MTR-05): one per unit and one master per building. Synthetic serials (D-022).
+    await client.query(
+      `INSERT INTO meter (building_id, unit_id, kind, serial_no)
+       SELECT building_id, unit_id, kind::meter_kind, serial FROM unnest($1::bigint[], $2::bigint[], $3::varchar[], $4::varchar[])
+       WITH ORDINALITY AS m(building_id, unit_id, kind, serial, n) ORDER BY n`,
+      [
+        [...BUILDINGS.map((b) => buildingId[b.code]), ...all.map((u) => buildingId[u.building])],
+        [...BUILDINGS.map(() => null), ...all.map((u) => unitId[u.code])],
+        [...BUILDINGS.map(() => 'master'), ...all.map(() => 'unit')],
+        [...BUILDINGS.map((b) => `WM-${b.code}-MASTER`), ...all.map((u) => `WM-${u.code}`)],
+      ],
+    );
     // Synthetic people (D-022), one by one in a fixed order: two resets give the same ids.
     const personIds = [];
     for (const p of PEOPLE) {

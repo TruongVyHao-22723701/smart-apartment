@@ -1,0 +1,7 @@
+// Public surface of MTR. Other modules import from here only (deps:check).
+export { MtrModule } from './mtr.module';
+export {
+  ConsumptionReader,
+  type ConsumptionSegment,
+  type UnitConsumption,
+} from './consumption.reader';
