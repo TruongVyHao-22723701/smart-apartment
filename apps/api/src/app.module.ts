@@ -10,7 +10,9 @@ import { MtrModule } from './modules/mtr';
 import { NtfModule } from './modules/ntf';
 import { PeopleModule, PgResidencyReader } from './modules/res/people';
 import { SpaceModule } from './modules/res/space';
+import { VehicleModule } from './modules/res/vehicle';
 import { DbModule } from './platform/db/db.module';
+import { vehicleLimit } from './vehicle-limit';
 import { loggerParams } from './platform/logging/logger.params';
 import { PlatformModule } from './platform/platform.module';
 
@@ -48,6 +50,7 @@ export class AppModule {
         space,
         PeopleModule.register(auth),
         cfg,
+        VehicleModule.register(auth, vehicleLimit(cfg)),
         MtrModule.register(auth, files, cfg, space),
         NtfModule.register(auth, files),
       ],

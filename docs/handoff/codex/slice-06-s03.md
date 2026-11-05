@@ -22,7 +22,7 @@ Endpoint: `GET /vehicles`, `POST /vehicles` (Idem), `POST /vehicles/{id}/approve
 - Q2 Từ chối: `POST /vehicles/{id}/approve` không có từ chối trong api §8.2; dùng `POST /vehicles/{id}/end` trên xe `pending` ⇒ `rejected` (lý do bắt buộc). Không thêm endpoint.
 - Q3 Thẻ: DBML không có trạng thái "đã yêu cầu". `POST /cards` do HC/BQL (`card.issue`) cấp thẻ `issued` cho xe `active` hoặc thẻ cư dân của quan hệ `active`. Cư dân (`card.request`) gọi cùng endpoint ⇒ chỉ ghi audit `card.request` và trả 202 (không tạo bản ghi); xem mục 7.
 - Q4 Báo mất: `PATCH /cards/{id}` `{action:'lock'|'lost'|'reissue'}`; `lost` ⇒ thẻ Mất; `reissue` tạo bản ghi mới `issued`, `replaces_card_id` = thẻ cũ (chỉ khi cũ `lost`/`locked`).
-- Q5 Giới hạn xe/căn: khóa cấu hình mới `vehicle.max_per_unit` (`resident_rights`, int, seed 4 là giả định A-synthetic); thiếu giá trị ⇒ không cảnh báo giới hạn.
+- Q5 Giới hạn xe/căn: khóa cấu hình mới `res.max_vehicles_per_unit` (`resident_rights`, int, seed 4 là giả định A-synthetic); thiếu giá trị ⇒ không cảnh báo giới hạn.
 - Q6 Đếm xe tại ngày chốt: `valid_from <= cutoff AND (valid_to IS NULL OR valid_to >= cutoff) AND status IN (active, ended)` (DBML).
 - Q7 `ResidencyEnded`: xe `active` ⇒ `ended` (`valid_to` = ngày kết thúc quan hệ); xe `pending` ⇒ `rejected` + hủy `approval_request`; thẻ `issued` ⇒ `expired`.
 
@@ -31,7 +31,7 @@ Endpoint: `GET /vehicles`, `POST /vehicles` (Idem), `POST /vehicles/{id}/approve
 |---|---|
 | `apps/api/src/modules/res/vehicle/**` (module con của RES, đi qua `index.ts`) | Claude |
 | `db/migrations/*_res_vehicle.sql` (bảng, ràng buộc, khóa cấu hình) | Claude |
-| `db/seed/**` (xe/thẻ tổng hợp, giá trị `vehicle.max_per_unit`) | Claude |
+| `db/seed/**` (xe/thẻ tổng hợp, giá trị `res.max_vehicles_per_unit`) | Claude |
 | `apps/web/src/features/vehicle/**` + route | Claude |
 | `apps/api/test/res/vehicle.test.ts`, `tests/authz/fixtures/vehicle.json` (đã đủ cặp; chỉ bổ sung nếu thiếu) | Claude |
 
