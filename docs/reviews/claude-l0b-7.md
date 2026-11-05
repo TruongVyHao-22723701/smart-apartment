@@ -40,7 +40,7 @@ Codex không dùng được trong phiên này; Claude trả lời và sửa thay
 | L0B7-06 | DEFER | Cần Playwright Chromium, nằm ở PR #85 (`L0B-13`). | Xem checkpoint #85 (`claude-l0b-13.md`): kiểm khả thi thêm ca SW thật; nếu không thì giữ làm việc của `L0B-13` phần 2 |
 
 ## Re-check (reviewer, after fixes)
-Re-checked at `codex/l0b-7-pwa@HEAD` sau commit `3e8b843` và merge `origin/main` (SHA điền ở checkpoint khi push).
+Re-checked at `codex/l0b-7-pwa@49aa4cf` (mã cuối: sửa `3e8b843` + merge `origin/main`); head `32cc9df` chỉ thêm tệp review và một dòng state-history. CI `checks` xanh trên `32cc9df`.
 | ID | Verified fixed? (YES / NO) | Note |
 |---|---|---|
 | L0B7-01 | YES | `git diff fa31889 3e8b843` chỉ đổi `account()` và thêm 1 test; `vitest run src/pwa` 12/12 xanh; test cũ về đổi a→b, logout, 401 vẫn xanh. |
