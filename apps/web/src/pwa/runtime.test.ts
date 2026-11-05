@@ -126,6 +126,23 @@ describe('PWA network and RAM-only uncertain operations', () => {
     expect(runtime.snapshot().identityVersion).toBe(2);
   });
 
+  it('does not abort or forget requests that were already in flight when the first identity is learned', async () => {
+    let finish!: (response: Response) => void;
+    const network = vi.fn<typeof fetch>().mockImplementationOnce(
+      () =>
+        new Promise<Response>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const runtime = new PwaRuntime(network, origin);
+    const early = runtime.fetch(`${origin}/api/v1/units`);
+    network.mockResolvedValueOnce(Response.json({ id: 'synthetic-a' }));
+    await runtime.fetch(`${origin}/api/v1/auth/me`);
+    finish(Response.json([]));
+    await expect(early).resolves.toMatchObject({ status: 200 });
+    expect(runtime.snapshot()).toMatchObject({ identityVersion: 0, inFlight: 0 });
+  });
+
   it('bypasses third parties and files, and forces no-store for API requests', async () => {
     const network = vi.fn<typeof fetch>().mockResolvedValue(ok());
     const runtime = new PwaRuntime(network, origin);

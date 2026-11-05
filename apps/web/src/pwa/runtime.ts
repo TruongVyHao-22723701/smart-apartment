@@ -38,15 +38,13 @@ export class PwaRuntime {
   }
   private account(identity: string | null) {
     if (this.identity === identity) return;
-    const changed = this.identity !== undefined;
+    const first = this.identity === undefined;
     this.identity = identity;
+    // The first identification is not a switch: requests already in flight share that session.
+    if (first) return;
     this.epoch++;
     this.unknown.clear();
-    this.update({
-      unresolved: 0,
-      inFlight: 0,
-      identityVersion: this.state.identityVersion + Number(changed),
-    });
+    this.update({ unresolved: 0, inFlight: 0, identityVersion: this.state.identityVersion + 1 });
   }
   private remember(key: string | symbol) {
     this.unknown.add(key);
