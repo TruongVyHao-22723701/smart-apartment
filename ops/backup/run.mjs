@@ -13,7 +13,11 @@ if (!SCRIPTS.has(name ?? '')) {
 
 function findSh() {
   if (process.platform !== 'win32') return 'sh';
-  const roots = [process.env.ProgramFiles, process.env['ProgramFiles(x86)'], process.env.LOCALAPPDATA && `${process.env.LOCALAPPDATA}\\Programs`];
+  const roots = [
+    process.env.ProgramFiles,
+    process.env['ProgramFiles(x86)'],
+    process.env.LOCALAPPDATA && `${process.env.LOCALAPPDATA}\\Programs`,
+  ];
   for (const root of roots.filter(Boolean)) {
     const candidate = `${root}\\Git\\bin\\sh.exe`;
     if (existsSync(candidate)) return candidate;
@@ -24,7 +28,9 @@ function findSh() {
 const script = fileURLToPath(new URL(`./${name}.sh`, import.meta.url));
 const result = spawnSync(findSh(), [script, ...args], { stdio: 'inherit' });
 if (result.error) {
-  console.error(`cannot run sh: ${result.error.message}. Install Git for Windows (Git Bash) or use WSL.`);
+  console.error(
+    `cannot run sh: ${result.error.message}. Install Git for Windows (Git Bash) or use WSL.`,
+  );
   process.exit(2);
 }
 process.exit(result.status ?? 1);
