@@ -47,6 +47,10 @@ export type LedgerEntryType = "adjustment" | "allocation" | "charge" | "credit_a
 
 export type MeterKind = "master" | "unit";
 
+export type PaymentKind = "receipt" | "refund" | "reversal";
+
+export type PaymentMethod = "bank_qr" | "bank_transfer" | "cash";
+
 export type PeriodKind = "first" | "irregular" | "regular" | "transition";
 
 export type ReadingSource = "device" | "manual" | "ocr" | "simulated";
@@ -388,6 +392,28 @@ export interface NoticeDelivery {
   status: Generated<DeliveryStatus>;
 }
 
+export interface PaymentTxn {
+  amount_vnd: Int8;
+  building_id: Int8 | null;
+  dup_fingerprint: string;
+  duplicate_confirmed_by: Int8 | null;
+  id: Generated<Int8>;
+  idempotency_key: string | null;
+  is_backfill: Generated<boolean>;
+  kind: Generated<PaymentKind>;
+  method: PaymentMethod;
+  payer_name: string | null;
+  reason: string | null;
+  receipt_no: string;
+  received_date: Timestamp;
+  recorded_at: Generated<Timestamp>;
+  recorded_by: Int8;
+  reference_no: string;
+  reverses_txn_id: Int8 | null;
+  statement_line_id: Int8 | null;
+  unit_id: Int8 | null;
+}
+
 export interface Person {
   created_at: Generated<Timestamp>;
   /**
@@ -621,6 +647,7 @@ export interface DB {
   meter_reading: MeterReading;
   meter_replacement: MeterReplacement;
   notice_delivery: NoticeDelivery;
+  payment_txn: PaymentTxn;
   person: Person;
   project: Project;
   receivable: Receivable;
