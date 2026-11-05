@@ -14,7 +14,8 @@
 	encode zstd gzip
 
 	header {
-		Strict-Transport-Security "max-age=31536000"
+		# Set only when the upstream (helmet on /api) did not: one HSTS header per response.
+		?Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
 		-Server
@@ -42,7 +43,14 @@
 	handle {
 		root * /srv
 		try_files {path} /index.html
-		header Cache-Control no-cache
+		header {
+			Cache-Control no-cache
+			# security-design §10: strict CSP for the SPA document. 'wasm-unsafe-eval' only for the
+			# self-hosted zxing-wasm QR fallback (D-101); blob:/mediastream for camera preview.
+			Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob: mediastream:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+			X-Frame-Options DENY
+			Permissions-Policy "camera=(self), microphone=(), geolocation=()"
+		}
 		file_server
 	}
 }

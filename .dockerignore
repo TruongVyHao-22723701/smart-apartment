@@ -1,4 +1,4 @@
-# Keep the build context small and free of secrets (DEP-01).
+# Keep the build context small and free of secrets (DEP-01). `**/` so nested files match too.
 **/node_modules
 **/dist
 **/coverage
@@ -6,18 +6,18 @@
 .github
 .claude
 .githooks
-.env
-.env.*
-!.env.example
+**/.env
+**/.env.*
+!**/.env.example
 research
 docs
 tests
 var
 backups
 uploads
-*.log
-*.pem
-*.key
+**/*.log
+**/*.pem
+**/*.key
 db/seed
 db/tools/reset.mjs
 db/tools/types.mjs

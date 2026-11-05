@@ -4,7 +4,7 @@
 #   web     Caddy serving the built SPA and proxying /api to the api container (same origin, ADR-P09)
 # Build: docker build --target api -t sa-api .   (likewise --target migrate / --target web)
 
-ARG NODE_IMAGE=node:22.23.2-bookworm-slim
+ARG NODE_IMAGE=node:22.23.2-bookworm-slim@sha256:48e4b67d85f87bd551df43704e24d252f56cc5f8e9718841aace50f19948f0f9
 ARG CADDY_IMAGE=caddy:2.11.7-alpine@sha256:e70b164da81ef698b3ad19af799ea6086ce6d9e48ed4079eb9fe26f6fbf14ee5
 
 # ---- full install + build -------------------------------------------------------------------

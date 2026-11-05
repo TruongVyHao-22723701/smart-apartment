@@ -1,5 +1,5 @@
 # Edge proxy stack (DEP-01). Start once per VPS, before the app stacks:
-#   docker network create sa-edge
+#   docker network create sa-edge-staging && docker network create sa-edge-prod
 #   docker compose -p sa-edge --env-file /srv/sa/edge.env -f ops/deploy/edge/compose.yaml up -d
 # edge.env holds PROD_HOST and STAGING_HOST (e.g. app.example.vn, staging.example.vn).
 services:
@@ -22,15 +22,20 @@ services:
       - ${CERT_DIR:-/srv/sa/certs}:/certs:ro
       - edge-data:/data
       - edge-config:/config
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
     logging:
       driver: json-file
       options: { max-size: 10m, max-file: '5' }
-    networks: [sa-edge]
+    networks: [sa-edge-staging, sa-edge-prod]
 
 volumes:
   edge-data:
   edge-config:
 
 networks:
-  sa-edge:
+  sa-edge-staging:
+    external: true
+  sa-edge-prod:
     external: true
