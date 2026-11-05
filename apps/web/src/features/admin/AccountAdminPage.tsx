@@ -567,6 +567,7 @@ function AccountEditor({
           Tự ẩn sau một phút. Giao trực tiếp cho người dùng qua kênh an toàn; không chụp ảnh hoặc
           lưu trong hồ sơ.
         </p>
+        <p className="mb-4">Người dùng phải đặt mật khẩu mới ngay lần đăng nhập đầu tiên.</p>
         <TextField label="Mật khẩu tạm" value={temporary ?? ''} readOnly autoComplete="off" />
         <Button className="mt-4" onClick={() => setTemporary(null)}>
           Đã ghi nhận, đóng

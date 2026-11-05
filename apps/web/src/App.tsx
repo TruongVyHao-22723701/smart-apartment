@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { RoleShell } from './app/RoleShell';
+import { ChangePasswordPage } from './features/auth/ChangePasswordPage';
 import { LoginPage } from './features/auth/LoginPage';
 import { SessionProvider, useSession } from './features/auth/session';
 import { AccountAdminPage } from './features/admin/AccountAdminPage';
@@ -20,6 +21,14 @@ function SessionRoutes() {
           Đang kiểm tra kết nối và phiên đăng nhập…
         </p>
       </main>
+    );
+  // CR-004: a flagged account reaches nothing but the change-password screen (any path lands here).
+  if (user?.must_change_password)
+    return (
+      <Routes>
+        <Route path="/change-password" element={<ChangePasswordPage key={user.id} />} />
+        <Route path="*" element={<Navigate to="/change-password" replace />} />
+      </Routes>
     );
   return (
     <Routes>

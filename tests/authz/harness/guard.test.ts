@@ -230,7 +230,7 @@ describe.skipIf(!hasDb)('PolicyGuard and authz.denied (L0A-6)', { timeout: 60_00
   it('L6-07: a user whose account is no longer active gets no Actor (401)', async () => {
     const u = await createUser([['BQL_HEAD', 'global']]);
     const loader = app.get(ActorLoader, { strict: false });
-    const session = { userId: u.id, idHash: '', csrfHash: '' };
+    const session = { userId: u.id, idHash: '', csrfHash: '', mustChangePassword: false };
     expect((await loader.load(session)).assignments).toHaveLength(1);
     await db.updateTable('user_account').set({ status: 'locked' }).where('id', '=', u.id).execute();
     await expect(loader.load(session)).rejects.toMatchObject({ status: 401 });

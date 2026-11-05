@@ -524,6 +524,10 @@ export interface UserAccount {
    * PII:indirect; khớp không phân biệt hoa thường
    */
   login_id: string;
+  /**
+   * CR-004: bật khi Quản trị HT đặt lại mật khẩu hoặc tạo tài khoản; khi bật chỉ được đổi mật khẩu/đăng xuất/xem phiên
+   */
+  must_change_password: Generated<boolean>;
   password_changed_at: Generated<Timestamp>;
   /**
    * SECRET: argon2id; không bao giờ log

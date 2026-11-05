@@ -14,6 +14,7 @@ const role = (role_code: string) => ({
 const me = (codes: string[] = ['ACCOUNTANT']) => ({
   id: '1',
   login_id: 'Test.0001',
+  must_change_password: false,
   roles: codes.map(role),
 });
 const json = (body: unknown, status = 200) =>

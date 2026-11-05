@@ -12,7 +12,13 @@ export interface AuthConfig {
   hashKey: Buffer;
   /** Origins allowed to send state-changing requests (CSRF defence in depth). */
   allowedOrigins: readonly string[];
+  /** Shortest new password in code points after NFC (CR-004 C5, security §6); default 12. */
+  minPasswordLength?: number;
 }
+
+export const DEFAULT_MIN_PASSWORD_LENGTH = 12;
+/** Same upper bound as LoginDto: the verifier never hashes an unbounded string. */
+export const MAX_PASSWORD_LENGTH = 1024;
 
 export const AUTH_CONFIG = Symbol('AUTH_CONFIG');
 
@@ -39,6 +45,7 @@ export function authConfigFromEnv(env: NodeJS.ProcessEnv = process.env): AuthCon
     sessionAbsoluteMs: positive(env, 'AUTH_SESSION_ABSOLUTE_HOURS', 12) * 60 * MINUTE,
     maxFailedLogins: positive(env, 'AUTH_MAX_FAILED_LOGINS', 5),
     lockMs: positive(env, 'AUTH_LOCK_MINUTES', 15) * MINUTE,
+    minPasswordLength: positive(env, 'AUTH_MIN_PASSWORD_LENGTH', DEFAULT_MIN_PASSWORD_LENGTH),
     hashKey: Buffer.from(key, 'hex'),
     allowedOrigins: (env.APP_ORIGINS ?? 'http://localhost:5173')
       .split(',')
