@@ -1,6 +1,6 @@
 // Owns the complete throwaway run: no caller-supplied database URL is ever reset.
 import { spawn, execFileSync } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
+import { X509Certificate, createHash, randomBytes } from 'node:crypto';
 import {
   existsSync,
   mkdtempSync,
@@ -142,6 +142,16 @@ try {
     ],
     { stdio: 'ignore' },
   );
+  // Chromium refuses service workers on a certificate it only "ignores" via CDP; trusting this one
+  // key by SPKI hash (browser launch flag, this run only) lets the production SW register in tests.
+  env.E2E_CERT_SPKI = createHash('sha256')
+    .update(
+      new X509Certificate(readFileSync(join(scratch, 'cert.pem'))).publicKey.export({
+        type: 'spki',
+        format: 'der',
+      }),
+    )
+    .digest('base64');
   await compose('up', '-d', '--wait', 'db');
   // Fixed loopback endpoint + own Compose project/DB. Never take URLs from the caller/.env.
   await npm('run', 'db:reset');
@@ -159,7 +169,11 @@ try {
   } finally {
     await owner.end();
   }
-  await npm('run', 'build');
+  // Test the production bundle (React prod build, import.meta.env.PROD, service worker); the run
+  // itself keeps NODE_ENV=test for the API and the DB tools.
+  await command(process.execPath, [npmCli, 'run', 'build'], {
+    env: { ...env, NODE_ENV: 'production' },
+  });
 
   const reservation = httpServer();
   const apiPort = await listen(reservation);

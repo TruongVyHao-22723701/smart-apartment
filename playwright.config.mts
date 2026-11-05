@@ -24,5 +24,16 @@ export default defineConfig({
     screenshot: 'off',
     video: 'off',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    {
+      name: 'chromium',
+      use: {
+        ...devices['Desktop Chrome'],
+        // Only this run's throwaway localhost key (see e2e/run.mjs); required for service workers.
+        launchOptions: {
+          args: [`--ignore-certificate-errors-spki-list=${process.env.E2E_CERT_SPKI ?? ''}`],
+        },
+      },
+    },
+  ],
 });
