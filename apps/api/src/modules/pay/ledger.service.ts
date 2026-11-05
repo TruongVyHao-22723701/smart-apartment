@@ -1,0 +1,217 @@
+import { Injectable } from '@nestjs/common';
+import { sql } from 'kysely';
+import { AppError, type TxContext } from '../../platform';
+import { ConfigReader } from '../cfg';
+
+export interface PostReceivableInput {
+  unitId: string;
+  buildingId: string;
+  /** Booking period (FR-PAY-14): the period the line is posted in. */
+  periodId: string;
+  feeTypeId: string;
+  noticeLineId: string;
+  amountVnd: number;
+  /** `YYYY-MM-DD`. */
+  dueDate: string;
+  postedBy: string;
+}
+
+export interface PostedReceivable {
+  receivableId: string;
+  /** false when the same notice line was posted before (a replay returns the first result). */
+  created: boolean;
+}
+
+export interface OpenReceivable {
+  receivableId: string;
+  feeTypeId: string;
+  dueDate: string;
+  balanceVnd: number;
+}
+
+export interface CreditApplied {
+  appliedVnd: number;
+  /** (receivable, amount) pairs offset, oldest first. */
+  applied: { receivableId: string; amountVnd: number }[];
+}
+
+const assertWholeVnd = (n: number, what: string): void => {
+  if (!Number.isSafeInteger(n) || n <= 0) {
+    throw new AppError(
+      422,
+      'INVALID_AMOUNT',
+      'Số tiền không hợp lệ',
+      `${what} phải là số nguyên VND > 0`,
+    );
+  }
+};
+
+const byId = (a: string, b: string): number =>
+  BigInt(a) < BigInt(b) ? -1 : BigInt(a) > BigInt(b) ? 1 : 0;
+
+/**
+ * Write side of the PAY ledger (FR-PAY-03 auto-offset, INV-4/6/7). Every method takes the `TxContext` of the
+ * caller and never opens a transaction (data-model §6A, mechanism A). The money lock of a unit is taken
+ * inside each method (transaction-scoped, re-entrant), so a caller that forgot cannot read a stale balance;
+ * a caller that touches several units or a batch locks them in order first: batch/period lock → units by
+ * ascending id (`lockUnits`) → meters by ascending id (§6). Never take a batch lock after a unit lock.
+ */
+@Injectable()
+export class LedgerService {
+  constructor(private readonly config: ConfigReader) {}
+
+  /** Takes the money lock of every unit, ascending by id (deadlock-free order, data-model §6). */
+  async lockUnits(tx: TxContext, unitIds: readonly string[]): Promise<void> {
+    const ids = [...new Set(unitIds)].sort(byId);
+    for (const id of ids) await sql`SELECT pay_lock_unit(${id}::bigint)`.execute(tx.db);
+  }
+
+  /**
+   * FEE issue: one receivable plus its `charge` line. Idempotent on `noticeLineId`: a replay with the same
+   * content returns the first result and writes nothing; different content is a conflict (409).
+   */
+  async postReceivable(tx: TxContext, input: PostReceivableInput): Promise<PostedReceivable> {
+    assertWholeVnd(input.amountVnd, 'amountVnd');
+    await this.lockUnits(tx, [input.unitId]);
+    const inserted = await tx.db
+      .insertInto('receivable')
+      .values({
+        unit_id: input.unitId,
+        building_id: input.buildingId,
+        period_id: input.periodId,
+        fee_type_id: input.feeTypeId,
+        notice_line_id: input.noticeLineId,
+        amount_vnd: input.amountVnd,
+        due_date: input.dueDate,
+      })
+      .onConflict((oc) => oc.column('notice_line_id').doNothing())
+      .returning('id')
+      .executeTakeFirst();
+    if (!inserted) {
+      const existing = await tx.db
+        .selectFrom('receivable')
+        .select([
+          'id',
+          'unit_id',
+          'period_id',
+          'fee_type_id',
+          'amount_vnd',
+          sql<string>`due_date::text`.as('due'),
+        ])
+        .where('notice_line_id', '=', input.noticeLineId)
+        .executeTakeFirstOrThrow();
+      const same =
+        existing.unit_id === input.unitId &&
+        existing.period_id === input.periodId &&
+        existing.fee_type_id === input.feeTypeId &&
+        Number(existing.amount_vnd) === input.amountVnd &&
+        existing.due === input.dueDate;
+      if (!same) {
+        throw new AppError(
+          409,
+          'RECEIVABLE_CONFLICT',
+          'Khoản phải thu đã tồn tại với nội dung khác',
+        );
+      }
+      return { receivableId: existing.id, created: false };
+    }
+    await tx.db
+      .insertInto('ledger_entry')
+      .values({
+        unit_id: input.unitId,
+        building_id: input.buildingId,
+        account: 'receivable',
+        receivable_id: inserted.id,
+        entry_type: 'charge',
+        amount_vnd: input.amountVnd,
+        period_id: input.periodId,
+        posted_by: input.postedBy,
+      })
+      .execute();
+    return { receivableId: inserted.id, created: true };
+  }
+
+  /**
+   * Open receivables of a unit (balance > 0), oldest first: due date, then `fee_type.alloc_priority`
+   * (water → parking → management → other, FR-PAY-02), then id. Shared by `applyCredit` and the payment
+   * allocation of S07 so both use one order. Call under the unit lock.
+   */
+  async outstandingOrdered(tx: TxContext, unitId: string): Promise<OpenReceivable[]> {
+    const rows = await tx.db
+      .selectFrom('v_receivable_balance')
+      .select([
+        'receivable_id',
+        'fee_type_id',
+        'balance_vnd',
+        sql<string>`due_date::text`.as('due'),
+      ])
+      .where('unit_id', '=', unitId)
+      .where('balance_vnd', '>', '0')
+      .execute();
+    const priority = new Map(
+      (await this.config.feeTypes(tx)).map((t) => [t.id, t.allocPriority] as const),
+    );
+    const rank = (feeTypeId: string) => priority.get(feeTypeId) ?? Number.MAX_SAFE_INTEGER;
+    return rows
+      .map((r) => ({
+        receivableId: String(r.receivable_id),
+        feeTypeId: String(r.fee_type_id),
+        dueDate: r.due,
+        balanceVnd: Number(r.balance_vnd),
+      }))
+      .sort(
+        (a, b) =>
+          a.dueDate.localeCompare(b.dueDate) ||
+          rank(a.feeTypeId) - rank(b.feeTypeId) ||
+          byId(a.receivableId, b.receivableId),
+      );
+  }
+
+  /** Dư có of a unit, read under its lock. */
+  async creditBalance(tx: TxContext, unitId: string): Promise<number> {
+    await this.lockUnits(tx, [unitId]);
+    const row = await tx.db
+      .selectFrom('v_unit_balance')
+      .select('credit_vnd')
+      .where('unit_id', '=', unitId)
+      .executeTakeFirst();
+    return row ? Number(row.credit_vnd) : 0;
+  }
+
+  /**
+   * FR-PAY-03: offsets the unit's Dư có against its open receivables, oldest first. Each offset is two
+   * `credit_apply` lines of −X (unit_credit and receivable) without `txn_id`. Never exceeds the Dư có or a
+   * balance; converges: calling again with nothing left to offset writes nothing.
+   */
+  async applyCredit(
+    tx: TxContext,
+    input: { unitId: string; buildingId: string; periodId: string; postedBy: string },
+  ): Promise<CreditApplied> {
+    let credit = await this.creditBalance(tx, input.unitId);
+    const applied: CreditApplied['applied'] = [];
+    if (credit <= 0) return { appliedVnd: 0, applied };
+    for (const open of await this.outstandingOrdered(tx, input.unitId)) {
+      if (credit <= 0) break;
+      const x = Math.min(credit, open.balanceVnd);
+      const common = {
+        unit_id: input.unitId,
+        building_id: input.buildingId,
+        receivable_id: open.receivableId,
+        entry_type: 'credit_apply' as const,
+        amount_vnd: -x,
+        period_id: input.periodId,
+        posted_by: input.postedBy,
+      };
+      await tx.db
+        .insertInto('ledger_entry')
+        .values([
+          { ...common, account: 'unit_credit' as const },
+          { ...common, account: 'receivable' as const },
+        ])
+        .execute();
+      credit -= x;
+      applied.push({ receivableId: open.receivableId, amountVnd: x });
+    }
+    return { appliedVnd: applied.reduce((s, a) => s + a.amountVnd, 0), applied };
+  }
+}
