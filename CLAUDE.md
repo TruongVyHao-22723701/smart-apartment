@@ -42,6 +42,9 @@ cost-effective and defensible solutions.
 ## Skills and agents
 - Before specialised work apply `.claude/skills/skill-router/SKILL.md`: reuse project tools first, search
   externally only for a real capability gap.
+- Slice work (S02…S19): use `implement-business-slice`. At the end of every task run `session-retro` (lessons in
+  `docs/plan/lessons.md`, numbers from `scripts/usage_ledger.py`). Process rules moved out of AGENTS.md live in
+  `docs/process/agents-extended.md` (D-121).
 - Use installed skills/plugins automatically when they fit the task. USER DECISION 31/10/2026: Claude may
   install a third-party skill/plugin on its own initiative when it clearly helps the project or the current
   task, after cloning it to an isolated scratch dir and reading SKILL.md, scripts and hooks (security gate in

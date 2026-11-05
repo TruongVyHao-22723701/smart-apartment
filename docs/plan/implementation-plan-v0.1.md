@@ -172,7 +172,7 @@ kết quả ghi ở mục 16 (Checkpoint).
 | Lát dọc | Mỗi lát gồm migration → domain/service → API → màn hình → test → seed lát; chạy và demo được trên seed | workflow TASK-008 |
 | Ranh giới lát | Theo module của DAG data-model §6A; một lát không ghi bảng của module khác ngoài service công khai nhận `TxContext` (cơ chế A) hoặc sự kiện đồng bộ (cơ chế B) | data-model §6A, D-082 |
 | Thứ tự | (1) lớp dưới trước lớp trên trong DAG; (2) chuỗi tiền là critical path nên đi trước; (3) đợt 1 xong và nghiệm thu (`S13`) trước đợt 2 (D-079, success-criteria §8.2); (4) mỗi đợt chạy được độc lập (E6) | D-079, success-criteria §8 |
-| Nền dùng chung một người làm trước | DB roles, phiên, Policy, CI, khung nền L0 do một agent trong `L0A` làm tuần tự và merge xong rồi mới chia lát song song | `AGENTS.md` § Parallel implementation |
+| Nền dùng chung một người làm trước | DB roles, phiên, Policy, CI, khung nền L0 do một agent trong `L0A` làm tuần tự và merge xong rồi mới chia lát song song | `docs/process/agents-extended.md` §2 (Parallel implementation) |
 | Tích hợp xuyên module | Giao diện chỉ-đọc ở L0 (`PolicyPort`, `ResidencyReader`, `DebtSummaryReader`) và sự kiện `ResidencyEnded`; module dưới định nghĩa cổng, module trên gọi | data-model §6A |
 | File nóng | Chuỗi migration, quy tắc Policy, fixture kỳ vọng NT-A, seed nền, OpenAPI, khung layout FE: một chủ tại một thời điểm, quy tắc ở mục 8.4 | prompt TASK-008 §6 |
 | Mức kiểm thử theo rủi ro | Tiền, quyền, QR/đặt chỗ đồng thời, kết thúc cư trú, Kill Switch: test tích hợp trên PostgreSQL thật + test song song + kịch bản E2E; CRUD danh mục: unit + tích hợp API | mục 10 |
