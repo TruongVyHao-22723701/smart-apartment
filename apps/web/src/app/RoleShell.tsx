@@ -106,6 +106,9 @@ export function RoleShell() {
                 Chỉ số nước
               </Link>
             )}
+          <Link className="block min-h-12 py-3 text-teal-800 underline" to="/change-password">
+            Đổi mật khẩu
+          </Link>
         </nav>
         <button
           type="button"
