@@ -1,0 +1,90 @@
+# One application stack on the VPS (DEP-01, D-116). Run it twice with different project names and
+# env files, one for staging and one for prod, each with its own database volume:
+#   docker compose -p sa-staging --env-file /srv/sa/staging.env -f ops/deploy/compose.app.yaml up -d
+#   docker compose -p sa-prod    --env-file /srv/sa/prod.env    -f ops/deploy/compose.app.yaml up -d
+# Images come from GHCR by tag (IMAGE_TAG); nothing is built on the VPS. Rollback = previous tag.
+# The web container publishes no host port: the edge proxy (ops/deploy/edge) reaches it on the
+# external network ${EDGE_NETWORK} (sa-edge-staging / sa-edge-prod) under the alias ${EDGE_ALIAS}.
+
+services:
+  db:
+    image: postgres:17.10-bookworm@sha256:9b18b78397054fce88a9552e9d5a3ad5bb7fd258c5b3cc1c5028e46373d6ea8f
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-smart_apartment}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    networks: [internal]
+
+  migrate:
+    image: ghcr.io/${IMAGE_OWNER:?set IMAGE_OWNER}/smart-apartment-migrate:${IMAGE_TAG:?set IMAGE_TAG}
+    environment:
+      ADMIN_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-smart_apartment}
+      OWNER_DATABASE_URL: postgres://sa_owner:${SA_OWNER_PASSWORD:?set SA_OWNER_PASSWORD}@db:5432/${POSTGRES_DB:-smart_apartment}
+      DATABASE_URL: postgres://sa_app:${SA_APP_PASSWORD:?set SA_APP_PASSWORD}@db:5432/${POSTGRES_DB:-smart_apartment}
+    depends_on:
+      db:
+        condition: service_healthy
+    security_opt: &nnp [no-new-privileges:true]
+    cap_drop: &nocaps [ALL]
+    networks: [internal]
+
+  api:
+    image: ghcr.io/${IMAGE_OWNER}/smart-apartment-api:${IMAGE_TAG}
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://sa_app:${SA_APP_PASSWORD}@db:5432/${POSTGRES_DB:-smart_apartment}
+      AUTH_HASH_KEY: ${AUTH_HASH_KEY:?set AUTH_HASH_KEY}
+      APP_ORIGINS: ${APP_ORIGINS:?set APP_ORIGINS to https://<host>}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      # Cloudflare -> edge Caddy -> app Caddy -> api: trust the private hops only.
+      TRUST_PROXY: ${TRUST_PROXY:-uniquelocal}
+    volumes:
+      - file-data:/var/lib/smart-apartment/files
+    init: true
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: *nnp
+    cap_drop: *nocaps
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    logging: &logging
+      driver: json-file
+      options: { max-size: 10m, max-file: '5' }
+    networks: [internal]
+
+  web:
+    image: ghcr.io/${IMAGE_OWNER}/smart-apartment-web:${IMAGE_TAG}
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    security_opt: *nnp
+    cap_drop: *nocaps
+    # The caddy binary carries a file capability; without it in the bounding set exec fails.
+    cap_add: [NET_BIND_SERVICE]
+    logging: *logging
+    networks:
+      internal: {}
+      edge:
+        aliases: ['${EDGE_ALIAS:?set EDGE_ALIAS, e.g. sa-staging-web}']
+
+volumes:
+  db-data:
+  file-data:
+
+networks:
+  internal: {}
+  # One edge network per environment (sa-edge-staging / sa-edge-prod) so a compromised staging
+  # container cannot reach prod's web container and forge X-Forwarded-For (opus RV-06).
+  edge:
+    name: ${EDGE_NETWORK:?set EDGE_NETWORK, e.g. sa-edge-staging}
+    external: true

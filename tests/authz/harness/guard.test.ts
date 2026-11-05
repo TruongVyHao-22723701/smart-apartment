@@ -21,6 +21,7 @@ import {
 } from '../../../apps/api/src/auth/policy';
 import { Clock, FixedClock } from '../../../apps/api/src/platform';
 import type { DB } from '../../../apps/api/src/platform/db/schema';
+import { insertPerson } from '../../../apps/api/test/fixtures/person';
 
 // The guard and the denial record against a real PostgreSQL, through HTTP (NT-A mechanism, NT-B3).
 const appUrl = process.env.DATABASE_URL;
@@ -94,7 +95,7 @@ describe.skipIf(!hasDb)('PolicyGuard and authz.denied (L0A-6)', { timeout: 60_00
     const user = await db
       .insertInto('user_account')
       .values({
-        person_id: String(Math.floor(Math.random() * 2 ** 50)),
+        person_id: await insertPerson(pool),
         login_id: loginId,
         password_hash: await hashPassword(PASSWORD),
         password_changed_at: new Date('2026-01-01T00:00:00Z'),

@@ -1,7 +1,7 @@
 # AGENTS.md — instructions for coding agents (Codex, Claude Code)
 
 Graduation thesis project: **Smart Apartment Management Information System** (2-person team,
-prototype, 2 buildings, synthetic data). Humans write and approve; agents assist.
+production-grade engineering deployed online, 2 buildings, synthetic data — D-116). Humans write and approve; agents assist.
 This file is the **shared rulebook for every agent**. Codex loads it natively; Claude Code loads it
 through `@AGENTS.md` in `CLAUDE.md`, which adds only Claude-specific items (skills, subagents,
 discussion style). Progress and next step: `docs/plan/STATE.md`.
@@ -30,27 +30,40 @@ PR's "Constraint delta". Do not copy this list into other files; point here.
   (D-101); Codex queue `docs/handoff/codex/queue-l0b.md`. **Slice L0A is closed (D-106, 31/10/2026)**; its PoC
   conclusions and hand-over list are in `docs/poc/poc-results-v0.1.md`. Packages: those already on `main`
   (L0A brief §4.1–4.4, D-089, D-095) plus the L0B additions below, at their pinned versions. Any other package or
-  version change (including `npm audit fix`), Dockerfiles and release pipelines (L0B-10), and all code outside L0B
-  and S01 (each other S-slice needs its own brief and D-002 lift) still need the user's consent.
+  version change (including `npm audit fix`) still needs the user's consent. Code is allowed for L0B, DEP and
+  S01…S19 (D-118); S20 is cut (D-117).
+- **Online product and deployment (D-116, 05/11/2026):** framing = production-grade engineering, deployed online,
+  synthetic data, pilot-ready (no real residents/PII; applied to SRS/ADR through CR-005). Defense ≈ 05/12/2026, no FR
+  cut, speed up. Hosting: one VPS (2 vCPU/4 GB) + Cloudflare (DNS proxy, Full strict); Caddy serves the SPA and `/api`
+  on one origin; Compose projects `staging` and `prod` with separate DBs. The user buys and holds the domain and all
+  provider accounts. L0B-10 + DEP are approved: Dockerfiles, versioned images on GHCR, manual deploy
+  (`workflow_dispatch`) over SSH, migrate before up, rollback by tag; no auto-deploy to prod. Secrets only in GitHub
+  Environments / on the VPS, never in chat or the repo. Plan: `docs/plan/kickoff-review-v0.1.md`.
 - **Slice L0B (D-101, 31/10/2026):** brief `docs/handoff/codex/slice-01-l0b.md` approved with defaults Q1–Q12.
-  D-002 is lifted for T08-L0B-1…9, 11, 12, 13 (not L0B-10), each task starting when its plan dependencies are met
+  D-002 is lifted for T08-L0B-1…13 (L0B-10 since D-116), each task starting when its plan dependencies are met
   (L0A closed first). Approved additions: `@playwright/test` 1.64.1 + Chromium, `zxing-wasm` 3.1.5 (self-hosted
   `.wasm`, only if `BarcodeDetector` is missing on the test iPhone), image `caddy:2.11.7-alpine` (Compose profile
   `demo`, LAN only). Rate limit, service worker and scheduler are hand-written. L0B-10 (Dockerfile, release
-  pipeline) stays blocked; D-092 autonomy does not extend to L0B.
+  pipeline) is unblocked by D-116; D-092 autonomy does not extend to L0B.
 - **Slice S01 (D-108, 31/10/2026):** brief `docs/handoff/codex/slice-02-s01.md` approved with defaults Q1–Q7.
   D-002 is lifted for T08-S01-1…4 (S01-3 after L0B-2). No new packages. Lane A may edit `db/seed/**` in S01-1/S01-2.
   Residency maker ≠ approver is always on (D-072). opus reviews S01-2 and S01-3. The user merges S01 PRs.
+- **Slices S02…S19 (D-118, 05/11/2026):** D-002 lifted once for T08-S02…S19; each task starts when its plan
+  dependencies (§6/§7) are merged. Claude writes a short brief per slice (no per-slice user approval). Several Claude
+  sessions may run in parallel with Codex: own worktree, one owner per module; before merge rebase on `main`, rename new
+  migrations to a timestamp after the newest on `main`, regenerate `db:types`, `openapi`, `api:client`. ASK items
+  (unclear SRS business rules, security/PII, packages, cost, APPROVED changes) still stop for the user. opus reviews
+  S06, S07, S08, S12-2, S14-3, S16 and every auth/Policy change. **S20 (IoT simulation, FR-SIM-01…04) is cut (D-117).**
 - **L0A autonomy expired (D-106):** D-092 (Claude merges L0A PRs) and D-094 (unattended L0A run) applied to L0A
   only and ended when L0A closed. **Merge authority (D-110, 31/10/2026):** Claude merges every PR (its own and
   Codex's, L0B and S-slices) without asking, only when CI is green on the head and review/re-check leave no open
   High/Medium finding; ASK items still stop for the user. No force push, no repo-setting changes. Closing a slice and
   real-device acceptance stay with the user.
-- **Still NOT approved** (do not implement as if decided): detailed MVP cut list (D-079 only orders waves: wave 1 first; no FR is cut), MFA/TOTP, LLM provider and
+- **Still NOT approved** (do not implement as if decided): detailed MVP cut list (D-079 orders waves; only S20 is cut, D-117), MFA/TOTP, LLM provider and
   budget, Payload Approval Policy, requirement changes outside the SRS (including a FR for the kill
   switch), Web Push, and every PROPOSAL / TASK-007 detail inside an ADR.
-- **RPO/RTO (D-098):** RPO 24h, RTO 4h for the prototype: daily `pg_dump` + file folder backup, one restore
-  drill before the demo. Built in L0B-4/L0B-10/S13-3 (L0B-10 still gated); no HA, replica or second machine.
+- **RPO/RTO (D-098):** RPO 24h, RTO 4h: daily `pg_dump` + file folder backup, one restore
+  drill before the demo. Built in L0B-4/L0B-10/S13-3; no HA, replica or second machine.
 - **D-022:** never send resident PII or images to an external AI service. Synthetic data only.
   No real personal data, secrets, API keys or `.env` files in the repo.
 - Never add Redis, Kafka, Kubernetes, microservices or MQTT to the MVP; they are DEFERRED or
@@ -100,8 +113,9 @@ to read, open questions). Claude delegates reading a file over ~20 KB (FR matrix
 - Code conventions: `platform` must not import `auth` or business modules (`deps:check`); generated files (`platform/db/schema.ts`, `openapi.json`, `apps/web/src/api/schema.ts`) are never hand-edited, regenerate them; time comes from `Clock` (Vietnam business day), never `new Date()` or DB `now()` in domain logic.
 - Start from `docs/plan/STATE.md` (short current state, ≤ ~30 lines) instead of re-reading long documents. At the end of each
   task add one line to the top of `docs/plan/state-history.md` §1 and update STATE's Phase/Next; never append history to STATE.
-- Choosing skills/tools and delegating to agents: follow `.claude/skills/skill-router/SKILL.md`
-  (reuse first, discover only on a real gap, ask before installing third-party tools).
+- Choosing skills/tools and delegating to agents: follow `.claude/skills/skill-router/SKILL.md` (reuse first, discover only on a real gap, vetted third-party skills may be installed per D-112).
+- Frontend/UI work (`apps/web`): Claude consults `.claude/skills/ui-ux-pro-max` first (project rules and `apps/web/src/ui` win). Codex does not load it: follow `docs/design/ui-flows-v0.1.md`, `apps/web/src/ui/README.md`.
+  Both agents also read `docs/design/ui-motion-direction-v0.1.md` (D-114: visual direction, motion tokens, §8 checklist) before any UI task.
 
 ## Decision log
 Record decisions only through `.claude/skills/decision-log-keeper/scripts/declog.py`

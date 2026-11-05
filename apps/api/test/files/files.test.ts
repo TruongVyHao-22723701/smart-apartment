@@ -16,6 +16,7 @@ import { type AuthConfig, hashPassword } from '../../src/auth';
 import { FileAccessRegistry, FileAttachPort, FileReferenceRegistry } from '../../src/files';
 import { Clock, FixedClock, TxRunner } from '../../src/platform';
 import type { DB } from '../../src/platform/db/schema';
+import { insertPerson } from '../fixtures/person';
 import { appUrl, hasDb, ownerUrl } from '../db/db-urls';
 
 // T08-L0A-9: FILES against a real PostgreSQL and a temporary directory, through the HTTP API.
@@ -71,7 +72,7 @@ describe.skipIf(!hasDb)('FILES: upload, download, attach (T08-L0A-9)', { timeout
     const user = await db
       .insertInto('user_account')
       .values({
-        person_id: String(Math.floor(Math.random() * 2 ** 50)),
+        person_id: await insertPerson(pool),
         login_id: loginId,
         password_hash: await hashPassword(PASSWORD),
         password_changed_at: new Date('2026-01-01T00:00:00Z'),

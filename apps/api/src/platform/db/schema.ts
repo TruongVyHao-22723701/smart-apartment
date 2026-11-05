@@ -31,6 +31,10 @@ export type JsonPrimitive = boolean | number | string | null;
 
 export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
 
+export type ResidencyStatus = "active" | "ended" | "pending" | "rejected";
+
+export type ResidencyType = "cohabitant" | "owner" | "tenant";
+
 export type ScopeType = "building" | "global" | "unit";
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
@@ -173,10 +177,57 @@ export interface LoginAttempt {
   success: boolean;
 }
 
+export interface Person {
+  created_at: Generated<Timestamp>;
+  /**
+   * Người lập (null cho seed). Dùng giới hạn phạm vi xem của nhân viên theo tòa với người chưa có quan hệ cư trú (D-113, RV-03).
+   */
+  created_by: Int8 | null;
+  /**
+   * PII:direct
+   */
+  email: string | null;
+  /**
+   * PII:direct
+   */
+  full_name: string;
+  id: Generated<Int8>;
+  /**
+   * PII:direct
+   */
+  phone: string | null;
+}
+
 export interface Project {
   created_at: Generated<Timestamp>;
   id: Generated<Int8>;
   name: string;
+}
+
+export interface Residency {
+  approved_at: Timestamp | null;
+  approved_by: Int8 | null;
+  /**
+   * sao chép từ unit để lọc phạm vi; ràng buộc tổng hợp (unit_id, building_id)
+   */
+  building_id: Int8;
+  co_ownership_note: string | null;
+  created_at: Generated<Timestamp>;
+  created_by: Int8;
+  id: Generated<Int8>;
+  person_id: Int8;
+  reject_reason: string | null;
+  replaces_residency_id: Int8 | null;
+  retro_end_reason: string | null;
+  status: Generated<ResidencyStatus>;
+  tenancy_registration_note: string | null;
+  type: ResidencyType;
+  unit_id: Int8;
+  valid_from: Timestamp;
+  /**
+   * ngày kết thúc (gồm), null = còn hiệu lực
+   */
+  valid_to: Timestamp | null;
 }
 
 export interface Role {
@@ -250,7 +301,9 @@ export interface DB {
   idempotency_key: IdempotencyKey;
   job_queue: JobQueue;
   login_attempt: LoginAttempt;
+  person: Person;
   project: Project;
+  residency: Residency;
   role: Role;
   role_assignment: RoleAssignment;
   unit: Unit;
