@@ -3,9 +3,9 @@
 Giữ tệp này ≤ ~30 dòng: chỉ trạng thái hiện tại, bước tiếp và chỗ tìm tài liệu. Khi xong task:
 thêm **một dòng** vào đầu `docs/plan/state-history.md` §1 và sửa dòng Phase/Next ở dưới; không thêm nhật ký vào đây.
 
-**Updated:** 05/11/2026 · **Phase:** slice L0B (brief `docs/handoff/codex/slice-01-l0b.md`, D-101) song song lát `S01` (brief `docs/handoff/codex/slice-02-s01.md`, D-108); `L0A` đã đóng (D-106).
-**Next:** `L0B-1` (#76), review (#78), `S01-2` (#81, D-113) và `S01-3` (#88, handoff `docs/plan/handoff-s01-3.md`) đã xong; còn CR nhỏ ghi `person.created_by` vào DBML.
-Tiếp: CR-004 (D-107, buộc đổi mật khẩu, + opus) → `L0B-4`… → `S01-4` làn B (Codex). `L0B-10` vẫn chặn. Claude tự merge PR khi CI xanh và không còn High/Medium mở (D-110).
+**Updated:** 05/11/2026 · **Phase:** chạy song song (D-116, D-118): L0B + DEP + S02…S19 theo kế hoạch 4 tuần `docs/plan/kickoff-review-v0.1.md` §C.9; bảo vệ ≈ 05/12/2026; S20 cắt (D-117).
+**Next (T1, 05–11/11):** DEP-01 (#92, chờ opus) · CR-004 · L0B-4 · S02 · S04 song song (session riêng); Codex S01-4. Sau S02-1: S03, S05; sau S04: S09.
+Mốc: M0 online staging (cần VPS/domain của người dùng) · checkpoint cuối T2 (~18/11): S08 merge, nếu không thì người dùng chọn trễ hay cắt. Claude merge theo D-110.
 
 ## Chờ người dùng
 - DR-01…05 đã duyệt (D-116: online, VPS + Cloudflare, L0B-10 mở, bảo vệ ≈ 05/12/2026); còn DR-06…18 và gỡ D-002 cho S02…S20 (`docs/plan/kickoff-review-v0.1.md` §C.9, §D);

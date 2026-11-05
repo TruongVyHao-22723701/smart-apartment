@@ -30,8 +30,8 @@ PR's "Constraint delta". Do not copy this list into other files; point here.
   (D-101); Codex queue `docs/handoff/codex/queue-l0b.md`. **Slice L0A is closed (D-106, 31/10/2026)**; its PoC
   conclusions and hand-over list are in `docs/poc/poc-results-v0.1.md`. Packages: those already on `main`
   (L0A brief §4.1–4.4, D-089, D-095) plus the L0B additions below, at their pinned versions. Any other package or
-  version change (including `npm audit fix`), and all code outside L0B, S01 and DEP (each other S-slice needs its own
-  brief and D-002 lift) still need the user's consent.
+  version change (including `npm audit fix`) still needs the user's consent. Code is allowed for L0B, DEP and
+  S01…S19 (D-118); S20 is cut (D-117).
 - **Online product and deployment (D-116, 05/11/2026):** framing = production-grade engineering, deployed online,
   synthetic data, pilot-ready (no real residents/PII; applied to SRS/ADR through CR-005). Defense ≈ 05/12/2026, no FR
   cut, speed up. Hosting: one VPS (2 vCPU/4 GB) + Cloudflare (DNS proxy, Full strict); Caddy serves the SPA and `/api`
@@ -48,12 +48,18 @@ PR's "Constraint delta". Do not copy this list into other files; point here.
 - **Slice S01 (D-108, 31/10/2026):** brief `docs/handoff/codex/slice-02-s01.md` approved with defaults Q1–Q7.
   D-002 is lifted for T08-S01-1…4 (S01-3 after L0B-2). No new packages. Lane A may edit `db/seed/**` in S01-1/S01-2.
   Residency maker ≠ approver is always on (D-072). opus reviews S01-2 and S01-3. The user merges S01 PRs.
+- **Slices S02…S19 (D-118, 05/11/2026):** D-002 lifted once for T08-S02…S19; each task starts when its plan
+  dependencies (§6/§7) are merged. Claude writes a short brief per slice (no per-slice user approval). Several Claude
+  sessions may run in parallel with Codex: own worktree, one owner per module; before merge rebase on `main`, rename new
+  migrations to a timestamp after the newest on `main`, regenerate `db:types`, `openapi`, `api:client`. ASK items
+  (unclear SRS business rules, security/PII, packages, cost, APPROVED changes) still stop for the user. opus reviews
+  S06, S07, S08, S12-2, S14-3, S16 and every auth/Policy change. **S20 (IoT simulation, FR-SIM-01…04) is cut (D-117).**
 - **L0A autonomy expired (D-106):** D-092 (Claude merges L0A PRs) and D-094 (unattended L0A run) applied to L0A
   only and ended when L0A closed. **Merge authority (D-110, 31/10/2026):** Claude merges every PR (its own and
   Codex's, L0B and S-slices) without asking, only when CI is green on the head and review/re-check leave no open
   High/Medium finding; ASK items still stop for the user. No force push, no repo-setting changes. Closing a slice and
   real-device acceptance stay with the user.
-- **Still NOT approved** (do not implement as if decided): detailed MVP cut list (D-079 only orders waves: wave 1 first; no FR is cut), MFA/TOTP, LLM provider and
+- **Still NOT approved** (do not implement as if decided): detailed MVP cut list (D-079 orders waves; only S20 is cut, D-117), MFA/TOTP, LLM provider and
   budget, Payload Approval Policy, requirement changes outside the SRS (including a FR for the kill
   switch), Web Push, and every PROPOSAL / TASK-007 detail inside an ADR.
 - **RPO/RTO (D-098):** RPO 24h, RTO 4h: daily `pg_dump` + file folder backup, one restore
