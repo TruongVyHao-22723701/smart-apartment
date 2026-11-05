@@ -1,0 +1,17 @@
+# Daily backup of one stack: `systemctl start sa-backup@prod` (project sa-prod) or `@staging`.
+# Install: see ops/backup/README.md §5. Edit ExecStart to the repo checkout path on the VPS.
+[Unit]
+Description=Smart Apartment backup (%i)
+Wants=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+Environment=SA_COMPOSE_PROJECT=sa-%i
+Environment=SA_BACKUP_DIR=/srv/sa/backups/%i
+Environment=SA_BACKUP_KEEP=7
+UMask=0077
+ExecStart=/srv/sa/repo/ops/backup/backup.sh
+# Fails the unit (visible in `systemctl --failed`) when the newest backup is older than 26 h or corrupt.
+ExecStartPost=/srv/sa/repo/ops/backup/status.sh
+TimeoutStartSec=2h
