@@ -59,9 +59,15 @@ export type ResidencyType = "cohabitant" | "owner" | "tenant";
 
 export type ScopeType = "building" | "global" | "unit";
 
+export type TicketScope = "common" | "internal" | "outside" | "warranty";
+
+export type TicketStatus = "assigned" | "closed" | "in_progress" | "new" | "pending_confirm" | "reopened" | "triaged" | "waiting_material";
+
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
 export type VehicleStatus = "active" | "ended" | "pending" | "rejected";
+
+export type WoStatus = "assigned" | "confirmed" | "in_progress" | "submitted";
 
 export interface Announcement {
   body: string;
@@ -229,6 +235,16 @@ export interface ConfigValue {
   param_key: string;
   value_text: string;
   value_type: string;
+}
+
+export interface ContractorRecord {
+  contractor_name: string;
+  entered_at: Generated<Timestamp>;
+  entered_by: Int8;
+  id: Generated<Int8>;
+  report_file_id: Int8;
+  ticket_id: Int8 | null;
+  work_order_id: Int8 | null;
 }
 
 export interface FeeType {
@@ -492,6 +508,52 @@ export interface StaffAlert {
   user_id: Int8;
 }
 
+export interface Ticket {
+  assign_approved_by: Int8 | null;
+  building_id: Int8;
+  category: string | null;
+  closed_reason: string | null;
+  confirm_deadline_at: Timestamp | null;
+  created_at: Generated<Timestamp>;
+  created_by: Int8;
+  description: string;
+  due_at: Timestamp | null;
+  entered_by: Int8 | null;
+  external_party: string | null;
+  handover_checked_at: Timestamp | null;
+  handover_checked_by: Int8 | null;
+  id: Generated<Int8>;
+  incident_id: Int8 | null;
+  location_text: string | null;
+  parent_ticket_id: Int8 | null;
+  priority: string | null;
+  priority_selected: string | null;
+  reopen_until: Timestamp | null;
+  reporter_residency_id: Int8 | null;
+  /**
+   * ETag của PATCH (API-05, PROPOSAL)
+   */
+  row_version: Generated<number>;
+  scope: TicketScope | null;
+  status: Generated<TicketStatus>;
+  unit_id: Int8 | null;
+  waiting_reason: string | null;
+  /**
+   * Ngày dự kiến có vật tư (EX-702)
+   */
+  waiting_until: Timestamp | null;
+}
+
+export interface TicketStatusHistory {
+  actor_id: Int8 | null;
+  at: Generated<Timestamp>;
+  from_status: TicketStatus | null;
+  id: Generated<Int8>;
+  reason: string | null;
+  ticket_id: Int8;
+  to_status: TicketStatus;
+}
+
 export interface Unit {
   /**
    * diện tích nhân 100; null được lưu, bị chặn khi phát hành phí (EX-302)
@@ -599,6 +661,23 @@ export interface WaterTierDraft {
   to_m3: number | null;
 }
 
+export interface WorkOrder {
+  after_file_id: Int8 | null;
+  assignee_id: Int8;
+  before_file_id: Int8 | null;
+  building_id: Int8;
+  confirmed_by: Int8 | null;
+  created_at: Generated<Timestamp>;
+  id: Generated<Int8>;
+  maintenance_task_id: Int8 | null;
+  qr_exception: Generated<boolean>;
+  qr_exception_confirmed_by: Int8 | null;
+  result: string | null;
+  shift: string | null;
+  status: Generated<WoStatus>;
+  ticket_id: Int8 | null;
+}
+
 export interface DB {
   announcement: Announcement;
   approval_request: ApprovalRequest;
@@ -611,6 +690,7 @@ export interface DB {
   config_change_request: ConfigChangeRequest;
   config_key: ConfigKey;
   config_value: ConfigValue;
+  contractor_record: ContractorRecord;
   fee_type: FeeType;
   file_object: FileObject;
   idempotency_key: IdempotencyKey;
@@ -628,6 +708,8 @@ export interface DB {
   role: Role;
   role_assignment: RoleAssignment;
   staff_alert: StaffAlert;
+  ticket: Ticket;
+  ticket_status_history: TicketStatusHistory;
   unit: Unit;
   user_account: UserAccount;
   v_receivable_balance: VReceivableBalance;
@@ -635,4 +717,5 @@ export interface DB {
   vehicle: Vehicle;
   water_tier: WaterTier;
   water_tier_draft: WaterTierDraft;
+  work_order: WorkOrder;
 }
