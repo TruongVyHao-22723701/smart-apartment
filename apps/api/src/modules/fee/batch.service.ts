@@ -119,6 +119,7 @@ export async function batchFingerprint(tx: TxContext, b: { id: string; version: 
     .select([
       'n.id as notice_id',
       'n.total_vnd',
+      sql<string>`coalesce(n.due_date::text, '-')`.as('due'),
       'l.id as line_id',
       'l.fee_type_id',
       'l.amount_vnd',
@@ -131,7 +132,7 @@ export async function batchFingerprint(tx: TxContext, b: { id: string; version: 
   const text = rows
     .map(
       (r) =>
-        `${r.notice_id}:${r.total_vnd}:${r.line_id ?? '-'}:${r.fee_type_id ?? '-'}:${r.amount_vnd ?? '-'}`,
+        `${r.notice_id}:${r.total_vnd}:${r.due}:${r.line_id ?? '-'}:${r.fee_type_id ?? '-'}:${r.amount_vnd ?? '-'}`,
     )
     .join('|');
   return sha256(`${b.id}@${b.version}#${text}`);
@@ -499,6 +500,20 @@ export class BatchService {
         .execute();
       if (notices.length === 0) {
         throw unprocessable('BATCH_EMPTY', 'Lô chưa có thông báo nào để trình');
+      }
+      const undated = await tx.db
+        .selectFrom('fee_notice')
+        .select('id')
+        .where('batch_id', '=', batch.id)
+        .where('status', 'not in', ['cancelled', 'replaced'])
+        .where('due_date', 'is', null)
+        .limit(1)
+        .executeTakeFirst();
+      if (undated) {
+        throw unprocessable(
+          'NOTICE_DUE_DATE_MISSING',
+          'Có thông báo chưa có hạn thanh toán, nhập hạn rồi mới trình',
+        );
       }
       if (notices.some((n) => n.status !== 'draft')) {
         throw conflict('NOTICE_NOT_DRAFT', 'Lô có thông báo không còn ở trạng thái dự thảo');
