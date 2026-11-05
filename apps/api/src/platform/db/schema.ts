@@ -9,6 +9,8 @@ export type AccountStatus = "active" | "disabled" | "locked";
 
 export type ApprovalStatus = "approved" | "cancelled" | "pending" | "rejected";
 
+export type ConfigCategory = "deadline" | "money" | "resident_rights" | "technical" | "unclassified";
+
 export type DataOrigin = "real" | "simulated" | "synthetic";
 
 export type Generated<T> = T extends ColumnType<infer S, infer I, infer U>
@@ -107,6 +109,55 @@ export interface Building {
   id: Generated<Int8>;
   name: string;
   project_id: Int8;
+}
+
+export interface ConfigChangeRequest {
+  basis_file_id: Int8 | null;
+  basis_type: string | null;
+  building_id: Int8 | null;
+  created_at: Generated<Timestamp>;
+  effective_from: Timestamp;
+  id: Generated<Int8>;
+  param_key: string;
+  requested_by: Int8;
+  status: Generated<ApprovalStatus>;
+  value_text: string | null;
+  value_type: string;
+}
+
+export interface ConfigKey {
+  basis_required: Generated<boolean>;
+  category: Generated<ConfigCategory>;
+  id: Generated<Int8>;
+  param_key: string;
+  requires_approval: Generated<boolean>;
+  /**
+   * project | building; ngày chốt chỉ cấp project (D-076 R-3)
+   */
+  scope_level: Generated<string>;
+}
+
+export interface ConfigValue {
+  building_id: Int8 | null;
+  change_request_id: Int8 | null;
+  created_at: Generated<Timestamp>;
+  created_by: Int8;
+  effective_from: Timestamp;
+  id: Generated<Int8>;
+  param_key: string;
+  value_text: string;
+  value_type: string;
+}
+
+export interface FeeType {
+  /**
+   * thứ tự phân bổ nội bộ kỳ: nước, xe, quản lý, khác (cấu hình, FR-PAY-02); PROPOSAL
+   */
+  alloc_priority: number;
+  code: string;
+  enabled: Generated<boolean>;
+  id: Generated<Int8>;
+  name: string;
 }
 
 export interface FileObject {
@@ -292,11 +343,36 @@ export interface UserAccount {
   status: Generated<AccountStatus>;
 }
 
+export interface WaterTier {
+  change_request_id: Int8;
+  created_by: Int8;
+  effective_from: Timestamp;
+  from_m3: number;
+  id: Generated<Int8>;
+  norm_basis: Generated<string>;
+  price_vnd_per_m3: Int8;
+  tier_no: number;
+  to_m3: number | null;
+}
+
+export interface WaterTierDraft {
+  change_request_id: Int8;
+  from_m3: number;
+  id: Generated<Int8>;
+  price_vnd_per_m3: Int8;
+  tier_no: number;
+  to_m3: number | null;
+}
+
 export interface DB {
   approval_request: ApprovalRequest;
   audit_log: AuditLog;
   auth_session: AuthSession;
   building: Building;
+  config_change_request: ConfigChangeRequest;
+  config_key: ConfigKey;
+  config_value: ConfigValue;
+  fee_type: FeeType;
   file_object: FileObject;
   idempotency_key: IdempotencyKey;
   job_queue: JobQueue;
@@ -308,4 +384,6 @@ export interface DB {
   role_assignment: RoleAssignment;
   unit: Unit;
   user_account: UserAccount;
+  water_tier: WaterTier;
+  water_tier_draft: WaterTierDraft;
 }

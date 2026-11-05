@@ -2149,6 +2149,381 @@
         ]
       }
     },
+    "/config/values": {
+      "get": {
+        "operationId": "ConfigController_values",
+        "parameters": [
+          {
+            "name": "key",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "fee.due_days",
+              "type": "string"
+            }
+          },
+          {
+            "name": "building_id",
+            "required": false,
+            "in": "query",
+            "description": "Thêm giá trị riêng của tòa; bỏ trống = cấp dự án",
+            "schema": {
+              "example": "1",
+              "type": "string"
+            }
+          },
+          {
+            "name": "at",
+            "required": false,
+            "in": "query",
+            "description": "Ngày áp dụng (mặc định hôm nay, giờ VN)",
+            "schema": {
+              "example": "2026-11-05",
+              "type": "string"
+            }
+          },
+          {
+            "name": "history",
+            "required": false,
+            "in": "query",
+            "description": "true = mọi phiên bản (lịch sử) thay vì giá trị hiệu lực tại `at`",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigValueListDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Giá trị cấu hình hiệu lực tại một ngày, hoặc lịch sử phiên bản",
+        "tags": [
+          "cfg"
+        ]
+      }
+    },
+    "/config/water-tiers": {
+      "get": {
+        "operationId": "ConfigController_waterTiers",
+        "parameters": [
+          {
+            "name": "at",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "2026-11-05",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaterTiersDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Bậc giá nước: bộ đang hiệu lực và các bộ trước đó",
+        "tags": [
+          "cfg"
+        ]
+      }
+    },
+    "/config/change-requests": {
+      "get": {
+        "operationId": "ConfigController_changeRequests",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "approved",
+                "rejected",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "name": "param_key",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "fee.due_days",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "next_cursor của trang trước",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeRequestListDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Đề nghị thay đổi cấu hình (kèm bậc nước dự thảo, căn cứ, các bước duyệt)",
+        "tags": [
+          "cfg"
+        ]
+      }
+    },
+    "/fee-types": {
+      "get": {
+        "operationId": "ConfigController_feeTypes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeeTypeListDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Danh mục loại phí",
+        "tags": [
+          "cfg"
+        ]
+      }
+    },
+    "/fee-types/{id}": {
+      "patch": {
+        "operationId": "ConfigController_setFeeType",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFeeTypeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeeTypeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Bật/tắt một loại phí (QT-04)",
+        "tags": [
+          "cfg"
+        ]
+      }
+    },
     "/jobs/{id}": {
       "get": {
         "operationId": "JobsController_get",
@@ -3096,6 +3471,384 @@
         },
         "required": [
           "note"
+        ]
+      },
+      "ConfigValueItemDto": {
+        "type": "object",
+        "properties": {
+          "param_key": {
+            "type": "string",
+            "example": "fee.mgmt.unit_price_vnd_per_m2"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "money",
+              "deadline",
+              "resident_rights",
+              "technical",
+              "unclassified"
+            ]
+          },
+          "building_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "null = toàn dự án"
+          },
+          "value_text": {
+            "type": "string",
+            "example": "9500"
+          },
+          "value_type": {
+            "type": "string",
+            "enum": [
+              "int",
+              "decimal",
+              "bool",
+              "text",
+              "duration"
+            ]
+          },
+          "effective_from": {
+            "type": "string",
+            "example": "2026-01-01"
+          },
+          "change_request_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "null chỉ với khóa technical"
+          }
+        },
+        "required": [
+          "param_key",
+          "category",
+          "building_id",
+          "value_text",
+          "value_type",
+          "effective_from",
+          "change_request_id"
+        ]
+      },
+      "ConfigValueListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConfigValueItemDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "WaterTierDto": {
+        "type": "object",
+        "properties": {
+          "tier_no": {
+            "type": "number",
+            "example": 1
+          },
+          "from_m3": {
+            "type": "number",
+            "example": 0
+          },
+          "to_m3": {
+            "type": "number",
+            "nullable": true,
+            "example": 10,
+            "description": "null = không giới hạn"
+          },
+          "price_vnd_per_m3": {
+            "type": "number",
+            "example": 6000
+          }
+        },
+        "required": [
+          "tier_no",
+          "from_m3",
+          "to_m3",
+          "price_vnd_per_m3"
+        ]
+      },
+      "WaterTierSetDto": {
+        "type": "object",
+        "properties": {
+          "effective_from": {
+            "type": "string",
+            "example": "2026-01-01"
+          },
+          "norm_basis": {
+            "type": "string",
+            "example": "per_meter"
+          },
+          "change_request_id": {
+            "type": "string",
+            "example": "1"
+          },
+          "tiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WaterTierDto"
+            }
+          }
+        },
+        "required": [
+          "effective_from",
+          "norm_basis",
+          "change_request_id",
+          "tiers"
+        ]
+      },
+      "WaterTiersDto": {
+        "type": "object",
+        "properties": {
+          "current": {
+            "nullable": true,
+            "description": "Bộ bậc đang hiệu lực tại `at`",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WaterTierSetDto"
+              }
+            ]
+          },
+          "items": {
+            "description": "Mọi bộ bậc, mới nhất trước",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WaterTierSetDto"
+            }
+          }
+        },
+        "required": [
+          "current",
+          "items"
+        ]
+      },
+      "ApprovalStepDto": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "type": "number",
+            "example": 1
+          },
+          "step_role": {
+            "type": "string",
+            "example": "BQL_HEAD"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "cancelled"
+            ]
+          },
+          "decided_by": {
+            "type": "string",
+            "nullable": true
+          },
+          "decided_at": {
+            "type": "string",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "step",
+          "step_role",
+          "status",
+          "decided_by",
+          "decided_at",
+          "reason"
+        ]
+      },
+      "ChangeRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "1"
+          },
+          "param_key": {
+            "type": "string",
+            "example": "fee.mgmt.unit_price_vnd_per_m2"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "money",
+              "deadline",
+              "resident_rights",
+              "technical",
+              "unclassified"
+            ]
+          },
+          "building_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "value_text": {
+            "type": "string",
+            "nullable": true,
+            "description": "null với bộ bậc nước (xem tiers)"
+          },
+          "value_type": {
+            "type": "string",
+            "enum": [
+              "int",
+              "decimal",
+              "bool",
+              "text",
+              "duration",
+              "water_tier"
+            ]
+          },
+          "effective_from": {
+            "type": "string",
+            "example": "2026-12-01"
+          },
+          "basis_type": {
+            "type": "string",
+            "enum": [
+              "contract",
+              "conference_resolution",
+              "tariff_decision",
+              "other"
+            ],
+            "nullable": true
+          },
+          "basis_file_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "cancelled"
+            ]
+          },
+          "requested_by": {
+            "type": "string",
+            "example": "4"
+          },
+          "created_at": {
+            "type": "string",
+            "example": "2026-11-05T03:00:00.000Z"
+          },
+          "tiers": {
+            "description": "Bậc nước dự thảo (chỉ với value_type=water_tier)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WaterTierDto"
+            }
+          },
+          "approvals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApprovalStepDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "param_key",
+          "category",
+          "building_id",
+          "value_text",
+          "value_type",
+          "effective_from",
+          "basis_type",
+          "basis_file_id",
+          "status",
+          "requested_by",
+          "created_at",
+          "tiers",
+          "approvals"
+        ]
+      },
+      "ChangeRequestListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChangeRequestDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
+      },
+      "FeeTypeDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "1"
+          },
+          "code": {
+            "type": "string",
+            "example": "water"
+          },
+          "name": {
+            "type": "string",
+            "example": "Phí nước"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "alloc_priority": {
+            "type": "number",
+            "example": 1
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "enabled",
+          "alloc_priority"
+        ]
+      },
+      "FeeTypeListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeeTypeDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "UpdateFeeTypeDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
         ]
       },
       "JobChildrenDto": {
