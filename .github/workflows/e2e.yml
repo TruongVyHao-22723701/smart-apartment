@@ -1,0 +1,34 @@
+name: e2e
+
+# Not a required check (main requires `checks`): skipping docs-only runs saves Actions minutes (AS-06).
+on:
+  pull_request:
+    paths-ignore: ['docs/**', 'research/**', '**/*.md']
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DO_NOT_TRACK: '1'
+      SCARF_ANALYTICS: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Install Chromium only
+        run: npx --no-install playwright install --with-deps chromium
+      - name: Seeded HTTPS login, role shells and 403
+        run: npm run e2e

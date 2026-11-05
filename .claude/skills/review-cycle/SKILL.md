@@ -8,7 +8,7 @@ metadata:
 
 # review-cycle
 
-Quy trình gốc ở `AGENTS.md` § Cross-review protocol; skill này chỉ gom các bước và lệnh. Không đổi luật merge:
+Quy trình gốc ở `docs/process/agents-extended.md` §1 (Cross-review protocol); skill này chỉ gom các bước và lệnh. Không đổi luật merge:
 **ai được merge** lấy từ `AGENTS.md` § Active constraints (từ D-106: PR L0B do người dùng merge).
 
 ## Kiểm nhanh trạng thái (chỉ đọc)
