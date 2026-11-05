@@ -49,7 +49,7 @@ Chỉ giao các task đã đủ phụ thuộc theo brief §5.1. `L0B-4`, `L0B-9`
 | 3 | `l0b-1` | Implement | ngay sau khi mở PR `l0b-11` (không đụng tệp của nhau) | `codex/l0b-1-account-admin` |
 | 4 | `l0b-13-p1` | Implement | PR `l0b-1` đã merge | `codex/l0b-13-e2e-base` |
 | 5 | `l0b-7` | Implement | PR `l0b-11` đã merge | `codex/l0b-7-pwa` |
-| 6 | `s01-4` | Implement | ngay (S01-3 đã merge). Đọc `slice-02-s01.md` mục T08-S01-4; màn hình RES, chế độ lịch sử chỉ đọc FR-RES-16; đạt checklist `docs/design/ui-motion-direction-v0.1.md` §8; chỉ sửa `apps/web/src/features/res` và test | `codex/s01-4-res-web` |
+| 6 | `s01-4` | Implement | ngay (S01-3 đã merge). Đọc `slice-02-s01.md` mục T08-S01-4; màn hình RES, chế độ lịch sử chỉ đọc FR-RES-16; đạt checklist `docs/design/ui-motion-direction-v0.1.md` §8; làm đủ brief S01-4: API đọc `GET /me/history` (module RES, chỉ đọc), OpenAPI + client, `apps/web/src/features/res`, đăng ký route/menu tối thiểu, test; không thêm gói/migration, không đổi lõi Policy (cần quyền mới thì dừng và hỏi) | `codex/s01-4-res-web` |
 | 7 | `l0b-8` | Implement | ngay (`L0B-7` đã merge). Brief `slice-01-l0b.md` §6 T08-L0B-8: trang thử PoC-6 giải mã QR + báo cáo; `zxing-wasm` 3.1.5 chỉ nếu thiếu `BarcodeDetector`; người dùng chạy trên iPhone + Android | `codex/l0b-8-qr-poc` |
 | 8 | `l0b-6` | Implement | ngay (`L0A` đã đóng). Brief `slice-01-l0b.md` §6 T08-L0B-6: Kill Switch + cờ AI, QT-09; NT-G2, G6, G7, G8; vai theo D-050. Cần migration thì dừng và hỏi Claude. opus review | `codex/l0b-6-killswitch` |
 | 9 | `l0b-5` | Implement | ngay (`L0B-2` đã merge). Brief §6 T08-L0B-5: job retention bằng vai `sa_retention`; chỉ sửa `platform` (retention) | `codex/l0b-5-retention` |
