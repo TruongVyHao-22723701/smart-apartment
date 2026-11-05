@@ -1,7 +1,7 @@
 # AGENTS.md — instructions for coding agents (Codex, Claude Code)
 
 Graduation thesis project: **Smart Apartment Management Information System** (2-person team,
-prototype, 2 buildings, synthetic data). Humans write and approve; agents assist.
+production-grade engineering deployed online, 2 buildings, synthetic data — D-116). Humans write and approve; agents assist.
 This file is the **shared rulebook for every agent**. Codex loads it natively; Claude Code loads it
 through `@AGENTS.md` in `CLAUDE.md`, which adds only Claude-specific items (skills, subagents,
 discussion style). Progress and next step: `docs/plan/STATE.md`.
@@ -30,14 +30,21 @@ PR's "Constraint delta". Do not copy this list into other files; point here.
   (D-101); Codex queue `docs/handoff/codex/queue-l0b.md`. **Slice L0A is closed (D-106, 31/10/2026)**; its PoC
   conclusions and hand-over list are in `docs/poc/poc-results-v0.1.md`. Packages: those already on `main`
   (L0A brief §4.1–4.4, D-089, D-095) plus the L0B additions below, at their pinned versions. Any other package or
-  version change (including `npm audit fix`), Dockerfiles and release pipelines (L0B-10), and all code outside L0B
-  and S01 (each other S-slice needs its own brief and D-002 lift) still need the user's consent.
+  version change (including `npm audit fix`), and all code outside L0B, S01 and DEP (each other S-slice needs its own
+  brief and D-002 lift) still need the user's consent.
+- **Online product and deployment (D-116, 05/11/2026):** framing = production-grade engineering, deployed online,
+  synthetic data, pilot-ready (no real residents/PII; applied to SRS/ADR through CR-005). Defense ≈ 05/12/2026, no FR
+  cut, speed up. Hosting: one VPS (2 vCPU/4 GB) + Cloudflare (DNS proxy, Full strict); Caddy serves the SPA and `/api`
+  on one origin; Compose projects `staging` and `prod` with separate DBs. The user buys and holds the domain and all
+  provider accounts. L0B-10 + DEP are approved: Dockerfiles, versioned images on GHCR, manual deploy
+  (`workflow_dispatch`) over SSH, migrate before up, rollback by tag; no auto-deploy to prod. Secrets only in GitHub
+  Environments / on the VPS, never in chat or the repo. Plan: `docs/plan/kickoff-review-v0.1.md`.
 - **Slice L0B (D-101, 31/10/2026):** brief `docs/handoff/codex/slice-01-l0b.md` approved with defaults Q1–Q12.
-  D-002 is lifted for T08-L0B-1…9, 11, 12, 13 (not L0B-10), each task starting when its plan dependencies are met
+  D-002 is lifted for T08-L0B-1…13 (L0B-10 since D-116), each task starting when its plan dependencies are met
   (L0A closed first). Approved additions: `@playwright/test` 1.64.1 + Chromium, `zxing-wasm` 3.1.5 (self-hosted
   `.wasm`, only if `BarcodeDetector` is missing on the test iPhone), image `caddy:2.11.7-alpine` (Compose profile
   `demo`, LAN only). Rate limit, service worker and scheduler are hand-written. L0B-10 (Dockerfile, release
-  pipeline) stays blocked; D-092 autonomy does not extend to L0B.
+  pipeline) is unblocked by D-116; D-092 autonomy does not extend to L0B.
 - **Slice S01 (D-108, 31/10/2026):** brief `docs/handoff/codex/slice-02-s01.md` approved with defaults Q1–Q7.
   D-002 is lifted for T08-S01-1…4 (S01-3 after L0B-2). No new packages. Lane A may edit `db/seed/**` in S01-1/S01-2.
   Residency maker ≠ approver is always on (D-072). opus reviews S01-2 and S01-3. The user merges S01 PRs.
@@ -49,8 +56,8 @@ PR's "Constraint delta". Do not copy this list into other files; point here.
 - **Still NOT approved** (do not implement as if decided): detailed MVP cut list (D-079 only orders waves: wave 1 first; no FR is cut), MFA/TOTP, LLM provider and
   budget, Payload Approval Policy, requirement changes outside the SRS (including a FR for the kill
   switch), Web Push, and every PROPOSAL / TASK-007 detail inside an ADR.
-- **RPO/RTO (D-098):** RPO 24h, RTO 4h for the prototype: daily `pg_dump` + file folder backup, one restore
-  drill before the demo. Built in L0B-4/L0B-10/S13-3 (L0B-10 still gated); no HA, replica or second machine.
+- **RPO/RTO (D-098):** RPO 24h, RTO 4h: daily `pg_dump` + file folder backup, one restore
+  drill before the demo. Built in L0B-4/L0B-10/S13-3; no HA, replica or second machine.
 - **D-022:** never send resident PII or images to an external AI service. Synthetic data only.
   No real personal data, secrets, API keys or `.env` files in the repo.
 - Never add Redis, Kafka, Kubernetes, microservices or MQTT to the MVP; they are DEFERRED or
