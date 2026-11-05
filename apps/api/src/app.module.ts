@@ -6,6 +6,7 @@ import { FilesModule, type FileConfig, fileConfigFromEnv } from './files';
 import { filesScope } from './files-scope';
 import { HealthController } from './health/health.controller';
 import { CfgModule } from './modules/cfg';
+import { NtfModule } from './modules/ntf';
 import { PeopleModule, PgResidencyReader } from './modules/res/people';
 import { SpaceModule } from './modules/res/space';
 import { DbModule } from './platform/db/db.module';
@@ -44,6 +45,7 @@ export class AppModule {
         SpaceModule.register(auth),
         PeopleModule.register(auth),
         CfgModule.register(auth, files),
+        NtfModule.register(auth, files),
       ],
       controllers: [HealthController],
     };

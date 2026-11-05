@@ -1,0 +1,76 @@
+import { Injectable } from '@nestjs/common';
+import type { RoleCode } from '../../auth';
+import type { TxContext } from '../../platform';
+import { AlertService } from './alert.service';
+import { AnnouncementService, type NoticeScope } from './announcement.service';
+import type { AlertKind } from './ntf.dto';
+
+export { noticeScope, type NoticeScope } from './announcement.service';
+
+export interface AnnounceRequest {
+  /** `fee` and `adjustment` come from FEE (S08), `urgent` from EMG/TKT, `general` from the rest. */
+  /** `NOTICE_KIND.fee`, `.adjustment`, `.urgent` or `.general`. */
+  kind: string;
+  scope: NoticeScope;
+  title: string;
+  body: string;
+  /** The user on whose behalf the notice goes out (audit actor). */
+  createdBy: string;
+  validFrom?: Date;
+  validUntil?: Date | null;
+  feeNoticeId?: string;
+}
+
+export interface RaiseAlertRequest {
+  kind: AlertKind;
+  /** What the alert is about, by id only (for example `ticket` + its id). */
+  objectType: string;
+  objectId: string;
+  /** `null` = project level, only holders of a global role get it (AF-013). */
+  buildingId: string | null;
+  roles: readonly RoleCode[];
+  /** Makes the alert once-only: use the date, the period or the due time of the event. */
+  slot: string;
+}
+
+/**
+ * The one door other modules use to tell people something (T08-S04-1/3). Both methods run in the
+ * caller's transaction, so the notice or alert commits or rolls back with the business change.
+ * Nothing here sends mail or push; the external channel is a simulation (FR-NTF-05).
+ */
+export abstract class NotificationPort {
+  /**
+   * Publishes a notice to the effective residencies in `scope` now: snapshots the recipients, writes
+   * one in-app and one simulated-external delivery row each, and queues `ntf.deliver`. Approval
+   * (FR-FEE-07) is the caller's job and must already be done. `title` and `body` are shown to
+   * residents: no personal data of others (D-022).
+   */
+  abstract announce(
+    tx: TxContext,
+    request: AnnounceRequest,
+  ): Promise<{ announcementId: string; recipients: number }>;
+
+  /**
+   * Raises a staff alert (AF-011) for the people who hold `roles` in the building today. Idempotent per
+   * (kind, object, slot, user). Returns the number of new alerts.
+   */
+  abstract raiseStaffAlert(tx: TxContext, request: RaiseAlertRequest): Promise<number>;
+}
+
+@Injectable()
+export class NotificationService extends NotificationPort {
+  constructor(
+    private readonly announcements: AnnouncementService,
+    private readonly alerts: AlertService,
+  ) {
+    super();
+  }
+
+  announce(tx: TxContext, request: AnnounceRequest) {
+    return this.announcements.publishNew(tx, request);
+  }
+
+  raiseStaffAlert(tx: TxContext, request: RaiseAlertRequest): Promise<number> {
+    return this.alerts.raise(tx, request);
+  }
+}

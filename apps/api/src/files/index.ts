@@ -1,5 +1,11 @@
 // Public surface of FILES (data-model §6A). Other modules import from here only.
 export {
+  AttachmentPort,
+  type AttachmentView,
+  type AttachRequest,
+  MAX_ATTACHMENTS,
+} from './attachment.service';
+export {
   FileAccessRegistry,
   type FileCaller,
   type FileReadResolver,
