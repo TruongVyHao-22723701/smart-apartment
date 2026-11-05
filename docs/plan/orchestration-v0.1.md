@@ -15,7 +15,7 @@ Quy tắc chung vẫn ở `AGENTS.md`. Tệp này chỉ quy định cách chia s
 ## 2. Khi nào tách song song
 
 Tách thành session riêng khi đủ **cả bốn**: phụ thuộc trong plan §6/§7 đã merge; không chung module/tệp sở hữu với session đang chạy;
-không cần kết quả của nhau; tự kết thúc bằng PR riêng. **Tối đa 4 session làm việc chạy cùng lúc.**
+không cần kết quả của nhau; tự kết thúc bằng PR riêng. **Tối đa 2 session do Claude tự mở chạy cùng lúc (D-120, thay mức 4 của D-119).** Trần này chỉ áp cho việc Claude tự điều phối: session người dùng tự mở không bị giới hạn và không tính vào trần. Trước khi mở task mới, `list_sessions {linked:true}`; đủ 2 session do Claude mở đang chạy thì chờ. Bàn giao một đổi một cho cùng task luôn được phép. Người dùng tự mở nhiều session thì tự chịu trách nhiệm về tải: mỗi session thêm ~80K token nền và cùng dùng một quota Pro; vẫn theo luật một worktree/nhánh cho mỗi task.
 Điểm nóng dùng chung (`app.module.ts`, `platform/db/schema.ts`, `openapi.json`, `apps/web/src/api/schema.ts`, `apps/web/src/App.tsx`,
 `db/seed/data.mjs`, `tests/authz/fixtures`): rebase và sinh lại, không merge tay; migration đổi tên timestamp sau migration mới nhất của `main`.
 
@@ -31,13 +31,13 @@ session mẹ (tốn usage). Theo dõi qua STATE và PR, không qua thông báo.
 | Lát tiền/nhất quán/bảo mật (S06, S07, S08, S12-2, S14-3, S16, CR auth, PAY-LIVE, DEP bảo mật) | `claude-sonnet-5-5` | high | Bắt buộc review `opus-architect` |
 | Quyết định kiến trúc, phân tích bảo mật, review lát rủi ro, sau 2 lần Sonnet thất bại có bằng chứng | `claude-opus-5-5` (subagent `opus-architect`) | high | Không dùng cho việc thường |
 
-`start_session` nhận `model` và `effort` (không cao hơn session gọi). Session điều phối chọn theo bảng; ghi model vào tiêu đề brief.
+Session chính luôn là Sonnet; Opus chỉ qua subagent `opus-architect` hoặc session do người dùng tự chọn (D-120). `start_session` nhận `model` và `effort` (không cao hơn session gọi). Session điều phối chọn theo bảng; ghi model vào tiêu đề brief.
 
 ## 4. Tự bàn giao khi ngữ cảnh lớn
 
-Hook `.claude/hooks/context_guard.py` (PostToolUse, chỉ sau Bash|PowerShell|Agent để giảm độ trễ khởi động Python) đo ngữ cảnh từ transcript. Mốc **260k**: nhắc chuẩn bị (một lần). Mốc **300k**: chèn lệnh bàn giao,
-nhắc lại mỗi 15 lần gọi công cụ. Ngưỡng đổi bằng `env` trong `.claude/settings.json`. Lưới an toàn: `CLAUDE_CODE_AUTO_COMPACT_WINDOW=400000`
-(tự nén nếu chưa kịp bàn giao). Sonnet 5.5 có cửa sổ 1M, nên 300k là ngưỡng tiết kiệm usage, không phải giới hạn kỹ thuật.
+Hook `.claude/hooks/context_guard.py` (PostToolUse, chỉ sau Bash|PowerShell|Agent để giảm độ trễ khởi động Python) đo ngữ cảnh từ transcript. Mốc **220k**: nhắc chuẩn bị (một lần). Mốc **250k** (D-120): chèn lệnh bàn giao (tiếp task đang dở, hoặc mở MỘT task kế tiếp nếu task đã xong và còn chỗ trong trần 2 session),
+nhắc lại mỗi 5 lần gọi công cụ. Hook chỉ chèn văn bản; model tự gọi `start_session` (hook không gọi được công cụ). Ngưỡng đổi bằng `env` trong `.claude/settings.json`. Lưới an toàn: `CLAUDE_CODE_AUTO_COMPACT_WINDOW=400000`
+(chỉ tự nén ở ~368k nếu bàn giao thất bại; bàn giao ở 250k đến trước nên bình thường không nén). Sonnet 5.5 có cửa sổ 1M, nên 250k là ngưỡng tiết kiệm usage, không phải giới hạn kỹ thuật.
 
 Khi nhận lệnh bàn giao, session làm đúng thứ tự:
 1. Xong bước nguyên tử đang làm; commit + push nhánh (mở draft PR nếu chưa có).
