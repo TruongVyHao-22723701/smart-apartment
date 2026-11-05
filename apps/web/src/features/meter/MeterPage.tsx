@@ -1,0 +1,531 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
+import type { components } from '../../api/schema';
+import { ProblemNotice, problemOf, type UiProblem } from '../../app/problems';
+import { Button, ImagePicker, SelectField, StatusBadge, TextArea, TextField } from '../../ui';
+import { useSession } from '../auth/session';
+import { createSessionApi } from '../auth/session-api';
+
+type Period = components['schemas']['BillingPeriodDto'];
+type Meter = components['schemas']['MeterDto'];
+type Reading = components['schemas']['MeterReadingDto'];
+type Replacement = components['schemas']['MeterReplacementDto'];
+type Api = ReturnType<typeof createSessionApi>;
+
+const ENTRY_ROLES = ['TECH', 'ACCOUNTANT', 'TREASURER'];
+const MAX_PHOTO = 5 * 1024 * 1024;
+const STATE_LABEL: Record<string, string> = {
+  open: 'Đang nhập',
+  lock_requested: 'Chờ duyệt khóa',
+  locked: 'Đã khóa',
+};
+const READING_LABEL: Record<string, string> = {
+  recorded: 'Đã ghi',
+  verified: 'Đã kiểm',
+  missing: 'Thiếu chỉ số',
+  locked: 'Đã khóa',
+  rejected: 'Từ chối',
+};
+const REPLACEMENT_LABEL: Record<string, string> = {
+  pending: 'Chờ duyệt',
+  approved: 'Đã duyệt',
+  rejected: 'Từ chối',
+  cancelled: 'Đã hủy',
+};
+const m3 = (v: number | null) => (v === null ? '—' : (v / 1000).toLocaleString('vi-VN'));
+
+/** UF-Y3 (KY-05), UF-B4, UF-B8, UF-Q2 (QT-03). The API stays the authority; roles only pick what to show. */
+export function MeterPage() {
+  const { user } = useSession();
+  const roles = useMemo(() => user?.roles.map((r) => r.role_code) ?? [], [user]);
+  const staff = roles.some((r) =>
+    ['TECH', 'ACCOUNTANT', 'TREASURER', 'BQL_HEAD', 'SYSADMIN', 'ADMIN_CSKH'].includes(r),
+  );
+  if (!staff) {
+    return (
+      <main className="p-6">
+        <h1 className="text-2xl font-semibold">Không có quyền xem chỉ số nước</h1>
+        <Link to="/">Về trang chủ</Link>
+      </main>
+    );
+  }
+  return <Meters key={user?.id} roles={roles} />;
+}
+
+function Meters({ roles }: { roles: string[] }) {
+  const api = useMemo(() => createSessionApi(() => window.location.assign('/login')), []);
+  const [periods, setPeriods] = useState<Period[]>([]);
+  const [periodId, setPeriodId] = useState('');
+  const [meters, setMeters] = useState<Meter[]>([]);
+  const [readings, setReadings] = useState<Reading[]>([]);
+  const [replacements, setReplacements] = useState<Replacement[]>([]);
+  const [problem, setProblem] = useState<UiProblem | null>(null);
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const period = periods.find((p) => p.id === periodId);
+  const can = (...wanted: string[]) => roles.some((r) => wanted.includes(r));
+  const reload = () => setRevision((n) => n + 1);
+
+  const run = useCallback(async (label: string, work: () => Promise<unknown>) => {
+    setBusy(true);
+    setProblem(null);
+    setMessage('');
+    try {
+      await work();
+      setMessage(label);
+      reload();
+    } catch (error) {
+      setProblem(problemOf(error, 'POST'));
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const abort = new AbortController();
+    const signal = abort.signal;
+    (async () => {
+      try {
+        const [p, m, rp] = await Promise.all([
+          api.client.GET('/billing-periods', { signal }),
+          can(...ENTRY_ROLES)
+            ? api.client.GET('/meters', { params: { query: { limit: 100 } }, signal })
+            : Promise.resolve({ data: undefined }),
+          api.client.GET('/meter-replacements', { signal }).catch(() => ({ data: undefined })),
+        ]);
+        if (signal.aborted) return;
+        setPeriods(p.data?.items ?? []);
+        setPeriodId((cur) => cur || p.data?.items[0]?.id || '');
+        setMeters(m.data?.items ?? []);
+        setReplacements(rp.data?.items ?? []);
+      } catch (error) {
+        if (!signal.aborted) setProblem(problemOf(error, 'GET'));
+      }
+    })();
+    return () => abort.abort();
+  }, [api, revision]);
+
+  useEffect(() => {
+    if (!periodId) return;
+    const abort = new AbortController();
+    api.client
+      .GET('/meter-readings', {
+        params: { query: { period_id: periodId, limit: 100 } },
+        signal: abort.signal,
+      })
+      .then(({ data }) => !abort.signal.aborted && setReadings(data?.items ?? []))
+      .catch((error: unknown) => {
+        if (!abort.signal.aborted) setProblem(problemOf(error, 'GET'));
+      });
+    return () => abort.abort();
+  }, [api, periodId, revision]);
+
+  const meterLabel = (id: string) => {
+    const m = meters.find((x) => x.id === id);
+    return m ? `${m.kind === 'master' ? 'Tổng' : 'Căn'} · ${m.serial_no ?? m.id}` : `#${id}`;
+  };
+
+  return (
+    <main className="mx-auto max-w-4xl space-y-8 p-4 lg:p-8">
+      <header>
+        <Link to="/" className="text-teal-800 underline">
+          Về trang chủ
+        </Link>
+        <h1 className="mt-2 text-2xl font-semibold">Chỉ số nước</h1>
+      </header>
+      <ProblemNotice problem={problem} />
+      {message && (
+        <p role="status" className="rounded-lg bg-teal-50 p-3 text-teal-900">
+          {message}
+        </p>
+      )}
+      <section aria-labelledby="period-h" className="space-y-3">
+        <h2 id="period-h" className="text-xl font-semibold">
+          Kỳ
+        </h2>
+        <SelectField
+          label="Kỳ thanh toán"
+          value={periodId}
+          onChange={(e) => setPeriodId(e.target.value)}
+        >
+          {periods.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.code} (chốt {p.cutoff_date})
+            </option>
+          ))}
+        </SelectField>
+        {period && (
+          <p>
+            Trạng thái chỉ số: <StatusBadge>{STATE_LABEL[period.readings_state] ?? ''}</StatusBadge>
+          </p>
+        )}
+        <div className="flex flex-wrap gap-3">
+          {period?.readings_state === 'open' && can('TECH', 'ACCOUNTANT', 'TREASURER') && (
+            <Button
+              disabled={busy}
+              onClick={() =>
+                run('Đã gửi đề nghị khóa chỉ số', () =>
+                  api.client.POST('/billing-periods/{id}/lock-readings', {
+                    params: { path: { id: period.id } },
+                  }),
+                )
+              }
+            >
+              Đề nghị khóa chỉ số
+            </Button>
+          )}
+          {period?.readings_state === 'lock_requested' && can('BQL_HEAD') && (
+            <Button
+              disabled={busy}
+              onClick={() =>
+                run('Đã duyệt khóa chỉ số', () =>
+                  api.client.POST('/billing-periods/{id}/lock-readings/approve', {
+                    params: { path: { id: period.id } },
+                  }),
+                )
+              }
+            >
+              Duyệt khóa chỉ số
+            </Button>
+          )}
+        </div>
+        {can('SYSADMIN') && <OpenPeriod api={api} busy={busy} run={run} />}
+      </section>
+
+      {can(...ENTRY_ROLES) && period && period.readings_state !== 'locked' && (
+        <ReadingForm api={api} meters={meters} period={period} busy={busy} run={run} />
+      )}
+
+      <section aria-labelledby="readings-h" className="space-y-3">
+        <h2 id="readings-h" className="text-xl font-semibold">
+          Chỉ số đã ghi
+        </h2>
+        {readings.length === 0 ? (
+          <p className="text-slate-600">Chưa có chỉ số trong kỳ này.</p>
+        ) : (
+          <ul className="divide-y divide-slate-200 rounded-lg border border-slate-300">
+            {readings.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
+                <div>
+                  <p className="font-medium">{meterLabel(r.meter_id)}</p>
+                  <p className="text-sm text-slate-600">
+                    {r.measured_on} · số đọc {m3(r.value_m3_x1000)} m³ · tiêu thụ{' '}
+                    {m3(r.consumption_m3_x1000)} m³
+                    {r.reading_kind === 'mid_period' ? ' · giữa kỳ' : ''}
+                  </p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <StatusBadge>{READING_LABEL[r.status] ?? r.status}</StatusBadge>
+                  {r.status === 'recorded' && can('TECH') && (
+                    <Button
+                      variant="secondary"
+                      disabled={busy}
+                      onClick={() =>
+                        run('Đã kiểm lần hai', () =>
+                          api.client.POST('/meter-readings/{id}/verify', {
+                            params: { path: { id: r.id } },
+                          }),
+                        )
+                      }
+                    >
+                      Kiểm lần hai
+                    </Button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <Replacements
+        api={api}
+        meters={meters}
+        period={period}
+        rows={replacements}
+        can={can}
+        busy={busy}
+        run={run}
+        meterLabel={meterLabel}
+      />
+    </main>
+  );
+}
+
+type Run = (label: string, work: () => Promise<unknown>) => Promise<void>;
+
+function OpenPeriod({ api, busy, run }: { api: Api; busy: boolean; run: Run }) {
+  const [code, setCode] = useState('');
+  const key = useRef(crypto.randomUUID());
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    void run('Đã mở kỳ mới', async () => {
+      await api.client.POST('/billing-periods', {
+        body: { code },
+        headers: { 'Idempotency-Key': key.current },
+      });
+      key.current = crypto.randomUUID();
+      setCode('');
+    });
+  }
+  return (
+    <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
+      <TextField
+        label="Mở kỳ mới (YYYY-MM)"
+        value={code}
+        onChange={(e) => setCode(e.target.value)}
+        pattern="\d{4}-(0[1-9]|1[0-2])"
+        required
+      />
+      <Button type="submit" disabled={busy || !code}>
+        Mở kỳ
+      </Button>
+    </form>
+  );
+}
+
+function ReadingForm({
+  api,
+  meters,
+  period,
+  busy,
+  run,
+}: {
+  api: Api;
+  meters: Meter[];
+  period: Period;
+  busy: boolean;
+  run: Run;
+}) {
+  const [meterId, setMeterId] = useState('');
+  const [value, setValue] = useState('');
+  const [on, setOn] = useState(period.cutoff_date);
+  const [kind, setKind] = useState<'period_close' | 'mid_period'>('period_close');
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [missingPhoto, setMissingPhoto] = useState(false);
+  const key = useRef(crypto.randomUUID());
+  useEffect(() => setOn(period.cutoff_date), [period.cutoff_date]);
+  const chosen = meters.find((m) => m.id === meterId);
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!photo) {
+      setMissingPhoto(true);
+      return;
+    }
+    const number = Number(value.replace(',', '.'));
+    if (!chosen || !Number.isFinite(number) || number < 0) return;
+    void run('Đã lưu chỉ số', async () => {
+      const form = new FormData();
+      form.set('file', photo);
+      form.set('purpose', 'meter_photo');
+      form.set('building_id', chosen.building_id);
+      const { data: file } = await api.client.POST('/files', {
+        body: form as unknown as { file: string; purpose: string },
+        bodySerializer: (b) => b as unknown as FormData,
+      });
+      if (!file) throw new Error('upload failed');
+      await api.client.POST('/meter-readings', {
+        body: {
+          meter_id: chosen.id,
+          period_id: period.id,
+          value_m3_x1000: Math.round(number * 1000),
+          photo_file_id: file.id,
+          reading_kind: kind,
+          measured_on: on,
+        },
+        headers: { 'Idempotency-Key': key.current },
+      });
+      key.current = crypto.randomUUID();
+      setValue('');
+      setPhoto(null);
+    });
+  }
+
+  return (
+    <section aria-labelledby="entry-h">
+      <h2 id="entry-h" className="text-xl font-semibold">
+        Nhập chỉ số
+      </h2>
+      <form onSubmit={submit} className="mt-3 space-y-4">
+        <SelectField
+          label="Đồng hồ"
+          value={meterId}
+          onChange={(e) => setMeterId(e.target.value)}
+          required
+        >
+          <option value="">Chọn đồng hồ</option>
+          {meters.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.kind === 'master' ? 'Tổng' : 'Căn'} · {m.serial_no ?? m.id}
+            </option>
+          ))}
+        </SelectField>
+        <TextField
+          label="Số đọc (m³)"
+          inputMode="decimal"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          required
+        />
+        <TextField
+          label="Ngày đo"
+          type="date"
+          value={on}
+          min={period.period_start}
+          max={period.cutoff_date}
+          onChange={(e) => setOn(e.target.value)}
+          required
+        />
+        <SelectField
+          label="Loại điểm đọc"
+          value={kind}
+          onChange={(e) => setKind(e.target.value as typeof kind)}
+        >
+          <option value="period_close">Chốt kỳ</option>
+          <option value="mid_period">Giữa kỳ (chuyển nhà)</option>
+        </SelectField>
+        <ImagePicker
+          label="Ảnh đồng hồ (bắt buộc)"
+          maxBytes={MAX_PHOTO}
+          onChange={(f) => {
+            setPhoto(f);
+            setMissingPhoto(false);
+          }}
+          disabled={busy}
+        />
+        {missingPhoto && (
+          <p role="alert" className="text-red-800">
+            Vui lòng bổ sung ảnh trước khi gửi.
+          </p>
+        )}
+        <Button type="submit" disabled={busy}>
+          Lưu chỉ số
+        </Button>
+      </form>
+    </section>
+  );
+}
+
+function Replacements({
+  api,
+  meters,
+  period,
+  rows,
+  can,
+  busy,
+  run,
+  meterLabel,
+}: {
+  api: Api;
+  meters: Meter[];
+  period?: Period;
+  rows: Replacement[];
+  can: (...r: string[]) => boolean;
+  busy: boolean;
+  run: Run;
+  meterLabel: (id: string) => string;
+}) {
+  const [meterId, setMeterId] = useState('');
+  const [oldFinal, setOldFinal] = useState('');
+  const [newInitial, setNewInitial] = useState('0');
+  const [reason, setReason] = useState('');
+  const key = useRef(crypto.randomUUID());
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!period) return;
+    void run('Đã gửi đề nghị thay đồng hồ', async () => {
+      await api.client.POST('/meter-replacements', {
+        body: {
+          meter_id: meterId,
+          period_id: period.id,
+          old_final_value_x1000: Math.round(Number(oldFinal.replace(',', '.')) * 1000),
+          new_initial_value_x1000: Math.round(Number(newInitial.replace(',', '.')) * 1000),
+          reason,
+        },
+        headers: { 'Idempotency-Key': key.current },
+      });
+      key.current = crypto.randomUUID();
+      setReason('');
+    });
+  }
+  return (
+    <section aria-labelledby="repl-h" className="space-y-3">
+      <h2 id="repl-h" className="text-xl font-semibold">
+        Thay / quay vòng đồng hồ
+      </h2>
+      {rows.length === 0 && <p className="text-slate-600">Chưa có hồ sơ thay đồng hồ.</p>}
+      <ul className="divide-y divide-slate-200 rounded-lg border border-slate-300 empty:hidden">
+        {rows.map((r) => (
+          <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
+            <div>
+              <p className="font-medium">{meterLabel(r.meter_id)}</p>
+              <p className="text-sm text-slate-600">
+                Số cuối cũ {m3(r.old_final_value_x1000)} m³ · số đầu mới{' '}
+                {m3(r.new_initial_value_x1000)} m³ · {r.reason}
+              </p>
+            </div>
+            <div className="flex items-center gap-3">
+              <StatusBadge>{REPLACEMENT_LABEL[r.status] ?? r.status}</StatusBadge>
+              {r.status === 'pending' && can('BQL_HEAD') && (
+                <Button
+                  disabled={busy}
+                  onClick={() =>
+                    run('Đã duyệt thay đồng hồ', () =>
+                      api.client.POST('/meter-replacements/{id}/approve', {
+                        params: { path: { id: r.id } },
+                      }),
+                    )
+                  }
+                >
+                  Duyệt
+                </Button>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+      {can(...ENTRY_ROLES) && period && period.readings_state !== 'locked' && (
+        <form onSubmit={submit} className="space-y-3">
+          <SelectField
+            label="Đồng hồ thay"
+            value={meterId}
+            onChange={(e) => setMeterId(e.target.value)}
+            required
+          >
+            <option value="">Chọn đồng hồ</option>
+            {meters.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.kind === 'master' ? 'Tổng' : 'Căn'} · {m.serial_no ?? m.id}
+              </option>
+            ))}
+          </SelectField>
+          <TextField
+            label="Số cuối đồng hồ cũ (m³)"
+            inputMode="decimal"
+            value={oldFinal}
+            onChange={(e) => setOldFinal(e.target.value)}
+            required
+          />
+          <TextField
+            label="Số đầu đồng hồ mới (m³)"
+            inputMode="decimal"
+            value={newInitial}
+            onChange={(e) => setNewInitial(e.target.value)}
+            required
+          />
+          <TextArea
+            label="Lý do (không ghi dữ liệu cá nhân)"
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            required
+          />
+          <Button type="submit" disabled={busy || !meterId}>
+            Gửi đề nghị thay
+          </Button>
+        </form>
+      )}
+    </section>
+  );
+}

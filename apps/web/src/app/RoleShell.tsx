@@ -94,6 +94,12 @@ export function RoleShell() {
               Cảnh báo nhân viên
             </Link>
           )}
+          {role &&
+            ['TECH', 'ACCOUNTANT', 'TREASURER', 'BQL_HEAD', 'SYSADMIN'].includes(role.code) && (
+              <Link className="block min-h-12 py-3 text-teal-800 underline" to="/meters">
+                Chỉ số nước
+              </Link>
+            )}
         </nav>
         <button
           type="button"
