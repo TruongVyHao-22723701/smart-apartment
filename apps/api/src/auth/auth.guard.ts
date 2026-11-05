@@ -20,6 +20,14 @@ export const PUBLIC_KEY = 'sa:public';
 /** Marks a route that needs no session (login, health probes). */
 export const Public = () => SetMetadata(PUBLIC_KEY, true);
 
+export const ALLOW_WHILE_PASSWORD_CHANGE_KEY = 'sa:allow-while-password-change';
+/**
+ * CR-004: while `must_change_password` is set, only routes with this mark are served
+ * (POST /auth/password, POST /auth/logout, GET /auth/me). Read at handler level only, so a
+ * class-level mark cannot open a whole controller; a test lists the marked routes.
+ */
+export const AllowWhilePasswordChange = () => SetMetadata(ALLOW_WHILE_PASSWORD_CHANGE_KEY, true);
+
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 export interface AuthRequest {
@@ -45,7 +53,8 @@ export const sessionToken = (req: AuthRequest): string | undefined => {
 /**
  * Deny by default: every route needs a live session unless marked @Public(). State-changing
  * requests also need a same-origin browser context (Origin / Sec-Fetch-Site) and, with a session,
- * the CSRF token in the X-CSRF-Token header (ADR-P04, NT-F4/F5). Authorisation is L0A-6 (Policy).
+ * the CSRF token in the X-CSRF-Token header (ADR-P04, NT-F4/F5), then the forced-password-change
+ * flag (CR-004). Authorisation is L0A-6 (Policy).
  */
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -74,6 +83,21 @@ export class AuthGuard implements CanActivate {
     }
     if (unsafe && !this.sessions.csrfMatches(session, header(req, CSRF_HEADER))) {
       throw new AppError(403, 'CSRF_INVALID', 'Yêu cầu không hợp lệ, hãy tải lại trang');
+    }
+    // After the session and CSRF checks, before Policy. The flag comes from the same query that
+    // validated the session, so setting or clearing it takes effect on the next request.
+    if (
+      session.mustChangePassword &&
+      !this.reflector.get<boolean | undefined>(
+        ALLOW_WHILE_PASSWORD_CHANGE_KEY,
+        context.getHandler(),
+      )
+    ) {
+      throw new AppError(
+        403,
+        'PASSWORD_CHANGE_REQUIRED',
+        'Bạn phải đổi mật khẩu trước khi tiếp tục',
+      );
     }
     req.session = session;
     return true;

@@ -49,6 +49,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đổi mật khẩu của mình; thu hồi mọi phiên và cấp phiên mới */
+        post: operations["AuthController_changePassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/logout": {
         parameters: {
             query?: never;
@@ -844,6 +861,20 @@ export interface components {
             user: components["schemas"]["UserRefDto"];
             /** @description Mã CSRF, gửi lại trong header X-CSRF-Token */
             csrf_token: string;
+            /** @description CR-004: true thì chỉ được đổi mật khẩu, đăng xuất hoặc xem phiên (GET /auth/me) */
+            must_change_password: boolean;
+        };
+        ChangePasswordDto: {
+            /** Format: password */
+            current_password: string;
+            /** Format: password */
+            new_password: string;
+        };
+        ChangePasswordResponseDto: {
+            /** @description Mã CSRF của phiên mới (cookie phiên mới cũng được đặt) */
+            csrf_token: string;
+            /** @enum {boolean} */
+            must_change_password: false;
         };
         RoleDto: {
             role_code: string;
@@ -854,6 +885,8 @@ export interface components {
         MeDto: {
             id: string;
             login_id: string;
+            /** @description CR-004: true thì chỉ được đổi mật khẩu hoặc đăng xuất */
+            must_change_password: boolean;
             roles: components["schemas"]["RoleDto"][];
         };
         AccountViewDto: {
@@ -1681,6 +1714,74 @@ export interface operations {
             };
             /** @description Lỗi (application/problem+json, api-contract §3) */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    AuthController_changePassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePasswordDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangePasswordResponseDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

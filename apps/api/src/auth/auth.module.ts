@@ -6,7 +6,7 @@ import { AuthGuard } from './auth.guard';
 import { AuthService } from './auth.service';
 import { AccountAdminController } from './admin/admin.controller';
 import { AccountAdminService } from './admin/admin.service';
-import { PasswordChangeFlag, NoPasswordChangeFlag } from './password-change-flag';
+import { DbPasswordChangeFlag, PasswordChangeFlag } from './password-change-flag';
 import {
   ActorLoader,
   BqtStepFlag,
@@ -41,7 +41,7 @@ export class AuthModule {
         SessionService,
         AuthService,
         AccountAdminService,
-        { provide: PasswordChangeFlag, useClass: NoPasswordChangeFlag },
+        { provide: PasswordChangeFlag, useClass: DbPasswordChangeFlag },
         // Order matters: the session check first, then the action check.
         { provide: APP_GUARD, useClass: AuthGuard },
         { provide: APP_GUARD, useClass: PolicyGuard },

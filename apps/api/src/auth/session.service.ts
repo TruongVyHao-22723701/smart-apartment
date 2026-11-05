@@ -8,6 +8,8 @@ export interface SessionInfo {
   userId: string;
   idHash: string;
   csrfHash: string;
+  /** CR-004: read from the account row in the same statement that checks the session, never cached. */
+  mustChangePassword: boolean;
 }
 
 export interface NewSession {
@@ -81,9 +83,16 @@ export class SessionService {
       // A password change ends every session opened before it (security §6). Both times must come
       // from Clock: code that sets password_changed_at passes clock.now(), not the DB's now().
       .whereRef('s.created_at', '>=', 'u.password_changed_at')
-      .returning(['s.user_id', 's.id_hash', 's.csrf_secret_hash'])
+      .returning(['s.user_id', 's.id_hash', 's.csrf_secret_hash', 'u.must_change_password'])
       .executeTakeFirst();
-    return row && { userId: row.user_id, idHash: row.id_hash, csrfHash: row.csrf_secret_hash };
+    return (
+      row && {
+        userId: row.user_id,
+        idHash: row.id_hash,
+        csrfHash: row.csrf_secret_hash,
+        mustChangePassword: row.must_change_password,
+      }
+    );
   }
 
   async revoke(tx: TxContext, idHash: string, reason: string): Promise<void> {
@@ -91,6 +100,16 @@ export class SessionService {
       .updateTable('auth_session')
       .set({ revoked_at: this.clock.now(), revoked_reason: reason })
       .where('id_hash', '=', idHash)
+      .where('revoked_at', 'is', null)
+      .execute();
+  }
+
+  /** Ends every live session of a user (password change or reset, AUTH-RV-01: explicit, not by time). */
+  async revokeAll(tx: TxContext, userId: string, reason: string): Promise<void> {
+    await tx.db
+      .updateTable('auth_session')
+      .set({ revoked_at: this.clock.now(), revoked_reason: reason })
+      .where('user_id', '=', userId)
       .where('revoked_at', 'is', null)
       .execute();
   }

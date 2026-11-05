@@ -2,8 +2,13 @@ import { createHmac } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { sql } from 'kysely';
 import { AppError, AuditService, Clock, type TxContext, TxRunner } from '../platform';
-import { AUTH_CONFIG, type AuthConfig } from './auth.config';
+import { AUTH_CONFIG, type AuthConfig, DEFAULT_MIN_PASSWORD_LENGTH } from './auth.config';
 import { hashPassword, needsRehash, normalizeText, verifyPassword } from './password';
+import {
+  checkNewPassword,
+  PASSWORD_PROBLEM_MESSAGE,
+  type PasswordProblem,
+} from './password-policy';
 import { type NewSession, type SessionInfo, SessionService, sha256 } from './session.service';
 
 export interface LoginInput {
@@ -18,11 +23,21 @@ export interface LoginInput {
 
 export interface LoginResult extends NewSession {
   user: { id: string; login_id: string };
+  mustChangePassword: boolean;
+}
+
+export interface ChangePasswordInput {
+  currentPassword: string;
+  newPassword: string;
+  ip?: string;
+  userAgent?: string;
+  requestId?: string;
 }
 
 export interface Me {
   id: string;
   login_id: string;
+  must_change_password: boolean;
   roles: { role_code: string; scope: string; building_id: string | null; unit_id: string | null }[];
 }
 
@@ -60,7 +75,15 @@ export class AuthService {
     const byLogin = (db: TxContext['db']) =>
       db
         .selectFrom('user_account')
-        .select(['id', 'login_id', 'password_hash', 'status', 'failed_count', 'locked_until'])
+        .select([
+          'id',
+          'login_id',
+          'password_hash',
+          'status',
+          'failed_count',
+          'locked_until',
+          'must_change_password',
+        ])
         .where((eb) => eb(eb.fn('lower', ['login_id']), '=', loginKey));
 
     // argon2 runs with no transaction open: holding a row lock and a pool connection during the
@@ -141,10 +164,129 @@ export class AuthService {
         objectId: user.id,
         correlationId: input.requestId,
       });
-      return { ...session, user: { id: user.id, login_id: user.login_id } };
+      return {
+        ...session,
+        user: { id: user.id, login_id: user.login_id },
+        mustChangePassword: user.must_change_password,
+      };
     });
     if (!outcome) throw LOGIN_FAILED();
     return outcome;
+  }
+
+  /**
+   * `POST /auth/password` (CR-004 C5, D-107). The current password is verified outside any
+   * transaction (argon2 is slow); the row is then locked and its hash compared with the verified
+   * one, so a reset that committed in between wins (409) and nothing is written. A wrong current
+   * password counts like a wrong login: the threshold starts a lock and ends every session. Success
+   * clears the flag, ends every session of the user explicitly (AUTH-RV-01) and opens a new one.
+   */
+  async changePassword(session: SessionInfo, input: ChangePasswordInput): Promise<LoginResult> {
+    const minLength = this.config.minPasswordLength ?? DEFAULT_MIN_PASSWORD_LENGTH;
+    const policy = (problem: PasswordProblem) =>
+      new AppError(422, 'PASSWORD_INVALID', PASSWORD_PROBLEM_MESSAGE[problem](minLength));
+    // Policy first: a weak new password is not an attempt on the current one and costs no hashing.
+    const weak = checkNewPassword(input.newPassword, minLength);
+    if (weak) throw policy(weak);
+
+    const byId = (db: TxContext['db']) =>
+      db
+        .selectFrom('user_account')
+        .select(['id', 'login_id', 'password_hash', 'status', 'failed_count', 'locked_until'])
+        .where('id', '=', session.userId);
+    const found = await this.tx.run((tx) => byId(tx.db).executeTakeFirst());
+    if (!found || found.status !== 'active') {
+      throw new AppError(401, 'UNAUTHENTICATED', 'Chưa đăng nhập hoặc phiên đã hết hạn');
+    }
+    const currentOk = await verifyPassword(found.password_hash, input.currentPassword);
+    const sameAsCurrent =
+      currentOk && normalizeText(input.currentPassword) === normalizeText(input.newPassword);
+    const newHash = currentOk && !sameAsCurrent ? await hashPassword(input.newPassword) : undefined;
+    const ipHash = input.ip ? this.keyedHash(input.ip) : undefined;
+
+    // Bookkeeping of a failure commits although the request fails: thrown after the transaction.
+    const outcome = await this.tx.run(async (tx) => {
+      const now = this.clock.now();
+      const user = await byId(tx.db).forUpdate().executeTakeFirst();
+      if (!user || user.status !== 'active') return { kind: 'gone' as const };
+      if (user.password_hash !== found.password_hash) return { kind: 'conflict' as const };
+      if (user.locked_until && user.locked_until > now) return { kind: 'invalid' as const };
+      if (!currentOk) {
+        const failed = user.failed_count + 1;
+        const lockNow = failed >= this.config.maxFailedLogins;
+        await tx.db
+          .updateTable('user_account')
+          .set({
+            failed_count: lockNow ? 0 : failed,
+            locked_until: lockNow ? new Date(now.getTime() + this.config.lockMs) : null,
+          })
+          .where('id', '=', user.id)
+          .execute();
+        if (lockNow) {
+          // Someone is guessing the current password from a live session: end every session.
+          await this.sessions.revokeAll(tx, user.id, 'account_temp_locked');
+          await this.audit.record(tx, {
+            actorUserId: null,
+            action: 'auth.account_temp_locked',
+            objectType: 'user_account',
+            objectId: user.id,
+            correlationId: input.requestId,
+          });
+        }
+        return { kind: 'invalid' as const };
+      }
+      if (sameAsCurrent || !newHash) return { kind: 'same' as const };
+
+      await tx.db
+        .updateTable('user_account')
+        .set({
+          password_hash: newHash,
+          // Same time source as the sessions (Clock), see SessionService.touch.
+          password_changed_at: now,
+          must_change_password: false,
+          failed_count: 0,
+          locked_until: null,
+        })
+        .where('id', '=', user.id)
+        .execute();
+      await this.sessions.revokeAll(tx, user.id, 'password_change');
+      const fresh = await this.sessions.create(tx, user.id, {
+        ipHash,
+        userAgent: input.userAgent,
+      });
+      await this.audit.record(tx, {
+        actorUserId: user.id,
+        action: 'auth.password_changed',
+        objectType: 'user_account',
+        objectId: user.id,
+        correlationId: input.requestId,
+      });
+      return {
+        kind: 'ok' as const,
+        result: {
+          ...fresh,
+          user: { id: user.id, login_id: user.login_id },
+          mustChangePassword: false,
+        },
+      };
+    });
+    switch (outcome.kind) {
+      case 'ok':
+        return outcome.result;
+      case 'conflict':
+        throw new AppError(409, 'STATE_CONFLICT', 'Mật khẩu vừa được đặt lại, hãy đăng nhập lại');
+      case 'same':
+        throw policy('same_as_current');
+      case 'gone':
+        throw new AppError(401, 'UNAUTHENTICATED', 'Chưa đăng nhập hoặc phiên đã hết hạn');
+      case 'invalid':
+        // One message for a wrong password and a lock, as the login does (no oracle on the lock).
+        throw new AppError(
+          422,
+          'PASSWORD_INVALID',
+          'Mật khẩu hiện tại không đúng, hoặc tài khoản đang tạm khóa. Hãy thử lại sau.',
+        );
+    }
   }
 
   async logout(session: SessionInfo, requestId?: string): Promise<void> {
@@ -167,7 +309,7 @@ export class AuthService {
     return this.tx.run(async (tx) => {
       const user = await tx.db
         .selectFrom('user_account')
-        .select(['id', 'login_id'])
+        .select(['id', 'login_id', 'must_change_password'])
         .where('id', '=', session.userId)
         .executeTakeFirstOrThrow();
       const roles = await tx.db

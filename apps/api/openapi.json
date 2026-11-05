@@ -91,6 +91,88 @@
         ]
       }
     },
+    "/auth/password": {
+      "post": {
+        "operationId": "AuthController_changePassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangePasswordResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Đổi mật khẩu của mình; thu hồi mọi phiên và cấp phiên mới",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/auth/logout": {
       "post": {
         "operationId": "AuthController_logout",
@@ -4812,11 +4894,54 @@
           "csrf_token": {
             "type": "string",
             "description": "Mã CSRF, gửi lại trong header X-CSRF-Token"
+          },
+          "must_change_password": {
+            "type": "boolean",
+            "description": "CR-004: true thì chỉ được đổi mật khẩu, đăng xuất hoặc xem phiên (GET /auth/me)"
           }
         },
         "required": [
           "user",
-          "csrf_token"
+          "csrf_token",
+          "must_change_password"
+        ]
+      },
+      "ChangePasswordDto": {
+        "type": "object",
+        "properties": {
+          "current_password": {
+            "type": "string",
+            "maxLength": 1024,
+            "format": "password"
+          },
+          "new_password": {
+            "type": "string",
+            "maxLength": 1024,
+            "format": "password"
+          }
+        },
+        "required": [
+          "current_password",
+          "new_password"
+        ]
+      },
+      "ChangePasswordResponseDto": {
+        "type": "object",
+        "properties": {
+          "csrf_token": {
+            "type": "string",
+            "description": "Mã CSRF của phiên mới (cookie phiên mới cũng được đặt)"
+          },
+          "must_change_password": {
+            "type": "boolean",
+            "enum": [
+              false
+            ]
+          }
+        },
+        "required": [
+          "csrf_token",
+          "must_change_password"
         ]
       },
       "RoleDto": {
@@ -4853,6 +4978,10 @@
           "login_id": {
             "type": "string"
           },
+          "must_change_password": {
+            "type": "boolean",
+            "description": "CR-004: true thì chỉ được đổi mật khẩu hoặc đăng xuất"
+          },
           "roles": {
             "type": "array",
             "items": {
@@ -4863,6 +4992,7 @@
         "required": [
           "id",
           "login_id",
+          "must_change_password",
           "roles"
         ]
       },

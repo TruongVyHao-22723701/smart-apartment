@@ -8,13 +8,19 @@ import {
   type ReactNode,
 } from 'react';
 import { ApiProblem, problemOf, type UiProblem } from '../../app/problems';
-import { createSessionApi, type CurrentUser, type LoginInput } from './session-api';
+import {
+  createSessionApi,
+  type ChangePasswordInput,
+  type CurrentUser,
+  type LoginInput,
+} from './session-api';
 
 interface Session {
   user: CurrentUser | null;
   loading: boolean;
   problem: UiProblem | null;
   login: (input: LoginInput) => Promise<void>;
+  changePassword: (input: ChangePasswordInput) => Promise<void>;
   logout: () => Promise<void>;
   reload: () => void;
 }
@@ -30,7 +36,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setUser(null);
     setProblem({ message: 'Phiên đăng nhập đã hết. Vui lòng đăng nhập lại.' });
   }, []);
-  const api = useMemo(() => createSessionApi(expired), [expired]);
+  // A 403 PASSWORD_CHANGE_REQUIRED means the flag is set: read the session again and the router
+  // sends the user to the change-password screen.
+  const flagged = useCallback(() => setRevision((n) => n + 1), []);
+  const api = useMemo(() => createSessionApi(expired, flagged), [expired, flagged]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -65,6 +74,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setUser(me);
     setProblem(null);
   };
+  const changePassword = async (input: ChangePasswordInput) => {
+    await api.changePassword(input);
+    const me = await api.me();
+    setUser(me);
+    setProblem(null);
+  };
   const logout = async () => {
     if (!user) return;
     await api.logout(user.id);
@@ -76,7 +91,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setRevision((n) => n + 1);
   };
   return (
-    <Context.Provider value={{ user, loading, problem, login, logout, reload }}>
+    <Context.Provider value={{ user, loading, problem, login, changePassword, logout, reload }}>
       {children}
     </Context.Provider>
   );

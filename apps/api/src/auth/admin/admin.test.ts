@@ -106,7 +106,12 @@ describe('L0B-1 real PostgreSQL: NT-I1/I2, AUTH-RV-01', { timeout: 30_000 }, () 
       .split('; ')
       .find((c) => c.startsWith(COOKIE))!
       .slice(COOKIE.length);
-    return app.get(ActorLoader).load({ userId: admin.id, idHash: sha256(token), csrfHash: '' });
+    return app.get(ActorLoader).load({
+      userId: admin.id,
+      idHash: sha256(token),
+      csrfHash: '',
+      mustChangePassword: false,
+    });
   }
   beforeAll(async () => {
     if (!process.env.DATABASE_URL)

@@ -20,6 +20,7 @@ export class ApiProblem extends Error {
 const MESSAGES: Record<string, string> = {
   FORBIDDEN: 'Bạn không có quyền thực hiện thao tác này',
   NOT_FOUND: 'Không tìm thấy',
+  PASSWORD_CHANGE_REQUIRED: 'Bạn phải đổi mật khẩu trước khi tiếp tục.',
   CSRF_INVALID: 'Phiên bảo vệ chưa hợp lệ. Vui lòng đăng nhập lại.',
   SEPARATION_OF_DUTIES: 'Bạn là người lập, cần người khác duyệt',
   AI_STOPPED: 'Trợ lý AI đang tạm dừng',
