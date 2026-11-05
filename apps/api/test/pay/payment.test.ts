@@ -128,20 +128,53 @@ describe.skipIf(!hasDb)('PAY: recording receipts (T08-S07-1)', { timeout: 90_000
         )
       ).rows[0].id,
     );
+  /** A real notice line (the FK receivable.notice_line_id -> fee_notice_line, S06-3). */
+  const noticeLine = async (unitId: string, building: string): Promise<string> => {
+    const found = await owner.query(
+      `SELECT id FROM fee_notice WHERE unit_id = $1 AND period_id = $2 AND status = 'draft'`,
+      [unitId, period],
+    );
+    const notice =
+      found.rows[0]?.id ??
+      (
+        await owner.query(
+          `INSERT INTO fee_notice (unit_id, building_id, period_id, created_by)
+           VALUES ($1, $2, $3, $4) RETURNING id`,
+          [unitId, building, period, user],
+        )
+      ).rows[0].id;
+    return String(
+      (
+        await owner.query(
+          `INSERT INTO fee_notice_line (notice_id, fee_type_id, amount_vnd, basis, created_by)
+           VALUES ($1, $2, 1, '{}', $3) RETURNING id`,
+          [notice, fee.water, user],
+        )
+      ).rows[0].id,
+    );
+  };
   /** A receivable booked through the S06-1 ledger gate (never a direct insert). */
-  const owe = (unitId: string, feeCode: string, amount: number, due: string, building = bldA) =>
-    tx.run((t) =>
+  const owe = async (
+    unitId: string,
+    feeCode: string,
+    amount: number,
+    due: string,
+    building = bldA,
+  ) => {
+    const noticeLineId = await noticeLine(unitId, building);
+    return tx.run((t) =>
       ledger.postReceivable(t, {
         unitId,
         buildingId: building,
         periodId: period,
         feeTypeId: fee[feeCode]!,
-        noticeLineId: String(700_000 + seq++ + Math.floor(Math.random() * 1e6)),
+        noticeLineId,
         amountVnd: amount,
         dueDate: due,
         postedBy: user,
       }),
     );
+  };
   const balances = async (unitId: string) => {
     const { rows } = await owner.query(
       `SELECT receivable_vnd::int AS r, credit_vnd::int AS c FROM v_unit_balance WHERE unit_id = $1`,

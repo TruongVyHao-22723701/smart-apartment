@@ -235,6 +235,60 @@ export interface ConfigValue {
   value_type: string;
 }
 
+export interface FeeBatch {
+  approved_at: Timestamp | null;
+  approved_by: Int8 | null;
+  building_id: Int8;
+  content_hash: string | null;
+  created_at: Generated<Timestamp>;
+  created_by: Int8;
+  draft_job_id: Int8 | null;
+  id: Generated<Int8>;
+  issue_job_id: Int8 | null;
+  issue_state: Generated<string>;
+  issued_at: Timestamp | null;
+  period_id: Int8;
+  reviewed_at: Timestamp | null;
+  reviewed_by: Int8 | null;
+  status: Generated<string>;
+  submitted_at: Timestamp | null;
+  submitted_by: Int8 | null;
+  version: Generated<number>;
+}
+
+export interface FeeNotice {
+  batch_id: Int8 | null;
+  building_id: Int8;
+  created_at: Generated<Timestamp>;
+  created_by: Int8;
+  due_date: Timestamp | null;
+  id: Generated<Int8>;
+  issued_at: Timestamp | null;
+  issued_by: Int8 | null;
+  missing_reading: Generated<boolean>;
+  period_id: Int8;
+  replaces_notice_id: Int8 | null;
+  status: Generated<string>;
+  total_vnd: Generated<Int8>;
+  unit_id: Int8;
+  version: Generated<number>;
+}
+
+export interface FeeNoticeLine {
+  adjust_origin_period_id: Int8 | null;
+  amount_vnd: Int8;
+  basis: Json;
+  consumption_from: Timestamp | null;
+  consumption_to: Timestamp | null;
+  created_by: Int8;
+  fee_type_id: Int8;
+  id: Generated<Int8>;
+  manual_reason: string | null;
+  notice_id: Int8;
+  source_correction_id: Int8 | null;
+  tariff_change_request_id: Int8 | null;
+}
+
 export interface FeeType {
   /**
    * thứ tự phân bổ nội bộ kỳ: nước, xe, quản lý, khác (cấu hình, FR-PAY-02); PROPOSAL
@@ -637,6 +691,9 @@ export interface DB {
   config_change_request: ConfigChangeRequest;
   config_key: ConfigKey;
   config_value: ConfigValue;
+  fee_batch: FeeBatch;
+  fee_notice: FeeNotice;
+  fee_notice_line: FeeNoticeLine;
   fee_type: FeeType;
   file_object: FileObject;
   idempotency_key: IdempotencyKey;

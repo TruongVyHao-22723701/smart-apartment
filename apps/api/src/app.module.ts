@@ -61,7 +61,7 @@ export class AppModule {
         mtr,
         NtfModule.register(auth, files),
         PayModule.register(auth, cfg, space, payPeriod(mtr)),
-        FeeModule.register(cfg, mtr, vehicle),
+        FeeModule.register(auth, cfg, mtr, vehicle, space),
       ],
       controllers: [HealthController],
     };
