@@ -21,7 +21,7 @@ Tiến độ theo dõi bằng PR, không ghi vào tệp này. Mẫu: `docs/hando
 | A | Trương Vỹ Hào | Claude | E1: `L0B-2` → lát `S01` (cần brief riêng, người dùng gỡ D-002); E6: `L0B-3`, `L0B-5`, `L0B-12`; E8: `L0B-6`; `L0B-10` chỉ khi người dùng đồng ý riêng |
 | B | Nguyễn Nhật Minh Quang | Codex | E1: `L0B-11` → `L0B-1`; E2: `L0B-13` phần 1; E3: `L0B-7`; E4–E5: `L0B-8`, `L0B-13` phần 2; E6: `L0B-4`, `L0B-9` |
 
-Giới hạn WIP (plan §8.4): mỗi người ≤ 1 task đang làm, toàn dự án ≤ 2 worktree implement.
+Giới hạn WIP (plan §8.4; cập nhật 05/11/2026): Codex làm `s01-4` trước, `l0b-8` sau khi mở PR `s01-4`. Mỗi người ≤ 1 task đang làm, toàn dự án ≤ 2 worktree implement.
 
 ## 2. Quy tắc cho Codex
 
@@ -49,6 +49,8 @@ Chỉ giao các task đã đủ phụ thuộc theo brief §5.1. `L0B-4`, `L0B-9`
 | 3 | `l0b-1` | Implement | ngay sau khi mở PR `l0b-11` (không đụng tệp của nhau) | `codex/l0b-1-account-admin` |
 | 4 | `l0b-13-p1` | Implement | PR `l0b-1` đã merge | `codex/l0b-13-e2e-base` |
 | 5 | `l0b-7` | Implement | PR `l0b-11` đã merge | `codex/l0b-7-pwa` |
+| 6 | `s01-4` | Implement | ngay (S01-3 đã merge). Đọc `slice-02-s01.md` mục T08-S01-4; màn hình RES, chế độ lịch sử chỉ đọc FR-RES-16; đạt checklist `docs/design/ui-motion-direction-v0.1.md` §8; chỉ sửa `apps/web/src/features/res` và test | `codex/s01-4-res-web` |
+| 7 | `l0b-8` | Implement | ngay (`L0B-7` đã merge). Brief `slice-01-l0b.md` §6 T08-L0B-8: trang thử PoC-6 giải mã QR + báo cáo; `zxing-wasm` 3.1.5 chỉ nếu thiếu `BarcodeDetector`; người dùng chạy trên iPhone + Android | `codex/l0b-8-qr-poc` |
 
 Nếu không việc nào đủ điều kiện, Codex báo "chưa có việc" và dừng, không tự chọn việc khác.
 

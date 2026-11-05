@@ -59,8 +59,7 @@ PR's "Constraint delta". Do not copy this list into other files; point here.
   Codex's, L0B and S-slices) without asking, only when CI is green on the head and review/re-check leave no open
   High/Medium finding; ASK items still stop for the user. No force push, no repo-setting changes. Closing a slice and
   real-device acceptance stay with the user.
-- **Still NOT approved** (do not implement as if decided): detailed MVP cut list (D-079 orders waves; only S20 is cut, D-117), MFA/TOTP, LLM provider and
-  budget, Payload Approval Policy, requirement changes outside the SRS (including a FR for the kill
+- **Still NOT approved** (do not implement as if decided): detailed MVP cut list (D-079 orders waves; only S20 is cut, D-117), MFA/TOTP, LLM budget cap (provider and optional external LLM approved by D-122: Gemini, default OFF, synthetic data only, masked), Payload Approval Policy, requirement changes outside the SRS (including a FR for the kill
   switch), Web Push, and every PROPOSAL / TASK-007 detail inside an ADR.
 - **RPO/RTO (D-098):** RPO 24h, RTO 4h: daily `pg_dump` + file folder backup, one restore
   drill before the demo. Built in L0B-4/L0B-10/S13-3; no HA, replica or second machine.
