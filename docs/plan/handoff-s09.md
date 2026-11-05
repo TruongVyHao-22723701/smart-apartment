@@ -3,7 +3,7 @@
 **Nhánh:** `claude/s09-tickets` · **Plan:** `implementation-plan-v0.1.md` §6 S09, §7 T08-S09-1…4 · **FR:** FR-TKT-01…10, SC-110, DEMO-02 (không AI).
 
 ## Đã làm (một PR, 4 task gộp)
-- Migration `20261106100000_tkt_ticket.sql`: enum `ticket_status`, `ticket_scope`, `wo_status` (chỉ 4 giá trị đã duyệt, **không** `on_hold`/`cancelled`: CR-002 chưa duyệt), bảng `ticket`, `ticket_status_history` (append-only), `work_order`, `contractor_record`; 5 khóa cấu hình `ticket.sla_*`, `ticket.reopen_window`, `ticket.autoclose_after`.
+- Migration `20261106130000_tkt_ticket.sql`: enum `ticket_status`, `ticket_scope`, `wo_status` (chỉ 4 giá trị đã duyệt, **không** `on_hold`/`cancelled`: CR-002 chưa duyệt), bảng `ticket`, `ticket_status_history` (append-only), `work_order`, `contractor_record`; 5 khóa cấu hình `ticket.sla_*`, `ticket.reopen_window`, `ticket.autoclose_after`.
 - `apps/api/src/modules/tkt/`: tạo (cư dân / HC nhập hộ), danh sách và chi tiết theo phạm vi (NT-B1), tiếp nhận + phân loại, phân công (work order hoặc bên ngoài), tiến độ Kỹ thuật, kiểm sơ bộ BQL, xác nhận / mở lại, gộp trùng, biên bản nhà thầu, báo cáo tuần/tháng, job `tkt.autoclose` và `tkt.sla_check` (bộ lập lịch L0B-b, hourly).
 - `contractor_report` là purpose tệp mới (1 dòng trong `files/file-rules.ts`) cho biên bản PDF/ảnh của nhà thầu.
 
