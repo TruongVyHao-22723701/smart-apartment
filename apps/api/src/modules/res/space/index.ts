@@ -8,3 +8,4 @@ export {
   type UnitDto,
 } from './space.dto';
 export { ProjectReader } from './project.reader';
+export { UnitAreaReader, type UnitArea } from './unit.reader';
