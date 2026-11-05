@@ -33,6 +33,10 @@ function SessionRoutes() {
   return (
     <Routes>
       <Route
+        path="/change-password"
+        element={user ? <ChangePasswordPage key={user.id} /> : <Navigate to="/login" replace />}
+      />
+      <Route
         path="/admin/accounts"
         element={user ? <AccountAdminPage key={user.id} /> : <Navigate to="/login" replace />}
       />
