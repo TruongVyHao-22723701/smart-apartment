@@ -26,3 +26,6 @@ Cập nhật bằng skill `session-retro`. Định dạng: `[tag] điều xảy 
 ## Quy trình
 - [quy-trình] Số tiền API quy đổi ≠ quota Pro (cửa sổ 5 giờ/tuần) → báo cả hai, không suy từ một sang kia.
 - [quy-trình] Trần "2 session" chỉ áp cho session Claude tự mở; người dùng tự mở thì không giới hạn (D-120).
+- [quy-trình] RES (L2) không import CFG (cùng tầng) → module cần cấu hình định nghĩa cổng trừu tượng + adapter ở `apps/api/src/*.ts` (mẫu `vehicle-limit.ts`); đặt khóa cấu hình không bắt đầu bằng tên bảng (`deps:check` đọc `vehicle.x` là bảng).
+- [quy-trình] Worktree mới cần DB riêng: `DB_PORT=<cổng lạ> npm run env:init`, sửa cổng trong `.env`, `docker compose -p sa-<slice> up -d db`; test API cần `set -a; . ./.env` (không có thì bị skip im lặng).
+- [lỗi] Heredoc dài trong `bash -c` lại lỗi `unexpected EOF` → dùng Write cho từng tệp ngay từ đầu.
