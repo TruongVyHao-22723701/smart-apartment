@@ -361,6 +361,23 @@ export interface paths {
         patch: operations["PeopleController_tenancyNote"];
         trace?: never;
     };
+    "/me/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lịch sử của chính mình, chỉ đọc (FR-RES-16, phần cư trú) */
+        get: operations["HistoryController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/config/values": {
         parameters: {
             query?: never;
@@ -1109,6 +1126,27 @@ export interface components {
              * @example Đã hướng dẫn cư dân đăng ký tạm trú
              */
             note: string;
+        };
+        HistoryItemDto: {
+            id: string;
+            source: string;
+            unit_id: string;
+            unit_code: string;
+            building_id: string;
+            title: string;
+            /** @description Ngày nghiệp vụ YYYY-MM-DD */
+            valid_from: string;
+            valid_to: string | null;
+            /** @description Trạng thái quyền theo ngày VN, kể cả khi job chưa chạy */
+            effective: boolean;
+        };
+        HistoryDto: {
+            items: components["schemas"]["HistoryItemDto"][];
+            next_cursor: string | null;
+            /** @description Các nguồn đã triển khai; không giả dữ liệu lát sau */
+            sources: string[];
+            /** @description Căn có quyền hiện hành, do máy chủ xác định */
+            active_unit_ids: string[];
         };
         ConfigValueItemDto: {
             /** @example fee.mgmt.unit_price_vnd_per_m2 */
@@ -3209,6 +3247,57 @@ export interface operations {
             };
             /** @description Lỗi (application/problem+json, api-contract §3) */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    HistoryController_list: {
+        parameters: {
+            query?: {
+                source?: string;
+                unit_id?: string;
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

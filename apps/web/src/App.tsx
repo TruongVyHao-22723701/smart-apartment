@@ -3,6 +3,8 @@ import { RoleShell } from './app/RoleShell';
 import { LoginPage } from './features/auth/LoginPage';
 import { SessionProvider, useSession } from './features/auth/session';
 import { AccountAdminPage } from './features/admin/AccountAdminPage';
+import { ResidencyPage } from './features/res/ResidencyPage';
+import { HistoryPage } from './features/res/HistoryPage';
 import { ConfigPage } from './features/config/ConfigPage';
 import { AlertsPage } from './features/ntf/AlertsPage';
 import { ResidentInboxPage } from './features/ntf/ResidentInboxPage';
@@ -22,6 +24,14 @@ function SessionRoutes() {
     );
   return (
     <Routes>
+      <Route
+        path="/res"
+        element={user ? <ResidencyPage key={user.id} /> : <Navigate to="/login" replace />}
+      />
+      <Route
+        path="/history"
+        element={user ? <HistoryPage key={user.id} /> : <Navigate to="/login" replace />}
+      />
       <Route
         path="/admin/accounts"
         element={user ? <AccountAdminPage key={user.id} /> : <Navigate to="/login" replace />}

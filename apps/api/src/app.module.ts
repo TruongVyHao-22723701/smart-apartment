@@ -8,6 +8,7 @@ import { HealthController } from './health/health.controller';
 import { CfgModule } from './modules/cfg';
 import { MtrModule } from './modules/mtr';
 import { NtfModule } from './modules/ntf';
+import { HistoryModule } from './modules/res/history/history.module';
 import { PeopleModule, PgResidencyReader } from './modules/res/people';
 import { SpaceModule } from './modules/res/space';
 import { DbModule } from './platform/db/db.module';
@@ -47,6 +48,7 @@ export class AppModule {
         files,
         space,
         PeopleModule.register(auth),
+        HistoryModule.register(auth),
         cfg,
         MtrModule.register(auth, files, cfg, space),
         NtfModule.register(auth, files),

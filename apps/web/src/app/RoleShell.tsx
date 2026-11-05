@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { ProblemNotice, problemOf, type UiProblem } from './problems';
 import { useSession } from '../features/auth/session';
+import { ResidentArea } from '../features/res/HistoryPage';
 
 /** Order matches ui-flows §2 (KT precedes TQ within their shared row). */
 // U1 / D-100: shell selection is UI convenience; the server always decides authorization.
@@ -21,6 +22,7 @@ export function RoleShell() {
   const { user, logout } = useSession();
   const roles = ROLE_SHELLS.filter((role) => user?.roles.some((r) => r.role_code === role.code));
   const [selected, setSelected] = useState<string>();
+  const [hasCurrentResidency, setHasCurrentResidency] = useState(false);
   const role = roles.find((r) => r.code === selected) ?? roles[0];
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -74,12 +76,22 @@ export function RoleShell() {
           </div>
         )}
         <nav aria-label="Menu khu vực" className="mt-6 min-h-12">
+          {(role?.code === 'ADMIN_CSKH' || role?.code === 'BQL_HEAD') && (
+            <Link className="block min-h-12 py-3 text-teal-800 underline" to="/res">
+              Hồ sơ căn và cư trú
+            </Link>
+          )}
+          {(role?.code === 'RESIDENT' || !role) && (
+            <Link className="block min-h-12 py-3 text-teal-800 underline" to="/history">
+              Lịch sử của tôi
+            </Link>
+          )}
           {role?.code === 'SYSADMIN' && (
             <Link className="block min-h-12 py-3 text-teal-800 underline" to="/admin/accounts">
               Tài khoản và vai trò
             </Link>
           )}
-          {role?.code === 'RESIDENT' && (
+          {role?.code === 'RESIDENT' && hasCurrentResidency && (
             <Link className="block min-h-12 py-3 text-teal-800 underline" to="/notices">
               Thông báo của tôi
             </Link>
@@ -112,15 +124,23 @@ export function RoleShell() {
       </aside>
       <main className="p-6 lg:p-12">
         <ProblemNotice problem={problem} />
-        <p className="mt-8 text-sm font-medium text-teal-800">KHU VỰC LÀM VIỆC</p>
-        <h1 ref={heading} tabIndex={-1} className="mt-3 text-3xl font-semibold">
-          {role ? `Trang chủ · ${role.label}` : 'Chưa có vai trò được hỗ trợ'}
-        </h1>
-        <p className="mt-4 max-w-xl text-slate-600">
-          {role
-            ? 'Bạn đã đăng nhập. Các chức năng nghiệp vụ sẽ được bổ sung trong các lát tiếp theo.'
-            : 'Tài khoản chưa có vai trò hiệu lực được hỗ trợ. Vui lòng liên hệ ban quản lý.'}
-        </p>
+        <>
+          <p className="mt-8 text-sm font-medium text-teal-800">KHU VỰC LÀM VIỆC</p>
+          <h1 ref={heading} tabIndex={-1} className="mt-3 text-3xl font-semibold">
+            {role ? `Trang chủ · ${role.label}` : 'Chưa có vai trò được hỗ trợ'}
+          </h1>
+          {role?.code === 'RESIDENT' ? (
+            <div className="mt-6">
+              <ResidentArea embedded onCurrentRights={setHasCurrentResidency} />
+            </div>
+          ) : (
+            <p className="mt-4 max-w-xl text-slate-600">
+              {role
+                ? 'Bạn đã đăng nhập. Các chức năng nghiệp vụ sẽ được bổ sung trong các lát tiếp theo.'
+                : 'Tài khoản chưa có vai trò hiệu lực được hỗ trợ. Vui lòng liên hệ ban quản lý.'}
+            </p>
+          )}
+        </>
       </main>
     </div>
   );
