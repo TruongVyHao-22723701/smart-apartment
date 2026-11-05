@@ -12,9 +12,9 @@
   },
   "scripts": {
     "build": "npm run build --workspaces",
-    "lint": "eslint apps scripts/dev db tests",
-    "format": "prettier --write apps scripts/dev db tests compose.yaml eslint.config.mjs package.json tsconfig.base.json",
-    "format:check": "prettier --check apps scripts/dev db tests compose.yaml eslint.config.mjs package.json tsconfig.base.json",
+    "lint": "eslint apps scripts/dev db tests e2e playwright.config.mts",
+    "format": "prettier --write apps scripts/dev db tests e2e playwright.config.mts compose.yaml eslint.config.mjs package.json tsconfig.base.json",
+    "format:check": "prettier --check apps scripts/dev db tests e2e playwright.config.mts compose.yaml eslint.config.mjs package.json tsconfig.base.json",
     "typecheck": "npm run typecheck --workspaces && tsc --noEmit -p tests/authz/harness/tsconfig.json",
     "test": "npm run test --workspaces",
     "e2e": "node e2e/run.mjs",

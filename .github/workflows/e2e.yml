@@ -1,7 +1,9 @@
 name: e2e
 
+# Not a required check (main requires `checks`): skipping docs-only runs saves Actions minutes (AS-06).
 on:
   pull_request:
+    paths-ignore: ['docs/**', 'research/**', '**/*.md']
   push:
     branches: [main]
 
