@@ -5,6 +5,7 @@ import { type AuthConfig, AuthModule, authConfigFromEnv } from './auth';
 import { FilesModule, type FileConfig, fileConfigFromEnv } from './files';
 import { filesScope } from './files-scope';
 import { HealthController } from './health/health.controller';
+import { NtfModule } from './modules/ntf';
 import { PeopleModule, PgResidencyReader } from './modules/res/people';
 import { SpaceModule } from './modules/res/space';
 import { DbModule } from './platform/db/db.module';
@@ -28,6 +29,10 @@ export class AppModule {
     const auth = AuthModule.forRoot(options.auth ?? authConfigFromEnv(), {
       residencyReader: PgResidencyReader,
     });
+    const files = FilesModule.forRoot({
+      config: options.files ?? fileConfigFromEnv(),
+      ...filesScope(auth),
+    });
     return {
       module: AppModule,
       imports: [
@@ -35,12 +40,10 @@ export class AppModule {
         DbModule.forRoot(options.databaseUrl),
         PlatformModule,
         auth,
-        FilesModule.forRoot({
-          config: options.files ?? fileConfigFromEnv(),
-          ...filesScope(auth),
-        }),
+        files,
         SpaceModule.register(auth),
         PeopleModule.register(auth),
+        NtfModule.register(auth, files),
       ],
       controllers: [HealthController],
     };

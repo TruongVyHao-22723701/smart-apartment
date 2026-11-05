@@ -40,9 +40,9 @@ const LAYER = {
   ops: 5,
 };
 
-/** Edges that differ from "any lower layer": FEE is narrowed, MNT→TKT is the one sideways edge. */
+/** Edges that differ from "any lower layer": FEE is narrowed, MNT→TKT and NTF→RES (DN-1, recipients) are the sideways edges. */
 const ONLY = { fee: ['platform', 'auth', 'files', 'pay', 'mtr', 'cfg', 'ntf', 'res'] };
-const EXTRA = { mnt: ['tkt'] };
+const EXTRA = { mnt: ['tkt'], ntf: ['res'] };
 
 /** May module `from` import module `to`? */
 function allowed(from, to) {

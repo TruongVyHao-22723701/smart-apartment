@@ -19,6 +19,11 @@ export interface AuditEntry {
   pii?: readonly string[];
 }
 
+export interface AuditLatest {
+  occurredAt: Date;
+  after: Data | null;
+}
+
 /** Appends to `audit_log` inside the caller's transaction (FR-AUD-01/02, ADR-P10). */
 @Injectable()
 export class AuditService {
@@ -38,6 +43,29 @@ export class AuditService {
         correlation_id: entry.correlationId ?? null,
       })
       .execute();
+  }
+
+  /**
+   * The newest entry of one action on one object, or `undefined`. Lets a module use its own audit
+   * rows as the record of "the last time X happened" (for example the residency review of
+   * FR-RES-08) without naming the table. Read only.
+   */
+  async latest(
+    tx: TxContext,
+    query: { action: string; objectType: string; objectId: Id },
+  ): Promise<AuditLatest | undefined> {
+    const row = await tx.db
+      .selectFrom('audit_log')
+      .select(['occurred_at', 'after_data'])
+      .where('action', '=', query.action)
+      .where('object_type', '=', query.objectType)
+      .where('object_id', '=', String(query.objectId))
+      .orderBy('id', 'desc')
+      .limit(1)
+      .executeTakeFirst();
+    if (!row) return undefined;
+    const after = typeof row.after_data === 'string' ? JSON.parse(row.after_data) : row.after_data;
+    return { occurredAt: row.occurred_at, after: (after as Data | null) ?? null };
   }
 }
 
