@@ -4,3 +4,7 @@ apps/api/src/platform/db/schema.ts text eol=lf
 # Generated, compared byte for byte by openapi:check (LF).
 apps/api/openapi.json text eol=lf
 apps/web/src/api/schema.ts text eol=lf
+
+# Shell scripts run on the Linux VPS: LF always (a CR breaks sh). T08-L0B-4.
+*.sh text eol=lf
+ops/backup/** text eol=lf

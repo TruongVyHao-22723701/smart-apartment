@@ -23,6 +23,8 @@
     "db:types": "node db/tools/types.mjs",
     "db:types:check": "node db/tools/types.mjs --verify",
     "seed": "node db/seed/seed.mjs",
+    "backup": "node ops/backup/run.mjs backup",
+    "restore:check": "node ops/backup/run.mjs restore-check",
     "deps:check": "depcruise apps/api/src --config .dependency-cruiser.cjs && node scripts/deps/check-tables.mjs apps/api/src",
     "openapi": "npm run openapi -w apps/api",
     "api:client": "npm run api:client -w apps/web",
