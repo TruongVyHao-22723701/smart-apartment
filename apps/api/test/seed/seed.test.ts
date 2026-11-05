@@ -145,4 +145,40 @@ describe.skipIf(!hasDb)('seeded database', () => {
     );
     expect(home.rows).toEqual([{ code: seedData.RESIDENT_UNIT }]);
   });
+
+  it('has a person per account and active relations, incl. an owner with a tenant and a person with two flats (S01-2)', async () => {
+    const people = await pool.query(
+      `SELECT p.full_name, p.phone, p.email FROM person p WHERE p.email LIKE 'nguoi.demo%@example.test' ORDER BY p.id`,
+    );
+    expect(people.rows).toHaveLength(seedData.PEOPLE.length);
+    for (const r of people.rows) expect(r.full_name).toContain('Demo-');
+    const accounts = await pool.query(
+      `SELECT u.login_id, p.email FROM user_account u JOIN person p ON p.id = u.person_id
+        WHERE u.login_id = ANY($1) ORDER BY u.id`,
+      [ACCOUNTS.map((a) => a.login)],
+    );
+    expect(accounts.rows.map((r) => r.email)).toEqual(
+      seedData.PEOPLE.slice(0, ACCOUNTS.length).map((p: { email: string }) => p.email),
+    );
+    const rel = await pool.query(
+      `SELECT p.email, un.code, r.type, r.status, to_char(r.valid_from, 'YYYY-MM-DD') AS valid_from, r.valid_to,
+              r.approved_by <> r.created_by AS checked
+         FROM residency r JOIN person p ON p.id = r.person_id JOIN unit un ON un.id = r.unit_id
+        WHERE p.email LIKE 'nguoi.demo%@example.test' ORDER BY r.id`,
+    );
+    expect(rel.rows.map((r) => [r.email, r.code, r.type, r.valid_from, r.valid_to])).toEqual(
+      seedData.RESIDENCIES.map(
+        (r: {
+          person: number;
+          unit: string;
+          type: string;
+          validFrom: string;
+          validTo: string | null;
+        }) => [seedData.PEOPLE[r.person - 1].email, r.unit, r.type, r.validFrom, r.validTo],
+      ),
+    );
+    expect(rel.rows.every((r) => r.status === 'active' && r.checked)).toBe(true);
+    const resident = rel.rows.filter((r) => r.code === seedData.RESIDENT_UNIT);
+    expect(resident).toHaveLength(1); // the demo resident, owner of A-0101
+  });
 });

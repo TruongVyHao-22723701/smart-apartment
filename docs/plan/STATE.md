@@ -3,14 +3,15 @@
 Giữ tệp này ≤ ~30 dòng: chỉ trạng thái hiện tại, bước tiếp và chỗ tìm tài liệu. Khi xong task:
 thêm **một dòng** vào đầu `docs/plan/state-history.md` §1 và sửa dòng Phase/Next ở dưới; không thêm nhật ký vào đây.
 
-**Updated:** 31/10/2026 · **Phase:** slice L0B (brief `docs/handoff/codex/slice-01-l0b.md`, D-101) song song lát `S01` (brief `docs/handoff/codex/slice-02-s01.md`, D-108); `L0A` đã đóng (D-106).
-**Next:** làn A (Claude) làm `S01-2` (+ opus), tiếp `S01-3` và code CR-004 (D-107); `L0B-1` (#76), `L0B-3` (#77), HTTPS (#70) đã merge.
-Làn B (Codex, `docs/handoff/codex/queue-l0b.md`): `L0B-7` PWA chờ review và nghiệm thu điện thoại; tiếp `L0B-13` phần 1 (đã đủ phụ thuộc).
-`L0B-10` vẫn chặn. Cổng review/CI và quyền merge: `AGENTS.md` § Active constraints (D-110).
+**Updated:** 05/11/2026 · **Phase:** chạy song song (D-116, D-118): L0B + DEP + S02…S19 theo kế hoạch 4 tuần `docs/plan/kickoff-review-v0.1.md` §C.9; bảo vệ ≈ 05/12/2026; S20 cắt (D-117).
+**Next (T1, 05–11/11):** DEP-01 (#92, chờ opus) · CR-004 · L0B-4 · S02 · S04 song song (session riêng); Codex S01-4. Sau S02-1: S03, S05; sau S04: S09.
+Mốc: M0 online staging (cần VPS/domain của người dùng) · checkpoint cuối T2 (~18/11): S08 merge, nếu không thì người dùng chọn trễ hay cắt. Claude merge theo D-110.
 
 ## Chờ người dùng
+- DR-01…05 đã duyệt (D-116: online, VPS + Cloudflare, L0B-10 mở, bảo vệ ≈ 05/12/2026); còn DR-06…18 và gỡ D-002 cho S02…S20 (`docs/plan/kickoff-review-v0.1.md` §C.9, §D);
+- Mua domain + VPS + Cloudflare, nhập secret vào GitHub Environments (cho DEP-02);
 - Kiểm thiết bị thật cho `L0B-11` (Android Chrome, iPhone Safari, camera; README `ops/https`);
-- Merge các PR L0B còn lại; CR tài liệu CR-C (422) và CR-L (`ticket.close`); đồng ý riêng cho `L0B-10`.
+- CR tài liệu CR-C (422) và CR-L (`ticket.close`); đồng ý riêng cho `L0B-10`.
 - Chạy trên thiết bị thật: HTTPS demo, cài PWA, PoC-6 QR (iPhone + Android).
 
 ## Approved / NOT approved
