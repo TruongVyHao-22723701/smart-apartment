@@ -3,7 +3,11 @@ import { sql } from 'kysely';
 import type { TxContext } from '../../platform';
 
 export type LedgerViolationCode =
-  'unit_credit_negative' | 'receivable_negative' | 'credit_apply_unpaired' | 'charge_mismatch';
+  | 'unit_credit_negative'
+  | 'receivable_negative'
+  | 'credit_apply_unpaired'
+  | 'charge_mismatch'
+  | 'payment_unbalanced';
 
 export interface LedgerViolation {
   code: LedgerViolationCode;
@@ -15,7 +19,7 @@ export interface LedgerViolation {
 /**
  * Invariant check of the ledger (data-model §5.4), used by tests and the later reconciliation job:
  * Dư có ≥ 0; no receivable below 0; the two legs of every credit_apply (net of reversals) are equal;
- * each receivable has exactly its `charge`. Payment-side formulas (allocation + credit_in = amount) are S07's.
+ * each receivable has exactly its `charge`. A receipt of a unit books exactly its amount (−allocation + credit_in = amount, seq-03).
  * Read-only; pass `unitIds` to limit the scan.
  */
 @Injectable()
@@ -88,6 +92,26 @@ export class LedgerReconciler {
         unitId: r.unit_id,
         receivableId: r.id,
         detail: `phải thu ${r.amount_vnd}, charge ${r.charged}`,
+      });
+    }
+
+    // A receipt that already has a unit books exactly its amount; reversals of it (S08) are lines of another
+    // type and do not count here.
+    const payments = await sql<{ unit_id: string; id: string; amount_vnd: string; booked: string }>`
+      SELECT p.unit_id::text, p.id::text, p.amount_vnd::text,
+             COALESCE(SUM(CASE e.entry_type WHEN 'allocation' THEN -e.amount_vnd WHEN 'credit_in' THEN e.amount_vnd END), 0)::text AS booked
+        FROM payment_txn p
+        LEFT JOIN ledger_entry e ON e.txn_id = p.id
+       WHERE p.kind = 'receipt' AND p.unit_id IS NOT NULL
+         AND (${ids}::bigint[] IS NULL OR p.unit_id = ANY(${ids}::bigint[]))
+       GROUP BY p.id
+      HAVING COALESCE(SUM(CASE e.entry_type WHEN 'allocation' THEN -e.amount_vnd WHEN 'credit_in' THEN e.amount_vnd END), 0)
+          <> p.amount_vnd`.execute(tx.db);
+    for (const r of payments.rows) {
+      out.push({
+        code: 'payment_unbalanced',
+        unitId: r.unit_id,
+        detail: `giao dịch ${r.id}: số tiền ${r.amount_vnd}, đã ghi sổ ${r.booked}`,
       });
     }
     return out;

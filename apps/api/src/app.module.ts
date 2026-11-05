@@ -16,6 +16,7 @@ import { PeopleModule, PgResidencyReader } from './modules/res/people';
 import { SpaceModule } from './modules/res/space';
 import { VehicleModule } from './modules/res/vehicle';
 import { DbModule } from './platform/db/db.module';
+import { payPeriod } from './pay-period';
 import { vehicleLimit } from './vehicle-limit';
 import { loggerParams } from './platform/logging/logger.params';
 import { PlatformModule } from './platform/platform.module';
@@ -61,8 +62,8 @@ export class AppModule {
         vehicle,
         mtr,
         ntf,
-        PayModule.register(cfg),
-        FeeModule.register(cfg, mtr, vehicle),
+        PayModule.register(auth, cfg, space, payPeriod(mtr)),
+        FeeModule.register(auth, cfg, mtr, vehicle, space),
         TktModule.register(auth, files, cfg, space, ntf),
       ],
       controllers: [HealthController],

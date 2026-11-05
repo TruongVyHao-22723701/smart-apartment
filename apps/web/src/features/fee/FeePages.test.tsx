@@ -1,0 +1,217 @@
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { FeeBatchPage } from './FeeBatchPage';
+import { ResidentFeePage } from './ResidentFeePage';
+
+const mocked = vi.hoisted(() => ({
+  user: { id: '1', roles: [{ role_code: 'ACCOUNTANT', scope: 'building' }] } as {
+    id: string;
+    roles: { role_code: string; scope: string }[];
+  },
+  get: vi.fn(),
+  post: vi.fn(),
+  patch: vi.fn(),
+}));
+vi.mock('../auth/session', () => ({ useSession: () => ({ user: mocked.user }) }));
+vi.mock('../auth/session-api', () => ({
+  createSessionApi: () => ({
+    client: { GET: mocked.get, POST: mocked.post, PATCH: mocked.patch },
+  }),
+}));
+
+const LABEL = 'Thông báo phí quản lý, không phải hóa đơn thuế';
+let batchStatus = 'draft';
+const batch = () => ({
+  id: '5',
+  period_id: '7',
+  building_id: '1',
+  version: 1,
+  status: batchStatus,
+  issue_state: 'not_started',
+  submitted_by: null,
+  submitted_at: null,
+  reviewed_by: null,
+  reviewed_at: null,
+  approved_by: null,
+  approved_at: null,
+  issued_at: null,
+  draft_job_id: '42',
+  issue_job_id: null,
+  notice_count: 1,
+  missing_reading_count: 2,
+  total_vnd: 1250000,
+  steps: [],
+  last_reject_reason: 'Sai đơn giá',
+});
+const summary = {
+  id: '9',
+  unit_id: '11',
+  building_id: '1',
+  period_id: '7',
+  batch_id: '5',
+  status: 'draft',
+  missing_reading: true,
+  total_vnd: 1250000,
+  due_date: '2026-12-10',
+  issued_at: null,
+  label: LABEL,
+};
+const notice = {
+  ...summary,
+  version: 1,
+  replaces_notice_id: null,
+  lines: [
+    {
+      id: '21',
+      fee_type_id: '1',
+      fee_type_code: 'management',
+      fee_type_name: 'Phí quản lý',
+      amount_vnd: 350000,
+      basis: {},
+      manual_reason: null,
+      consumption_from: null,
+      consumption_to: null,
+    },
+  ],
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  batchStatus = 'draft';
+  mocked.user = { id: '1', roles: [{ role_code: 'ACCOUNTANT', scope: 'building' }] };
+  mocked.get.mockImplementation(async (path: string) => {
+    const data: Record<string, unknown> = {
+      '/billing-periods': { items: [{ id: '7', code: '2026-11' }] },
+      '/buildings': { items: [{ id: '1', name: 'Tòa A' }] },
+      '/fee-batches': { items: [batch()], next_cursor: null },
+      '/fee-batches/{id}': batch(),
+      '/fee-batches/{id}/blocked-units': { unit_ids: ['30'] },
+      '/fee-notices': { items: [summary], next_cursor: null },
+      '/fee-notices/{id}': notice,
+      '/jobs/{id}': { id: '42', status: 'done', children: { total: 3, done: 3 } },
+    };
+    return { data: data[path] };
+  });
+  mocked.post.mockResolvedValue({ data: { batch_id: '5', version: 1, job_id: '42' } });
+  mocked.patch.mockResolvedValue({ data: notice });
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+  };
+});
+afterEach(cleanup);
+
+const show = (ui = <FeeBatchPage />) => render(<MemoryRouter>{ui}</MemoryRouter>);
+
+describe('UF-K1 accountant', () => {
+  it('denies roles outside fee staff without fetching', () => {
+    mocked.user = { id: '2', roles: [{ role_code: 'GUARD', scope: 'building' }] };
+    show();
+    expect(screen.getByText('Không có quyền xem thông báo phí')).toBeTruthy();
+    expect(mocked.get).not.toHaveBeenCalled();
+  });
+
+  it('starts a draft with an idempotency key and shows the job result', async () => {
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Lập dự thảo thông báo phí' }));
+    await waitFor(() =>
+      expect(mocked.post).toHaveBeenCalledWith('/fee-notices/draft-batch', {
+        body: { period_id: '7', building_id: '1' },
+        headers: { 'Idempotency-Key': expect.any(String) },
+      }),
+    );
+    expect(await screen.findByText('Đã lập xong dự thảo.')).toBeTruthy();
+  });
+
+  it('shows warnings, reject reason and submit on a draft batch', async () => {
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Xem lô #5' }));
+    expect(await screen.findByText(/2 căn thiếu chỉ số nước/)).toBeTruthy();
+    expect(screen.getByText(/1 căn thiếu diện tích/)).toBeTruthy();
+    expect(screen.getByText('Lý do trả về: Sai đơn giá')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Trình lô' }));
+    await waitFor(() =>
+      expect(mocked.post).toHaveBeenCalledWith(
+        '/fee-batches/{id}/submit',
+        expect.objectContaining({ params: { path: { id: '5' } } }),
+      ),
+    );
+  });
+
+  it('requires a reason for a manual line and shows the tax label', async () => {
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Xem lô #5' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Sửa căn 11' }));
+    expect((await screen.findAllByText(LABEL)).length).toBeGreaterThan(0);
+    fireEvent.change(screen.getByLabelText('Số tiền khoản thủ công (đồng)'), {
+      target: { value: '150000' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Thêm khoản' }));
+    expect(await screen.findByText('Khoản thủ công cần lý do.')).toBeTruthy();
+    expect(mocked.post).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText(/Lý do khoản thủ công/), {
+      target: { value: 'Phí phát sinh' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Thêm khoản' }));
+    await waitFor(() =>
+      expect(mocked.post).toHaveBeenCalledWith(
+        '/fee-notices/{id}/lines',
+        expect.objectContaining({ body: { amount_vnd: 150000, reason: 'Phí phát sinh' } }),
+      ),
+    );
+  });
+});
+
+describe('UF-B2 reviewer', () => {
+  it('offers actions by status only and rejects with a reason', async () => {
+    batchStatus = 'pending_review';
+    mocked.user = { id: '3', roles: [{ role_code: 'BQL_HEAD', scope: 'building' }] };
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Xem lô #5' }));
+    expect(await screen.findByRole('button', { name: 'Duyệt lô' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Trình lô' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Lập dự thảo thông báo phí' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Trả về' }));
+    fireEvent.change(await screen.findByLabelText('Lý do (bắt buộc)'), {
+      target: { value: 'Sai đơn giá' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận' }));
+    await waitFor(() =>
+      expect(mocked.post).toHaveBeenCalledWith(
+        '/fee-batches/{id}/reject',
+        expect.objectContaining({ body: { reason: 'Sai đơn giá' } }),
+      ),
+    );
+  });
+
+  it('keeps issue disabled on an approved batch (S06-4)', async () => {
+    batchStatus = 'approved';
+    mocked.user = { id: '3', roles: [{ role_code: 'BQL_HEAD', scope: 'building' }] };
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Xem lô #5' }));
+    const issue = await screen.findByRole('button', { name: /Phát hành/ });
+    expect((issue as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe('UF-R2 resident', () => {
+  it('lists issued notices and shows the label on the detail', async () => {
+    mocked.user = { id: '4', roles: [{ role_code: 'RESIDENT', scope: 'unit' }] };
+    show(<ResidentFeePage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Xem chi tiết kỳ 7' }));
+    expect(await screen.findByText(LABEL)).toBeTruthy();
+    expect(screen.getByText('Phí quản lý')).toBeTruthy();
+    expect(mocked.get).toHaveBeenCalledWith(
+      '/fee-notices',
+      expect.objectContaining({ params: { query: { status: 'issued', limit: 50 } } }),
+    );
+  });
+
+  it('denies non-residents', () => {
+    show(<ResidentFeePage />);
+    expect(screen.getByText('Không có quyền xem thông báo phí')).toBeTruthy();
+  });
+});
