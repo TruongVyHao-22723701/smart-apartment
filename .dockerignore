@@ -1,0 +1,23 @@
+# Keep the build context small and free of secrets (DEP-01).
+**/node_modules
+**/dist
+**/coverage
+.git
+.github
+.claude
+.githooks
+.env
+.env.*
+!.env.example
+research
+docs
+tests
+var
+backups
+uploads
+*.log
+*.pem
+*.key
+db/seed
+db/tools/reset.mjs
+db/tools/types.mjs
