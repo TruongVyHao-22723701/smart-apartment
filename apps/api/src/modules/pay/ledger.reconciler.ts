@@ -95,16 +95,17 @@ export class LedgerReconciler {
       });
     }
 
-    // A receipt that already has a unit books exactly its amount; reversals of it (S08) are lines of another
+    // A receipt that has a unit (at entry or by assignment) books exactly its amount; reversals of it (S08) are lines of another
     // type and do not count here.
     const payments = await sql<{ unit_id: string; id: string; amount_vnd: string; booked: string }>`
-      SELECT p.unit_id::text, p.id::text, p.amount_vnd::text,
+      SELECT COALESCE(p.unit_id, a.unit_id)::text AS unit_id, p.id::text, p.amount_vnd::text,
              COALESCE(SUM(CASE e.entry_type WHEN 'allocation' THEN -e.amount_vnd WHEN 'credit_in' THEN e.amount_vnd END), 0)::text AS booked
         FROM payment_txn p
+        LEFT JOIN payment_assignment a ON a.txn_id = p.id
         LEFT JOIN ledger_entry e ON e.txn_id = p.id
-       WHERE p.kind = 'receipt' AND p.unit_id IS NOT NULL
-         AND (${ids}::bigint[] IS NULL OR p.unit_id = ANY(${ids}::bigint[]))
-       GROUP BY p.id
+       WHERE p.kind = 'receipt' AND COALESCE(p.unit_id, a.unit_id) IS NOT NULL
+         AND (${ids}::bigint[] IS NULL OR COALESCE(p.unit_id, a.unit_id) = ANY(${ids}::bigint[]))
+       GROUP BY p.id, a.unit_id
       HAVING COALESCE(SUM(CASE e.entry_type WHEN 'allocation' THEN -e.amount_vnd WHEN 'credit_in' THEN e.amount_vnd END), 0)
           <> p.amount_vnd`.execute(tx.db);
     for (const r of payments.rows) {

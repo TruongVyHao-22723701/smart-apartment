@@ -3,29 +3,36 @@ import { DebtSummaryReader } from '../../platform';
 import { PgDebtSummaryReader } from './debt-summary.reader';
 import { LedgerReconciler } from './ledger.reconciler';
 import { LedgerService } from './ledger.service';
+import { PayFileReferences } from './pay.files';
 import { PaymentController } from './payment.controller';
 import { PaymentService } from './payment.service';
+import { QueueService } from './queue.service';
+import { StatementService } from './statement.service';
 
 /** PAY (layer L3, data-model §6A): the ledger core (S06-1) and recording receipts (S07-1). */
 @Module({})
 export class PayModule {
   /**
-   * `auth`/`cfg`/`space` are the app's module instances: `PolicyEnforcer`, `ConfigReader` (fee-type allocation
+   * `auth`/`files`/`cfg`/`space` are the app's module instances: `PolicyEnforcer`, `FileAttachPort`, `ConfigReader` (fee-type allocation
    * order), `UnitAreaReader` (unit → building). `period` provides `BookingPeriodSource` (the app wires an adapter
    * over MTR, because PAY and MTR are the same layer).
    */
   static register(
     auth: DynamicModule,
+    files: DynamicModule,
     cfg: DynamicModule,
     space: DynamicModule,
     period: { imports: DynamicModule[]; provider: Provider },
   ): DynamicModule {
     return {
       module: PayModule,
-      imports: [auth, cfg, space, ...period.imports],
+      imports: [auth, files, cfg, space, ...period.imports],
       controllers: [PaymentController],
       providers: [
         PaymentService,
+        QueueService,
+        StatementService,
+        PayFileReferences,
         period.provider,
         LedgerService,
         LedgerReconciler,

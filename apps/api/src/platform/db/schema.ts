@@ -392,6 +392,16 @@ export interface NoticeDelivery {
   status: Generated<DeliveryStatus>;
 }
 
+export interface PaymentAssignment {
+  assigned_at: Generated<Timestamp>;
+  assigned_by: Int8;
+  evidence_file_id: Int8 | null;
+  id: Generated<Int8>;
+  reason: string;
+  txn_id: Int8;
+  unit_id: Int8;
+}
+
 export interface PaymentTxn {
   amount_vnd: Int8;
   building_id: Int8 | null;
@@ -516,6 +526,25 @@ export interface StaffAlert {
   object_type: string;
   read_at: Timestamp | null;
   user_id: Int8;
+}
+
+export interface StatementImport {
+  building_id: Int8;
+  file_id: Int8;
+  id: Generated<Int8>;
+  imported_at: Generated<Timestamp>;
+  imported_by: Int8;
+}
+
+export interface StatementLine {
+  amount_vnd: Int8;
+  confirmed_txn_id: Int8 | null;
+  description: string | null;
+  id: Generated<Int8>;
+  import_id: Int8;
+  line_date: Timestamp;
+  status: Generated<string>;
+  suggested_unit_id: Int8 | null;
 }
 
 export interface Unit {
@@ -647,6 +676,7 @@ export interface DB {
   meter_reading: MeterReading;
   meter_replacement: MeterReplacement;
   notice_delivery: NoticeDelivery;
+  payment_assignment: PaymentAssignment;
   payment_txn: PaymentTxn;
   person: Person;
   project: Project;
@@ -655,6 +685,8 @@ export interface DB {
   role: Role;
   role_assignment: RoleAssignment;
   staff_alert: StaffAlert;
+  statement_import: StatementImport;
+  statement_line: StatementLine;
   unit: Unit;
   user_account: UserAccount;
   v_receivable_balance: VReceivableBalance;
