@@ -7,9 +7,9 @@ không có trong tài liệu hook (đã quan sát được ngày 05/11/2026); n�
 theo kích thước tệp transcript, và không bao giờ chặn công cụ (luôn thoát 0).
 
 Ngưỡng (biến môi trường, đặt trong .claude/settings.json "env"):
-  SA_HANDOFF_TOKENS   mặc định 300000: bàn giao ngay
-  SA_HANDOFF_WARN     mặc định 260000: chuẩn bị (một lần)
-  SA_HANDOFF_EVERY    mặc định 15: nhắc lại sau mỗi N lần gọi công cụ khi đã vượt ngưỡng
+  SA_HANDOFF_TOKENS   mặc định 250000: bàn giao ngay (D-120; hook chỉ chèn văn bản nhắc, model tự gọi start_session)
+  SA_HANDOFF_WARN     mặc định 220000: chuẩn bị (một lần)
+  SA_HANDOFF_EVERY    mặc định 5: nhắc lại sau mỗi N lần gọi công cụ khi đã vượt ngưỡng
 Chạy tay: python .claude/hooks/context_guard.py --size <transcript.jsonl>
 """
 import json
@@ -17,9 +17,9 @@ import os
 import sys
 import tempfile
 
-HANDOFF = int(os.environ.get("SA_HANDOFF_TOKENS", "300000"))
-WARN = int(os.environ.get("SA_HANDOFF_WARN", "260000"))
-EVERY = max(1, int(os.environ.get("SA_HANDOFF_EVERY", "15")))
+HANDOFF = int(os.environ.get("SA_HANDOFF_TOKENS", "250000"))
+WARN = int(os.environ.get("SA_HANDOFF_WARN", "220000"))
+EVERY = max(1, int(os.environ.get("SA_HANDOFF_EVERY", "5")))
 TAIL_BYTES = 2_000_000
 
 
@@ -76,7 +76,11 @@ def message(tokens, level):
         "(3) mcp__ccd_session__start_session: initiation user_asked, context fresh, use_worktree true, "
         "source_branch = nhánh hiện tại, cùng model/effort, prompt = 'Tiếp tục <task> theo docs/plan/handoff-<task>.md; "
         "push về nhánh <nhánh> bằng git push origin HEAD:<nhánh>'; (4) mcp__ccd_session_mgmt__detach_session session mới; "
-        "(5) cập nhật một dòng docs/plan/STATE.md rồi DỪNG, không làm thêm việc."
+        "(5) cập nhật một dòng docs/plan/STATE.md rồi DỪNG, không làm thêm việc. "
+        "Nếu task đã xong (PR merge, không còn bước): thay (2)-(3) bằng mở session fresh cho MỘT task kế tiếp chưa bị chặn "
+        "trong STATE, đúng brief, không mở rộng phạm vi. Trần 2 session chạy cùng lúc (D-120): trước khi mở, gọi "
+        "mcp__ccd_session_mgmt__list_sessions {linked:true}; nếu đã có 2 session đang chạy (tính cả session này) thì chỉ "
+        "ghi handoff + STATE rồi dừng, KHÔNG mở thêm. Không tự nén ngữ cảnh."
     )
 
 
