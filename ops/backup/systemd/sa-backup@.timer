@@ -1,0 +1,13 @@
+# Runs sa-backup@<env>.service every day at 02:30 Vietnam time (RPO 24 h, D-098).
+# Enable: systemctl enable --now sa-backup@prod.timer sa-backup@staging.timer
+[Unit]
+Description=Daily Smart Apartment backup (%i)
+
+[Timer]
+OnCalendar=*-*-* 02:30:00 Asia/Ho_Chi_Minh
+RandomizedDelaySec=5min
+# Run once at boot if the machine was off at 02:30.
+Persistent=true
+
+[Install]
+WantedBy=timers.target
