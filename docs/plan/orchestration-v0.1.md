@@ -35,7 +35,7 @@ session mẹ (tốn usage). Theo dõi qua STATE và PR, không qua thông báo.
 
 ## 4. Tự bàn giao khi ngữ cảnh lớn
 
-Hook `.claude/hooks/context_guard.py` (PostToolUse) đo ngữ cảnh từ transcript. Mốc **260k**: nhắc chuẩn bị (một lần). Mốc **300k**: chèn lệnh bàn giao,
+Hook `.claude/hooks/context_guard.py` (PostToolUse, chỉ sau Bash|PowerShell|Agent để giảm độ trễ khởi động Python) đo ngữ cảnh từ transcript. Mốc **260k**: nhắc chuẩn bị (một lần). Mốc **300k**: chèn lệnh bàn giao,
 nhắc lại mỗi 15 lần gọi công cụ. Ngưỡng đổi bằng `env` trong `.claude/settings.json`. Lưới an toàn: `CLAUDE_CODE_AUTO_COMPACT_WINDOW=400000`
 (tự nén nếu chưa kịp bàn giao). Sonnet 5.5 có cửa sổ 1M, nên 300k là ngưỡng tiết kiệm usage, không phải giới hạn kỹ thuật.
 
