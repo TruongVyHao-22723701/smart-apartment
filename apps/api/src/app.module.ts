@@ -7,6 +7,7 @@ import { filesScope } from './files-scope';
 import { HealthController } from './health/health.controller';
 import { CfgModule } from './modules/cfg';
 import { MtrModule } from './modules/mtr';
+import { PayModule } from './modules/pay';
 import { NtfModule } from './modules/ntf';
 import { PeopleModule, PgResidencyReader } from './modules/res/people';
 import { SpaceModule } from './modules/res/space';
@@ -53,6 +54,7 @@ export class AppModule {
         VehicleModule.register(auth, vehicleLimit(cfg)),
         MtrModule.register(auth, files, cfg, space),
         NtfModule.register(auth, files),
+        PayModule.register(cfg),
       ],
       controllers: [HealthController],
     };

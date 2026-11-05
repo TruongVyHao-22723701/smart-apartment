@@ -41,6 +41,10 @@ export type JsonPrimitive = boolean | number | string | null;
 
 export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
 
+export type LedgerAccount = "receivable" | "unit_credit";
+
+export type LedgerEntryType = "adjustment" | "allocation" | "charge" | "credit_apply" | "credit_in" | "refund" | "reversal";
+
 export type MeterKind = "master" | "unit";
 
 export type PeriodKind = "first" | "irregular" | "regular" | "transition";
@@ -298,6 +302,22 @@ export interface JobQueue {
   updated_at: Generated<Timestamp>;
 }
 
+export interface LedgerEntry {
+  account: LedgerAccount;
+  adjustment_id: Int8 | null;
+  amount_vnd: Int8;
+  building_id: Int8;
+  entry_type: LedgerEntryType;
+  id: Generated<Int8>;
+  period_id: Int8;
+  posted_at: Generated<Timestamp>;
+  posted_by: Int8;
+  receivable_id: Int8 | null;
+  reverses_entry_id: Int8 | null;
+  txn_id: Int8 | null;
+  unit_id: Int8;
+}
+
 export interface LoginAttempt {
   id: Generated<Int8>;
   ip_hash: string | null;
@@ -393,6 +413,18 @@ export interface Project {
   created_at: Generated<Timestamp>;
   id: Generated<Int8>;
   name: string;
+}
+
+export interface Receivable {
+  amount_vnd: Int8;
+  building_id: Int8;
+  created_at: Generated<Timestamp>;
+  due_date: Timestamp;
+  fee_type_id: Int8;
+  id: Generated<Int8>;
+  notice_line_id: Int8;
+  period_id: Int8;
+  unit_id: Int8;
 }
 
 export interface Residency {
@@ -525,6 +557,23 @@ export interface Vehicle {
   warning_note: string | null;
 }
 
+export interface VReceivableBalance {
+  balance_vnd: Int8 | null;
+  building_id: Int8 | null;
+  due_date: Timestamp | null;
+  fee_type_id: Int8 | null;
+  original_vnd: Int8 | null;
+  period_id: Int8 | null;
+  receivable_id: Int8 | null;
+  unit_id: Int8 | null;
+}
+
+export interface VUnitBalance {
+  credit_vnd: Int8 | null;
+  receivable_vnd: Int8 | null;
+  unit_id: Int8 | null;
+}
+
 export interface WaterTier {
   change_request_id: Int8;
   created_by: Int8;
@@ -562,6 +611,7 @@ export interface DB {
   file_object: FileObject;
   idempotency_key: IdempotencyKey;
   job_queue: JobQueue;
+  ledger_entry: LedgerEntry;
   login_attempt: LoginAttempt;
   meter: Meter;
   meter_reading: MeterReading;
@@ -569,12 +619,15 @@ export interface DB {
   notice_delivery: NoticeDelivery;
   person: Person;
   project: Project;
+  receivable: Receivable;
   residency: Residency;
   role: Role;
   role_assignment: RoleAssignment;
   staff_alert: StaffAlert;
   unit: Unit;
   user_account: UserAccount;
+  v_receivable_balance: VReceivableBalance;
+  v_unit_balance: VUnitBalance;
   vehicle: Vehicle;
   water_tier: WaterTier;
   water_tier_draft: WaterTierDraft;
