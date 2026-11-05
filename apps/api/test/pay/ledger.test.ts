@@ -34,19 +34,51 @@ describe.skipIf(!hasDb)('PAY ledger core (T08-S06-1)', { timeout: 60_000 }, () =
         )
       ).rows[0].id,
     );
-  const post = (unitId: string, feeCode: string, amountVnd: number, dueDate = '2026-12-10') =>
-    tx.run((t) =>
+  /** A notice line to post from: the FK receivable.notice_line_id -> fee_notice_line needs a real one (S06-3). */
+  const noticeLine = async (unitId: string): Promise<string> => {
+    const found = await owner.query(
+      `SELECT id FROM fee_notice WHERE unit_id = $1 AND period_id = $2 AND status = 'draft'`,
+      [unitId, period],
+    );
+    const notice =
+      found.rows[0]?.id ??
+      (
+        await owner.query(
+          `INSERT INTO fee_notice (unit_id, building_id, period_id, created_by)
+           VALUES ($1, $2, $3, $4) RETURNING id`,
+          [unitId, building, period, user],
+        )
+      ).rows[0].id;
+    return String(
+      (
+        await owner.query(
+          `INSERT INTO fee_notice_line (notice_id, fee_type_id, amount_vnd, basis, created_by)
+           VALUES ($1, $2, 1, '{}', $3) RETURNING id`,
+          [notice, fee.water, user],
+        )
+      ).rows[0].id,
+    );
+  };
+  const post = async (
+    unitId: string,
+    feeCode: string,
+    amountVnd: number,
+    dueDate = '2026-12-10',
+  ) => {
+    const noticeLineId = await noticeLine(unitId);
+    return tx.run((t) =>
       ledger.postReceivable(t, {
         unitId,
         buildingId: building,
         periodId: period,
         feeTypeId: fee[feeCode]!,
-        noticeLineId: String(900_000 + line++ + Math.floor(Math.random() * 1e6)),
+        noticeLineId,
         amountVnd,
         dueDate,
         postedBy: user,
       }),
     );
+  };
   /** Dư có from a payment: S07 is not here yet, so the owner writes the credit_in line directly. */
   const giveCredit = (unitId: string, amount: number) =>
     owner.query(
@@ -140,7 +172,7 @@ describe.skipIf(!hasDb)('PAY ledger core (T08-S06-1)', { timeout: 60_000 }, () =
       buildingId: building,
       periodId: period,
       feeTypeId: fee.water!,
-      noticeLineId: `7${tag.replace(/\D/g, '1')}${line++}`,
+      noticeLineId: await noticeLine(u),
       amountVnd: 50_000,
       dueDate: '2026-12-10',
       postedBy: user,
@@ -153,7 +185,7 @@ describe.skipIf(!hasDb)('PAY ledger core (T08-S06-1)', { timeout: 60_000 }, () =
     ).rejects.toMatchObject({ status: 409, code: 'RECEIVABLE_CONFLICT' });
     expect(await balances(u)).toEqual({ receivable: 50_000, credit: 0 });
     // Two parallel replays still write one charge.
-    const input2 = { ...input, noticeLineId: `8${input.noticeLineId}` };
+    const input2 = { ...input, noticeLineId: await noticeLine(u) };
     await Promise.all([
       tx.run((t) => ledger.postReceivable(t, input2)),
       tx.run((t) => ledger.postReceivable(t, input2)),
@@ -170,7 +202,7 @@ describe.skipIf(!hasDb)('PAY ledger core (T08-S06-1)', { timeout: 60_000 }, () =
           buildingId: building,
           periodId: period,
           feeTypeId: fee.water!,
-          noticeLineId: `6${tag.replace(/\D/g, '2')}${line++}`,
+          noticeLineId: await noticeLine(u),
           amountVnd: 10_000,
           dueDate: '2026-12-10',
           postedBy: user,
@@ -330,7 +362,7 @@ describe.skipIf(!hasDb)('PAY ledger core (T08-S06-1)', { timeout: 60_000 }, () =
     await owner.query(
       `INSERT INTO receivable (unit_id, building_id, period_id, fee_type_id, notice_line_id, amount_vnd, due_date)
        VALUES ($1, $2, $3, $4, $5, 5000, '2026-12-10')`,
-      [u, building, period, fee.water, `5${tag.replace(/\D/g, '3')}${line++}`],
+      [u, building, period, fee.water, await noticeLine(u)],
     );
     expect((await violations(u)).map((v) => v.code).sort()).toEqual([
       'charge_mismatch',

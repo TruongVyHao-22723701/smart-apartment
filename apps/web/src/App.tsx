@@ -8,6 +8,8 @@ import { ConfigPage } from './features/config/ConfigPage';
 import { AlertsPage } from './features/ntf/AlertsPage';
 import { ResidentInboxPage } from './features/ntf/ResidentInboxPage';
 import { StaffNoticesPage } from './features/ntf/StaffNoticesPage';
+import { FeeBatchPage } from './features/fee/FeeBatchPage';
+import { ResidentFeePage } from './features/fee/ResidentFeePage';
 import { MeterPage } from './features/meter/MeterPage';
 import { VehiclePage } from './features/vehicle/VehiclePage';
 
@@ -59,6 +61,14 @@ function SessionRoutes() {
       <Route
         path="/vehicles"
         element={user ? <VehiclePage key={user.id} /> : <Navigate to="/login" replace />}
+      />
+      <Route
+        path="/fee-batches"
+        element={user ? <FeeBatchPage key={user.id} /> : <Navigate to="/login" replace />}
+      />
+      <Route
+        path="/my-fees"
+        element={user ? <ResidentFeePage key={user.id} /> : <Navigate to="/login" replace />}
       />
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <LoginPage />} />
       <Route

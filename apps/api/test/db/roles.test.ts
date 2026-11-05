@@ -25,8 +25,9 @@ const APPEND_ONLY = [
   'iot_event',
   'incident_responder',
 ];
-// Housekeeping deletes allowed to sa_app (data-model §7).
-const SA_APP_MAY_DELETE = ['auth_session', 'idempotency_key', 'job_queue'];
+// Housekeeping deletes allowed to sa_app (data-model §7). fee_notice_line (S06-3): draft lines are replaced when a
+// draft is rerun or a manual line is removed; the trigger fee_notice_line_guard refuses any delete once issued (INV-6).
+const SA_APP_MAY_DELETE = ['auth_session', 'idempotency_key', 'job_queue', 'fee_notice_line'];
 
 const INSUFFICIENT_PRIVILEGE = '42501';
 const RESTRICT_VIOLATION = '23001';
