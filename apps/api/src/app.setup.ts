@@ -1,6 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
+import type { NextFunction, Request, Response } from 'express';
 import { Logger } from 'nestjs-pino';
 import { trustProxyFromEnv } from './platform/ratelimit/rate-limit.config';
 import { createValidationPipe } from './platform/errors/validation';
@@ -20,6 +21,11 @@ export function configureApp(app: INestApplication, env: NodeJS.ProcessEnv = pro
   );
   // Baseline security headers (nosniff, frame-ancestors, HSTS, …) on every response.
   app.use(helmet());
+  // API responses (including validation/guard errors) must never persist in a browser cache.
+  app.use('/api', (_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
   // Reads the session cookie (__Host-sa_sid); unsigned, the value is a random token.
   app.use(cookieParser());
   app.useGlobalFilters(new ProblemFilter(app.get(Logger)));

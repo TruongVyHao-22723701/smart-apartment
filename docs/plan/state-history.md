@@ -5,10 +5,12 @@ Thêm dòng mới ở đầu mục 1 khi kết thúc task; `STATE.md` chỉ gi�
 
 ## 1. Nhật ký
 
+- 05/11/2026: Claude review L0B-7 (#84, `docs/reviews/claude-l0b-7.md`): 6 Low, L0B7-01 (epoch ở lần nhận diện đầu) đã sửa, 5 DEFER/REJECT; merge theo D-110; PoC-5 thiết bị thật còn chờ người dùng
 - 05/11/2026: D-117 cắt S20 (IoT giả lập, FR-SIM-01…04); D-118 gỡ D-002 một lần cho S02…S19, chạy nhiều session song song; AGENTS § Active constraints cập nhật
 - 05/11/2026: Kickoff review (`claude/kickoff-review`): `docs/plan/kickoff-review-v0.1.md` audit plan/SRS/mã, so sánh hosting, thiết kế adapter VietQR + SePay, audit mobile, Decision Register DR-01…18 (PROPOSAL); chờ người dùng trả lời DR-01…05
 - 31/10/2026: S01-3 (`claude/s01-3-end`, PR #88): `POST /residencies/{id}/end` (hồi tố), job `apply_end` + `sweep_end` (fan-out), sự kiện L0 `ResidencyEnded`; opus review: RV-01 (hồi sinh quan hệ quá hạn) và RV-02 (sweep một giao dịch) đã sửa; FR-RES-10 mới một phần (đề nghị điều chỉnh thuộc S07)
 - 31/10/2026: S01-2 (`claude/s01-2-people`, PR #81): person/residency, `PgResidencyReader`, seed thật; #78 (D-110, D-111) và #76 (L0B-1) đã merge; opus review: RV-01/02 sửa, RV-03 (PII chéo tòa) chờ người dùng nên #81 chưa merge
+- 31/10/2026: L0B-7 (`codex/l0b-7-pwa`): manifest/biểu tượng, worker viết tay cache allowlist vỏ production, băng cập nhật và ngoại tuyến, khóa điều khiển ghi, đếm thao tác chưa rõ trong RAM/beforeunload, reset cây React khi đổi phiên, header API no-store; không package mới. Hướng dẫn và giới hạn kiểm ở `apps/web/src/pwa/README.md`; cài đặt Android/iPhone thật NOT RUN, PoC-5 PWA chưa nghiệm thu thiết bị.
 - 31/10/2026: L0B-1 (`codex/l0b-1-account-admin`): 6 endpoint quản trị tài khoản/vai trò, QT-01/02, reset thu hồi phiên tường minh kể cả cùng timestamp, audit không PII/secret, POST idempotency không mật khẩu, port CR-004 giữ chỗ. Test API 148/148, NT-A 58/58, admin PG 7/7, web 43/43; suite admin có lệnh riêng trong README, chưa tự chạy trong CI chung. Buộc đổi lần đầu chưa có (code CR-004 làn A sau merge). Chờ Claude + opus review, không tự merge.
 
 - 31/10/2026: L0B-3 (`claude/l0b-3-ratelimit`): giới hạn tốc độ trong tiến trình sau `RateLimitStore` (cửa sổ trượt, dọn khóa, trần 10 000 khóa); middleware trước mọi guard cho đăng nhập (IP + băm login id, trước argon2), request ẩn danh theo IP, request có cookie theo IP (chặn cookie giả); interceptor theo người dùng; 429 `RATE_LIMITED` + `Retry-After`; `TRUST_PROXY` (mặc định tắt). Giá trị mặc định duyệt ở D-109. NT-H5 bằng route test; NT-A 58/58, test ratelimit/auth 35/35.
