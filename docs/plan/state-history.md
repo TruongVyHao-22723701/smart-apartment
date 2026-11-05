@@ -5,6 +5,7 @@ Thêm dòng mới ở đầu mục 1 khi kết thúc task; `STATE.md` chỉ gi�
 
 ## 1. Nhật ký
 
+- 05/11/2026: L0B-4 (`claude/l0b-4-backup`): `ops/backup/` sao lưu (`pg_dump -Fc` vai `sa_backup` + tar `file-data` + `SHA256SUMS`, giữ 7 bản ngày), `restore-check.sh` (DB tạm: sha256, số dòng từng bảng, migration, sha256 tệp so `file_object`), `restore.sh` (thảm họa), `status.sh`, timer systemd 02:30, `npm run backup`/`restore:check`, README + mẫu biên bản cho S13-3; thử trên Docker dev; cần người dùng: kéo bản ra ngoài VPS hàng tuần
 - 05/11/2026: D-117 cắt S20 (IoT giả lập, FR-SIM-01…04); D-118 gỡ D-002 một lần cho S02…S19, chạy nhiều session song song; AGENTS § Active constraints cập nhật
 - 05/11/2026: Kickoff review (`claude/kickoff-review`): `docs/plan/kickoff-review-v0.1.md` audit plan/SRS/mã, so sánh hosting, thiết kế adapter VietQR + SePay, audit mobile, Decision Register DR-01…18 (PROPOSAL); chờ người dùng trả lời DR-01…05
 - 31/10/2026: S01-3 (`claude/s01-3-end`, PR #88): `POST /residencies/{id}/end` (hồi tố), job `apply_end` + `sweep_end` (fan-out), sự kiện L0 `ResidencyEnded`; opus review: RV-01 (hồi sinh quan hệ quá hạn) và RV-02 (sweep một giao dịch) đã sửa; FR-RES-10 mới một phần (đề nghị điều chỉnh thuộc S07)

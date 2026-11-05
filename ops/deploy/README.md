@@ -41,6 +41,7 @@ nên migration mới phải tương thích ngược một phiên bản (plan §8
 
 **Cổng chặn prod (D-098, opus RV-04):** không deploy `sa-prod` khi chưa có (1) backup hằng ngày `pg_dump -Fc` + tar volume `file-data`
 (script L0B-4 `ops/backup/`), (2) một lần khôi phục thử vào DB tạm có biên bản, (3) backup ngay trước mỗi lần deploy prod.
+Cách chạy, lịch systemd và biên bản mẫu: `ops/backup/README.md` (`backup.sh`, `restore-check.sh`, `backup.sh --label pre-deploy`).
 
 ## Kiểm đã làm (05/11/2026, máy dev, Docker 27.1.1)
 Build 3 image; stack `compose.app.yaml` lên `healthy` (kể cả sau khi thêm `cap_drop`, `read_only`, CSP); 10 migration chạy, chạy lại báo "Không có migration mới";
