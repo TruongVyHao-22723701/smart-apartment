@@ -22,7 +22,10 @@ type Announcement = components['schemas']['AnnouncementDto'];
 type Delivery = components['schemas']['DeliveryDto'];
 type Create = components['schemas']['CreateAnnouncementDto'];
 
-const STATUS: Record<string, { label: string; tone: 'neutral' | 'warning' | 'success' | 'danger' }> = {
+const STATUS: Record<
+  string,
+  { label: string; tone: 'neutral' | 'warning' | 'success' | 'danger' }
+> = {
   draft: { label: 'Nháp', tone: 'neutral' },
   pending_approval: { label: 'Chờ BQL duyệt', tone: 'warning' },
   published: { label: 'Đã phát hành', tone: 'success' },
@@ -73,7 +76,11 @@ export function StaffNoticesPage() {
     api.client
       .GET('/announcements', {
         params: {
-          query: { status: (status || undefined) as Announcement['status'] | undefined, cursor, limit: 25 },
+          query: {
+            status: (status || undefined) as Announcement['status'] | undefined,
+            cursor,
+            limit: 25,
+          },
         },
         signal: abort.signal,
       })
@@ -121,11 +128,13 @@ export function StaffNoticesPage() {
     const f = new FormData(event.currentTarget);
     const scope = String(f.get('scope')) as Create['scope'];
     const body: Create = {
-      kind: String(f.get('kind')),
+      kind: String(f.get('kind')) as Create['kind'],
       scope,
       title: String(f.get('title')),
       body: String(f.get('body')),
-      ...(scope !== 'project' && f.get('building_id') ? { building_id: String(f.get('building_id')) } : {}),
+      ...(scope !== 'project' && f.get('building_id')
+        ? { building_id: String(f.get('building_id')) }
+        : {}),
       ...(scope === 'floor' && f.get('floor') ? { floor: Number(f.get('floor')) } : {}),
       ...(scope === 'unit' && f.get('unit_id') ? { unit_id: String(f.get('unit_id')) } : {}),
       ...(f.get('valid_until')
@@ -199,8 +208,12 @@ export function StaffNoticesPage() {
                 <div className="space-y-1">
                   <p className="font-semibold">{n.title}</p>
                   <p className="text-muted">
-                    {n.kind === 'urgent' ? 'Khẩn' : n.kind === 'correction' ? 'Đính chính' : 'Chung'} ·{' '}
-                    {SCOPE[n.scope]}
+                    {n.kind === 'urgent'
+                      ? 'Khẩn'
+                      : n.kind === 'correction'
+                        ? 'Đính chính'
+                        : 'Chung'}{' '}
+                    · {SCOPE[n.scope]}
                     {n.floor !== null ? ` ${n.floor}` : ''}
                   </p>
                 </div>
@@ -232,7 +245,11 @@ export function StaffNoticesPage() {
                         disabled={busy}
                         onClick={() =>
                           void act(
-                            () => api.client.POST('/announcements/{id}/approve', { ...path(n), ...keyed(n, 'approve') }),
+                            () =>
+                              api.client.POST('/announcements/{id}/approve', {
+                                ...path(n),
+                                ...keyed(n, 'approve'),
+                              }),
                             'Đã duyệt thông báo.',
                           )
                         }
@@ -250,7 +267,11 @@ export function StaffNoticesPage() {
                       disabled={busy}
                       onClick={() =>
                         void act(
-                          () => api.client.POST('/announcements/{id}/publish', { ...path(n), ...keyed(n, 'publish') }),
+                          () =>
+                            api.client.POST('/announcements/{id}/publish', {
+                              ...path(n),
+                              ...keyed(n, 'publish'),
+                            }),
                           'Đã phát hành thông báo.',
                         )
                       }
@@ -272,7 +293,11 @@ export function StaffNoticesPage() {
                           disabled={busy}
                           onClick={() =>
                             void act(
-                              () => api.client.POST('/announcements/{id}/paper-posted', { ...path(n), ...keyed(n, 'paper') }),
+                              () =>
+                                api.client.POST('/announcements/{id}/paper-posted', {
+                                  ...path(n),
+                                  ...keyed(n, 'paper'),
+                                }),
                               'Đã ghi nhận dán giấy tại sảnh.',
                             )
                           }
@@ -297,7 +322,12 @@ export function StaffNoticesPage() {
         />
       </DataRegion>
 
-      <Dialog open={composing} title="Soạn thông báo" onClose={() => setComposing(false)} busy={busy}>
+      <Dialog
+        open={composing}
+        title="Soạn thông báo"
+        onClose={() => setComposing(false)}
+        busy={busy}
+      >
         <ComposeForm busy={busy} onSubmit={compose} onCancel={() => setComposing(false)} />
       </Dialog>
       <ReasonDialog
@@ -325,10 +355,17 @@ export function StaffNoticesPage() {
         onSubmit={(body) => {
           const n = correcting;
           if (!n) return;
-          void act(async () => {
-            await api.client.POST('/announcements/{id}/correct', { ...path(n), ...keyed(n, 'correct'), body });
-            setCorrecting(null);
-          }, body.action === 'withdraw' ? 'Đã thu hồi thông báo.' : 'Đã đính chính thông báo.');
+          void act(
+            async () => {
+              await api.client.POST('/announcements/{id}/correct', {
+                ...path(n),
+                ...keyed(n, 'correct'),
+                body,
+              });
+              setCorrecting(null);
+            },
+            body.action === 'withdraw' ? 'Đã thu hồi thông báo.' : 'Đã đính chính thông báo.',
+          );
         }}
       />
       <DeliveriesDialog api={api} notice={viewing} onClose={() => setViewing(null)} />
@@ -348,11 +385,21 @@ function ComposeForm({
   const [scope, setScope] = useState('building');
   return (
     <form onSubmit={onSubmit} className="space-y-4">
-      <SelectField label="Loại" name="kind" defaultValue="general" hint="Thông báo chung cần BQL duyệt; thông báo khẩn phát hành ngay.">
+      <SelectField
+        label="Loại"
+        name="kind"
+        defaultValue="general"
+        hint="Thông báo chung cần BQL duyệt; thông báo khẩn phát hành ngay."
+      >
         <option value="general">Thông báo chung</option>
         <option value="urgent">Thông báo khẩn</option>
       </SelectField>
-      <SelectField label="Phạm vi" name="scope" value={scope} onChange={(e) => setScope(e.target.value)}>
+      <SelectField
+        label="Phạm vi"
+        name="scope"
+        value={scope}
+        onChange={(e) => setScope(e.target.value)}
+      >
         {Object.entries(SCOPE).map(([value, label]) => (
           <option key={value} value={value}>
             {label}
@@ -360,11 +407,23 @@ function ComposeForm({
         ))}
       </SelectField>
       {scope !== 'project' && scope !== 'unit' && (
-        <TextField label="Mã tòa (số)" name="building_id" inputMode="numeric" pattern="\d{1,18}" required />
+        <TextField
+          label="Mã tòa (số)"
+          name="building_id"
+          inputMode="numeric"
+          pattern="\d{1,18}"
+          required
+        />
       )}
       {scope === 'floor' && <TextField label="Tầng" name="floor" type="number" required />}
       {scope === 'unit' && (
-        <TextField label="Mã căn (số)" name="unit_id" inputMode="numeric" pattern="\d{1,18}" required />
+        <TextField
+          label="Mã căn (số)"
+          name="unit_id"
+          inputMode="numeric"
+          pattern="\d{1,18}"
+          required
+        />
       )}
       <TextField label="Tiêu đề" name="title" maxLength={200} required />
       <TextArea
@@ -409,19 +468,43 @@ function CorrectDialog({
           onSubmit({
             action,
             reason: String(f.get('reason')),
-            ...(action === 'correct' ? { title: String(f.get('title')), body: String(f.get('body')) } : {}),
+            ...(action === 'correct'
+              ? { title: String(f.get('title')), body: String(f.get('body')) }
+              : {}),
           });
         }}
       >
-        <SelectField label="Hành động" value={action} onChange={(e) => setAction(e.target.value as 'withdraw' | 'correct')}>
+        <SelectField
+          label="Hành động"
+          value={action}
+          onChange={(e) => setAction(e.target.value as 'withdraw' | 'correct')}
+        >
           <option value="correct">Đính chính (gửi lại cho đúng những người đã nhận)</option>
           <option value="withdraw">Thu hồi</option>
         </SelectField>
-        <TextField label="Lý do" name="reason" maxLength={500} required hint="Không ghi dữ liệu cá nhân." />
+        <TextField
+          label="Lý do"
+          name="reason"
+          maxLength={500}
+          required
+          hint="Không ghi dữ liệu cá nhân."
+        />
         {action === 'correct' && (
           <>
-            <TextField label="Tiêu đề mới" name="title" defaultValue={notice?.title} maxLength={200} required />
-            <TextArea label="Nội dung mới" name="body" defaultValue={notice?.body} maxLength={8000} required />
+            <TextField
+              label="Tiêu đề mới"
+              name="title"
+              defaultValue={notice?.title}
+              maxLength={200}
+              required
+            />
+            <TextArea
+              label="Nội dung mới"
+              name="body"
+              defaultValue={notice?.body}
+              maxLength={8000}
+              required
+            />
           </>
         )}
         <div className="flex gap-3">
@@ -479,12 +562,17 @@ function DeliveriesDialog({
       <div className="space-y-4">
         <ProblemNotice problem={problem} />
         <p className="text-muted">
-          Ứng dụng: {totals['in_app.read'] ?? 0} đã đọc · {totals['in_app.delivered'] ?? 0} đã nhận ·{' '}
-          {totals['in_app.sent'] ?? 0} đã gửi. Kênh ngoài (mô phỏng): {totals['sim_external.sent'] ?? 0} đã gửi ·{' '}
-          {totals['sim_external.failed'] ?? 0} gửi lỗi.
+          Ứng dụng: {totals['in_app.read'] ?? 0} đã đọc · {totals['in_app.delivered'] ?? 0} đã nhận
+          · {totals['in_app.sent'] ?? 0} đã gửi. Kênh ngoài (mô phỏng):{' '}
+          {totals['sim_external.sent'] ?? 0} đã gửi · {totals['sim_external.failed'] ?? 0} gửi lỗi.
         </p>
         <label className="flex min-h-12 items-center gap-3">
-          <input type="checkbox" className="size-5" checked={unread} onChange={(e) => setUnread(e.target.checked)} />
+          <input
+            type="checkbox"
+            className="size-5"
+            checked={unread}
+            onChange={(e) => setUnread(e.target.checked)}
+          />
           Chỉ người chưa đọc
         </label>
         <DataRegion
@@ -502,12 +590,20 @@ function DeliveriesDialog({
             rowKey={(d) => d.id}
             columns={[
               { key: 'unit', header: 'Căn', render: (d) => d.unit_code ?? '—' },
-              { key: 'channel', header: 'Kênh', render: (d) => (d.channel === 'in_app' ? 'Ứng dụng' : 'Ngoài (mô phỏng)') },
+              {
+                key: 'channel',
+                header: 'Kênh',
+                render: (d) => (d.channel === 'in_app' ? 'Ứng dụng' : 'Ngoài (mô phỏng)'),
+              },
               {
                 key: 'status',
                 header: 'Trạng thái',
                 render: (d) => (
-                  <StatusBadge tone={d.status === 'failed' ? 'danger' : d.status === 'read' ? 'success' : 'neutral'}>
+                  <StatusBadge
+                    tone={
+                      d.status === 'failed' ? 'danger' : d.status === 'read' ? 'success' : 'neutral'
+                    }
+                  >
                     {DELIVERY[d.status]}
                   </StatusBadge>
                 ),

@@ -79,8 +79,20 @@ export function RoleShell() {
               Tài khoản và vai trò
             </Link>
           )}
-          {role?.code !== 'SYSADMIN' && (
-            <p className="text-sm text-slate-500">Chưa có mục nghiệp vụ.</p>
+          {role?.code === 'RESIDENT' && (
+            <Link className="block min-h-12 py-3 text-teal-800 underline" to="/notices">
+              Thông báo của tôi
+            </Link>
+          )}
+          {(role?.code === 'ADMIN_CSKH' || role?.code === 'BQL_HEAD') && (
+            <Link className="block min-h-12 py-3 text-teal-800 underline" to="/staff/notices">
+              Soạn và duyệt thông báo
+            </Link>
+          )}
+          {role && role.code !== 'RESIDENT' && (
+            <Link className="block min-h-12 py-3 text-teal-800 underline" to="/alerts">
+              Cảnh báo nhân viên
+            </Link>
           )}
         </nav>
         <button

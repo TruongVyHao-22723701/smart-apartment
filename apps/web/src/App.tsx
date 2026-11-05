@@ -3,6 +3,9 @@ import { RoleShell } from './app/RoleShell';
 import { LoginPage } from './features/auth/LoginPage';
 import { SessionProvider, useSession } from './features/auth/session';
 import { AccountAdminPage } from './features/admin/AccountAdminPage';
+import { AlertsPage } from './features/ntf/AlertsPage';
+import { ResidentInboxPage } from './features/ntf/ResidentInboxPage';
+import { StaffNoticesPage } from './features/ntf/StaffNoticesPage';
 
 function SessionRoutes() {
   const { user, loading } = useSession();
@@ -20,6 +23,18 @@ function SessionRoutes() {
       <Route
         path="/admin/accounts"
         element={user ? <AccountAdminPage key={user.id} /> : <Navigate to="/login" replace />}
+      />
+      <Route
+        path="/notices"
+        element={user ? <ResidentInboxPage key={user.id} /> : <Navigate to="/login" replace />}
+      />
+      <Route
+        path="/staff/notices"
+        element={user ? <StaffNoticesPage key={user.id} /> : <Navigate to="/login" replace />}
+      />
+      <Route
+        path="/alerts"
+        element={user ? <AlertsPage key={user.id} /> : <Navigate to="/login" replace />}
       />
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <LoginPage />} />
       <Route
