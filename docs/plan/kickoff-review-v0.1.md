@@ -257,7 +257,7 @@ lát (ASK nghiệp vụ/bảo mật vẫn dừng); (2) Codex chạy liên tục 
 
 ## D. One-Time Decision Package
 
-**Trạng thái (05/11/2026):** DR-01…DR-05 **đã duyệt** (D-116). DR-06…DR-18 còn chờ.
+**Trạng thái (05/11/2026):** DR-01…DR-05 **đã duyệt** (D-116); DR-06…DR-08 **đã duyệt** (D-122, 05/11/2026); DR-09 (gói QR) chờ; DR-10…DR-18 còn chờ.
 
 Các mục đã APPROVED không hỏi lại. "Blocker" = chặn workstream nêu trong cột Impact. Hạn = mốc cần quyết.
 
