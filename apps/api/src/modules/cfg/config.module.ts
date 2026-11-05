@@ -1,4 +1,5 @@
 import { type DynamicModule, Module } from '@nestjs/common';
+import { ChangeRequestService } from './change-request.service';
 import { ConfigFileReferences } from './config.files';
 import { ConfigController } from './config.controller';
 import { ConfigReader } from './config.reader';
@@ -16,6 +17,7 @@ export class CfgModule {
       controllers: [ConfigController],
       providers: [
         ConfigService,
+        ChangeRequestService,
         ConfigFileReferences,
         { provide: ConfigReader, useClass: PgConfigReader },
       ],

@@ -5,6 +5,7 @@ Thêm dòng mới ở đầu mục 1 khi kết thúc task; `STATE.md` chỉ gi�
 
 ## 1. Nhật ký
 
+- 05/11/2026: S02 (`claude/s02-config-fca46c`, PR #97 + `claude/s02-config-approval`): migration cfg (6 bảng, append-only), `ConfigReader` cho S03/S05/S06/S09/S11/S12/S14/S17, đọc cấu hình/bậc nước/loại phí, đề nghị–duyệt (BQL_HEAD, maker≠approver, không hồi tố, technical do QT ghi trực tiếp + audit), màn hình `/admin/config`; bậc nước chưa có form trên web (gửi qua API)
 - 05/11/2026: L0B-4 (`claude/l0b-4-backup`): `ops/backup/` sao lưu (`pg_dump -Fc` vai `sa_backup` + tar `file-data` + `SHA256SUMS`, giữ 7 bản ngày), `restore-check.sh` (DB tạm: sha256, số dòng từng bảng, migration, sha256 tệp so `file_object`), `restore.sh` (thảm họa), `status.sh`, timer systemd 02:30, `npm run backup`/`restore:check`, README + mẫu biên bản cho S13-3; thử trên Docker dev; cần người dùng: kéo bản ra ngoài VPS hàng tuần
 - 05/11/2026: Claude review L0B-13 (#85, `docs/reviews/claude-l0b-13.md`): E13-01 (e2e build không production) sửa, thêm ca SW thật trên Chromium + cờ SPKI, lint/format phủ `e2e/`, bỏ qua PR docs; merge theo D-110
 - 05/11/2026: Claude review L0B-7 (#84, `docs/reviews/claude-l0b-7.md`): 6 Low, L0B7-01 (epoch ở lần nhận diện đầu) đã sửa, 5 DEFER/REJECT; merge theo D-110; PoC-5 thiết bị thật còn chờ người dùng

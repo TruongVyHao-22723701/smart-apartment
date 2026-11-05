@@ -2399,6 +2399,105 @@
         "tags": [
           "cfg"
         ]
+      },
+      "post": {
+        "operationId": "ConfigController_create",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateChangeRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Đề nghị đổi cấu hình (technical: QT ghi trực tiếp, có audit)",
+        "tags": [
+          "cfg"
+        ]
       }
     },
     "/fee-types": {
@@ -2519,6 +2618,115 @@
           }
         },
         "summary": "Bật/tắt một loại phí (QT-04)",
+        "tags": [
+          "cfg"
+        ]
+      }
+    },
+    "/config/change-requests/{id}/approve": {
+      "post": {
+        "operationId": "ConfigController_decide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideChangeRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeRequestDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Duyệt hoặc từ chối một đề nghị (bước chờ hiện tại)",
         "tags": [
           "cfg"
         ]
@@ -3849,6 +4057,140 @@
         },
         "required": [
           "enabled"
+        ]
+      },
+      "TierInputDto": {
+        "type": "object",
+        "properties": {
+          "tier_no": {
+            "type": "number",
+            "example": 1
+          },
+          "from_m3": {
+            "type": "number",
+            "example": 0
+          },
+          "to_m3": {
+            "type": "number",
+            "nullable": true,
+            "example": 10
+          },
+          "price_vnd_per_m3": {
+            "type": "number",
+            "example": 6000
+          }
+        },
+        "required": [
+          "tier_no",
+          "from_m3",
+          "price_vnd_per_m3"
+        ]
+      },
+      "CreateChangeRequestDto": {
+        "type": "object",
+        "properties": {
+          "param_key": {
+            "type": "string",
+            "example": "fee.mgmt.unit_price_vnd_per_m2"
+          },
+          "building_id": {
+            "type": "string",
+            "description": "Bỏ trống = cấp dự án"
+          },
+          "value_text": {
+            "type": "string",
+            "description": "Không dùng với value_type=water_tier"
+          },
+          "value_type": {
+            "type": "string",
+            "enum": [
+              "int",
+              "decimal",
+              "bool",
+              "text",
+              "duration",
+              "water_tier"
+            ]
+          },
+          "effective_from": {
+            "type": "string",
+            "example": "2026-12-01",
+            "description": "Không lùi về quá khứ (D-062)"
+          },
+          "basis_type": {
+            "type": "string",
+            "enum": [
+              "contract",
+              "conference_resolution",
+              "tariff_decision",
+              "other"
+            ],
+            "description": "Bắt buộc với khóa money"
+          },
+          "basis_file_id": {
+            "type": "string",
+            "description": "Tệp căn cứ đã tải lên (purpose=evidence)"
+          },
+          "tiers": {
+            "description": "Bắt buộc với value_type=water_tier",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TierInputDto"
+            }
+          }
+        },
+        "required": [
+          "param_key",
+          "value_type",
+          "effective_from"
+        ]
+      },
+      "ChangeResultDto": {
+        "type": "object",
+        "properties": {
+          "request": {
+            "nullable": true,
+            "description": "null với khóa technical (ghi trực tiếp)",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChangeRequestDto"
+              }
+            ]
+          },
+          "value": {
+            "nullable": true,
+            "description": "Có với khóa technical",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ConfigValueItemDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "request",
+          "value"
+        ]
+      },
+      "DecideChangeRequestDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "rejected"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "Bắt buộc khi từ chối"
+          }
+        },
+        "required": [
+          "decision"
         ]
       },
       "JobChildrenDto": {

@@ -1,9 +1,30 @@
-import { Body, Controller, Get, Param, Patch, Query, Req } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Req,
+} from '@nestjs/common';
+import {
+  ApiCreatedResponse,
+  ApiHeader,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { type Actor, CurrentActor, RequireAction, SessionOnly } from '../../auth';
 import { ApiProblemResponses } from '../../platform';
 import {
+  ChangeRequestDto,
   ChangeRequestListDto,
+  ChangeResultDto,
+  CreateChangeRequestDto,
+  DecideChangeRequestDto,
   ConfigValueListDto,
   FeeTypeDto,
   FeeTypeListDto,
@@ -13,6 +34,7 @@ import {
   WaterTiersDto,
   WaterTiersQuery,
 } from './config.dto';
+import { ChangeRequestService } from './change-request.service';
 import { ConfigService, type RequestInfo } from './config.service';
 
 // The action name looks like `table.column` to the table-ownership scan (deps:check), but it is an
@@ -36,7 +58,10 @@ const info = (req: CfgRequest, idempotencyKey?: string): RequestInfo => ({
 @ApiTags('cfg')
 @Controller()
 export class ConfigController {
-  constructor(private readonly config: ConfigService) {}
+  constructor(
+    private readonly config: ConfigService,
+    private readonly changes: ChangeRequestService,
+  ) {}
 
   /** Three actions may read (write/read/system); the service takes the union of their scopes. */
   @SessionOnly()
@@ -97,5 +122,40 @@ export class ConfigController {
     @Req() req: CfgRequest,
   ): Promise<FeeTypeDto> {
     return this.config.setFeeTypeEnabled(actor, id, body.enabled, info(req));
+  }
+
+  /** `config.fee.write` proposes; `config.system` writes a technical key. The service picks by key. */
+  @SessionOnly()
+  @Post('config/change-requests')
+  @HttpCode(201)
+  @ApiOperation({ summary: 'Đề nghị đổi cấu hình (technical: QT ghi trực tiếp, có audit)' })
+  @ApiHeader({ name: 'Idempotency-Key', required: false })
+  @ApiCreatedResponse({ type: ChangeResultDto })
+  @ApiProblemResponses(400, 401, 403, 404, 409, 422)
+  create(
+    @CurrentActor() actor: Actor,
+    @Body() body: CreateChangeRequestDto,
+    @Req() req: CfgRequest,
+    @Headers('idempotency-key') idempotencyKey: string | undefined,
+  ): Promise<ChangeResultDto> {
+    return this.changes.create(actor, body, info(req, idempotencyKey));
+  }
+
+  /** The step decides the action (`config.fee.approve` for BQL, `config.fee.approve_bqt` for BQT). */
+  @SessionOnly()
+  @Post('config/change-requests/:id/approve')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Duyệt hoặc từ chối một đề nghị (bước chờ hiện tại)' })
+  @ApiHeader({ name: 'Idempotency-Key', required: false })
+  @ApiOkResponse({ type: ChangeRequestDto })
+  @ApiProblemResponses(400, 401, 403, 404, 409, 422)
+  decide(
+    @CurrentActor() actor: Actor,
+    @Param('id') id: string,
+    @Body() body: DecideChangeRequestDto,
+    @Req() req: CfgRequest,
+    @Headers('idempotency-key') idempotencyKey: string | undefined,
+  ): Promise<ChangeRequestDto> {
+    return this.changes.decide(actor, id, body, info(req, idempotencyKey));
   }
 }

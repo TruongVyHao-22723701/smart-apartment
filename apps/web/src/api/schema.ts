@@ -405,7 +405,8 @@ export interface paths {
         /** Đề nghị thay đổi cấu hình (kèm bậc nước dự thảo, căn cứ, các bước duyệt) */
         get: operations["ConfigController_changeRequests"];
         put?: never;
-        post?: never;
+        /** Đề nghị đổi cấu hình (technical: QT ghi trực tiếp, có audit) */
+        post: operations["ConfigController_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -444,6 +445,23 @@ export interface paths {
         head?: never;
         /** Bật/tắt một loại phí (QT-04) */
         patch: operations["ConfigController_setFeeType"];
+        trace?: never;
+    };
+    "/config/change-requests/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Duyệt hoặc từ chối một đề nghị (bước chờ hiện tại) */
+        post: operations["ConfigController_decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/jobs/{id}": {
@@ -853,6 +871,52 @@ export interface components {
         };
         UpdateFeeTypeDto: {
             enabled: boolean;
+        };
+        TierInputDto: {
+            /** @example 1 */
+            tier_no: number;
+            /** @example 0 */
+            from_m3: number;
+            /** @example 10 */
+            to_m3?: number | null;
+            /** @example 6000 */
+            price_vnd_per_m3: number;
+        };
+        CreateChangeRequestDto: {
+            /** @example fee.mgmt.unit_price_vnd_per_m2 */
+            param_key: string;
+            /** @description Bỏ trống = cấp dự án */
+            building_id?: string;
+            /** @description Không dùng với value_type=water_tier */
+            value_text?: string;
+            /** @enum {string} */
+            value_type: "int" | "decimal" | "bool" | "text" | "duration" | "water_tier";
+            /**
+             * @description Không lùi về quá khứ (D-062)
+             * @example 2026-12-01
+             */
+            effective_from: string;
+            /**
+             * @description Bắt buộc với khóa money
+             * @enum {string}
+             */
+            basis_type?: "contract" | "conference_resolution" | "tariff_decision" | "other";
+            /** @description Tệp căn cứ đã tải lên (purpose=evidence) */
+            basis_file_id?: string;
+            /** @description Bắt buộc với value_type=water_tier */
+            tiers?: components["schemas"]["TierInputDto"][];
+        };
+        ChangeResultDto: {
+            /** @description null với khóa technical (ghi trực tiếp) */
+            request: components["schemas"]["ChangeRequestDto"] | null;
+            /** @description Có với khóa technical */
+            value: components["schemas"]["ConfigValueItemDto"] | null;
+        };
+        DecideChangeRequestDto: {
+            /** @enum {string} */
+            decision: "approved" | "rejected";
+            /** @description Bắt buộc khi từ chối */
+            reason?: string;
         };
         JobChildrenDto: {
             total: number;
@@ -2670,6 +2734,85 @@ export interface operations {
             };
         };
     };
+    ConfigController_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateChangeRequestDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeResultDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
     ConfigController_feeTypes: {
         parameters: {
             query?: never;
@@ -2759,6 +2902,87 @@ export interface operations {
             };
             /** @description Lỗi (application/problem+json, api-contract §3) */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    ConfigController_decide: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideChangeRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeRequestDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
