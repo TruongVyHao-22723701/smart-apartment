@@ -1,4 +1,5 @@
 import { type DynamicModule, Module, type Provider } from '@nestjs/common';
+import { AttachmentPort, AttachmentService } from './attachment.service';
 import { FileAccessRegistry, FileReferenceRegistry, FileScopePort } from './file-registry';
 import { FILE_CONFIG, type FileConfig, FileStorage } from './file-storage';
 import { FileAttachPort, FileService } from './file.service';
@@ -28,8 +29,10 @@ export class FilesModule {
         FileAccessRegistry,
         FileService,
         { provide: FileAttachPort, useExisting: FileService },
+        AttachmentService,
+        { provide: AttachmentPort, useExisting: AttachmentService },
       ],
-      exports: [FileAttachPort, FileReferenceRegistry, FileAccessRegistry],
+      exports: [FileAttachPort, AttachmentPort, FileReferenceRegistry, FileAccessRegistry],
     };
   }
 }

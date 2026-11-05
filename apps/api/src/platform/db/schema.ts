@@ -7,11 +7,15 @@ import type { ColumnType } from "kysely";
 
 export type AccountStatus = "active" | "disabled" | "locked";
 
+export type AnnouncementScope = "building" | "floor" | "project" | "unit";
+
 export type ApprovalStatus = "approved" | "cancelled" | "pending" | "rejected";
 
 export type ConfigCategory = "deadline" | "money" | "resident_rights" | "technical" | "unclassified";
 
 export type DataOrigin = "real" | "simulated" | "synthetic";
+
+export type DeliveryStatus = "delivered" | "failed" | "queued" | "read" | "sent";
 
 export type Generated<T> = T extends ColumnType<infer S, infer I, infer U>
   ? ColumnType<S, I | undefined, U>
@@ -41,6 +45,30 @@ export type ScopeType = "building" | "global" | "unit";
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
+export interface Announcement {
+  body: string;
+  /**
+   * null = cấp dự án (AF-013); với phạm vi căn là tòa của căn
+   */
+  building_id: Int8 | null;
+  corrects_announcement_id: Int8 | null;
+  created_at: Generated<Timestamp>;
+  created_by: Int8;
+  fee_notice_id: Int8 | null;
+  floor: number | null;
+  id: Generated<Int8>;
+  kind: string;
+  paper_posted_at: Timestamp | null;
+  paper_posted_by: Int8 | null;
+  published_at: Timestamp | null;
+  scope: AnnouncementScope;
+  status: Generated<string>;
+  title: string;
+  unit_id: Int8 | null;
+  valid_from: Timestamp;
+  valid_until: Timestamp | null;
+}
+
 export interface ApprovalRequest {
   building_id: Int8 | null;
   created_at: Generated<Timestamp>;
@@ -64,6 +92,14 @@ export interface ApprovalRequest {
    */
   subject_id: Int8;
   subject_type: string;
+}
+
+export interface Attachment {
+  file_id: Int8;
+  id: Generated<Int8>;
+  owner_id: Int8;
+  owner_type: string;
+  role: string | null;
 }
 
 export interface AuditLog {
@@ -228,6 +264,24 @@ export interface LoginAttempt {
   success: boolean;
 }
 
+export interface NoticeDelivery {
+  announcement_id: Int8;
+  attempts: Generated<number>;
+  building_id: Int8;
+  channel: string;
+  delivered_at: Timestamp | null;
+  id: Generated<Int8>;
+  /**
+   * Mã lỗi ngắn của kênh, không chứa PII
+   */
+  last_error: string | null;
+  person_id: Int8;
+  read_at: Timestamp | null;
+  residency_id: Int8;
+  sent_at: Timestamp | null;
+  status: Generated<DeliveryStatus>;
+}
+
 export interface Person {
   created_at: Generated<Timestamp>;
   /**
@@ -302,6 +356,24 @@ export interface RoleAssignment {
   valid_to: Timestamp | null;
 }
 
+export interface StaffAlert {
+  /**
+   * null = cấp dự án (chỉ người nhận vai trò global, AF-013)
+   */
+  building_id: Int8 | null;
+  created_at: Generated<Timestamp>;
+  /**
+   * kind:object_type:object_id:slot:user_id
+   */
+  dedupe_key: string;
+  id: Generated<Int8>;
+  kind: string;
+  object_id: Int8;
+  object_type: string;
+  read_at: Timestamp | null;
+  user_id: Int8;
+}
+
 export interface Unit {
   /**
    * diện tích nhân 100; null được lưu, bị chặn khi phát hành phí (EX-302)
@@ -365,7 +437,9 @@ export interface WaterTierDraft {
 }
 
 export interface DB {
+  announcement: Announcement;
   approval_request: ApprovalRequest;
+  attachment: Attachment;
   audit_log: AuditLog;
   auth_session: AuthSession;
   building: Building;
@@ -377,11 +451,13 @@ export interface DB {
   idempotency_key: IdempotencyKey;
   job_queue: JobQueue;
   login_attempt: LoginAttempt;
+  notice_delivery: NoticeDelivery;
   person: Person;
   project: Project;
   residency: Residency;
   role: Role;
   role_assignment: RoleAssignment;
+  staff_alert: StaffAlert;
   unit: Unit;
   user_account: UserAccount;
   water_tier: WaterTier;

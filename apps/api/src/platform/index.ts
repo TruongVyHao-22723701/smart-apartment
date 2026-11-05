@@ -11,7 +11,7 @@ export {
   type DecideRequest,
   type DecideResult,
 } from './approval/approval.port';
-export { AuditService, type AuditEntry } from './audit/audit.service';
+export { AuditService, type AuditEntry, type AuditLatest } from './audit/audit.service';
 export { BUSINESS_TZ, Clock, FixedClock, SystemClock, businessDate } from './clock/clock';
 export { AppError, type FieldError } from './errors/app-error';
 export { ApiProblemResponses } from './errors/problem.dto';
@@ -40,6 +40,7 @@ export {
   type JobStatus,
   type JobView,
 } from './jobs/job-queue.port';
+export type { DB } from './db/schema';
 export { RateLimit } from './ratelimit/rate-limit.service';
 export { PlatformModule } from './platform.module';
 export { TxRunner, type TxContext } from './tx/tx-context';

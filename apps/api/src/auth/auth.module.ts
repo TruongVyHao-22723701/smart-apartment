@@ -19,6 +19,7 @@ import {
   ResidencyReader,
 } from './policy';
 import { SessionService } from './session.service';
+import { PgStaffDirectory, StaffDirectoryPort } from './staff-directory';
 
 export interface AuthModuleOptions {
   /**
@@ -46,6 +47,7 @@ export class AuthModule {
         { provide: APP_GUARD, useClass: PolicyGuard },
         ActorLoader,
         PolicyEnforcer,
+        { provide: StaffDirectoryPort, useClass: PgStaffDirectory },
         { provide: PolicyPort, useClass: PolicyService },
         // Replaced by the approval service of L0A-7; until then every *_bqt action is refused.
         { provide: BqtStepFlag, useClass: ClosedBqtStepFlag },
@@ -59,6 +61,7 @@ export class AuthModule {
         PolicyEnforcer,
         PolicyPort,
         ResidencyReader,
+        StaffDirectoryPort,
       ],
     };
   }
