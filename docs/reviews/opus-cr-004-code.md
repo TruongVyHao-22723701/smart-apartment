@@ -3,7 +3,7 @@
 **Scope:** code CR-004 (D-107) đối chiếu `docs/design/cr-004-forced-password-change.md` rev.1 (C1–C9, NT-F8…F11, Q1–Q8),
 `docs/reviews/opus-cr-004.md` (C4-01…12), `docs/design/security-design-v0.1.md` §6/§8/§14.2. Tệp:
 `apps/api/src/auth/{auth.guard,auth.service,session.service,auth.controller,auth.dto,auth.config,auth.module,password-policy,password-change-flag}.ts`,
-`apps/api/src/auth/admin/admin.service.ts`, `db/migrations/20261105100000_auth_must_change_password.sql`, `db/seed/{data,seed}.mjs`,
+`apps/api/src/auth/admin/admin.service.ts`, `db/migrations/20261105110000_auth_must_change_password.sql`, `db/seed/{data,seed}.mjs`,
 `apps/api/test/auth/{password-change,password-policy}.test.ts`, `apps/web/src/features/auth/{ChangePasswordPage.tsx,session.tsx,session-api.ts}`, `apps/web/src/App.tsx`;
 đọc thêm `platform/ratelimit/*`, `app.setup.ts`, `platform/errors/validation.ts`.
 **Branch + commit SHA reviewed:** `claude/cr-004-code-f61eed@341af4b` (một commit trên `origin/main`).
