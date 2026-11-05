@@ -11,6 +11,7 @@ import { AlertsPage } from './features/ntf/AlertsPage';
 import { ResidentInboxPage } from './features/ntf/ResidentInboxPage';
 import { StaffNoticesPage } from './features/ntf/StaffNoticesPage';
 import { MeterPage } from './features/meter/MeterPage';
+import { TicketPage } from './features/tkt/TicketPage';
 import { VehiclePage } from './features/vehicle/VehiclePage';
 
 function SessionRoutes() {
@@ -73,6 +74,14 @@ function SessionRoutes() {
       <Route
         path="/vehicles"
         element={user ? <VehiclePage key={user.id} /> : <Navigate to="/login" replace />}
+      />
+      <Route
+        path="/tickets"
+        element={user ? <TicketPage key={user.id} /> : <Navigate to="/login" replace />}
+      />
+      <Route
+        path="/tickets/:id"
+        element={user ? <TicketPage key={user.id} /> : <Navigate to="/login" replace />}
       />
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <LoginPage />} />
       <Route

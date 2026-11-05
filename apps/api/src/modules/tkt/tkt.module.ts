@@ -6,6 +6,7 @@ import { TicketJobsService } from './ticket-jobs.service';
 import { TicketReportService } from './ticket-report.service';
 import { TicketService } from './ticket.service';
 import { TicketController } from './tkt.controller';
+import { TicketFileReferences } from './tkt.files';
 
 /**
  * TKT (layer L3, data-model §6A): tickets, work orders, contractor records, SLA and auto-close jobs.
@@ -30,7 +31,7 @@ export class TktModule implements OnModuleInit {
       module: TktModule,
       imports: [auth, files, cfg, space, ntf],
       controllers: [TicketController],
-      providers: [TicketService, TicketJobsService, TicketReportService],
+      providers: [TicketService, TicketJobsService, TicketReportService, TicketFileReferences],
     };
   }
 
@@ -41,7 +42,7 @@ export class TktModule implements OnModuleInit {
    */
   onModuleInit(): void {
     const resolve =
-      (ownerType: string) =>
+      (ownerType: string, contractor = false) =>
       async ({
         tx,
         caller,
@@ -62,15 +63,6 @@ export class TktModule implements OnModuleInit {
                 .where('id', '=', owner.ownerId)
                 .executeTakeFirst()
             )?.ticket_id ?? undefined;
-        } else {
-          ticketId =
-            (
-              await tx.db
-                .selectFrom('contractor_record')
-                .select('ticket_id')
-                .where('id', '=', owner.ownerId)
-                .executeTakeFirst()
-            )?.ticket_id ?? undefined;
         }
         if (ticketId === undefined) return false;
         const t = await tx.db
@@ -85,10 +77,9 @@ export class TktModule implements OnModuleInit {
           buildingId: t.building_id,
           ...(t.unit_id === null ? {} : { unitId: t.unit_id }),
         };
-        const actions =
-          ownerType === 'contractor_record'
-            ? ['ticket.read', 'contractor_record.write']
-            : ['ticket.read', 'ticket.read_own', 'ticket.read_assigned'];
+        const actions = contractor
+          ? ['ticket.read', 'contractor_record.write']
+          : ['ticket.read', 'ticket.read_own', 'ticket.read_assigned'];
         for (const action of actions) {
           if ((await this.policy.decide(actor, action, res)).effect !== 'allow') continue;
           if (action !== 'ticket.read_assigned') return true;
@@ -105,6 +96,6 @@ export class TktModule implements OnModuleInit {
       };
     this.access.register(['ticket_photo'], resolve('ticket'));
     this.access.register(['wo_photo'], resolve('work_order'));
-    this.access.register(['contractor_report'], resolve('contractor_record'));
+    this.access.register(['contractor_report'], resolve('ticket', true));
   }
 }
