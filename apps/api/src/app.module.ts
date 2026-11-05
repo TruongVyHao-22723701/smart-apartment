@@ -10,6 +10,7 @@ import { FeeModule } from './modules/fee';
 import { MtrModule } from './modules/mtr';
 import { PayModule } from './modules/pay';
 import { NtfModule } from './modules/ntf';
+import { HistoryModule } from './modules/res/history/history.module';
 import { PeopleModule, PgResidencyReader } from './modules/res/people';
 import { SpaceModule } from './modules/res/space';
 import { VehicleModule } from './modules/res/vehicle';
@@ -53,6 +54,7 @@ export class AppModule {
         files,
         space,
         PeopleModule.register(auth),
+        HistoryModule.register(auth),
         cfg,
         vehicle,
         mtr,
