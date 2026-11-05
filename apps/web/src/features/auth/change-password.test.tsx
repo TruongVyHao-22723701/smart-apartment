@@ -142,6 +142,56 @@ describe('forced password change screen', () => {
   });
 });
 
+describe('voluntary password change (C4C-06)', () => {
+  it('opens from the menu for an account without the flag, keeps the shell reachable and confirms the change', async () => {
+    window.history.replaceState({}, '', '/');
+    const seen: Request[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (request: Request) => {
+        seen.push(request);
+        if (pathname(request).endsWith('/auth/password'))
+          return json({ csrf_token: token, must_change_password: false });
+        return json(me(false));
+      }),
+    );
+    render(<App />);
+    fireEvent.click(await screen.findByRole('link', { name: 'Đổi mật khẩu' }, { timeout: 8000 }));
+    await screen.findByRole('heading', { name: 'Đổi mật khẩu' });
+    expect(window.location.pathname).toBe('/change-password');
+    // No sign-out here: the way out is back to the home page.
+    expect(screen.queryByRole('button', { name: 'Đăng xuất' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Về trang chủ' })).toBeTruthy();
+
+    fill('Mật khẩu hiện tại', temporary);
+    fill('Mật khẩu mới', chosen);
+    fill('Nhập lại mật khẩu mới', chosen);
+    fireEvent.click(screen.getByRole('button', { name: 'Đổi mật khẩu' }));
+    await screen.findByText(/Đã đổi mật khẩu/);
+    expect(document.activeElement).toBe(screen.getByRole('status'));
+    expect((screen.getByLabelText('Mật khẩu hiện tại') as HTMLInputElement).value).toBe('');
+    const change = seen.find((r) => pathname(r).endsWith('/auth/password'))!;
+    expect(await change.clone().json()).toEqual({
+      current_password: temporary,
+      new_password: chosen,
+    });
+
+    fireEvent.click(screen.getByRole('link', { name: 'Về trang chủ' }));
+    await screen.findByRole('heading', { name: 'Trang chủ · Kế toán' });
+  });
+
+  it('sends a signed-out visitor to the login page', async () => {
+    window.history.replaceState({}, '', '/change-password');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json({ status: 401, code: 'UNAUTHENTICATED' }, 401)),
+    );
+    render(<App />);
+    await screen.findByRole('heading', { name: 'Đăng nhập' });
+    expect(window.location.pathname).toBe('/login');
+  });
+});
+
 describe('session API', () => {
   it('tells the caller about 403 PASSWORD_CHANGE_REQUIRED without treating it as an expired session', async () => {
     vi.stubGlobal(

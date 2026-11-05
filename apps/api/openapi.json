@@ -2231,6 +2231,94 @@
         ]
       }
     },
+    "/me/history": {
+      "get": {
+        "operationId": "HistoryController_list",
+        "parameters": [
+          {
+            "name": "source",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "residency",
+              "type": "string"
+            }
+          },
+          {
+            "name": "unit_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Lịch sử của chính mình, chỉ đọc (FR-RES-16, phần cư trú)",
+        "tags": [
+          "res"
+        ]
+      }
+    },
     "/config/values": {
       "get": {
         "operationId": "ConfigController_values",
@@ -5445,6 +5533,168 @@
         ]
       }
     },
+    "/payments": {
+      "post": {
+        "operationId": "PaymentController_record",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordPaymentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Ghi thu: chứng từ bắt buộc, phân bổ nợ cũ nhất trước, phần dư thành Dư có",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
+    "/payments/{id}/receipt": {
+      "get": {
+        "operationId": "PaymentController_receipt",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceiptDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Biên nhận của một giao dịch thu (in/xuất)",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
     "/fee-notices/draft-batch": {
       "post": {
         "operationId": "FeeController_draft",
@@ -7588,6 +7838,87 @@
           "note"
         ]
       },
+      "HistoryItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "unit_id": {
+            "type": "string"
+          },
+          "unit_code": {
+            "type": "string"
+          },
+          "building_id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "valid_from": {
+            "type": "string",
+            "description": "Ngày nghiệp vụ YYYY-MM-DD"
+          },
+          "valid_to": {
+            "type": "string",
+            "nullable": true
+          },
+          "effective": {
+            "type": "boolean",
+            "description": "Trạng thái quyền theo ngày VN, kể cả khi job chưa chạy"
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "unit_id",
+          "unit_code",
+          "building_id",
+          "title",
+          "valid_from",
+          "valid_to",
+          "effective"
+        ]
+      },
+      "HistoryDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistoryItemDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "sources": {
+            "description": "Các nguồn đã triển khai; không giả dữ liệu lát sau",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "active_unit_ids": {
+            "description": "Căn có quyền hiện hành, do máy chủ xác định",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "sources",
+          "active_unit_ids"
+        ]
+      },
       "ConfigValueItemDto": {
         "type": "object",
         "properties": {
@@ -9391,6 +9722,244 @@
           "building_id",
           "reviewed_on",
           "next_due_on"
+        ]
+      },
+      "RecordPaymentDto": {
+        "type": "object",
+        "properties": {
+          "unit_id": {
+            "type": "string",
+            "description": "Căn thu tiền; thiếu ⇒ giao dịch chưa định danh (FR-PAY-04), khi đó cần building_id"
+          },
+          "building_id": {
+            "type": "string",
+            "description": "Tòa, bắt buộc khi không có unit_id (hàng chờ chưa định danh theo tòa)"
+          },
+          "amount_vnd": {
+            "type": "number",
+            "example": 1000000,
+            "description": "Số nguyên VND > 0"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "cash",
+              "bank_transfer",
+              "bank_qr"
+            ]
+          },
+          "reference_no": {
+            "type": "string",
+            "description": "Chứng từ/tham chiếu, bắt buộc (FR-PAY-01)"
+          },
+          "received_date": {
+            "type": "string",
+            "example": "2026-11-06",
+            "description": "Ngày nhận tiền, không ở tương lai"
+          },
+          "payer_name": {
+            "type": "string"
+          },
+          "confirm_duplicate": {
+            "type": "boolean",
+            "description": "Xác nhận ghi dù cảnh báo trùng (FR-PAY-06), kèm lý do"
+          },
+          "duplicate_reason": {
+            "type": "string",
+            "description": "Lý do ghi dù trùng; bắt buộc khi confirm_duplicate"
+          }
+        },
+        "required": [
+          "amount_vnd",
+          "method",
+          "received_date"
+        ]
+      },
+      "PaymentAllocationDto": {
+        "type": "object",
+        "properties": {
+          "receivable_id": {
+            "type": "string"
+          },
+          "amount_vnd": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "receivable_id",
+          "amount_vnd"
+        ]
+      },
+      "PaymentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "receipt_no": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "recorded",
+              "unidentified"
+            ]
+          },
+          "unit_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "building_id": {
+            "type": "string"
+          },
+          "amount_vnd": {
+            "type": "number"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "cash",
+              "bank_transfer",
+              "bank_qr"
+            ]
+          },
+          "reference_no": {
+            "type": "string"
+          },
+          "received_date": {
+            "type": "string"
+          },
+          "payer_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "allocations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentAllocationDto"
+            }
+          },
+          "credit_in_vnd": {
+            "type": "number",
+            "description": "Phần không gạch khoản nào, thành Dư có"
+          },
+          "unit_balance_vnd": {
+            "type": "number",
+            "description": "Tổng còn nợ của căn sau khi ghi (0 khi chưa định danh)"
+          },
+          "unit_credit_vnd": {
+            "type": "number",
+            "description": "Dư có của căn sau khi ghi (0 khi chưa định danh)"
+          },
+          "recorded_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "receipt_no",
+          "status",
+          "unit_id",
+          "building_id",
+          "amount_vnd",
+          "method",
+          "reference_no",
+          "received_date",
+          "payer_name",
+          "allocations",
+          "credit_in_vnd",
+          "unit_balance_vnd",
+          "unit_credit_vnd",
+          "recorded_at"
+        ]
+      },
+      "ReceiptDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "receipt_no": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "recorded",
+              "unidentified"
+            ]
+          },
+          "unit_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "building_id": {
+            "type": "string"
+          },
+          "amount_vnd": {
+            "type": "number"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "cash",
+              "bank_transfer",
+              "bank_qr"
+            ]
+          },
+          "reference_no": {
+            "type": "string"
+          },
+          "received_date": {
+            "type": "string"
+          },
+          "payer_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "allocations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentAllocationDto"
+            }
+          },
+          "credit_in_vnd": {
+            "type": "number",
+            "description": "Phần không gạch khoản nào, thành Dư có"
+          },
+          "unit_balance_vnd": {
+            "type": "number",
+            "description": "Tổng còn nợ của căn sau khi ghi (0 khi chưa định danh)"
+          },
+          "unit_credit_vnd": {
+            "type": "number",
+            "description": "Dư có của căn sau khi ghi (0 khi chưa định danh)"
+          },
+          "recorded_at": {
+            "type": "string"
+          },
+          "recorded_by": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "receipt_no",
+          "status",
+          "unit_id",
+          "building_id",
+          "amount_vnd",
+          "method",
+          "reference_no",
+          "received_date",
+          "payer_name",
+          "allocations",
+          "credit_in_vnd",
+          "unit_balance_vnd",
+          "unit_credit_vnd",
+          "recorded_at",
+          "recorded_by"
         ]
       },
       "DraftBatchDto": {

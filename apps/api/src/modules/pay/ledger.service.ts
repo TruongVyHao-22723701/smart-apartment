@@ -35,6 +35,23 @@ export interface CreditApplied {
   applied: { receivableId: string; amountVnd: number }[];
 }
 
+export interface PaymentAllocation {
+  receivableId: string;
+  amountVnd: number;
+}
+
+export interface PaymentPosted {
+  allocations: PaymentAllocation[];
+  /** The part that paid no receivable: it became Dư có (FR-PAY-03). */
+  creditInVnd: number;
+}
+
+export interface UnitBalance {
+  /** Total still owed on open receivables. */
+  receivableVnd: number;
+  creditVnd: number;
+}
+
 const assertWholeVnd = (n: number, what: string): void => {
   if (!Number.isSafeInteger(n) || n <= 0) {
     throw new AppError(
@@ -214,5 +231,95 @@ export class LedgerService {
       applied.push({ receivableId: open.receivableId, amountVnd: x });
     }
     return { appliedVnd: applied.reduce((s, a) => s + a.amountVnd, 0), applied };
+  }
+
+  /**
+   * FR-PAY-02/03 (seq-03): books one receipt of a unit. Pays the open receivables oldest first (the order of
+   * {@link outstandingOrdered}) with
+   * `allocation` lines tied to `txnId`, and turns the rest into one `credit_in` line. Together
+   * −SUM(allocation) + SUM(credit_in) = amountVnd (the deferred check of `payment_txn` enforces it at COMMIT).
+   * Runs under the unit money lock, in the caller's transaction.
+   */
+  async postPayment(
+    tx: TxContext,
+    input: {
+      unitId: string;
+      buildingId: string;
+      periodId: string;
+      txnId: string;
+      amountVnd: number;
+      postedBy: string;
+    },
+  ): Promise<PaymentPosted> {
+    assertWholeVnd(input.amountVnd, 'amountVnd');
+    const open = await this.outstandingOrdered(tx, input.unitId);
+    let remaining = input.amountVnd;
+    const allocations: PaymentAllocation[] = [];
+    for (const o of open) {
+      if (remaining <= 0) break;
+      const x = Math.min(remaining, o.balanceVnd);
+      allocations.push({ receivableId: o.receivableId, amountVnd: x });
+      remaining -= x;
+    }
+    const common = {
+      unit_id: input.unitId,
+      building_id: input.buildingId,
+      txn_id: input.txnId,
+      period_id: input.periodId,
+      posted_by: input.postedBy,
+    };
+    const lines = [
+      ...allocations.map((a) => ({
+        ...common,
+        account: 'receivable' as const,
+        receivable_id: a.receivableId,
+        entry_type: 'allocation' as const,
+        amount_vnd: -a.amountVnd,
+      })),
+      ...(remaining > 0
+        ? [
+            {
+              ...common,
+              account: 'unit_credit' as const,
+              entry_type: 'credit_in' as const,
+              amount_vnd: remaining,
+            },
+          ]
+        : []),
+    ];
+    await tx.db.insertInto('ledger_entry').values(lines).execute();
+    return { allocations, creditInVnd: remaining };
+  }
+
+  /** Debt and Dư có of a unit, read under its lock. */
+  async unitBalance(tx: TxContext, unitId: string): Promise<UnitBalance> {
+    await this.lockUnits(tx, [unitId]);
+    const row = await tx.db
+      .selectFrom('v_unit_balance')
+      .select(['receivable_vnd', 'credit_vnd'])
+      .where('unit_id', '=', unitId)
+      .executeTakeFirst();
+    return {
+      receivableVnd: row ? Number(row.receivable_vnd) : 0,
+      creditVnd: row ? Number(row.credit_vnd) : 0,
+    };
+  }
+
+  /** What a receipt booked (allocations oldest first by line id, and the Dư có part). Read only. */
+  async paymentLines(tx: TxContext, txnId: string): Promise<PaymentPosted> {
+    const rows = await tx.db
+      .selectFrom('ledger_entry')
+      .select(['entry_type', 'receivable_id', 'amount_vnd'])
+      .where('txn_id', '=', txnId)
+      .where('entry_type', 'in', ['allocation', 'credit_in'])
+      .orderBy('id')
+      .execute();
+    const allocations = rows
+      .filter((r) => r.entry_type === 'allocation')
+      .map((r) => ({ receivableId: String(r.receivable_id), amountVnd: -Number(r.amount_vnd) }));
+    const creditInVnd = rows
+      .filter((r) => r.entry_type === 'credit_in')
+      .reduce((s, r) => s + Number(r.amount_vnd), 0);
+    return { allocations, creditInVnd };
   }
 }

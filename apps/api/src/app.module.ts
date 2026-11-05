@@ -10,10 +10,12 @@ import { FeeModule } from './modules/fee';
 import { MtrModule } from './modules/mtr';
 import { PayModule } from './modules/pay';
 import { NtfModule } from './modules/ntf';
+import { HistoryModule } from './modules/res/history/history.module';
 import { PeopleModule, PgResidencyReader } from './modules/res/people';
 import { SpaceModule } from './modules/res/space';
 import { VehicleModule } from './modules/res/vehicle';
 import { DbModule } from './platform/db/db.module';
+import { payPeriod } from './pay-period';
 import { vehicleLimit } from './vehicle-limit';
 import { loggerParams } from './platform/logging/logger.params';
 import { PlatformModule } from './platform/platform.module';
@@ -53,11 +55,12 @@ export class AppModule {
         files,
         space,
         PeopleModule.register(auth),
+        HistoryModule.register(auth),
         cfg,
         vehicle,
         mtr,
         NtfModule.register(auth, files),
-        PayModule.register(cfg),
+        PayModule.register(auth, cfg, space, payPeriod(mtr)),
         FeeModule.register(auth, cfg, mtr, vehicle, space),
       ],
       controllers: [HealthController],
