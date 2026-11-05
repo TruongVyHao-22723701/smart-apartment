@@ -2,6 +2,7 @@ import { type DynamicModule, Module } from '@nestjs/common';
 import { ConsumptionReader, PgConsumptionReader } from './consumption.reader';
 import { MeterController } from './mtr.controller';
 import { MeterFileReferences } from './mtr.files';
+import { BillingPeriodReader, PgBillingPeriodReader } from './period.reader';
 import { PeriodService } from './period.service';
 import { ReadingService } from './reading.service';
 import { ReplacementService } from './replacement.service';
@@ -29,8 +30,9 @@ export class MtrModule {
         ReplacementService,
         MeterFileReferences,
         { provide: ConsumptionReader, useClass: PgConsumptionReader },
+        { provide: BillingPeriodReader, useClass: PgBillingPeriodReader },
       ],
-      exports: [ConsumptionReader],
+      exports: [ConsumptionReader, BillingPeriodReader],
     };
   }
 }

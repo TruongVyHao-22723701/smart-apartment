@@ -19,6 +19,7 @@ interface Account {
   role: string;
   building?: string;
   unit?: string;
+  mustChangePassword?: boolean;
 }
 const ACCOUNTS: Account[] = seedData.ACCOUNTS;
 
@@ -113,6 +114,15 @@ describe.skipIf(!hasDb)('seeded database', () => {
         a.building ?? null,
       ]),
     );
+    // CR-004: only the e2e account carries the forced-change flag; the others stay unflagged (Q6).
+    const flagged = await pool.query<{ login_id: string }>(
+      'SELECT login_id FROM user_account WHERE must_change_password AND login_id = ANY($1) ORDER BY login_id',
+      [ACCOUNTS.map((a) => a.login)],
+    );
+    expect(flagged.rows.map((r) => r.login_id)).toEqual(
+      ACCOUNTS.filter((a: Account) => a.mustChangePassword).map((a: Account) => a.login),
+    );
+    expect(flagged.rows).toHaveLength(1);
     const buildings = await pool.query(
       `SELECT b.code FROM building b JOIN project p ON p.id = b.project_id
         WHERE p.name = $1 ORDER BY b.code`,

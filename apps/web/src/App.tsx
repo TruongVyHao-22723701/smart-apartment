@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { RoleShell } from './app/RoleShell';
+import { ChangePasswordPage } from './features/auth/ChangePasswordPage';
 import { LoginPage } from './features/auth/LoginPage';
 import { SessionProvider, useSession } from './features/auth/session';
 import { AccountAdminPage } from './features/admin/AccountAdminPage';
@@ -10,6 +11,7 @@ import { AlertsPage } from './features/ntf/AlertsPage';
 import { ResidentInboxPage } from './features/ntf/ResidentInboxPage';
 import { StaffNoticesPage } from './features/ntf/StaffNoticesPage';
 import { MeterPage } from './features/meter/MeterPage';
+import { VehiclePage } from './features/vehicle/VehiclePage';
 
 function SessionRoutes() {
   const { user, loading } = useSession();
@@ -22,6 +24,14 @@ function SessionRoutes() {
         </p>
       </main>
     );
+  // CR-004: a flagged account reaches nothing but the change-password screen (any path lands here).
+  if (user?.must_change_password)
+    return (
+      <Routes>
+        <Route path="/change-password" element={<ChangePasswordPage key={user.id} />} />
+        <Route path="*" element={<Navigate to="/change-password" replace />} />
+      </Routes>
+    );
   return (
     <Routes>
       <Route
@@ -31,6 +41,10 @@ function SessionRoutes() {
       <Route
         path="/history"
         element={user ? <HistoryPage key={user.id} /> : <Navigate to="/login" replace />}
+      />
+      <Route
+        path="/change-password"
+        element={user ? <ChangePasswordPage key={user.id} /> : <Navigate to="/login" replace />}
       />
       <Route
         path="/admin/accounts"
@@ -55,6 +69,10 @@ function SessionRoutes() {
       <Route
         path="/meters"
         element={user ? <MeterPage key={user.id} /> : <Navigate to="/login" replace />}
+      />
+      <Route
+        path="/vehicles"
+        element={user ? <VehiclePage key={user.id} /> : <Navigate to="/login" replace />}
       />
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <LoginPage />} />
       <Route

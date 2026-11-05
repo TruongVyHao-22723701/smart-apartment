@@ -6,12 +6,16 @@ import { FilesModule, type FileConfig, fileConfigFromEnv } from './files';
 import { filesScope } from './files-scope';
 import { HealthController } from './health/health.controller';
 import { CfgModule } from './modules/cfg';
+import { FeeModule } from './modules/fee';
 import { MtrModule } from './modules/mtr';
+import { PayModule } from './modules/pay';
 import { NtfModule } from './modules/ntf';
 import { HistoryModule } from './modules/res/history/history.module';
 import { PeopleModule, PgResidencyReader } from './modules/res/people';
 import { SpaceModule } from './modules/res/space';
+import { VehicleModule } from './modules/res/vehicle';
 import { DbModule } from './platform/db/db.module';
+import { vehicleLimit } from './vehicle-limit';
 import { loggerParams } from './platform/logging/logger.params';
 import { PlatformModule } from './platform/platform.module';
 
@@ -38,6 +42,8 @@ export class AppModule {
     });
     const space = SpaceModule.register(auth);
     const cfg = CfgModule.register(auth, files);
+    const vehicle = VehicleModule.register(auth, vehicleLimit(cfg));
+    const mtr = MtrModule.register(auth, files, cfg, space);
     return {
       module: AppModule,
       imports: [
@@ -50,8 +56,11 @@ export class AppModule {
         PeopleModule.register(auth),
         HistoryModule.register(auth),
         cfg,
-        MtrModule.register(auth, files, cfg, space),
+        vehicle,
+        mtr,
         NtfModule.register(auth, files),
+        PayModule.register(cfg),
+        FeeModule.register(cfg, mtr, vehicle),
       ],
       controllers: [HealthController],
     };

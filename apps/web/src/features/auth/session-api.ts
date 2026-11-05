@@ -4,6 +4,7 @@ import { ApiProblem, mapProblem } from '../../app/problems';
 
 export type CurrentUser = components['schemas']['MeDto'];
 export type LoginInput = components['schemas']['LoginDto'];
+export type ChangePasswordInput = components['schemas']['ChangePasswordDto'];
 
 function csrfCookie(): string | undefined {
   const value = document.cookie
@@ -19,7 +20,11 @@ function csrfCookie(): string | undefined {
 }
 
 /** Session/CSRF stay in cookies and memory only. Every caller uses the typed generated client. */
-export function createSessionApi(onExpired: () => void) {
+export function createSessionApi(
+  onExpired: () => void,
+  /** 403 PASSWORD_CHANGE_REQUIRED (CR-004): the account was flagged since the screen last loaded. */
+  onPasswordChangeRequired?: () => void,
+) {
   const client = createApiClient(new URL('/api/v1', window.location.origin).href);
   let csrf: string | undefined;
   let generation = 0;
@@ -55,6 +60,11 @@ export function createSessionApi(onExpired: () => void) {
         reset();
         onExpired();
       }
+      if (
+        response.status === 403 &&
+        (body as { code?: unknown } | undefined)?.code === 'PASSWORD_CHANGE_REQUIRED'
+      )
+        onPasswordChangeRequired?.();
       throw mapProblem(response.status, body, request.method);
     },
   });
@@ -70,6 +80,13 @@ export function createSessionApi(onExpired: () => void) {
     async login(body: LoginInput): Promise<void> {
       const { data } = await client.POST('/auth/login', { body });
       if (!data) throw new Error('Missing login response');
+      generation++;
+      csrf = data.csrf_token;
+    },
+    /** The server ends every session and opens a new one; its CSRF token replaces the old one. */
+    async changePassword(body: ChangePasswordInput): Promise<void> {
+      const { data } = await client.POST('/auth/password', { body });
+      if (!data) throw new Error('Missing change-password response');
       generation++;
       csrf = data.csrf_token;
     },

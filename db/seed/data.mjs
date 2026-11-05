@@ -66,6 +66,8 @@ export const ACCOUNTS = [
   { login: 'kythuat.toa-b.demo@example.test', role: 'TECH', building: 'B' },
   { login: 'cudan.demo@example.test', role: 'RESIDENT', building: 'A', unit: RESIDENT_UNIT },
   { login: 'baove.toa-a.demo@example.test', role: 'GUARD', building: 'A' },
+  // CR-004 (D-107): the only account created with the forced-change flag, for the e2e of the screen.
+  { login: 'doimatkhau.demo@example.test', role: 'TECH', building: 'A', mustChangePassword: true },
 ];
 
 const two = (n) => String(n).padStart(2, '0');

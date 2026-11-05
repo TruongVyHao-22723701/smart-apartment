@@ -91,6 +91,88 @@
         ]
       }
     },
+    "/auth/password": {
+      "post": {
+        "operationId": "AuthController_changePassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangePasswordResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Đổi mật khẩu của mình; thu hồi mọi phiên và cấp phiên mới",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/auth/logout": {
       "post": {
         "operationId": "AuthController_logout",
@@ -2820,6 +2902,667 @@
         ]
       }
     },
+    "/vehicles": {
+      "get": {
+        "operationId": "VehicleController_list",
+        "parameters": [
+          {
+            "name": "unit_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "active",
+                "ended",
+                "rejected"
+              ]
+            }
+          },
+          {
+            "name": "plate",
+            "required": false,
+            "in": "query",
+            "description": "Tìm theo biển số (bỏ dấu cách, chấm, gạch)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleListDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Danh sách xe theo phạm vi người gọi (Bảo vệ: trường tối thiểu, chỉ đọc)",
+        "tags": [
+          "res"
+        ]
+      },
+      "post": {
+        "operationId": "VehicleController_register",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateVehicleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Đăng ký xe (Chờ duyệt; cảnh báo trùng biển và vượt giới hạn)",
+        "tags": [
+          "res"
+        ]
+      }
+    },
+    "/vehicles/{id}/approve": {
+      "post": {
+        "operationId": "VehicleController_approve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Duyệt đăng ký xe (người lập khác người duyệt)",
+        "tags": [
+          "res"
+        ]
+      }
+    },
+    "/vehicles/{id}/end": {
+      "post": {
+        "operationId": "VehicleController_end",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EndVehicleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Ngừng xe đang hiệu lực, hoặc từ chối xe chờ duyệt (bắt buộc lý do)",
+        "tags": [
+          "res"
+        ]
+      }
+    },
+    "/units/{id}/vehicle-counts": {
+      "get": {
+        "operationId": "VehicleController_counts",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cutoff",
+            "required": false,
+            "in": "query",
+            "description": "Ngày chốt kỳ, mặc định hôm nay",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleCountsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Số xe theo loại tại ngày chốt kỳ (FR-RES-13)",
+        "tags": [
+          "res"
+        ]
+      }
+    },
+    "/cards": {
+      "post": {
+        "operationId": "VehicleController_createCard",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCardDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardDto"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardRequestDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Cấp thẻ (Hành chính/BQL: 201) hoặc cư dân yêu cầu thẻ (202, chỉ ghi audit)",
+        "tags": [
+          "res"
+        ]
+      }
+    },
+    "/cards/{id}": {
+      "patch": {
+        "operationId": "VehicleController_updateCard",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCardDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Khóa, báo mất hoặc cấp lại thẻ (bản ghi mới liên kết thẻ cũ)",
+        "tags": [
+          "res"
+        ]
+      }
+    },
     "/billing-periods": {
       "get": {
         "operationId": "MeterController_listPeriods",
@@ -4900,11 +5643,54 @@
           "csrf_token": {
             "type": "string",
             "description": "Mã CSRF, gửi lại trong header X-CSRF-Token"
+          },
+          "must_change_password": {
+            "type": "boolean",
+            "description": "CR-004: true thì chỉ được đổi mật khẩu, đăng xuất hoặc xem phiên (GET /auth/me)"
           }
         },
         "required": [
           "user",
-          "csrf_token"
+          "csrf_token",
+          "must_change_password"
+        ]
+      },
+      "ChangePasswordDto": {
+        "type": "object",
+        "properties": {
+          "current_password": {
+            "type": "string",
+            "maxLength": 1024,
+            "format": "password"
+          },
+          "new_password": {
+            "type": "string",
+            "maxLength": 1024,
+            "format": "password"
+          }
+        },
+        "required": [
+          "current_password",
+          "new_password"
+        ]
+      },
+      "ChangePasswordResponseDto": {
+        "type": "object",
+        "properties": {
+          "csrf_token": {
+            "type": "string",
+            "description": "Mã CSRF của phiên mới (cookie phiên mới cũng được đặt)"
+          },
+          "must_change_password": {
+            "type": "boolean",
+            "enum": [
+              false
+            ]
+          }
+        },
+        "required": [
+          "csrf_token",
+          "must_change_password"
         ]
       },
       "RoleDto": {
@@ -4941,6 +5727,10 @@
           "login_id": {
             "type": "string"
           },
+          "must_change_password": {
+            "type": "boolean",
+            "description": "CR-004: true thì chỉ được đổi mật khẩu hoặc đăng xuất"
+          },
           "roles": {
             "type": "array",
             "items": {
@@ -4951,6 +5741,7 @@
         "required": [
           "id",
           "login_id",
+          "must_change_password",
           "roles"
         ]
       },
@@ -6330,6 +7121,326 @@
         },
         "required": [
           "decision"
+        ]
+      },
+      "CardDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "residency_id": {
+            "type": "string"
+          },
+          "vehicle_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "unit_id": {
+            "type": "string"
+          },
+          "building_id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "vehicle_card",
+              "resident_card"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "issued",
+              "locked",
+              "lost",
+              "expired"
+            ]
+          },
+          "card_no": {
+            "type": "string"
+          },
+          "replaces_card_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "residency_id",
+          "vehicle_id",
+          "unit_id",
+          "building_id",
+          "kind",
+          "status",
+          "card_no",
+          "replaces_card_id",
+          "created_at"
+        ]
+      },
+      "CardRequestDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "example": "requested"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "CardSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "card_no": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "issued",
+              "locked",
+              "lost",
+              "expired"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "card_no",
+          "status"
+        ]
+      },
+      "VehicleDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "1"
+          },
+          "unit_id": {
+            "type": "string",
+            "example": "1"
+          },
+          "unit_code": {
+            "type": "string",
+            "example": "A-0101"
+          },
+          "plate_no": {
+            "type": "string",
+            "nullable": true,
+            "example": "59A-123.45"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "active",
+              "ended",
+              "rejected"
+            ]
+          },
+          "vehicle_type": {
+            "type": "string",
+            "enum": [
+              "car",
+              "motorbike",
+              "bicycle"
+            ]
+          },
+          "building_id": {
+            "type": "string"
+          },
+          "residency_id": {
+            "type": "string"
+          },
+          "valid_from": {
+            "type": "string",
+            "example": "2026-11-01"
+          },
+          "valid_to": {
+            "type": "string",
+            "nullable": true
+          },
+          "warning_note": {
+            "type": "string",
+            "nullable": true,
+            "description": "Cảnh báo trùng biển số / vượt giới hạn xe (FR-RES-14); chỉ cảnh báo"
+          },
+          "card_status": {
+            "type": "string",
+            "enum": [
+              "issued",
+              "locked",
+              "lost",
+              "expired"
+            ],
+            "nullable": true
+          },
+          "cards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CardSummaryDto"
+            }
+          },
+          "created_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "unit_id",
+          "plate_no",
+          "status"
+        ]
+      },
+      "VehicleListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VehicleDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
+      },
+      "CreateVehicleDto": {
+        "type": "object",
+        "properties": {
+          "unit_id": {
+            "type": "string",
+            "example": "1"
+          },
+          "residency_id": {
+            "type": "string",
+            "description": "Chỉ cần khi người gọi có nhiều quan hệ hiệu lực cùng căn (422 RESIDENCY_AMBIGUOUS)"
+          },
+          "vehicle_type": {
+            "type": "string",
+            "enum": [
+              "car",
+              "motorbike",
+              "bicycle"
+            ]
+          },
+          "plate_no": {
+            "type": "string",
+            "example": "59A-123.45"
+          },
+          "valid_from": {
+            "type": "string",
+            "example": "2026-11-05",
+            "description": "Mặc định hôm nay"
+          }
+        },
+        "required": [
+          "unit_id",
+          "vehicle_type",
+          "plate_no"
+        ]
+      },
+      "EndVehicleDto": {
+        "type": "object",
+        "properties": {
+          "valid_to": {
+            "type": "string",
+            "description": "Xe đang hiệu lực: ngày ngừng (≤ hôm nay), mặc định hôm nay"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Bắt buộc khi từ chối xe chờ duyệt"
+          }
+        }
+      },
+      "VehicleCountsDto": {
+        "type": "object",
+        "properties": {
+          "unit_id": {
+            "type": "string"
+          },
+          "cutoff": {
+            "type": "string"
+          },
+          "counts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          }
+        },
+        "required": [
+          "unit_id",
+          "cutoff",
+          "counts"
+        ]
+      },
+      "CreateCardDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "vehicle_card",
+              "resident_card"
+            ]
+          },
+          "vehicle_id": {
+            "type": "string",
+            "description": "Thẻ xe: xe đang hiệu lực"
+          },
+          "residency_id": {
+            "type": "string",
+            "description": "Thẻ cư dân: quan hệ cư trú đang hiệu lực"
+          },
+          "unit_id": {
+            "type": "string",
+            "description": "Cư dân yêu cầu thẻ: căn của người gọi"
+          },
+          "card_no": {
+            "type": "string",
+            "example": "TH-0001",
+            "description": "Bắt buộc khi cấp thẻ"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "UpdateCardDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "lock",
+              "lost",
+              "reissue"
+            ]
+          },
+          "new_card_no": {
+            "type": "string",
+            "description": "Số thẻ mới: bắt buộc với reissue, tùy chọn với lost (tạo bản ghi cấp lại)"
+          }
+        },
+        "required": [
+          "action"
         ]
       },
       "BillingPeriodDto": {

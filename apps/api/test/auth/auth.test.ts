@@ -131,6 +131,7 @@ describe.skipIf(!hasDb)('authentication and sessions (NT-F1…F7)', { timeout: 6
     const user = await createUser();
     const res = await login(user.loginId.toUpperCase()).expect(200);
     expect(res.body.user).toEqual({ id: user.id, login_id: user.loginId });
+    expect(res.body.must_change_password).toBe(false);
 
     const set = ([] as string[]).concat(res.headers['set-cookie'] ?? []);
     const session = set.find((c) => c.startsWith('__Host-sa_sid='));
@@ -159,6 +160,7 @@ describe.skipIf(!hasDb)('authentication and sessions (NT-F1…F7)', { timeout: 6
     expect(me.body).toEqual({
       id: user.id,
       login_id: user.loginId,
+      must_change_password: false,
       roles: [
         { role_code: 'ACCOUNTANT', scope: 'global', building_id: null, unit_id: null },
         { role_code: 'TREASURER', scope: 'global', building_id: null, unit_id: null },

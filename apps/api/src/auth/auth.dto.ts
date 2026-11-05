@@ -34,6 +34,34 @@ export class LoginResponseDto {
 
   @ApiProperty({ description: 'Mã CSRF, gửi lại trong header X-CSRF-Token' })
   csrf_token!: string;
+
+  @ApiProperty({
+    description: 'CR-004: true thì chỉ được đổi mật khẩu, đăng xuất hoặc xem phiên (GET /auth/me)',
+  })
+  must_change_password!: boolean;
+}
+
+/** Body of `POST /auth/password` (CR-004). Length and list rules of the new one are in the service. */
+export class ChangePasswordDto {
+  @ApiProperty({ maxLength: 1024, format: 'password' })
+  @MaxLength(1024)
+  @IsNotEmpty()
+  @IsString()
+  current_password!: string;
+
+  @ApiProperty({ maxLength: 1024, format: 'password' })
+  @MaxLength(1024)
+  @IsNotEmpty()
+  @IsString()
+  new_password!: string;
+}
+
+export class ChangePasswordResponseDto {
+  @ApiProperty({ description: 'Mã CSRF của phiên mới (cookie phiên mới cũng được đặt)' })
+  csrf_token!: string;
+
+  @ApiProperty({ enum: [false] })
+  must_change_password!: false;
 }
 
 export class RoleDto {
@@ -56,6 +84,9 @@ export class MeDto {
 
   @ApiProperty()
   login_id!: string;
+
+  @ApiProperty({ description: 'CR-004: true thì chỉ được đổi mật khẩu hoặc đăng xuất' })
+  must_change_password!: boolean;
 
   @ApiProperty({ type: [RoleDto] })
   roles!: RoleDto[];

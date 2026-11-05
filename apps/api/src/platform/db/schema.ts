@@ -11,6 +11,10 @@ export type AnnouncementScope = "building" | "floor" | "project" | "unit";
 
 export type ApprovalStatus = "approved" | "cancelled" | "pending" | "rejected";
 
+export type CardKind = "resident_card" | "vehicle_card";
+
+export type CardStatus = "expired" | "issued" | "locked" | "lost";
+
 export type ConfigCategory = "deadline" | "money" | "resident_rights" | "technical" | "unclassified";
 
 export type DataOrigin = "real" | "simulated" | "synthetic";
@@ -37,6 +41,10 @@ export type JsonPrimitive = boolean | number | string | null;
 
 export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
 
+export type LedgerAccount = "receivable" | "unit_credit";
+
+export type LedgerEntryType = "adjustment" | "allocation" | "charge" | "credit_apply" | "credit_in" | "refund" | "reversal";
+
 export type MeterKind = "master" | "unit";
 
 export type PeriodKind = "first" | "irregular" | "regular" | "transition";
@@ -52,6 +60,8 @@ export type ResidencyType = "cohabitant" | "owner" | "tenant";
 export type ScopeType = "building" | "global" | "unit";
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
+
+export type VehicleStatus = "active" | "ended" | "pending" | "rejected";
 
 export interface Announcement {
   body: string;
@@ -170,6 +180,19 @@ export interface Building {
   project_id: Int8;
 }
 
+export interface Card {
+  building_id: Int8;
+  card_no: string;
+  created_at: Generated<Timestamp>;
+  id: Generated<Int8>;
+  kind: CardKind;
+  replaces_card_id: Int8 | null;
+  residency_id: Int8;
+  status: Generated<CardStatus>;
+  unit_id: Int8;
+  vehicle_id: Int8 | null;
+}
+
 export interface ConfigChangeRequest {
   basis_file_id: Int8 | null;
   basis_type: string | null;
@@ -279,6 +302,22 @@ export interface JobQueue {
   updated_at: Generated<Timestamp>;
 }
 
+export interface LedgerEntry {
+  account: LedgerAccount;
+  adjustment_id: Int8 | null;
+  amount_vnd: Int8;
+  building_id: Int8;
+  entry_type: LedgerEntryType;
+  id: Generated<Int8>;
+  period_id: Int8;
+  posted_at: Generated<Timestamp>;
+  posted_by: Int8;
+  receivable_id: Int8 | null;
+  reverses_entry_id: Int8 | null;
+  txn_id: Int8 | null;
+  unit_id: Int8;
+}
+
 export interface LoginAttempt {
   id: Generated<Int8>;
   ip_hash: string | null;
@@ -374,6 +413,18 @@ export interface Project {
   created_at: Generated<Timestamp>;
   id: Generated<Int8>;
   name: string;
+}
+
+export interface Receivable {
+  amount_vnd: Int8;
+  building_id: Int8;
+  created_at: Generated<Timestamp>;
+  due_date: Timestamp;
+  fee_type_id: Int8;
+  id: Generated<Int8>;
+  notice_line_id: Int8;
+  period_id: Int8;
+  unit_id: Int8;
 }
 
 export interface Residency {
@@ -473,6 +524,10 @@ export interface UserAccount {
    * PII:indirect; khớp không phân biệt hoa thường
    */
   login_id: string;
+  /**
+   * CR-004: bật khi Quản trị HT đặt lại mật khẩu hoặc tạo tài khoản; khi bật chỉ được đổi mật khẩu/đăng xuất/xem phiên
+   */
+  must_change_password: Generated<boolean>;
   password_changed_at: Generated<Timestamp>;
   /**
    * SECRET: argon2id; không bao giờ log
@@ -480,6 +535,47 @@ export interface UserAccount {
   password_hash: string;
   person_id: Int8;
   status: Generated<AccountStatus>;
+}
+
+export interface Vehicle {
+  building_id: Int8;
+  created_at: Generated<Timestamp>;
+  created_by: Int8;
+  id: Generated<Int8>;
+  /**
+   * PII:direct (biển số)
+   */
+  plate_no: string;
+  residency_id: Int8;
+  status: Generated<VehicleStatus>;
+  unit_id: Int8;
+  valid_from: Timestamp;
+  valid_to: Timestamp | null;
+  /**
+   * car, motorbike, bicycle (khớp khóa fee.parking.<loại>)
+   */
+  vehicle_type: string;
+  /**
+   * cảnh báo trùng biển số / vượt giới hạn xe (FR-RES-14); chỉ cảnh báo, không chặn
+   */
+  warning_note: string | null;
+}
+
+export interface VReceivableBalance {
+  balance_vnd: Int8 | null;
+  building_id: Int8 | null;
+  due_date: Timestamp | null;
+  fee_type_id: Int8 | null;
+  original_vnd: Int8 | null;
+  period_id: Int8 | null;
+  receivable_id: Int8 | null;
+  unit_id: Int8 | null;
+}
+
+export interface VUnitBalance {
+  credit_vnd: Int8 | null;
+  receivable_vnd: Int8 | null;
+  unit_id: Int8 | null;
 }
 
 export interface WaterTier {
@@ -511,6 +607,7 @@ export interface DB {
   auth_session: AuthSession;
   billing_period: BillingPeriod;
   building: Building;
+  card: Card;
   config_change_request: ConfigChangeRequest;
   config_key: ConfigKey;
   config_value: ConfigValue;
@@ -518,6 +615,7 @@ export interface DB {
   file_object: FileObject;
   idempotency_key: IdempotencyKey;
   job_queue: JobQueue;
+  ledger_entry: LedgerEntry;
   login_attempt: LoginAttempt;
   meter: Meter;
   meter_reading: MeterReading;
@@ -525,12 +623,16 @@ export interface DB {
   notice_delivery: NoticeDelivery;
   person: Person;
   project: Project;
+  receivable: Receivable;
   residency: Residency;
   role: Role;
   role_assignment: RoleAssignment;
   staff_alert: StaffAlert;
   unit: Unit;
   user_account: UserAccount;
+  v_receivable_balance: VReceivableBalance;
+  v_unit_balance: VUnitBalance;
+  vehicle: Vehicle;
   water_tier: WaterTier;
   water_tier_draft: WaterTierDraft;
 }

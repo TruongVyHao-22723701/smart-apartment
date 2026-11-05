@@ -107,11 +107,20 @@ export function RoleShell() {
             </Link>
           )}
           {role &&
+            ['RESIDENT', 'ADMIN_CSKH', 'BQL_HEAD', 'ACCOUNTANT', 'GUARD'].includes(role.code) && (
+              <Link className="block min-h-12 py-3 text-teal-800 underline" to="/vehicles">
+                {role.code === 'GUARD' ? 'Tra cứu xe và thẻ' : 'Xe và thẻ'}
+              </Link>
+            )}
+          {role &&
             ['TECH', 'ACCOUNTANT', 'TREASURER', 'BQL_HEAD', 'SYSADMIN'].includes(role.code) && (
               <Link className="block min-h-12 py-3 text-teal-800 underline" to="/meters">
                 Chỉ số nước
               </Link>
             )}
+          <Link className="block min-h-12 py-3 text-teal-800 underline" to="/change-password">
+            Đổi mật khẩu
+          </Link>
         </nav>
         <button
           type="button"

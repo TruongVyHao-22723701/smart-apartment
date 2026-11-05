@@ -118,9 +118,17 @@ export async function seed() {
     for (const [i, account] of ACCOUNTS.entries()) {
       const password = newPassword();
       const { rows } = await client.query(
-        `INSERT INTO user_account (person_id, login_id, password_hash, password_changed_at, created_by, created_at)
-         VALUES ($1, $2, $3, $4, $5, $4) RETURNING id`,
-        [personIds[i], account.login, await hashPassword(password), SEED_TIME, sysadminId ?? null],
+        `INSERT INTO user_account (person_id, login_id, password_hash, password_changed_at, created_by, created_at,
+                                   must_change_password)
+         VALUES ($1, $2, $3, $4, $5, $4, $6) RETURNING id`,
+        [
+          personIds[i],
+          account.login,
+          await hashPassword(password),
+          SEED_TIME,
+          sysadminId ?? null,
+          account.mustChangePassword === true,
+        ],
       );
       const userId = rows[0].id;
       userIdByLogin[account.login] = userId;
