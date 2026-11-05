@@ -31,7 +31,7 @@ session mẹ (tốn usage). Theo dõi qua STATE và PR, không qua thông báo.
 | Lát tiền/nhất quán/bảo mật (S06, S07, S08, S12-2, S14-3, S16, CR auth, PAY-LIVE, DEP bảo mật) | `claude-sonnet-5-5` | high | Bắt buộc review `opus-architect` |
 | Quyết định kiến trúc, phân tích bảo mật, review lát rủi ro, sau 2 lần Sonnet thất bại có bằng chứng | `claude-opus-5-5` (subagent `opus-architect`) | high | Không dùng cho việc thường |
 
-Session chính luôn là Sonnet; Opus chỉ qua subagent `opus-architect` hoặc session do người dùng tự chọn (D-120). `start_session` nhận `model` và `effort` (không cao hơn session gọi). Session điều phối chọn theo bảng; ghi model vào tiêu đề brief.
+Session chính luôn là Sonnet; Opus chỉ qua subagent `opus-architect` hoặc session do người dùng tự chọn (D-120). `start_session` nhận `model` và `effort` (không cao hơn session gọi). Session điều phối chọn theo bảng; ghi model vào tiêu đề brief. Prompt mở session nêu tên skill ở dòng đầu: lát S02…S19 → "Dùng skill `implement-business-slice`"; cuối task → `session-retro` (skill không tự chạy chắc chắn, nên phải nhắc).
 
 ## 4. Tự bàn giao khi ngữ cảnh lớn
 
@@ -43,7 +43,7 @@ Khi nhận lệnh bàn giao, session làm đúng thứ tự:
 1. Xong bước nguyên tử đang làm; commit + push nhánh (mở draft PR nếu chưa có).
 2. Viết `docs/plan/handoff-<task>.md` (≤ 2 trang: trạng thái, tệp + mục cần đọc, bước tiếp, câu hỏi mở, lệnh kiểm), commit + push.
 3. `mcp__ccd_session__start_session`: `initiation` "user_asked" (được phép sẵn theo D-119), `context` "fresh", `use_worktree` true,
-   `source_branch` = nhánh hiện tại, cùng `model`/`effort`, prompt = "Tiếp tục <task> theo `docs/plan/handoff-<task>.md`; đẩy về nhánh
+   `source_branch` = nhánh hiện tại, cùng `model`/`effort`, prompt = "Dùng skill `implement-business-slice`. Tiếp tục <task> theo `docs/plan/handoff-<task>.md`; đẩy về nhánh
    `<nhánh>` bằng `git push origin HEAD:<nhánh>` để giữ PR".
 4. `mcp__ccd_session_mgmt__detach_session` session mới.
 5. Sửa một dòng STATE ("<task>: bàn giao sang session <tên>"), rồi **dừng**.
