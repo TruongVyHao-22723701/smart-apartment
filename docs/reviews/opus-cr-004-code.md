@@ -47,8 +47,19 @@
 | C4C-07 | ACCEPT | Đã bỏ mục chết `vietnam2026`; nhánh `too_long` giữ làm phòng thủ (DTO chặn trước) | `password-policy.ts` |
 
 ## Re-check (reviewer, after fixes)
+Re-checked at `claude/cr-004-code-f61eed@38f7320` (rebase trên `main` gồm S04). Chạy lại `password-change.test.ts` + `password-policy.test.ts`: 12/12 PASS.
+
 | ID | Verified fixed? (YES / NO) | Note |
 |---|---|---|
+| C4C-01 | YES | `auth.service.ts:211`: `found.locked_until > clock.now()` ⇒ 422 trước `verifyPassword`/`hashPassword`; kiểm lại trong tx (dòng 224) vẫn giữ. Test `C4C-01` dùng mật khẩu đúng và sai khi đang khóa: 422 cả hai, `failed_count`/hash/cờ không đổi. Không còn đoán miễn phí, không còn chênh thời gian khi đúng. Phần giới hạn tốc độ riêng: DEFER chấp nhận được, vì đã chặn ở khóa |
+| C4C-02 | YES | `auth.service.ts:226-233`: trong tx `SELECT … FROM auth_session WHERE id_hash = … AND revoked_at IS NULL FOR UPDATE`, không có ⇒ `gone` (401), không ghi gì. Thứ tự khóa `user_account` → `auth_session` giống đặt lại/`revokeAll`; `touch()` không khóa `user_account` ⇒ không thấy vòng deadlock |
+| C4C-03 | YES-DEFER-OK | (b) NT-F8 đã có assert `CSRF_INVALID` khi POST thiếu token lúc cờ bật (test dòng 175-182); (c) có test C4C-01. (a) DEFER chấp nhận được: NT-F9 đã đi qua `PATCH` thật (revoke + cờ); vòng chờ `pg_locks` vẫn có thể flaky, xử lý khi CI báo |
+| C4C-04 | YES | `session.tsx:77-87`: `me()` lỗi sau khi đổi thành công ⇒ `reload()`, không ném lỗi về form. Ca biên còn lại (cả lần nạp lại cũng lỗi mạng ⇒ form hiện lại) hiếm, không giữ finding |
+| C4C-05 | YES-DEFER-OK | Máy chủ là nơi quyết định và thông báo 422 được hiển thị; chỉ lệch khi đổi env. Chấp nhận |
+| C4C-06 | YES-DEFER-OK | Đúng là ngoài phạm vi CR-004 đã duyệt; để người dùng quyết (mục Needs the user) |
+| C4C-07 | YES | `vietnam2026` đã bỏ (grep = 0); giữ `too_long` làm lớp phòng thủ là hợp lý |
+
+Kết luận re-check: không còn finding High/Medium mở.
 
 ## Needs the user
 - C4C-06: có thêm lối "Đổi mật khẩu" tự nguyện trong giao diện cho mọi vai trò (dùng lại màn hình CR-004, API đã có)? **Mặc định: có, trong PR này hoặc PR nhỏ kế tiếp.**
