@@ -12,6 +12,7 @@ export const APPROVED_VALUES = [
   { key: 'fee.due_days', text: '15', type: 'int', basis: null },
   { key: 'billing.cutoff_day', text: '25', type: 'int', basis: null },
   { key: 'qr.default_uses', text: '1', type: 'int', basis: null },
+  { key: 'res.max_vehicles_per_unit', text: '4', type: 'int', basis: null },
 ];
 
 /** Technical keys: no request, no approval (QT only, audited at runtime changes). */

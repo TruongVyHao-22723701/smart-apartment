@@ -11,6 +11,10 @@ export type AnnouncementScope = "building" | "floor" | "project" | "unit";
 
 export type ApprovalStatus = "approved" | "cancelled" | "pending" | "rejected";
 
+export type CardKind = "resident_card" | "vehicle_card";
+
+export type CardStatus = "expired" | "issued" | "locked" | "lost";
+
 export type ConfigCategory = "deadline" | "money" | "resident_rights" | "technical" | "unclassified";
 
 export type DataOrigin = "real" | "simulated" | "synthetic";
@@ -52,6 +56,8 @@ export type ResidencyType = "cohabitant" | "owner" | "tenant";
 export type ScopeType = "building" | "global" | "unit";
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
+
+export type VehicleStatus = "active" | "ended" | "pending" | "rejected";
 
 export interface Announcement {
   body: string;
@@ -168,6 +174,19 @@ export interface Building {
   id: Generated<Int8>;
   name: string;
   project_id: Int8;
+}
+
+export interface Card {
+  building_id: Int8;
+  card_no: string;
+  created_at: Generated<Timestamp>;
+  id: Generated<Int8>;
+  kind: CardKind;
+  replaces_card_id: Int8 | null;
+  residency_id: Int8;
+  status: Generated<CardStatus>;
+  unit_id: Int8;
+  vehicle_id: Int8 | null;
 }
 
 export interface ConfigChangeRequest {
@@ -486,6 +505,30 @@ export interface UserAccount {
   status: Generated<AccountStatus>;
 }
 
+export interface Vehicle {
+  building_id: Int8;
+  created_at: Generated<Timestamp>;
+  created_by: Int8;
+  id: Generated<Int8>;
+  /**
+   * PII:direct (biển số)
+   */
+  plate_no: string;
+  residency_id: Int8;
+  status: Generated<VehicleStatus>;
+  unit_id: Int8;
+  valid_from: Timestamp;
+  valid_to: Timestamp | null;
+  /**
+   * car, motorbike, bicycle (khớp khóa fee.parking.<loại>)
+   */
+  vehicle_type: string;
+  /**
+   * cảnh báo trùng biển số / vượt giới hạn xe (FR-RES-14); chỉ cảnh báo, không chặn
+   */
+  warning_note: string | null;
+}
+
 export interface WaterTier {
   change_request_id: Int8;
   created_by: Int8;
@@ -515,6 +558,7 @@ export interface DB {
   auth_session: AuthSession;
   billing_period: BillingPeriod;
   building: Building;
+  card: Card;
   config_change_request: ConfigChangeRequest;
   config_key: ConfigKey;
   config_value: ConfigValue;
@@ -535,6 +579,7 @@ export interface DB {
   staff_alert: StaffAlert;
   unit: Unit;
   user_account: UserAccount;
+  vehicle: Vehicle;
   water_tier: WaterTier;
   water_tier_draft: WaterTierDraft;
 }
