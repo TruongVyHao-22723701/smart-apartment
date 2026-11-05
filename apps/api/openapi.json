@@ -2732,6 +2732,937 @@
         ]
       }
     },
+    "/billing-periods": {
+      "get": {
+        "operationId": "MeterController_listPeriods",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingPeriodListDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Kỳ thanh toán và trạng thái khóa chỉ số",
+        "tags": [
+          "mtr"
+        ]
+      },
+      "post": {
+        "operationId": "MeterController_openPeriod",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenPeriodDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingPeriodDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Mở kỳ theo ngày chốt hằng tháng (QT-03)",
+        "tags": [
+          "mtr"
+        ]
+      }
+    },
+    "/billing-periods/{id}/lock-readings": {
+      "post": {
+        "operationId": "MeterController_requestLock",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingPeriodDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Đề nghị khóa chỉ số kỳ (FR-MTR-07)",
+        "tags": [
+          "mtr"
+        ]
+      }
+    },
+    "/billing-periods/{id}/lock-readings/approve": {
+      "post": {
+        "operationId": "MeterController_approveLock",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingPeriodDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "BQL duyệt khóa chỉ số kỳ; thiếu chỉ số được đánh dấu (FR-MTR-06/07)",
+        "tags": [
+          "mtr"
+        ]
+      }
+    },
+    "/meters": {
+      "get": {
+        "operationId": "MeterController_listMeters",
+        "parameters": [
+          {
+            "name": "building_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "master",
+                "unit"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeterListDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Đồng hồ tổng và căn hộ trong phạm vi",
+        "tags": [
+          "mtr"
+        ]
+      }
+    },
+    "/meter-readings": {
+      "get": {
+        "operationId": "MeterController_listReadings",
+        "parameters": [
+          {
+            "name": "period_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "building_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "meter_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "recorded",
+                "verified",
+                "rejected",
+                "missing",
+                "locked"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeterReadingListDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Chỉ số theo kỳ, đồng hồ, trạng thái",
+        "tags": [
+          "mtr"
+        ]
+      },
+      "post": {
+        "operationId": "MeterController_record",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordReadingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeterReadingDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Nhập chỉ số kèm ảnh (chặn số giảm), kể cả bản giữa kỳ",
+        "tags": [
+          "mtr"
+        ]
+      }
+    },
+    "/meter-readings/{id}/verify": {
+      "post": {
+        "operationId": "MeterController_verify",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeterReadingDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Kiểm lần hai (người ghi ≠ người kiểm khi tách quyền bật)",
+        "tags": [
+          "mtr"
+        ]
+      }
+    },
+    "/meter-replacements": {
+      "get": {
+        "operationId": "MeterController_listReplacements",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "approved",
+                "rejected",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeterReplacementListDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Hồ sơ thay/quay vòng đồng hồ",
+        "tags": [
+          "mtr"
+        ]
+      },
+      "post": {
+        "operationId": "MeterController_requestReplacement",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestReplacementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeterReplacementDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Đề nghị thay/quay vòng đồng hồ (chờ BQL duyệt)",
+        "tags": [
+          "mtr"
+        ]
+      }
+    },
+    "/meter-replacements/{id}/approve": {
+      "post": {
+        "operationId": "MeterController_approveReplacement",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeterReplacementDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Trưởng/phó BQL duyệt thay đồng hồ",
+        "tags": [
+          "mtr"
+        ]
+      }
+    },
     "/announcements": {
       "post": {
         "operationId": "AnnouncementController_create",
@@ -5230,6 +6161,434 @@
         },
         "required": [
           "decision"
+        ]
+      },
+      "BillingPeriodDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "example": "2026-11"
+          },
+          "cutoff_date": {
+            "type": "string",
+            "example": "2026-11-25"
+          },
+          "period_start": {
+            "type": "string",
+            "example": "2026-10-26"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "regular",
+              "first",
+              "transition",
+              "irregular"
+            ]
+          },
+          "readings_state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "lock_requested",
+              "locked"
+            ],
+            "description": "Trạng thái khóa chỉ số (FR-MTR-07)"
+          },
+          "readings_lock_requested_by": {
+            "type": "string",
+            "nullable": true
+          },
+          "reading_locked_at": {
+            "type": "string",
+            "nullable": true
+          },
+          "locked_by": {
+            "type": "string",
+            "nullable": true
+          },
+          "financial_closed_at": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "cutoff_date",
+          "period_start",
+          "kind",
+          "readings_state",
+          "readings_lock_requested_by",
+          "reading_locked_at",
+          "locked_by",
+          "financial_closed_at"
+        ]
+      },
+      "BillingPeriodListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BillingPeriodDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "OpenPeriodDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "2026-11",
+            "description": "Mã kỳ YYYY-MM; kỳ liên tiếp, không hở"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "MeterDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "building_id": {
+            "type": "string"
+          },
+          "unit_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "null với đồng hồ tổng"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "master",
+              "unit"
+            ]
+          },
+          "serial_no": {
+            "type": "string",
+            "nullable": true
+          },
+          "digits": {
+            "type": "number"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "ended_on": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "building_id",
+          "unit_id",
+          "kind",
+          "serial_no",
+          "digits",
+          "active",
+          "ended_on"
+        ]
+      },
+      "MeterListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeterDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
+      },
+      "MeterReadingDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "meter_id": {
+            "type": "string"
+          },
+          "period_id": {
+            "type": "string"
+          },
+          "building_id": {
+            "type": "string"
+          },
+          "unit_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "value_m3_x1000": {
+            "type": "number",
+            "nullable": true,
+            "description": "null khi status=missing"
+          },
+          "consumption_m3_x1000": {
+            "type": "number",
+            "nullable": true
+          },
+          "prev_reading_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "photo_file_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "reading_kind": {
+            "type": "string",
+            "enum": [
+              "period_close",
+              "mid_period"
+            ]
+          },
+          "measured_on": {
+            "type": "string",
+            "example": "2026-11-25"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "ocr",
+              "simulated",
+              "device"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "recorded",
+              "verified",
+              "rejected",
+              "missing",
+              "locked"
+            ]
+          },
+          "recorded_by": {
+            "type": "string"
+          },
+          "verified_by": {
+            "type": "string",
+            "nullable": true
+          },
+          "verified_at": {
+            "type": "string",
+            "nullable": true
+          },
+          "recorded_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "meter_id",
+          "period_id",
+          "building_id",
+          "unit_id",
+          "value_m3_x1000",
+          "consumption_m3_x1000",
+          "prev_reading_id",
+          "photo_file_id",
+          "reading_kind",
+          "measured_on",
+          "source",
+          "status",
+          "recorded_by",
+          "verified_by",
+          "verified_at",
+          "recorded_at"
+        ]
+      },
+      "MeterReadingListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeterReadingDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
+      },
+      "RecordReadingDto": {
+        "type": "object",
+        "properties": {
+          "meter_id": {
+            "type": "string"
+          },
+          "period_id": {
+            "type": "string"
+          },
+          "value_m3_x1000": {
+            "type": "number",
+            "example": 123456,
+            "description": "Số đọc nhân 1000 (m³ × 1000), số nguyên ≥ 0"
+          },
+          "photo_file_id": {
+            "type": "string",
+            "description": "Ảnh đồng hồ đã tải lên (purpose=meter_photo); thiếu ⇒ 422 PHOTO_REQUIRED"
+          },
+          "reading_kind": {
+            "type": "string",
+            "enum": [
+              "period_close",
+              "mid_period"
+            ],
+            "default": "period_close"
+          },
+          "measured_on": {
+            "type": "string",
+            "example": "2026-11-25",
+            "description": "Ngày đo thực tế; mid_period = ngày chuyển"
+          }
+        },
+        "required": [
+          "meter_id",
+          "period_id",
+          "value_m3_x1000",
+          "reading_kind",
+          "measured_on"
+        ]
+      },
+      "MeterReplacementDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "meter_id": {
+            "type": "string"
+          },
+          "building_id": {
+            "type": "string"
+          },
+          "period_id": {
+            "type": "string"
+          },
+          "old_final_value_x1000": {
+            "type": "number"
+          },
+          "new_initial_value_x1000": {
+            "type": "number"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "requested_by": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "cancelled"
+            ]
+          },
+          "decided_by": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "meter_id",
+          "building_id",
+          "period_id",
+          "old_final_value_x1000",
+          "new_initial_value_x1000",
+          "reason",
+          "requested_by",
+          "status",
+          "decided_by",
+          "created_at"
+        ]
+      },
+      "MeterReplacementListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeterReplacementDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
+      },
+      "RequestReplacementDto": {
+        "type": "object",
+        "properties": {
+          "meter_id": {
+            "type": "string"
+          },
+          "period_id": {
+            "type": "string"
+          },
+          "old_final_value_x1000": {
+            "type": "number",
+            "example": 150000,
+            "description": "Số cuối của đồng hồ cũ (m³ × 1000)"
+          },
+          "new_initial_value_x1000": {
+            "type": "number",
+            "example": 0,
+            "description": "Số đầu của đồng hồ mới (m³ × 1000)"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Lý do thay/quay vòng; không ghi dữ liệu cá nhân (D-022)"
+          }
+        },
+        "required": [
+          "meter_id",
+          "period_id",
+          "old_final_value_x1000",
+          "new_initial_value_x1000",
+          "reason"
         ]
       },
       "CreateAnnouncementDto": {

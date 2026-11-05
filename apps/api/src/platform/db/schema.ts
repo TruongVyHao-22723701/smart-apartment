@@ -37,6 +37,14 @@ export type JsonPrimitive = boolean | number | string | null;
 
 export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
 
+export type MeterKind = "master" | "unit";
+
+export type PeriodKind = "first" | "irregular" | "regular" | "transition";
+
+export type ReadingSource = "device" | "manual" | "ocr" | "simulated";
+
+export type ReadingStatus = "locked" | "missing" | "recorded" | "rejected" | "verified";
+
 export type ResidencyStatus = "active" | "ended" | "pending" | "rejected";
 
 export type ResidencyType = "cohabitant" | "owner" | "tenant";
@@ -138,6 +146,21 @@ export interface AuthSession {
   revoked_reason: string | null;
   user_agent: string | null;
   user_id: Int8;
+}
+
+export interface BillingPeriod {
+  code: string;
+  cutoff_date: Timestamp;
+  financial_closed_at: Timestamp | null;
+  financial_closed_by: Int8 | null;
+  id: Generated<Int8>;
+  kind: Generated<PeriodKind>;
+  locked_by: Int8 | null;
+  period_start: Timestamp;
+  project_id: Int8;
+  reading_locked_at: Timestamp | null;
+  readings_lock_requested_by: Int8 | null;
+  reconciliation_file_id: Int8 | null;
 }
 
 export interface Building {
@@ -262,6 +285,50 @@ export interface LoginAttempt {
   login_id_hash: string;
   occurred_at: Generated<Timestamp>;
   success: boolean;
+}
+
+export interface Meter {
+  active: Generated<boolean>;
+  building_id: Int8;
+  digits: Generated<number>;
+  ended_on: Timestamp | null;
+  id: Generated<Int8>;
+  kind: MeterKind;
+  serial_no: string | null;
+  unit_id: Int8 | null;
+}
+
+export interface MeterReading {
+  building_id: Int8;
+  consumption_m3_x1000: Int8 | null;
+  data_origin: Generated<DataOrigin>;
+  id: Generated<Int8>;
+  is_backfill: Generated<boolean>;
+  measured_on: Timestamp;
+  meter_id: Int8;
+  period_id: Int8;
+  photo_file_id: Int8 | null;
+  prev_reading_id: Int8 | null;
+  reading_kind: Generated<string>;
+  recorded_at: Generated<Timestamp>;
+  recorded_by: Int8;
+  source: ReadingSource;
+  status: Generated<ReadingStatus>;
+  unit_id: Int8 | null;
+  value_m3_x1000: Int8 | null;
+  verified_at: Timestamp | null;
+  verified_by: Int8 | null;
+}
+
+export interface MeterReplacement {
+  created_at: Generated<Timestamp>;
+  id: Generated<Int8>;
+  meter_id: Int8;
+  new_initial_value_x1000: Int8;
+  old_final_value_x1000: Int8;
+  period_id: Int8;
+  reason: string;
+  requested_by: Int8;
 }
 
 export interface NoticeDelivery {
@@ -442,6 +509,7 @@ export interface DB {
   attachment: Attachment;
   audit_log: AuditLog;
   auth_session: AuthSession;
+  billing_period: BillingPeriod;
   building: Building;
   config_change_request: ConfigChangeRequest;
   config_key: ConfigKey;
@@ -451,6 +519,9 @@ export interface DB {
   idempotency_key: IdempotencyKey;
   job_queue: JobQueue;
   login_attempt: LoginAttempt;
+  meter: Meter;
+  meter_reading: MeterReading;
+  meter_replacement: MeterReplacement;
   notice_delivery: NoticeDelivery;
   person: Person;
   project: Project;

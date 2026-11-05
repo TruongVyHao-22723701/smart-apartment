@@ -7,6 +7,7 @@ import { ConfigPage } from './features/config/ConfigPage';
 import { AlertsPage } from './features/ntf/AlertsPage';
 import { ResidentInboxPage } from './features/ntf/ResidentInboxPage';
 import { StaffNoticesPage } from './features/ntf/StaffNoticesPage';
+import { MeterPage } from './features/meter/MeterPage';
 
 function SessionRoutes() {
   const { user, loading } = useSession();
@@ -40,6 +41,10 @@ function SessionRoutes() {
       <Route
         path="/alerts"
         element={user ? <AlertsPage key={user.id} /> : <Navigate to="/login" replace />}
+      />
+      <Route
+        path="/meters"
+        element={user ? <MeterPage key={user.id} /> : <Navigate to="/login" replace />}
       />
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <LoginPage />} />
       <Route
