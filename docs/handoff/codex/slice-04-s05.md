@@ -69,6 +69,7 @@ Lệnh: `npm run typecheck lint format:check build test test:authz deps:check`, 
 | Q3 | Yêu cầu khóa khi còn bản ghi chưa kiểm | Cho phép; BQL thấy số bản ghi chưa kiểm khi duyệt (không có BR bắt buộc kiểm trước khóa) |
 | Q4 | Chuyển nhà giữa kỳ cần quan hệ cư trú kết thúc | Không ràng buộc ở S05 (S01 không có cổng đọc ngược); ghi nhận tại ngày chuyển |
 | Q5 | Từ chối yêu cầu khóa | Không có endpoint riêng trong api §8.4; yêu cầu mới sau khi BQL không duyệt dùng `cancelPending` khi nộp lại |
+| Q7 | Khóa chỉ số theo kỳ hay kỳ × tòa | Theo kỳ toàn dự án (cột khóa nằm trên `billing_period`); đề nghị/duyệt chỉ cần vai có action, không gắn tòa (PROPOSAL, nêu trong PR) |
 | Q6 | Kỳ đầu tiên | `kind=first`, `period_start` = ngày chốt − 1 tháng + 1 ngày |
 
 ## 9. Checkpoint
