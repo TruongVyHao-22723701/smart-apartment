@@ -81,7 +81,8 @@ def message(tokens, level):
         "trong STATE, đúng brief, không mở rộng phạm vi. Trần D-120 chỉ áp cho session do Claude tự mở: trước khi mở task MỚI, gọi "
         "mcp__ccd_session_mgmt__list_sessions {linked:true}; nếu đã có 2 session do Claude mở đang chạy (không tính session này, "
         "không tính session người dùng tự mở) thì chỉ ghi handoff + STATE rồi dừng, KHÔNG mở task mới. "
-        "Bàn giao thay chính session này cho CÙNG task (một đổi một) luôn được phép. Không tự nén ngữ cảnh."
+        "Bàn giao thay chính session này cho CÙNG task (một đổi một) luôn được phép. Không tự nén ngữ cảnh. "
+        "Prompt session mới nêu skill: lát S02…S19 dùng implement-business-slice; task xong thì chạy session-retro (bàn giao giữa chừng: chưa chạy)."
     )
 
 
