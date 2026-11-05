@@ -3,6 +3,7 @@ import { BatchService } from './batch.service';
 import { DraftJobs } from './draft.job';
 import { FeeCalculator } from './fee.calculator';
 import { FeeController } from './fee.controller';
+import { IssueJobs } from './issue.job';
 import { NoticeService } from './notice.service';
 
 /** FEE (layer L4, data-model §6A): formulas, draft batches, notices and the approval chain; issue follows in S06-4. */
@@ -10,7 +11,7 @@ import { NoticeService } from './notice.service';
 export class FeeModule {
   /**
    * `auth` (PolicyEnforcer), `cfg` (ConfigReader), `mtr` (ConsumptionReader, BillingPeriodReader),
-   * `vehicle` (VehicleCountReader) and `space` (ProjectReader, UnitAreaReader) are the app's module
+   * `vehicle` (VehicleCountReader) and `space` (ProjectReader, UnitAreaReader), `pay` (LedgerService) and `ntf` (NotificationPort) are the app's module
    * instances; FEE reads their data only through those gates.
    */
   static register(
@@ -19,12 +20,14 @@ export class FeeModule {
     mtr: DynamicModule,
     vehicle: DynamicModule,
     space: DynamicModule,
+    pay: DynamicModule,
+    ntf: DynamicModule,
   ): DynamicModule {
     return {
       module: FeeModule,
-      imports: [auth, cfg, mtr, vehicle, space],
+      imports: [auth, cfg, mtr, vehicle, space, pay, ntf],
       controllers: [FeeController],
-      providers: [FeeCalculator, BatchService, NoticeService, DraftJobs],
+      providers: [FeeCalculator, BatchService, NoticeService, DraftJobs, IssueJobs],
       exports: [FeeCalculator],
     };
   }

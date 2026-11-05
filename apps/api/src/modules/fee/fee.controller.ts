@@ -28,6 +28,7 @@ import {
   BatchListDto,
   DraftBatchDto,
   DraftBatchResultDto,
+  IssueResultDto,
   ListBatchesQuery,
   ListNoticesQuery,
   NoticeDto,
@@ -183,6 +184,24 @@ export class FeeController {
     @Headers('idempotency-key') key: string | undefined,
   ): Promise<BatchDto> {
     return this.batches.approveBqt(actor, id, info(req, key));
+  }
+
+  @RequireAction('fee_notice.approve')
+  @Post('fee-batches/:id/issue')
+  @HttpCode(202)
+  @ApiOperation({
+    summary: 'Phát hành lô đã duyệt (job cha/con: khoản phải thu, Dư có, thông báo)',
+  })
+  @ApiHeader({ name: 'Idempotency-Key', required: false })
+  @ApiAcceptedResponse({ type: IssueResultDto })
+  @ApiProblemResponses(401, 403, 404, 409, 422)
+  issue(
+    @CurrentActor() actor: Actor,
+    @Param('id') id: string,
+    @Req() req: FeeRequest,
+    @Headers('idempotency-key') key: string | undefined,
+  ): Promise<IssueResultDto> {
+    return this.batches.issue(actor, id, info(req, key));
   }
 
   /** Three actions may reject; the service picks the first one the caller holds. */

@@ -254,3 +254,9 @@ export class DraftBatchResultDto {
   @ApiProperty() version!: number;
   @ApiProperty({ description: 'Job cha; theo dõi bằng GET /jobs/{id}' }) job_id!: string;
 }
+
+export class IssueResultDto {
+  @ApiProperty() batch_id!: string;
+  @ApiProperty({ description: 'Job cha phát hành; tiến độ: GET /jobs/{id} và issue_state của lô' })
+  job_id!: string;
+}

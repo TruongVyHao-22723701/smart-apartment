@@ -17,12 +17,15 @@ import {
 import { BillingPeriodReader } from '../mtr';
 import { ProjectReader, UnitAreaReader } from '../res';
 import { draftDedupeKey } from './draft.job';
+import { issueDoneKey } from './issue.job';
 import {
   BATCH_APPROVER_ROLE,
   BATCH_SUBJECT,
   DEFAULT_LIMIT,
   ID,
   JOB_DRAFT,
+  JOB_ISSUE,
+  JOB_ISSUE_DONE,
   type RequestInfo,
   conflict,
   decodeCursor,
@@ -39,6 +42,7 @@ import type {
   BatchStepDto,
   DraftBatchDto,
   DraftBatchResultDto,
+  IssueResultDto,
   ListBatchesQuery,
 } from './fee.dto';
 
@@ -406,6 +410,81 @@ export class BatchService {
       if (pgCode(err) === '23505') throw conflict('BATCH_EXISTS', 'Lô của kỳ và tòa đã tồn tại');
       throw err;
     }
+  }
+
+  // ---------------------------------------------------------------- issue
+  /**
+   * FR-FEE-08: starts the issue of an approved batch as a parent job. The finalizer is enqueued here, in the
+   * same transaction, so a dead parent cannot leave the batch in `issuing` for ever; an `issuing` batch whose job
+   * tree has ended is repaired by calling this again (it runs as a retry).
+   */
+  async issue(actor: Actor, id: string, req: RequestInfo): Promise<IssueResultDto> {
+    await this.enforcer.authorizeObject(actor, A.approve, () => this.batchRef(id), req.requestId);
+    return this.tx.run(async (tx) => {
+      if (req.idempotencyKey !== undefined) {
+        const claim = await this.idempotency.claim(tx, {
+          key: req.idempotencyKey,
+          userId: actor.userId,
+          endpoint: normalizeEndpoint(req.method, req.url),
+          requestHash: requestHash({ id }),
+        });
+        if (claim.kind === 'replay') return claim.body as IssueResultDto;
+      }
+      const batch = await loadBatch(tx, id, true);
+      if (!batch) throw notFound();
+      if (batch.status !== 'approved') {
+        throw conflict('BATCH_NOT_APPROVED', 'Lô chưa được duyệt hoặc đã phát hành');
+      }
+      await this.assertUnchanged(tx, batch);
+      const period = await this.periods.get(tx, batch.period_id);
+      if (!period) throw notFound();
+      if (period.financialClosed) throw conflict('PERIOD_CLOSED', 'Kỳ đã đóng sổ');
+      if (batch.issue_state === 'issued') throw conflict('BATCH_ISSUED', 'Lô đã phát hành');
+      if (batch.issue_state === 'issuing' && batch.issue_job_id !== null) {
+        const job = await this.queue.getStatus(tx, batch.issue_job_id);
+        if (job && (job.status === 'queued' || job.status === 'running')) {
+          throw conflict('ISSUE_RUNNING', 'Lô đang được phát hành');
+        }
+      }
+      const retry = batch.issue_job_id !== null;
+      const parent = await this.queue.enqueue(tx, {
+        kind: JOB_ISSUE,
+        payload: { batch_id: batch.id, version: batch.version, requested_by: actor.userId },
+        dedupeKey: retry
+          ? `fee.generate:${batch.id}:${batch.version}:after${batch.issue_job_id}`
+          : `fee.generate:${batch.id}:${batch.version}`,
+        requestedBy: actor.userId,
+      });
+      if (!parent.created) throw conflict('ISSUE_RUNNING', 'Lô đang được phát hành');
+      await tx.db
+        .updateTable('fee_batch')
+        .set({ issue_state: 'issuing', issue_job_id: parent.id })
+        .where('id', '=', batch.id)
+        .execute();
+      await this.queue.enqueue(tx, {
+        kind: JOB_ISSUE_DONE,
+        payload: {
+          batch_id: batch.id,
+          version: batch.version,
+          parent_id: parent.id,
+          chunk: 0,
+          requested_by: actor.userId,
+        },
+        dedupeKey: issueDoneKey(parent.id, 0),
+        runAt: new Date(this.clock.now().getTime() + 5_000),
+        maxAttempts: 20,
+      });
+      await this.record(tx, actor, req, 'fee_batch.issue', batch, {
+        version: batch.version,
+        job_id: parent.id,
+        retry,
+      });
+      const result: IssueResultDto = { batch_id: batch.id, job_id: parent.id };
+      if (req.idempotencyKey !== undefined) {
+        await this.idempotency.complete(tx, req.idempotencyKey, 202, result);
+      }
+      return result;
+    });
   }
 
   // ---------------------------------------------------------------- approval chain
