@@ -15,7 +15,7 @@ Quy tắc chung vẫn ở `AGENTS.md`. Tệp này chỉ quy định cách chia s
 ## 2. Khi nào tách song song
 
 Tách thành session riêng khi đủ **cả bốn**: phụ thuộc trong plan §6/§7 đã merge; không chung module/tệp sở hữu với session đang chạy;
-không cần kết quả của nhau; tự kết thúc bằng PR riêng. **Tối đa 2 session Claude chạy cùng lúc (tính cả `coordinator`; D-120, thay mức 4 của D-119).** Trước khi mở session, `list_sessions {linked:true}`; đủ 2 đang chạy thì chờ.
+không cần kết quả của nhau; tự kết thúc bằng PR riêng. **Tối đa 2 session do Claude tự mở chạy cùng lúc (D-120, thay mức 4 của D-119).** Trần này chỉ áp cho việc Claude tự điều phối: session người dùng tự mở không bị giới hạn và không tính vào trần. Trước khi mở task mới, `list_sessions {linked:true}`; đủ 2 session do Claude mở đang chạy thì chờ. Bàn giao một đổi một cho cùng task luôn được phép. Người dùng tự mở nhiều session thì tự chịu trách nhiệm về tải: mỗi session thêm ~80K token nền và cùng dùng một quota Pro; vẫn theo luật một worktree/nhánh cho mỗi task.
 Điểm nóng dùng chung (`app.module.ts`, `platform/db/schema.ts`, `openapi.json`, `apps/web/src/api/schema.ts`, `apps/web/src/App.tsx`,
 `db/seed/data.mjs`, `tests/authz/fixtures`): rebase và sinh lại, không merge tay; migration đổi tên timestamp sau migration mới nhất của `main`.
 

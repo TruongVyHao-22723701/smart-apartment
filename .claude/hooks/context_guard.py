@@ -78,9 +78,10 @@ def message(tokens, level):
         "push về nhánh <nhánh> bằng git push origin HEAD:<nhánh>'; (4) mcp__ccd_session_mgmt__detach_session session mới; "
         "(5) cập nhật một dòng docs/plan/STATE.md rồi DỪNG, không làm thêm việc. "
         "Nếu task đã xong (PR merge, không còn bước): thay (2)-(3) bằng mở session fresh cho MỘT task kế tiếp chưa bị chặn "
-        "trong STATE, đúng brief, không mở rộng phạm vi. Trần 2 session chạy cùng lúc (D-120): trước khi mở, gọi "
-        "mcp__ccd_session_mgmt__list_sessions {linked:true}; nếu đã có 2 session đang chạy (tính cả session này) thì chỉ "
-        "ghi handoff + STATE rồi dừng, KHÔNG mở thêm. Không tự nén ngữ cảnh."
+        "trong STATE, đúng brief, không mở rộng phạm vi. Trần D-120 chỉ áp cho session do Claude tự mở: trước khi mở task MỚI, gọi "
+        "mcp__ccd_session_mgmt__list_sessions {linked:true}; nếu đã có 2 session do Claude mở đang chạy (không tính session này, "
+        "không tính session người dùng tự mở) thì chỉ ghi handoff + STATE rồi dừng, KHÔNG mở task mới. "
+        "Bàn giao thay chính session này cho CÙNG task (một đổi một) luôn được phép. Không tự nén ngữ cảnh."
     )
 
 
