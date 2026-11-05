@@ -5,3 +5,4 @@ export {
   type ConsumptionSegment,
   type UnitConsumption,
 } from './consumption.reader';
+export { BillingPeriodReader, type PeriodInfo } from './period.reader';
