@@ -122,8 +122,10 @@ describe('login and role shells (T08-L0A-10)', () => {
       target: { value: 'ACCOUNTANT' },
     });
     expect(screen.getByRole('heading', { name: 'Trang chủ · Kế toán' })).toBeTruthy();
-    expect(document.activeElement).toBe(
-      screen.getByRole('heading', { name: 'Trang chủ · Kế toán' }),
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole('heading', { name: 'Trang chủ · Kế toán' }),
+      ),
     );
   });
 
@@ -260,7 +262,8 @@ describe('login and role shells (T08-L0A-10)', () => {
       'Vui lòng kiểm tra tên đăng nhập.',
     );
     expect(screen.getByLabelText('Mật khẩu').getAttribute('aria-invalid')).toBeNull();
-    expect(document.activeElement).toBe(screen.getByRole('alert'));
+    // Focus moves in an effect after the alert renders; do not assert it synchronously.
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('alert')));
   });
 
   it('uses server text for an unmapped business code rather than losing the explanation', async () => {
