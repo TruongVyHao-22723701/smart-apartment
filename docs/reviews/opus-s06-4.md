@@ -34,7 +34,7 @@ H1 yes (finalizer enqueued by the endpoint without `parentJobId`; issuing + term
 | RV-01 | Fixed: CAS `RETURNING` reads `dateText('due_date')`; `batch.test.ts` asserts `receivable.due_date::text` (also run with `TZ=Asia/Bangkok`, PASS). |
 | RV-02 | Fixed: default `FEE_ISSUE_CHUNK` = 10 (PROPOSAL, tuning only); bench race covers 10 and 50. |
 | RV-03 | Fixed: negative-credit check joins `unit`, no `.catch`. Stub limitation stated in the PR; repeat-3x not done (single run, noisy machine). |
-| RV-04 | OPEN, ASK for the user: `issue_rest` stays the default; `hold` release path / period-close block is not built (carried to S07/S13). |
+| RV-04 | User decided (06/11/2026): defer. `issue_rest` stays the default; `hold` is documented as "held until per-notice issue in S07"; period-close block over held notices carried to S13. |
 | RV-05 | Fixed: missing `Idempotency-Key` ⇒ 400 (after authorization), OpenAPI `required: true`, web sends it; test added. |
 | RV-06 | Fixed: `issue-policy.test.ts` re-queues finished chunks (no duplicate receivable/announcement) and kills the finalizer then re-POSTs. |
 | RV-07…11 | Low: carried (S13 brief / data-model §6 note); not changed here. |
