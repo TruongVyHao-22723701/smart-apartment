@@ -24,3 +24,14 @@
 
 ## Lệnh kiểm
 `npm run db:migrate && db:types && openapi && api:client`, rồi `typecheck lint format:check build test test:authz deps:check` và `scripts/check.ps1`.
+
+## Trạng thái bàn giao (06/11/2026, ngữ cảnh ≥ 300k)
+**Đã làm:** migration + module `amn` (S12-1/2/3 trong một nhánh), test `apps/api/test/amn/amenity.test.ts` (26 ca), review opus `docs/reviews/opus-s12.md` (0 High, 4 Medium, 6 Low). Đã sửa AMN-01 (bắt buộc Idempotency-Key khi đặt), AMN-02 (`RESIDENCY_AMBIGUOUS` + `residency_id`), AMN-03 (lưới = slot + 2×đệm, phương án không CR), AMN-04 (kiểm hiệu lực ở ngày đặt). Low AMN-05…10 DEFER (đã ghi Author response).
+**Đã chạy PASS:** typecheck, lint, format:check, deps:check, test:authz (104), build, test AMN 26/26 (trước sửa AMN-03).
+**Còn lại (làm theo thứ tự):**
+1. Chạy lại `npx vitest run --root apps/api test/amn` sau sửa AMN-03 (ghi log ra tệp). Lần chạy toàn bộ trước có 14 lỗi ở `test/cfg` và `test/mtr` do chạy song song trên cùng DB với test AMN; chạy riêng `test/cfg test/mtr test/fee test/pay test/tkt` để xác nhận không do S12 (đã chạy nền, kết quả chưa đọc).
+2. Opus re-check ngắn (điền cột Re-check trong `opus-s12.md`).
+3. `git fetch && git rebase origin/main`; đổi tên migration sau cái mới nhất trên main; `db:types`, `openapi`, `api:client`; `format:check`, `scripts/check.ps1`.
+4. Đầu `state-history.md` §1 một dòng + sửa Phase/Next trong STATE; thêm bài học vào `docs/plan/lessons.md` (session-retro).
+5. Push `claude/s12-amenity`, mở PR theo `.github/pull_request_template.md` (ghi các ASK: quota theo căn, thiếu endpoint no-show/từ chối, AMN-03 CR nếu muốn đệm một phía, AMN-06/09). KHÔNG tự merge.
+**DB dev:** `docker compose -p sa-s12 up -d db`, `.env` cổng 55412 (đã có trong worktree, git-ignored).

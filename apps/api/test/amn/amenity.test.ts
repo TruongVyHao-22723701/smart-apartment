@@ -178,7 +178,7 @@ describe.skipIf(!hasDb)('AMN amenities and bookings (T08-S12)', { timeout: 120_0
       s,
       '/amenity-bookings',
       { amenity_id: amenity, unit_id: unit, start_at: start, end_at: end, ...extra },
-      key,
+      key ?? `bk-${randomUUID()}`,
     );
   const hour = (s: Session, amenity: string, unit: string, day: number, h: number, extra = {}) =>
     book(
@@ -365,8 +365,8 @@ describe.skipIf(!hasDb)('AMN amenities and bookings (T08-S12)', { timeout: 120_0
       await hour(res2, id, unit2, 3, 18)
         .expect(409)
         .expect((r) => expect(r.body.code).toBe('SLOT_TAKEN'));
-      await hour(res2, id, unit2, 3, 19).expect(409); // inside the 15 min buffer
-      await hour(res2, id, unit2, 3, 20).expect(201);
+      await hour(res2, id, unit2, 3, 19).expect(422); // off the grid: slots sit 60 + 2 × 15 min apart
+      await book(res2, id, unit2, at(3, '19:30'), at(3, '20:30')).expect(201); // next slot, buffer kept
       await hour(res2, id, unit2, 4, 5).expect(422); // before opening
       await hour(res2, id, unit2, 4, 22).expect(422); // ends after closing
       await book(res2, id, unit2, at(4, '10:30'), at(4, '11:30')).expect(422); // off the grid
@@ -470,6 +470,39 @@ describe.skipIf(!hasDb)('AMN amenities and bookings (T08-S12)', { timeout: 120_0
       );
       expect(results.filter((r) => r.status === 201)).toHaveLength(1);
       expect(results.filter((r) => r.status === 422)).toHaveLength(4);
+    });
+  });
+
+  describe('booking: contract checks (api-contract §2, §5)', () => {
+    it('AMN-01: a booking without Idempotency-Key is refused', async () => {
+      const id = await makeAmenity();
+      await post(res1, '/amenity-bookings', {
+        amenity_id: id,
+        unit_id: unit1,
+        start_at: at(7, '09:00'),
+        end_at: at(7, '10:00'),
+      }).expect(400);
+    });
+
+    it('AMN-02: two effective relations on a unit need residency_id; AMN-04: a booking past valid_to is refused', async () => {
+      const id = await makeAmenity();
+      const person = await insertPerson(pool, 'Dup', hcA.userId);
+      const unit = await newUnit(buildingA, 'D');
+      const r1 = await activate(person, unit);
+      const made = await post(hcA, '/residencies', {
+        person_id: person,
+        unit_id: unit,
+        type: 'owner',
+        valid_from: RELATION_FROM,
+      }).expect(201);
+      await post(bql, `/residencies/${made.body.id}/approve`).expect(200);
+      const dual = await newSession('RESIDENT', { unit, building: buildingA }, person);
+      await hour(dual, id, unit, 7, 9)
+        .expect(422)
+        .expect((r) => expect(r.body.code).toBe('RESIDENCY_AMBIGUOUS'));
+      await hour(dual, id, unit, 7, 9, { residency_id: made.body.id }).expect(201);
+      await hour(dual, id, unit, 7, 10, { residency_id: '999999999' }).expect(404);
+      expect(r1).not.toBe(made.body.id);
     });
   });
 

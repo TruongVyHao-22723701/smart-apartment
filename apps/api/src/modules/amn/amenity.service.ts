@@ -335,7 +335,9 @@ export class AmenityService {
       const now = this.clock.now();
       const slots: AvailabilitySlotDto[] = [];
       const starts: number[] = [];
-      for (let m = from; m + step <= to; m += step) starts.push(m);
+      // Slot mode keeps the buffer on both sides of a booking, so slots sit `slot + 2 × buffer` apart.
+      const pitch = rule.mode === 'slot' ? step + 2 * rule.buffer_minutes : step;
+      for (let m = from; m + step <= to; m += pitch) starts.push(m);
       if (rule.mode === 'slot') {
         const buffer = rule.buffer_minutes * 60_000;
         const busy = await tx.db

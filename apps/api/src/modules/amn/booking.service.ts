@@ -107,8 +107,15 @@ export class BookingService {
     const end = new Date(input.end_at);
     const guests = input.guests ?? 0;
     return this.tx.run((tx) =>
-      idempotent(this.idempotency, tx, actor, req, input, 201, () =>
-        this.bookIn(tx, actor, input, unit, start, end, guests, req),
+      idempotent(
+        this.idempotency,
+        tx,
+        actor,
+        req,
+        input,
+        201,
+        () => this.bookIn(tx, actor, input, unit, start, end, guests, req),
+        true,
       ),
     );
   }
@@ -147,7 +154,12 @@ export class BookingService {
     // (which takes it too). After it the relation is read again, so a relation that ended in the
     // meantime is seen and no booking is left on it.
     await lockUnitQuota(tx, unit.unitId);
-    const residencyId = await this.residencyOf(actor, unit.unitId);
+    const residencyId = await this.residencyOf(
+      actor,
+      unit.unitId,
+      localDate(start),
+      input.residency_id,
+    );
     if (rule.quota_count !== null && rule.quota_period !== null) {
       const window = quotaWindow(rule.quota_period as 'week' | 'month', localDate(start));
       const used = await tx.db
@@ -261,17 +273,40 @@ export class BookingService {
     }
     const from = minuteOfDay(start);
     if (from < open || from + step > close) throw invalid('start_at', 'outside_opening_hours');
-    if ((from - open) % step !== 0) throw invalid('start_at', 'not_on_slot_grid');
+    // The buffer is kept on both sides of a booking (DBML), so slots sit `slot + 2 × buffer` apart (AMN-03).
+    const pitch = rule.mode === 'slot' ? step + 2 * rule.buffer_minutes : step;
+    if ((from - open) % pitch !== 0) throw invalid('start_at', 'not_on_slot_grid');
   }
 
-  /** The caller's effective relation on the unit today; the lowest id if there are several. */
-  private async residencyOf(actor: Actor, unitId: string): Promise<string> {
+  /**
+   * The caller's relation on the unit that is effective today and still covers the day of the booking
+   * (a relation with a known `valid_to` cannot book beyond it). Several matches need `residency_id`.
+   */
+  private async residencyOf(
+    actor: Actor,
+    unitId: string,
+    day: string,
+    wanted?: string,
+  ): Promise<string> {
     if (actor.personId === undefined) throw notFound();
     const today = this.clock.today();
-    const rows = (await this.residencies.forPerson(actor.personId))
-      .filter((r) => r.unitId === unitId && isEffectiveResidency(r, today))
-      .sort((a, b) => Number(BigInt(a.id) - BigInt(b.id)));
+    const rows = (await this.residencies.forPerson(actor.personId)).filter(
+      (r) => r.unitId === unitId && isEffectiveResidency(r, today) && isEffectiveResidency(r, day),
+    );
+    if (wanted !== undefined) {
+      const hit = rows.find((r) => r.id === wanted);
+      if (!hit) throw notFound();
+      return hit.id;
+    }
     if (rows.length === 0) throw notFound();
+    if (rows.length > 1) {
+      throw new AppError(
+        422,
+        'RESIDENCY_AMBIGUOUS',
+        'Có nhiều quan hệ cư trú hiệu lực trên căn này',
+        'Gửi residency_id',
+      );
+    }
     return (rows[0] as { id: string }).id;
   }
 

@@ -154,6 +154,13 @@ export class CreateBookingDto {
   @ApiProperty({ example: '2026-10-20T19:00:00+07:00' })
   @IsISO8601({ strict: true })
   end_at!: string;
+  @ApiProperty({
+    required: false,
+    description: 'Chỉ khi người gọi có nhiều quan hệ hiệu lực trên căn (422 RESIDENCY_AMBIGUOUS)',
+  })
+  @IsOptional()
+  @Matches(ID)
+  residency_id?: string;
   @ApiProperty({ required: false, default: 0, description: 'Số khách đi cùng (FR-AMN-07)' })
   @IsOptional()
   @Transform(toNumber)

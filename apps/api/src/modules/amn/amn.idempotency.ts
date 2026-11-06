@@ -1,4 +1,5 @@
 import {
+  AppError,
   type IdempotencyService,
   type TxContext,
   normalizeEndpoint,
@@ -21,8 +22,16 @@ export async function idempotent<T>(
   body: unknown,
   status: number,
   run: () => Promise<T>,
+  required = false,
 ): Promise<T> {
-  if (req.idempotencyKey === undefined) return run();
+  if (req.idempotencyKey === undefined) {
+    if (required) {
+      throw new AppError(400, 'BAD_REQUEST', 'Thiếu Idempotency-Key', undefined, [
+        { field: 'Idempotency-Key', code: 'required' },
+      ]);
+    }
+    return run();
+  }
   const claim = await idempotency.claim(tx, {
     key: req.idempotencyKey,
     userId: actor.userId,
