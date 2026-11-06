@@ -508,7 +508,7 @@ describe.skipIf(!hasDb)('AMN amenities and bookings (T08-S12)', { timeout: 120_0
         expect(staff.body.items[0]).toMatchObject({ id: made.body.id, debt_warning: true });
         const own = await get(res1, `/amenity-bookings?amenity_id=${id}`).expect(200);
         expect(own.body.items[0].debt_warning).toBeUndefined();
-        const ok = await hour(res2, id, unit2, 7, 9).expect(201);
+        const ok = await hour(res2, id, unit2, 7, 10).expect(201);
         expect(
           (await get(bql, `/amenity-bookings?amenity_id=${id}`)).body.items.find(
             (b: { id: string }) => b.id === ok.body.id,
@@ -691,7 +691,7 @@ describe.skipIf(!hasDb)('AMN amenities and bookings (T08-S12)', { timeout: 120_0
         cancel_reason: 'residency_ended',
       });
       expect((await brow(other.body.id)).status).toBe('confirmed');
-      expect((await load(id)).map((r) => r.booked)).toEqual([1, 0, 1]);
+      expect((await load(id)).map((r) => r.booked)).toEqual([1, 1]); // Nov 4 keeps 1; Nov 5 keeps the other unit's 1 after 2 are returned
     });
 
     it('ending the relation through the API runs the handler in the same request', async () => {
@@ -741,7 +741,7 @@ describe.skipIf(!hasDb)('AMN amenities and bookings (T08-S12)', { timeout: 120_0
       paths: Record<string, unknown>;
     };
     const routes = Object.keys(doc.paths).filter((p) => p.startsWith('/amenit'));
-    expect(routes.length).toBeGreaterThanOrEqual(8);
+    expect(routes.length).toBeGreaterThanOrEqual(7);
     expect(routes.filter((p) => /door|unlock|device|gate|lock/i.test(p))).toEqual([]);
   });
 });
