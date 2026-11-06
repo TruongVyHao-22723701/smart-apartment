@@ -37,5 +37,25 @@ export class TicketFileReferences implements OnModuleInit {
           .limit(1)
           .executeTakeFirst()) !== undefined,
     });
+    this.registry.register({
+      name: 'incident_log.evidence_file_id',
+      isReferenced: async (tx, fileId) =>
+        (await tx.db
+          .selectFrom('incident_log')
+          .select('id')
+          .where('evidence_file_id', '=', fileId)
+          .limit(1)
+          .executeTakeFirst()) !== undefined,
+    });
+    this.registry.register({
+      name: 'incident.clearance_file_id',
+      isReferenced: async (tx, fileId) =>
+        (await tx.db
+          .selectFrom('incident')
+          .select('id')
+          .where('clearance_file_id', '=', fileId)
+          .limit(1)
+          .executeTakeFirst()) !== undefined,
+    });
   }
 }
