@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { ProblemNotice, problemOf, type UiProblem } from './problems';
 import { useSession } from '../features/auth/session';
+import { createSessionApi } from '../features/auth/session-api';
 import { ResidentArea } from '../features/res/HistoryPage';
+import { EmergencyContact, UrgentReport } from '../features/tkt/IncidentPage';
 
 /** Order matches ui-flows §2 (KT precedes TQ within their shared row). */
 // U1 / D-100: shell selection is UI convenience; the server always decides authorization.
@@ -23,6 +25,7 @@ export function RoleShell() {
   const roles = ROLE_SHELLS.filter((role) => user?.roles.some((r) => r.role_code === role.code));
   const [selected, setSelected] = useState<string>();
   const [hasCurrentResidency, setHasCurrentResidency] = useState(false);
+  const api = useMemo(() => createSessionApi(() => window.location.assign('/login')), []);
   const role = roles.find((r) => r.code === selected) ?? roles[0];
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -106,6 +109,11 @@ export function RoleShell() {
               Cảnh báo nhân viên
             </Link>
           )}
+          {role && ['ADMIN_CSKH', 'BQL_HEAD', 'BQT_REP', 'TECH', 'GUARD'].includes(role.code) && (
+            <Link className="block min-h-12 py-3 text-teal-800 underline" to="/incidents">
+              Sự cố khẩn
+            </Link>
+          )}
           {role && ['RESIDENT', 'ADMIN_CSKH', 'BQL_HEAD', 'TECH'].includes(role.code) && (
             <Link className="block min-h-12 py-3 text-teal-800 underline" to="/tickets">
               {role.code === 'RESIDENT'
@@ -158,7 +166,14 @@ export function RoleShell() {
             {role ? `Trang chủ · ${role.label}` : 'Chưa có vai trò được hỗ trợ'}
           </h1>
           {role?.code === 'RESIDENT' ? (
-            <div className="mt-6">
+            <div className="mt-6 space-y-4">
+              <EmergencyContact api={api} />
+              <UrgentReport
+                api={api}
+                units={(user?.roles ?? [])
+                  .filter((r) => r.role_code === 'RESIDENT' && r.unit_id !== null)
+                  .map((r) => r.unit_id as string)}
+              />
               <ResidentArea embedded onCurrentRights={setHasCurrentResidency} />
             </div>
           ) : (

@@ -92,9 +92,19 @@ export class TicketService {
 
   // ---------------------------------------------------------------- create
 
-  async create(actor: Actor, input: CreateTicketDto, req: RequestInfo): Promise<TicketDto> {
+  /**
+   * `opts` serves `POST /incident-reports` (FR-EMG-01): the caller is checked against
+   * `incident.report`, the ticket is filed as an urgent report and the desk and board are alerted
+   * in the same transaction. No AI is involved (BR-711).
+   */
+  async create(
+    actor: Actor,
+    input: CreateTicketDto,
+    req: RequestInfo,
+    opts: { action?: string; urgent?: boolean } = {},
+  ): Promise<TicketDto> {
     const onBehalf = actor.assignments.every((a) => a.role !== 'RESIDENT');
-    const action = onBehalf ? 'ticket.create_on_behalf' : 'ticket.create';
+    const action = opts.action ?? (onBehalf ? 'ticket.create_on_behalf' : 'ticket.create');
     await this.enforcer.authorizeAction(actor, action, req.requestId);
     let resource: Resource;
     if (input.unit_id !== undefined) {
@@ -124,13 +134,23 @@ export class TicketService {
           reporter_residency_id: residencyId,
           entered_by: onBehalf ? actor.userId : null,
           description: input.description,
-          priority_selected: input.priority_selected ?? null,
+          priority_selected: opts.urgent === true ? 'urgent' : (input.priority_selected ?? null),
           status: 'new',
           created_by: actor.userId,
         })
         .returning('id')
         .executeTakeFirstOrThrow();
       await this.history(tx, inserted.id, null, 'new', actor.userId, null);
+      if (opts.urgent === true) {
+        await this.notify.raiseStaffAlert(tx, {
+          kind: 'urgent_report',
+          objectType: OWNER,
+          objectId: inserted.id,
+          buildingId,
+          roles: ['ADMIN_CSKH', 'BQL_HEAD'],
+          slot: 'report',
+        });
+      }
       if (input.attachment_file_ids?.length) {
         await this.attachments.attach(tx, {
           ownerType: OWNER,
@@ -151,7 +171,8 @@ export class TicketService {
         after: {
           unit_id: unitId,
           on_behalf: onBehalf,
-          priority_selected: input.priority_selected ?? null,
+          priority_selected: opts.urgent === true ? 'urgent' : (input.priority_selected ?? null),
+          urgent_report: opts.urgent === true,
         },
         correlationId: req.requestId,
       });
