@@ -78,6 +78,8 @@ Kiểm thử KHÔNG được người review chạy lại (dựa trên báo cáo
 | RV-07 | YES | `dto()` che `opened_by` khi `summaryOnly`; test BQT assert `opened_by` null. `ticket_id`, `recovery_confirmed_at` vẫn trả (id/thời điểm, không tên) — chấp nhận. |
 | RV-10 | YES | CHECK có `closed_by <> recovery_confirmed_by`; trigger `incident_final_state_trg` (BEFORE UPDATE) chặn rời `closed`/`downgraded`. Trigger không cần GRANT cho `sa_app` (PostgreSQL chỉ kiểm EXECUTE lúc tạo trigger). Test RV-10 chạy UPDATE trực tiếp: rời `closed` bị từ chối (chỉ trigger chặn được ca này) và `closed_by = recovery_confirmed_by` bị CHECK từ chối — có ý nghĩa. |
 | RV-12 | YES | `open` ghi lý do vào cột `reason` của audit (service:167); test FR-EMG-01 assert `audit_log.reason = 'Kỹ thuật trực ca'`. |
+| RV-14 | YES | `decideDowngrade` chỉ trả `SAME_PERSON` khi `decision === 'approve'` (kiểm vẫn nằm sau `load(..., true)` nên không có tranh chấp mới); người đề nghị `reject` = rút, vẫn bắt buộc lý do, có log + audit `reason`. Test mới: BQL tự đề nghị rồi tự `reject` ⇒ 200 và `status = in_progress`; tự `approve` vẫn 409 `SAME_PERSON`. Web chỉ vô hiệu nút "Duyệt" cho người đề nghị, kèm ghi chú. Hết ngõ cụt ở `pending_downgrade`. |
+| RV-15 | YES | Chú thích `FALLBACK_CLEARANCE_TYPES` đổi thành "adds to"; đầu migration bỏ cột không tồn tại, thêm trigger; `ReopenIncidentDto` riêng (cùng ràng buộc `reason` 3–2000) dùng ở controller + service; `openapi.json` và `apps/web/src/api/schema.ts` đã sinh lại (có `ReopenIncidentDto`). |
 
 ## Needs the user
 - Q1 (RV-06, quy tắc nghiệp vụ chưa xác minh): BQL tự đề nghị rồi tự duyệt hạ mức có được không? **Mặc định:** cấm
@@ -100,3 +102,8 @@ việc người đề nghị tự từ chối ⇒ ngõ cụt ở `pending_downgr
 
 Sau re-check (tác giả, 06/11/2026): RV-14 đã sửa (chỉ chặn tự *duyệt*; tự rút `reject` được) + test; RV-15 đã sửa. Q1/Q2: người dùng
 đồng ý (D-126). Cần opus xem lại RV-14 (sửa nhỏ, 1 nhánh `if`) trước merge theo D-110.
+
+Re-check 2 (opus, 06/11/2026, `claude/s10-incidents-2@8334051`; đọc diff so với `e614229`, KHÔNG chạy test): RV-14 và
+RV-15 đã sửa đúng theo mã, test rút đề nghị có assert trạng thái. **Còn mở: 0 High, 0 Medium.** Low còn lại: RV-08 (DEFER,
+follow-up unlink), RV-09/RV-11/RV-13 (giữ, ghi ASSUMPTION). Q1/Q2 đã được người dùng xác nhận (D-126). Đủ điều kiện review
+cho merge theo D-110 khi CI xanh trên head.
