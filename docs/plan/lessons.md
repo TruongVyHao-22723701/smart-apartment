@@ -29,3 +29,5 @@ Cập nhật bằng skill `session-retro`. Định dạng: `[tag] điều xảy 
 - [quy-trình] RES (L2) không import CFG (cùng tầng) → module cần cấu hình định nghĩa cổng trừu tượng + adapter ở `apps/api/src/*.ts` (mẫu `vehicle-limit.ts`); đặt khóa cấu hình không bắt đầu bằng tên bảng (`deps:check` đọc `vehicle.x` là bảng).
 - [quy-trình] Worktree mới cần DB riêng: `DB_PORT=<cổng lạ> npm run env:init`, sửa cổng trong `.env`, `docker compose -p sa-<slice> up -d db`; test API cần `set -a; . ./.env` (không có thì bị skip im lặng).
 - [lỗi] Heredoc dài trong `bash -c` lại lỗi `unexpected EOF` → dùng Write cho từng tệp ngay từ đầu.
+- [quy-trình] Worktree mới cần `npm ci` và Docker Desktop đang chạy trước `compose up`; `env:init` không đọc `DB_PORT` từ môi trường ở lần chạy này → sửa cổng bằng `sed` trong `.env` (cả 3 URL).
+- [thiết kế] Đệm áp hai phía + lưới slot bỏ qua đệm làm mất ~½ slot (AMN-03) → khi chọn đệm, tính bước lưới cùng lúc với `blocked_range`; hỏi review sớm về cách đọc BR trước khi code.

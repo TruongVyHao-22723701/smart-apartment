@@ -131,7 +131,7 @@ export class AmnController {
   @Post('amenity-bookings')
   @HttpCode(201)
   @ApiOperation({ summary: 'Đặt tiện ích (xác nhận tự động; không phí, không chặn vì nợ)' })
-  @ApiHeader({ name: 'Idempotency-Key', required: false })
+  @ApiHeader({ name: 'Idempotency-Key', required: true })
   @ApiCreatedResponse({ type: CreateBookingResultDto })
   @ApiProblemResponses(400, 401, 403, 404, 409, 422)
   book(

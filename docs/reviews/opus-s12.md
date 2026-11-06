@@ -57,16 +57,16 @@ yêu cầu coordinator.
 ## Re-check (reviewer, after fixes)
 | ID | Verified fixed? (YES / NO) | Note |
 |---|---|---|
-| AMN-01 | | |
-| AMN-02 | | |
-| AMN-03 | | |
-| AMN-04 | | |
-| AMN-05 | | |
-| AMN-06 | | |
-| AMN-07 | | |
-| AMN-08 | | |
-| AMN-09 | | |
-| AMN-10 | | |
+| AMN-01 | YES | `booking.service.ts:110-118` gọi `idempotent(..., true)`; `amn.idempotency.ts:27-31` ném 400 `BAD_REQUEST` (field `Idempotency-Key`); test `amenity.test.ts:477`. Còn Low: `amn.controller.ts:134` vẫn `@ApiHeader(required: false)` nên OpenAPI lệch contract; sửa `required: true` + `npm run openapi`/`api:client` khi tiện. |
+| AMN-02 | YES | DTO `residency_id?` (`amn.dto.ts:157-163`, `@Matches(ID)`); `residencyOf` (`booking.service.ts:285-311`) lọc theo `actor.personId` + căn + hiệu lực ⇒ id lạ/không thuộc người gọi ⇒ 404, >1 quan hệ không gửi ⇒ 422 `RESIDENCY_AMBIGUOUS`; test `:487` phủ cả 3 nhánh. |
+| AMN-03 | YES | Phương án không CR: `pitch = slot + 2×đệm` ở `checkWindow` (`booking.service.ts:277`) và availability (`amenity.service.ts:339-340`); `blocked_range` vẫn hai phía đúng DBML; test `:368-369` (19:00 ⇒ 422 lệch lưới, 19:30 ⇒ 201). Ý nghĩa đệm (một phía + CR) vẫn chờ người dùng (Needs the user). |
+| AMN-04 | YES (mã) | `residencyOf` lọc thêm `isEffectiveResidency(r, localDate(start))` (`booking.service.ts:294`, `amn.common.ts:118-122`) ⇒ lượt sau `valid_to` bị chặn. Khác gợi ý: trả 404 thay vì 422 `after_residency_end` (an toàn, kém rõ cho người dùng). Còn Low: test `:487` mang tên AMN-04 nhưng **không** có ca `valid_to` nào; nên thêm một ca. |
+| AMN-05 | DEFER chấp nhận | Lý do chưa trọn (người cùng căn còn hiệu lực vẫn có thể nhận) nhưng là Low; brief/PR phải ghi rõ "chỉ audit, chưa thông báo" để không lệch FR-AMN-08 ngầm. |
+| AMN-06 | DEFER chấp nhận | Giữ theo căn; chờ người dùng (Needs the user). |
+| AMN-07 | DEFER chấp nhận | Ghi giới hạn vào PR. |
+| AMN-08 | DEFER chấp nhận | Ghi PR: nhập 120 khi cấu hình. |
+| AMN-09 | DEFER chấp nhận | Chờ người dùng; không cài MVP. |
+| AMN-10 | DEFER chấp nhận | Chấp nhận cho 2 tòa. |
 
 ## Needs the user
 - **AMN-03 (ý nghĩa đệm, chạm DBML baseline):** mặc định = CR tài liệu: `blocked_range = [start, end + đệm)` và bước lưới = slot + đệm. Phương án không CR: giữ hai phía, bước lưới = slot + 2×đệm.
