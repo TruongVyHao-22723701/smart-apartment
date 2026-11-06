@@ -291,6 +291,124 @@ export class LedgerService {
     return { allocations, creditInVnd: remaining };
   }
 
+  /**
+   * Period lock (data-model §6 order: batch/period → units → meters). A posting into a period takes it shared, the
+   * financial close (FR-PAY-18, S08-5) takes it exclusive, so nothing is posted into a period while it closes.
+   */
+  async lockPeriodShared(tx: TxContext, periodId: string): Promise<void> {
+    await sql`SELECT pg_advisory_xact_lock_shared(hashtextextended(${`pay.period:${periodId}`}, 0))`.execute(
+      tx.db,
+    );
+  }
+
+  async lockPeriodExclusive(tx: TxContext, periodId: string): Promise<void> {
+    await sql`SELECT pg_advisory_xact_lock(hashtextextended(${`pay.period:${periodId}`}, 0))`.execute(
+      tx.db,
+    );
+  }
+
+  /**
+   * What a receivable charges after approved notice adjustments (FR-PAY-11): its original amount plus every
+   * approved `adjust_notice` aimed at it. Payments do not count (FR-MTR-09: "không trừ tiền đã thanh toán").
+   * A caller that decides on it holds the unit lock first (the approval does); without it the value is advisory.
+   */
+  async netCharge(tx: TxContext, receivableId: string): Promise<number> {
+    const row = await tx.db
+      .selectFrom('receivable as r')
+      .leftJoin('adjustment as a', (j) =>
+        j
+          .onRef('a.target_receivable_id', '=', 'r.id')
+          .on('a.kind', '=', 'adjust_notice')
+          .on('a.status', '=', 'approved'),
+      )
+      .select(sql<string>`r.amount_vnd + COALESCE(SUM(a.amount_vnd), 0)`.as('net'))
+      .where('r.id', '=', receivableId)
+      .groupBy(['r.id', 'r.amount_vnd'])
+      .executeTakeFirst();
+    if (!row) throw new AppError(404, 'NOT_FOUND', 'Không tìm thấy khoản phải thu');
+    return Number(row.net);
+  }
+
+  /** Balance still owed on one receivable (may be negative only inside a FR-PAY-17 posting). */
+  async receivableBalance(tx: TxContext, receivableId: string): Promise<number> {
+    const row = await tx.db
+      .selectFrom('v_receivable_balance')
+      .select('balance_vnd')
+      .where('receivable_id', '=', receivableId)
+      .executeTakeFirst();
+    return row ? Number(row.balance_vnd) : 0;
+  }
+
+  /**
+   * FR-PAY-11/14/17 (data-model §5.2): posts an approved notice adjustment. One `adjustment` line of `amountVnd`
+   * (signed) on the receivable, in the booking period. When that leaves the receivable below 0 (it was already
+   * paid), the negative part is reclassified in the same transaction: `adjustment` +N on the receivable (back to
+   * 0) and `credit_in` +N on unit_credit, both carrying `adjustmentId` and no `txn_id`. Runs under the unit lock.
+   */
+  async postNoticeAdjustment(
+    tx: TxContext,
+    input: {
+      unitId: string;
+      buildingId: string;
+      receivableId: string;
+      periodId: string;
+      adjustmentId: string;
+      amountVnd: number;
+      postedBy: string;
+    },
+  ): Promise<{ entryIds: string[]; creditInVnd: number }> {
+    if (!Number.isSafeInteger(input.amountVnd) || input.amountVnd === 0) {
+      throw new AppError(422, 'INVALID_AMOUNT', 'Số tiền không hợp lệ', 'amountVnd ≠ 0');
+    }
+    await this.lockUnits(tx, [input.unitId]);
+    const common = {
+      unit_id: input.unitId,
+      building_id: input.buildingId,
+      adjustment_id: input.adjustmentId,
+      period_id: input.periodId,
+      posted_by: input.postedBy,
+    };
+    const ids: string[] = [];
+    const first = await tx.db
+      .insertInto('ledger_entry')
+      .values({
+        ...common,
+        account: 'receivable',
+        receivable_id: input.receivableId,
+        entry_type: 'adjustment',
+        amount_vnd: input.amountVnd,
+      })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    ids.push(String(first.id));
+    const balance = await this.receivableBalance(tx, input.receivableId);
+    let creditInVnd = 0;
+    if (balance < 0) {
+      creditInVnd = -balance;
+      const rows = await tx.db
+        .insertInto('ledger_entry')
+        .values([
+          {
+            ...common,
+            account: 'receivable' as const,
+            receivable_id: input.receivableId,
+            entry_type: 'adjustment' as const,
+            amount_vnd: creditInVnd,
+          },
+          {
+            ...common,
+            account: 'unit_credit' as const,
+            entry_type: 'credit_in' as const,
+            amount_vnd: creditInVnd,
+          },
+        ])
+        .returning('id')
+        .execute();
+      ids.push(...rows.map((r) => String(r.id)));
+    }
+    return { entryIds: ids, creditInVnd };
+  }
+
   /** Debt and Dư có of a unit, read under its lock. */
   async unitBalance(tx: TxContext, unitId: string): Promise<UnitBalance> {
     await this.lockUnits(tx, [unitId]);

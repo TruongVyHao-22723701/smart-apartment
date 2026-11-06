@@ -34,6 +34,12 @@ export abstract class BillingPeriodReader {
     buildingId: string,
     date: string,
   ): Promise<PeriodInfo | undefined>;
+
+  /**
+   * FR-PAY-14 (D-077): the earliest period of the same project that starts on or after `periodId` and is not
+   * financially closed; `periodId` itself while it is open. `undefined` when all of them are closed.
+   */
+  abstract earliestOpenFrom(tx: TxContext, periodId: string): Promise<PeriodInfo | undefined>;
 }
 
 type Row = {
@@ -99,6 +105,28 @@ export class PgBillingPeriodReader extends BillingPeriodReader {
       .where('project_id', '=', projectId)
       .where(sql<boolean>`period_start <= ${date}::date`)
       .orderBy('period_start', 'desc')
+      .limit(1)
+      .executeTakeFirst();
+    return row ? toInfo(row as unknown as Row) : undefined;
+  }
+
+  async earliestOpenFrom(tx: TxContext, periodId: string): Promise<PeriodInfo | undefined> {
+    const row = await tx.db
+      .selectFrom('billing_period as p')
+      .innerJoin('billing_period as o', 'o.project_id', 'p.project_id')
+      .select([
+        'p.id',
+        'p.project_id',
+        'p.code',
+        sql<string>`p.period_start::text`.as('period_start'),
+        sql<string>`p.cutoff_date::text`.as('cutoff_date'),
+        'p.reading_locked_at',
+        'p.financial_closed_at',
+      ])
+      .where('o.id', '=', periodId)
+      .where(sql<boolean>`p.period_start >= o.period_start`)
+      .where('p.financial_closed_at', 'is', null)
+      .orderBy('p.period_start', 'asc')
       .limit(1)
       .executeTakeFirst();
     return row ? toInfo(row as unknown as Row) : undefined;
