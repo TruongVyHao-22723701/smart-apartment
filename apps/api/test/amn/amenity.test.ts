@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { Writable } from 'node:stream';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -735,9 +736,7 @@ describe.skipIf(!hasDb)('AMN amenities and bookings (T08-S12)', { timeout: 120_0
   });
 
   it('FR-AMN-09: no route opens a door or calls a device', () => {
-    const doc = JSON.parse(
-      readFileSync(new URL('../../openapi.json', import.meta.url), 'utf8'),
-    ) as {
+    const doc = JSON.parse(readFileSync(join(__dirname, '..', '..', 'openapi.json'), 'utf8')) as {
       paths: Record<string, unknown>;
     };
     const routes = Object.keys(doc.paths).filter((p) => p.startsWith('/amenit'));
