@@ -48,12 +48,19 @@ Kết luận: không có đường nào để `sa_retention` chạm `audit_log`,
 ## Re-check (reviewer, after fixes)
 | ID | Verified fixed? (YES / NO) | Note |
 |---|---|---|
-| RV-01 | | |
-| RV-02 | | |
-| RV-03 | | |
-| RV-04 | | |
-| RV-05 | | |
-| RV-06 | | |
+| RV-01 | YES | FACT (DB Postgres 17.10 tạm, riêng, migrate 26 migration, `retention-role.test.ts` 34/34 xanh): hàm `file_object_retention_guard` do `sa_owner` sở hữu, `prosecdef=f` (chạy với `current_user` của người gọi), ACL chỉ `sa_owner=X` (default privileges đã thu EXECUTE của PUBLIC); trigger `BEFORE UPDATE OF deleted_at`, `tgenabled=O`. Thử phá bằng psql đăng nhập `sa_retention`: MERGE và UPDATE trong CTE trên dòng chưa hạn → 42501; `ALTER TABLE … DISABLE TRIGGER` → must be owner; `SET session_replication_role` → denied; `SET ROLE sa_owner/sa_app` → denied; bóng hàm `now()` qua `pg_temp`/`public` → không có TEMP/CREATE; đổi `TimeZone` (+14/−12) không đổi ngày VN (biểu thức `AT TIME ZONE 'Asia/Ho_Chi_Minh'` tường minh); đặt `NULL`, `deleted_at = deleted_at` trên dòng đã xóa → 42501; UPDATE `retention_until` → permission denied; dòng quá hạn → UPDATE 1. Không có hàm SECURITY DEFINER ngoài catalog nên không có đường vòng qua vai chủ. `sa_app` không bị chặn: đúng chủ ý (lớp phòng thủ cho vai retention, không đổi hành vi `FileAttachPort.claim`). Ghi chú Low mới RV-07 dưới bảng. |
+| RV-02 | YES | FACT: `migrate.mjs:18-20` ném lỗi khi `decodeURIComponent(username) !== 'sa_retention'`, chạy trước khi kết nối admin, thông báo không chứa mật khẩu. Phần job kiểm `current_user` khi khởi động: hợp lý để cho PR job (theo dõi ở đó). |
+| RV-03 | YES | FACT: (a) bảng vắng chỉ được nếu thuộc `NOT_YET=['gate_scan_log']`; (b) kiểm hiệu lực qua `pg_class` + `has_table_privilege`/`has_any_column_privilege`/`has_sequence_privilege` (gồm PUBLIC và thừa kế), mức cột `file_object` qua `has_column_privilege` (kiểm quyền mức bảng trước), `pg_auth_members` hai chiều, hàm `public` ngoài extension; (c) `applyRoles` hai lần không mật khẩu giữ cả LOGIN và NOLOGIN, khôi phục trong `finally`. CI có `ADMIN_DATABASE_URL` nên khối (c) chạy trong CI. Nhánh "tạo vai mới thì NOLOGIN" vẫn không test: chấp nhận được (cần DROP ROLE). |
+| RV-04 | YES | FACT: chú thích migration dòng 2-4 đã nêu `sa_app` cũng giữ UPDATE(`deleted_at`). |
+| RV-05 | YES | FACT: `docker compose config` cho `compose.yaml` dựng URL `sa_retention` cho `migrate` và `api`; `${SA_RETENTION_PASSWORD:+…}` để trống khi không có mật khẩu (theo tác giả, đã thử). Tồn tại chấp nhận được: `api` giữ thông tin đăng nhập retention cho tới khi PR job tách worker (tác giả đã ghi). |
+| RV-06 | YES | FACT: `ops/deploy/README.md` bước 5 ghi cấm `log_statement=ddl/all` khi migrate và lệnh thu hồi `ALTER ROLE sa_retention NOLOGIN`. |
+
+**Phát hiện mới khi re-check (không chặn merge):**
+- RV-07 (Low): trigger cho phép `retention_until <= ngày VN hôm nay` (test "expiring today" khẳng định điều đó), trong khi brief §T08-L0B-5 nói "khi **quá** `retention_until`" và đề xuất ban đầu là `<`. Nếu `retention_until` nghĩa là "giữ đến hết ngày này" thì tệp có thể bị đánh dấu sớm một ngày. Đề xuất: PR job chốt nghĩa (ngày cuối còn giữ → `<`; ngày bắt đầu được xóa → `<=`) và ghi vào chú thích cột/DBML; mã job và trigger dùng cùng một ngưỡng.
+- RV-08 (Low, ghi chú): trigger dùng `now()` của DB, mã job dùng `Clock` (AGENTS.md). Hai nguồn thời gian khớp trên prod, nhưng test job với `Clock` giả đặt ở tương lai sẽ bị trigger từ chối; PR job nên dựng dữ liệu theo ngày thật hoặc ghi rõ điều này. Giá trị `deleted_at` do `sa_retention` đặt cũng không bị ràng buộc (có thể là thời điểm bất kỳ); chấp nhận được vì vai này chính là job.
+- Trước merge: nhánh cắt từ `db8dbfa`; `main` đã có `20261106180000_ai_control.sql`. Migration `20261106190000_retention_role.sql` vẫn sau mốc mới nhất, nhưng cần rebase và chạy lại `db:types`/test theo AGENTS.md § S02…S19.
+
+**Kết luận re-check (tại `claude/l0b-5-db-fix@8507216`, PR #130):** RV-01…RV-06 đã sửa đúng. Không còn High/Medium; còn 2 Low mới (RV-07, RV-08) để PR job L0B-5 xử lý. Mục "Needs the user" (hạn cho tệp chưa gắn) vẫn mở, không chặn PR này.
 
 ## Needs the user
 - Tệp chưa gắn quá hạn (brief: "tệp chưa gắn quá hạn"): `sa_retention` không đọc được các bảng gắn tệp (đúng quyền tối thiểu),
@@ -68,3 +75,4 @@ Kết luận: không có đường nào để `sa_retention` chạm `audit_log`,
 - Decisions: không có High; 1 Medium (RV-01), 5 Low.
 - Open questions: cơ chế hạn cho tệp chưa gắn (mục trên).
 - Next step: tác giả trả lời bảng Author response; RV-01 ACCEPT hoặc DEFER có ghi rõ vào PR job L0B-5; reviewer re-check.
+- Re-check (06/11/2026): RV-01…06 YES; không còn High/Medium; RV-07, RV-08 (Low) chuyển PR job L0B-5. Next: rebase lên `main`, CI xanh, merge PR #130.
