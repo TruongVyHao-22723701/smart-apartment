@@ -69,6 +69,7 @@ describe.skipIf(!hasDb)(
         .set('Origin', ORIGIN)
         .set('Cookie', s.cookie)
         .set('X-CSRF-Token', s.csrf)
+        .set('Idempotency-Key', randomUUID())
         .send(body);
     const post = (s: Session, url: string, body: object = {}) => send('post', s, url, body);
     const patch = (s: Session, url: string, body: object = {}) => send('patch', s, url, body);
@@ -362,16 +363,77 @@ describe.skipIf(!hasDb)(
       await post(bqlA, `/fee-batches/${batchId}/approve-bqt`).expect(403);
     });
 
+    it('FR-FEE-08…10: issue posts receivables, offsets Dư có, announces and finalizes; rerun is refused', async () => {
+      // 1 000 000 VND of Dư có on the priced unit before the issue.
+      await owner.query(
+        `INSERT INTO ledger_entry (unit_id, building_id, account, entry_type, amount_vnd, period_id, posted_by)
+       VALUES ($1, $2, 'unit_credit', 'credit_in', 1000000, $3, $4)`,
+        [units.ok, bldA, lockedPeriod, acctA.userId],
+      );
+      await post(acctA, `/fee-batches/${batchId}/issue`).expect(403);
+      const noKey = await http()
+        .post(`/api/v1/fee-batches/${batchId}/issue`)
+        .set('Origin', ORIGIN)
+        .set('Cookie', bqlA.cookie)
+        .set('X-CSRF-Token', bqlA.csrf)
+        .expect(400);
+      expect(noKey.body.code).toBe('BAD_REQUEST');
+      await post(bqlB, `/fee-batches/${batchId}/issue`).expect(404);
+      const started = await post(bqlA, `/fee-batches/${batchId}/issue`).expect(202);
+      expect(started.body.batch_id).toBe(batchId);
+      expect((await get(bqlA, `/fee-batches/${batchId}`).expect(200)).body.issue_state).toBe(
+        'issuing',
+      );
+      const again = await post(bqlA, `/fee-batches/${batchId}/issue`).expect(409);
+      expect(again.body.code).toBe('ISSUE_RUNNING');
+      await runJobs(); // parent and children; the finalizer is not due yet
+      clock.advance(10_000);
+      await runJobs();
+      const batch = await get(bqlA, `/fee-batches/${batchId}`).expect(200);
+      expect(batch.body).toMatchObject({ status: 'issued', issue_state: 'issued' });
+      const notices = await get(bqlA, `/fee-notices?batch_id=${batchId}&status=issued`).expect(200);
+      expect(notices.body.items).toHaveLength(2);
+      const { rows: rec } = await owner.query(
+        `SELECT r.unit_id, sum(r.amount_vnd)::int AS amount, sum(b.balance_vnd)::int AS balance
+         FROM receivable r JOIN v_receivable_balance b ON b.receivable_id = r.id
+        WHERE r.building_id = $1 AND r.period_id = $2 GROUP BY r.unit_id`,
+        [bldA, lockedPeriod],
+      );
+      const byUnit = Object.fromEntries(rec.map((r) => [String(r.unit_id), r]));
+      expect(byUnit[units.ok!]).toMatchObject({ amount: 900_000, balance: 0 }); // fully offset by Dư có
+      expect(byUnit[units.meter!]).toMatchObject({ amount: 625_000, balance: 625_000 });
+      // RV-01: the due date is a calendar day, never moved by the process time zone.
+      const { rows: due } = await owner.query(
+        `SELECT unit_id, due_date::text AS due FROM receivable WHERE building_id = $1 AND period_id = $2`,
+        [bldA, lockedPeriod],
+      );
+      for (const r of due) {
+        expect(r.due).toBe(String(r.unit_id) === units.ok ? '2026-12-20' : '2026-12-10');
+      }
+      const credit = await owner.query(`SELECT credit_vnd FROM v_unit_balance WHERE unit_id = $1`, [
+        units.ok,
+      ]);
+      expect(Number(credit.rows[0].credit_vnd)).toBe(100_000);
+      const { rows: ann } = await owner.query(
+        `SELECT count(*)::int AS n FROM announcement WHERE fee_notice_id IN (SELECT id FROM fee_notice WHERE batch_id = $1)`,
+        [batchId],
+      );
+      expect(ann[0].n).toBe(2);
+      const done = await post(bqlA, `/fee-batches/${batchId}/issue`).expect(409);
+      expect(done.body.code).toBe('BATCH_NOT_APPROVED');
+      const reconcile = await owner.query(
+        `SELECT count(*)::int AS n FROM receivable r WHERE r.building_id = $1 AND r.period_id = $2`,
+        [bldA, lockedPeriod],
+      );
+      expect(reconcile.rows[0].n).toBe(3); // management + manual of one unit, management of the other
+    });
+
     it('INV-6: the table refuses to edit an issued notice or add a line to it', async () => {
       const { rows } = await owner.query(
         `SELECT id FROM fee_notice WHERE batch_id = $1 ORDER BY id LIMIT 1`,
         [batchId],
       );
       const id = rows[0].id;
-      await owner.query(
-        `UPDATE fee_notice SET status = 'issued', issued_at = now(), issued_by = $2 WHERE id = $1`,
-        [id, acctA.userId],
-      );
       await expect(
         owner.query(`UPDATE fee_notice SET total_vnd = 1 WHERE id = $1`, [id]),
       ).rejects.toThrow(/INV-6/);

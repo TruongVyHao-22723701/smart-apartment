@@ -1,0 +1,303 @@
+import { Injectable, type OnModuleInit } from '@nestjs/common';
+import {
+  AuditService,
+  Clock,
+  JobFailedError,
+  JobQueuePort,
+  JobWorker,
+  type ClaimedJob,
+  type JobResult,
+  type TxContext,
+} from '../../platform';
+import { ConfigReader } from '../cfg';
+import { BillingPeriodReader } from '../mtr';
+import { KIND_FEE, NotificationPort, noticeScope } from '../ntf';
+import { LedgerService } from '../pay';
+import {
+  JOB_ISSUE,
+  JOB_ISSUE_CHUNK,
+  JOB_ISSUE_DONE,
+  MISSING_READING_POLICY_KEY,
+  dateText,
+  type MissingReadingPolicy,
+} from './fee.common';
+
+/** Seconds before the finalizer looks again: 5 s, doubling, at most 60 s (review M1). */
+export const doneBackoffMs = (n: number): number => Math.min(5_000 * 2 ** Math.min(n, 10), 60_000);
+
+/**
+ * Notices per child job: FEE_ISSUE_CHUNK (1-500). A chunk holds its unit locks for the whole transaction, so the
+ * default is small: at 50 the bench saw payments wait past the 2 s pool timeout (review RV-02, PROPOSAL).
+ */
+const DEFAULT_ISSUE_CHUNK = 10;
+export const issueChunkSize = (): number => {
+  const n = Number(process.env.FEE_ISSUE_CHUNK);
+  return Number.isInteger(n) && n >= 1 && n <= 500 ? n : DEFAULT_ISSUE_CHUNK;
+};
+
+export const issueChunkKey = (parentId: string, k: number) => `fee.issue_chunk:${parentId}:${k}`;
+export const issueDoneKey = (parentId: string, n: number) => `fee.issue_done:${parentId}:${n}`;
+
+interface BatchState {
+  id: string;
+  period_id: string;
+  building_id: string;
+  version: number;
+  status: string;
+  issue_state: string;
+  issue_job_id: string | null;
+}
+
+/**
+ * Issue of an approved batch (FR-FEE-08…10, SEQ-F1, review of 06/11/2026): the parent splits the pending
+ * notices into chunks of ~50; each child issues its chunk in ONE transaction: unit locks first (ascending),
+ * then a guarded status update (the compare-and-set decides which notices are ours), then receivables,
+ * Dư có offset and the resident notice, only for the notices that update returned. A finalizer, enqueued
+ * by the issue endpoint (not by the parent), decides from the data whether the batch is `issued`.
+ */
+@Injectable()
+export class IssueJobs implements OnModuleInit {
+  constructor(
+    private readonly worker: JobWorker,
+    private readonly queue: JobQueuePort,
+    private readonly ledger: LedgerService,
+    private readonly notifications: NotificationPort,
+    private readonly periods: BillingPeriodReader,
+    private readonly config: ConfigReader,
+    private readonly audit: AuditService,
+    private readonly clock: Clock,
+  ) {}
+
+  onModuleInit(): void {
+    this.worker.register(JOB_ISSUE, (tx, job) => this.parent(tx, job));
+    this.worker.register(JOB_ISSUE_CHUNK, (tx, job) => this.chunk(tx, job));
+    this.worker.register(JOB_ISSUE_DONE, (tx, job) => this.finalize(tx, job));
+  }
+
+  /** The batch if this run is still the current one; `share` takes the batch lock shared (children). */
+  private async current(
+    tx: TxContext,
+    job: ClaimedJob,
+    opts: { share?: boolean; update?: boolean; parentId?: string },
+  ): Promise<BatchState | null> {
+    let q = tx.db
+      .selectFrom('fee_batch')
+      .select([
+        'id',
+        'period_id',
+        'building_id',
+        'version',
+        'status',
+        'issue_state',
+        'issue_job_id',
+      ])
+      .where('id', '=', String(job.payload.batch_id));
+    if (opts.share) q = q.forShare();
+    if (opts.update) q = q.forUpdate();
+    const batch = (await q.executeTakeFirst()) as BatchState | undefined;
+    if (!batch) throw new JobFailedError('batch not found');
+    const parentId = opts.parentId ?? job.id;
+    if (
+      batch.version !== Number(job.payload.version) ||
+      batch.issue_state !== 'issuing' ||
+      batch.issue_job_id !== parentId ||
+      batch.status !== 'approved'
+    ) {
+      return null;
+    }
+    return batch;
+  }
+
+  async policy(tx: TxContext, cutoff: string, buildingId: string): Promise<MissingReadingPolicy> {
+    const v = (await this.config.find(tx, MISSING_READING_POLICY_KEY, cutoff, buildingId))?.text;
+    return v === 'hold' ? 'hold' : 'issue_rest';
+  }
+
+  async parent(tx: TxContext, job: ClaimedJob): Promise<JobResult> {
+    const batch = await this.current(tx, job, {});
+    if (!batch) return { stale: 1 };
+    const ids = (
+      await tx.db
+        .selectFrom('fee_notice')
+        .select('id')
+        .where('batch_id', '=', batch.id)
+        .where('status', 'in', ['pending_review', 'pending_bqt'])
+        .orderBy('id')
+        .execute()
+    ).map((r) => r.id);
+    let chunks = 0;
+    const size = issueChunkSize();
+    for (let i = 0; i < ids.length; i += size) {
+      await this.queue.enqueue(tx, {
+        kind: JOB_ISSUE_CHUNK,
+        payload: {
+          batch_id: batch.id,
+          version: batch.version,
+          chunk: chunks,
+          parent_id: job.id,
+          notice_ids: ids.slice(i, i + size),
+          requested_by: String(job.payload.requested_by),
+        },
+        dedupeKey: issueChunkKey(job.id, chunks),
+        parentJobId: job.id,
+      });
+      chunks += 1;
+    }
+    return { chunks };
+  }
+
+  async chunk(tx: TxContext, job: ClaimedJob): Promise<JobResult> {
+    // Batch first (shared: cancel or period close take it exclusive), then units ascending, then rows.
+    const batch = await this.current(tx, job, {
+      share: true,
+      parentId: String(job.payload.parent_id),
+    });
+    if (!batch) return { stale: 1 };
+    const period = await this.periods.get(tx, batch.period_id);
+    if (!period) throw new JobFailedError('period not found');
+    if (period.financialClosed) throw new JobFailedError('PERIOD_CLOSED');
+    const requestedBy = String(job.payload.requested_by);
+    const noticeIds = (job.payload.notice_ids as readonly (string | number)[]).map(String);
+
+    // Unlocked read only to learn which units to lock; the guarded update below is the truth.
+    const peek = await tx.db
+      .selectFrom('fee_notice')
+      .select(['id', 'unit_id', 'building_id', 'period_id', 'batch_id'])
+      .where('id', 'in', noticeIds)
+      .execute();
+    for (const n of peek) {
+      if (
+        String(n.batch_id) !== batch.id ||
+        n.building_id !== batch.building_id ||
+        n.period_id !== batch.period_id
+      ) {
+        throw new JobFailedError('NOTICE_BATCH_MISMATCH'); // never skip silently
+      }
+    }
+    await this.ledger.lockUnits(
+      tx,
+      peek.map((n) => n.unit_id),
+    );
+
+    const policy = await this.policy(tx, period.cutoffDate, batch.building_id);
+    const now = this.clock.now();
+    let claim = tx.db
+      .updateTable('fee_notice')
+      .set({ status: 'issued', issued_at: now, issued_by: requestedBy })
+      .where('id', 'in', noticeIds)
+      .where('batch_id', '=', batch.id)
+      .where('status', 'in', ['pending_review', 'pending_bqt']);
+    if (policy === 'hold') claim = claim.where('missing_reading', '=', false);
+    const issued = await claim
+      .returning([
+        'id',
+        'unit_id',
+        'building_id',
+        'period_id',
+        'total_vnd',
+        dateText('due_date').as('due_date'),
+      ])
+      .execute();
+
+    const result = { issued: 0, receivables: 0, credit_applied_vnd: 0, announced: 0, held: 0 };
+    result.held = policy === 'hold' ? peek.length - issued.length : 0;
+    for (const notice of issued) {
+      const lines = await tx.db
+        .selectFrom('fee_notice_line')
+        .select(['id', 'fee_type_id', 'amount_vnd'])
+        .where('notice_id', '=', notice.id)
+        .orderBy('id')
+        .execute();
+      const due = String(notice.due_date);
+      for (const line of lines) {
+        const posted = await this.ledger.postReceivable(tx, {
+          unitId: notice.unit_id,
+          buildingId: notice.building_id,
+          periodId: notice.period_id,
+          feeTypeId: line.fee_type_id,
+          noticeLineId: line.id,
+          amountVnd: Number(line.amount_vnd),
+          dueDate: due,
+          postedBy: requestedBy,
+        });
+        if (posted.created) result.receivables += 1;
+      }
+      const credit = await this.ledger.applyCredit(tx, {
+        unitId: notice.unit_id,
+        buildingId: notice.building_id,
+        periodId: notice.period_id,
+        postedBy: requestedBy,
+      });
+      result.credit_applied_vnd += credit.appliedVnd;
+      await this.notifications.announce(tx, {
+        kind: KIND_FEE,
+        scope: noticeScope.unit(notice.unit_id),
+        title: `Thông báo phí kỳ ${period.code}`,
+        body: `Tổng số tiền ${Number(notice.total_vnd).toLocaleString('vi-VN')} đồng, hạn thanh toán ${due}. Đây không phải hóa đơn thuế.`,
+        createdBy: requestedBy,
+        feeNoticeId: notice.id,
+      });
+      result.announced += 1;
+      result.issued += 1;
+    }
+    await this.audit.record(tx, {
+      actorUserId: requestedBy,
+      action: 'fee_batch.issue_chunk',
+      objectType: 'fee_batch',
+      objectId: batch.id,
+      buildingId: batch.building_id,
+      after: { chunk: Number(job.payload.chunk), ...result },
+    });
+    return result;
+  }
+
+  async finalize(tx: TxContext, job: ClaimedJob): Promise<JobResult> {
+    const parentId = String(job.payload.parent_id);
+    const batch = await this.current(tx, job, { update: true, parentId });
+    if (!batch) return { stale: 1 };
+    const status = await this.queue.getStatus(tx, parentId);
+    if (status && (status.status === 'queued' || status.status === 'running')) {
+      const n = Number(job.payload.chunk) + 1;
+      await this.queue.enqueue(tx, {
+        kind: JOB_ISSUE_DONE,
+        payload: { ...job.payload, chunk: n },
+        dedupeKey: issueDoneKey(parentId, n),
+        runAt: new Date(this.clock.now().getTime() + doneBackoffMs(n)),
+        maxAttempts: 20,
+      });
+      return { waiting: 1 };
+    }
+    const period = await this.periods.get(tx, batch.period_id);
+    const policy = await this.policy(
+      tx,
+      period?.cutoffDate ?? this.clock.today(),
+      batch.building_id,
+    );
+    let q = tx.db
+      .selectFrom('fee_notice')
+      .select(tx.db.fn.countAll<string>().as('n'))
+      .where('batch_id', '=', batch.id)
+      .where('status', 'in', ['pending_review', 'pending_bqt']);
+    if (policy === 'hold') q = q.where('missing_reading', '=', false);
+    const left = Number((await q.executeTakeFirstOrThrow()).n);
+    const complete = left === 0 && status?.status === 'done';
+    await tx.db
+      .updateTable('fee_batch')
+      .set(
+        complete
+          ? { status: 'issued', issue_state: 'issued', issued_at: this.clock.now() }
+          : { issue_state: 'partially_failed' },
+      )
+      .where('id', '=', batch.id)
+      .execute();
+    await this.audit.record(tx, {
+      actorUserId: String(job.payload.requested_by ?? '') || null,
+      action: complete ? 'fee_batch.issue_done' : 'fee_batch.issue_partially_failed',
+      objectType: 'fee_batch',
+      objectId: batch.id,
+      buildingId: batch.building_id,
+      after: { left, job_status: status?.status ?? 'unknown' },
+    });
+    return { finished: 1, complete: complete ? 1 : 0 };
+  }
+}
