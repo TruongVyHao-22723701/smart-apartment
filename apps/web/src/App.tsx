@@ -16,6 +16,7 @@ import { MeterPage } from './features/meter/MeterPage';
 import { IncidentPage } from './features/tkt/IncidentPage';
 import { TicketPage } from './features/tkt/TicketPage';
 import { VehiclePage } from './features/vehicle/VehiclePage';
+import { QrPocPage } from './features/qr-poc/QrPocPage';
 
 function SessionRoutes() {
   const { user, loading } = useSession();
@@ -38,6 +39,7 @@ function SessionRoutes() {
     );
   return (
     <Routes>
+      <Route path="/dev/qr-poc" element={<QrPocPage key={user?.id ?? 'dev'} />} />
       <Route
         path="/res"
         element={user ? <ResidencyPage key={user.id} /> : <Navigate to="/login" replace />}
