@@ -29,6 +29,8 @@ services:
       ADMIN_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-smart_apartment}
       OWNER_DATABASE_URL: postgres://sa_owner:${SA_OWNER_PASSWORD:?set SA_OWNER_PASSWORD}@db:5432/${POSTGRES_DB:-smart_apartment}
       DATABASE_URL: postgres://sa_app:${SA_APP_PASSWORD:?set SA_APP_PASSWORD}@db:5432/${POSTGRES_DB:-smart_apartment}
+      RETENTION_DATABASE_URL: ${SA_RETENTION_PASSWORD:+postgres://sa_retention:${SA_RETENTION_PASSWORD}@db:5432/${POSTGRES_DB:-smart_apartment}}
+      SA_RETENTION_PASSWORD: ${SA_RETENTION_PASSWORD:-}
     depends_on:
       db:
         condition: service_healthy
@@ -41,6 +43,7 @@ services:
     restart: unless-stopped
     environment:
       DATABASE_URL: postgres://sa_app:${SA_APP_PASSWORD}@db:5432/${POSTGRES_DB:-smart_apartment}
+      RETENTION_DATABASE_URL: ${SA_RETENTION_PASSWORD:+postgres://sa_retention:${SA_RETENTION_PASSWORD}@db:5432/${POSTGRES_DB:-smart_apartment}}
       AUTH_HASH_KEY: ${AUTH_HASH_KEY:?set AUTH_HASH_KEY}
       APP_ORIGINS: ${APP_ORIGINS:?set APP_ORIGINS to https://<host>}
       LOG_LEVEL: ${LOG_LEVEL:-info}

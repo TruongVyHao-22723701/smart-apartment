@@ -17,7 +17,12 @@ const template = readFileSync(new URL('../../.env.example', import.meta.url), 'u
 const existing = existsSync(target) ? parse(readFileSync(target, 'utf8')) : {};
 const v = { ...parse(template), ...existing };
 
-for (const key of ['POSTGRES_PASSWORD', 'SA_OWNER_PASSWORD', 'SA_APP_PASSWORD']) {
+for (const key of [
+  'POSTGRES_PASSWORD',
+  'SA_OWNER_PASSWORD',
+  'SA_APP_PASSWORD',
+  'SA_RETENTION_PASSWORD',
+]) {
   if (!v[key]) v[key] = randomBytes(18).toString('hex');
 }
 v.AUTH_HASH_KEY ||= randomBytes(32).toString('hex');
@@ -25,6 +30,7 @@ const url = (user, password) =>
   `postgres://${user}:${password}@127.0.0.1:${v.DB_PORT}/${v.POSTGRES_DB}`;
 v.ADMIN_DATABASE_URL ||= url(v.POSTGRES_USER, v.POSTGRES_PASSWORD);
 v.OWNER_DATABASE_URL ||= url('sa_owner', v.SA_OWNER_PASSWORD);
+v.RETENTION_DATABASE_URL ||= url('sa_retention', v.SA_RETENTION_PASSWORD);
 // An .env from T08-L0A-1 pointed DATABASE_URL at the superuser; the app now runs as sa_app.
 if (!v.DATABASE_URL || v.DATABASE_URL.startsWith(`postgres://${v.POSTGRES_USER}:`)) {
   v.DATABASE_URL = url('sa_app', v.SA_APP_PASSWORD);
