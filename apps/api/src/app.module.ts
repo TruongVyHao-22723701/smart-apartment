@@ -62,7 +62,7 @@ export class AppModule {
         vehicle,
         mtr,
         ntf,
-        PayModule.register(auth, files, cfg, space, payPeriod(mtr)),
+        PayModule.register(auth, files, cfg, space, ntf, payPeriod(mtr)),
         FeeModule.register(auth, cfg, mtr, vehicle, space),
         TktModule.register(auth, files, cfg, space, ntf),
       ],

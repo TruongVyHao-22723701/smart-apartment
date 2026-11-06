@@ -251,6 +251,19 @@ export interface ContractorRecord {
   work_order_id: Int8 | null;
 }
 
+export interface DebtReminder {
+  anchor_due_date: Timestamp;
+  announcement_id: Int8 | null;
+  building_id: Int8;
+  created_at: Generated<Timestamp>;
+  id: Generated<Int8>;
+  outstanding_vnd: Int8;
+  overdue_vnd: Int8;
+  sent_on: Timestamp;
+  stage_days: number;
+  unit_id: Int8;
+}
+
 export interface FeeBatch {
   approved_at: Timestamp | null;
   approved_by: Int8 | null;
@@ -800,6 +813,7 @@ export interface DB {
   config_key: ConfigKey;
   config_value: ConfigValue;
   contractor_record: ContractorRecord;
+  debt_reminder: DebtReminder;
   fee_batch: FeeBatch;
   fee_notice: FeeNotice;
   fee_notice_line: FeeNoticeLine;

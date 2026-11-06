@@ -6156,6 +6156,454 @@
         ]
       }
     },
+    "/receivables": {
+      "get": {
+        "operationId": "DebtController_listReceivables",
+        "parameters": [
+          {
+            "name": "unit_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "building_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "period_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "open",
+              "type": "string",
+              "enum": [
+                "open",
+                "all"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceivableListDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Khoản phải thu và số còn nợ (cư dân chỉ thấy căn của mình)",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
+    "/units/{id}/credit": {
+      "get": {
+        "operationId": "DebtController_credit",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnitCreditDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Dư có và tổng nợ của một căn",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
+    "/units/{id}/receipts": {
+      "get": {
+        "operationId": "DebtController_receipts",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnitReceiptListDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Biên nhận của một căn (AF-022, PROPOSAL): không có tên người nộp hay nhân viên ghi",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
+    "/reports/debt-aging": {
+      "get": {
+        "operationId": "DebtController_debtAging",
+        "parameters": [
+          {
+            "name": "group_by",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "tower",
+              "type": "string",
+              "enum": [
+                "tower",
+                "period",
+                "apartment"
+              ]
+            }
+          },
+          {
+            "name": "building_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "period_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "as_of",
+            "required": false,
+            "in": "query",
+            "description": "Ngày tính tuổi nợ; mặc định hôm nay",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Chỉ áp dụng cho group_by=apartment",
+            "schema": {
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Chỉ áp dụng cho group_by=apartment",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DebtAgingDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Báo cáo tuổi nợ (aging) theo tòa, kỳ hoặc căn",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
+    "/debt-reminders/run": {
+      "post": {
+        "operationId": "DebtController_runReminders",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunDebtRemindersDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DebtReminderRunDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Chạy nhắc nợ theo lịch cấu hình ngay bây giờ (cùng job chạy hằng ngày)",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
     "/fee-notices/draft-batch": {
       "post": {
         "operationId": "FeeController_draft",
@@ -11926,6 +12374,314 @@
             "type": "string"
           }
         }
+      },
+      "ReceivableDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "unit_id": {
+            "type": "string"
+          },
+          "building_id": {
+            "type": "string"
+          },
+          "period_id": {
+            "type": "string"
+          },
+          "fee_type_id": {
+            "type": "string"
+          },
+          "fee_type_code": {
+            "type": "string"
+          },
+          "fee_type_name": {
+            "type": "string"
+          },
+          "due_date": {
+            "type": "string"
+          },
+          "original_vnd": {
+            "type": "number",
+            "description": "Số phải thu ban đầu"
+          },
+          "balance_vnd": {
+            "type": "number",
+            "description": "Số còn nợ = tổng các dòng sổ cái (INV-4)"
+          },
+          "overdue": {
+            "type": "boolean",
+            "description": "Còn nợ và đã quá hạn tại ngày hiện tại"
+          }
+        },
+        "required": [
+          "id",
+          "unit_id",
+          "building_id",
+          "period_id",
+          "fee_type_id",
+          "fee_type_code",
+          "fee_type_name",
+          "due_date",
+          "original_vnd",
+          "balance_vnd",
+          "overdue"
+        ]
+      },
+      "ReceivableListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReceivableDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
+      },
+      "UnitCreditDto": {
+        "type": "object",
+        "properties": {
+          "unit_id": {
+            "type": "string"
+          },
+          "receivable_vnd": {
+            "type": "number",
+            "description": "Tổng còn nợ của căn"
+          },
+          "credit_vnd": {
+            "type": "number",
+            "description": "Dư có hiện có của căn"
+          },
+          "overdue_vnd": {
+            "type": "number",
+            "description": "Phần còn nợ đã quá hạn"
+          }
+        },
+        "required": [
+          "unit_id",
+          "receivable_vnd",
+          "credit_vnd",
+          "overdue_vnd"
+        ]
+      },
+      "UnitReceiptAllocationDto": {
+        "type": "object",
+        "properties": {
+          "receivable_id": {
+            "type": "string"
+          },
+          "amount_vnd": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "receivable_id",
+          "amount_vnd"
+        ]
+      },
+      "UnitReceiptDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "receipt_no": {
+            "type": "string"
+          },
+          "amount_vnd": {
+            "type": "number"
+          },
+          "method": {
+            "type": "string"
+          },
+          "received_date": {
+            "type": "string"
+          },
+          "allocations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnitReceiptAllocationDto"
+            }
+          },
+          "credit_in_vnd": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "receipt_no",
+          "amount_vnd",
+          "method",
+          "received_date",
+          "allocations",
+          "credit_in_vnd"
+        ]
+      },
+      "UnitReceiptListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnitReceiptDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
+      },
+      "AgingBucketsDto": {
+        "type": "object",
+        "properties": {
+          "current": {
+            "type": "number",
+            "description": "Chưa đến hạn"
+          },
+          "d1_30": {
+            "type": "number",
+            "description": "Quá hạn 1–30 ngày"
+          },
+          "d31_60": {
+            "type": "number",
+            "description": "Quá hạn 31–60 ngày"
+          },
+          "d61_90": {
+            "type": "number",
+            "description": "Quá hạn 61–90 ngày"
+          },
+          "d90_plus": {
+            "type": "number",
+            "description": "Quá hạn trên 90 ngày"
+          }
+        },
+        "required": [
+          "current",
+          "d1_30",
+          "d31_60",
+          "d61_90",
+          "d90_plus"
+        ]
+      },
+      "DebtAgingRowDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Id tòa, kỳ hoặc căn tùy group_by"
+          },
+          "label": {
+            "type": "string",
+            "nullable": true,
+            "description": "Mã căn khi group_by=apartment; còn lại null"
+          },
+          "buckets": {
+            "$ref": "#/components/schemas/AgingBucketsDto"
+          },
+          "total_vnd": {
+            "type": "number",
+            "description": "Tổng còn nợ của dòng"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "buckets",
+          "total_vnd"
+        ]
+      },
+      "DebtAgingDto": {
+        "type": "object",
+        "properties": {
+          "as_of": {
+            "type": "string"
+          },
+          "group_by": {
+            "type": "string",
+            "enum": [
+              "tower",
+              "period",
+              "apartment"
+            ]
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DebtAgingRowDto"
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/AgingBucketsDto"
+          },
+          "total_vnd": {
+            "type": "number"
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "as_of",
+          "group_by",
+          "rows",
+          "totals",
+          "total_vnd",
+          "next_cursor"
+        ]
+      },
+      "RunDebtRemindersDto": {
+        "type": "object",
+        "properties": {
+          "building_id": {
+            "type": "string",
+            "description": "Chỉ chạy cho một tòa; thiếu = mọi tòa trong phạm vi"
+          }
+        }
+      },
+      "DebtReminderRunDto": {
+        "type": "object",
+        "properties": {
+          "as_of": {
+            "type": "string"
+          },
+          "reminded": {
+            "type": "number",
+            "description": "Số căn đã được nhắc lần này"
+          },
+          "skipped": {
+            "type": "number",
+            "description": "Số căn quá hạn nhưng chưa tới mốc nhắc mới"
+          },
+          "stages": {
+            "description": "Các mốc ngày đang áp dụng",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "as_of",
+          "reminded",
+          "skipped",
+          "stages"
+        ]
       },
       "DraftBatchDto": {
         "type": "object",
