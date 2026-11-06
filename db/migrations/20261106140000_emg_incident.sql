@@ -31,6 +31,7 @@ CREATE TABLE incident (
       recovery_confirmed_by IS NOT NULL
       AND closed_by IS NOT NULL
       AND closed_at IS NOT NULL
+      AND closed_by <> recovery_confirmed_by
       AND (NOT requires_external_clearance OR clearance_file_id IS NOT NULL)
     )
   ),
@@ -50,6 +51,16 @@ COMMENT ON COLUMN incident.lead_user_id IS 'Người phụ trách ngay khi tạo
 COMMENT ON COLUMN incident.recovery_confirmer_id IS 'Người xác nhận phục hồi do Trưởng/phó BQL chỉ định trên từng sự cố (D-061); có thể từ xa.';
 COMMENT ON COLUMN incident.requires_external_clearance IS 'Suy ra từ loại sự cố theo khóa incident.external_clearance_types lúc mở (D-077).';
 COMMENT ON COLUMN incident.clearance_file_id IS 'Bằng chứng xác nhận an toàn bên ngoài; hệ thống chỉ ghi nhận, không kết luận an toàn (BR-717).';
+-- A closed or downgraded file never moves again, even if a later code path is wrong (RV-10).
+CREATE FUNCTION incident_final_state_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF OLD.status IN ('closed', 'downgraded') AND NEW.status <> OLD.status THEN
+    RAISE EXCEPTION 'incident % is final (%)', OLD.id, OLD.status USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER incident_final_state_trg BEFORE UPDATE ON incident
+  FOR EACH ROW EXECUTE FUNCTION incident_final_state_guard();
 CREATE INDEX incident_building_status_idx ON incident (building_id, status, opened_at DESC);
 CREATE INDEX incident_lead_idx ON incident (lead_user_id);
 

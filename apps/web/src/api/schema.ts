@@ -1459,6 +1459,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/incidents/{id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** BQL mở lại xử lý khi đã xác nhận phục hồi nhưng chưa đóng, kèm lý do */
+        post: operations["IncidentController_reopen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/incidents/{id}/responders": {
         parameters: {
             query?: never;
@@ -2897,7 +2914,7 @@ export interface components {
             /** @enum {string} */
             status: "open" | "in_progress" | "pending_downgrade" | "recovered" | "closed" | "downgraded";
             ticket_id: string | null;
-            opened_by: string;
+            opened_by: string | null;
             recovery_confirmer_id: string | null;
             requires_external_clearance: boolean;
             clearance_file_id: string | null;
@@ -2911,6 +2928,9 @@ export interface components {
             log: components["schemas"]["IncidentLogDto"][];
             /** @description Ticket đã liên kết vào hồ sơ */
             linked_ticket_ids: string[];
+            /** @description Người gắn bằng chứng xác nhận ngoài hiện tại (từ nhật ký) */
+            clearance_set_by: string | null;
+            clearance_set_at: string | null;
         };
         IncidentDto: {
             id: string;
@@ -2922,7 +2942,7 @@ export interface components {
             /** @enum {string} */
             status: "open" | "in_progress" | "pending_downgrade" | "recovered" | "closed" | "downgraded";
             ticket_id: string | null;
-            opened_by: string;
+            opened_by: string | null;
             recovery_confirmer_id: string | null;
             requires_external_clearance: boolean;
             clearance_file_id: string | null;
@@ -2947,8 +2967,15 @@ export interface components {
             occurred_at?: string;
             /** @description Đánh dấu tệp bằng chứng là xác nhận an toàn của bên ngoài (cần evidence_file_id) */
             external_clearance?: boolean;
-            /** @description Chỉ Trưởng/phó BQL: gửi nội dung bước này thành thông báo khẩn cho cư dân của tòa (FR-EMG-02) */
-            notify_residents?: boolean;
+            /** @description Chỉ Trưởng/phó BQL: nội dung thông báo khẩn gửi cư dân của tòa (không chứa dữ liệu cá nhân), tách khỏi step_text */
+            resident_notice?: string;
+        };
+        CloseIncidentDto: {
+            /** @description Loại cần xác nhận ngoài: bằng chứng BQL đã xem; lệch thì 409 CLEARANCE_MISMATCH */
+            clearance_file_id?: string;
+        };
+        DowngradeRequestDto: {
+            reason: string;
         };
         AssignResponderDto: {
             user_id: string;
@@ -2961,12 +2988,11 @@ export interface components {
         LinkTicketDto: {
             ticket_id: string;
         };
-        DowngradeRequestDto: {
-            reason: string;
-        };
         DowngradeDecisionDto: {
             /** @enum {string} */
             decision: "approve" | "reject";
+            /** @description Khi duyệt loại cần xác nhận ngoài: bằng chứng đã xem */
+            clearance_file_id?: string;
             /** @description Lý do quyết định (bắt buộc) */
             reason: string;
         };
@@ -9215,7 +9241,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseIncidentDto"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -9223,6 +9253,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IncidentDetailDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    IncidentController_reopen: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DowngradeRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentDetailDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
                 };
             };
             /** @description Lỗi (application/problem+json, api-contract §3) */

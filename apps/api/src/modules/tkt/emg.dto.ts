@@ -295,6 +295,13 @@ export class IncidentDetailDto extends IncidentDto {
   @ApiProperty({ type: [IncidentLogDto] }) log!: IncidentLogDto[];
   @ApiProperty({ type: [String], description: 'Ticket đã liên kết vào hồ sơ' })
   linked_ticket_ids!: string[];
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description: 'Người gắn bằng chứng xác nhận ngoài hiện tại (từ nhật ký)',
+  })
+  clearance_set_by!: string | null;
+  @ApiProperty({ nullable: true, type: String }) clearance_set_at!: string | null;
 }
 
 export class IncidentListDto {

@@ -28,4 +28,6 @@ Cập nhật bằng skill `session-retro`. Định dạng: `[tag] điều xảy 
 - [quy-trình] Trần "2 session" chỉ áp cho session Claude tự mở; người dùng tự mở thì không giới hạn (D-120).
 - [quy-trình] RES (L2) không import CFG (cùng tầng) → module cần cấu hình định nghĩa cổng trừu tượng + adapter ở `apps/api/src/*.ts` (mẫu `vehicle-limit.ts`); đặt khóa cấu hình không bắt đầu bằng tên bảng (`deps:check` đọc `vehicle.x` là bảng).
 - [quy-trình] Worktree mới cần DB riêng: `DB_PORT=<cổng lạ> npm run env:init`, sửa cổng trong `.env`, `docker compose -p sa-<slice> up -d db`; test API cần `set -a; . ./.env` (không có thì bị skip im lặng).
-- [lỗi] Heredoc dài trong `bash -c` lại lỗi `unexpected EOF` → dùng Write cho từng tệp ngay từ đầu.
+- [lỗi] Heredoc dài trong `bash -c` lại lỗi `unexpected EOF` → dùng Write cho từng tệp ngay từ đầu. Cả heredoc ngắn có dấu backtick (mẫu TS) cũng lỗi → ghi script Python bằng Write.
+- [quy-trình] Bàn giao cùng task sang worktree mới: chép `.env` từ worktree cũ (cùng DB `sa-<slice>`, `db:reset` trước), chạy `npm ci`; vitest cần `set -a; . ../../.env` trong `apps/api`.
+- [lỗi] Test chèn `config_value` cấp dự án (khóa toàn cục) không chạy lại được nếu giá trị đổi → dùng `ON CONFLICT DO NOTHING` với giá trị cố định và `db:reset`; kiểu `incident_type` là enum nên cấu hình chỉ mở rộng trong enum.

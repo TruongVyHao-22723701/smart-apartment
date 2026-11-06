@@ -125,7 +125,7 @@ export class IncidentService {
       if (!staffIds.includes(input.lead_user_id))
         throw invalid('lead_user_id', 'NOT_STAFF_OF_BUILDING');
       const now = this.clock.now();
-      const types = await this.clearanceTypes(tx, input.building_id);
+      const types = await this.clearanceTypes(tx);
       const inserted = await tx.db
         .insertInto('incident')
         .values({
@@ -163,8 +163,8 @@ export class IncidentService {
           incident_type: input.incident_type,
           lead_user_id: input.lead_user_id,
           by_board: board,
-          reason: input.lead_user_id === actor.userId ? null : (reason ?? null),
         },
+        reason: input.lead_user_id === actor.userId ? undefined : reason,
         correlationId: req.requestId,
       });
       await this.notify.raiseStaffAlert(tx, {
@@ -580,6 +580,7 @@ export class IncidentService {
         objectType: OWNER,
         objectId: inc.id,
         buildingId: inc.building_id,
+        reason: input.reason,
         correlationId: req.requestId,
       });
       await this.finish(tx, req, 200, inc.id);
@@ -689,6 +690,7 @@ export class IncidentService {
         objectType: OWNER,
         objectId: inc.id,
         buildingId: inc.building_id,
+        reason: input.reason,
         correlationId: req.requestId,
       });
       await this.finish(tx, req, 200, inc.id);
@@ -788,6 +790,7 @@ export class IncidentService {
         objectId: inc.id,
         buildingId: inc.building_id,
         after: { decision: input.decision },
+        reason: input.reason,
         correlationId: req.requestId,
       });
       await this.finish(tx, req, 200, inc.id);
@@ -852,8 +855,9 @@ export class IncidentService {
     return (await this.tx.run((tx) => this.projects.projectOfBuilding(tx, id))) !== undefined;
   }
 
-  private async clearanceTypes(tx: TxContext, buildingId: string): Promise<readonly string[]> {
-    const entry = await this.config.find(tx, CLEARANCE_KEY, this.clock.today(), buildingId);
+  private async clearanceTypes(tx: TxContext): Promise<readonly string[]> {
+    // The key is project-level (scope_level 'project'): never read a building override.
+    const entry = await this.config.find(tx, CLEARANCE_KEY, this.clock.today(), null);
     // The configured list adds to the three types D-061 names; it cannot remove them.
     const configured = (entry?.text ?? '')
       .split(',')
@@ -943,8 +947,14 @@ export class IncidentService {
               .orderBy('id')
               .execute(),
           ]);
+      const setLog =
+        inc.clearance_file_id === null || summaryOnly
+          ? undefined
+          : [...logs].reverse().find((l) => l.evidence_file_id === inc.clearance_file_id);
       return {
         ...this.dto(inc, summaryOnly),
+        clearance_set_by: setLog?.actor_id ?? null,
+        clearance_set_at: setLog === undefined ? null : setLog.recorded_at.toISOString(),
         responders: responders.map((r) => ({
           user_id: r.user_id,
           assigned_by: r.assigned_by,

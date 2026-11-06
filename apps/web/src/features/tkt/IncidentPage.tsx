@@ -15,6 +15,7 @@ import {
 } from '../../ui';
 import { useSession } from '../auth/session';
 import { createSessionApi } from '../auth/session-api';
+import { uploadPhoto } from './upload';
 
 type Api = ReturnType<typeof createSessionApi>;
 type Incident = components['schemas']['IncidentDto'];
@@ -443,6 +444,10 @@ function IncidentDetail({
   const [when, setWhen] = useState('');
   const [confirmer, setConfirmer] = useState('');
   const [reason, setReason] = useState('');
+  const [reopenReason, setReopenReason] = useState('');
+  const [evidence, setEvidence] = useState<File | null>(null);
+  const [clearance, setClearance] = useState(false);
+  const [notice, setNotice] = useState('');
   const path = { path: { id } };
 
   useEffect(() => {
@@ -517,6 +522,16 @@ function IncidentDetail({
                 {i.clearance_file_id
                   ? 'Đã có bằng chứng.'
                   : 'Chưa có bằng chứng: chưa thể đóng hoặc hạ mức.'}
+                {i.clearance_file_id && i.clearance_set_by && (
+                  <>
+                    {' '}
+                    Bằng chứng do #{i.clearance_set_by} gắn
+                    {i.clearance_set_at
+                      ? ` lúc ${formatVietnamDate(i.clearance_set_at, true)}`
+                      : ''}
+                    .
+                  </>
+                )}
               </p>
             )}
             {i.lead_user_id && <p>Người phụ trách: #{i.lead_user_id}</p>}
@@ -540,18 +555,28 @@ function IncidentDetail({
                 onSubmit={(e) => {
                   e.preventDefault();
                   if (text.trim() === '' || (backfill && when === '')) return;
+                  if (clearance && !evidence) return;
                   void act('Đã ghi diễn biến.', async () => {
+                    const fileId = evidence
+                      ? await uploadPhoto(api, evidence, 'incident_evidence', i.building_id)
+                      : undefined;
                     await api.client.POST('/incidents/{id}/log', {
                       params: path,
                       body: {
                         step_text: text.trim(),
                         ...(backfill ? { is_backfill: true, occurred_at: toInstant(when) } : {}),
+                        ...(fileId ? { evidence_file_id: fileId } : {}),
+                        ...(fileId && clearance ? { external_clearance: true } : {}),
+                        ...(board && notice.trim() ? { resident_notice: notice.trim() } : {}),
                       },
                       headers: idem(),
                     });
                     setText('');
                     setBackfill(false);
                     setWhen('');
+                    setEvidence(null);
+                    setClearance(false);
+                    setNotice('');
                   });
                 }}
               >
@@ -575,6 +600,33 @@ function IncidentDetail({
                     type="datetime-local"
                     value={when}
                     onChange={(e) => setWhen(e.target.value)}
+                  />
+                )}
+                <label className="block">
+                  <span className="block">Tệp bằng chứng (PDF hoặc ảnh, tùy chọn)</span>
+                  <input
+                    type="file"
+                    accept="application/pdf,image/jpeg,image/png"
+                    onChange={(e) => setEvidence(e.target.files?.[0] ?? null)}
+                  />
+                </label>
+                {i.requires_external_clearance && (
+                  <label className="flex min-h-12 items-center gap-3">
+                    <input
+                      type="checkbox"
+                      className="size-6"
+                      checked={clearance}
+                      disabled={!evidence}
+                      onChange={(e) => setClearance(e.target.checked)}
+                    />
+                    Tệp này là xác nhận an toàn của bên ngoài (PCCC, cứu nạn…)
+                  </label>
+                )}
+                {board && (
+                  <TextArea
+                    label="Thông báo cho cư dân của tòa (tùy chọn; không ghi dữ liệu cá nhân)"
+                    value={notice}
+                    onChange={(e) => setNotice(e.target.value)}
                   />
                 )}
                 <Button type="submit" disabled={busy}>
@@ -626,12 +678,41 @@ function IncidentDetail({
                 disabled={busy}
                 onClick={() =>
                   void act('Đã đóng hồ sơ.', () =>
-                    api.client.POST('/incidents/{id}/close', { params: path, headers: idem() }),
+                    api.client.POST('/incidents/{id}/close', {
+                      params: path,
+                      body: i.clearance_file_id ? { clearance_file_id: i.clearance_file_id } : {},
+                      headers: idem(),
+                    }),
                   )
                 }
               >
                 Đóng hồ sơ
               </Button>
+            )}
+            {board && i.status === 'recovered' && (
+              <div className="space-y-2">
+                <TextField
+                  label="Lý do mở lại xử lý"
+                  value={reopenReason}
+                  onChange={(e) => setReopenReason(e.target.value)}
+                />
+                <Button
+                  variant="secondary"
+                  disabled={busy || reopenReason.trim().length < 3}
+                  onClick={() =>
+                    void act('Đã mở lại xử lý.', async () => {
+                      await api.client.POST('/incidents/{id}/reopen', {
+                        params: path,
+                        body: { reason: reopenReason.trim() },
+                        headers: idem(),
+                      });
+                      setReopenReason('');
+                    })
+                  }
+                >
+                  Mở lại xử lý
+                </Button>
+              </div>
             )}
             {(can('ADMIN_CSKH') || board) && working && (
               <div className="space-y-2">
@@ -660,6 +741,11 @@ function IncidentDetail({
             {board && i.status === 'pending_downgrade' && (
               <div className="space-y-2">
                 <p>Đề nghị hạ mức: {i.downgrade_reason}</p>
+                {i.downgrade_requested_by === userId && (
+                  <p className="text-sm text-slate-700">
+                    Bạn là người đề nghị: cần một Trưởng/phó BQL khác quyết định.
+                  </p>
+                )}
                 <TextField
                   label="Lý do quyết định"
                   value={reason}
@@ -669,12 +755,20 @@ function IncidentDetail({
                   <Button
                     key={d}
                     variant={d === 'approve' ? 'primary' : 'secondary'}
-                    disabled={busy || reason.trim().length < 3}
+                    disabled={
+                      busy || reason.trim().length < 3 || i.downgrade_requested_by === userId
+                    }
                     onClick={() =>
                       void act(d === 'approve' ? 'Đã hạ mức.' : 'Đã từ chối hạ mức.', () =>
                         api.client.POST('/incidents/{id}/downgrade', {
                           params: path,
-                          body: { decision: d, reason: reason.trim() },
+                          body: {
+                            decision: d,
+                            reason: reason.trim(),
+                            ...(d === 'approve' && i.clearance_file_id
+                              ? { clearance_file_id: i.clearance_file_id }
+                              : {}),
+                          },
                           headers: idem(),
                         }),
                       )

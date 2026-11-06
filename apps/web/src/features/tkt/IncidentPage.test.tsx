@@ -123,4 +123,82 @@ describe('IncidentPage (UF-X1…X3, UF-R4)', () => {
     expect(screen.queryByRole('button', { name: 'Chỉ định' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Đề nghị hạ mức' })).toBeNull();
   });
+  it('the board closes with the clearance file it looked at, and can reopen with a reason (RV-01, RV-02)', async () => {
+    as('BQL_HEAD');
+    mocked.get.mockImplementation(async (path: string) => {
+      if (path === '/emergency-contact') return { data: { phone: null, notice: 'n' } };
+      if (path === '/incidents') return { data: { items: [incident], next_cursor: null } };
+      return {
+        data: {
+          ...detail,
+          status: 'recovered',
+          clearance_file_id: '77',
+          clearance_set_by: '4',
+          clearance_set_at: '2026-11-02T03:10:00Z',
+        },
+      };
+    });
+    renderAt('/incidents/5');
+    await screen.findByText(/Bằng chứng do #4 gắn/);
+    fireEvent.click(screen.getByRole('button', { name: 'Đóng hồ sơ' }));
+    await waitFor(() => expect(mocked.post).toHaveBeenCalled());
+    const [path, init] = mocked.post.mock.calls[0] as [string, { body: Record<string, unknown> }];
+    expect(path).toBe('/incidents/{id}/close');
+    expect(init.body).toEqual({ clearance_file_id: '77' });
+    mocked.post.mockClear();
+    await screen.findByText('Đã đóng hồ sơ.');
+    expect(
+      ((await screen.findByRole('button', { name: 'Mở lại xử lý' })) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    fireEvent.change(await screen.findByLabelText('Lý do mở lại xử lý'), {
+      target: { value: 'Xác nhận chưa đúng' },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Mở lại xử lý' }));
+    await waitFor(() => expect(mocked.post).toHaveBeenCalled());
+    const [rPath, rInit] = mocked.post.mock.calls[0] as [string, { body: Record<string, unknown> }];
+    expect(rPath).toBe('/incidents/{id}/reopen');
+    expect(rInit.body).toEqual({ reason: 'Xác nhận chưa đúng' });
+  });
+
+  it('only the board sees the resident notice box, and it goes out as resident_notice (RV-04)', async () => {
+    as('GUARD');
+    const { unmount } = renderAt('/incidents/5');
+    await screen.findByText('Đã treo biển cảnh báo');
+    expect(screen.queryByLabelText(/Thông báo cho cư dân/)).toBeNull();
+    unmount();
+    as('BQL_HEAD');
+    renderAt('/incidents/5');
+    await screen.findByText('Đã treo biển cảnh báo');
+    fireEvent.change(screen.getByLabelText('Bước vừa làm'), { target: { value: 'Cắt điện' } });
+    fireEvent.change(screen.getByLabelText(/Thông báo cho cư dân/), {
+      target: { value: 'Mất điện tạm thời' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Ghi diễn biến' }));
+    await waitFor(() => expect(mocked.post).toHaveBeenCalled());
+    const [, init] = mocked.post.mock.calls[0] as [string, { body: Record<string, unknown> }];
+    expect(init.body.resident_notice).toBe('Mất điện tạm thời');
+    expect(init.body.step_text).toBe('Cắt điện');
+  });
+
+  it('the requester cannot decide their own downgrade request (RV-06)', async () => {
+    as('BQL_HEAD');
+    mocked.get.mockImplementation(async (path: string) => {
+      if (path === '/emergency-contact') return { data: { phone: null, notice: 'n' } };
+      if (path === '/incidents') return { data: { items: [incident], next_cursor: null } };
+      return {
+        data: {
+          ...detail,
+          status: 'pending_downgrade',
+          downgrade_requested_by: '9',
+          downgrade_reason: 'Báo nhầm',
+        },
+      };
+    });
+    renderAt('/incidents/5');
+    await screen.findByText(/Bạn là người đề nghị/);
+    fireEvent.change(screen.getByLabelText('Lý do quyết định'), { target: { value: 'Đồng ý' } });
+    expect(
+      (screen.getByRole('button', { name: 'Duyệt hạ mức' }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+  });
 });

@@ -48,19 +48,19 @@ Kiểm thử KHÔNG được người review chạy lại (dựa trên báo cáo
 ## Author response (filled by the other agent, one row per finding)
 | ID | Decision (ACCEPT / REJECT / DEFER) | Reason (verified how) | Action / follow-up |
 |---|---|---|---|
-| RV-01 | | | |
-| RV-02 | | | |
-| RV-03 | | | |
-| RV-04 | | | |
-| RV-05 | | | |
-| RV-06 | | | |
-| RV-07 | | | |
-| RV-08 | | | |
-| RV-09 | | | |
-| RV-10 | | | |
-| RV-11 | | | |
-| RV-12 | | | |
-| RV-13 | | | |
+| RV-01 | ACCEPT | Kiểm bằng mã + test `RV-01` (incidents.test.ts): đóng/duyệt hạ mức phải gửi `clearance_file_id` đúng bằng chứng hiện tại, lệch ⇒ 409 `CLEARANCE_MISMATCH`; người không phải BQL thay bằng chứng đã có ⇒ 409. | Sửa trong `requireClearance` + `log`; chi tiết trả `clearance_set_by/at` (từ nhật ký); web gửi `clearance_file_id` và hiển thị người gắn. |
+| RV-02 | ACCEPT | Test `RV-02`: `recovered` → `reopen` (BQL, lý do ≥3 ký tự, audit có lý do) → chỉ định lại → xác nhận → đóng. | `POST /incidents/{id}/reopen`; web nút "Mở lại xử lý". |
+| RV-03 | ACCEPT | Test `RV-06/RV-03`: lý do đề nghị còn trong nhật ký sau khi từ chối; audit `incident.downgrade_request`/`incident.downgrade` có cột `reason`. | Nhật ký ghi lý do đề nghị + lý do quyết định; audit thêm `reason`. |
+| RV-04 | ACCEPT | Test `RV-04`: thông báo cư dân lấy từ `resident_notice`, `step_text` không xuất hiện trong `announcement` hay audit; cờ cũ `notify_residents` bị từ chối 400. | `resident_notice` (3–1000 ký tự, chỉ BQL); web ô riêng, ghi chú "không ghi dữ liệu cá nhân". |
+| RV-05 | ACCEPT | Test `RV-05`: cấu hình thêm `flood` thì `flood` cần bằng chứng và `fire`/`rescue` vẫn cần. | Hợp `FALLBACK ∪ cấu hình`; đọc khóa cấp dự án (`find(..., null)`). |
+| RV-06 | ACCEPT | Q1: chọn mặc định (người đề nghị ≠ người duyệt). Test: BQL tự đề nghị rồi tự duyệt ⇒ 409 `SAME_PERSON`, BQL khác xử lý được. Web vô hiệu hóa nút cho người đề nghị. Còn là CÂU HỎI MỞ trong PR (đảo được). | Đã có trong `decideDowngrade`. |
+| RV-07 | ACCEPT | Test BQT assert `opened_by = null` trong danh sách. | `dto()` che `opened_by` khi `summaryOnly`. |
+| RV-08 | DEFER | Mọi liên kết có log append-only + audit `incident.link`, người liên kết là người được giao trong cùng tòa; thêm unlink là endpoint mới ngoài phạm vi sửa lỗi. | Ghi vào PR là follow-up (unlink BQL có lý do). |
+| RV-09 | ACCEPT | Không đổi mã. ASSUMPTION: "BQL vắng" = quyết định của người mở, kiểm soát bằng lý do bắt buộc + audit (D-061 còn OPEN). | Ghi trong handoff/PR. |
+| RV-10 | ACCEPT | Test `RV-10`: UPDATE rời trạng thái cuối bị CSDL từ chối; `closed_by = recovery_confirmed_by` bị CHECK từ chối. | Migration: thêm `closed_by <> recovery_confirmed_by` vào CHECK và trigger `incident_final_state_guard` (migration chưa merge nên sửa tại chỗ). |
+| RV-11 | ACCEPT | Giữ nguyên (FR-EMG-03 cho nhập bù sau sự cố). ASSUMPTION: không giới hạn cửa sổ; nếu cần, thêm khóa cấu hình sau. | Ghi trong PR. |
+| RV-12 | ACCEPT | `open` nay ghi lý do vào cột `reason` của audit như `assign`. Test `FR-EMG-01` kiểm cột `reason` của audit `incident.open`. | Sửa `open`. |
+| RV-13 | ACCEPT | Q2: giữ mặc định (cho phép BQL chỉ định người mở/phụ trách làm người xác nhận; có audit). Còn là CÂU HỎI MỞ trong PR (đảo được). | Không đổi mã. |
 
 ## Re-check (reviewer, after fixes)
 | ID | Verified fixed? (YES / NO) | Note |

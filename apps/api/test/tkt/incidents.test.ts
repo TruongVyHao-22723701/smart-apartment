@@ -278,6 +278,11 @@ describe.skipIf(!hasDb)('EMG incidents (T08-S10)', { timeout: 120_000 }, () => {
         [id],
       );
       expect(rows.rows[0].assigned_reason).toBe('Kỹ thuật trực ca');
+      const audit = await owner.query(
+        `SELECT reason FROM audit_log WHERE action = 'incident.open' AND object_id = $1`,
+        [id],
+      );
+      expect(audit.rows[0].reason).toBe('Kỹ thuật trực ca');
     });
 
     it('cư dân không mở hồ sơ trực tiếp; không mở ở tòa khác', async () => {
@@ -457,6 +462,36 @@ describe.skipIf(!hasDb)('EMG incidents (T08-S10)', { timeout: 120_000 }, () => {
       );
       expect(n.rows[0].n).toBeGreaterThan(0);
     });
+
+    it('RV-04: thông báo cư dân dùng resident_notice riêng, không phát step_text (có thể chứa PII)', async () => {
+      const id = await open(guard);
+      const secret = `Nạn nhân Nguyễn Văn Z căn 0${tag}`;
+      const notice = `Thông báo cư dân ${tag}: mất điện tạm thời`;
+      await post(bqlA, `/incidents/${id}/log`, {
+        step_text: secret,
+        resident_notice: notice,
+      }).expect(201);
+      const rows = await owner.query(
+        `SELECT title, body FROM announcement WHERE kind = 'urgent' AND building_id = $1 ORDER BY id DESC LIMIT 1`,
+        [buildingA],
+      );
+      expect(rows.rows[0].body).toBe(notice);
+      expect(JSON.stringify(rows.rows)).not.toContain(secret);
+      // The old flag is gone, and a too-short notice is refused.
+      await post(bqlA, `/incidents/${id}/log`, {
+        step_text: 'x y z',
+        notify_residents: true,
+      }).expect(400);
+      await post(bqlA, `/incidents/${id}/log`, {
+        step_text: 'x y z',
+        resident_notice: 'ab',
+      }).expect(400);
+      const audit = await owner.query(
+        `SELECT after_data FROM audit_log WHERE action = 'incident.log' AND object_id = $1`,
+        [id],
+      );
+      expect(JSON.stringify(audit.rows)).not.toContain(secret);
+    });
   });
 
   // ------------------------------------------------------ recovery and close
@@ -507,6 +542,47 @@ describe.skipIf(!hasDb)('EMG incidents (T08-S10)', { timeout: 120_000 }, () => {
       expect(r.body.code).toBe('CLOSER_MUST_DIFFER');
       await post(bql, `/incidents/${id}/close`).expect(200);
     });
+
+    it('RV-02: BQL mở lại xử lý khi đã xác nhận phục hồi; chỉ định lại rồi đóng', async () => {
+      const id = await open(guard);
+      await post(bqlA, `/incidents/${id}/reopen`, { reason: 'Chưa xác nhận' }).expect(409);
+      await post(bqlA, `/incidents/${id}/recovery-confirmer`, { user_id: bqlA.userId }).expect(200);
+      await post(bqlA, `/incidents/${id}/confirm-recovery`).expect(200);
+      await post(guard, `/incidents/${id}/reopen`, { reason: 'Thử mở lại' }).expect(403);
+      await post(bqlA, `/incidents/${id}/reopen`, { reason: 'ab' }).expect(400);
+      const r = await post(bqlA, `/incidents/${id}/reopen`, {
+        reason: 'Xác nhận phục hồi chưa đúng',
+      }).expect(200);
+      expect(r.body.status).toBe('in_progress');
+      expect(r.body.recovery_confirmed_by).toBeNull();
+      expect(r.body.log.at(-1).step_text).toContain('Xác nhận phục hồi chưa đúng');
+      const audit = await owner.query(
+        `SELECT reason FROM audit_log WHERE action = 'incident.reopen' AND object_id = $1`,
+        [id],
+      );
+      expect(audit.rows[0].reason).toBe('Xác nhận phục hồi chưa đúng');
+      await post(bqlA, `/incidents/${id}/close`).expect(409);
+      await recovered(id, tech2);
+      await post(bqlA, `/incidents/${id}/close`).expect(200);
+      await post(bqlA, `/incidents/${id}/reopen`, { reason: 'Đã đóng rồi' }).expect(409);
+    });
+
+    it('RV-10: CSDL không cho rời trạng thái cuối, không cho người đóng trùng người xác nhận', async () => {
+      const id = await open(guard);
+      await recovered(id);
+      await post(bqlA, `/incidents/${id}/close`).expect(200);
+      await expect(
+        owner.query(`UPDATE incident SET status = 'in_progress' WHERE id = $1`, [id]),
+      ).rejects.toThrow();
+      const other = await open(guard);
+      await recovered(other);
+      await expect(
+        owner.query(
+          `UPDATE incident SET status = 'closed', closed_by = recovery_confirmed_by, closed_at = now() WHERE id = $1`,
+          [other],
+        ),
+      ).rejects.toThrow();
+    });
   });
 
   // -------------------------------------------------------- outside clearance
@@ -533,6 +609,83 @@ describe.skipIf(!hasDb)('EMG incidents (T08-S10)', { timeout: 120_000 }, () => {
       // The evidence file is readable by staff of the building, not by a resident.
       await get(guard, `/files/${fileId}`).expect(200);
       await get(res1, `/files/${fileId}`).expect(404);
+    });
+
+    it('RV-01: đóng phải gửi đúng bằng chứng đã xem; đổi bằng chứng ⇒ 409 CLEARANCE_MISMATCH', async () => {
+      const id = await open(guard, { incident_type: 'fire' });
+      await recovered(id);
+      const a = await upload(guard, 'incident_evidence', buildingA);
+      await post(guard, `/incidents/${id}/log`, {
+        step_text: 'Biên bản A',
+        evidence_file_id: a,
+        external_clearance: true,
+      }).expect(201);
+      const d = await get(bqlA, `/incidents/${id}`).expect(200);
+      expect(d.body.clearance_set_by).toBe(guard.userId);
+      // No file named: refused.
+      expect((await post(bqlA, `/incidents/${id}/close`).expect(409)).body.code).toBe(
+        'CLEARANCE_MISMATCH',
+      );
+      // A responder cannot swap evidence that is already on file.
+      await post(bqlA, `/incidents/${id}/responders`, { user_id: tech.userId }).expect(200);
+      const b = await upload(tech, 'incident_evidence', buildingA);
+      await post(tech, `/incidents/${id}/log`, {
+        step_text: 'Thay biên bản',
+        evidence_file_id: b,
+        external_clearance: true,
+      }).expect(409);
+      expect((await irow(id)).clearance_file_id).toBe(a);
+      // The board replaces it; closing with the old id is refused, with the new id it works.
+      const c = await upload(bqlA, 'incident_evidence', buildingA);
+      await post(bqlA, `/incidents/${id}/log`, {
+        step_text: 'Biên bản thay thế của BQL',
+        evidence_file_id: c,
+        external_clearance: true,
+      }).expect(201);
+      expect((await irow(id)).clearance_file_id).toBe(c);
+      expect(
+        (await post(bqlA, `/incidents/${id}/close`, { clearance_file_id: a }).expect(409)).body
+          .code,
+      ).toBe('CLEARANCE_MISMATCH');
+      await post(bqlA, `/incidents/${id}/close`, { clearance_file_id: c }).expect(200);
+    });
+
+    it('RV-01: duyệt hạ mức cũng phải gửi đúng bằng chứng', async () => {
+      const id = await open(guard, { incident_type: 'fire' });
+      const a = await upload(guard, 'incident_evidence', buildingA);
+      await post(guard, `/incidents/${id}/log`, {
+        step_text: 'Biên bản',
+        evidence_file_id: a,
+        external_clearance: true,
+      }).expect(201);
+      await post(hcA, `/incidents/${id}/downgrade-request`, { reason: 'Báo nhầm' }).expect(200);
+      expect(
+        (
+          await post(bqlA, `/incidents/${id}/downgrade`, {
+            decision: 'approve',
+            reason: 'Đồng ý',
+          }).expect(409)
+        ).body.code,
+      ).toBe('CLEARANCE_MISMATCH');
+      await post(bqlA, `/incidents/${id}/downgrade`, {
+        decision: 'approve',
+        reason: 'Đồng ý',
+        clearance_file_id: a,
+      }).expect(200);
+    });
+
+    it('RV-05: cấu hình chỉ mở rộng danh sách loại, không gỡ PCCC/cứu nạn/nguy cơ nghiêm trọng', async () => {
+      await owner.query(
+        `INSERT INTO config_value (param_key, building_id, value_text, value_type, effective_from, created_by)
+         VALUES ('incident.external_clearance_types', NULL, $1, 'text', '2026-01-01', $2)
+         ON CONFLICT DO NOTHING`, // same value on a re-run; db:reset clears it
+        ['flood', bql.userId],
+      );
+      const flood = await open(guard, { incident_type: 'flood' });
+      const fire = await open(guard, { incident_type: 'fire' });
+      const rescue = await open(guard, { incident_type: 'rescue' });
+      for (const x of [flood, fire, rescue])
+        expect((await irow(x)).requires_external_clearance).toBe(true);
     });
 
     it('sự cố điện nước không cần bằng chứng ngoài', async () => {
@@ -594,6 +747,33 @@ describe.skipIf(!hasDb)('EMG incidents (T08-S10)', { timeout: 120_000 }, () => {
       expect(r.body.log.length).toBeGreaterThan(2);
     });
 
+    it('RV-06: người đề nghị hạ mức không tự duyệt; RV-03: lý do đề nghị còn trong nhật ký và audit', async () => {
+      const id = await open(guard);
+      await post(bqlA, `/incidents/${id}/downgrade-request`, {
+        reason: 'BQL đề nghị hạ mức',
+      }).expect(200);
+      const same = await post(bqlA, `/incidents/${id}/downgrade`, {
+        decision: 'approve',
+        reason: 'Tự duyệt',
+      }).expect(409);
+      expect(same.body.code).toBe('SAME_PERSON');
+      const r = await post(bql, `/incidents/${id}/downgrade`, {
+        decision: 'reject',
+        reason: 'Cần thêm theo dõi',
+      }).expect(200);
+      const texts = r.body.log.map((l: { step_text: string }) => l.step_text).join('\n');
+      expect(texts).toContain('BQL đề nghị hạ mức');
+      expect(texts).toContain('Cần thêm theo dõi');
+      const audit = await owner.query(
+        `SELECT action, reason FROM audit_log WHERE object_id = $1 AND action LIKE 'incident.downgrade%' ORDER BY id`,
+        [id],
+      );
+      expect(audit.rows.map((a) => [a.action, a.reason])).toEqual([
+        ['incident.downgrade_request', 'BQL đề nghị hạ mức'],
+        ['incident.downgrade', 'Cần thêm theo dõi'],
+      ]);
+    });
+
     it('PCCC chưa có bằng chứng: HC đề nghị được nhưng BQL không thể duyệt hạ mức', async () => {
       const id = await open(guard, { incident_type: 'fire' });
       await post(hcA, `/incidents/${id}/downgrade-request`, { reason: 'Báo nhầm' }).expect(200);
@@ -616,6 +796,7 @@ describe.skipIf(!hasDb)('EMG incidents (T08-S10)', { timeout: 120_000 }, () => {
       const item = list.body.items.find((i: { id: string }) => i.id === id);
       expect(item.lead_user_id).toBeNull();
       expect(item.location_text).toBeNull();
+      expect(item.opened_by).toBeNull();
       const d = await get(bqt, `/incidents/${id}`).expect(200);
       expect(d.body.log).toEqual([]);
       await get(hcB, `/incidents/${id}`).expect(404);
