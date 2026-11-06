@@ -31,3 +31,6 @@ Cập nhật bằng skill `session-retro`. Định dạng: `[tag] điều xảy 
 - [lỗi] Heredoc dài trong `bash -c` lại lỗi `unexpected EOF` → dùng Write cho từng tệp ngay từ đầu. Cả heredoc ngắn có dấu backtick (mẫu TS) cũng lỗi → ghi script Python bằng Write.
 - [quy-trình] Bàn giao cùng task sang worktree mới: chép `.env` từ worktree cũ (cùng DB `sa-<slice>`, `db:reset` trước), chạy `npm ci`; vitest cần `set -a; . ../../.env` trong `apps/api`.
 - [lỗi] Test chèn `config_value` cấp dự án (khóa toàn cục) không chạy lại được nếu giá trị đổi → dùng `ON CONFLICT DO NOTHING` với giá trị cố định và `db:reset`; kiểu `incident_type` là enum nên cấu hình chỉ mở rộng trong enum.
+- [lỗi] Heredoc dài trong `bash -c` lại lỗi `unexpected EOF` → dùng Write cho từng tệp ngay từ đầu.
+- [quy-trình] Worktree mới cần `npm ci` và Docker Desktop đang chạy trước `compose up`; `env:init` không đọc `DB_PORT` từ môi trường ở lần chạy này → sửa cổng bằng `sed` trong `.env` (cả 3 URL).
+- [thiết kế] Đệm áp hai phía + lưới slot bỏ qua đệm làm mất ~½ slot (AMN-03) → khi chọn đệm, tính bước lưới cùng lúc với `blocked_range`; hỏi review sớm về cách đọc BR trước khi code.

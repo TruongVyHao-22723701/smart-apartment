@@ -9,6 +9,7 @@ import { CfgModule } from './modules/cfg';
 import { FeeModule } from './modules/fee';
 import { MtrModule } from './modules/mtr';
 import { PayModule } from './modules/pay';
+import { AmnModule } from './modules/amn';
 import { TktModule } from './modules/tkt';
 import { NtfModule } from './modules/ntf';
 import { HistoryModule } from './modules/res/history/history.module';
@@ -66,6 +67,7 @@ export class AppModule {
         pay,
         FeeModule.register(auth, cfg, mtr, vehicle, space, pay, ntf),
         TktModule.register(auth, files, cfg, space, ntf),
+        AmnModule.register(auth, space, ntf, pay),
       ],
       controllers: [HealthController],
     };
