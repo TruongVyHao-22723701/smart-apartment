@@ -1,7 +1,7 @@
 -- Up Migration
 -- T08-S10-1…2: EMG (FR-EMG-01…05): incident, incident_responder (append-only), incident_log (append-only).
 -- Follows DBML rev.4 (D-061, D-066, D-077). Added on top of it (PROPOSAL): `closed_by`, `downgraded_by`,
--- `downgrade_decided_at`, `requires_external_clearance` checks, FK from ticket.incident_id.
+-- `requires_external_clearance` checks, FK from ticket.incident_id, final-state guard trigger.
 CREATE TYPE incident_status AS ENUM (
   'open', 'in_progress', 'pending_downgrade', 'recovered', 'closed', 'downgraded'
 );

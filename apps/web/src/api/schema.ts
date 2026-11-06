@@ -3314,7 +3314,8 @@ export interface components {
             /** @description Loại cần xác nhận ngoài: bằng chứng BQL đã xem; lệch thì 409 CLEARANCE_MISMATCH */
             clearance_file_id?: string;
         };
-        DowngradeRequestDto: {
+        ReopenIncidentDto: {
+            /** @description Lý do mở lại xử lý (bắt buộc) */
             reason: string;
         };
         AssignResponderDto: {
@@ -3327,6 +3328,9 @@ export interface components {
         };
         LinkTicketDto: {
             ticket_id: string;
+        };
+        DowngradeRequestDto: {
+            reason: string;
         };
         DowngradeDecisionDto: {
             /** @enum {string} */
@@ -10330,7 +10334,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DowngradeRequestDto"];
+                "application/json": components["schemas"]["ReopenIncidentDto"];
             };
         };
         responses: {

@@ -757,6 +757,16 @@ describe.skipIf(!hasDb)('EMG incidents (T08-S10)', { timeout: 120_000 }, () => {
         reason: 'Tự duyệt',
       }).expect(409);
       expect(same.body.code).toBe('SAME_PERSON');
+      // The requester may withdraw their own request (RV-14): never stuck with one board member.
+      const withdraw = await open(guard);
+      await post(bqlA, `/incidents/${withdraw}/downgrade-request`, {
+        reason: 'Đề nghị nhầm',
+      }).expect(200);
+      await post(bqlA, `/incidents/${withdraw}/downgrade`, {
+        decision: 'reject',
+        reason: 'Rút đề nghị',
+      }).expect(200);
+      expect((await irow(withdraw)).status).toBe('in_progress');
       const r = await post(bql, `/incidents/${id}/downgrade`, {
         decision: 'reject',
         reason: 'Cần thêm theo dõi',

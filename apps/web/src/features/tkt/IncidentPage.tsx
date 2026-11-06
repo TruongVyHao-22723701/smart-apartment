@@ -743,7 +743,8 @@ function IncidentDetail({
                 <p>Đề nghị hạ mức: {i.downgrade_reason}</p>
                 {i.downgrade_requested_by === userId && (
                   <p className="text-sm text-slate-700">
-                    Bạn là người đề nghị: cần một Trưởng/phó BQL khác quyết định.
+                    Bạn là người đề nghị: chỉ rút lại được (Từ chối); cần một Trưởng/phó BQL khác
+                    duyệt.
                   </p>
                 )}
                 <TextField
@@ -756,7 +757,9 @@ function IncidentDetail({
                     key={d}
                     variant={d === 'approve' ? 'primary' : 'secondary'}
                     disabled={
-                      busy || reason.trim().length < 3 || i.downgrade_requested_by === userId
+                      busy ||
+                      reason.trim().length < 3 ||
+                      (d === 'approve' && i.downgrade_requested_by === userId)
                     }
                     onClick={() =>
                       void act(d === 'approve' ? 'Đã hạ mức.' : 'Đã từ chối hạ mức.', () =>

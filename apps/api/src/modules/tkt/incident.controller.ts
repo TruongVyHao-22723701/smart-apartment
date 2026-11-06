@@ -15,6 +15,7 @@ import {
   DesignateConfirmerDto,
   DowngradeDecisionDto,
   DowngradeRequestDto,
+  ReopenIncidentDto,
   EmergencyContactDto,
   IncidentDetailDto,
   IncidentListDto,
@@ -158,7 +159,7 @@ export class IncidentController {
   reopen(
     @CurrentActor() actor: Actor,
     @Param('id') id: string,
-    @Body() body: DowngradeRequestDto,
+    @Body() body: ReopenIncidentDto,
     @Req() req: EmgRequest,
     @Headers('idempotency-key') key: string | undefined,
   ): Promise<IncidentDetailDto> {

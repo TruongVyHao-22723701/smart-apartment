@@ -29,6 +29,7 @@ import {
   type DesignateConfirmerDto,
   type DowngradeDecisionDto,
   type DowngradeRequestDto,
+  type ReopenIncidentDto,
   type EmergencyContactDto,
   INCIDENT_DEFAULT_LIMIT,
   type IncidentDetailDto,
@@ -68,7 +69,7 @@ const WORKING_STATES: readonly IncidentStatus[] = ['open', 'in_progress'];
 
 export const CLEARANCE_KEY = 'incident.external_clearance_types';
 export const CONTACT_KEY = 'emergency.contact_phone';
-/** Placeholder until the board answers (D-077: PCCC, rescue, serious hazard); the key overrides it. */
+/** Placeholder until the board answers (D-077: PCCC, rescue, serious hazard); the key adds to it. */
 export const FALLBACK_CLEARANCE_TYPES: readonly string[] = ['fire', 'rescue', 'serious_hazard'];
 export const CONTACT_NOTICE =
   'Kênh khẩn chính là điện thoại trực, ngoài hệ thống. Ứng dụng chỉ ghi nhận và thông báo bổ sung, không bảo đảm mọi cư dân nhận được cảnh báo.';
@@ -543,7 +544,7 @@ export class IncidentService {
   async reopen(
     actor: Actor,
     id: string,
-    input: DowngradeRequestDto,
+    input: ReopenIncidentDto,
     req: RequestInfo,
   ): Promise<IncidentDetailDto> {
     const row = await this.requireRef(id);
@@ -723,7 +724,8 @@ export class IncidentService {
       if (inc.status !== 'pending_downgrade') {
         throw conflict('Chưa có đề nghị hạ mức đang chờ', `trạng thái ${inc.status}`);
       }
-      if (inc.downgrade_requested_by === actor.userId) {
+      // The requester may withdraw (reject) their own request, but never approve it (Q1, D-126).
+      if (input.decision === 'approve' && inc.downgrade_requested_by === actor.userId) {
         throw new AppError(409, 'SAME_PERSON', 'Người quyết định phải khác người đề nghị hạ mức');
       }
       const now = this.clock.now();

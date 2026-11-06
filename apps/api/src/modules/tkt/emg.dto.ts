@@ -175,6 +175,15 @@ export class DowngradeRequestDto {
   reason!: string;
 }
 
+export class ReopenIncidentDto {
+  @ApiProperty({ description: 'Lý do mở lại xử lý (bắt buộc)' })
+  @Transform(trim)
+  @IsString()
+  @MinLength(3)
+  @MaxLength(2000)
+  reason!: string;
+}
+
 export class DowngradeDecisionDto {
   @ApiProperty({ enum: ['approve', 'reject'] })
   @IsIn(['approve', 'reject'])

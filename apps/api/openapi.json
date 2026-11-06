@@ -9653,7 +9653,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DowngradeRequestDto"
+                "$ref": "#/components/schemas/ReopenIncidentDto"
               }
             }
           }
@@ -15694,11 +15694,12 @@
           }
         }
       },
-      "DowngradeRequestDto": {
+      "ReopenIncidentDto": {
         "type": "object",
         "properties": {
           "reason": {
-            "type": "string"
+            "type": "string",
+            "description": "Lý do mở lại xử lý (bắt buộc)"
           }
         },
         "required": [
@@ -15740,6 +15741,17 @@
         },
         "required": [
           "ticket_id"
+        ]
+      },
+      "DowngradeRequestDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
         ]
       },
       "DowngradeDecisionDto": {
