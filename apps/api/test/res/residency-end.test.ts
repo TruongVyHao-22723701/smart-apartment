@@ -296,7 +296,9 @@ describe.skipIf(!hasDb)('RES ending a relation (T08-S01-3)', { timeout: 60_000 }
     seen.length = 0;
 
     await setClock(AT.lastSecond); // 23:59:59: still the last day
-    expect(await drain()).toBe(0);
+    // Other modules' scheduled jobs (TKT cron slots from another test file) may run here: only RES matters.
+    await drain();
+    expect(seen.filter((e) => e.residencyId === id)).toHaveLength(0);
     expect((await row(id)).status).toBe('active');
     await get(resident, '/units').expect(200);
 
