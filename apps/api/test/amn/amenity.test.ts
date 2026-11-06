@@ -369,7 +369,7 @@ describe.skipIf(!hasDb)('AMN amenities and bookings (T08-S12)', { timeout: 120_0
       await book(res2, id, unit2, at(3, '19:30'), at(3, '20:30')).expect(201); // next slot, buffer kept
       await hour(res2, id, unit2, 4, 5).expect(422); // before opening
       await hour(res2, id, unit2, 4, 22).expect(422); // ends after closing
-      await book(res2, id, unit2, at(4, '10:30'), at(4, '11:30')).expect(422); // off the grid
+      await book(res2, id, unit2, at(4, '10:00'), at(4, '11:00')).expect(422); // off the grid
       await book(res2, id, unit2, at(4, '10:00'), at(4, '12:00')).expect(422); // wrong length
       await hour(res2, id, unit2, 1, 10).expect(422); // in the past
     });
