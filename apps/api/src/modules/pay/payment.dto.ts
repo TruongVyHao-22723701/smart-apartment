@@ -92,7 +92,8 @@ export class PaymentAllocationDto {
 export class PaymentDto {
   @ApiProperty() id!: string;
   @ApiProperty() receipt_no!: string;
-  @ApiProperty({ enum: ['recorded', 'unidentified'] }) status!: 'recorded' | 'unidentified';
+  @ApiProperty({ enum: ['recorded', 'unidentified', 'assigned'] })
+  status!: 'recorded' | 'unidentified' | 'assigned';
   @ApiProperty({ nullable: true, type: String }) unit_id!: string | null;
   @ApiProperty() building_id!: string;
   @ApiProperty() amount_vnd!: number;

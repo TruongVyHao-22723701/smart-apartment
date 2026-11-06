@@ -16,3 +16,4 @@ export {
   type LedgerViolation,
   type LedgerViolationCode,
 } from './ledger.reconciler';
+export { ReminderService, parseReminderDays, stageFor } from './reminder.service';

@@ -1,6 +1,6 @@
 # Review — S10 sự cố khẩn EMG (Claude opus-architect, 06/11/2026)
 
-**Scope:** `db/migrations/20261106140000_emg_incident.sql`; `apps/api/src/modules/tkt/incident.service.ts`,
+**Scope:** `db/migrations/20261106160000_emg_incident.sql`; `apps/api/src/modules/tkt/incident.service.ts`,
 `incident.controller.ts`, `emg.dto.ts`; diff của `ticket.service.ts` (create opts), `tkt.module.ts` (quyền đọc tệp
 bằng chứng), `tkt.files.ts`, `apps/api/src/files/file-rules.ts`; danh sách ca kiểm thử `apps/api/test/tkt/incidents.test.ts`.
 Đối chiếu: SRS FR-EMG-01…05, D-061, D-066, D-077, `grants.ts` (dòng 87–98), `FileService.claim`, `StaffDirectoryPort`,
