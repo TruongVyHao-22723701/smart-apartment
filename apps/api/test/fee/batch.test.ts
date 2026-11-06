@@ -69,6 +69,7 @@ describe.skipIf(!hasDb)(
         .set('Origin', ORIGIN)
         .set('Cookie', s.cookie)
         .set('X-CSRF-Token', s.csrf)
+        .set('Idempotency-Key', randomUUID())
         .send(body);
     const post = (s: Session, url: string, body: object = {}) => send('post', s, url, body);
     const patch = (s: Session, url: string, body: object = {}) => send('patch', s, url, body);
@@ -370,6 +371,13 @@ describe.skipIf(!hasDb)(
         [units.ok, bldA, lockedPeriod, acctA.userId],
       );
       await post(acctA, `/fee-batches/${batchId}/issue`).expect(403);
+      const noKey = await http()
+        .post(`/api/v1/fee-batches/${batchId}/issue`)
+        .set('Origin', ORIGIN)
+        .set('Cookie', bqlA.cookie)
+        .set('X-CSRF-Token', bqlA.csrf)
+        .expect(400);
+      expect(noKey.body.code).toBe('BAD_REQUEST');
       await post(bqlB, `/fee-batches/${batchId}/issue`).expect(404);
       const started = await post(bqlA, `/fee-batches/${batchId}/issue`).expect(202);
       expect(started.body.batch_id).toBe(batchId);
@@ -394,6 +402,14 @@ describe.skipIf(!hasDb)(
       const byUnit = Object.fromEntries(rec.map((r) => [String(r.unit_id), r]));
       expect(byUnit[units.ok!]).toMatchObject({ amount: 900_000, balance: 0 }); // fully offset by Dư có
       expect(byUnit[units.meter!]).toMatchObject({ amount: 625_000, balance: 625_000 });
+      // RV-01: the due date is a calendar day, never moved by the process time zone.
+      const { rows: due } = await owner.query(
+        `SELECT unit_id, due_date::text AS due FROM receivable WHERE building_id = $1 AND period_id = $2`,
+        [bldA, lockedPeriod],
+      );
+      for (const r of due) {
+        expect(r.due).toBe(String(r.unit_id) === units.ok ? '2026-12-20' : '2026-12-10');
+      }
       const credit = await owner.query(`SELECT credit_vnd FROM v_unit_balance WHERE unit_id = $1`, [
         units.ok,
       ]);

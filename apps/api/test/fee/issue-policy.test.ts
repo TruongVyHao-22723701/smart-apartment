@@ -84,4 +84,46 @@ describe.skipIf(!hasDb)('FEE issue: retry and policy (T08-S06-4)', { timeout: 12
     );
     expect(rec[0].n).toBe(1);
   });
+
+  it('RV-06: a chunk that runs twice (lease reclaimed) and a dead finalizer change nothing twice', async () => {
+    const bld = await h.newBuilding('D');
+    await unit(bld, 'D1', 5_000);
+    await unit(bld, 'D2', 6_000);
+    const { batchId, bql } = await h.approvedBatch(bld);
+    const started = await h.post(bql, `/fee-batches/${batchId}/issue`).expect(202);
+    await h.drain(); // parent and children
+    const counts = async () =>
+      (
+        await h.owner.query(
+          `SELECT (SELECT count(*) FROM receivable WHERE building_id = $1)::int AS rec,
+                  (SELECT count(*) FROM announcement WHERE fee_notice_id IN
+                     (SELECT id FROM fee_notice WHERE batch_id = $2))::int AS ann`,
+          [bld, batchId],
+        )
+      ).rows[0];
+    const before = await counts();
+    expect(before).toEqual({ rec: 2, ann: 2 });
+    // H2: a finished chunk is put back in the queue and runs again.
+    await h.owner.query(
+      `UPDATE job_queue SET status = 'queued', finished_at = NULL, locked_by = NULL, locked_until = NULL
+        WHERE parent_job_id = $1 AND kind = 'fee.issue_chunk'`,
+      [started.body.job_id],
+    );
+    await h.drain();
+    expect(await counts()).toEqual(before);
+    // The finalizer dies; the batch stays `issuing` until POST issue is repeated.
+    await h.owner.query(
+      `UPDATE job_queue SET status = 'dead', finished_at = now(), locked_by = NULL, locked_until = NULL
+        WHERE kind = 'fee.issue_done' AND payload->>'batch_id' = $1`,
+      [batchId],
+    );
+    let batch = (await h.get(bql, `/fee-batches/${batchId}`).expect(200)).body;
+    expect(batch).toMatchObject({ status: 'approved', issue_state: 'issuing' });
+    await h.post(bql, `/fee-batches/${batchId}/issue`).expect(202);
+    h.clock.advance(10_000);
+    await h.drain(10_000, 20);
+    batch = (await h.get(bql, `/fee-batches/${batchId}`).expect(200)).body;
+    expect(batch).toMatchObject({ status: 'issued', issue_state: 'issued' });
+    expect(await counts()).toEqual(before);
+  });
 });

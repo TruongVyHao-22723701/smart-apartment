@@ -369,8 +369,7 @@ function BatchDetail({
   const issue = () =>
     run('Đã bắt đầu phát hành lô', async () => {
       await api.client.POST('/fee-batches/{id}/issue', {
-        params: { path: { id } },
-        headers: { 'Idempotency-Key': newKey() },
+        params: { path: { id }, header: { 'Idempotency-Key': newKey() } },
       });
     });
 

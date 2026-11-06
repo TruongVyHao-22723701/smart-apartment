@@ -27,6 +27,7 @@ import {
   JOB_ISSUE,
   JOB_ISSUE_DONE,
   type RequestInfo,
+  badField,
   conflict,
   decodeCursor,
   encodeCursor,
@@ -420,6 +421,7 @@ export class BatchService {
    */
   async issue(actor: Actor, id: string, req: RequestInfo): Promise<IssueResultDto> {
     await this.enforcer.authorizeObject(actor, A.approve, () => this.batchRef(id), req.requestId);
+    if (req.idempotencyKey === undefined) throw badField('Idempotency-Key', 'required');
     return this.tx.run(async (tx) => {
       if (req.idempotencyKey !== undefined) {
         const claim = await this.idempotency.claim(tx, {

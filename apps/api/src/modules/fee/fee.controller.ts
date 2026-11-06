@@ -192,9 +192,9 @@ export class FeeController {
   @ApiOperation({
     summary: 'Phát hành lô đã duyệt (job cha/con: khoản phải thu, Dư có, thông báo)',
   })
-  @ApiHeader({ name: 'Idempotency-Key', required: false })
+  @ApiHeader({ name: 'Idempotency-Key', required: true })
   @ApiAcceptedResponse({ type: IssueResultDto })
-  @ApiProblemResponses(401, 403, 404, 409, 422)
+  @ApiProblemResponses(400, 401, 403, 404, 409, 422)
   issue(
     @CurrentActor() actor: Actor,
     @Param('id') id: string,

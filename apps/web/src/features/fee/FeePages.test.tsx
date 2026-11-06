@@ -136,7 +136,9 @@ describe('UF-K1 accountant', () => {
     await waitFor(() =>
       expect(mocked.post).toHaveBeenCalledWith(
         '/fee-batches/{id}/submit',
-        expect.objectContaining({ params: { path: { id: '5' } } }),
+        expect.objectContaining({
+          params: expect.objectContaining({ path: { id: '5' } }),
+        }),
       ),
     );
   });
@@ -198,7 +200,7 @@ describe('UF-B2 reviewer', () => {
     await waitFor(() =>
       expect(mocked.post).toHaveBeenCalledWith(
         '/fee-batches/{id}/issue',
-        expect.objectContaining({ params: { path: { id: '5' } } }),
+        expect.objectContaining({ params: expect.objectContaining({ path: { id: '5' } }) }),
       ),
     );
   });

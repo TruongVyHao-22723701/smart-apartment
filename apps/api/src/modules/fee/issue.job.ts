@@ -14,21 +14,25 @@ import { BillingPeriodReader } from '../mtr';
 import { KIND_FEE, NotificationPort, noticeScope } from '../ntf';
 import { LedgerService } from '../pay';
 import {
-  CHUNK_SIZE,
   JOB_ISSUE,
   JOB_ISSUE_CHUNK,
   JOB_ISSUE_DONE,
   MISSING_READING_POLICY_KEY,
+  dateText,
   type MissingReadingPolicy,
 } from './fee.common';
 
 /** Seconds before the finalizer looks again: 5 s, doubling, at most 60 s (review M1). */
 export const doneBackoffMs = (n: number): number => Math.min(5_000 * 2 ** Math.min(n, 10), 60_000);
 
-/** Notices per child job: FEE_ISSUE_CHUNK (1-500), default CHUNK_SIZE; tuned by the issue bench. */
+/**
+ * Notices per child job: FEE_ISSUE_CHUNK (1-500). A chunk holds its unit locks for the whole transaction, so the
+ * default is small: at 50 the bench saw payments wait past the 2 s pool timeout (review RV-02, PROPOSAL).
+ */
+const DEFAULT_ISSUE_CHUNK = 10;
 export const issueChunkSize = (): number => {
   const n = Number(process.env.FEE_ISSUE_CHUNK);
-  return Number.isInteger(n) && n >= 1 && n <= 500 ? n : CHUNK_SIZE;
+  return Number.isInteger(n) && n >= 1 && n <= 500 ? n : DEFAULT_ISSUE_CHUNK;
 };
 
 export const issueChunkKey = (parentId: string, k: number) => `fee.issue_chunk:${parentId}:${k}`;
@@ -185,7 +189,14 @@ export class IssueJobs implements OnModuleInit {
       .where('status', 'in', ['pending_review', 'pending_bqt']);
     if (policy === 'hold') claim = claim.where('missing_reading', '=', false);
     const issued = await claim
-      .returning(['id', 'unit_id', 'building_id', 'period_id', 'total_vnd', 'due_date'])
+      .returning([
+        'id',
+        'unit_id',
+        'building_id',
+        'period_id',
+        'total_vnd',
+        dateText('due_date').as('due_date'),
+      ])
       .execute();
 
     const result = { issued: 0, receivables: 0, credit_applied_vnd: 0, announced: 0, held: 0 };
@@ -197,11 +208,7 @@ export class IssueJobs implements OnModuleInit {
         .where('notice_id', '=', notice.id)
         .orderBy('id')
         .execute();
-      const due = String(
-        notice.due_date instanceof Date
-          ? notice.due_date.toISOString().slice(0, 10)
-          : notice.due_date,
-      );
+      const due = String(notice.due_date);
       for (const line of lines) {
         const posted = await this.ledger.postReceivable(tx, {
           unitId: notice.unit_id,

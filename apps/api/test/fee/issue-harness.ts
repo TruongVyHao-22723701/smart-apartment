@@ -106,6 +106,7 @@ export async function startHarness(): Promise<FeeHarness> {
       .set('Origin', ORIGIN)
       .set('Cookie', s.cookie)
       .set('X-CSRF-Token', s.csrf)
+      .set('Idempotency-Key', randomUUID())
       .send(body);
 
   const newBuilding = async (code: string): Promise<string> => {

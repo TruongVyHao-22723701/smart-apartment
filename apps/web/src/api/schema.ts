@@ -7344,8 +7344,8 @@ export interface operations {
     FeeController_issue: {
         parameters: {
             query?: never;
-            header?: {
-                "Idempotency-Key"?: string;
+            header: {
+                "Idempotency-Key": string;
             };
             path: {
                 id: string;
@@ -7360,6 +7360,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IssueResultDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
                 };
             };
             /** @description Lỗi (application/problem+json, api-contract §3) */

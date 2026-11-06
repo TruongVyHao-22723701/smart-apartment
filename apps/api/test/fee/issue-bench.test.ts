@@ -53,12 +53,11 @@ describe.skipIf(!hasDb || process.env.FEE_BENCH !== '1')(
       const tx = h.app.get(TxRunner, { strict: false });
       const recon = h.app.get(LedgerReconciler, { strict: false });
       expect(await tx.run((t) => recon.check(t))).toEqual([]);
-      const neg = await h.owner
-        .query(
-          `SELECT count(*)::int AS n FROM v_unit_balance WHERE building_id = $1 AND credit_vnd < 0`,
-          [bld],
-        )
-        .catch(() => ({ rows: [{ n: 0 }] }));
+      const neg = await h.owner.query(
+        `SELECT count(*)::int AS n FROM v_unit_balance v JOIN unit u ON u.id = v.unit_id
+          WHERE u.building_id = $1 AND v.credit_vnd < 0`,
+        [bld],
+      );
       expect(neg.rows[0].n).toBe(0);
     }
 
