@@ -46,7 +46,11 @@ describe('forced password change screen', () => {
       'Đổi mật khẩu',
       'Đăng xuất',
     ]);
-    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Đặt mật khẩu mới' }));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole('heading', { name: 'Đặt mật khẩu mới' }),
+      ),
+    );
   });
 
   it('checks length, difference and confirmation before sending anything', async () => {
@@ -168,7 +172,7 @@ describe('voluntary password change (C4C-06)', () => {
     fill('Nhập lại mật khẩu mới', chosen);
     fireEvent.click(screen.getByRole('button', { name: 'Đổi mật khẩu' }));
     await screen.findByText(/Đã đổi mật khẩu/);
-    expect(document.activeElement).toBe(screen.getByRole('status'));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('status')));
     expect((screen.getByLabelText('Mật khẩu hiện tại') as HTMLInputElement).value).toBe('');
     const change = seen.find((r) => pathname(r).endsWith('/auth/password'))!;
     expect(await change.clone().json()).toEqual({
