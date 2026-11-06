@@ -25,6 +25,8 @@ export type Generated<T> = T extends ColumnType<infer S, infer I, infer U>
   ? ColumnType<S, I | undefined, U>
   : ColumnType<T, T | undefined, T>;
 
+export type IncidentStatus = "closed" | "downgraded" | "in_progress" | "open" | "pending_downgrade" | "recovered";
+
 export type Int8 = ColumnType<string, bigint | number | string, bigint | number | string>;
 
 export type JobStatus = "dead" | "done" | "failed" | "queued" | "running";
@@ -358,6 +360,63 @@ export interface IdempotencyKey {
   request_hash: string;
   response_body: Json | null;
   response_status: number | null;
+  user_id: Int8;
+}
+
+export interface Incident {
+  building_id: Int8;
+  /**
+   * Bằng chứng xác nhận an toàn bên ngoài; hệ thống chỉ ghi nhận, không kết luận an toàn (BR-717).
+   */
+  clearance_file_id: Int8 | null;
+  closed_at: Timestamp | null;
+  closed_by: Int8 | null;
+  downgrade_reason: string | null;
+  downgrade_requested_by: Int8 | null;
+  downgraded_by: Int8 | null;
+  id: Generated<Int8>;
+  incident_type: string;
+  /**
+   * Người phụ trách ngay khi tạo (FR-EMG-01); thuộc nhân viên của tòa.
+   */
+  lead_user_id: Int8;
+  location_text: string | null;
+  opened_at: Generated<Timestamp>;
+  opened_by: Int8;
+  recovery_confirmed_at: Timestamp | null;
+  recovery_confirmed_by: Int8 | null;
+  /**
+   * Người xác nhận phục hồi do Trưởng/phó BQL chỉ định trên từng sự cố (D-061); có thể từ xa.
+   */
+  recovery_confirmer_id: Int8 | null;
+  /**
+   * Suy ra từ loại sự cố theo khóa incident.external_clearance_types lúc mở (D-077).
+   */
+  requires_external_clearance: Generated<boolean>;
+  status: Generated<IncidentStatus>;
+  ticket_id: Int8 | null;
+}
+
+export interface IncidentLog {
+  actor_id: Int8;
+  /**
+   * Thời điểm thực tế (nhập bù khác recorded_at; NFR-13).
+   */
+  actual_at: Timestamp;
+  evidence_file_id: Int8 | null;
+  id: Generated<Int8>;
+  incident_id: Int8;
+  is_backfill: Generated<boolean>;
+  recorded_at: Generated<Timestamp>;
+  step_text: string;
+}
+
+export interface IncidentResponder {
+  assigned_at: Generated<Timestamp>;
+  assigned_by: Int8;
+  assigned_reason: string | null;
+  id: Generated<Int8>;
+  incident_id: Int8;
   user_id: Int8;
 }
 
@@ -820,6 +879,9 @@ export interface DB {
   fee_type: FeeType;
   file_object: FileObject;
   idempotency_key: IdempotencyKey;
+  incident: Incident;
+  incident_log: IncidentLog;
+  incident_responder: IncidentResponder;
   job_queue: JobQueue;
   ledger_entry: LedgerEntry;
   login_attempt: LoginAttempt;

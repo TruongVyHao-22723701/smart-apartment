@@ -2,6 +2,8 @@ import { type DynamicModule, Module, type OnModuleInit } from '@nestjs/common';
 import { type Actor, PolicyPort } from '../../auth';
 import { AttachmentPort, FileAccessRegistry } from '../../files';
 import { NtfModule } from '../ntf';
+import { IncidentController } from './incident.controller';
+import { IncidentService } from './incident.service';
 import { TicketJobsService } from './ticket-jobs.service';
 import { TicketReportService } from './ticket-report.service';
 import { TicketService } from './ticket.service';
@@ -9,7 +11,8 @@ import { TicketController } from './tkt.controller';
 import { TicketFileReferences } from './tkt.files';
 
 /**
- * TKT (layer L3, data-model §6A): tickets, work orders, contractor records, SLA and auto-close jobs.
+ * TKT/EMG (layer L3, data-model §6A): tickets, work orders, contractor records, SLA and auto-close jobs,
+ * and incidents (S10).
  * `auth`, `files`, `cfg` and `ntf` are the app's module instances.
  */
 @Module({})
@@ -30,8 +33,14 @@ export class TktModule implements OnModuleInit {
     return {
       module: TktModule,
       imports: [auth, files, cfg, space, ntf],
-      controllers: [TicketController],
-      providers: [TicketService, TicketJobsService, TicketReportService, TicketFileReferences],
+      controllers: [TicketController, IncidentController],
+      providers: [
+        TicketService,
+        TicketJobsService,
+        TicketReportService,
+        TicketFileReferences,
+        IncidentService,
+      ],
     };
   }
 
@@ -97,5 +106,23 @@ export class TktModule implements OnModuleInit {
     this.access.register(['ticket_photo'], resolve('ticket'));
     this.access.register(['wo_photo'], resolve('work_order'));
     this.access.register(['contractor_report'], resolve('ticket', true));
+    // Incident evidence (FR-EMG-02): the staff who may read the incident; BQT sees the summary only.
+    this.access.register(['incident_evidence'], async ({ tx, caller, file }) => {
+      const owner = await this.attachments.ownerOf(tx, file.id, 'incident');
+      const actor = caller.actor as Actor | undefined;
+      if (!owner || !actor) return false;
+      const inc = await tx.db
+        .selectFrom('incident')
+        .select(['id', 'building_id'])
+        .where('id', '=', owner.ownerId)
+        .executeTakeFirst();
+      if (!inc) return false;
+      const decision = await this.policy.decide(actor, 'incident.open', {
+        type: 'incident',
+        id: inc.id,
+        buildingId: inc.building_id,
+      });
+      return decision.effect === 'allow';
+    });
   }
 }
