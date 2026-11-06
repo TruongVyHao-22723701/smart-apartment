@@ -5,6 +5,7 @@ Thêm dòng mới ở đầu mục 1 khi kết thúc task; `STATE.md` chỉ gi�
 
 ## 1. Nhật ký
 
+- 06/11/2026: L0B-6 (`codex/l0b-6-killswitch`, brief T08-L0B-6): API điều khiển AI, event/audit nguyên tử + idempotency, `AiRunGate` cho S16, QT-09 cho QT/BQL; API PostgreSQL 5/5, UI 4/4 và NT-A 58/58; nhật ký sử dụng AI bàn giao S16, kiểm thiết bị/hiệu năng chưa chạy, cần Claude + opus review, Codex không merge.
 - 06/11/2026: coordinator #3: merge #132 (handoff) và #127 (L0B-8, review `docs/reviews/claude-l0b-8.md`, không High/Medium); STATE cập nhật Next. #126 (S12) chờ rebase migration.
 - 06/11/2026: L0B-8 (`codex/l0b-8-qr-poc`): trang thử QR dev/QT, native `BarcodeDetector`, nhập tay, deadline 3 giây, dừng camera khi ẩn/rời trang, kết quả RAM/CSV; báo cáo `docs/poc/poc-06-qr-v0.1.md`. Chưa nghiệm thu thiết bị thật; chưa cài WASM vì chưa có bằng chứng thiếu native trên iPhone thử (D-101 Q2/Q10).
 - 06/11/2026: S10 (`claude/s10-incidents-2`, brief `docs/plan/handoff-s10.md`): FR-EMG-01…05, SC-111 — migration `emg_incident` (incident, người xử lý và nhật ký chỉ-thêm, FK `ticket.incident_id`, khóa `incident.external_clearance_types`, `emergency.contact_phone`, trigger trạng thái cuối), module TKT/EMG (mở hồ sơ, phân công D-066, nhật ký + nhập bù, người xác nhận phục hồi, đóng BQL, bằng chứng ngoài gắn `clearance_file_id`, mở lại, hạ mức người đề nghị ≠ người duyệt, `resident_notice`) và màn `/incidents`; sửa RV-01…07, 10, 12 theo opus review, RV-08 hoãn.

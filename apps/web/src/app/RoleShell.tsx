@@ -79,6 +79,11 @@ export function RoleShell() {
           </div>
         )}
         <nav aria-label="Menu khu vực" className="mt-6 min-h-12">
+          {(role?.code === 'SYSADMIN' || role?.code === 'BQL_HEAD') && (
+            <Link className="block min-h-12 py-3 text-teal-800 underline" to="/admin/ai">
+              Điều khiển AI
+            </Link>
+          )}
           {(role?.code === 'ADMIN_CSKH' || role?.code === 'BQL_HEAD') && (
             <Link className="block min-h-12 py-3 text-teal-800 underline" to="/res">
               Hồ sơ căn và cư trú

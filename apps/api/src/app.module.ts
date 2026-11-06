@@ -6,6 +6,7 @@ import { FilesModule, type FileConfig, fileConfigFromEnv } from './files';
 import { filesScope } from './files-scope';
 import { HealthController } from './health/health.controller';
 import { CfgModule } from './modules/cfg';
+import { AiControlModule } from './modules/ai/control';
 import { FeeModule } from './modules/fee';
 import { MtrModule } from './modules/mtr';
 import { PayModule } from './modules/pay';
@@ -55,6 +56,7 @@ export class AppModule {
         DbModule.forRoot(options.databaseUrl),
         PlatformModule,
         auth,
+        AiControlModule.register(auth),
         files,
         space,
         PeopleModule.register(auth),
