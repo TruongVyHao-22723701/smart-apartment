@@ -15176,6 +15176,10 @@
             "type": "string",
             "example": "2026-10-20T19:00:00+07:00"
           },
+          "residency_id": {
+            "type": "string",
+            "description": "Chỉ khi người gọi có nhiều quan hệ hiệu lực trên căn (422 RESIDENCY_AMBIGUOUS)"
+          },
           "guests": {
             "type": "number",
             "default": 0,

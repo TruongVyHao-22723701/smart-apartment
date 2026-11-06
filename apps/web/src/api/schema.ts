@@ -3223,6 +3223,8 @@ export interface components {
             start_at: string;
             /** @example 2026-10-20T19:00:00+07:00 */
             end_at: string;
+            /** @description Chỉ khi người gọi có nhiều quan hệ hiệu lực trên căn (422 RESIDENCY_AMBIGUOUS) */
+            residency_id?: string;
             /**
              * @description Số khách đi cùng (FR-AMN-07)
              * @default 0
