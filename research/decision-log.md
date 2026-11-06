@@ -131,6 +131,7 @@
 | D-123 | Duyệt DR-06, DR-07, DR-08 của kickoff-review: thanh toán VietQR qua SePay, phạm vi sandbox cộng demo Live có kiểm soát (Live chỉ bật sau khi kiểm pháp lý tài khoản nhận tiền và người dùng duyệt riêng); ghi thu tự động khi khớp đúng, lệch vào hàng ngoại lệ cho Kế toán, actor hệ thống có audit, đảo được theo D-081; ghi thu tay FR-PAY-01 giữ nguyên. Người dùng tự tạo tài khoản SePay và ngân hàng nhận tiền, secret nhập vào GitHub Environments/VPS. DR-09 (gói npm mã hóa QR) CHƯA duyệt: Claude nêu tên và phiên bản ghim khi viết brief PAY-01. Cần CR-006 sửa SRS (mục ngoài phạm vi thanh toán thật) trước PAY-01. Không đổi AGENTS: gói mới vẫn cần đồng ý. | USER DECISION | Tin nhắn người dùng |  |
 | D-124 | RV-04 (PR #121, S06-4): đồng ý mặc định issue_rest cho chính sách hold; hold/chặn khóa kỳ chuyển S07/S13. AF-018: không cho chỉ định khoản trả trước, giữ FIFO cũ nhất trước. | USER DECISION | Tin nhắn người dùng |  |
 | D-125 | G3-RV-01 re-check (chặn S08-3, R-15): đổi người re-check từ Codex sang opus-architect; kết quả ghi docs/reviews/opus-g3-rv-01-recheck.md. | USER DECISION | Tin nhắn người dùng |  |
+| D-126 | S10 (PR #123): Q1/RV-06 đồng ý người đề nghị hạ mức sự cố ≠ người duyệt (409 SAME_PERSON); Q2/RV-13 đồng ý BQL được chỉ định người mở/phụ trách làm người xác nhận phục hồi, có audit. | USER DECISION | Tin nhắn người dùng |  |
 
 ## B. Quyết định đang mở
 
