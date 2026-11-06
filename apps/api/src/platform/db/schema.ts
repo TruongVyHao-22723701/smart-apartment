@@ -7,8 +7,6 @@ import type { ColumnType } from "kysely";
 
 export type AccountStatus = "active" | "disabled" | "locked";
 
-export type AdjustmentKind = "adjust_notice" | "move_payment" | "negative_to_credit" | "refund" | "reverse_payment";
-
 export type AnnouncementScope = "building" | "floor" | "project" | "unit";
 
 export type ApprovalStatus = "approved" | "cancelled" | "pending" | "rejected";
@@ -77,28 +75,17 @@ export type VehicleStatus = "active" | "ended" | "pending" | "rejected";
 
 export type WoStatus = "assigned" | "confirmed" | "in_progress" | "submitted";
 
-export interface Adjustment {
-  /**
-   * Giá trị điều chỉnh có dấu (adjust_notice: + tăng nợ, − giảm nợ); refund: số hoàn > 0
-   */
-  amount_vnd: Int8 | null;
-  booking_period_id: Int8 | null;
-  building_id: Int8;
-  created_at: Generated<Timestamp>;
-  evidence_file_id: Int8;
+export interface AiControlEvent {
+  at: Generated<Timestamp>;
+  changed_by: Int8;
+  control_key: string;
   id: Generated<Int8>;
-  kind: AdjustmentKind;
-  origin_period_id: Int8 | null;
-  reason: string;
-  requested_by: Int8;
-  status: Generated<ApprovalStatus>;
-  target_notice_id: Int8 | null;
+  new_value: string;
+  old_value: string | null;
   /**
-   * PROPOSAL (S08-1): khoản phải thu (dòng thông báo) nhận bút toán điều chỉnh; chưa có trong DBML
+   * Bắt buộc ở cả hai chiều (security-design §11.1). Không chứa PII.
    */
-  target_receivable_id: Int8 | null;
-  target_txn_id: Int8 | null;
-  unit_id: Int8;
+  reason: string;
 }
 
 export interface Announcement {
@@ -806,6 +793,16 @@ export interface UserAccount {
   status: Generated<AccountStatus>;
 }
 
+export interface VAiControlState {
+  at: Timestamp | null;
+  changed_by: Int8 | null;
+  control_key: string | null;
+  event_id: Int8 | null;
+  old_value: string | null;
+  reason: string | null;
+  value: string | null;
+}
+
 export interface Vehicle {
   building_id: Int8;
   created_at: Generated<Timestamp>;
@@ -886,7 +883,7 @@ export interface WorkOrder {
 }
 
 export interface DB {
-  adjustment: Adjustment;
+  ai_control_event: AiControlEvent;
   announcement: Announcement;
   approval_request: ApprovalRequest;
   attachment: Attachment;
@@ -931,6 +928,7 @@ export interface DB {
   ticket_status_history: TicketStatusHistory;
   unit: Unit;
   user_account: UserAccount;
+  v_ai_control_state: VAiControlState;
   v_receivable_balance: VReceivableBalance;
   v_unit_balance: VUnitBalance;
   vehicle: Vehicle;

@@ -27,6 +27,10 @@ và CSRF giữ nguyên như đã duyệt, không cần CORS.
    `SA_APP_PASSWORD`, `AUTH_HASH_KEY` (64 hex), `APP_ORIGINS` (**chỉ đúng origin của môi trường đó**, ví dụ prod chỉ `https://app.<domain>`),
    `EDGE_ALIAS` (`sa-staging-web` / `sa-prod-web`), `EDGE_NETWORK` (`sa-edge-staging` / `sa-edge-prod`).
    Mật khẩu sinh ngẫu nhiên (ví dụ `openssl rand -hex 32`), khác nhau giữa staging và prod.
+   Tùy chọn (T08-L0B-5): `SA_RETENTION_PASSWORD` bật LOGIN cho vai `sa_retention` (chỉ job retention dùng); để trống thì vai vẫn NOLOGIN.
+   Vòng đời thông tin đăng nhập `sa_retention`: `migrate` chạy `ALTER ROLE ... PASSWORD '<rõ>'`, nên **không bật `log_statement=ddl|all`**
+   trên PostgreSQL của VPS khi chạy migrate (mật khẩu sẽ nằm trong log server). Bỏ biến không thu hồi LOGIN (mật khẩu cũ vẫn dùng được);
+   khi xoay vòng hoặc bỏ job, thu hồi thủ công: `docker compose -p sa-<env> exec db psql -U $POSTGRES_USER -c "ALTER ROLE sa_retention NOLOGIN"`.
 
 ## Triển khai và rollback (thủ công, D-116)
 ```bash
