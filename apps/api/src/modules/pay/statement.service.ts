@@ -107,13 +107,8 @@ export class StatementService {
     return this.enforcer.authorizeObject(
       actor,
       PAYMENT_RECORD,
-      async (): Promise<BuildingScope | undefined> => {
-        if (!ID.test(buildingId)) return undefined;
-        const row = await this.tx.run((tx) =>
-          tx.db.selectFrom('building').select('id').where('id', '=', buildingId).executeTakeFirst(),
-        );
-        return row ? { type: 'statement', buildingId } : undefined;
-      },
+      async (): Promise<BuildingScope | undefined> =>
+        ID.test(buildingId) ? { type: 'statement', buildingId } : undefined,
       requestId,
     );
   }
@@ -200,6 +195,7 @@ export class StatementService {
         return dto;
       });
     } catch (err) {
+      if (pgConstraint(err) === 'statement_import_building_id_fkey') throw notFound();
       if (pgConstraint(err) === 'statement_import_file_key') {
         throw conflict('STATEMENT_ALREADY_IMPORTED', 'Tệp sao kê này đã được nhập');
       }
