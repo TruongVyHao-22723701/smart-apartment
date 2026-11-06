@@ -952,7 +952,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Danh sách giao dịch thu, gồm hàng chờ chưa định danh (status=unidentified) */
+        get: operations["PaymentController_list"];
         put?: never;
         /** Ghi thu: chứng từ bắt buộc, phân bổ nợ cũ nhất trước, phần dư thành Dư có */
         post: operations["PaymentController_record"];
@@ -973,6 +974,159 @@ export interface paths {
         get: operations["PaymentController_receipt"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payments/{id}/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gán giao dịch chưa định danh vào căn (cần bằng chứng), rồi gạch nợ */
+        post: operations["PaymentController_assign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/statement-imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Nhập sao kê thủ công (adapter ngân hàng mô phỏng): dòng + gợi ý căn */
+        post: operations["PaymentController_importStatement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/statement-imports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Một lần nhập sao kê và các dòng của nó */
+        get: operations["PaymentController_getImport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/statement-lines/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Xác nhận ghép dòng sao kê → ghi thu (hoặc chưa định danh) */
+        post: operations["PaymentController_confirmLine"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/receivables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Khoản phải thu và số còn nợ (cư dân chỉ thấy căn của mình) */
+        get: operations["DebtController_listReceivables"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/units/{id}/credit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dư có và tổng nợ của một căn */
+        get: operations["DebtController_credit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/units/{id}/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Biên nhận của một căn (AF-022, PROPOSAL): không có tên người nộp hay nhân viên ghi */
+        get: operations["DebtController_receipts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/debt-aging": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Báo cáo tuổi nợ (aging) theo tòa, kỳ hoặc căn */
+        get: operations["DebtController_debtAging"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/debt-reminders/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Chạy nhắc nợ theo lịch cấu hình ngay bây giờ (cùng job chạy hằng ngày) */
+        post: operations["DebtController_runReminders"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2293,7 +2447,7 @@ export interface components {
             id: string;
             receipt_no: string;
             /** @enum {string} */
-            status: "recorded" | "unidentified";
+            status: "recorded" | "unidentified" | "assigned";
             unit_id: string | null;
             building_id: string;
             amount_vnd: number;
@@ -2315,7 +2469,7 @@ export interface components {
             id: string;
             receipt_no: string;
             /** @enum {string} */
-            status: "recorded" | "unidentified";
+            status: "recorded" | "unidentified" | "assigned";
             unit_id: string | null;
             building_id: string;
             amount_vnd: number;
@@ -2333,6 +2487,170 @@ export interface components {
             unit_credit_vnd: number;
             recorded_at: string;
             recorded_by: string;
+        };
+        PaymentListItemDto: {
+            id: string;
+            receipt_no: string;
+            /** @enum {string} */
+            status: "recorded" | "unidentified" | "assigned";
+            unit_id: string | null;
+            building_id: string;
+            amount_vnd: number;
+            /** @enum {string} */
+            method: "cash" | "bank_transfer" | "bank_qr";
+            reference_no: string;
+            received_date: string;
+            payer_name: string | null;
+            recorded_at: string;
+        };
+        PaymentListDto: {
+            items: components["schemas"]["PaymentListItemDto"][];
+            next_cursor: string | null;
+        };
+        AssignPaymentDto: {
+            unit_id: string;
+            /** @description Lý do gán, bắt buộc */
+            reason: string;
+            /** @description Bằng chứng đã tải lên (purpose=evidence), bắt buộc (FR-PAY-04) */
+            evidence_file_id: string;
+        };
+        StatementLineInputDto: {
+            /** @example 2026-11-05 */
+            line_date: string;
+            /**
+             * @description Số tiền vào (VND > 0)
+             * @example 1200000
+             */
+            amount_vnd: number;
+            /** @description Nội dung chuyển khoản (có thể chứa tên: PII) */
+            description?: string;
+        };
+        ImportStatementDto: {
+            building_id: string;
+            /** @description Tệp sao kê đã tải lên (purpose=statement) */
+            file_id: string;
+            /** @description Các dòng của tệp mẫu, do người dùng nhập/dán (adapter ngân hàng mô phỏng) */
+            lines: components["schemas"]["StatementLineInputDto"][];
+        };
+        StatementLineDto: {
+            id: string;
+            import_id: string;
+            line_date: string;
+            amount_vnd: number;
+            description: string | null;
+            suggested_unit_id: string | null;
+            /** @enum {string} */
+            status: "unmatched" | "suggested" | "confirmed" | "ignored";
+            confirmed_txn_id: string | null;
+        };
+        StatementImportDto: {
+            id: string;
+            building_id: string;
+            file_id: string;
+            imported_at: string;
+            lines: components["schemas"]["StatementLineDto"][];
+        };
+        ConfirmStatementLineDto: {
+            /** @description Căn người xác nhận chọn; thiếu ⇒ dùng căn gợi ý, không có ⇒ chưa định danh */
+            unit_id?: string;
+            /** @description Chứng từ; mặc định SK-<import>-<dòng> */
+            reference_no?: string;
+            /**
+             * @default bank_transfer
+             * @enum {string}
+             */
+            method: "cash" | "bank_transfer" | "bank_qr";
+            confirm_duplicate?: boolean;
+            duplicate_reason?: string;
+        };
+        ReceivableDto: {
+            id: string;
+            unit_id: string;
+            building_id: string;
+            period_id: string;
+            fee_type_id: string;
+            fee_type_code: string;
+            fee_type_name: string;
+            due_date: string;
+            /** @description Số phải thu ban đầu */
+            original_vnd: number;
+            /** @description Số còn nợ = tổng các dòng sổ cái (INV-4) */
+            balance_vnd: number;
+            /** @description Còn nợ và đã quá hạn tại ngày hiện tại */
+            overdue: boolean;
+        };
+        ReceivableListDto: {
+            items: components["schemas"]["ReceivableDto"][];
+            next_cursor: string | null;
+        };
+        UnitCreditDto: {
+            unit_id: string;
+            /** @description Tổng còn nợ của căn */
+            receivable_vnd: number;
+            /** @description Dư có hiện có của căn */
+            credit_vnd: number;
+            /** @description Phần còn nợ đã quá hạn */
+            overdue_vnd: number;
+        };
+        UnitReceiptAllocationDto: {
+            receivable_id: string;
+            amount_vnd: number;
+        };
+        UnitReceiptDto: {
+            id: string;
+            receipt_no: string;
+            amount_vnd: number;
+            method: string;
+            received_date: string;
+            allocations: components["schemas"]["UnitReceiptAllocationDto"][];
+            credit_in_vnd: number;
+        };
+        UnitReceiptListDto: {
+            items: components["schemas"]["UnitReceiptDto"][];
+            next_cursor: string | null;
+        };
+        AgingBucketsDto: {
+            /** @description Chưa đến hạn */
+            current: number;
+            /** @description Quá hạn 1–30 ngày */
+            d1_30: number;
+            /** @description Quá hạn 31–60 ngày */
+            d31_60: number;
+            /** @description Quá hạn 61–90 ngày */
+            d61_90: number;
+            /** @description Quá hạn trên 90 ngày */
+            d90_plus: number;
+        };
+        DebtAgingRowDto: {
+            /** @description Id tòa, kỳ hoặc căn tùy group_by */
+            key: string;
+            /** @description Mã căn khi group_by=apartment; còn lại null */
+            label: string | null;
+            buckets: components["schemas"]["AgingBucketsDto"];
+            /** @description Tổng còn nợ của dòng */
+            total_vnd: number;
+        };
+        DebtAgingDto: {
+            as_of: string;
+            /** @enum {string} */
+            group_by: "tower" | "period" | "apartment";
+            rows: components["schemas"]["DebtAgingRowDto"][];
+            totals: components["schemas"]["AgingBucketsDto"];
+            total_vnd: number;
+            next_cursor: string | null;
+        };
+        RunDebtRemindersDto: {
+            /** @description Chỉ chạy cho một tòa; thiếu = mọi tòa trong phạm vi */
+            building_id?: string;
+        };
+        DebtReminderRunDto: {
+            as_of: string;
+            /** @description Số căn đã được nhắc lần này */
+            reminded: number;
+            /** @description Số căn quá hạn nhưng chưa tới mốc nhắc mới */
+            skipped: number;
+            /** @description Các mốc ngày đang áp dụng */
+            stages: number[];
         };
         DraftBatchDto: {
             /** @example 12 */
@@ -6727,6 +7045,57 @@ export interface operations {
             };
         };
     };
+    PaymentController_list: {
+        parameters: {
+            query?: {
+                status?: "unidentified" | "assigned" | "recorded" | "all";
+                building_id?: string;
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentListDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
     PaymentController_record: {
         parameters: {
             query?: never;
@@ -6823,6 +7192,562 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReceiptDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    PaymentController_assign: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignPaymentDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    PaymentController_importStatement: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportStatementDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatementImportDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    PaymentController_getImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatementImportDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    PaymentController_confirmLine: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmStatementLineDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    DebtController_listReceivables: {
+        parameters: {
+            query?: {
+                unit_id?: string;
+                building_id?: string;
+                period_id?: string;
+                status?: "open" | "all";
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceivableListDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    DebtController_credit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnitCreditDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    DebtController_receipts: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnitReceiptListDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    DebtController_debtAging: {
+        parameters: {
+            query?: {
+                group_by?: "tower" | "period" | "apartment";
+                building_id?: string;
+                period_id?: string;
+                /** @description Chỉ áp dụng cho group_by=apartment */
+                limit?: number;
+                /** @description Chỉ áp dụng cho group_by=apartment */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DebtAgingDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    DebtController_runReminders: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunDebtRemindersDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DebtReminderRunDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
                 };
             };
             /** @description Lỗi (application/problem+json, api-contract §3) */

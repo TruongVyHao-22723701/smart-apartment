@@ -38,3 +38,16 @@ export function isRealDate(value: string): boolean {
   const d = new Date(`${value}T00:00:00Z`);
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
 }
+
+export const DEFAULT_LIMIT = 25;
+export const MAX_LIMIT = 100;
+
+/** Opaque to the client (api-contract §4); inside it is the last id of the page. */
+export const encodeCursor = (id: string) => Buffer.from(`p:${id}`).toString('base64url');
+
+export function decodeCursor(cursor: string): string {
+  const text = Buffer.from(cursor, 'base64url').toString();
+  const id = text.startsWith('p:') ? text.slice(2) : '';
+  if (!ID.test(id)) throw badField('cursor', 'invalid');
+  return id;
+}
