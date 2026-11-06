@@ -9,11 +9,14 @@ import { CfgModule } from './modules/cfg';
 import { FeeModule } from './modules/fee';
 import { MtrModule } from './modules/mtr';
 import { PayModule } from './modules/pay';
+import { TktModule } from './modules/tkt';
 import { NtfModule } from './modules/ntf';
+import { HistoryModule } from './modules/res/history/history.module';
 import { PeopleModule, PgResidencyReader } from './modules/res/people';
 import { SpaceModule } from './modules/res/space';
 import { VehicleModule } from './modules/res/vehicle';
 import { DbModule } from './platform/db/db.module';
+import { payPeriod } from './pay-period';
 import { vehicleLimit } from './vehicle-limit';
 import { loggerParams } from './platform/logging/logger.params';
 import { PlatformModule } from './platform/platform.module';
@@ -44,7 +47,7 @@ export class AppModule {
     const vehicle = VehicleModule.register(auth, vehicleLimit(cfg));
     const mtr = MtrModule.register(auth, files, cfg, space);
     const ntf = NtfModule.register(auth, files);
-    const pay = PayModule.register(cfg);
+    const pay = PayModule.register(auth, cfg, space, payPeriod(mtr));
     return {
       module: AppModule,
       imports: [
@@ -55,12 +58,14 @@ export class AppModule {
         files,
         space,
         PeopleModule.register(auth),
+        HistoryModule.register(auth),
         cfg,
         vehicle,
         mtr,
         ntf,
         pay,
         FeeModule.register(auth, cfg, mtr, vehicle, space, pay, ntf),
+        TktModule.register(auth, files, cfg, space, ntf),
       ],
       controllers: [HealthController],
     };

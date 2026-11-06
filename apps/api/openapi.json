@@ -2231,6 +2231,94 @@
         ]
       }
     },
+    "/me/history": {
+      "get": {
+        "operationId": "HistoryController_list",
+        "parameters": [
+          {
+            "name": "source",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "residency",
+              "type": "string"
+            }
+          },
+          {
+            "name": "unit_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Lịch sử của chính mình, chỉ đọc (FR-RES-16, phần cư trú)",
+        "tags": [
+          "res"
+        ]
+      }
+    },
     "/config/values": {
       "get": {
         "operationId": "ConfigController_values",
@@ -5445,6 +5533,168 @@
         ]
       }
     },
+    "/payments": {
+      "post": {
+        "operationId": "PaymentController_record",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordPaymentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Ghi thu: chứng từ bắt buộc, phân bổ nợ cũ nhất trước, phần dư thành Dư có",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
+    "/payments/{id}/receipt": {
+      "get": {
+        "operationId": "PaymentController_receipt",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceiptDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Biên nhận của một giao dịch thu (in/xuất)",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
     "/fee-notices/draft-batch": {
       "post": {
         "operationId": "FeeController_draft",
@@ -6591,6 +6841,1252 @@
         ]
       }
     },
+    "/tickets": {
+      "post": {
+        "operationId": "TicketController_create",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTicketDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Tạo phản ánh (cư dân hoặc nhập hộ)",
+        "tags": [
+          "tkt"
+        ]
+      },
+      "get": {
+        "operationId": "TicketController_list",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "new",
+                "triaged",
+                "assigned",
+                "in_progress",
+                "waiting_material",
+                "pending_confirm",
+                "closed",
+                "reopened"
+              ]
+            }
+          },
+          {
+            "name": "unit_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "building_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "overdue",
+            "required": false,
+            "in": "query",
+            "description": "Chỉ ticket quá hạn",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketListDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Danh sách phản ánh theo phạm vi người gọi",
+        "tags": [
+          "tkt"
+        ]
+      }
+    },
+    "/tickets/{id}": {
+      "get": {
+        "operationId": "TicketController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketDetailDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Chi tiết phản ánh, lịch sử trạng thái, work order",
+        "tags": [
+          "tkt"
+        ]
+      },
+      "patch": {
+        "operationId": "TicketController_patch",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchTicketDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Tiếp nhận, phân loại phạm vi/ưu tiên; không thuộc BQL thì đóng kèm hướng dẫn",
+        "tags": [
+          "tkt"
+        ]
+      }
+    },
+    "/tickets/{id}/assign": {
+      "post": {
+        "operationId": "TicketController_assign",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignTicketDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Phân công Kỹ thuật (tạo work order) hoặc ghi người phụ trách ngoài",
+        "tags": [
+          "tkt"
+        ]
+      }
+    },
+    "/tickets/{id}/assign-approve": {
+      "post": {
+        "operationId": "TicketController_approve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "BQL duyệt phân công",
+        "tags": [
+          "tkt"
+        ]
+      }
+    },
+    "/tickets/{id}/progress": {
+      "post": {
+        "operationId": "TicketController_progress",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProgressDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Kỹ thuật cập nhật tiến độ: bắt đầu, chờ vật tư, tiếp tục, xong (ảnh trước/sau)",
+        "tags": [
+          "tkt"
+        ]
+      }
+    },
+    "/tickets/{id}/handover-check": {
+      "post": {
+        "operationId": "TicketController_handover",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandoverCheckDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "BQL kiểm sơ bộ trước khi bàn giao lại cho cư dân",
+        "tags": [
+          "tkt"
+        ]
+      }
+    },
+    "/tickets/{id}/confirm": {
+      "post": {
+        "operationId": "TicketController_confirm",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Cư dân xác nhận đạt; ticket đóng",
+        "tags": [
+          "tkt"
+        ]
+      }
+    },
+    "/tickets/{id}/reopen": {
+      "post": {
+        "operationId": "TicketController_reopen",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReopenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Cư dân không đạt: mở lại trong hạn",
+        "tags": [
+          "tkt"
+        ]
+      }
+    },
+    "/tickets/{id}/merge": {
+      "post": {
+        "operationId": "TicketController_merge",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Gắn ticket trùng vào ticket gốc",
+        "tags": [
+          "tkt"
+        ]
+      }
+    },
+    "/tickets/{id}/contractor-records": {
+      "post": {
+        "operationId": "TicketController_contractor",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContractorRecordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractorRecordViewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "BQL nhập biên bản của nhà thầu (không có tài khoản)",
+        "tags": [
+          "tkt"
+        ]
+      }
+    },
+    "/reports/tickets": {
+      "get": {
+        "operationId": "TicketController_report",
+        "parameters": [
+          {
+            "name": "period",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "week",
+                "month"
+              ]
+            }
+          },
+          {
+            "name": "date",
+            "required": false,
+            "in": "query",
+            "description": "Một ngày trong kỳ; mặc định hôm nay",
+            "schema": {
+              "example": "2026-11-02",
+              "type": "string"
+            }
+          },
+          {
+            "name": "building_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketReportDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Báo cáo phản ánh theo tuần/tháng",
+        "tags": [
+          "tkt"
+        ]
+      }
+    },
     "/jobs/{id}": {
       "get": {
         "operationId": "JobsController_get",
@@ -7069,7 +8565,8 @@
               "minutes",
               "statement",
               "kb_attachment",
-              "notice_attachment"
+              "notice_attachment",
+              "contractor_report"
             ]
           },
           "mime_type": {
@@ -7586,6 +9083,87 @@
         },
         "required": [
           "note"
+        ]
+      },
+      "HistoryItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "unit_id": {
+            "type": "string"
+          },
+          "unit_code": {
+            "type": "string"
+          },
+          "building_id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "valid_from": {
+            "type": "string",
+            "description": "Ngày nghiệp vụ YYYY-MM-DD"
+          },
+          "valid_to": {
+            "type": "string",
+            "nullable": true
+          },
+          "effective": {
+            "type": "boolean",
+            "description": "Trạng thái quyền theo ngày VN, kể cả khi job chưa chạy"
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "unit_id",
+          "unit_code",
+          "building_id",
+          "title",
+          "valid_from",
+          "valid_to",
+          "effective"
+        ]
+      },
+      "HistoryDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistoryItemDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "sources": {
+            "description": "Các nguồn đã triển khai; không giả dữ liệu lát sau",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "active_unit_ids": {
+            "description": "Căn có quyền hiện hành, do máy chủ xác định",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "sources",
+          "active_unit_ids"
         ]
       },
       "ConfigValueItemDto": {
@@ -9393,6 +10971,244 @@
           "next_due_on"
         ]
       },
+      "RecordPaymentDto": {
+        "type": "object",
+        "properties": {
+          "unit_id": {
+            "type": "string",
+            "description": "Căn thu tiền; thiếu ⇒ giao dịch chưa định danh (FR-PAY-04), khi đó cần building_id"
+          },
+          "building_id": {
+            "type": "string",
+            "description": "Tòa, bắt buộc khi không có unit_id (hàng chờ chưa định danh theo tòa)"
+          },
+          "amount_vnd": {
+            "type": "number",
+            "example": 1000000,
+            "description": "Số nguyên VND > 0"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "cash",
+              "bank_transfer",
+              "bank_qr"
+            ]
+          },
+          "reference_no": {
+            "type": "string",
+            "description": "Chứng từ/tham chiếu, bắt buộc (FR-PAY-01)"
+          },
+          "received_date": {
+            "type": "string",
+            "example": "2026-11-06",
+            "description": "Ngày nhận tiền, không ở tương lai"
+          },
+          "payer_name": {
+            "type": "string"
+          },
+          "confirm_duplicate": {
+            "type": "boolean",
+            "description": "Xác nhận ghi dù cảnh báo trùng (FR-PAY-06), kèm lý do"
+          },
+          "duplicate_reason": {
+            "type": "string",
+            "description": "Lý do ghi dù trùng; bắt buộc khi confirm_duplicate"
+          }
+        },
+        "required": [
+          "amount_vnd",
+          "method",
+          "received_date"
+        ]
+      },
+      "PaymentAllocationDto": {
+        "type": "object",
+        "properties": {
+          "receivable_id": {
+            "type": "string"
+          },
+          "amount_vnd": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "receivable_id",
+          "amount_vnd"
+        ]
+      },
+      "PaymentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "receipt_no": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "recorded",
+              "unidentified"
+            ]
+          },
+          "unit_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "building_id": {
+            "type": "string"
+          },
+          "amount_vnd": {
+            "type": "number"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "cash",
+              "bank_transfer",
+              "bank_qr"
+            ]
+          },
+          "reference_no": {
+            "type": "string"
+          },
+          "received_date": {
+            "type": "string"
+          },
+          "payer_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "allocations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentAllocationDto"
+            }
+          },
+          "credit_in_vnd": {
+            "type": "number",
+            "description": "Phần không gạch khoản nào, thành Dư có"
+          },
+          "unit_balance_vnd": {
+            "type": "number",
+            "description": "Tổng còn nợ của căn sau khi ghi (0 khi chưa định danh)"
+          },
+          "unit_credit_vnd": {
+            "type": "number",
+            "description": "Dư có của căn sau khi ghi (0 khi chưa định danh)"
+          },
+          "recorded_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "receipt_no",
+          "status",
+          "unit_id",
+          "building_id",
+          "amount_vnd",
+          "method",
+          "reference_no",
+          "received_date",
+          "payer_name",
+          "allocations",
+          "credit_in_vnd",
+          "unit_balance_vnd",
+          "unit_credit_vnd",
+          "recorded_at"
+        ]
+      },
+      "ReceiptDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "receipt_no": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "recorded",
+              "unidentified"
+            ]
+          },
+          "unit_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "building_id": {
+            "type": "string"
+          },
+          "amount_vnd": {
+            "type": "number"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "cash",
+              "bank_transfer",
+              "bank_qr"
+            ]
+          },
+          "reference_no": {
+            "type": "string"
+          },
+          "received_date": {
+            "type": "string"
+          },
+          "payer_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "allocations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentAllocationDto"
+            }
+          },
+          "credit_in_vnd": {
+            "type": "number",
+            "description": "Phần không gạch khoản nào, thành Dư có"
+          },
+          "unit_balance_vnd": {
+            "type": "number",
+            "description": "Tổng còn nợ của căn sau khi ghi (0 khi chưa định danh)"
+          },
+          "unit_credit_vnd": {
+            "type": "number",
+            "description": "Dư có của căn sau khi ghi (0 khi chưa định danh)"
+          },
+          "recorded_at": {
+            "type": "string"
+          },
+          "recorded_by": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "receipt_no",
+          "status",
+          "unit_id",
+          "building_id",
+          "amount_vnd",
+          "method",
+          "reference_no",
+          "received_date",
+          "payer_name",
+          "allocations",
+          "credit_in_vnd",
+          "unit_balance_vnd",
+          "unit_credit_vnd",
+          "recorded_at",
+          "recorded_by"
+        ]
+      },
       "DraftBatchDto": {
         "type": "object",
         "properties": {
@@ -9901,6 +11717,708 @@
         "required": [
           "amount_vnd",
           "reason"
+        ]
+      },
+      "CreateTicketDto": {
+        "type": "object",
+        "properties": {
+          "unit_id": {
+            "type": "string",
+            "description": "Bắt buộc với cư dân; nhân viên có thể bỏ trống cho khu vực công cộng"
+          },
+          "building_id": {
+            "type": "string",
+            "description": "Chỉ khi nhân viên nhập hộ khu vực công cộng (không có unit_id)"
+          },
+          "residency_id": {
+            "type": "string",
+            "description": "Người gửi, khi cư dân có nhiều quan hệ trên căn (chỉ cư dân)"
+          },
+          "description": {
+            "type": "string",
+            "description": "Văn bản tự do, có thể chứa PII; không gửi AI ngoài (D-022)"
+          },
+          "location_text": {
+            "type": "string"
+          },
+          "priority_selected": {
+            "type": "string",
+            "enum": [
+              "urgent",
+              "high",
+              "normal"
+            ]
+          },
+          "attachment_file_ids": {
+            "description": "Ảnh đã tải lên (purpose ticket_photo)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "description"
+        ]
+      },
+      "TicketDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "building_id": {
+            "type": "string"
+          },
+          "unit_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "location_text": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "nullable": true
+          },
+          "priority_selected": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "urgent",
+              "high",
+              "normal"
+            ]
+          },
+          "priority": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "urgent",
+              "high",
+              "normal"
+            ]
+          },
+          "scope": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "internal",
+              "warranty",
+              "common",
+              "outside"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "triaged",
+              "assigned",
+              "in_progress",
+              "waiting_material",
+              "pending_confirm",
+              "closed",
+              "reopened"
+            ]
+          },
+          "parent_ticket_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "external_party": {
+            "type": "string",
+            "nullable": true
+          },
+          "due_at": {
+            "type": "string",
+            "nullable": true
+          },
+          "waiting_reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "waiting_until": {
+            "type": "string",
+            "nullable": true
+          },
+          "confirm_deadline_at": {
+            "type": "string",
+            "nullable": true
+          },
+          "reopen_until": {
+            "type": "string",
+            "nullable": true
+          },
+          "closed_reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "handover_checked_at": {
+            "type": "string",
+            "nullable": true
+          },
+          "overdue": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "row_version": {
+            "type": "number"
+          },
+          "attachment_file_ids": {
+            "description": "Ảnh đính kèm (file id)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "building_id",
+          "unit_id",
+          "location_text",
+          "description",
+          "category",
+          "priority_selected",
+          "priority",
+          "scope",
+          "status",
+          "parent_ticket_id",
+          "external_party",
+          "due_at",
+          "waiting_reason",
+          "waiting_until",
+          "confirm_deadline_at",
+          "reopen_until",
+          "closed_reason",
+          "handover_checked_at",
+          "overdue",
+          "created_at",
+          "row_version",
+          "attachment_file_ids"
+        ]
+      },
+      "TicketListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TicketDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
+      },
+      "StatusHistoryDto": {
+        "type": "object",
+        "properties": {
+          "from_status": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "new",
+              "triaged",
+              "assigned",
+              "in_progress",
+              "waiting_material",
+              "pending_confirm",
+              "closed",
+              "reopened"
+            ]
+          },
+          "to_status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "triaged",
+              "assigned",
+              "in_progress",
+              "waiting_material",
+              "pending_confirm",
+              "closed",
+              "reopened"
+            ]
+          },
+          "actor_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "from_status",
+          "to_status",
+          "actor_id",
+          "reason",
+          "at"
+        ]
+      },
+      "WorkOrderDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "assignee_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "assigned",
+              "in_progress",
+              "submitted",
+              "confirmed"
+            ]
+          },
+          "shift": {
+            "type": "string",
+            "nullable": true
+          },
+          "result": {
+            "type": "string",
+            "nullable": true
+          },
+          "before_file_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "after_file_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "assignee_id",
+          "status",
+          "shift",
+          "result",
+          "before_file_id",
+          "after_file_id",
+          "created_at"
+        ]
+      },
+      "TicketDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "building_id": {
+            "type": "string"
+          },
+          "unit_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "location_text": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "nullable": true
+          },
+          "priority_selected": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "urgent",
+              "high",
+              "normal"
+            ]
+          },
+          "priority": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "urgent",
+              "high",
+              "normal"
+            ]
+          },
+          "scope": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "internal",
+              "warranty",
+              "common",
+              "outside"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "triaged",
+              "assigned",
+              "in_progress",
+              "waiting_material",
+              "pending_confirm",
+              "closed",
+              "reopened"
+            ]
+          },
+          "parent_ticket_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "external_party": {
+            "type": "string",
+            "nullable": true
+          },
+          "due_at": {
+            "type": "string",
+            "nullable": true
+          },
+          "waiting_reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "waiting_until": {
+            "type": "string",
+            "nullable": true
+          },
+          "confirm_deadline_at": {
+            "type": "string",
+            "nullable": true
+          },
+          "reopen_until": {
+            "type": "string",
+            "nullable": true
+          },
+          "closed_reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "handover_checked_at": {
+            "type": "string",
+            "nullable": true
+          },
+          "overdue": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "row_version": {
+            "type": "number"
+          },
+          "attachment_file_ids": {
+            "description": "Ảnh đính kèm (file id)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatusHistoryDto"
+            }
+          },
+          "work_orders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkOrderDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "building_id",
+          "unit_id",
+          "location_text",
+          "description",
+          "category",
+          "priority_selected",
+          "priority",
+          "scope",
+          "status",
+          "parent_ticket_id",
+          "external_party",
+          "due_at",
+          "waiting_reason",
+          "waiting_until",
+          "confirm_deadline_at",
+          "reopen_until",
+          "closed_reason",
+          "handover_checked_at",
+          "overdue",
+          "created_at",
+          "row_version",
+          "attachment_file_ids",
+          "history",
+          "work_orders"
+        ]
+      },
+      "PatchTicketDto": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": [
+              "internal",
+              "warranty",
+              "common",
+              "outside"
+            ]
+          },
+          "category": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "urgent",
+              "high",
+              "normal"
+            ]
+          },
+          "location_text": {
+            "type": "string"
+          },
+          "guidance": {
+            "type": "string",
+            "description": "Bắt buộc khi scope=outside (hướng dẫn rồi đóng) hoặc spam"
+          },
+          "spam": {
+            "type": "boolean",
+            "description": "Đóng với lý do spam/giả (EX-705); cần guidance"
+          }
+        }
+      },
+      "AssignTicketDto": {
+        "type": "object",
+        "properties": {
+          "assignee_id": {
+            "type": "string",
+            "description": "Kỹ thuật (TECH) của tòa; tạo work order"
+          },
+          "external_party": {
+            "type": "string",
+            "description": "Người phụ trách ngoài (nhà thầu/đội CĐT), BQL cập nhật hộ"
+          },
+          "expected_at": {
+            "type": "string",
+            "description": "Thời gian dự kiến hoàn tất (ISO) khi giao ngoài"
+          },
+          "shift": {
+            "type": "string"
+          }
+        }
+      },
+      "ProgressDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "start",
+              "wait_material",
+              "resume",
+              "done"
+            ]
+          },
+          "waiting_reason": {
+            "type": "string",
+            "description": "Bắt buộc khi wait_material"
+          },
+          "waiting_until": {
+            "type": "string",
+            "example": "2026-11-10",
+            "description": "Ngày dự kiến có vật tư"
+          },
+          "result": {
+            "type": "string"
+          },
+          "before_file_id": {
+            "type": "string",
+            "description": "Ảnh trước (purpose wo_photo); bắt buộc khi done"
+          },
+          "after_file_id": {
+            "type": "string",
+            "description": "Ảnh sau (purpose wo_photo); bắt buộc khi done"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      },
+      "HandoverCheckDto": {
+        "type": "object",
+        "properties": {
+          "passed": {
+            "type": "boolean",
+            "description": "true = đạt, chuyển Chờ xác nhận; false = trả lại làm lại"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "passed"
+        ]
+      },
+      "ReopenDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "MergeDto": {
+        "type": "object",
+        "properties": {
+          "parent_ticket_id": {
+            "type": "string",
+            "description": "Ticket gốc (cùng tòa, đang mở)"
+          }
+        },
+        "required": [
+          "parent_ticket_id"
+        ]
+      },
+      "ContractorRecordDto": {
+        "type": "object",
+        "properties": {
+          "contractor_name": {
+            "type": "string"
+          },
+          "report_file_id": {
+            "type": "string",
+            "description": "Biên bản/ảnh đã tải lên (purpose contractor_report)"
+          },
+          "external_party": {
+            "type": "string",
+            "description": "Cập nhật người phụ trách ngoài"
+          }
+        },
+        "required": [
+          "contractor_name",
+          "report_file_id"
+        ]
+      },
+      "ContractorRecordViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "ticket_id": {
+            "type": "string"
+          },
+          "entered_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "ticket_id",
+          "entered_at"
+        ]
+      },
+      "CountByDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "key",
+          "count"
+        ]
+      },
+      "TicketReportDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "example": "2026-11-02"
+          },
+          "to": {
+            "type": "string",
+            "example": "2026-11-08"
+          },
+          "created": {
+            "type": "number"
+          },
+          "closed": {
+            "type": "number"
+          },
+          "by_category": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CountByDto"
+            }
+          },
+          "by_scope": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CountByDto"
+            }
+          },
+          "avg_resolution_hours": {
+            "type": "number",
+            "nullable": true,
+            "description": "Giờ xử lý trung bình của ticket đóng trong kỳ"
+          },
+          "overdue_open": {
+            "type": "number",
+            "description": "Ticket mở đang quá hạn"
+          },
+          "warranty_open": {
+            "type": "number",
+            "description": "Ticket bảo hành CĐT chưa đóng"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "created",
+          "closed",
+          "by_category",
+          "by_scope",
+          "avg_resolution_hours",
+          "overdue_open",
+          "warranty_open"
         ]
       },
       "JobChildrenDto": {

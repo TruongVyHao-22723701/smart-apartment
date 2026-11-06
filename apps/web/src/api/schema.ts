@@ -378,6 +378,23 @@ export interface paths {
         patch: operations["PeopleController_tenancyNote"];
         trace?: never;
     };
+    "/me/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lịch sử của chính mình, chỉ đọc (FR-RES-16, phần cư trú) */
+        get: operations["HistoryController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/config/values": {
         parameters: {
             query?: never;
@@ -928,6 +945,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ghi thu: chứng từ bắt buộc, phân bổ nợ cũ nhất trước, phần dư thành Dư có */
+        post: operations["PaymentController_record"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payments/{id}/receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Biên nhận của một giao dịch thu (in/xuất) */
+        get: operations["PaymentController_receipt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/fee-notices/draft-batch": {
         parameters: {
             query?: never;
@@ -1133,6 +1184,195 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách phản ánh theo phạm vi người gọi */
+        get: operations["TicketController_list"];
+        put?: never;
+        /** Tạo phản ánh (cư dân hoặc nhập hộ) */
+        post: operations["TicketController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tickets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chi tiết phản ánh, lịch sử trạng thái, work order */
+        get: operations["TicketController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Tiếp nhận, phân loại phạm vi/ưu tiên; không thuộc BQL thì đóng kèm hướng dẫn */
+        patch: operations["TicketController_patch"];
+        trace?: never;
+    };
+    "/tickets/{id}/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Phân công Kỹ thuật (tạo work order) hoặc ghi người phụ trách ngoài */
+        post: operations["TicketController_assign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tickets/{id}/assign-approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** BQL duyệt phân công */
+        post: operations["TicketController_approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tickets/{id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Kỹ thuật cập nhật tiến độ: bắt đầu, chờ vật tư, tiếp tục, xong (ảnh trước/sau) */
+        post: operations["TicketController_progress"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tickets/{id}/handover-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** BQL kiểm sơ bộ trước khi bàn giao lại cho cư dân */
+        post: operations["TicketController_handover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tickets/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cư dân xác nhận đạt; ticket đóng */
+        post: operations["TicketController_confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tickets/{id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cư dân không đạt: mở lại trong hạn */
+        post: operations["TicketController_reopen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tickets/{id}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gắn ticket trùng vào ticket gốc */
+        post: operations["TicketController_merge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tickets/{id}/contractor-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** BQL nhập biên bản của nhà thầu (không có tài khoản) */
+        post: operations["TicketController_contractor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Báo cáo phản ánh theo tuần/tháng */
+        get: operations["TicketController_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/jobs/{id}": {
         parameters: {
             query?: never;
@@ -1270,7 +1510,7 @@ export interface components {
             /** @example 1001 */
             id: string;
             /** @enum {string} */
-            purpose: "meter_photo" | "ticket_photo" | "wo_photo" | "checklist_photo" | "evidence" | "minutes" | "statement" | "kb_attachment" | "notice_attachment";
+            purpose: "meter_photo" | "ticket_photo" | "wo_photo" | "checklist_photo" | "evidence" | "minutes" | "statement" | "kb_attachment" | "notice_attachment" | "contractor_report";
             /** @example image/png */
             mime_type: string;
             /** @example 20480 */
@@ -1450,6 +1690,27 @@ export interface components {
              * @example Đã hướng dẫn cư dân đăng ký tạm trú
              */
             note: string;
+        };
+        HistoryItemDto: {
+            id: string;
+            source: string;
+            unit_id: string;
+            unit_code: string;
+            building_id: string;
+            title: string;
+            /** @description Ngày nghiệp vụ YYYY-MM-DD */
+            valid_from: string;
+            valid_to: string | null;
+            /** @description Trạng thái quyền theo ngày VN, kể cả khi job chưa chạy */
+            effective: boolean;
+        };
+        HistoryDto: {
+            items: components["schemas"]["HistoryItemDto"][];
+            next_cursor: string | null;
+            /** @description Các nguồn đã triển khai; không giả dữ liệu lát sau */
+            sources: string[];
+            /** @description Căn có quyền hiện hành, do máy chủ xác định */
+            active_unit_ids: string[];
         };
         ConfigValueItemDto: {
             /** @example fee.mgmt.unit_price_vnd_per_m2 */
@@ -1999,6 +2260,80 @@ export interface components {
             /** @example 2027-02-02 */
             next_due_on: string;
         };
+        RecordPaymentDto: {
+            /** @description Căn thu tiền; thiếu ⇒ giao dịch chưa định danh (FR-PAY-04), khi đó cần building_id */
+            unit_id?: string;
+            /** @description Tòa, bắt buộc khi không có unit_id (hàng chờ chưa định danh theo tòa) */
+            building_id?: string;
+            /**
+             * @description Số nguyên VND > 0
+             * @example 1000000
+             */
+            amount_vnd: number;
+            /** @enum {string} */
+            method: "cash" | "bank_transfer" | "bank_qr";
+            /** @description Chứng từ/tham chiếu, bắt buộc (FR-PAY-01) */
+            reference_no?: string;
+            /**
+             * @description Ngày nhận tiền, không ở tương lai
+             * @example 2026-11-06
+             */
+            received_date: string;
+            payer_name?: string;
+            /** @description Xác nhận ghi dù cảnh báo trùng (FR-PAY-06), kèm lý do */
+            confirm_duplicate?: boolean;
+            /** @description Lý do ghi dù trùng; bắt buộc khi confirm_duplicate */
+            duplicate_reason?: string;
+        };
+        PaymentAllocationDto: {
+            receivable_id: string;
+            amount_vnd: number;
+        };
+        PaymentDto: {
+            id: string;
+            receipt_no: string;
+            /** @enum {string} */
+            status: "recorded" | "unidentified";
+            unit_id: string | null;
+            building_id: string;
+            amount_vnd: number;
+            /** @enum {string} */
+            method: "cash" | "bank_transfer" | "bank_qr";
+            reference_no: string;
+            received_date: string;
+            payer_name: string | null;
+            allocations: components["schemas"]["PaymentAllocationDto"][];
+            /** @description Phần không gạch khoản nào, thành Dư có */
+            credit_in_vnd: number;
+            /** @description Tổng còn nợ của căn sau khi ghi (0 khi chưa định danh) */
+            unit_balance_vnd: number;
+            /** @description Dư có của căn sau khi ghi (0 khi chưa định danh) */
+            unit_credit_vnd: number;
+            recorded_at: string;
+        };
+        ReceiptDto: {
+            id: string;
+            receipt_no: string;
+            /** @enum {string} */
+            status: "recorded" | "unidentified";
+            unit_id: string | null;
+            building_id: string;
+            amount_vnd: number;
+            /** @enum {string} */
+            method: "cash" | "bank_transfer" | "bank_qr";
+            reference_no: string;
+            received_date: string;
+            payer_name: string | null;
+            allocations: components["schemas"]["PaymentAllocationDto"][];
+            /** @description Phần không gạch khoản nào, thành Dư có */
+            credit_in_vnd: number;
+            /** @description Tổng còn nợ của căn sau khi ghi (0 khi chưa định danh) */
+            unit_balance_vnd: number;
+            /** @description Dư có của căn sau khi ghi (0 khi chưa định danh) */
+            unit_credit_vnd: number;
+            recorded_at: string;
+            recorded_by: string;
+        };
         DraftBatchDto: {
             /** @example 12 */
             period_id: string;
@@ -2135,6 +2470,188 @@ export interface components {
             reason: string;
             /** @description Kỳ gốc nếu là dòng điều chỉnh (FR-PAY-14) */
             adjust_origin_period_id?: string;
+        };
+        CreateTicketDto: {
+            /** @description Bắt buộc với cư dân; nhân viên có thể bỏ trống cho khu vực công cộng */
+            unit_id?: string;
+            /** @description Chỉ khi nhân viên nhập hộ khu vực công cộng (không có unit_id) */
+            building_id?: string;
+            /** @description Người gửi, khi cư dân có nhiều quan hệ trên căn (chỉ cư dân) */
+            residency_id?: string;
+            /** @description Văn bản tự do, có thể chứa PII; không gửi AI ngoài (D-022) */
+            description: string;
+            location_text?: string;
+            /** @enum {string} */
+            priority_selected?: "urgent" | "high" | "normal";
+            /** @description Ảnh đã tải lên (purpose ticket_photo) */
+            attachment_file_ids?: string[];
+        };
+        TicketDto: {
+            id: string;
+            building_id: string;
+            unit_id: string | null;
+            location_text: string | null;
+            description: string;
+            category: string | null;
+            /** @enum {string|null} */
+            priority_selected: "urgent" | "high" | "normal" | null;
+            /** @enum {string|null} */
+            priority: "urgent" | "high" | "normal" | null;
+            /** @enum {string|null} */
+            scope: "internal" | "warranty" | "common" | "outside" | null;
+            /** @enum {string} */
+            status: "new" | "triaged" | "assigned" | "in_progress" | "waiting_material" | "pending_confirm" | "closed" | "reopened";
+            parent_ticket_id: string | null;
+            external_party: string | null;
+            due_at: string | null;
+            waiting_reason: string | null;
+            waiting_until: string | null;
+            confirm_deadline_at: string | null;
+            reopen_until: string | null;
+            closed_reason: string | null;
+            handover_checked_at: string | null;
+            overdue: boolean;
+            created_at: string;
+            row_version: number;
+            /** @description Ảnh đính kèm (file id) */
+            attachment_file_ids: string[];
+        };
+        TicketListDto: {
+            items: components["schemas"]["TicketDto"][];
+            next_cursor: string | null;
+        };
+        StatusHistoryDto: {
+            /** @enum {string|null} */
+            from_status: "new" | "triaged" | "assigned" | "in_progress" | "waiting_material" | "pending_confirm" | "closed" | "reopened" | null;
+            /** @enum {string} */
+            to_status: "new" | "triaged" | "assigned" | "in_progress" | "waiting_material" | "pending_confirm" | "closed" | "reopened";
+            actor_id: string | null;
+            reason: string | null;
+            at: string;
+        };
+        WorkOrderDto: {
+            id: string;
+            assignee_id: string;
+            /** @enum {string} */
+            status: "assigned" | "in_progress" | "submitted" | "confirmed";
+            shift: string | null;
+            result: string | null;
+            before_file_id: string | null;
+            after_file_id: string | null;
+            created_at: string;
+        };
+        TicketDetailDto: {
+            id: string;
+            building_id: string;
+            unit_id: string | null;
+            location_text: string | null;
+            description: string;
+            category: string | null;
+            /** @enum {string|null} */
+            priority_selected: "urgent" | "high" | "normal" | null;
+            /** @enum {string|null} */
+            priority: "urgent" | "high" | "normal" | null;
+            /** @enum {string|null} */
+            scope: "internal" | "warranty" | "common" | "outside" | null;
+            /** @enum {string} */
+            status: "new" | "triaged" | "assigned" | "in_progress" | "waiting_material" | "pending_confirm" | "closed" | "reopened";
+            parent_ticket_id: string | null;
+            external_party: string | null;
+            due_at: string | null;
+            waiting_reason: string | null;
+            waiting_until: string | null;
+            confirm_deadline_at: string | null;
+            reopen_until: string | null;
+            closed_reason: string | null;
+            handover_checked_at: string | null;
+            overdue: boolean;
+            created_at: string;
+            row_version: number;
+            /** @description Ảnh đính kèm (file id) */
+            attachment_file_ids: string[];
+            history: components["schemas"]["StatusHistoryDto"][];
+            work_orders: components["schemas"]["WorkOrderDto"][];
+        };
+        PatchTicketDto: {
+            /** @enum {string} */
+            scope?: "internal" | "warranty" | "common" | "outside";
+            category?: string;
+            /** @enum {string} */
+            priority?: "urgent" | "high" | "normal";
+            location_text?: string;
+            /** @description Bắt buộc khi scope=outside (hướng dẫn rồi đóng) hoặc spam */
+            guidance?: string;
+            /** @description Đóng với lý do spam/giả (EX-705); cần guidance */
+            spam?: boolean;
+        };
+        AssignTicketDto: {
+            /** @description Kỹ thuật (TECH) của tòa; tạo work order */
+            assignee_id?: string;
+            /** @description Người phụ trách ngoài (nhà thầu/đội CĐT), BQL cập nhật hộ */
+            external_party?: string;
+            /** @description Thời gian dự kiến hoàn tất (ISO) khi giao ngoài */
+            expected_at?: string;
+            shift?: string;
+        };
+        ProgressDto: {
+            /** @enum {string} */
+            action: "start" | "wait_material" | "resume" | "done";
+            /** @description Bắt buộc khi wait_material */
+            waiting_reason?: string;
+            /**
+             * @description Ngày dự kiến có vật tư
+             * @example 2026-11-10
+             */
+            waiting_until?: string;
+            result?: string;
+            /** @description Ảnh trước (purpose wo_photo); bắt buộc khi done */
+            before_file_id?: string;
+            /** @description Ảnh sau (purpose wo_photo); bắt buộc khi done */
+            after_file_id?: string;
+        };
+        HandoverCheckDto: {
+            /** @description true = đạt, chuyển Chờ xác nhận; false = trả lại làm lại */
+            passed: boolean;
+            note?: string;
+        };
+        ReopenDto: {
+            reason: string;
+        };
+        MergeDto: {
+            /** @description Ticket gốc (cùng tòa, đang mở) */
+            parent_ticket_id: string;
+        };
+        ContractorRecordDto: {
+            contractor_name: string;
+            /** @description Biên bản/ảnh đã tải lên (purpose contractor_report) */
+            report_file_id: string;
+            /** @description Cập nhật người phụ trách ngoài */
+            external_party?: string;
+        };
+        ContractorRecordViewDto: {
+            id: string;
+            ticket_id: string;
+            entered_at: string;
+        };
+        CountByDto: {
+            key: string;
+            count: number;
+        };
+        TicketReportDto: {
+            /** @example 2026-11-02 */
+            from: string;
+            /** @example 2026-11-08 */
+            to: string;
+            created: number;
+            closed: number;
+            by_category: components["schemas"]["CountByDto"][];
+            by_scope: components["schemas"]["CountByDto"][];
+            /** @description Giờ xử lý trung bình của ticket đóng trong kỳ */
+            avg_resolution_hours: number | null;
+            /** @description Ticket mở đang quá hạn */
+            overdue_open: number;
+            /** @description Ticket bảo hành CĐT chưa đóng */
+            warranty_open: number;
         };
         JobChildrenDto: {
             total: number;
@@ -3857,6 +4374,57 @@ export interface operations {
             };
             /** @description Lỗi (application/problem+json, api-contract §3) */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    HistoryController_list: {
+        parameters: {
+            query?: {
+                source?: string;
+                unit_id?: string;
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6159,6 +6727,133 @@ export interface operations {
             };
         };
     };
+    PaymentController_record: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordPaymentDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    PaymentController_receipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
     FeeController_draft: {
         parameters: {
             query?: never;
@@ -6951,6 +7646,903 @@ export interface operations {
             };
             /** @description Lỗi (application/problem+json, api-contract §3) */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    TicketController_list: {
+        parameters: {
+            query?: {
+                status?: "new" | "triaged" | "assigned" | "in_progress" | "waiting_material" | "pending_confirm" | "closed" | "reopened";
+                unit_id?: string;
+                building_id?: string;
+                /** @description Chỉ ticket quá hạn */
+                overdue?: boolean;
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketListDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    TicketController_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTicketDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    TicketController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDetailDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    TicketController_patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatchTicketDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    TicketController_assign: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignTicketDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    TicketController_approve: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    TicketController_progress: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProgressDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    TicketController_handover: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandoverCheckDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    TicketController_confirm: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    TicketController_reopen: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReopenDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    TicketController_merge: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    TicketController_contractor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContractorRecordDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractorRecordViewDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    TicketController_report: {
+        parameters: {
+            query: {
+                period: "week" | "month";
+                /** @description Một ngày trong kỳ; mặc định hôm nay */
+                date?: string;
+                building_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketReportDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -27,6 +27,7 @@ export const PURPOSE_RULES = {
   statement: DOCUMENT,
   kb_attachment: DOCUMENT,
   notice_attachment: DOCUMENT,
+  contractor_report: DOCUMENT,
 } as const satisfies Record<string, PurposeRule>;
 
 export type FilePurpose = keyof typeof PURPOSE_RULES;
@@ -52,6 +53,7 @@ minutes announcement.approve kb.approve
 statement payment.record
 kb_attachment kb.manage
 notice_attachment announcement.write
+contractor_report contractor_record.write
 `;
 const SCOPE_ACTIONS: Readonly<Record<string, readonly string[]>> = Object.fromEntries(
   SCOPE_ACTION_LINES.trim()
