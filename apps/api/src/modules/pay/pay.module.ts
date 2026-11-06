@@ -3,8 +3,11 @@ import { DebtSummaryReader } from '../../platform';
 import { DebtController } from './debt.controller';
 import { DebtService } from './debt.service';
 import { PgDebtSummaryReader } from './debt-summary.reader';
+import { AdjustmentController } from './adjustment.controller';
+import { AdjustmentService } from './adjustment.service';
 import { LedgerReconciler } from './ledger.reconciler';
 import { LedgerService } from './ledger.service';
+import { NoticeFactsRegistry } from './notice-facts';
 import { PayFileReferences } from './pay.files';
 import { PaymentController } from './payment.controller';
 import { PaymentService } from './payment.service';
@@ -12,7 +15,7 @@ import { QueueService } from './queue.service';
 import { ReminderService } from './reminder.service';
 import { StatementService } from './statement.service';
 
-/** PAY (layer L3, data-model §6A): the ledger core (S06-1) and recording receipts (S07-1). */
+/** PAY (layer L3, data-model §6A): the ledger core (S06-1) and recording receipts (S07-1), adjustments (S08-1). */
 @Module({})
 export class PayModule {
   /**
@@ -31,20 +34,22 @@ export class PayModule {
     return {
       module: PayModule,
       imports: [auth, files, cfg, space, ntf, ...period.imports],
-      controllers: [PaymentController, DebtController],
+      controllers: [PaymentController, DebtController, AdjustmentController],
       providers: [
         PaymentService,
         QueueService,
         StatementService,
         DebtService,
         ReminderService,
+        AdjustmentService,
+        NoticeFactsRegistry,
         PayFileReferences,
         period.provider,
         LedgerService,
         LedgerReconciler,
         { provide: DebtSummaryReader, useClass: PgDebtSummaryReader },
       ],
-      exports: [LedgerService, LedgerReconciler, DebtSummaryReader],
+      exports: [LedgerService, LedgerReconciler, DebtSummaryReader, NoticeFactsRegistry],
     };
   }
 }

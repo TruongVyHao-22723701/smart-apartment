@@ -6595,6 +6595,416 @@
         ]
       }
     },
+    "/adjustments": {
+      "post": {
+        "operationId": "AdjustmentController_request",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAdjustmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdjustmentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Đề nghị điều chỉnh thông báo phí (lý do + chứng cứ); chờ duyệt",
+        "tags": [
+          "pay"
+        ]
+      },
+      "get": {
+        "operationId": "AdjustmentController_list",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "all",
+              "type": "string",
+              "enum": [
+                "pending",
+                "pending_bqt",
+                "approved",
+                "rejected",
+                "cancelled",
+                "all"
+              ]
+            }
+          },
+          {
+            "name": "building_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unit_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdjustmentListDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Danh sách đề nghị điều chỉnh trong phạm vi người gọi",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
+    "/adjustments/{id}/approve": {
+      "post": {
+        "operationId": "AdjustmentController_approve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdjustmentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Duyệt bước hiện tại (BQL, rồi BQT nếu bật); bước cuối sinh bút toán cùng giao dịch",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
+    "/adjustments/{id}/reject": {
+      "post": {
+        "operationId": "AdjustmentController_reject",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectAdjustmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdjustmentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Từ chối bước hiện tại, kèm lý do",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
     "/fee-notices/draft-batch": {
       "post": {
         "operationId": "FeeController_draft",
@@ -14079,6 +14489,182 @@
           "reminded",
           "skipped",
           "stages"
+        ]
+      },
+      "CreateAdjustmentDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "adjust_notice",
+              "reverse_payment",
+              "move_payment",
+              "negative_to_credit",
+              "refund"
+            ]
+          },
+          "unit_id": {
+            "type": "string",
+            "description": "Căn (phải khớp căn của thông báo/giao dịch)"
+          },
+          "target_notice_id": {
+            "type": "string",
+            "description": "adjust_notice: thông báo phí đã phát hành"
+          },
+          "target_receivable_id": {
+            "type": "string",
+            "description": "adjust_notice: khoản phải thu (dòng của thông báo) nhận điều chỉnh; bỏ trống khi thông báo chỉ có một dòng (PROPOSAL S08-1)"
+          },
+          "target_txn_id": {
+            "type": "string",
+            "description": "reverse_payment / move_payment (S08-3)"
+          },
+          "amount_vnd": {
+            "type": "number",
+            "description": "adjust_notice: số có dấu, + tăng nợ, − giảm nợ (≠ 0)"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "evidence_file_id": {
+            "type": "string",
+            "description": "Tệp chứng cứ (purpose=evidence) của chính người gọi"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "AdjustmentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "adjust_notice",
+              "reverse_payment",
+              "move_payment",
+              "negative_to_credit",
+              "refund"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "pending_bqt",
+              "approved",
+              "rejected",
+              "cancelled"
+            ]
+          },
+          "unit_id": {
+            "type": "string"
+          },
+          "building_id": {
+            "type": "string"
+          },
+          "target_notice_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "target_receivable_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "target_txn_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "origin_period_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "Kỳ gốc"
+          },
+          "booking_period_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "Kỳ ghi sổ (FR-PAY-14)"
+          },
+          "amount_vnd": {
+            "type": "number",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string"
+          },
+          "evidence_file_id": {
+            "type": "string"
+          },
+          "requested_by": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "ledger_entry_ids": {
+            "description": "Bút toán sinh khi duyệt cuối",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "credit_in_vnd": {
+            "type": "number",
+            "description": "Phần công nợ âm chuyển thành Dư có (FR-PAY-17)"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "unit_id",
+          "building_id",
+          "target_notice_id",
+          "target_receivable_id",
+          "target_txn_id",
+          "origin_period_id",
+          "booking_period_id",
+          "amount_vnd",
+          "reason",
+          "evidence_file_id",
+          "requested_by",
+          "created_at",
+          "ledger_entry_ids",
+          "credit_in_vnd"
+        ]
+      },
+      "RejectAdjustmentDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      },
+      "AdjustmentListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdjustmentDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
         ]
       },
       "DraftBatchDto": {

@@ -1,0 +1,39 @@
+import { Injectable, type OnModuleInit } from '@nestjs/common';
+import type { TxContext } from '../../platform';
+import { type NoticeFacts, NoticeFactsRegistry } from '../pay';
+
+/**
+ * FEE answers PAY's questions about a fee notice (adjustment, FR-PAY-11/12) so PAY never reads FEE tables
+ * (data-model §6A) and PAY does not import FEE (FEE sits above PAY). Registered at start-up.
+ */
+@Injectable()
+export class PayNoticeFacts implements OnModuleInit {
+  constructor(private readonly registry: NoticeFactsRegistry) {}
+
+  onModuleInit(): void {
+    this.registry.register({ get: (tx, id) => this.get(tx, id) });
+  }
+
+  async get(tx: TxContext, noticeId: string): Promise<NoticeFacts | undefined> {
+    const notice = await tx.db
+      .selectFrom('fee_notice')
+      .select(['id', 'unit_id', 'building_id', 'period_id', 'status'])
+      .where('id', '=', noticeId)
+      .executeTakeFirst();
+    if (!notice) return undefined;
+    const lines = await tx.db
+      .selectFrom('fee_notice_line')
+      .select('id')
+      .where('notice_id', '=', noticeId)
+      .orderBy('id')
+      .execute();
+    return {
+      id: String(notice.id),
+      unitId: String(notice.unit_id),
+      buildingId: String(notice.building_id),
+      periodId: String(notice.period_id),
+      status: notice.status,
+      lineIds: lines.map((l) => String(l.id)),
+    };
+  }
+}

@@ -91,6 +91,9 @@ const rolesIn = (actor: Actor, buildingId: string): string[] => [
   ),
 ];
 
+/** The response plus a hidden flag for the list filter: the BQT step exists and step 1 is approved. */
+type AdjustmentView = AdjustmentDto & { bqt_step?: boolean };
+
 const vnd = (n: number) => `${n.toLocaleString('vi-VN')} đồng`;
 
 /**
@@ -115,7 +118,11 @@ export class AdjustmentService {
   ) {}
 
   // ---------------------------------------------------------------- request (FR-PAY-11)
-  async request(actor: Actor, input: CreateAdjustmentDto, req: RequestInfo): Promise<AdjustmentDto> {
+  async request(
+    actor: Actor,
+    input: CreateAdjustmentDto,
+    req: RequestInfo,
+  ): Promise<AdjustmentDto> {
     if (req.idempotencyKey === undefined) throw badField('Idempotency-Key', 'required');
     if (!SUPPORTED_KINDS.has(input.kind)) {
       throw unprocessable(
@@ -140,11 +147,11 @@ export class AdjustmentService {
     const scope = await this.enforcer.authorizeObject(
       actor,
       A.request,
-      async (): Promise<Resource & { buildingId: string } | undefined> => {
+      async (): Promise<(Resource & { buildingId: string }) | undefined> => {
         const facts = await this.tx.run((tx) => this.notices.get(tx, noticeId));
         if (!facts) return undefined;
         return {
-          type: 'fee_notice',
+          type: 'adjustment',
           id: facts.id,
           buildingId: facts.buildingId,
           unitId: facts.unitId,
@@ -177,7 +184,10 @@ export class AdjustmentService {
         throw unprocessable('UNIT_MISMATCH', 'Căn không khớp căn của thông báo', 'unit_id');
       }
       if (facts.status !== 'issued') {
-        throw conflict('NOTICE_NOT_ISSUED', 'Chỉ điều chỉnh thông báo đang hiệu lực (đã phát hành)');
+        throw conflict(
+          'NOTICE_NOT_ISSUED',
+          'Chỉ điều chỉnh thông báo đang hiệu lực (đã phát hành)',
+        );
       }
       const receivableId = await this.targetReceivable(
         tx,
@@ -290,7 +300,9 @@ export class AdjustmentService {
     return pending[0];
   }
 
-  private async ref(id: string): Promise<(Resource & { buildingId: string; step: 1 | 2 }) | undefined> {
+  private async ref(
+    id: string,
+  ): Promise<(Resource & { buildingId: string; step: 1 | 2 }) | undefined> {
     if (!ID.test(id)) return undefined;
     return this.tx.run(async (tx) => {
       const row = await tx.db
@@ -454,10 +466,7 @@ export class AdjustmentService {
     await this.ledger.lockUnits(tx, [adj.unit_id]);
     const facts = await this.notices.get(tx, adj.target_notice_id as string);
     if (!facts || facts.status !== 'issued') {
-      throw conflict(
-        'NOTICE_NOT_ISSUED',
-        'Thông báo không còn hiệu lực (đã thay thế hoặc hủy)',
-      );
+      throw conflict('NOTICE_NOT_ISSUED', 'Thông báo không còn hiệu lực (đã thay thế hoặc hủy)');
     }
     const amount = Number(adj.amount_vnd);
     const receivableId = adj.target_receivable_id as string;
@@ -481,7 +490,10 @@ export class AdjustmentService {
     // FR-PAY-16: the resident sees the adjustment with a link to the original notice (no reason text: staff
     // wording may name people, D-022).
     const originInfo = await this.periods.get(tx, origin);
-    const credit = posted.creditInVnd > 0 ? ` Phần đã nộp thừa ${vnd(posted.creditInVnd)} chuyển thành Dư có.` : '';
+    const credit =
+      posted.creditInVnd > 0
+        ? ` Phần đã nộp thừa ${vnd(posted.creditInVnd)} chuyển thành Dư có.`
+        : '';
     await this.notifications.announce(tx, {
       kind: KIND_ADJUSTMENT,
       scope: noticeScope.unit(adj.unit_id),
@@ -505,14 +517,19 @@ export class AdjustmentService {
       const scope = await this.enforcer.scopeFor(actor, action);
       const bqtOnly = action === A.readForApproval || action === A.approveBqt;
       if (scope.kind === 'all') scopes.push({ all: true, ids: [], bqtOnly });
-      else if (scope.kind === 'buildings') scopes.push({ all: false, ids: [...scope.ids], bqtOnly });
+      else if (scope.kind === 'buildings')
+        scopes.push({ all: false, ids: [...scope.ids], bqtOnly });
     }
     if (scopes.length === 0) await this.enforcer.authorizeAction(actor, A.request, requestId);
     const limit = query.limit ?? DEFAULT_LIMIT;
     const after = query.cursor === undefined ? undefined : decodeCursor(query.cursor);
     const wanted = query.status ?? 'all';
     return this.tx.run(async (tx) => {
-      let q = tx.db.selectFrom('adjustment').select(COLUMNS).orderBy('id', 'desc').limit(limit + 1);
+      let q = tx.db
+        .selectFrom('adjustment')
+        .select(COLUMNS)
+        .orderBy('id', 'desc')
+        .limit(limit + 1);
       if (after !== undefined) q = q.where('id', '<', after);
       if (query.building_id !== undefined) q = q.where('building_id', '=', query.building_id);
       if (query.unit_id !== undefined) q = q.where('unit_id', '=', query.unit_id);
@@ -542,16 +559,17 @@ export class AdjustmentService {
   private visible(
     scopes: { all: boolean; ids: string[]; bqtOnly: boolean }[],
     buildingId: string,
-    dto: AdjustmentDto,
+    dto: AdjustmentView,
   ): boolean {
     return scopes.some((s) => {
       if (!s.all && !s.ids.includes(String(buildingId))) return false;
       if (!s.bqtOnly) return true;
-      return dto.status === 'pending_bqt' || dto.bqt_step === true;
+      // BQT sees an adjustment only once it reached the BQT step (step 1 approved).
+      return dto.bqt_step === true;
     });
   }
 
-  private async view(tx: TxContext, r: AdjustmentRow): Promise<AdjustmentDto & { bqt_step?: boolean }> {
+  private async view(tx: TxContext, r: AdjustmentRow): Promise<AdjustmentView> {
     const steps = await this.approvals.listForSubject(tx, {
       subjectType: ADJUSTMENT_SUBJECT,
       subjectId: String(r.id),
@@ -571,7 +589,7 @@ export class AdjustmentService {
     const credit = lines
       .filter((l) => l.account === 'unit_credit' && l.entry_type === 'credit_in')
       .reduce((s, l) => s + Number(l.amount_vnd), 0);
-    const dto: AdjustmentDto & { bqt_step?: boolean } = {
+    const dto: AdjustmentView = {
       id: String(r.id),
       kind: r.kind,
       status,
@@ -590,7 +608,11 @@ export class AdjustmentService {
       ledger_entry_ids: lines.map((l) => String(l.id)),
       credit_in_vnd: credit,
     };
-    Object.defineProperty(dto, 'bqt_step', { value: s2 !== undefined, enumerable: false });
+    // Not part of the response (non-enumerable): only the list filter reads it.
+    Object.defineProperty(dto, 'bqt_step', {
+      value: s2 !== undefined && s1?.status === 'approved',
+      enumerable: false,
+    });
     return dto;
   }
 }

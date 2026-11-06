@@ -79,7 +79,10 @@ export class CreateAdjustmentDto {
   @MaxLength(MAX_REASON)
   reason?: string;
 
-  @ApiProperty({ required: false, description: 'Tệp chứng cứ (purpose=evidence) của chính người gọi' })
+  @ApiProperty({
+    required: false,
+    description: 'Tệp chứng cứ (purpose=evidence) của chính người gọi',
+  })
   @IsOptional()
   @Matches(ID)
   evidence_file_id?: string;
