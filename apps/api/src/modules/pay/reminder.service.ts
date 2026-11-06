@@ -16,7 +16,7 @@ import {
 import { ConfigReader } from '../cfg';
 import { KIND_GENERAL, NotificationPort, noticeScope } from '../ntf';
 import type { DebtReminderRunDto, RunDebtRemindersDto } from './debt.dto';
-import { ID, type RequestInfo, badField, notFound, pgConstraint } from './pay.common';
+import { ID, type RequestInfo, badField, notFound } from './pay.common';
 import { PAYMENT_RECORD } from './payment.service';
 
 export const REMINDER_JOB = 'pay.debt_reminder';
@@ -215,32 +215,34 @@ export class ReminderService implements OnModuleInit {
           createdBy: sender,
           validUntil: new Date(this.clock.now().getTime() + NOTICE_VALID_DAYS * 86_400_000),
         });
-        try {
-          await tx.db
-            .insertInto('debt_reminder')
-            .values({
-              unit_id: c.unit_id,
-              building_id: c.building_id,
-              anchor_due_date: sql<Date>`${c.anchor}::date`,
-              stage_days: stage,
-              overdue_vnd: c.overdue,
-              outstanding_vnd: c.outstanding,
-              announcement_id: notice.announcementId,
-              sent_on: sql<Date>`${today}::date`,
-            })
-            .execute();
-        } catch (err) {
-          if (pgConstraint(err) !== 'debt_reminder_once_key') throw err;
-          skipped += 1;
-          continue;
-        }
+        const logged = await tx.db
+          .insertInto('debt_reminder')
+          .values({
+            unit_id: c.unit_id,
+            building_id: c.building_id,
+            anchor_due_date: sql<Date>`${c.anchor}::date`,
+            stage_days: stage,
+            overdue_vnd: c.overdue,
+            outstanding_vnd: c.outstanding,
+            announcement_id: notice.announcementId,
+            sent_on: sql<Date>`${today}::date`,
+          })
+          .onConflict((oc) => oc.constraint('debt_reminder_once_key').doNothing())
+          .returning('id')
+          .executeTakeFirst();
+        // The lock and the check above make this unreachable; if it happens, roll back rather than notify twice.
+        if (!logged) throw new Error('debt_reminder: reminder already logged after the check');
         await this.audit.record(tx, {
-          actorUserId: sender,
+          // A scheduled run has no person behind it (QS-01): the audit actor is empty and the staff member the
+          // notice goes out under is named in the payload.
+          actorUserId: opts.actorId ?? null,
           action: 'debt_reminder.send',
           objectType: 'unit_debt',
           objectId: c.unit_id,
           buildingId: c.building_id,
           after: {
+            trigger: opts.actorId === undefined ? 'schedule' : 'manual',
+            on_behalf_of: sender,
             stage_days: stage,
             anchor_due_date: c.anchor,
             overdue_vnd: Number(c.overdue),

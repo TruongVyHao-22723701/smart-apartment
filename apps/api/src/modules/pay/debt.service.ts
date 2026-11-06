@@ -16,16 +16,7 @@ import {
   type UnitCreditDto,
   type UnitReceiptListDto,
 } from './debt.dto';
-import {
-  DEFAULT_LIMIT,
-  ID,
-  badField,
-  dateText,
-  decodeCursor,
-  encodeCursor,
-  isRealDate,
-  notFound,
-} from './pay.common';
+import { DEFAULT_LIMIT, ID, dateText, decodeCursor, encodeCursor, notFound } from './pay.common';
 
 export const RECEIVABLE_READ = 'receivable.read';
 export const RECEIVABLE_READ_OWN = 'receivable.read_own';
@@ -268,8 +259,8 @@ export class DebtService {
   async debtAging(actor: Actor, query: DebtAgingQuery, requestId?: string): Promise<DebtAgingDto> {
     await this.enforcer.authorizeAction(actor, REPORT_READ, requestId);
     const scope = await this.enforcer.scopeFor(actor, REPORT_READ);
-    const asOf = query.as_of ?? this.clock.today();
-    if (!isRealDate(asOf)) throw badField('as_of', 'invalid');
+    // Only today: balances come from the current ledger view, so another date would be wrong (QS-02).
+    const asOf = this.clock.today();
     const group = query.group_by ?? 'tower';
     const limit = query.limit ?? DEFAULT_LIMIT;
     const after = query.cursor === undefined ? undefined : decodeCursor(query.cursor);

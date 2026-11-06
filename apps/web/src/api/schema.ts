@@ -7670,8 +7670,6 @@ export interface operations {
                 group_by?: "tower" | "period" | "apartment";
                 building_id?: string;
                 period_id?: string;
-                /** @description Ngày tính tuổi nợ; mặc định hôm nay */
-                as_of?: string;
                 /** @description Chỉ áp dụng cho group_by=apartment */
                 limit?: number;
                 /** @description Chỉ áp dụng cho group_by=apartment */

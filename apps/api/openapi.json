@@ -6447,15 +6447,6 @@
             }
           },
           {
-            "name": "as_of",
-            "required": false,
-            "in": "query",
-            "description": "Ngày tính tuổi nợ; mặc định hôm nay",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "limit",
             "required": false,
             "in": "query",

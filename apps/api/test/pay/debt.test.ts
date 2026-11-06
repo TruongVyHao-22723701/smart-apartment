@@ -501,11 +501,6 @@ describe.skipIf(!hasDb)(
       const byPeriod = await get(acctC, '/reports/debt-aging?group_by=period').expect(200);
       expect(byPeriod.body.rows).toHaveLength(1);
       expect(byPeriod.body.rows[0].key).toBe(period);
-      // A different date moves the buckets, not the total.
-      const later = await get(acctC, '/reports/debt-aging?as_of=2026-12-31').expect(200);
-      expect(later.body.total_vnd).toBe(900_000);
-      expect(later.body.totals.current).toBe(0);
-      expect(later.body.totals.d90_plus).toBe(350_000 + 400_000 + 30_000);
       // Paging by apartment.
       const pg = await get(acctC, '/reports/debt-aging?group_by=apartment&limit=1').expect(200);
       expect(pg.body.rows).toHaveLength(1);
@@ -517,7 +512,6 @@ describe.skipIf(!hasDb)(
       expect(none.body.rows).toEqual([]);
       await get(techA, '/reports/debt-aging').expect(403);
       await get(await resident(u1, bldC), '/reports/debt-aging').expect(403);
-      await get(acctC, '/reports/debt-aging?as_of=2026-02-30').expect(400);
       await get(acctC, '/reports/debt-aging?group_by=nope').expect(400);
     });
 
@@ -597,15 +591,17 @@ describe.skipIf(!hasDb)(
       expect(await remindersOf(u)).toEqual([
         { stage_days: 14, anchor: '2026-10-20', overdue: 80_000, outstanding: 80_000 },
       ]);
-      const senders = await owner.query(
-        `SELECT DISTINCT actor_user_id::text AS a FROM audit_log
-        WHERE action = 'debt_reminder.send' AND object_id = $1`,
+      // No person acted (QS-01): the audit actor is empty and the payload names whom the notice went out under.
+      const audit = await owner.query(
+        `SELECT actor_user_id::text AS a, after_data->>'trigger' AS trigger, after_data->>'on_behalf_of' AS sender
+           FROM audit_log WHERE action = 'debt_reminder.send' AND object_id = $1`,
         [u],
       );
-      expect(senders.rows).toHaveLength(1);
+      expect(audit.rows).toHaveLength(1);
+      expect(audit.rows[0]).toMatchObject({ a: null, trigger: 'schedule' });
       const role = await owner.query(
         `SELECT role_code FROM role_assignment WHERE user_id = $1 AND role_code IN ('ACCOUNTANT', 'TREASURER', 'BQL_HEAD')`,
-        [senders.rows[0].a],
+        [audit.rows[0].sender],
       );
       expect(role.rows.length).toBeGreaterThan(0); // a staff member who can record payments sends it
       const again = await tx.run((t) => svc.scheduled(t));

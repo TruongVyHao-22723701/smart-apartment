@@ -130,3 +130,5 @@ GRANT UPDATE (status, confirmed_txn_id) ON statement_line TO sa_app;
 
 ALTER TABLE payment_txn
   ADD CONSTRAINT payment_txn_statement_line_fkey FOREIGN KEY (statement_line_id) REFERENCES statement_line (id);
+-- One payment per statement line, whatever the application does (opus review QS-06).
+CREATE UNIQUE INDEX payment_txn_statement_line_key ON payment_txn (statement_line_id) WHERE statement_line_id IS NOT NULL;

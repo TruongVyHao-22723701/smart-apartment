@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
-import { DATE, DEFAULT_LIMIT, ID, MAX_LIMIT } from './pay.common';
+import { DEFAULT_LIMIT, ID, MAX_LIMIT } from './pay.common';
 
 const toInt = ({ value }: { value: unknown }) =>
   typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
@@ -110,11 +110,6 @@ export class DebtAgingQuery {
 
   @ApiProperty({ required: false }) @IsOptional() @Matches(ID) building_id?: string;
   @ApiProperty({ required: false }) @IsOptional() @Matches(ID) period_id?: string;
-
-  @ApiProperty({ required: false, description: 'Ngày tính tuổi nợ; mặc định hôm nay' })
-  @IsOptional()
-  @Matches(DATE)
-  as_of?: string;
 
   @ApiProperty({
     required: false,
