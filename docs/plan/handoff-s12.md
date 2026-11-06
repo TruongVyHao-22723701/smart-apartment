@@ -35,3 +35,6 @@
 4. Đầu `state-history.md` §1 một dòng + sửa Phase/Next trong STATE; thêm bài học vào `docs/plan/lessons.md` (session-retro).
 5. Push `claude/s12-amenity`, mở PR theo `.github/pull_request_template.md` (ghi các ASK: quota theo căn, thiếu endpoint no-show/từ chối, AMN-03 CR nếu muốn đệm một phía, AMN-06/09). KHÔNG tự merge.
 **DB dev:** `docker compose -p sa-s12 up -d db`, `.env` cổng 55412 (đã có trong worktree, git-ignored).
+
+## Cập nhật sau rebase (06/11/2026)
+Đã rebase lên main (7574339, S06-4), giải xung đột `app.module.ts`, migration `20261106170000` vẫn sau `…160000` của main nên không cần đổi tên, đã sinh lại openapi/client. Nhánh cũ `claude/s12-amenity` trên remote là bản trước rebase (không force push được): **dùng nhánh `claude/s12-amenity-r1`** (`git push origin HEAD:claude/s12-amenity-r1`). Test AMN 26/26. `test/cfg` + `test/mtr` fail cục bộ chỉ vì DB cục bộ thiếu seed (không liên quan S12) — để CI xác nhận. Còn: opus re-check ngắn, state-history/STATE/lessons, mở PR (base main, ghi các ASK).
