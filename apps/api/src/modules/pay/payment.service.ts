@@ -7,6 +7,7 @@ import {
   Clock,
   IdempotencyService,
   TxRunner,
+  type TxContext,
   normalizeEndpoint,
   requestHash,
 } from '../../platform';
@@ -28,6 +29,16 @@ import type { PaymentDto, ReceiptDto, RecordPaymentDto } from './payment.dto';
 
 export const PAYMENT_RECORD = 'payment.record';
 
+/**
+ * Extra steps of a receipt that comes from a statement line (FR-PAY-07), run in the same transaction:
+ * `before` locks and checks the line, `after` marks it confirmed.
+ */
+export interface RecordLink {
+  statementLineId?: string;
+  before?: (tx: TxContext) => Promise<void>;
+  after?: (tx: TxContext, txnId: string) => Promise<void>;
+}
+
 /** The building a payment belongs to, as the Policy needs it. */
 interface PaymentScope extends Resource {
   buildingId: string;
@@ -47,7 +58,7 @@ export function dupFingerprint(
     .digest('hex');
 }
 
-type TxnRow = {
+export type TxnRow = {
   id: string;
   receipt_no: string;
   unit_id: string | null;
@@ -61,7 +72,7 @@ type TxnRow = {
   recorded_at: Date;
 };
 
-const TXN_COLUMNS = [
+export const TXN_COLUMNS = [
   'id',
   'receipt_no',
   'unit_id',
@@ -122,7 +133,12 @@ export class PaymentService {
     );
   }
 
-  async record(actor: Actor, input: RecordPaymentDto, req: RequestInfo): Promise<PaymentDto> {
+  async record(
+    actor: Actor,
+    input: RecordPaymentDto,
+    req: RequestInfo,
+    link?: RecordLink,
+  ): Promise<PaymentDto> {
     if (req.idempotencyKey === undefined) {
       throw badField('Idempotency-Key', 'required');
     }
@@ -157,6 +173,7 @@ export class PaymentService {
           requestHash: requestHash(bound),
         });
         if (claim.kind === 'replay') return claim.body as PaymentDto;
+        await link?.before?.(tx);
 
         // Business duplicate (FR-PAY-06), read again under the lock (SQ-RV-03): unit lock when the unit is known,
         // a building-wide lock for the unidentified set.
@@ -236,6 +253,7 @@ export class PaymentService {
             dup_fingerprint: fingerprint,
             duplicate_confirmed_by: confirmedBy,
             idempotency_key: key,
+            statement_line_id: link?.statementLineId ?? null,
             recorded_by: String(actor.userId),
           })
           .returning([...TXN_COLUMNS, dateText('received_date').as('received_date')])
@@ -264,6 +282,7 @@ export class PaymentService {
           credit = b.creditVnd;
         }
 
+        await link?.after?.(tx, txn.id);
         const dto = paymentView(txn as unknown as TxnRow, allocations, creditIn, balance, credit);
         await this.audit.record(tx, {
           actorUserId: actor.userId,
@@ -339,31 +358,44 @@ export class PaymentService {
       if (!txn) throw notFound();
       const row = txn as unknown as TxnRow;
       const posted = await this.ledger.paymentLines(tx, id);
-      const balance = row.unit_id ? await this.ledger.unitBalance(tx, row.unit_id) : null;
+      const assigned =
+        row.unit_id === null
+          ? await tx.db
+              .selectFrom('payment_assignment')
+              .select('unit_id')
+              .where('txn_id', '=', id)
+              .executeTakeFirst()
+          : undefined;
+      const unit = assigned ? String(assigned.unit_id) : row.unit_id;
+      const balance = unit ? await this.ledger.unitBalance(tx, unit) : null;
       const dto = paymentView(
         row,
         posted.allocations.map((a) => ({ receivable_id: a.receivableId, amount_vnd: a.amountVnd })),
         posted.creditInVnd,
         balance?.receivableVnd ?? 0,
         balance?.creditVnd ?? 0,
+        assigned ? String(assigned.unit_id) : undefined,
       );
       return { ...dto, recorded_by: row.recorded_by };
     });
   }
 }
 
-function paymentView(
+export function paymentView(
   r: TxnRow,
   allocations: { receivable_id: string; amount_vnd: number }[],
   creditIn: number,
   balance: number,
   credit: number,
+  assignedUnit?: string,
 ): PaymentDto {
+  const unit = assignedUnit ?? (r.unit_id === null ? null : String(r.unit_id));
   return {
     id: String(r.id),
     receipt_no: r.receipt_no,
-    status: r.unit_id === null ? 'unidentified' : 'recorded',
-    unit_id: r.unit_id === null ? null : String(r.unit_id),
+    status:
+      assignedUnit !== undefined ? 'assigned' : r.unit_id === null ? 'unidentified' : 'recorded',
+    unit_id: unit,
     building_id: String(r.building_id),
     amount_vnd: Number(r.amount_vnd),
     method: r.method,

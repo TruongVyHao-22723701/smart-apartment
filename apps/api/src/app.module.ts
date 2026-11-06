@@ -47,7 +47,7 @@ export class AppModule {
     const vehicle = VehicleModule.register(auth, vehicleLimit(cfg));
     const mtr = MtrModule.register(auth, files, cfg, space);
     const ntf = NtfModule.register(auth, files);
-    const pay = PayModule.register(auth, cfg, space, payPeriod(mtr));
+    const pay = PayModule.register(auth, files, cfg, space, ntf, payPeriod(mtr));
     return {
       module: AppModule,
       imports: [
