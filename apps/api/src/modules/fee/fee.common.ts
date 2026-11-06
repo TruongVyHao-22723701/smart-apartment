@@ -76,3 +76,10 @@ export function decodeCursor(cursor: string): string {
   if (!ID.test(id)) throw badField('cursor', 'invalid');
   return id;
 }
+
+export const JOB_ISSUE = 'fee.generate';
+export const JOB_ISSUE_CHUNK = 'fee.issue_chunk';
+export const JOB_ISSUE_DONE = 'fee.issue_done';
+/** FR-FEE-09 (PROPOSAL, default `issue_rest`): what to do with a notice that has no closing reading. */
+export const MISSING_READING_POLICY_KEY = 'fee.missing_reading_policy';
+export type MissingReadingPolicy = 'issue_rest' | 'hold';

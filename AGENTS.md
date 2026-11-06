@@ -76,6 +76,7 @@ PR's "Constraint delta". Do not copy this list into other files; point here.
 4. `docs/architecture/architecture-options-v0.1.md` only for rationale (analysis, not authority).
 5. Decisions: look up single entries with `declog.py show D-xxx` / `declog.py find <keyword>`; never read the
    whole `research/decision-log.md` (~100 KB). The active set is § Active constraints above.
+6. `docs/plan/lessons.md` (about 4 KB) before coding a task: avoid repeating past mistakes that cost tokens; add new lessons at the end.
 Do not bulk-read `research/` (it holds sources and proposals, not decisions).
 Steps 2–4 only for the section a task needs, never whole files. Past progress lives in `docs/plan/state-history.md`
 (not loaded by default).

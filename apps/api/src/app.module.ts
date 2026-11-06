@@ -47,6 +47,7 @@ export class AppModule {
     const vehicle = VehicleModule.register(auth, vehicleLimit(cfg));
     const mtr = MtrModule.register(auth, files, cfg, space);
     const ntf = NtfModule.register(auth, files);
+    const pay = PayModule.register(auth, files, cfg, space, ntf, payPeriod(mtr));
     return {
       module: AppModule,
       imports: [
@@ -62,8 +63,8 @@ export class AppModule {
         vehicle,
         mtr,
         ntf,
-        PayModule.register(auth, files, cfg, space, ntf, payPeriod(mtr)),
-        FeeModule.register(auth, cfg, mtr, vehicle, space),
+        pay,
+        FeeModule.register(auth, cfg, mtr, vehicle, space, pay, ntf),
         TktModule.register(auth, files, cfg, space, ntf),
       ],
       controllers: [HealthController],

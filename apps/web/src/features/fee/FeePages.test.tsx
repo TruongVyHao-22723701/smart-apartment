@@ -136,7 +136,9 @@ describe('UF-K1 accountant', () => {
     await waitFor(() =>
       expect(mocked.post).toHaveBeenCalledWith(
         '/fee-batches/{id}/submit',
-        expect.objectContaining({ params: { path: { id: '5' } } }),
+        expect.objectContaining({
+          params: expect.objectContaining({ path: { id: '5' } }),
+        }),
       ),
     );
   });
@@ -187,13 +189,20 @@ describe('UF-B2 reviewer', () => {
     );
   });
 
-  it('keeps issue disabled on an approved batch (S06-4)', async () => {
+  it('offers issue on an approved batch to the BQL head (S06-4)', async () => {
     batchStatus = 'approved';
     mocked.user = { id: '3', roles: [{ role_code: 'BQL_HEAD', scope: 'building' }] };
     show();
     fireEvent.click(await screen.findByRole('button', { name: 'Xem lô #5' }));
-    const issue = await screen.findByRole('button', { name: /Phát hành/ });
-    expect((issue as HTMLButtonElement).disabled).toBe(true);
+    const issue = await screen.findByRole('button', { name: 'Phát hành' });
+    expect((issue as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(issue);
+    await waitFor(() =>
+      expect(mocked.post).toHaveBeenCalledWith(
+        '/fee-batches/{id}/issue',
+        expect.objectContaining({ params: expect.objectContaining({ path: { id: '5' } }) }),
+      ),
+    );
   });
 });
 
