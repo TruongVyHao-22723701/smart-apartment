@@ -79,6 +79,19 @@ export type VehicleStatus = "active" | "ended" | "pending" | "rejected";
 
 export type WoStatus = "assigned" | "confirmed" | "in_progress" | "submitted";
 
+export interface AiControlEvent {
+  at: Generated<Timestamp>;
+  changed_by: Int8;
+  control_key: string;
+  id: Generated<Int8>;
+  new_value: string;
+  old_value: string | null;
+  /**
+   * Bắt buộc ở cả hai chiều (security-design §11.1). Không chứa PII.
+   */
+  reason: string;
+}
+
 export interface Amenity {
   building_id: Int8 | null;
   created_at: Generated<Timestamp>;
@@ -841,6 +854,16 @@ export interface UserAccount {
   status: Generated<AccountStatus>;
 }
 
+export interface VAiControlState {
+  at: Timestamp | null;
+  changed_by: Int8 | null;
+  control_key: string | null;
+  event_id: Int8 | null;
+  old_value: string | null;
+  reason: string | null;
+  value: string | null;
+}
+
 export interface Vehicle {
   building_id: Int8;
   created_at: Generated<Timestamp>;
@@ -921,6 +944,7 @@ export interface WorkOrder {
 }
 
 export interface DB {
+  ai_control_event: AiControlEvent;
   amenity: Amenity;
   amenity_booking: AmenityBooking;
   amenity_rule: AmenityRule;
@@ -969,6 +993,7 @@ export interface DB {
   ticket_status_history: TicketStatusHistory;
   unit: Unit;
   user_account: UserAccount;
+  v_ai_control_state: VAiControlState;
   v_receivable_balance: VReceivableBalance;
   v_unit_balance: VUnitBalance;
   vehicle: Vehicle;

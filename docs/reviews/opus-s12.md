@@ -1,6 +1,6 @@
 # Review — AMN S12 (đặt tiện ích: S12-1…3) (Claude opus-architect, 06/11/2026)
 
-**Scope:** diff so với `origin/main`: `db/migrations/20261106180000_amn_amenity.sql`; `apps/api/src/modules/amn/{booking,amenity}.service.ts`,
+**Scope:** diff so với `origin/main`: `db/migrations/20261106200000_amn_amenity.sql`; `apps/api/src/modules/amn/{booking,amenity}.service.ts`,
 `residency-ended.handler.ts`, `amn-jobs.service.ts`, `amn.common.ts`, `amn.idempotency.ts`, `amn.rules.ts`, `amn.controller.ts`
 (các route POST), `amn.dto.ts` (dòng 140–170); tên ca kiểm thử + ca đệm/đua đóng bảo trì trong `apps/api/test/amn/amenity.test.ts`;
 `docs/plan/handoff-s12.md`. Đối chiếu: `seq-02-amenity-booking.puml`, DBML `amenity*` (dòng 1248–1318), api-contract §2 (Ngữ cảnh căn),

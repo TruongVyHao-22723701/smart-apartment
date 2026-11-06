@@ -3,7 +3,7 @@
 **Nhánh:** `claude/s12-amenity` · **Plan:** `implementation-plan-v0.1.md` §6 S12, §7 T08-S12-1…3 · **FR:** FR-AMN-01…09, SC-116, SC-407, DEMO-05 · **Thiết kế:** api-contract §8.11 + §9.3, DBML `amenity*`, seq-02, sequence §2 #02.
 
 ## Phạm vi (một PR, ba commit theo task)
-- **S12-1:** migration `20261106180000_amn_amenity.sql` (enum, `amenity`, `amenity_rule` append-only, `amenity_booking` + `EXCLUDE`, `amenity_slot_load`); `GET/POST /amenities`, `POST /amenities/{id}/rules`, `POST /amenities/{id}/maintenance-close`.
+- **S12-1:** migration `20261106200000_amn_amenity.sql` (enum, `amenity`, `amenity_rule` append-only, `amenity_booking` + `EXCLUDE`, `amenity_slot_load`); `GET/POST /amenities`, `POST /amenities/{id}/rules`, `POST /amenities/{id}/maintenance-close`.
 - **S12-2 (opus review):** `POST /amenity-bookings` (slot `EXCLUDE`, sức chứa `UPDATE` có điều kiện, quota, đệm, giờ mở, n = 1 + khách, xác nhận tự động / `requested` khi cần duyệt), `approve`, `GET availability`, `GET /amenity-bookings`.
 - **S12-3:** `cancel` (CAS, trả quota/chỗ một lần), đóng bảo trì hủy lượt tương lai, handler `ResidencyEnded`, cảnh báo nợ (`DebtSummaryReader` → `staff_alert booking_debt_warning`, không chặn), job hoàn tất lượt đã qua.
 - Module chỉ sửa: `apps/api/src/modules/amn/**`, `apps/api/test/amn/**`, migration, `app.module.ts` (nối dây). Không đổi API contract/SRS.
