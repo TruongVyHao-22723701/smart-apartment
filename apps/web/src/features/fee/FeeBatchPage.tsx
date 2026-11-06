@@ -354,10 +354,25 @@ function BatchDetail({
     return () => abort.abort();
   }, [api, id, revision]);
 
+  const issuing = batch?.issue_state === 'issuing';
+  useEffect(() => {
+    if (!issuing) return;
+    const timer = setTimeout(onChanged, POLL_MS);
+    return () => clearTimeout(timer);
+  }, [issuing, onChanged, revision]);
+
   if (!batch)
     return (
       <DataRegion state={error ? { kind: 'error', message: error.message } : { kind: 'loading' }} />
     );
+
+  const issue = () =>
+    run('Đã bắt đầu phát hành lô', async () => {
+      await api.client.POST('/fee-batches/{id}/issue', {
+        params: { path: { id } },
+        headers: { 'Idempotency-Key': newKey() },
+      });
+    });
 
   const act = (label: string, path: 'submit' | 'review' | 'approve' | 'approve-bqt') =>
     run(label, async () => {
@@ -393,6 +408,12 @@ function BatchDetail({
       <p>
         Trạng thái: <StatusBadge>{BATCH_STATUS[status]}</StatusBadge>
       </p>
+      {issuing && <p role="status">Đang phát hành lô…</p>}
+      {batch.issue_state === 'partially_failed' && (
+        <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-900">
+          Phát hành chưa hoàn tất. Bấm &quot;Phát hành lại&quot; để xử lý phần còn lại.
+        </p>
+      )}
       <p>
         {batch.notice_count} thông báo · tổng {formatVnd(batch.total_vnd)} · thông báo phí{' '}
         {NOTICE_LABEL}.
@@ -456,9 +477,9 @@ function BatchDetail({
             Trả về
           </Button>
         )}
-        {status === 'approved' && (
-          <Button disabled title="Phát hành sẽ có ở bước sau">
-            Phát hành (chưa khả dụng)
+        {status === 'approved' && can('BQL_HEAD') && (
+          <Button disabled={busy || issuing} onClick={() => void issue()}>
+            {batch.issue_state === 'partially_failed' ? 'Phát hành lại' : 'Phát hành'}
           </Button>
         )}
       </div>

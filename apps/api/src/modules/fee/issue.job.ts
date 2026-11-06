@@ -25,6 +25,12 @@ import {
 /** Seconds before the finalizer looks again: 5 s, doubling, at most 60 s (review M1). */
 export const doneBackoffMs = (n: number): number => Math.min(5_000 * 2 ** Math.min(n, 10), 60_000);
 
+/** Notices per child job: FEE_ISSUE_CHUNK (1-500), default CHUNK_SIZE; tuned by the issue bench. */
+export const issueChunkSize = (): number => {
+  const n = Number(process.env.FEE_ISSUE_CHUNK);
+  return Number.isInteger(n) && n >= 1 && n <= 500 ? n : CHUNK_SIZE;
+};
+
 export const issueChunkKey = (parentId: string, k: number) => `fee.issue_chunk:${parentId}:${k}`;
 export const issueDoneKey = (parentId: string, n: number) => `fee.issue_done:${parentId}:${n}`;
 
@@ -116,7 +122,8 @@ export class IssueJobs implements OnModuleInit {
         .execute()
     ).map((r) => r.id);
     let chunks = 0;
-    for (let i = 0; i < ids.length; i += CHUNK_SIZE) {
+    const size = issueChunkSize();
+    for (let i = 0; i < ids.length; i += size) {
       await this.queue.enqueue(tx, {
         kind: JOB_ISSUE_CHUNK,
         payload: {
@@ -124,7 +131,7 @@ export class IssueJobs implements OnModuleInit {
           version: batch.version,
           chunk: chunks,
           parent_id: job.id,
-          notice_ids: ids.slice(i, i + CHUNK_SIZE),
+          notice_ids: ids.slice(i, i + size),
           requested_by: String(job.payload.requested_by),
         },
         dedupeKey: issueChunkKey(job.id, chunks),

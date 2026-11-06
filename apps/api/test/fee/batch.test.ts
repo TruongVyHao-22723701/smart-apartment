@@ -392,8 +392,8 @@ describe.skipIf(!hasDb)(
         [bldA, lockedPeriod],
       );
       const byUnit = Object.fromEntries(rec.map((r) => [String(r.unit_id), r]));
-      expect(byUnit[units.ok]).toMatchObject({ amount: 900_000, balance: 0 }); // fully offset by Dư có
-      expect(byUnit[units.meter]).toMatchObject({ amount: 625_000, balance: 625_000 });
+      expect(byUnit[units.ok!]).toMatchObject({ amount: 900_000, balance: 0 }); // fully offset by Dư có
+      expect(byUnit[units.meter!]).toMatchObject({ amount: 625_000, balance: 625_000 });
       const credit = await owner.query(`SELECT credit_vnd FROM v_unit_balance WHERE unit_id = $1`, [
         units.ok,
       ]);

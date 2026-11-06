@@ -4,7 +4,7 @@ Giữ tệp này ≤ ~30 dòng: chỉ trạng thái hiện tại, bước tiếp
 thêm **một dòng** vào đầu `docs/plan/state-history.md` §1 và sửa dòng Phase/Next ở dưới; không thêm nhật ký vào đây.
 
 **Updated:** 05/11/2026 · **Phase:** chạy song song (D-116, D-118): L0B + DEP + S02…S19 theo kế hoạch 4 tuần `docs/plan/kickoff-review-v0.1.md` §C.9; bảo vệ ≈ 05/12/2026; S20 cắt (D-117).
-**Next (T1, 05–11/11):** CR-004 xong (kèm mục "Đổi mật khẩu" tự nguyện) · S04 xong (`NotificationPort` cho S05/S09);  S02 xong (S02-1 đã merge #97, S02-2 chờ merge) (session riêng); Codex S01-4 (PR chờ merge, API lịch sử + UI). S05 xong (`ConsumptionReader`, kỳ khóa) → S03 xong (`VehicleCountReader` sẵn cho S06-2) → S06-2…4 mở; S09 xong chờ merge (TKT; S10/S11/S16 mở).
+**Next (T1, 05–11/11):** CR-004 xong (kèm mục "Đổi mật khẩu" tự nguyện) · S04 xong (`NotificationPort` cho S05/S09);  S02 xong (S02-1 đã merge #97, S02-2 chờ merge) (session riêng); Codex S01-4 (PR chờ merge, API lịch sử + UI). S05 xong (`ConsumptionReader`, kỳ khóa) → S03 xong (`VehicleCountReader` sẵn cho S06-2) → S06-2…4 mở; S09 xong chờ merge (TKT; S10/S11/S16 mở); S06-4 (phát hành lô) PR chờ review opus/merge.
 Mốc: M0 online staging (cần VPS/domain của người dùng) · checkpoint cuối T2 (~18/11): S08 merge, nếu không thì người dùng chọn trễ hay cắt. Claude merge theo D-110.
 
 ## Chờ người dùng
