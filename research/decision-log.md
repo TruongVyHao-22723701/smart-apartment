@@ -132,6 +132,7 @@
 | D-124 | RV-04 (PR #121, S06-4): đồng ý mặc định issue_rest cho chính sách hold; hold/chặn khóa kỳ chuyển S07/S13. AF-018: không cho chỉ định khoản trả trước, giữ FIFO cũ nhất trước. | USER DECISION | Tin nhắn người dùng |  |
 | D-125 | G3-RV-01 re-check (chặn S08-3, R-15): đổi người re-check từ Codex sang opus-architect; kết quả ghi docs/reviews/opus-g3-rv-01-recheck.md. | USER DECISION | Tin nhắn người dùng |  |
 | D-126 | S10 (PR #123): Q1/RV-06 đồng ý người đề nghị hạ mức sự cố ≠ người duyệt (409 SAME_PERSON); Q2/RV-13 đồng ý BQL được chỉ định người mở/phụ trách làm người xác nhận phục hồi, có audit. | USER DECISION | Tin nhắn người dùng |  |
+| D-127 | Người dùng ủy quyền coordinator trả lời thay (06/11/2026), theo khuyến nghị: (1) cấp sa_app UPDATE(retention_until) cho tệp chưa gắn (hạn đặt khi tải lên, đặt lại khi gắn; trigger bảo vệ sa_retention giữ nguyên); (2) quota AMN theo căn, hạn mức từ cấu hình (AF-027); (3) mở CR nhỏ thêm endpoint no_show và từ chối lượt requested cho AMN; (4) giữ lưới slot + 2×đệm của AMN-03, không CR; (5) CR nhỏ thêm trường tùy chọn target_receivable_id vào DBML và api §9.4 cho điều chỉnh S08. | USER DECISION | Tin nhắn người dùng |  |
 
 ## B. Quyết định đang mở
 
