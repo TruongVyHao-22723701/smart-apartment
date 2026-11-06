@@ -14,6 +14,11 @@ export async function migrate() {
   const database = databaseName(ownerUrl());
   const retention = retentionUrl() ? new URL(retentionUrl()) : undefined;
 
+  // The URL's password is applied to sa_retention, so the URL must really name that role (RV-02).
+  if (retention && decodeURIComponent(retention.username) !== 'sa_retention') {
+    throw new Error('RETENTION_DATABASE_URL must use the user sa_retention');
+  }
+
   // Compose builds the URLs from SA_*_PASSWORD; refuse to set a role password that disagrees with it.
   for (const [url, key] of [
     [owner, 'SA_OWNER_PASSWORD'],
