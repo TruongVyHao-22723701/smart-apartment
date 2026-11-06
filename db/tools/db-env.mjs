@@ -26,3 +26,6 @@ export function withDatabase(url, database) {
 }
 
 export const databaseName = (url) => decodeURIComponent(new URL(url).pathname.slice(1));
+
+/** `sa_retention`: retention job only (T08-L0B-5). Optional: without it the role stays NOLOGIN. */
+export const retentionUrl = () => process.env.RETENTION_DATABASE_URL || undefined;
