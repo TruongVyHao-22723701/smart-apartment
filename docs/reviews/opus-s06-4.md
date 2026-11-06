@@ -42,11 +42,18 @@ H1 yes (finalizer enqueued by the endpoint without `parentJobId`; issuing + term
 ## Re-check (reviewer, after fixes)
 | ID | Verified fixed? (YES / NO) | Note |
 |---|---|---|
-| RV-01 | | |
+| RV-01 | YES | Re-checked at `claude/s06-issue-2-b60102@a85b5ed` (fix commit `085c645`). CAS `RETURNING dateText('due_date')`, no `Date` conversion left; `batch.test.ts` asserts `receivable.due_date::text`. |
+| RV-02 | YES | `DEFAULT_ISSUE_CHUNK = 10` with the lock-time reason in the comment (PROPOSAL tuning). |
+| RV-03 | YES | Negative-credit check now joins `unit`, `.catch` removed, so it can fail. Single noisy run stays a Low caveat (stated in PR), not a blocker. |
+| RV-04 | ACCEPTED BY USER (DEFER) | User decision 06/11/2026: `issue_rest` default; `hold` release in S07, period-close block in S13. Not a blocker for this PR. |
+| RV-05 | YES | 400 when the key is missing (after authorization, so 403/404 still win), OpenAPI `required: true`, web sends the key as a typed header param, test asserts 400. |
+| RV-06 | YES | New test re-queues finished chunks (no extra receivable/announcement) and kills the finalizer then re-POSTs to `issued`. Replay is sequential, not a concurrent lease steal; the same CAS guards both cases. |
+
+Result: **no open High or Medium.** RV-07…RV-11 (Low) stay open as follow-ups.
 
 ## Needs the user
 1. RV-04 `hold` policy release path [default: `issue_rest` stays default; `hold` documented as held until S07 per-notice issue; period close blocked while held notices exist].
 2. RV-02 chunk default [10, PROPOSAL; tuning only].
 
 ## Checkpoint
-Done: review at `f4c2422`. Decisions: none taken. Open: RV-01 (High), RV-02…RV-06 (Medium) block merge under D-110. Next: author fixes RV-01/03/05/06 and RV-02 default, user answers RV-04, then re-check.
+Done: review at `f4c2422`; re-check at `a85b5ed`: RV-01…RV-03, RV-05, RV-06 fixed, RV-04 deferred by the user. Open: Low RV-07…RV-11 only. Next: merge under D-110 once CI is green on `a85b5ed`; carry RV-04/RV-07 to the S07/S13 briefs.
