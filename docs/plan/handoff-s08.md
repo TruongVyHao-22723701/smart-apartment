@@ -1,6 +1,6 @@
 # Handoff S08 (PAY điều chỉnh/đảo/đính chính/đóng sổ) — 06/11/2026
 
-**S08-1 xong, đã merge** (PR #136, review `docs/reviews/opus-s08-1.md`). **S08-2 đang làm** (nhánh `claude/s08-2-notice-replace`).
+**S08-1 xong, đã merge** (PR #136, review `docs/reviews/opus-s08-1.md`). **S08-2: PR #140** (nhánh `claude/s08-2-notice-replace`, review `docs/reviews/opus-s08-2.md`: 0 High, S82-01 đã sửa, **S82-02 ASK người dùng**: bù Dư có có tính là "đã thu"?). Tiếp theo: S08-4.
 DB riêng: `docker compose -p sa-s08 up -d db`, cổng 5458 (`.env` git-ignored; worktree mới thì chép `.env` và `npm ci`).
 Đặc tả gốc: SRS FR-PAY-11…18, FR-MTR-09, api §8.4–8.6/§9.4/§9.4a, DBML, seq-04/05, data-model §5.2–§5.4, §6;
 `docs/reviews/opus-g3-rv-01-recheck.md` (RC-01…07).
