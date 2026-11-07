@@ -38,9 +38,11 @@ amenity.configure|SYSADMIN|
 amenity_booking.approve|ADMIN_CSKH|
 amenity_booking.cancel_own|RESIDENT|
 amenity_booking.create|RESIDENT|
+amenity_booking.mark_no_show|ADMIN_CSKH|
 amenity_booking.read|BQL_HEAD|
 amenity_booking.read_own|RESIDENT|
 amenity_booking.read_pending|ADMIN_CSKH|
+amenity_booking.reject|ADMIN_CSKH|
 announcement.approve|BQL_HEAD|
 announcement.publish|ADMIN_CSKH|
 announcement.read_own|RESIDENT|

@@ -336,6 +336,8 @@ Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một s�
 | `POST /amenity-bookings` | Đặt chỗ (xác nhận tự động, chống chồng, quota, số khách, không phí) | `amenity_booking.create` | I | FR-AMN-02, FR-AMN-03, FR-AMN-04, FR-AMN-06, FR-AMN-07 |
 | `POST /amenity-bookings/{id}/cancel` | Hủy/đổi trước giờ | `amenity_booking.cancel_own` | I | FR-AMN-05 |
 | `POST /amenity-bookings/{id}/approve` | Duyệt tay (tiện ích cấu hình) | `amenity_booking.approve` | I | FR-AMN-03 |
+| `POST /amenity-bookings/{id}/reject` | Từ chối lượt `requested` (trả chỗ và quota; CR-007) | `amenity_booking.reject` | I | FR-AMN-03 |
+| `POST /amenity-bookings/{id}/no-show` | Ghi nhận không đến cho lượt đã qua giờ bắt đầu (không hoàn quota; CR-007) | `amenity_booking.mark_no_show` | I | FR-AMN-05 |
 | `GET /amenity-bookings` | Danh sách + cảnh báo nợ cho BQL | `amenity_booking.read`, `amenity_booking.read_own`, `amenity_booking.read_pending` | - | FR-AMN-06, FR-AMN-09 |
 
 ### 8.12. Nhật ký và báo cáo (AUD)
