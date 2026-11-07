@@ -51,7 +51,7 @@ export class CreateAdjustmentDto {
   @ApiProperty({
     required: false,
     description:
-      'adjust_notice: khoản phải thu (dòng của thông báo) nhận điều chỉnh; bỏ trống khi thông báo chỉ có một dòng (PROPOSAL S08-1)',
+      'adjust_notice: khoản phải thu (dòng của thông báo) nhận điều chỉnh; bỏ trống khi thông báo chỉ có một dòng (D-127)',
   })
   @IsOptional()
   @Matches(ID)

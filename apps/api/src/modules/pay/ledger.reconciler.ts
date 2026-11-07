@@ -7,7 +7,8 @@ export type LedgerViolationCode =
   | 'receivable_negative'
   | 'credit_apply_unpaired'
   | 'charge_mismatch'
-  | 'payment_unbalanced';
+  | 'payment_unbalanced'
+  | 'adjustment_mismatch';
 
 export interface LedgerViolation {
   code: LedgerViolationCode;
@@ -20,6 +21,8 @@ export interface LedgerViolation {
  * Invariant check of the ledger (data-model §5.4), used by tests and the later reconciliation job:
  * Dư có ≥ 0; no receivable below 0; the two legs of every credit_apply (net of reversals) are equal;
  * each receivable has exactly its `charge`. A receipt of a unit books exactly its amount (−allocation + credit_in = amount, seq-03).
+ * A notice adjustment has ledger lines iff it is approved; then its receivable lines − its credit_in = its amount, all
+ * in its booking period (S08-1, FR-PAY-11/14/17).
  * Read-only; pass `unitIds` to limit the scan.
  */
 @Injectable()
@@ -113,6 +116,38 @@ export class LedgerReconciler {
         code: 'payment_unbalanced',
         unitId: r.unit_id,
         detail: `giao dịch ${r.id}: số tiền ${r.amount_vnd}, đã ghi sổ ${r.booked}`,
+      });
+    }
+
+    const adjustments = await sql<{
+      unit_id: string;
+      id: string;
+      status: string;
+      amount_vnd: string;
+      n: string;
+      net: string;
+      off: string;
+    }>`
+      SELECT a.unit_id::text, a.id::text, a.status::text, a.amount_vnd::text, COUNT(e.id)::text AS n,
+             (COALESCE(SUM(e.amount_vnd) FILTER (WHERE e.account = 'receivable' AND e.entry_type = 'adjustment'), 0)
+              - COALESCE(SUM(e.amount_vnd) FILTER (WHERE e.account = 'unit_credit' AND e.entry_type = 'credit_in'), 0))::text AS net,
+             COUNT(e.id) FILTER (WHERE e.period_id IS DISTINCT FROM a.booking_period_id)::text AS off
+        FROM adjustment a
+        LEFT JOIN ledger_entry e ON e.adjustment_id = a.id
+       WHERE a.kind = 'adjust_notice'
+         AND (${ids}::bigint[] IS NULL OR a.unit_id = ANY(${ids}::bigint[]))
+       GROUP BY a.id
+      HAVING (a.status = 'approved' AND (COUNT(e.id) = 0
+                OR COALESCE(SUM(e.amount_vnd) FILTER (WHERE e.account = 'receivable' AND e.entry_type = 'adjustment'), 0)
+                 - COALESCE(SUM(e.amount_vnd) FILTER (WHERE e.account = 'unit_credit' AND e.entry_type = 'credit_in'), 0)
+                   <> a.amount_vnd
+                OR COUNT(e.id) FILTER (WHERE e.period_id IS DISTINCT FROM a.booking_period_id) > 0))
+          OR (a.status <> 'approved' AND COUNT(e.id) > 0)`.execute(tx.db);
+    for (const r of adjustments.rows) {
+      out.push({
+        code: 'adjustment_mismatch',
+        unitId: r.unit_id,
+        detail: `điều chỉnh ${r.id} (${r.status}): số ${r.amount_vnd}, ${r.n} bút toán, ròng ${r.net}, ${r.off} dòng ngoài kỳ ghi sổ`,
       });
     }
     return out;

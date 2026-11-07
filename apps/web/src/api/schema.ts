@@ -2950,7 +2950,7 @@ export interface components {
             unit_id?: string;
             /** @description adjust_notice: thông báo phí đã phát hành */
             target_notice_id?: string;
-            /** @description adjust_notice: khoản phải thu (dòng của thông báo) nhận điều chỉnh; bỏ trống khi thông báo chỉ có một dòng (PROPOSAL S08-1) */
+            /** @description adjust_notice: khoản phải thu (dòng của thông báo) nhận điều chỉnh; bỏ trống khi thông báo chỉ có một dòng (D-127) */
             target_receivable_id?: string;
             /** @description reverse_payment / move_payment (S08-3) */
             target_txn_id?: string;

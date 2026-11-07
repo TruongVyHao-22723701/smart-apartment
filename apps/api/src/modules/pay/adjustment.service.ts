@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { type Actor, PolicyEnforcer, type Resource } from '../../auth';
 import { FileAttachPort } from '../../files';
 import {
+  AppError,
   ApprovalPort,
   type ApprovalView,
   AuditService,
@@ -300,39 +301,67 @@ export class AdjustmentService {
     return pending[0];
   }
 
-  private async ref(
-    id: string,
-  ): Promise<(Resource & { buildingId: string; step: 1 | 2 }) | undefined> {
+  private async ref(id: string): Promise<(Resource & { buildingId: string }) | undefined> {
     if (!ID.test(id)) return undefined;
-    return this.tx.run(async (tx) => {
-      const row = await tx.db
+    const row = await this.tx.run((tx) =>
+      tx.db
         .selectFrom('adjustment')
         .select(['id', 'building_id', 'unit_id'])
         .where('id', '=', id)
-        .executeTakeFirst();
-      if (!row) return undefined;
-      const step = await this.pendingStep(tx, id);
-      return {
-        type: 'adjustment',
-        id,
-        buildingId: String(row.building_id),
-        unitId: String(row.unit_id),
-        step: step?.step ?? 1,
-      };
-    });
+        .executeTakeFirst(),
+    );
+    if (!row) return undefined;
+    return {
+      type: 'adjustment',
+      id,
+      buildingId: String(row.building_id),
+      unitId: String(row.unit_id),
+    };
   }
 
-  /** The action that decides the current step: BQL for step 1, BQT for step 2. */
+  /**
+   * Authorizes a decision by the step actions the actor holds in the adjustment's building (BQL step 1, BQT step 2),
+   * not by the step pending now: the step may move between this check and the transaction, and a replay of a
+   * decision already taken must still get its stored response (api §5, review S81-01). Which step the actor may
+   * decide is checked in the transaction, after the idempotency claim.
+   */
   private async authorizeDecision(actor: Actor, id: string, requestId?: string) {
     const loaded = await this.ref(id);
-    const action = loaded?.step === 2 ? A.approveBqt : A.approve;
-    const ref = await this.enforcer.authorizeObject(actor, action, async () => loaded, requestId);
-    return { ref, step: loaded?.step ?? 1 };
+    const held: string[] = [];
+    for (const action of [A.approve, A.approveBqt]) {
+      const scope = await this.enforcer.scopeFor(actor, action);
+      if (
+        scope.kind === 'all' ||
+        (scope.kind === 'buildings' &&
+          loaded !== undefined &&
+          scope.ids.includes(loaded.buildingId))
+      ) {
+        held.push(action);
+      }
+    }
+    const ref = await this.enforcer.authorizeObject(
+      actor,
+      held[0] ?? A.approve,
+      async () => loaded,
+      requestId,
+    );
+    return { ref, held };
+  }
+
+  /** The pending step, which the actor must hold the action of (403 otherwise). */
+  private async stepToDecide(tx: TxContext, id: string, held: readonly string[]) {
+    const pending = await this.pendingStep(tx, id);
+    if (!pending) throw conflict('ADJUSTMENT_NOT_PENDING', 'Đề nghị không còn chờ duyệt');
+    const action = pending.step === 2 ? A.approveBqt : A.approve;
+    if (!held.includes(action)) {
+      throw new AppError(403, 'FORBIDDEN', 'Không có quyền thực hiện thao tác này');
+    }
+    return { pending, action };
   }
 
   async approve(actor: Actor, id: string, req: RequestInfo): Promise<AdjustmentDto> {
     if (req.idempotencyKey === undefined) throw badField('Idempotency-Key', 'required');
-    const { ref, step } = await this.authorizeDecision(actor, id, req.requestId);
+    const { ref, held } = await this.authorizeDecision(actor, id, req.requestId);
     const key = req.idempotencyKey;
     return this.tx.run(async (tx) => {
       const claim = await this.idempotency.claim(tx, {
@@ -343,21 +372,18 @@ export class AdjustmentService {
       });
       if (claim.kind === 'replay') return claim.body as AdjustmentDto;
       const adj = await this.lockRow(tx, id);
-      const pending = await this.pendingStep(tx, id);
-      if (!pending) throw conflict('ADJUSTMENT_NOT_PENDING', 'Đề nghị không còn chờ duyệt');
-      if (pending.step !== step) {
-        throw conflict('APPROVAL_STEP_CHANGED', 'Bước duyệt đã đổi, tải lại đề nghị');
-      }
+      const { pending, action } = await this.stepToDecide(tx, id, held);
+      const step = pending.step;
       const result = await this.approvals.decide(tx, {
         approvalId: pending.id,
         decision: 'approved',
         actor: { userId: actor.userId, roles: rolesIn(actor, ref.buildingId) },
       });
-      let posted: { entryIds: string[]; creditInVnd: number } | undefined;
+      let posted: { entryIds: string[]; creditInVnd: number; bookingPeriodId: string } | undefined;
       if (result.chainApproved) posted = await this.apply(tx, adj, actor.userId);
       await this.audit.record(tx, {
         actorUserId: actor.userId,
-        action: step === 2 ? 'adjustment.approve_bqt' : 'adjustment.approve',
+        action,
         objectType: 'adjustment',
         objectId: id,
         buildingId: ref.buildingId,
@@ -367,6 +393,15 @@ export class AdjustmentService {
           separation_waived: result.separationWaived,
           ledger_entry_ids: posted?.entryIds ?? [],
           credit_in_vnd: posted?.creditInVnd ?? 0,
+          // FR-PAY-14: where it was booked versus the notice's period (review S81-06).
+          ...(posted
+            ? {
+                origin_period_id: adj.origin_period_id,
+                booking_period_id: posted.bookingPeriodId,
+                target_receivable_id: adj.target_receivable_id,
+                amount_vnd: Number(adj.amount_vnd),
+              }
+            : {}),
         },
         correlationId: req.requestId,
       });
@@ -385,7 +420,7 @@ export class AdjustmentService {
     if (req.idempotencyKey === undefined) throw badField('Idempotency-Key', 'required');
     const reason = (reasonIn ?? '').trim();
     if (reason === '') throw unprocessable('REASON_REQUIRED', 'Cần lý do từ chối', 'reason');
-    const { ref, step } = await this.authorizeDecision(actor, id, req.requestId);
+    const { ref, held } = await this.authorizeDecision(actor, id, req.requestId);
     const key = req.idempotencyKey;
     return this.tx.run(async (tx) => {
       const claim = await this.idempotency.claim(tx, {
@@ -396,11 +431,8 @@ export class AdjustmentService {
       });
       if (claim.kind === 'replay') return claim.body as AdjustmentDto;
       await this.lockRow(tx, id);
-      const pending = await this.pendingStep(tx, id);
-      if (!pending) throw conflict('ADJUSTMENT_NOT_PENDING', 'Đề nghị không còn chờ duyệt');
-      if (pending.step !== step) {
-        throw conflict('APPROVAL_STEP_CHANGED', 'Bước duyệt đã đổi, tải lại đề nghị');
-      }
+      const { pending } = await this.stepToDecide(tx, id, held);
+      const step = pending.step;
       await this.approvals.decide(tx, {
         approvalId: pending.id,
         decision: 'rejected',
@@ -436,9 +468,7 @@ export class AdjustmentService {
       .forUpdate()
       .executeTakeFirst();
     if (!row) throw notFound();
-    if (row.status !== 'pending' && row.status !== 'approved' && row.status !== 'rejected') {
-      throw conflict('ADJUSTMENT_NOT_PENDING', 'Đề nghị không còn chờ duyệt');
-    }
+    // Whether a step is still open is decided from approval_request (stepToDecide), not from this row.
     return row as unknown as AdjustmentRow;
   }
 
@@ -451,7 +481,7 @@ export class AdjustmentService {
     tx: TxContext,
     adj: AdjustmentRow,
     approverId: string,
-  ): Promise<{ entryIds: string[]; creditInVnd: number }> {
+  ): Promise<{ entryIds: string[]; creditInVnd: number; bookingPeriodId: string }> {
     if (adj.kind !== 'adjust_notice') {
       throw unprocessable('KIND_NOT_SUPPORTED', 'Loại điều chỉnh này chưa được hỗ trợ', 'kind');
     }
@@ -502,7 +532,7 @@ export class AdjustmentService {
       createdBy: approverId,
       feeNoticeId: adj.target_notice_id as string,
     });
-    return posted;
+    return { ...posted, bookingPeriodId: booking.id };
   }
 
   // ---------------------------------------------------------------- reads

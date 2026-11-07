@@ -16,7 +16,7 @@ import { LedgerReconciler, LedgerService } from '../../src/modules/pay';
 import { ProjectReader } from '../../src/modules/res';
 import { ApprovalSettingsPort, Clock, FixedClock, TxRunner } from '../../src/platform';
 import type { DB } from '../../src/platform/db/schema';
-import { appUrl, hasDb, ownerUrl } from '../db/db-urls';
+import { appUrl, hasDb, ownerUrl, sqlState } from '../db/db-urls';
 import { insertPerson } from '../fixtures/person';
 
 // T08-S08-1: adjustment request/approval against a real PostgreSQL, through the HTTP API (FR-PAY-11, 13, 14,
@@ -595,5 +595,64 @@ describe.skipIf(!hasDb)('PAY: adjustments (T08-S08-1)', { timeout: 120_000 }, ()
     await post(bqlA, `/adjustments/${adj.body.id}/reject`, { reason: 'Dọn dữ liệu thử' }).expect(
       200,
     );
+  });
+
+  it('replays a decision after the step moved on (BQT on, review S81-01)', async () => {
+    settings.bqt = true;
+    const u = await newUnit();
+    const { notice } = await issuedNotice(u, [100_000]);
+    const adj = await requestAdj(acctA, { target_notice_id: notice, amount_vnd: -10_000 }).expect(
+      201,
+    );
+    const k1 = randomUUID();
+    const s1 = await post(bqlA, `/adjustments/${adj.body.id}/approve`, {}, k1).expect(200);
+    expect(s1.body.status).toBe('pending_bqt');
+    // The step is now 2; the BQL replay still gets its stored response, not 403.
+    const again = await post(bqlA, `/adjustments/${adj.body.id}/approve`, {}, k1).expect(200);
+    expect(again.body).toEqual(s1.body);
+    const k2 = randomUUID();
+    const r = await post(
+      bqtA,
+      `/adjustments/${adj.body.id}/reject`,
+      { reason: 'Không đủ căn cứ' },
+      k2,
+    ).expect(200);
+    expect(r.body.status).toBe('rejected');
+    const r2 = await post(
+      bqtA,
+      `/adjustments/${adj.body.id}/reject`,
+      { reason: 'Không đủ căn cứ' },
+      k2,
+    ).expect(200);
+    expect(r2.body).toEqual(r.body);
+    // A new decision on a closed request is a conflict, not a permission error.
+    const late = await post(bqtA, `/adjustments/${adj.body.id}/approve`).expect(409);
+    expect(late.body.code).toBe('ADJUSTMENT_NOT_PENDING');
+    expect(await balances(u)).toEqual({ receivable: 100_000, credit: 0 });
+  });
+
+  it('refuses at the database an adjustment born approved or an unlinked adjustment line (review S81-03)', async () => {
+    const u = await newUnit();
+    const { notice, receivables } = await issuedNotice(u, [100_000]);
+    const file = await evidence(acctA);
+    expect(
+      await sqlState(() =>
+        pool.query(
+          `INSERT INTO adjustment (kind, unit_id, building_id, target_notice_id, target_receivable_id,
+             origin_period_id, booking_period_id, amount_vnd, reason, evidence_file_id, requested_by, status)
+           VALUES ('adjust_notice', $1, $2, $3, $4, $5, $5, -10000, 'x', $6, $7, 'approved')`,
+          [u, bldA, notice, receivables[0], period, file, acctA.userId],
+        ),
+      ),
+    ).toBe('23001');
+    expect(
+      await sqlState(() =>
+        pool.query(
+          `INSERT INTO ledger_entry (unit_id, building_id, account, receivable_id, entry_type, amount_vnd, period_id, posted_by)
+           VALUES ($1, $2, 'receivable', $3, 'adjustment', -10000, $4, $5)`,
+          [u, bldA, receivables[0], period, acctA.userId],
+        ),
+      ),
+    ).toBe('23514');
   });
 });

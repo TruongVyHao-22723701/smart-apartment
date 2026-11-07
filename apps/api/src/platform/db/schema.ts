@@ -94,7 +94,7 @@ export interface Adjustment {
   status: Generated<ApprovalStatus>;
   target_notice_id: Int8 | null;
   /**
-   * PROPOSAL (S08-1): khoản phải thu (dòng thông báo) nhận bút toán điều chỉnh; chưa có trong DBML
+   * adjust_notice: khoản phải thu (dòng thông báo) nhận bút toán điều chỉnh (D-127)
    */
   target_receivable_id: Int8 | null;
   target_txn_id: Int8 | null;

@@ -14514,7 +14514,7 @@
           },
           "target_receivable_id": {
             "type": "string",
-            "description": "adjust_notice: khoản phải thu (dòng của thông báo) nhận điều chỉnh; bỏ trống khi thông báo chỉ có một dòng (PROPOSAL S08-1)"
+            "description": "adjust_notice: khoản phải thu (dòng của thông báo) nhận điều chỉnh; bỏ trống khi thông báo chỉ có một dòng (D-127)"
           },
           "target_txn_id": {
             "type": "string",

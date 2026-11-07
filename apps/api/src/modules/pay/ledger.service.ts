@@ -308,25 +308,28 @@ export class LedgerService {
   }
 
   /**
-   * What a receivable charges after approved notice adjustments (FR-PAY-11): its original amount plus every
-   * approved `adjust_notice` aimed at it. Payments do not count (FR-MTR-09: "không trừ tiền đã thanh toán").
-   * A caller that decides on it holds the unit lock first (the approval does); without it the value is advisory.
+   * What a receivable charges after posted notice adjustments (FR-PAY-11), read from the ledger only (data-model
+   * §5.1): its amount + every `adjustment` line on it − the `credit_in` reclassified out of those same adjustments
+   * (FR-PAY-17 puts +N back on the receivable and +N into Dư có; the charge itself went down by N). Payments do not
+   * count (FR-MTR-09: "không trừ tiền đã thanh toán"). Reversals of adjustment lines come with S08-3 and must be
+   * added here then. A caller that decides on it holds the unit lock first (the approval does).
    */
   async netCharge(tx: TxContext, receivableId: string): Promise<number> {
-    const row = await tx.db
-      .selectFrom('receivable as r')
-      .leftJoin('adjustment as a', (j) =>
-        j
-          .onRef('a.target_receivable_id', '=', 'r.id')
-          .on('a.kind', '=', 'adjust_notice')
-          .on('a.status', '=', 'approved'),
-      )
-      .select(sql<string>`r.amount_vnd + COALESCE(SUM(a.amount_vnd), 0)`.as('net'))
-      .where('r.id', '=', receivableId)
-      .groupBy(['r.id', 'r.amount_vnd'])
-      .executeTakeFirst();
-    if (!row) throw new AppError(404, 'NOT_FOUND', 'Không tìm thấy khoản phải thu');
-    return Number(row.net);
+    const row = await sql<{ net: string }>`
+      SELECT r.amount_vnd
+             + COALESCE((SELECT SUM(e.amount_vnd) FROM ledger_entry e
+                          WHERE e.receivable_id = r.id AND e.account = 'receivable'
+                            AND e.entry_type = 'adjustment'), 0)
+             - COALESCE((SELECT SUM(c.amount_vnd) FROM ledger_entry c
+                          WHERE c.account = 'unit_credit' AND c.entry_type = 'credit_in'
+                            AND c.adjustment_id IN (SELECT e.adjustment_id FROM ledger_entry e
+                                                     WHERE e.receivable_id = r.id AND e.entry_type = 'adjustment'
+                                                       AND e.adjustment_id IS NOT NULL)), 0) AS net
+        FROM receivable r
+       WHERE r.id = ${receivableId}`.execute(tx.db);
+    const first = row.rows[0];
+    if (!first) throw new AppError(404, 'NOT_FOUND', 'Không tìm thấy khoản phải thu');
+    return Number(first.net);
   }
 
   /** Balance still owed on one receivable (may be negative only inside a FR-PAY-17 posting). */

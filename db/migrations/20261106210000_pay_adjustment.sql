@@ -1,6 +1,6 @@
 -- Up Migration
 -- T08-S08-1: adjustment requests (FR-PAY-11, 13, 14, 16, 17; data-model §5.2, §5.3; api §9.4). Columns follow
--- docs/design/dbml/smart-apartment.dbml (Enum adjustment_kind, Table adjustment). Added on top (PROPOSAL):
+-- docs/design/dbml/smart-apartment.dbml (Enum adjustment_kind, Table adjustment; target_receivable_id added to DBML by D-127). Beyond DBML (PROPOSAL):
 --  * target_receivable_id: the notice line (receivable) the adjustment posts to. A notice has one receivable per
 --    fee line, an `adjustment` ledger line needs one receivable, so the request names it (default: the only line);
 --  * foreign keys, CHECKs, a guard that only a pending row changes and only its status/booking period;
@@ -53,7 +53,7 @@ CREATE INDEX adjustment_target_receivable_idx ON adjustment (target_receivable_i
 CREATE INDEX adjustment_origin_status_idx ON adjustment (origin_period_id, status);
 CREATE INDEX adjustment_building_status_idx ON adjustment (building_id, status, id);
 COMMENT ON TABLE adjustment IS 'FR-PAY-11…17 (data-model §5.3). Đề nghị điều chỉnh: quy trình mutable (chỉ status, booking_period_id khi duyệt); hiệu lực tài chính chỉ qua ledger_entry mang adjustment_id sinh ở bước duyệt cuối. Duyệt qua approval_request subject_type=adjustment.';
-COMMENT ON COLUMN adjustment.target_receivable_id IS 'PROPOSAL (S08-1): khoản phải thu (dòng thông báo) nhận bút toán điều chỉnh; chưa có trong DBML';
+COMMENT ON COLUMN adjustment.target_receivable_id IS 'adjust_notice: khoản phải thu (dòng thông báo) nhận bút toán điều chỉnh (D-127)';
 COMMENT ON COLUMN adjustment.amount_vnd IS 'Giá trị điều chỉnh có dấu (adjust_notice: + tăng nợ, − giảm nợ); refund: số hoàn > 0';
 
 -- Only a pending row changes, only its status and booking period, and it leaves pending (no way back).
@@ -85,10 +85,26 @@ END;
 $$;
 CREATE TRIGGER adjustment_no_delete BEFORE DELETE ON adjustment
   FOR EACH ROW EXECUTE FUNCTION adjustment_no_delete();
+-- A request is born pending, without a booking period: only the approval moves it on (review S81-03).
+CREATE FUNCTION adjustment_insert_guard() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  IF NEW.status <> 'pending' OR NEW.booking_period_id IS NOT NULL THEN
+    RAISE EXCEPTION 'adjustment mới phải ở trạng thái pending, chưa có kỳ ghi sổ'
+      USING ERRCODE = 'restrict_violation';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+CREATE TRIGGER adjustment_insert_guard BEFORE INSERT ON adjustment
+  FOR EACH ROW EXECUTE FUNCTION adjustment_insert_guard();
 
 -- ledger_entry.adjustment_id now has its table.
 ALTER TABLE ledger_entry
   ADD CONSTRAINT ledger_entry_adjustment_fkey FOREIGN KEY (adjustment_id) REFERENCES adjustment (id);
+-- An `adjustment` ledger line always belongs to an adjustment request (review S81-03).
+ALTER TABLE ledger_entry
+  ADD CONSTRAINT ledger_entry_adjustment_link_check CHECK (entry_type <> 'adjustment' OR adjustment_id IS NOT NULL);
 
 GRANT SELECT, INSERT ON adjustment TO sa_app;
 GRANT UPDATE (status, booking_period_id) ON adjustment TO sa_app;
