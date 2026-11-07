@@ -94,6 +94,11 @@ export function RoleShell() {
               Tài khoản và vai trò
             </Link>
           )}
+          {role?.code === 'SYSADMIN' && (
+            <Link className="block min-h-12 py-3 text-teal-800 underline" to="/dev/qr-poc">
+              Trang thử QR (PoC-6)
+            </Link>
+          )}
           {role?.code === 'RESIDENT' && hasCurrentResidency && (
             <Link className="block min-h-12 py-3 text-teal-800 underline" to="/notices">
               Thông báo của tôi

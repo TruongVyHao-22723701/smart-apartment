@@ -13,6 +13,10 @@ export type AnnouncementScope = "building" | "floor" | "project" | "unit";
 
 export type ApprovalStatus = "approved" | "cancelled" | "pending" | "rejected";
 
+export type BookingMode = "capacity" | "none" | "slot";
+
+export type BookingStatus = "cancelled" | "completed" | "confirmed" | "no_show" | "rejected" | "requested";
+
 export type CardKind = "resident_card" | "vehicle_card";
 
 export type CardStatus = "expired" | "issued" | "locked" | "lost";
@@ -112,6 +116,63 @@ export interface AiControlEvent {
    * Bắt buộc ở cả hai chiều (security-design §11.1). Không chứa PII.
    */
   reason: string;
+}
+
+export interface Amenity {
+  building_id: Int8 | null;
+  created_at: Generated<Timestamp>;
+  id: Generated<Int8>;
+  name: string;
+  open_state: Generated<string>;
+  project_id: Int8;
+}
+
+export interface AmenityBooking {
+  amenity_id: Int8;
+  blocked_range: string;
+  building_id: Int8;
+  cancel_reason: string | null;
+  cancelled_at: Timestamp | null;
+  created_at: Generated<Timestamp>;
+  created_by: Int8;
+  end_at: Timestamp;
+  guests: Generated<number>;
+  id: Generated<Int8>;
+  quota_consumed: Generated<boolean>;
+  residency_id: Int8;
+  rule_id: Int8;
+  slot_exclusive: boolean;
+  slot_start: Timestamp;
+  start_at: Timestamp;
+  status: Generated<BookingStatus>;
+  unit_id: Int8;
+}
+
+export interface AmenityRule {
+  amenity_id: Int8;
+  buffer_minutes: Generated<number>;
+  cancel_before_minutes: number | null;
+  capacity: number | null;
+  close_time: string | null;
+  created_at: Generated<Timestamp>;
+  created_by: Int8 | null;
+  effective_from: Timestamp;
+  id: Generated<Int8>;
+  mode: BookingMode;
+  noshow_threshold: number | null;
+  open_time: string | null;
+  quota_count: number | null;
+  quota_period: string | null;
+  requires_approval: Generated<boolean>;
+  rules_text: string | null;
+  slot_minutes: number | null;
+}
+
+export interface AmenitySlotLoad {
+  amenity_id: Int8;
+  booked: Generated<number>;
+  capacity: number;
+  slot_start: Timestamp;
 }
 
 export interface Announcement {
@@ -911,6 +972,10 @@ export interface WorkOrder {
 export interface DB {
   adjustment: Adjustment;
   ai_control_event: AiControlEvent;
+  amenity: Amenity;
+  amenity_booking: AmenityBooking;
+  amenity_rule: AmenityRule;
+  amenity_slot_load: AmenitySlotLoad;
   announcement: Announcement;
   approval_request: ApprovalRequest;
   attachment: Attachment;

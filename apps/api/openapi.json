@@ -10803,6 +10803,830 @@
         ]
       }
     },
+    "/amenities": {
+      "get": {
+        "operationId": "AmnController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AmenityListDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Danh mục tiện ích (cư dân: theo tòa của mình)",
+        "tags": [
+          "amn"
+        ]
+      },
+      "post": {
+        "operationId": "AmnController_create",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAmenityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AmenityDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Thêm tiện ích",
+        "tags": [
+          "amn"
+        ]
+      }
+    },
+    "/amenities/{id}/rules": {
+      "post": {
+        "operationId": "AmnController_addRule",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAmenityRuleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AmenityDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Thêm phiên bản cấu hình có ngày hiệu lực",
+        "tags": [
+          "amn"
+        ]
+      }
+    },
+    "/amenities/{id}/maintenance-close": {
+      "post": {
+        "operationId": "AmnController_maintenanceClose",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MaintenanceCloseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaintenanceCloseResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "BQL đóng/mở tiện ích để bảo trì (đóng: hủy lượt tương lai, thông báo)",
+        "tags": [
+          "amn"
+        ]
+      }
+    },
+    "/amenities/{id}/availability": {
+      "get": {
+        "operationId": "AmnController_availability",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "date",
+            "required": true,
+            "in": "query",
+            "description": "Ngày (giờ Việt Nam)",
+            "schema": {
+              "example": "2026-11-10",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailabilityDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Slot/chỗ trống trong một ngày",
+        "tags": [
+          "amn"
+        ]
+      }
+    },
+    "/amenity-bookings": {
+      "post": {
+        "operationId": "AmnController_book",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBookingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateBookingResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Đặt tiện ích (xác nhận tự động; không phí, không chặn vì nợ)",
+        "tags": [
+          "amn"
+        ]
+      },
+      "get": {
+        "operationId": "AmnController_listBookings",
+        "parameters": [
+          {
+            "name": "amenity_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unit_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "building_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "requested",
+                "confirmed",
+                "cancelled",
+                "rejected",
+                "completed",
+                "no_show"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "2026-11-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "2026-11-30",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingListDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Danh sách lượt đặt theo phạm vi; BQL thấy cảnh báo nợ",
+        "tags": [
+          "amn"
+        ]
+      }
+    },
+    "/amenity-bookings/{id}/cancel": {
+      "post": {
+        "operationId": "AmnController_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Hủy lượt đặt trước hạn (trả chỗ và quota)",
+        "tags": [
+          "amn"
+        ]
+      }
+    },
+    "/amenity-bookings/{id}/approve": {
+      "post": {
+        "operationId": "AmnController_approve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Duyệt tay lượt đặt (tiện ích cấu hình cần duyệt)",
+        "tags": [
+          "amn"
+        ]
+      }
+    },
     "/jobs/{id}": {
       "get": {
         "operationId": "JobsController_get",
@@ -16405,6 +17229,476 @@
         "required": [
           "phone",
           "notice"
+        ]
+      },
+      "AmenityRuleDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "effective_from": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "slot",
+              "capacity",
+              "none"
+            ]
+          },
+          "open_time": {
+            "type": "string",
+            "nullable": true
+          },
+          "close_time": {
+            "type": "string",
+            "nullable": true
+          },
+          "slot_minutes": {
+            "type": "number",
+            "nullable": true
+          },
+          "capacity": {
+            "type": "number",
+            "nullable": true
+          },
+          "quota_count": {
+            "type": "number",
+            "nullable": true
+          },
+          "quota_period": {
+            "type": "string",
+            "nullable": true
+          },
+          "buffer_minutes": {
+            "type": "number"
+          },
+          "requires_approval": {
+            "type": "boolean"
+          },
+          "cancel_before_minutes": {
+            "type": "number",
+            "nullable": true
+          },
+          "noshow_threshold": {
+            "type": "number",
+            "nullable": true
+          },
+          "rules_text": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "effective_from",
+          "mode",
+          "open_time",
+          "close_time",
+          "slot_minutes",
+          "capacity",
+          "quota_count",
+          "quota_period",
+          "buffer_minutes",
+          "requires_approval",
+          "cancel_before_minutes",
+          "noshow_threshold",
+          "rules_text"
+        ]
+      },
+      "AmenityDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "building_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "open_state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "maintenance"
+            ]
+          },
+          "rule": {
+            "nullable": true,
+            "description": "Phiên bản cấu hình đang hiệu lực hôm nay (null nếu chưa có)",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AmenityRuleDto"
+              }
+            ]
+          },
+          "next_rule": {
+            "nullable": true,
+            "description": "Phiên bản kế tiếp (đã lên lịch)",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AmenityRuleDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "building_id",
+          "open_state",
+          "rule",
+          "next_rule"
+        ]
+      },
+      "AmenityListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AmenityDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "CreateAmenityDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Phòng gym"
+          },
+          "building_id": {
+            "type": "string",
+            "description": "Bỏ trống = dùng chung toàn dự án"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "CreateAmenityRuleDto": {
+        "type": "object",
+        "properties": {
+          "effective_from": {
+            "type": "string",
+            "example": "2026-11-10",
+            "description": "Từ hôm nay trở đi (không viết lại quá khứ)"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "slot",
+              "capacity",
+              "none"
+            ]
+          },
+          "open_time": {
+            "type": "string",
+            "example": "06:00"
+          },
+          "close_time": {
+            "type": "string",
+            "example": "22:00"
+          },
+          "slot_minutes": {
+            "type": "number",
+            "description": "Độ dài một ô (phút)"
+          },
+          "capacity": {
+            "type": "number",
+            "description": "Sức chứa một ô; bắt buộc ở chế độ capacity"
+          },
+          "quota_count": {
+            "type": "number"
+          },
+          "quota_period": {
+            "type": "string",
+            "enum": [
+              "week",
+              "month"
+            ]
+          },
+          "buffer_minutes": {
+            "type": "number",
+            "default": 0
+          },
+          "requires_approval": {
+            "type": "boolean",
+            "default": false
+          },
+          "cancel_before_minutes": {
+            "type": "number",
+            "description": "Hủy muộn nhất trước giờ bắt đầu (phút); bỏ trống = tới giờ bắt đầu"
+          },
+          "noshow_threshold": {
+            "type": "number"
+          },
+          "rules_text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "effective_from",
+          "mode"
+        ]
+      },
+      "MaintenanceCloseDto": {
+        "type": "object",
+        "properties": {
+          "closed": {
+            "type": "boolean",
+            "description": "true = đóng để bảo trì (hủy lượt tương lai), false = mở lại"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Lý do (hiện trong thông báo cho cư dân)"
+          }
+        },
+        "required": [
+          "closed"
+        ]
+      },
+      "MaintenanceCloseResultDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "open_state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "maintenance"
+            ]
+          },
+          "cancelled_bookings": {
+            "type": "number",
+            "description": "Số lượt tương lai đã hủy"
+          }
+        },
+        "required": [
+          "id",
+          "open_state",
+          "cancelled_bookings"
+        ]
+      },
+      "AvailabilitySlotDto": {
+        "type": "object",
+        "properties": {
+          "start_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "available": {
+            "type": "boolean",
+            "description": "Còn đặt được (chưa tính quota của người gọi)"
+          },
+          "remaining": {
+            "type": "number",
+            "nullable": true,
+            "description": "Chỗ còn lại (chế độ capacity)"
+          }
+        },
+        "required": [
+          "start_at",
+          "end_at",
+          "available",
+          "remaining"
+        ]
+      },
+      "AvailabilityDto": {
+        "type": "object",
+        "properties": {
+          "amenity_id": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "slot",
+              "capacity",
+              "none"
+            ],
+            "nullable": true
+          },
+          "open_state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "maintenance"
+            ]
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AvailabilitySlotDto"
+            }
+          }
+        },
+        "required": [
+          "amenity_id",
+          "date",
+          "mode",
+          "open_state",
+          "slots"
+        ]
+      },
+      "CreateBookingDto": {
+        "type": "object",
+        "properties": {
+          "amenity_id": {
+            "type": "string",
+            "example": "5"
+          },
+          "unit_id": {
+            "type": "string",
+            "example": "412",
+            "description": "Căn đặt cho; quan hệ cư trú suy từ người gọi"
+          },
+          "start_at": {
+            "type": "string",
+            "example": "2026-10-20T18:00:00+07:00"
+          },
+          "end_at": {
+            "type": "string",
+            "example": "2026-10-20T19:00:00+07:00"
+          },
+          "residency_id": {
+            "type": "string",
+            "description": "Chỉ khi người gọi có nhiều quan hệ hiệu lực trên căn (422 RESIDENCY_AMBIGUOUS)"
+          },
+          "guests": {
+            "type": "number",
+            "default": 0,
+            "description": "Số khách đi cùng (FR-AMN-07)"
+          }
+        },
+        "required": [
+          "amenity_id",
+          "unit_id",
+          "start_at",
+          "end_at"
+        ]
+      },
+      "CreateBookingResultDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "requested",
+              "confirmed",
+              "cancelled",
+              "rejected",
+              "completed",
+              "no_show"
+            ],
+            "description": "`confirmed` hoặc `requested` (tiện ích cần duyệt)"
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ]
+      },
+      "BookingDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "amenity_id": {
+            "type": "string"
+          },
+          "unit_id": {
+            "type": "string"
+          },
+          "building_id": {
+            "type": "string"
+          },
+          "start_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "guests": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "requested",
+              "confirmed",
+              "cancelled",
+              "rejected",
+              "completed",
+              "no_show"
+            ]
+          },
+          "cancelled_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "debt_warning": {
+            "type": "boolean",
+            "description": "Chỉ cho BQL (amenity_booking.read): căn đang nợ phí. Không chặn đặt chỗ (FR-AMN-06)"
+          }
+        },
+        "required": [
+          "id",
+          "amenity_id",
+          "unit_id",
+          "building_id",
+          "start_at",
+          "end_at",
+          "guests",
+          "status",
+          "cancelled_at"
+        ]
+      },
+      "BookingListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookingDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
         ]
       },
       "JobChildrenDto": {
