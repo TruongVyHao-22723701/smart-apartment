@@ -24,7 +24,7 @@ ALTER TABLE fee_notice ADD CONSTRAINT fee_notice_replacement_standalone_check CH
   replaces_notice_id IS NULL OR batch_id IS NULL);
 -- A standalone notice under approval names who submitted it (the maker the approver must differ from).
 ALTER TABLE fee_notice ADD CONSTRAINT fee_notice_submitted_check CHECK (
-  batch_id IS NOT NULL OR status IN ('draft', 'cancelled')
+  batch_id IS NOT NULL OR status NOT IN ('pending_review', 'pending_bqt', 'approved')
   OR (submitted_by IS NOT NULL AND submitted_at IS NOT NULL));
 
 DROP INDEX fee_notice_unit_period_key;
