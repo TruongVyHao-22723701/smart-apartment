@@ -46,13 +46,13 @@ Không nêu thành phát hiện (mặc định đã chấp nhận): chỉ hỗ t
 ## Re-check (reviewer, after fixes)
 | ID | Verified fixed? (YES / NO) | Note |
 |---|---|---|
-| S81-01 | | |
-| S81-02 | | |
-| S81-03 | | |
+| S81-01 | YES | `815b661`: ủy quyền ngoài theo các action quyết định mà người gọi giữ trong tòa (`scopeFor`, cổng BQT vẫn áp), bước được chọn sau `idempotency.claim` (`stepToDecide`, 403 nếu không giữ action của bước đang chờ; `decide` vẫn kiểm `step_role`). Test mới phủ replay bước 1 của BQL và replay reject bước 2 của BQT khi BQT bật; quyết định mới trên đề nghị đã đóng ⇒ 409. Chỉ đọc mã và test, không chạy test. |
+| S81-02 | YES | `netCharge` nay tính từ sổ cái: `amount` + Σ dòng `adjustment` trên khoản − Σ `credit_in` cùng `adjustment_id`; thử tay ba ca (tăng, giảm chưa thu, giảm sau khi đã thu đủ) cho đúng số phải thu ròng. Hạn chế đã ghi trong docstring: đảo dòng điều chỉnh (S08-3) phải được cộng vào đây; cách nhận diện tái phân loại vẫn dựa trên cặp `credit_in` cùng `adjustment_id` (xem Needs the user). |
+| S81-03 | YES | Trigger `BEFORE INSERT` buộc `pending` và `booking_period_id IS NULL`; CHECK `entry_type <> 'adjustment' OR adjustment_id IS NOT NULL`; test kiểm SQLSTATE 23001/23514. Không thêm kiểm "bút toán chỉ cho đề nghị đã duyệt" ở DB, nhưng reconciler mới (`adjustment_mismatch`) bắt trường hợp này: chấp nhận được. |
 
 ## Needs the user
-- S81-02 (PROPOSAL, đổi quy ước sổ cái data-model §5.2): cách phân biệt dòng tái phân loại FR-PAY-17 với dòng điều chỉnh nguồn. **Mặc định:** không thêm giá trị enum ở S08-1; tác giả giữ `netCharge` theo bảng `adjustment`, thêm bất biến reconciler (S81-05) và chốt cách nhận diện tái phân loại trong brief S08-3 trước khi làm đảo (D-083).
+- S81-02 (PROPOSAL, đổi quy ước sổ cái data-model §5.2): cách phân biệt dòng tái phân loại FR-PAY-17 với dòng điều chỉnh nguồn. **Mặc định:** không thêm giá trị enum ở S08-1; giữ quy ước hiện tại của `815b661` (dòng tái phân loại = dòng `adjustment` có cặp `credit_in` cùng `adjustment_id`) và chốt lại trong brief S08-3 trước khi làm đảo (D-083).
 - Không có mục nào chạm APPROVED, bảo mật/PII hay chi phí ngoài các mục trên.
 
 ## Checkpoint
-Done: review S08-1 tại `1b288e7`, 0 High, 3 Medium, 7 Low. Decisions: không. Open questions: S81-02 (mặc định ở trên). Next step: tác giả trả lời bảng Author response; reviewer re-check S81-01…03 trước khi merge (D-110: không còn High/Medium mở).
+Done: review S08-1 tại `1b288e7` (0 High, 3 Medium, 7 Low); re-check tại `815b661` (07/11/2026): S81-01, 02, 03 đã sửa, không có High/Medium mới. Decisions: không. Open questions: cách nhận diện dòng tái phân loại khi làm đảo ở S08-3 (mặc định ở Needs the user). Next step: CI xanh trên head thì merge được theo D-110; không còn High/Medium mở.
