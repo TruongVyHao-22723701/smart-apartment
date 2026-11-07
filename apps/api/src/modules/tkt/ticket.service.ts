@@ -935,6 +935,39 @@ export class TicketService {
     });
   }
 
+  // ------------------------------------------------- from maintenance (S11)
+
+  /**
+   * FR-MNT-08: a checklist item that failed opens a ticket for the desk to triage (`new`). Called by MNT in
+   * its own transaction; the ticket is filed by the Kỹ thuật who submitted the checklist, on a common area.
+   * `description` is built by MNT from the asset and item text (no resident data).
+   */
+  async openFromMaintenance(
+    tx: TxContext,
+    input: {
+      buildingId: string;
+      description: string;
+      locationText: string | null;
+      actorId: string;
+    },
+  ): Promise<string> {
+    const row = await tx.db
+      .insertInto('ticket')
+      .values({
+        building_id: input.buildingId,
+        location_text: input.locationText,
+        entered_by: input.actorId,
+        description: input.description,
+        category: 'maintenance',
+        status: 'new',
+        created_by: input.actorId,
+      })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    await this.history(tx, row.id, null, 'new', input.actorId, 'Lỗi phát hiện khi bảo trì định kỳ');
+    return row.id;
+  }
+
   // ----------------------------------------------------- shared mechanics
 
   /** Moves a ticket along ST-07 and appends the history row. `actorId` null = the system (auto-close). */

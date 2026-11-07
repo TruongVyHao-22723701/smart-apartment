@@ -24,6 +24,14 @@ export {
   type IdempotencyClaim,
   type IdempotencyRequest,
 } from './idempotency/idempotency.service';
+export {
+  MasterDataChangeService,
+  type MasterDataAction,
+  type MasterDataChange,
+  type MasterDataObject,
+  type MasterDataStatus,
+  type NewMasterDataChange,
+} from './master-data/master-data-change.service';
 export { DebtSummaryReader, type DebtSummary } from './ports/debt-summary.reader';
 export { ACTION_KEY, SESSION_ONLY, SessionOnly } from './http/route-access';
 export { cronDedupeKey, cronSlot, type SlotUnit } from './jobs/cron-slot';

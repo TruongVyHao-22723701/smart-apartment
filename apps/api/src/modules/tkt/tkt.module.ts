@@ -9,6 +9,7 @@ import { TicketReportService } from './ticket-report.service';
 import { TicketService } from './ticket.service';
 import { TicketController } from './tkt.controller';
 import { TicketFileReferences } from './tkt.files';
+import { WorkOrderService } from './work-order.service';
 
 /**
  * TKT/EMG (layer L3, data-model §6A): tickets, work orders, contractor records, SLA and auto-close jobs,
@@ -40,7 +41,9 @@ export class TktModule implements OnModuleInit {
         TicketReportService,
         TicketFileReferences,
         IncidentService,
+        WorkOrderService,
       ],
+      exports: [TicketService, WorkOrderService],
     };
   }
 
