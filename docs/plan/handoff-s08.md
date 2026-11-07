@@ -1,6 +1,6 @@
 # Handoff S08 (PAY điều chỉnh/đảo/đính chính/đóng sổ) — 06/11/2026
 
-**S08-1 xong** (PR từ nhánh `claude/admiring-albattani-87ce24`, review `docs/reviews/opus-s08-1.md`: 0 High, 3 Medium đã sửa).
+**S08-1 xong, đã merge** (PR #136, review `docs/reviews/opus-s08-1.md`). **S08-2 đang làm** (nhánh `claude/s08-2-notice-replace`).
 DB riêng: `docker compose -p sa-s08 up -d db`, cổng 5458 (`.env` git-ignored; worktree mới thì chép `.env` và `npm ci`).
 Đặc tả gốc: SRS FR-PAY-11…18, FR-MTR-09, api §8.4–8.6/§9.4/§9.4a, DBML, seq-04/05, data-model §5.2–§5.4, §6;
 `docs/reviews/opus-g3-rv-01-recheck.md` (RC-01…07).
@@ -28,3 +28,19 @@ D-127: `target_receivable_id` (tùy chọn ở API, bắt buộc với `adjust_n
   (approve hiện khóa hàng `adjustment`/`approval_request` trước khóa kỳ, S81-04).
 - **Ngoài S08:** Policy khóa cứng bước BQT (`ClosedBqtStepFlag`, không export) ⇒ bật BQT trong cấu hình không mở `*_bqt`;
   cần task nối cờ với `ApprovalSettingsPort`. Danh sách `GET /adjustments` lọc sau phân trang (S81-07, làm khi có màn hình).
+
+## Brief S08-2 (hủy–thay thế thông báo chưa thu; FR-PAY-12, AF-003, D-075)
+- Luồng (api §8.5): `POST /fee-notices/{id}/replacement` (`fee_notice.draft`) lập **nháp** bản mới (`batch_id` NULL,
+  `replaces_notice_id`, `version`+1, chép dòng và hạn); sửa bằng `PATCH`/`lines` sẵn có; `submit` → `review` → `approve`
+  (→ `approve-bqt`) → `issue` (`fee_notice.approve`); `reject` trả về nháp. Bản cũ giữ `issued` đến lúc phát hành bản mới.
+- Duyệt riêng qua `ApprovalPort` (subject `fee_notice`, bước 1 `BQL_HEAD`); người lập/trình ≠ người duyệt khi bật tách quyền.
+- Phát hành, một giao dịch: khóa kỳ (shared) → khóa căn → kỳ chưa đóng, bản cũ còn `issued`, **không có `allocation` còn hiệu
+  lực** và không có `adjustment` (chờ/đã duyệt) trên bản cũ ⇒ PAY đảo mọi dòng còn hiệu lực của các khoản phải thu cũ
+  (`charge`, hai chân `credit_apply`) bằng `reversal` ở kỳ của thông báo → bản cũ `replaced` → khoản phải thu mới, bù Dư có,
+  thông báo cư dân. FEE gọi `LedgerService` (PAY không biết FEE).
+- DB (PROPOSAL, AF-003 "AUTO cho chỉ mục"): UNIQUE một `issued` + tối đa một bản mở (`draft…approved`) mỗi (căn, kỳ);
+  `fee_notice.status` thêm `approved` (chỉ bản duyệt riêng); cột `submitted_by/at`, `reviewed_by/at`; guard INV-6 phủ cột mới.
+- Mặc định (PROPOSAL, ghi PR): bù Dư có không tính là "đã thu" (đảo về Dư có, bù lại cho bản mới); kỳ đã đóng ⇒ 409, dùng điều
+  chỉnh. Ngoài phạm vi: "ngoại lệ" không thay thế, hủy nháp bản thay thế.
+- Test: thay thế đủ vòng, có thu ⇒ 409, thu chen giữa duyệt và phát hành ⇒ 409, Dư có đã bù quay lại và bù cho bản mới,
+  tách quyền, bước BQT, idempotency, reconciler = [] sau mỗi test.

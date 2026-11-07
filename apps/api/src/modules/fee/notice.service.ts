@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { type RawBuilder, sql } from 'kysely';
 import { type Actor, PolicyEnforcer } from '../../auth';
 import {
+  ApprovalPort,
   AuditService,
   IdempotencyService,
   JobQueuePort,
@@ -54,6 +55,8 @@ interface NoticeRow {
   total_vnd: string;
   due_date: string | null;
   issued_at: Date | null;
+  submitted_by: string | null;
+  reviewed_by: string | null;
 }
 
 interface LineRow {
@@ -79,6 +82,8 @@ const NOTICE_COLUMNS = [
   'n.missing_reading',
   'n.total_vnd',
   'n.issued_at',
+  'n.submitted_by',
+  'n.reviewed_by',
 ] as const;
 
 export const noticeSummary = (r: NoticeRow) => ({
@@ -158,6 +163,7 @@ export class NoticeService {
     private readonly idempotency: IdempotencyService,
     private readonly config: ConfigReader,
     private readonly queue: JobQueuePort,
+    private readonly approvals: ApprovalPort,
   ) {}
 
   /**
@@ -181,7 +187,7 @@ export class NoticeService {
       }
       if (where === undefined) continue;
       if (action === READ_FOR_APPROVAL) {
-        where = sql<boolean>`(${where} AND n.status IN ('pending_bqt', 'issued', 'replaced'))`;
+        where = sql<boolean>`(${where} AND n.status IN ('pending_bqt', 'approved', 'issued', 'replaced'))`;
       } else if (action === READ_OWN) {
         where = sql<boolean>`(${where} AND n.status IN ('issued', 'replaced'))`;
       } else if (scope.kind === 'all') {
@@ -237,10 +243,30 @@ export class NoticeService {
     if (!row) throw notFound();
     const lines = await loadLines(tx, [id]);
     const types = new Map((await this.config.feeTypes(tx)).map((t) => [t.id, t]));
+    // A notice approved on its own (a replacement, D-075) has its own chain; a batch notice has none.
+    const chain = await this.approvals.listForSubject(tx, { subjectType: FN, subjectId: id });
+    const round = chain.reduce((m, a) => Math.max(m, a.round), 0);
+    const rejected = [...chain]
+      .filter((a) => a.reason !== null && (a.status === 'rejected' || a.status === 'cancelled'))
+      .sort((a, b) => b.round - a.round || b.step - a.step)[0];
     return {
       ...noticeSummary(row),
       version: row.version,
       replaces_notice_id: row.replaces_notice_id,
+      submitted_by: row.submitted_by,
+      reviewed_by: row.reviewed_by,
+      steps: chain
+        .filter((a) => a.round === round)
+        .sort((a, b) => a.step - b.step)
+        .map((a) => ({
+          step: a.step,
+          round: a.round,
+          role: a.stepRole,
+          status: a.status,
+          decided_by: a.decidedBy,
+          reason: a.reason,
+        })),
+      last_reject_reason: row.status === 'draft' ? (rejected?.reason ?? null) : null,
       lines: lines.map((l): NoticeLineDto => ({
         id: l.id,
         fee_type_id: l.fee_type_id,
