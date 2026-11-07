@@ -66,8 +66,15 @@
 ## Re-check (reviewer, after fixes)
 | ID | Verified fixed? (YES / NO) | Note |
 |---|---|---|
-| S11-01 | | |
-| S11-02 | | |
+| S11-01 | YES | `assignWaiting` chọn `status IN ('due','overdue') AND assignee_id IS NULL`, giữ `overdue` khi gán (chỉ set `assignee_id`, tạo WO `assigned`). Không đổi `overdue_at`; `markOverdue` không đánh lại nên không báo động trùng; cờ `overdue` trong DTO tính theo `due_date` nên tỷ lệ quá hạn không lệch. Nộp được vì `submit` kiểm trạng thái WO, không kiểm trạng thái task. Test `maintenance.test.ts:556+` phủ đúng ca. Giới hạn cũ giữ nguyên: việc quá 14 ngày (`since`) không còn được giao. |
+| S11-02 | YES | 409 `EFFECTIVE_PASSED` chỉ khi `decision = 'approved'` và `effective_from < today` (cả bước 1 lẫn bước 2); từ chối vẫn qua. Thứ tự trong tx: authorize → `PLAN_NOT_PENDING` → `EFFECTIVE_PASSED`; ném trong tx nên khóa idempotency được rollback. So sánh chuỗi `YYYY-MM-DD` với `clock.today()` (đều là string). Test mới phủ duyệt 409 + từ chối 200 + không sinh việc; chưa phủ ca bước 2 BQT (Low, không chặn). |
+| S11-03 | YES, kèm hồi quy | Authorize trước `claim`/`FOR UPDATE`, có kiểm lại trong tx: đúng. Nhưng xem S11-12. |
+
+Finding mới khi re-check (reviewed at `claude/s11-maintenance-1f2818` @ e26d6d8):
+
+| ID | Severity | Location | Issue | Evidence | Recommendation |
+|---|---|---|---|---|---|
+| S11-12 | Low | `plan.service.ts:232-245` | Bước authorize trước tx chọn hành động theo bước **đang chờ hiện tại**, nên replay Idempotency-Key hợp lệ bị 403: BQL_HEAD replay lần duyệt bước 1 khi bước 2 đang chờ → cần `approve_bqt`; BQT_REP replay lần duyệt bước 2 (hoặc từ chối) sau khi chuỗi xong → không còn bước chờ → cần `approve` (`grants.ts:102-103`: mỗi vai chỉ có một hành động). Không sai dữ liệu, không lộ quyền; chỉ phá hợp đồng replay (client thử lại sau mất mạng thấy lỗi giả). | FACT (đọc code + grants); chưa chạy test. | Trước tx chỉ kiểm actor có **một trong hai** hành động trên tòa (mẫu `batch.service.ts:750`, `scopeFor`), giữ authorize chính xác theo bước trong tx sau `claim`. Thêm test replay bước 1 khi bước 2 đang chờ. |
 
 ## Needs the user
 - S11-02 là quy tắc nghiệp vụ chưa có trong SRS (bản duyệt muộn thì sinh việc từ ngày nào). Mặc định đề xuất (PROPOSAL):
