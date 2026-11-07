@@ -15,6 +15,7 @@ import { ResidentFeePage } from './features/fee/ResidentFeePage';
 import { MeterPage } from './features/meter/MeterPage';
 import { IncidentPage } from './features/tkt/IncidentPage';
 import { TicketPage } from './features/tkt/TicketPage';
+import { MaintenancePage } from './features/mnt/MaintenancePage';
 import { VehiclePage } from './features/vehicle/VehiclePage';
 import { QrPocPage } from './features/qr-poc/QrPocPage';
 
@@ -103,6 +104,14 @@ function SessionRoutes() {
       <Route
         path="/incidents/:id"
         element={user ? <IncidentPage key={user.id} /> : <Navigate to="/login" replace />}
+      />
+      <Route
+        path="/maintenance"
+        element={user ? <MaintenancePage key={user.id} /> : <Navigate to="/login" replace />}
+      />
+      <Route
+        path="/maintenance/work-orders/:id"
+        element={user ? <MaintenancePage key={user.id} /> : <Navigate to="/login" replace />}
       />
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <LoginPage />} />
       <Route

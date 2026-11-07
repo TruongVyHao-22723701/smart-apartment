@@ -71,6 +71,8 @@ export type ResidencyType = "cohabitant" | "owner" | "tenant";
 
 export type ScopeType = "building" | "global" | "unit";
 
+export type TaskStatus = "assigned" | "done" | "due" | "overdue" | "submitted";
+
 export type TicketScope = "common" | "internal" | "outside" | "warranty";
 
 export type TicketStatus = "assigned" | "closed" | "in_progress" | "new" | "pending_confirm" | "reopened" | "triaged" | "waiting_material";
@@ -224,6 +226,16 @@ export interface ApprovalRequest {
   subject_type: string;
 }
 
+export interface Asset {
+  active: Generated<boolean>;
+  area: string | null;
+  building_id: Int8;
+  code: string;
+  ended_on: Timestamp | null;
+  id: Generated<Int8>;
+  name: string;
+}
+
 export interface Attachment {
   file_id: Int8;
   id: Generated<Int8>;
@@ -303,6 +315,31 @@ export interface Card {
   status: Generated<CardStatus>;
   unit_id: Int8;
   vehicle_id: Int8 | null;
+}
+
+export interface ChecklistItem {
+  id: Generated<Int8>;
+  photo_required: Generated<boolean>;
+  seq: number;
+  template_id: Int8;
+  text: string;
+}
+
+export interface ChecklistResult {
+  id: Generated<Int8>;
+  item_id: Int8;
+  linked_ticket_id: Int8 | null;
+  note: string | null;
+  passed: boolean;
+  photo_file_id: Int8 | null;
+  work_order_id: Int8;
+}
+
+export interface ChecklistTemplate {
+  asset_id: Int8;
+  effective_from: Timestamp;
+  id: Generated<Int8>;
+  name: string;
 }
 
 export interface ConfigChangeRequest {
@@ -570,6 +607,42 @@ export interface LoginAttempt {
   login_id_hash: string;
   occurred_at: Generated<Timestamp>;
   success: boolean;
+}
+
+export interface MaintenancePlan {
+  asset_id: Int8;
+  created_at: Generated<Timestamp>;
+  created_by: Int8;
+  effective_from: Timestamp;
+  id: Generated<Int8>;
+  interval_days: number;
+  shift: string | null;
+  status: Generated<ApprovalStatus>;
+  template_id: Int8;
+}
+
+export interface MaintenanceTask {
+  asset_id: Int8;
+  assignee_id: Int8 | null;
+  building_id: Int8;
+  due_date: Timestamp;
+  id: Generated<Int8>;
+  overdue_at: Timestamp | null;
+  plan_id: Int8;
+  shift: string | null;
+  status: Generated<TaskStatus>;
+}
+
+export interface MasterDataChange {
+  action: string;
+  building_id: Int8;
+  created_at: Generated<Timestamp>;
+  id: Generated<Int8>;
+  object_id: Int8 | null;
+  object_type: string;
+  proposed: Json;
+  requested_by: Int8;
+  status: Generated<ApprovalStatus>;
 }
 
 export interface Meter {
@@ -978,12 +1051,16 @@ export interface DB {
   amenity_slot_load: AmenitySlotLoad;
   announcement: Announcement;
   approval_request: ApprovalRequest;
+  asset: Asset;
   attachment: Attachment;
   audit_log: AuditLog;
   auth_session: AuthSession;
   billing_period: BillingPeriod;
   building: Building;
   card: Card;
+  checklist_item: ChecklistItem;
+  checklist_result: ChecklistResult;
+  checklist_template: ChecklistTemplate;
   config_change_request: ConfigChangeRequest;
   config_key: ConfigKey;
   config_value: ConfigValue;
@@ -1001,6 +1078,9 @@ export interface DB {
   job_queue: JobQueue;
   ledger_entry: LedgerEntry;
   login_attempt: LoginAttempt;
+  maintenance_plan: MaintenancePlan;
+  maintenance_task: MaintenanceTask;
+  master_data_change: MasterDataChange;
   meter: Meter;
   meter_reading: MeterReading;
   meter_replacement: MeterReplacement;
