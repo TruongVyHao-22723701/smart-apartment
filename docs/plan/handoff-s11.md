@@ -23,3 +23,7 @@
 
 ## Lệnh kiểm
 `npm run db:migrate && db:types && openapi && api:client`, rồi `typecheck lint format:check build test test:authz deps:check` và `scripts/check.ps1`.
+
+## Trạng thái bàn giao (07/11/2026)
+**Xong:** backend (commit `feat(mnt)…`), test API toàn bộ xanh (504 pass), typecheck/lint/deps/authz/build xanh. Docs: state-history, lessons.
+**Đang/còn lại:** màn web `apps/web/src/features/mnt/` do agent viết (chưa commit): chạy lại `typecheck lint format:check` + test web + `build`, commit; `git fetch && git rebase origin/main` (đổi tên migration nếu cần, sinh lại `db:types openapi api:client`); `git push -u origin HEAD:claude/s11-maintenance-1f2818`; mở PR theo template (ghi lệch DBML: `maintenance_plan.shift`, `maintenance_task.overdue_at`; `WorkOrderService`/`openFromMaintenance` trong TKT; `MasterDataChangeService` trong platform; `BqtStepFlag` đóng cứng trong AuthModule; chưa có endpoint trả lại kết quả). DB dev: container `sa-s11-db` cổng 55411.

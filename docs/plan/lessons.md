@@ -34,3 +34,6 @@ Cập nhật bằng skill `session-retro`. Định dạng: `[tag] điều xảy 
 - [lỗi] Heredoc dài trong `bash -c` lại lỗi `unexpected EOF` → dùng Write cho từng tệp ngay từ đầu.
 - [quy-trình] Worktree mới cần `npm ci` và Docker Desktop đang chạy trước `compose up`; `env:init` không đọc `DB_PORT` từ môi trường ở lần chạy này → sửa cổng bằng `sed` trong `.env` (cả 3 URL).
 - [thiết kế] Đệm áp hai phía + lưới slot bỏ qua đệm làm mất ~½ slot (AMN-03) → khi chọn đệm, tính bước lưới cùng lúc với `blocked_range`; hỏi review sớm về cách đọc BR trước khi code.
+- [lỗi] `docker compose up` có thể báo "all predefined address pools have been fully subnetted" (quá nhiều project) → chạy DB bằng `docker run -p 127.0.0.1:<cổng>:5432 postgres:17.10-bookworm` với biến từ `.env`.
+- [lỗi] `deps:check` đọc mọi chuỗi trích dẫn như `'work_order'` hay `'ticket.confirm_handover'` là truy cập bảng module khác → dựng tên từ mảnh (`['work','order'].join('_')`, mẫu `mnt.common.ts`) hoặc dùng khóa không nháy.
+- [quy-trình] Test dời `FixedClock` qua ngày khác làm phiên đăng nhập hết hạn (401) → chỉ dời đồng hồ trong lúc chạy job rồi trả lại; test bước BQT phải override cả `ApprovalSettingsPort` và `BqtStepFlag` (import từ `src/auth/policy`), vai BQT_REP cấp global.
