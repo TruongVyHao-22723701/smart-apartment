@@ -537,6 +537,42 @@ describe.skipIf(!hasDb)('FEE: notice replacement (T08-S08-2)', { timeout: 120_00
     expect(['NOTICE_HAS_ADJUSTMENT', 'REPLACEMENT_EXISTS']).toContain(again.body.code);
   });
 
+  it('cancels a stuck replacement, stops early once the old notice is paid, shows the real reject reason', async () => {
+    const u = await newUnit();
+    const { notice } = await issuedNotice(u, [100_000]);
+    const first = await post(acctA, `/fee-notices/${notice}/replacement`).expect(201);
+    await post(acctA, `/fee-notices/${first.body.id}/submit`).expect(200);
+    await post(techA, `/fee-notices/${first.body.id}/cancel`, { reason: 'Lập nhầm' }).expect(403);
+    await post(acctA, `/fee-notices/${first.body.id}/cancel`, {}).expect(400);
+    const cancelled = await post(acctA, `/fee-notices/${first.body.id}/cancel`, {
+      reason: 'Lập nhầm',
+    }).expect(200);
+    expect(cancelled.body.status).toBe('cancelled');
+    const again = await post(acctA, `/fee-notices/${first.body.id}/cancel`, {
+      reason: 'Lập nhầm',
+    }).expect(409);
+    expect(again.body.code).toBe('NOTICE_NOT_CANCELLABLE');
+    // The slot is free again; once the old notice is paid, the new draft cannot even be submitted.
+    const second = await post(acctA, `/fee-notices/${notice}/replacement`).expect(201);
+    await payCash(u, 10_000);
+    const early = await post(acctA, `/fee-notices/${second.body.id}/submit`).expect(409);
+    expect(early.body.code).toBe('NOTICE_COLLECTED');
+    await post(bqlA, `/fee-notices/${second.body.id}/cancel`, { reason: 'Đã có thu' }).expect(200);
+    expect(await statusOf(notice)).toBe('issued');
+
+    // BQT on, rejected at step 1: the reason shown is the BQL's, not the cascade's.
+    settings.bqt = true;
+    const v = await newUnit();
+    const o = await issuedNotice(v, [50_000]);
+    const d = await post(acctA, `/fee-notices/${o.notice}/replacement`).expect(201);
+    await post(acctA, `/fee-notices/${d.body.id}/submit`).expect(200);
+    await post(bqlA, `/fee-notices/${d.body.id}/review`).expect(200);
+    const rej = await post(bqlA, `/fee-notices/${d.body.id}/reject`, { reason: 'Sai hạn' }).expect(
+      200,
+    );
+    expect(rej.body).toMatchObject({ status: 'draft', last_reject_reason: 'Sai hạn' });
+  });
+
   it('keeps one issued and one open notice per unit and period in the database (AF-003)', async () => {
     const u = await newUnit();
     const { notice } = await issuedNotice(u, [100_000]);

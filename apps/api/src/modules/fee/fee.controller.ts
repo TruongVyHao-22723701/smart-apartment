@@ -387,6 +387,24 @@ export class FeeController {
     return this.replacements.reject(actor, id, body.reason, info(req, key));
   }
 
+  /** Two actions may cancel (drafter or BQL head); the service picks the one held in the building. */
+  @SessionOnly()
+  @Post('fee-notices/:id/cancel')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Hủy bản thay thế chưa phát hành kèm lý do (bản cũ giữ nguyên)' })
+  @ApiHeader({ name: 'Idempotency-Key', required: false })
+  @ApiOkResponse({ type: NoticeDto })
+  @ApiProblemResponses(400, 401, 403, 404, 409)
+  cancelNotice(
+    @CurrentActor() actor: Actor,
+    @Param('id') id: string,
+    @Body() body: RejectDto,
+    @Req() req: FeeRequest,
+    @Headers('idempotency-key') key: string | undefined,
+  ): Promise<NoticeDto> {
+    return this.replacements.cancel(actor, id, body.reason, info(req, key));
+  }
+
   @RequireAction('fee_notice.approve')
   @Post('fee-notices/:id/issue')
   @HttpCode(200)

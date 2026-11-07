@@ -248,7 +248,13 @@ export class NoticeService {
     const round = chain.reduce((m, a) => Math.max(m, a.round), 0);
     const rejected = [...chain]
       .filter((a) => a.reason !== null && (a.status === 'rejected' || a.status === 'cancelled'))
-      .sort((a, b) => b.round - a.round || b.step - a.step)[0];
+      // A real rejection wins over the steps it cancelled in passing (S82-04).
+      .sort(
+        (a, b) =>
+          b.round - a.round ||
+          Number(b.status === 'rejected') - Number(a.status === 'rejected') ||
+          b.step - a.step,
+      )[0];
     return {
       ...noticeSummary(row),
       version: row.version,

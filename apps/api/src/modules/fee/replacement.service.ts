@@ -275,15 +275,54 @@ export class ReplacementService {
   ): Promise<NoticeDto> {
     return this.tx.run(async (tx) => {
       if (await this.claim(tx, actor, req, { id, ...extra })) return this.notices.view(tx, id);
-      const notice = await loadNotice(tx, id, true);
-      if (!notice) throw notFound();
-      if (notice.batch_id !== null) {
+      const pre = await loadNotice(tx, id);
+      if (!pre) throw notFound();
+      if (pre.batch_id !== null) {
         throw conflict('NOTICE_IN_BATCH', 'Thông báo thuộc lô, duyệt theo lô (FR-FEE-07)');
       }
+      // Same order as the issue step (period → unit → rows): a step that re-reads the old notice's ledger cannot
+      // deadlock against an issue or a receipt of the unit.
+      await this.lockMoney(tx, pre);
+      const notice = (await loadNotice(tx, id, true))!;
       await body(tx, notice);
       await this.complete(tx, req, 200, id);
       return this.notices.view(tx, id);
     });
+  }
+
+  /** S82-01: a replacement whose old notice was collected or adjusted meanwhile stops early (cancel it). */
+  private async assertStillReplaceable(tx: TxContext, notice: Notice): Promise<void> {
+    if (notice.replaces_notice_id === null) return;
+    const old = await loadNotice(tx, notice.replaces_notice_id);
+    if (!old || old.status !== 'issued') {
+      throw conflict('NOTICE_NOT_ISSUED', 'Thông báo gốc không còn ở trạng thái phát hành');
+    }
+    await this.assertReplaceable(tx, old);
+  }
+
+  /** The first of `actions` whose scope covers the notice's building (S82-06: not any building). */
+  private async heldIn(actor: Actor, buildingId: string | undefined, actions: string[]) {
+    for (const action of actions) {
+      const scope = await this.enforcer.scopeFor(actor, action);
+      if (scope.kind === 'all') return action;
+      if (
+        scope.kind === 'buildings' &&
+        buildingId !== undefined &&
+        scope.ids.includes(buildingId)
+      ) {
+        return action;
+      }
+    }
+    return undefined;
+  }
+
+  /** S82-05: the maker deciding while separation is off leaves a trace, as the approval service does. */
+  private async waived(tx: TxContext, notice: Notice, actor: Actor): Promise<boolean> {
+    if (!(await this.makers(tx, notice.id)).includes(actor.userId)) return false;
+    if (await this.settings.separationOfDuties(tx, notice.building_id)) {
+      throw new SeparationOfDutiesError();
+    }
+    return true;
   }
 
   private async pendingStep(tx: TxContext, id: string, step: 1 | 2): Promise<ApprovalView> {
@@ -311,6 +350,7 @@ export class ReplacementService {
       if ((await loadLines(tx, [id])).length === 0) {
         throw unprocessable('NOTICE_EMPTY', 'Thông báo chưa có dòng nào để trình');
       }
+      await this.assertStillReplaceable(tx, notice);
       await this.approvals.create(tx, {
         subjectType: NOTICE_SUBJECT,
         subjectId: id,
@@ -348,7 +388,10 @@ export class ReplacementService {
         throw conflict('SEPARATION_OF_DUTIES', 'Người kiểm phải khác người lập và người trình');
       }
       await this.setStatus(tx, id, { reviewed_by: actor.userId, reviewed_at: this.clock.now() });
-      await this.record(tx, actor, req, 'fee_notice.review', notice, { version: notice.version });
+      await this.record(tx, actor, req, 'fee_notice.review', notice, {
+        version: notice.version,
+        separation_waived: maker.includes(actor.userId),
+      });
     });
   }
 
@@ -380,12 +423,8 @@ export class ReplacementService {
       if (reviewed.reviewed_at === null) {
         throw conflict('NOTICE_NOT_REVIEWED', 'Thông báo chưa được kiểm (fee_notice.review)');
       }
-      if (
-        (await this.makers(tx, id)).includes(actor.userId) &&
-        (await this.settings.separationOfDuties(tx, notice.building_id))
-      ) {
-        throw new SeparationOfDutiesError();
-      }
+      const makerWaived = await this.waived(tx, notice, actor);
+      await this.assertStillReplaceable(tx, notice);
       const step = await this.pendingStep(tx, id, 1);
       const result = await this.approvals.decide(tx, {
         approvalId: step.id,
@@ -396,7 +435,7 @@ export class ReplacementService {
       await this.record(tx, actor, req, 'fee_notice.approve', notice, {
         version: notice.version,
         completed: result.chainApproved,
-        separation_waived: result.separationWaived,
+        separation_waived: result.separationWaived || makerWaived,
       });
     });
   }
@@ -408,12 +447,8 @@ export class ReplacementService {
       if (notice.status !== 'pending_bqt') {
         throw conflict('NOTICE_NOT_PENDING_BQT', 'Thông báo không ở trạng thái chờ BQT');
       }
-      if (
-        (await this.makers(tx, id)).includes(actor.userId) &&
-        (await this.settings.separationOfDuties(tx, notice.building_id))
-      ) {
-        throw new SeparationOfDutiesError();
-      }
+      const makerWaived = await this.waived(tx, notice, actor);
+      await this.assertStillReplaceable(tx, notice);
       const step = await this.pendingStep(tx, id, 2);
       const result = await this.approvals.decide(tx, {
         approvalId: step.id,
@@ -423,6 +458,7 @@ export class ReplacementService {
       if (result.chainApproved) await this.setStatus(tx, id, { status: 'approved' });
       await this.record(tx, actor, req, 'fee_notice.approve_bqt', notice, {
         version: notice.version,
+        separation_waived: result.separationWaived || makerWaived,
         completed: result.chainApproved,
       });
     });
@@ -430,19 +466,9 @@ export class ReplacementService {
 
   /** Back to a draft with a reason (same rule as a batch: the step's role rejects, a reviewer withdraws). */
   async reject(actor: Actor, id: string, reason: string, req: RequestInfo): Promise<NoticeDto> {
-    let action: string | undefined;
-    for (const candidate of [A.approve, A.approveBqt, A.review]) {
-      if ((await this.enforcer.scopeFor(actor, candidate)).kind !== 'none') {
-        action = candidate;
-        break;
-      }
-    }
-    await this.enforcer.authorizeObject(
-      actor,
-      action ?? A.review,
-      () => this.ref(id),
-      req.requestId,
-    );
+    const ref = await this.ref(id);
+    const action = await this.heldIn(actor, ref?.buildingId, [A.approve, A.approveBqt, A.review]);
+    await this.enforcer.authorizeObject(actor, action ?? A.review, async () => ref, req.requestId);
     return this.transition(
       actor,
       id,
@@ -486,6 +512,48 @@ export class ReplacementService {
           'fee_notice.reject',
           notice,
           { version: notice.version },
+          reason,
+        );
+      },
+      { reason },
+    );
+  }
+
+  /**
+   * S82-01 (PROPOSAL, api §9.6a): withdraws a replacement that is not issued (draft, waiting or approved), with a
+   * reason; pending steps are cancelled. The old notice is untouched and may be replaced again. Holders of
+   * `fee_notice.draft` or `fee_notice.approve` in the building.
+   */
+  async cancel(actor: Actor, id: string, reason: string, req: RequestInfo): Promise<NoticeDto> {
+    const ref = await this.ref(id);
+    const action = await this.heldIn(actor, ref?.buildingId, [A.draft, A.approve]);
+    await this.enforcer.authorizeObject(actor, action ?? A.draft, async () => ref, req.requestId);
+    return this.transition(
+      actor,
+      id,
+      req,
+      async (tx, notice) => {
+        if (
+          notice.replaces_notice_id === null ||
+          !['draft', 'pending_review', 'pending_bqt', 'approved'].includes(notice.status)
+        ) {
+          throw conflict('NOTICE_NOT_CANCELLABLE', 'Chỉ hủy được bản thay thế chưa phát hành');
+        }
+        if (notice.status === 'pending_review' || notice.status === 'pending_bqt') {
+          await this.approvals.cancelPending(
+            tx,
+            { subjectType: NOTICE_SUBJECT, subjectId: id },
+            { userId: actor.userId, reason },
+          );
+        }
+        await this.setStatus(tx, id, { status: 'cancelled' });
+        await this.record(
+          tx,
+          actor,
+          req,
+          'fee_notice.cancel_replacement',
+          notice,
+          { from_status: notice.status, replaces_notice_id: notice.replaces_notice_id },
           reason,
         );
       },
