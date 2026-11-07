@@ -125,8 +125,8 @@ export class MntJobsService implements OnModuleInit {
   private async assignWaiting(tx: TxContext, since: string): Promise<number> {
     const waiting = await tx.db
       .selectFrom('maintenance_task')
-      .select(['id', 'building_id', 'shift'])
-      .where('status', '=', 'due')
+      .select(['id', 'building_id', 'shift', 'status'])
+      .where('status', 'in', ['due', 'overdue'])
       .where('assignee_id', 'is', null)
       .where('due_date', '>=', since as never)
       .orderBy('id')
@@ -152,9 +152,10 @@ export class MntJobsService implements OnModuleInit {
         assigneeId: pick,
         shift: t.shift,
       });
+      // An overdue task keeps its flag (S11-01); only the assignee is filled in.
       await tx.db
         .updateTable('maintenance_task')
-        .set({ status: 'assigned', assignee_id: pick })
+        .set({ ...(t.status === 'due' ? { status: 'assigned' as const } : {}), assignee_id: pick })
         .where('id', '=', t.id)
         .execute();
       assigned += 1;

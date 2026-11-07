@@ -229,6 +229,20 @@ export class PlanService {
       throw notFound();
     }
     const resource = buildingResource(PLAN_SUBJECT, id, buildingId);
+    // Authorize before claiming the key or taking the lock (S11-03): a caller without the action learns
+    // nothing from a replay and cannot block the row.
+    const step = await this.tx.run(
+      async (tx) =>
+        (await this.approvals.listForSubject(tx, { subjectType: PLAN_SUBJECT, subjectId: id }))
+          .filter((a) => a.status === 'pending')
+          .sort((a, b) => a.step - b.step)[0]?.step,
+    );
+    await this.enforcer.authorize(
+      actor,
+      step === 2 ? A.approveBqt : A.approve,
+      resource,
+      req.requestId,
+    );
     await this.tx.run(async (tx) => {
       const replay = await claim(this.idempotency, tx, actor, req, { id, ...input });
       if (replay !== undefined) return;
@@ -248,6 +262,10 @@ export class PlanService {
       await this.enforcer.authorize(actor, action, resource, req.requestId);
       if (!pending || plan.status !== 'pending')
         throw conflict('PLAN_NOT_PENDING', 'Kế hoạch không còn chờ duyệt');
+      // A version approved after its start day would back-fill late work and double up with the old one
+      // (S11-02): refuse; the author files a new version. Rejecting is still allowed.
+      if (decision === 'approved' && plan.effective_from < this.clock.today())
+        throw conflict('EFFECTIVE_PASSED', 'Ngày hiệu lực đã qua, hãy lập phiên bản mới');
       const result = await this.approvals.decide(tx, {
         approvalId: pending.id,
         decision,

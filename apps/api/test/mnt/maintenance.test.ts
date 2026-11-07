@@ -556,11 +556,38 @@ describe.skipIf(!hasDb)('MNT scheduled maintenance (T08-S11)', { timeout: 120_00
       const [task] = await tasksOf(String(lonely));
       expect(task).toMatchObject({ status: 'due', assignee_id: null });
       expect(await woOf(task!.id)).toBeUndefined();
-      // A Kỹ thuật joins; the next run gives the waiting task to them.
+      // Left unassigned past its day it turns overdue (S11-01) ...
+      await markOverdue(1);
+      expect((await tasksOf(String(lonely)))[0]).toMatchObject({
+        status: 'overdue',
+        assignee_id: null,
+      });
+      // ... and a Kỹ thuật who joins later still gets it, with a work order; the flag stays.
       const tech = await newSession('TECH', buildingC);
       await generate();
       const [again] = await tasksOf(String(lonely));
-      expect(again).toMatchObject({ status: 'assigned', assignee_id: tech.userId });
+      expect(again).toMatchObject({ status: 'overdue', assignee_id: tech.userId });
+      expect(await woOf(again!.id)).toMatchObject({ status: 'assigned', assignee_id: tech.userId });
+    });
+
+    it('a version approved after its start day is refused; rejecting it is still allowed (S11-02)', async () => {
+      clock.set(NOW);
+      const asset = await makeAsset();
+      const late = (await post(techA1, '/maintenance-plans', planBody(asset)).expect(201)).body.id;
+      const other = (await post(techA1, '/maintenance-plans', planBody(asset)).expect(201)).body.id;
+      // Time passes without the plan being decided: its start day is now behind us.
+      await owner.query(
+        `UPDATE maintenance_plan SET effective_from = effective_from - 3 WHERE id IN ($1, $2)`,
+        [late, other],
+      );
+      const refused = await post(bqlA, `/maintenance-plans/${late}/approve`).expect(409);
+      expect(JSON.stringify(refused.body)).toContain('EFFECTIVE_PASSED');
+      await post(bqlA, `/maintenance-plans/${other}/approve`, {
+        decision: 'rejected',
+        reason: 'Hết hạn',
+      }).expect(200);
+      await generate();
+      expect(await tasksOf(asset)).toEqual([]);
     });
   });
 
