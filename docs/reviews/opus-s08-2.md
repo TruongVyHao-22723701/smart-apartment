@@ -49,13 +49,20 @@ lần sau chờ khóa căn rồi gặp `status ≠ approved` ⇒ 409; cùng khó
 ## Re-check (reviewer, after fixes)
 | ID | Verified fixed? (YES / NO) | Note |
 |---|---|---|
-| S82-01 | | |
-| S82-02 | | |
+| S82-01 | YES | `@c10d476`: route `cancel` (draft…approved → `cancelled`, lý do bắt buộc, `cancelPending`, audit) giải phóng cả `open_key` và `replaces_key` (cả hai loại `cancelled`); `submit`/`approve`/`approve-bqt` gọi `assertStillReplaceable`. `transition` nay khóa kỳ (shared) → căn → dòng `fee_notice` → `approval_request`: cùng thứ tự với `issue`; điều chỉnh khóa `adjustment`/`approval_request` của subject khác rồi kỳ → căn, không chung hàng nên không có chu trình. Test mới phủ 403/400/409 và chặn sớm `NOTICE_COLLECTED`. |
+| S82-02 | — (ASK) | Không phải lỗi mã; chờ người dùng quyết. Không merge trước khi có trả lời hoặc người dùng chấp nhận mặc định. |
+| S82-03 | DEFER (chấp nhận) | Không di chuyển tiền; ghi trong PR như tác giả nêu. |
+| S82-04 | YES | Sắp ưu tiên `rejected` trong cùng vòng; test BQT bật, trả ở bước 1 ⇒ `Sai hạn`. |
+| S82-05 | YES | `separation_waived` ghi trong audit review/approve/approve_bqt (chỉ tới được khi tách quyền tắt). Là trường trong audit hành động, không phải bản ghi `separation_disabled` riêng như `decide`: đủ truy vết. |
+| S82-06 | YES | `heldIn` chọn action theo phạm vi tòa của thông báo (`all` hoặc `buildings` chứa tòa) cho `reject` và `cancel`. |
+| S82-07 | YES | `reversed_receivable_open` (khoản có `charge` đã đảo mà số dư ≠ 0) đặt ở PAY, không đọc bảng FEE. |
+| S82-08 | YES (tài liệu) | Ghi chú trong api §9.6a. |
+| S82-09 | YES | `draft.job.ts:134` thêm `approved`. |
 
 ## Needs the user
 - **S82-02 (quy tắc nghiệp vụ, ASK):** bù Dư có có tính là "đã thu" theo FR-PAY-12 không? Mặc định: **không** (đảo và bù lại), ghi PROPOSAL + assumption.
 - **S82-01 (phạm vi):** thêm route hủy bản thay thế chưa phát hành trong S08-2? Mặc định: **có**, nhỏ, trong FR-PAY-12 ("hủy và phát hành thay thế"), không phải yêu cầu mới; nếu người dùng coi là ngoài SRS thì chỉ thêm kiểm sớm ở `submit`/`approve` và ghi giới hạn.
 
 ## Checkpoint
-Done: review `d71b477`, 0 High / 2 Medium / 7 Low. Decisions: không có. Open: S82-01, S82-02 cần trả lời trước merge
+Done: review `d71b477`, 0 High / 2 Medium / 7 Low; re-check `c10d476`: S82-01, 04–09 đóng, S82-03 DEFER, S82-02 chờ người dùng. Decisions: không có. Open: S82-01, S82-02 cần trả lời trước merge
 (D-110: không merge khi còn Medium mở). Next: tác giả điền "Author response", sửa S82-01 (ít nhất kiểm sớm) và ghi S82-02; reviewer re-check.
