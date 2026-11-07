@@ -5,6 +5,7 @@ import { FeeCalculator } from './fee.calculator';
 import { FeeController } from './fee.controller';
 import { IssueJobs } from './issue.job';
 import { NoticeService } from './notice.service';
+import { PayNoticeFacts } from './pay-notice-facts';
 
 /** FEE (layer L4, data-model §6A): formulas, draft batches, notices and the approval chain; issue follows in S06-4. */
 @Module({})
@@ -27,7 +28,7 @@ export class FeeModule {
       module: FeeModule,
       imports: [auth, cfg, mtr, vehicle, space, pay, ntf],
       controllers: [FeeController],
-      providers: [FeeCalculator, BatchService, NoticeService, DraftJobs, IssueJobs],
+      providers: [FeeCalculator, BatchService, NoticeService, DraftJobs, IssueJobs, PayNoticeFacts],
       exports: [FeeCalculator],
     };
   }
