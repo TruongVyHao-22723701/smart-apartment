@@ -5,6 +5,7 @@ Thêm dòng mới ở đầu mục 1 khi kết thúc task; `STATE.md` chỉ gi�
 
 ## 1. Nhật ký
 
+- 09/11/2026: L0B-5 (`codex/l0b-5-retention`): khung registry, lịch `retention.sweep`, API `config.system` trả 202/job_id, pool `sa_retention`, handler FILES đánh dấu/xóa nội dung theo deadline; audit bắt đầu bền và hoàn tất cùng job, retry không xóa trước hạn, suite DB cô lập trong `npm test`. Không migration/quyền mới; còn tích hợp deadline upload/claim theo D-127 trước khi đóng toàn L0B-5; bàn giao `apps/api/src/platform/retention/README.md`.
 - 07/11/2026: S11 (`claude/s11-maintenance-1f2818`, brief `docs/plan/handoff-s11.md`): FR-MNT-01…09 — migration `mnt_maintenance` (asset, checklist, kế hoạch, task, kết quả, `master_data_change`), module MNT (đề nghị/duyệt thiết bị, kế hoạch BQL→BQT, job `mnt.generate`/`mnt.overdue` chỉ từ bản hiệu lực, nộp checklist ảnh bắt buộc + ticket liên kết, BQL xác nhận, nhà thầu, báo cáo quá hạn), điểm tích hợp TKT `WorkOrderService`, màn web KY/BQL/BQT; PR chờ merge. QR thiết bị là S15.
 - 06/11/2026: coordinator #3: merge #132 (handoff) và #127 (L0B-8, review `docs/reviews/claude-l0b-8.md`, không High/Medium); STATE cập nhật Next. #126 (S12) chờ rebase migration.
 - 06/11/2026: L0B-8 (`codex/l0b-8-qr-poc`): trang thử QR dev/QT, native `BarcodeDetector`, nhập tay, deadline 3 giây, dừng camera khi ẩn/rời trang, kết quả RAM/CSV; báo cáo `docs/poc/poc-06-qr-v0.1.md`. Chưa nghiệm thu thiết bị thật; chưa cài WASM vì chưa có bằng chứng thiếu native trên iPhone thử (D-101 Q2/Q10).

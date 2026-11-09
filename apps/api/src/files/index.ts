@@ -18,3 +18,4 @@ export { FILE_PURPOSES, type FilePurpose } from './file-rules';
 export { type FileConfig, fileConfigFromEnv } from './file-storage';
 export { FileAttachPort, type FileView } from './file.service';
 export { FilesModule, type FilesModuleOptions } from './files.module';
+export { FileRetentionHandler } from './retention/file-retention';

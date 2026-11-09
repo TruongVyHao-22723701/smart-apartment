@@ -4,9 +4,12 @@ import { FileAccessRegistry, FileReferenceRegistry, FileScopePort } from './file
 import { FILE_CONFIG, type FileConfig, FileStorage } from './file-storage';
 import { FileAttachPort, FileService } from './file.service';
 import { FilesController } from './files.controller';
+import { FileRetentionHandler } from './retention/file-retention';
 
 export interface FilesModuleOptions {
   config: FileConfig;
+  /** App enables the FILES handler when it also imports RetentionModule. */
+  retention?: boolean;
   /** Modules that export what `scope` needs (the app wiring passes the AUTH module). */
   imports?: NonNullable<DynamicModule['imports']>;
   /** Implements FileScopePort; lives in the app wiring because FILES (L1) may not import AUTH (L1). */
@@ -25,6 +28,7 @@ export class FilesModule {
         { provide: FILE_CONFIG, useValue: options.config },
         { provide: FileScopePort, ...options.scope } as Provider,
         FileStorage,
+        ...(options.retention ? [FileRetentionHandler] : []),
         FileReferenceRegistry,
         FileAccessRegistry,
         FileService,

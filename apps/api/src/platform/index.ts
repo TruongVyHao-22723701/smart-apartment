@@ -53,3 +53,12 @@ export type { DB } from './db/schema';
 export { RateLimit } from './ratelimit/rate-limit.service';
 export { PlatformModule } from './platform.module';
 export { TxRunner, type TxContext } from './tx/tx-context';
+export {
+  RetentionModule,
+  RetentionDatabase,
+  RetentionRegistry,
+  RetentionService,
+  type RetentionCutoff,
+  type RetentionCounts,
+  type RetentionHandler,
+} from './retention';

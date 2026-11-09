@@ -22,6 +22,8 @@ import { payPeriod } from './pay-period';
 import { vehicleLimit } from './vehicle-limit';
 import { loggerParams } from './platform/logging/logger.params';
 import { PlatformModule } from './platform/platform.module';
+import { RetentionModule } from './platform/retention';
+import { RetentionController } from './retention.controller';
 
 export interface AppOptions {
   databaseUrl: string;
@@ -41,6 +43,7 @@ export class AppModule {
       residencyReader: PgResidencyReader,
     });
     const files = FilesModule.forRoot({
+      retention: true,
       config: options.files ?? fileConfigFromEnv(),
       ...filesScope(auth),
     });
@@ -57,6 +60,7 @@ export class AppModule {
         LoggerModule.forRoot(loggerParams(options.logStream)),
         DbModule.forRoot(options.databaseUrl),
         PlatformModule,
+        RetentionModule.forRoot(process.env.RETENTION_DATABASE_URL),
         auth,
         files,
         space,
@@ -72,7 +76,7 @@ export class AppModule {
         MntModule.register(auth, files, tkt, ntf),
         AmnModule.register(auth, space, ntf, pay),
       ],
-      controllers: [HealthController],
+      controllers: [HealthController, RetentionController],
     };
   }
 }
