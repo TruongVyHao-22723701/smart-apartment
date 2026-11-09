@@ -7,9 +7,15 @@ import type { ColumnType } from "kysely";
 
 export type AccountStatus = "active" | "disabled" | "locked";
 
+export type AdjustmentKind = "adjust_notice" | "move_payment" | "negative_to_credit" | "refund" | "reverse_payment";
+
 export type AnnouncementScope = "building" | "floor" | "project" | "unit";
 
 export type ApprovalStatus = "approved" | "cancelled" | "pending" | "rejected";
+
+export type BookingMode = "capacity" | "none" | "slot";
+
+export type BookingStatus = "cancelled" | "completed" | "confirmed" | "no_show" | "rejected" | "requested";
 
 export type CardKind = "resident_card" | "vehicle_card";
 
@@ -65,6 +71,8 @@ export type ResidencyType = "cohabitant" | "owner" | "tenant";
 
 export type ScopeType = "building" | "global" | "unit";
 
+export type TaskStatus = "assigned" | "done" | "due" | "overdue" | "submitted";
+
 export type TicketScope = "common" | "internal" | "outside" | "warranty";
 
 export type TicketStatus = "assigned" | "closed" | "in_progress" | "new" | "pending_confirm" | "reopened" | "triaged" | "waiting_material";
@@ -74,6 +82,30 @@ export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 export type VehicleStatus = "active" | "ended" | "pending" | "rejected";
 
 export type WoStatus = "assigned" | "confirmed" | "in_progress" | "submitted";
+
+export interface Adjustment {
+  /**
+   * Giá trị điều chỉnh có dấu (adjust_notice: + tăng nợ, − giảm nợ); refund: số hoàn > 0
+   */
+  amount_vnd: Int8 | null;
+  booking_period_id: Int8 | null;
+  building_id: Int8;
+  created_at: Generated<Timestamp>;
+  evidence_file_id: Int8;
+  id: Generated<Int8>;
+  kind: AdjustmentKind;
+  origin_period_id: Int8 | null;
+  reason: string;
+  requested_by: Int8;
+  status: Generated<ApprovalStatus>;
+  target_notice_id: Int8 | null;
+  /**
+   * adjust_notice: khoản phải thu (dòng thông báo) nhận bút toán điều chỉnh (D-127)
+   */
+  target_receivable_id: Int8 | null;
+  target_txn_id: Int8 | null;
+  unit_id: Int8;
+}
 
 export interface AiControlEvent {
   at: Generated<Timestamp>;
@@ -86,6 +118,63 @@ export interface AiControlEvent {
    * Bắt buộc ở cả hai chiều (security-design §11.1). Không chứa PII.
    */
   reason: string;
+}
+
+export interface Amenity {
+  building_id: Int8 | null;
+  created_at: Generated<Timestamp>;
+  id: Generated<Int8>;
+  name: string;
+  open_state: Generated<string>;
+  project_id: Int8;
+}
+
+export interface AmenityBooking {
+  amenity_id: Int8;
+  blocked_range: string;
+  building_id: Int8;
+  cancel_reason: string | null;
+  cancelled_at: Timestamp | null;
+  created_at: Generated<Timestamp>;
+  created_by: Int8;
+  end_at: Timestamp;
+  guests: Generated<number>;
+  id: Generated<Int8>;
+  quota_consumed: Generated<boolean>;
+  residency_id: Int8;
+  rule_id: Int8;
+  slot_exclusive: boolean;
+  slot_start: Timestamp;
+  start_at: Timestamp;
+  status: Generated<BookingStatus>;
+  unit_id: Int8;
+}
+
+export interface AmenityRule {
+  amenity_id: Int8;
+  buffer_minutes: Generated<number>;
+  cancel_before_minutes: number | null;
+  capacity: number | null;
+  close_time: string | null;
+  created_at: Generated<Timestamp>;
+  created_by: Int8 | null;
+  effective_from: Timestamp;
+  id: Generated<Int8>;
+  mode: BookingMode;
+  noshow_threshold: number | null;
+  open_time: string | null;
+  quota_count: number | null;
+  quota_period: string | null;
+  requires_approval: Generated<boolean>;
+  rules_text: string | null;
+  slot_minutes: number | null;
+}
+
+export interface AmenitySlotLoad {
+  amenity_id: Int8;
+  booked: Generated<number>;
+  capacity: number;
+  slot_start: Timestamp;
 }
 
 export interface Announcement {
@@ -135,6 +224,16 @@ export interface ApprovalRequest {
    */
   subject_id: Int8;
   subject_type: string;
+}
+
+export interface Asset {
+  active: Generated<boolean>;
+  area: string | null;
+  building_id: Int8;
+  code: string;
+  ended_on: Timestamp | null;
+  id: Generated<Int8>;
+  name: string;
 }
 
 export interface Attachment {
@@ -216,6 +315,31 @@ export interface Card {
   status: Generated<CardStatus>;
   unit_id: Int8;
   vehicle_id: Int8 | null;
+}
+
+export interface ChecklistItem {
+  id: Generated<Int8>;
+  photo_required: Generated<boolean>;
+  seq: number;
+  template_id: Int8;
+  text: string;
+}
+
+export interface ChecklistResult {
+  id: Generated<Int8>;
+  item_id: Int8;
+  linked_ticket_id: Int8 | null;
+  note: string | null;
+  passed: boolean;
+  photo_file_id: Int8 | null;
+  work_order_id: Int8;
+}
+
+export interface ChecklistTemplate {
+  asset_id: Int8;
+  effective_from: Timestamp;
+  id: Generated<Int8>;
+  name: string;
 }
 
 export interface ConfigChangeRequest {
@@ -483,6 +607,42 @@ export interface LoginAttempt {
   login_id_hash: string;
   occurred_at: Generated<Timestamp>;
   success: boolean;
+}
+
+export interface MaintenancePlan {
+  asset_id: Int8;
+  created_at: Generated<Timestamp>;
+  created_by: Int8;
+  effective_from: Timestamp;
+  id: Generated<Int8>;
+  interval_days: number;
+  shift: string | null;
+  status: Generated<ApprovalStatus>;
+  template_id: Int8;
+}
+
+export interface MaintenanceTask {
+  asset_id: Int8;
+  assignee_id: Int8 | null;
+  building_id: Int8;
+  due_date: Timestamp;
+  id: Generated<Int8>;
+  overdue_at: Timestamp | null;
+  plan_id: Int8;
+  shift: string | null;
+  status: Generated<TaskStatus>;
+}
+
+export interface MasterDataChange {
+  action: string;
+  building_id: Int8;
+  created_at: Generated<Timestamp>;
+  id: Generated<Int8>;
+  object_id: Int8 | null;
+  object_type: string;
+  proposed: Json;
+  requested_by: Int8;
+  status: Generated<ApprovalStatus>;
 }
 
 export interface Meter {
@@ -883,15 +1043,24 @@ export interface WorkOrder {
 }
 
 export interface DB {
+  adjustment: Adjustment;
   ai_control_event: AiControlEvent;
+  amenity: Amenity;
+  amenity_booking: AmenityBooking;
+  amenity_rule: AmenityRule;
+  amenity_slot_load: AmenitySlotLoad;
   announcement: Announcement;
   approval_request: ApprovalRequest;
+  asset: Asset;
   attachment: Attachment;
   audit_log: AuditLog;
   auth_session: AuthSession;
   billing_period: BillingPeriod;
   building: Building;
   card: Card;
+  checklist_item: ChecklistItem;
+  checklist_result: ChecklistResult;
+  checklist_template: ChecklistTemplate;
   config_change_request: ConfigChangeRequest;
   config_key: ConfigKey;
   config_value: ConfigValue;
@@ -909,6 +1078,9 @@ export interface DB {
   job_queue: JobQueue;
   ledger_entry: LedgerEntry;
   login_attempt: LoginAttempt;
+  maintenance_plan: MaintenancePlan;
+  maintenance_task: MaintenanceTask;
+  master_data_change: MasterDataChange;
   meter: Meter;
   meter_reading: MeterReading;
   meter_replacement: MeterReplacement;

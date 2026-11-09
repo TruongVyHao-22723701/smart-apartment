@@ -22,6 +22,11 @@ trạng thái `refused_kill_switch`; phần sinh `ai_usage_log`/nhà cung cấp 
 ở S16, không phải task này. Gate không hủy yêu cầu đã chạy trước khi bật
 Kill Switch; nó chặn yêu cầu vào mới sau khi thay đổi đã commit.
 
+Mọi lỗi từ gate đều là từ chối chạy AI, gồm lỗi DB và trạng thái cờ hỏng;
+S16 không được bắt lỗi rồi tiếp tục gọi mô hình. Chỉ log mã/trạng thái an
+toàn, không log payload hay thông tin kết nối. Với cờ hỏng, cả đường điều
+khiển hiện từ chối; phục hồi có kiểm soát là việc S16 cần thiết kế thêm.
+
 ## Kiểm tra
 
 Sau `npm ci`, khởi tạo DB riêng, chạy `npm run db:migrate`, sau đó:

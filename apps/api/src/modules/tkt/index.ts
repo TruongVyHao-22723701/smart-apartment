@@ -3,3 +3,4 @@ export { TktModule } from './tkt.module';
 export { TicketService } from './ticket.service';
 export { IncidentService } from './incident.service';
 export { TICKET_STATUSES, TICKET_SCOPES, WO_STATUSES, type TicketStatus } from './tkt.dto';
+export { WorkOrderService, type MaintenanceWorkOrder } from './work-order.service';

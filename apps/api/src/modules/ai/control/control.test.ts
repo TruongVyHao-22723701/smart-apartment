@@ -123,6 +123,28 @@ describe('L0B-6 real PostgreSQL: control, audit, gate', { timeout: 30_000 }, () 
       .send({ value: 'off', reason: 'Test' })
       .expect(403);
   });
+  it('checks status OR-actions, project scope, expired grants and every remaining role', async () => {
+    await get(bql).expect(200);
+    for (const role of ['RESIDENT', 'GUARD', 'TECH', 'ADMIN_CSKH', 'BQT_REP']) {
+      const session = await fixture(role);
+      await get(session).expect(403);
+      await write(session, 'post').send({ reason: 'Synthetic denied role' }).expect(403);
+    }
+    const scoped = await fixture('BQL_HEAD');
+    const building = await pool.query('select id from building order by id limit 1');
+    await pool.query(
+      "update role_assignment set scope='building', building_id=$2 where user_id=$1",
+      [scoped.id, building.rows[0].id],
+    );
+    await get(scoped).expect(403);
+    await write(scoped, 'post').send({ reason: 'Synthetic building scope' }).expect(403);
+    const expired = await fixture('SYSADMIN');
+    await pool.query("update role_assignment set valid_to='2026-01-01' where user_id=$1", [
+      expired.id,
+    ]);
+    await get(expired).expect(403);
+    await write(expired, 'delete').send({ reason: 'Synthetic expired role' }).expect(403);
+  });
   it('defaults to local/L0; requires reasons and rejects unapproved keys/external values', async () => {
     const response = await get(qt).expect(200);
     expect(response.headers['cache-control']).toBe('no-store');
@@ -207,5 +229,44 @@ describe('L0B-6 real PostgreSQL: control, audit, gate', { timeout: 30_000 }, () 
     await write(qt, 'put', '/ai/control/flags/feature_a1')
       .send({ value: 'on', reason: 'Synthetic restore' })
       .expect(200);
+  });
+  it('serializes concurrent writes with equal timestamps into one old_value chain', async () => {
+    const reason = `Synthetic race ${randomUUID()}`;
+    await Promise.all(
+      Array.from({ length: 8 }, (_, i) =>
+        write(qt, 'put', '/ai/control/flags/feature_a3')
+          .send({ value: i % 2 ? 'on' : 'off', reason })
+          .expect(200),
+      ),
+    );
+    const { rows } = await pool.query(
+      'select old_value,new_value from ai_control_event where reason=$1 order by id',
+      [reason],
+    );
+    expect(rows).toHaveLength(8);
+    expect(rows[0].old_value).toBe('on');
+    for (let i = 1; i < rows.length; i++) expect(rows[i].old_value).toBe(rows[i - 1].new_value);
+    await write(qt, 'put', '/ai/control/flags/feature_a3')
+      .send({ value: 'on', reason: 'Synthetic restore' })
+      .expect(200);
+  });
+  it('refuses all AI and rolls back control writes when another stored flag is corrupt', async () => {
+    async function insert(value: string) {
+      await pool.query(
+        "insert into ai_control_event(control_key,new_value,changed_by,reason,at) values ('local_ai',$1,$2,'Synthetic corruption probe',$3)",
+        [value, qt.id, clock.now()],
+      );
+    }
+    await insert('invalid');
+    try {
+      await get(qt).expect(503);
+      for (const kind of ['a1', 'a2', 'a3', 'ocr'] as const)
+        await expect(app.get(AiRunGate).assertCanRun(kind)).rejects.toMatchObject({
+          code: 'AI_STATE_INVALID',
+        });
+      await write(qt, 'post').send({ reason: 'Synthetic blocked recovery' }).expect(503);
+    } finally {
+      await insert('on');
+    }
   });
 });

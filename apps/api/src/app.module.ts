@@ -10,6 +10,8 @@ import { AiControlModule } from './modules/ai/control';
 import { FeeModule } from './modules/fee';
 import { MtrModule } from './modules/mtr';
 import { PayModule } from './modules/pay';
+import { AmnModule } from './modules/amn';
+import { MntModule } from './modules/mnt';
 import { TktModule } from './modules/tkt';
 import { NtfModule } from './modules/ntf';
 import { HistoryModule } from './modules/res/history/history.module';
@@ -49,6 +51,7 @@ export class AppModule {
     const mtr = MtrModule.register(auth, files, cfg, space);
     const ntf = NtfModule.register(auth, files);
     const pay = PayModule.register(auth, files, cfg, space, ntf, payPeriod(mtr));
+    const tkt = TktModule.register(auth, files, cfg, space, ntf);
     return {
       module: AppModule,
       imports: [
@@ -67,7 +70,9 @@ export class AppModule {
         ntf,
         pay,
         FeeModule.register(auth, cfg, mtr, vehicle, space, pay, ntf),
-        TktModule.register(auth, files, cfg, space, ntf),
+        tkt,
+        MntModule.register(auth, files, tkt, ntf),
+        AmnModule.register(auth, space, ntf, pay),
       ],
       controllers: [HealthController],
     };

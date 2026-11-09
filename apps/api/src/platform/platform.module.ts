@@ -5,6 +5,7 @@ import { Clock, SystemClock } from './clock/clock';
 import { EventBus } from './events/event-bus';
 import { IdempotencyService } from './idempotency/idempotency.service';
 import { JobsModule } from './jobs/jobs.module';
+import { MasterDataChangeService } from './master-data/master-data-change.service';
 import { RateLimitModule } from './ratelimit/rate-limit.module';
 import { TxRunner } from './tx/tx-context';
 
@@ -17,6 +18,7 @@ import { TxRunner } from './tx/tx-context';
     AuditService,
     EventBus,
     IdempotencyService,
+    MasterDataChangeService,
     { provide: Clock, useClass: SystemClock },
   ],
   exports: [
@@ -27,6 +29,7 @@ import { TxRunner } from './tx/tx-context';
     AuditService,
     EventBus,
     IdempotencyService,
+    MasterDataChangeService,
     Clock,
   ],
 })

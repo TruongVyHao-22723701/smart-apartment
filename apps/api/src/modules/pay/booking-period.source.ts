@@ -3,6 +3,8 @@ import type { TxContext } from '../../platform';
 /** The period a payment is booked in, as PAY needs it (FR-PAY-14). */
 export interface BookingPeriod {
   id: string;
+  /** `YYYY-MM` (shown to residents in an adjustment notice). */
+  code?: string;
   /** Financially closed: nothing more is posted in it. */
   financialClosed: boolean;
 }
@@ -17,4 +19,13 @@ export abstract class BookingPeriodSource {
     buildingId: string,
     date: string,
   ): Promise<BookingPeriod | undefined>;
+
+  /** One period by id (`undefined` when unknown). */
+  abstract get(tx: TxContext, periodId: string): Promise<BookingPeriod | undefined>;
+
+  /**
+   * FR-PAY-14, D-077: the earliest period of the same project, starting on or after `periodId`, that is not
+   * financially closed (`periodId` itself when it is still open). `undefined` when every such period is closed.
+   */
+  abstract earliestOpenFrom(tx: TxContext, periodId: string): Promise<BookingPeriod | undefined>;
 }

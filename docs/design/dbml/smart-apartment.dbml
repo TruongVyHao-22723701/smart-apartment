@@ -807,6 +807,7 @@ Table adjustment {
   unit_id bigint [not null]
   building_id bigint [not null]
   target_notice_id bigint
+  target_receivable_id bigint [note: 'adjust_notice: khoản phải thu (dòng thông báo) nhận bút toán; bắt buộc với adjust_notice, cùng căn (D-127)']
   target_txn_id bigint
   origin_period_id bigint
   booking_period_id bigint [note: 'kỳ hiện tại nơi ghi dòng điều chỉnh (FR-PAY-14)']
@@ -819,6 +820,7 @@ Table adjustment {
   indexes {
     (unit_id, status)
     (target_notice_id)
+    (target_receivable_id)
     (target_txn_id)
   }
   Note: 'SEQ-F6 (xác nhận, không thêm cột): move_payment gồm đảo giao dịch gốc + ghi lại sang căn đúng, cùng một adjustment; hai nhóm ledger_entry nối bằng ledger_entry.adjustment_id, người đề nghị/duyệt bằng approval_request (subject_type=adjustment). FR-PAY-11..17. Quy trình mutable; hiệu lực tài chính chỉ qua ledger_entry sinh khi duyệt. Duyệt qua approval_request.'
@@ -1592,6 +1594,7 @@ Ref: payment_assignment.txn_id - payment_txn.id
 Ref: payment_assignment.unit_id > unit.id
 Ref: adjustment.unit_id > unit.id
 Ref: adjustment.target_notice_id > fee_notice.id
+Ref: adjustment.target_receivable_id > receivable.id
 Ref: adjustment.target_txn_id > payment_txn.id
 Ref: adjustment.evidence_file_id > file_object.id
 Ref: ledger_entry.unit_id > unit.id

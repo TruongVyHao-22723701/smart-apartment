@@ -455,7 +455,7 @@ Retry cùng `Idempotency-Key` trả đúng kết quả cũ (không ghi dòng th�
 
 ### 9.4. `POST /adjustments` và `/adjustments/{id}/approve` (FR-PAY-11…17)
 
-Yêu cầu tạo: `{"kind":"adjust_notice"|"reverse_payment"|"move_payment"|"negative_to_credit","unit_id","target_notice_id"|"target_txn_id","amount_vnd","reason","evidence_file_id"}`; thiếu `reason`/`evidence_file_id` ⇒ 422. Duyệt: người duyệt ≠ người đề nghị (403 `SEPARATION_OF_DUTIES` khi tách quyền bật); bước BQT chỉ khi bật. Hiệu lực tài chính = các `ledger_entry` sinh **cùng giao dịch** với bước duyệt cuối; phản hồi liệt kê id bút toán.
+Yêu cầu tạo: `{"kind":"adjust_notice"|"reverse_payment"|"move_payment"|"negative_to_credit","unit_id","target_notice_id"|"target_txn_id","target_receivable_id"?,"amount_vnd","reason","evidence_file_id"}`; thiếu `reason`/`evidence_file_id` ⇒ 422. `target_receivable_id` (tùy chọn, D-127) là khoản phải thu (dòng thông báo) nhận bút toán `adjust_notice`; bỏ trống khi thông báo chỉ có một dòng; thông báo nhiều dòng mà bỏ trống ⇒ 422 `TARGET_RECEIVABLE_REQUIRED`, khoản không thuộc thông báo ⇒ 422 `TARGET_RECEIVABLE_MISMATCH`. Duyệt: người duyệt ≠ người đề nghị (403 `SEPARATION_OF_DUTIES` khi tách quyền bật); bước BQT chỉ khi bật. Hiệu lực tài chính = các `ledger_entry` sinh **cùng giao dịch** với bước duyệt cuối; phản hồi liệt kê id bút toán.
 
 ### 9.4a. Hoàn tiền và chặn đảo (rev.4, AF-009/AF-010; PROPOSAL)
 
