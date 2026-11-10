@@ -16,6 +16,7 @@ export const NOTICE_STATUS: Record<NoticeSummary['status'], string> = {
   draft: 'Dự thảo',
   pending_review: 'Chờ duyệt',
   pending_bqt: 'Chờ Ban quản trị',
+  approved: 'Đã duyệt, chờ phát hành',
   issued: 'Đã phát hành',
   replaced: 'Đã được thay thế',
   cancelled: 'Đã hủy',
