@@ -154,7 +154,7 @@ Dữ liệu máy đọc được: [permission-matrix.json](permission-matrix.jso
 | Xử lý work order, checklist | **BQL**: `work_order.read`<br>**KY**: `work_order.read`, `work_order.execute`, `checklist.submit` | building; assignee |
 | Lập/duyệt kế hoạch bảo trì | **BQL**: `maintenance_plan.write`, `maintenance_plan.approve`<br>**KY**: `maintenance_plan.write`<br>**BQT**: `maintenance_plan.read_for_approval`, `maintenance_plan.approve_bqt` | building |
 | Quét QR thiết bị | **KY**: `asset_qr.scan` | building; assignee + ca |
-| Tạo QR khách/shipper | **RES**: `access_pass.create`, `access_pass.read_own`, `access_pass.revoke_own`<br>**HC**: `access_pass.read`<br>**BQL**: `access_pass.read`, `access_pass.revoke`<br>**BV**: `access_pass.read_at_gate` | unit (cư dân); building (staff) |
+| Tạo QR khách/shipper | **RES**: `access_pass.create`, `access_pass.read_own`, `access_pass.revoke_own`, `gate.list_own`<br>**HC**: `access_pass.read`<br>**BQL**: `access_pass.read`, `access_pass.revoke`<br>**BV**: `access_pass.read_at_gate` | unit (cư dân); building (staff) |
 | Duyệt chuyển đồ/thi công | **RES**: `move_request.create`<br>**HC**: `move_request.approve`<br>**BQL**: `move_request.approve`<br>**BV**: `move_request.read` | unit; building |
 | Quét/xác nhận tại chốt | **BV**: `gate.scan`, `gate.deny` | gate/building |
 | Soạn/phát thông báo | **RES**: `announcement.read_own`<br>**HC**: `announcement.write`, `announcement.publish`<br>**BQL**: `announcement.read_pending`, `announcement.approve` | building/project |
@@ -197,7 +197,7 @@ Ghi chú diễn giải (cần xác nhận, SEC-08): (a) hàng 1 ô `D` của BQL
 
 **Hai họ AI (RV-02):** `ai.control.*` là action **điều khiển** (đổi trạng thái AI). `ai.run.*` là **thao tác của AI Gateway** (không phải action vai trò): `ai.run.a1` (gợi ý ticket), `ai.run.a2` (hỏi đáp), `ai.run.a3` (cờ bất thường), `ai.run.ocr`. Ánh xạ từ action của người dùng: `ai.faq.ask` → `ai.run.a2`; `ticket.triage` (xem/yêu cầu gợi ý) → `ai.run.a1`; job `/ai/a3/run` và `anomaly_flag.*` → `ai.run.a3`; `meter_reading.record` với OCR → `ai.run.ocr`. Kill Switch được kiểm **ở cổng vào AI Gateway** (sau khi Policy đã cho phép action người dùng), nên mọi đường vào đều bị chặn mà không cần đổi tên action vai trò. Kill Switch chỉ chặn họ `ai.run.*`; **không bao giờ** chặn `ai.control.*`, nếu không SYSADMIN không bật lại được (D-050).
 
-**Quy mô:** 147 action × 9 vai trò = 1323 cặp (vai trò, action) trong ma trận; 218 cặp được cấp, 1105 cặp bị từ chối (CR-007 thêm `amenity_booking.reject`, `amenity_booking.mark_no_show`; trước đó 145/216/1305).
+**Quy mô:** 148 action × 9 vai trò = 1332 cặp (vai trò, action) trong ma trận; 219 cặp được cấp, 1113 cặp bị từ chối (CR-008 thêm `gate.list_own` cho RES; CR-007 thêm `amenity_booking.reject`, `amenity_booking.mark_no_show`; trước đó 145/216/1305).
 
 Rev.4 (D-081) **không thêm action**: `GET /me/alerts` = `session` (chỉ dòng của người gọi); đề nghị/duyệt hoàn tiền dùng `adjustment.request`/`adjustment.approve`. Vì vậy số 145 action và 216 cặp không đổi.
 
@@ -337,7 +337,7 @@ Cổng CI: **mọi ca dưới đây phải đạt** trước khi gộp.
 
 ### 14.1. Nhóm A — ma trận action × vai trò (sinh từ dữ liệu, kỳ vọng độc lập)
 
-NT-A1: với **mỗi cặp (vai trò, action)** của §5.2 (1.323 cặp, 147 action × 9 vai trò; số sinh tự động ở dòng Quy mô) sinh một ca: cặp được cấp ⇒ cho phép trong phạm vi hợp lệ; cặp không được cấp ⇒ 403/404 và có `authz.denied`. Cổng này kiểm cả ô có giá trị (không chỉ ô "–"), ví dụ BQT `ticket.close` bị chặn dù BQT có `ticket_summary.read`; Bảo vệ `vehicle.approve` bị chặn dù có `vehicle.lookup`; Kế toán `fee_notice.approve` bị chặn dù có `fee_notice.review`.
+NT-A1: với **mỗi cặp (vai trò, action)** của §5.2 (1.332 cặp, 148 action × 9 vai trò; số sinh tự động ở dòng Quy mô) sinh một ca: cặp được cấp ⇒ cho phép trong phạm vi hợp lệ; cặp không được cấp ⇒ 403/404 và có `authz.denied`. Cổng này kiểm cả ô có giá trị (không chỉ ô "–"), ví dụ BQT `ticket.close` bị chặn dù BQT có `ticket_summary.read`; Bảo vệ `vehicle.approve` bị chặn dù có `vehicle.lookup`; Kế toán `fee_notice.approve` bị chặn dù có `fee_notice.review`.
 NT-A2: **kỳ vọng độc lập với Policy:** bảng kỳ vọng nằm trong tệp fixture kiểm thử riêng, tạo từ SRS §3 và được người rà soát đối chiếu từng hàng; test **không** import dữ liệu Policy để tự xác nhận. Một kiểm tự động phụ: ô "–" trong SRS ⇒ vai trò không có action nào trong hàng.
 NT-A3: ca riêng cho phân biệt đọc / tạo / thu hồi / duyệt: người tạo QR và BQL thu hồi được, Hành chính chỉ đọc; V không tự thành quyền revoke (FR-QR-06).
 

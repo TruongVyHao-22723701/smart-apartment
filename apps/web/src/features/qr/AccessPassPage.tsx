@@ -16,10 +16,12 @@ import {
 } from '../../ui';
 import { useSession } from '../auth/session';
 import { createSessionApi } from '../auth/session-api';
+import { MoveRequests } from './MoveRequests';
 import { QrImage } from './QrImage';
 
 type Pass = components['schemas']['AccessPassDto'];
 type Created = components['schemas']['CreateAccessPassResultDto'];
+type Gate = components['schemas']['GateDto'];
 
 const STATUS_LABEL: Record<string, string> = {
   pending: 'Chờ cấp',
@@ -74,6 +76,7 @@ function Passes({ roles, units }: { roles: string[]; units: string[] }) {
   const api = useMemo(() => createSessionApi(() => window.location.assign('/login')), []);
   const resident = roles.includes('RESIDENT');
   const head = roles.includes('BQL_HEAD') && !resident;
+  const staff = roles.some((r) => STAFF.includes(r));
   const [items, setItems] = useState<Pass[]>([]);
   const [next, setNext] = useState<string | null>(null);
   const [enabled, setEnabled] = useState(true);
@@ -231,6 +234,7 @@ function Passes({ roles, units }: { roles: string[]; units: string[] }) {
           <LoadMore nextCursor={next} onLoad={loadMore} />
         </DataRegion>
       </section>
+      <MoveRequests api={api} resident={resident} staff={staff} units={units} enabled={enabled} />
       <ReasonDialog
         open={revoking !== null}
         title="Thu hồi QR của cư dân"
@@ -292,7 +296,25 @@ function CreateForm({
   const [label, setLabel] = useState('');
   const [hours, setHours] = useState('');
   const [uses, setUses] = useState('');
+  const [gate, setGate] = useState('');
+  const [gates, setGates] = useState<Gate[]>([]);
   const attempt = useRef<{ body: string; key: string } | null>(null);
+
+  // D-130: the resident picks one of the gates of the building of the unit; no choice = every gate of the building.
+  useEffect(() => {
+    if (!unit) return;
+    const abort = new AbortController();
+    setGate('');
+    api.client
+      .GET('/gates', { params: { query: { unit_id: unit } }, signal: abort.signal })
+      .then(({ data }) => {
+        if (!abort.signal.aborted) setGates(data?.items ?? []);
+      })
+      .catch(() => {
+        if (!abort.signal.aborted) setGates([]);
+      });
+    return () => abort.abort();
+  }, [api, unit]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -300,6 +322,7 @@ function CreateForm({
     const body = {
       unit_id: unit,
       kind,
+      ...(gate ? { gate_id: gate } : {}),
       ...(label.trim() ? { guest_label: label.trim() } : {}),
       ...(hours.trim() ? { valid_hours: Number(hours) } : {}),
       ...(kind === 'guest' && uses.trim() ? { uses: Number(uses) } : {}),
@@ -350,6 +373,14 @@ function CreateForm({
         >
           <option value="guest">Khách</option>
           <option value="shipper">Shipper (một lượt)</option>
+        </SelectField>
+        <SelectField label="Cổng" value={gate} onChange={(e) => setGate(e.target.value)}>
+          <option value="">Mọi cổng của tòa</option>
+          {gates.map((g) => (
+            <option key={g.id} value={g.id}>
+              {g.name}
+            </option>
+          ))}
         </SelectField>
         <TextField
           label="Tên khách (không bắt buộc)"

@@ -41,7 +41,8 @@ export interface AppOptions {
 export class AppModule {
   static forRoot(options: AppOptions): DynamicModule {
     // One instance, shared by AppModule and FilesModule (the scope adapter needs PolicyPort).
-    const auth = AuthModule.forRoot(options.auth ?? authConfigFromEnv(), {
+    const authConfig = options.auth ?? authConfigFromEnv();
+    const auth = AuthModule.forRoot(authConfig, {
       residencyReader: PgResidencyReader,
     });
     const files = FilesModule.forRoot({
@@ -78,7 +79,7 @@ export class AppModule {
         tkt,
         MntModule.register(auth, files, tkt, ntf),
         AmnModule.register(auth, space, ntf, pay),
-        QrModule.register(auth, space, cfg),
+        QrModule.register(auth, space, cfg, authConfig.hashKey),
       ],
       controllers: [HealthController, RetentionController],
     };

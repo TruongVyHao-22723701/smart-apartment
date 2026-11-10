@@ -1,5 +1,6 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { sql } from 'kysely';
+import type { Actor, ResidencyReader } from '../../auth';
 import { AppError, type TxContext } from '../../platform';
 
 /** What the controller passes on from the request (idempotency binding, correlation id). */
@@ -42,3 +43,47 @@ export const isEffectiveResidency = (
   today: string,
 ): boolean =>
   r.status === 'active' && r.validFrom <= today && (r.validTo === null || today <= r.validTo);
+
+/**
+ * The caller's relation on the unit that is effective `today` (several matches need `residency_id`). No relation ⇒
+ * 404 (the caller must not learn whether the unit exists).
+ */
+export async function resolveResidency(
+  residencies: ResidencyReader,
+  today: string,
+  actor: Actor,
+  unitId: string,
+  wanted?: string,
+): Promise<string> {
+  if (actor.personId === undefined) throw notFound();
+  const rows = (await residencies.forPerson(actor.personId)).filter(
+    (r) => r.unitId === unitId && isEffectiveResidency(r, today),
+  );
+  if (wanted !== undefined) {
+    const hit = rows.find((r) => r.id === wanted);
+    if (!hit) throw notFound();
+    return hit.id;
+  }
+  if (rows.length === 0) throw notFound();
+  if (rows.length > 1) {
+    throw new AppError(
+      422,
+      'RESIDENCY_AMBIGUOUS',
+      'Có nhiều quan hệ cư trú hiệu lực trên căn này',
+      'Gửi residency_id',
+    );
+  }
+  return (rows[0] as { id: string }).id;
+}
+
+/** `date` (YYYY-MM-DD, Vietnam business day) at `hour`:00 local time as an instant (UTC+7, no daylight saving). */
+export const localInstant = (date: string, hour: number): Date =>
+  new Date(`${date}T${String(hour).padStart(2, '0')}:00:00+07:00`);
+
+/** Token of an approved move/construction pass: HMAC of the request id, so the resident can be shown it again. */
+export const moveToken = (key: Buffer, requestId: string): string =>
+  createHmac('sha256', key)
+    .update(`qr.move:${requestId}`)
+    .digest()
+    .subarray(0, 16)
+    .toString('base64url');

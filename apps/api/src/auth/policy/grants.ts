@@ -83,6 +83,7 @@ fee_summary.read|BQT_REP|
 gate.approve_change|BQL_HEAD|
 gate.change_read|BQL_HEAD,GUARD|
 gate.deny|GUARD|
+gate.list_own|RESIDENT|
 gate.request_change|GUARD|
 gate.scan|GUARD|
 history.read_own|RESIDENT|

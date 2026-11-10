@@ -1,0 +1,344 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import type { components } from '../../api/schema';
+import { ProblemNotice, problemOf, type UiProblem } from '../../app/problems';
+import {
+  Button,
+  DataRegion,
+  DataTable,
+  LoadMore,
+  SelectField,
+  StatusBadge,
+  TextField,
+  formatVietnamDate,
+  type DataState,
+} from '../../ui';
+import { createSessionApi } from '../auth/session-api';
+import { QrImage } from './QrImage';
+
+type Api = ReturnType<typeof createSessionApi>;
+type MoveRequest = components['schemas']['MoveRequestDto'];
+type Gate = components['schemas']['GateDto'];
+
+const KIND_LABEL: Record<string, string> = { move: 'Chuyển đồ', construction: 'Thi công' };
+const SHIFT_LABEL: Record<string, string> = {
+  morning: 'Ca sáng',
+  afternoon: 'Ca chiều',
+  all_day: 'Cả ngày',
+};
+const STATUS_LABEL: Record<string, string> = {
+  pending: 'Chờ duyệt',
+  approved: 'Đã duyệt',
+  rejected: 'Từ chối',
+  cancelled: 'Đã hủy',
+};
+const STATUS_TONE: Record<string, 'neutral' | 'warning' | 'success' | 'danger'> = {
+  pending: 'warning',
+  approved: 'success',
+  rejected: 'danger',
+  cancelled: 'neutral',
+};
+/** `YYYY-MM-DD` as `DD/MM/YYYY` without going through a time zone. */
+const day = (d: string) => d.split('-').reverse().join('/');
+
+/**
+ * UF-R6 (resident: ask, then receive the QR once approved) and UF-H5 (Hành chính, BQL: approve a request, which
+ * issues the pass). Roles only choose what is shown; the API decides. The QR code comes from the API only for
+ * residents of the unit while the pass lives.
+ */
+export function MoveRequests({
+  api,
+  resident,
+  staff,
+  units,
+  enabled,
+}: {
+  api: Api;
+  resident: boolean;
+  staff: boolean;
+  units: string[];
+  enabled: boolean;
+}) {
+  const [items, setItems] = useState<MoveRequest[]>([]);
+  const [next, setNext] = useState<string | null>(null);
+  const [state, setState] = useState<DataState>({ kind: 'loading' });
+  const [problem, setProblem] = useState<UiProblem | null>(null);
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const reload = () => setRevision((n) => n + 1);
+
+  useEffect(() => {
+    const abort = new AbortController();
+    setState({ kind: 'loading' });
+    api.client
+      .GET('/move-requests', { params: { query: { limit: 25 } }, signal: abort.signal })
+      .then(({ data }) => {
+        if (abort.signal.aborted) return;
+        setItems(data?.items ?? []);
+        setNext(data?.next_cursor ?? null);
+        setState(
+          data?.items.length
+            ? { kind: 'ready' }
+            : { kind: 'empty', message: 'Chưa có yêu cầu nào.' },
+        );
+      })
+      .catch((error: unknown) => {
+        if (abort.signal.aborted) return;
+        const p = problemOf(error, 'GET');
+        setState({ kind: 'error', message: p.message, requestId: p.requestId, onRetry: reload });
+      });
+    return () => abort.abort();
+  }, [api, revision]);
+
+  const loadMore = async (cursor: string) => {
+    try {
+      const { data } = await api.client.GET('/move-requests', {
+        params: { query: { limit: 25, cursor } },
+      });
+      setItems((cur) => [...cur, ...(data?.items ?? [])]);
+      setNext(data?.next_cursor ?? null);
+    } catch (error) {
+      setProblem(problemOf(error, 'GET'));
+    }
+  };
+
+  const approve = async (m: MoveRequest) => {
+    setBusy(true);
+    setProblem(null);
+    setMessage('');
+    try {
+      await api.client.POST('/move-requests/{id}/approve', {
+        params: { path: { id: m.id }, header: { 'Idempotency-Key': crypto.randomUUID() } },
+        body: {},
+      });
+      setMessage('Đã duyệt và cấp QR cho cư dân.');
+      reload();
+    } catch (error) {
+      setProblem(problemOf(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section aria-labelledby="move-h" className="space-y-4">
+      <h2 id="move-h" className="text-xl font-semibold">
+        Chuyển đồ và thi công
+      </h2>
+      <p className="text-muted">
+        {resident
+          ? 'Gửi yêu cầu theo ngày, ca và cổng. Chỉ khi Ban quản lý duyệt, QR mới được cấp.'
+          : 'Duyệt yêu cầu để cấp QR theo ngày, ca và cổng.'}
+      </p>
+      <ProblemNotice problem={problem} />
+      {message && (
+        <p role="status" className="rounded-lg bg-teal-50 p-3 text-teal-900">
+          {message}
+        </p>
+      )}
+      {resident && enabled && (
+        <RequestForm
+          api={api}
+          units={units}
+          busy={busy}
+          setBusy={setBusy}
+          setProblem={setProblem}
+          onCreated={() => {
+            setMessage('Đã gửi yêu cầu, đang chờ Ban quản lý duyệt.');
+            reload();
+          }}
+        />
+      )}
+      <DataRegion state={state}>
+        <DataTable<MoveRequest>
+          caption="Yêu cầu chuyển đồ và thi công"
+          rows={items}
+          rowKey={(m) => m.id}
+          columns={[
+            { key: 'kind', header: 'Loại', render: (m) => KIND_LABEL[m.kind] ?? m.kind },
+            { key: 'date', header: 'Ngày', render: (m) => day(m.planned_date) },
+            { key: 'shift', header: 'Ca', render: (m) => SHIFT_LABEL[m.shift] ?? m.shift },
+            {
+              key: 'status',
+              header: 'Trạng thái',
+              render: (m) => (
+                <StatusBadge tone={STATUS_TONE[m.status] ?? 'neutral'}>
+                  {STATUS_LABEL[m.status] ?? m.status}
+                </StatusBadge>
+              ),
+            },
+            {
+              key: 'qr',
+              header: 'QR',
+              render: (m) =>
+                m.token && m.pass ? (
+                  <div className="space-y-1">
+                    <QrImage value={m.token} label={`Mã QR ${KIND_LABEL[m.kind] ?? ''}`} />
+                    <p>
+                      Hiệu lực đến {formatVietnamDate(m.pass.valid_until, true)}, {m.pass.max_uses}{' '}
+                      lượt. Mã nhập tay: <code className="break-all font-mono">{m.token}</code>
+                    </p>
+                  </div>
+                ) : m.pass ? (
+                  `QR ${m.pass.status === 'revoked' ? 'đã thu hồi' : 'không còn hiệu lực'}`
+                ) : (
+                  <span className="text-muted">Chưa có QR</span>
+                ),
+            },
+            {
+              key: 'act',
+              header: 'Thao tác',
+              render: (m) =>
+                staff && m.status === 'pending' ? (
+                  <Button disabled={busy} onClick={() => void approve(m)}>
+                    Duyệt và cấp QR
+                  </Button>
+                ) : null,
+            },
+          ]}
+        />
+        <LoadMore nextCursor={next} onLoad={loadMore} />
+      </DataRegion>
+    </section>
+  );
+}
+
+function RequestForm({
+  api,
+  units,
+  busy,
+  setBusy,
+  setProblem,
+  onCreated,
+}: {
+  api: Api;
+  units: string[];
+  busy: boolean;
+  setBusy: (b: boolean) => void;
+  setProblem: (p: UiProblem | null) => void;
+  onCreated: () => void;
+}) {
+  const [unit, setUnit] = useState(units[0] ?? '');
+  const [kind, setKind] = useState<'move' | 'construction'>('move');
+  const [date, setDate] = useState('');
+  const [shift, setShift] = useState<'morning' | 'afternoon' | 'all_day'>('all_day');
+  const [gate, setGate] = useState('');
+  const [note, setNote] = useState('');
+  const [gates, setGates] = useState<Gate[]>([]);
+  const [formError, setFormError] = useState('');
+  const attempt = useRef<{ body: string; key: string } | null>(null);
+
+  useEffect(() => {
+    if (!unit) return;
+    const abort = new AbortController();
+    setGate('');
+    api.client
+      .GET('/gates', { params: { query: { unit_id: unit } }, signal: abort.signal })
+      .then(({ data }) => {
+        if (!abort.signal.aborted) setGates(data?.items ?? []);
+      })
+      .catch(() => {
+        if (!abort.signal.aborted) setGates([]);
+      });
+    return () => abort.abort();
+  }, [api, unit]);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (busy || !unit) return;
+    if (!date) {
+      setFormError('Chọn ngày dự kiến.');
+      return;
+    }
+    setFormError('');
+    const body = {
+      unit_id: unit,
+      kind,
+      planned_date: date,
+      shift,
+      ...(gate ? { gate_id: gate } : {}),
+      ...(note.trim() ? { note: note.trim() } : {}),
+    };
+    const signature = JSON.stringify(body);
+    if (attempt.current?.body !== signature) {
+      attempt.current = { body: signature, key: crypto.randomUUID() };
+    }
+    setBusy(true);
+    setProblem(null);
+    try {
+      const { data } = await api.client.POST('/move-requests', {
+        body,
+        params: { header: { 'Idempotency-Key': attempt.current.key } },
+      });
+      if (data) {
+        attempt.current = null;
+        setNote('');
+        onCreated();
+      }
+    } catch (error) {
+      setProblem(problemOf(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form noValidate className="grid gap-3 sm:grid-cols-2" onSubmit={(e) => void submit(e)}>
+      {units.length > 1 && (
+        <SelectField label="Căn" value={unit} onChange={(e) => setUnit(e.target.value)}>
+          {units.map((u) => (
+            <option key={u} value={u}>
+              Căn {u}
+            </option>
+          ))}
+        </SelectField>
+      )}
+      <SelectField
+        label="Loại yêu cầu"
+        value={kind}
+        onChange={(e) => setKind(e.target.value as 'move' | 'construction')}
+      >
+        <option value="move">Chuyển đồ</option>
+        <option value="construction">Thi công</option>
+      </SelectField>
+      <TextField
+        label="Ngày dự kiến"
+        type="date"
+        value={date}
+        onChange={(e) => setDate(e.target.value)}
+      />
+      <SelectField
+        label="Ca"
+        value={shift}
+        onChange={(e) => setShift(e.target.value as 'morning' | 'afternoon' | 'all_day')}
+      >
+        <option value="all_day">Cả ngày</option>
+        <option value="morning">Ca sáng</option>
+        <option value="afternoon">Ca chiều</option>
+      </SelectField>
+      <SelectField label="Cổng" value={gate} onChange={(e) => setGate(e.target.value)}>
+        <option value="">Mọi cổng của tòa</option>
+        {gates.map((g) => (
+          <option key={g.id} value={g.id}>
+            {g.name}
+          </option>
+        ))}
+      </SelectField>
+      <TextField
+        label="Nội dung (không bắt buộc)"
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+      />
+      {formError && (
+        <p role="alert" className="text-red-800 sm:col-span-2">
+          {formError}
+        </p>
+      )}
+      <div className="flex items-end">
+        <Button type="submit" disabled={busy}>
+          Gửi yêu cầu
+        </Button>
+      </div>
+    </form>
+  );
+}
