@@ -1,5 +1,6 @@
 import { type DynamicModule, Module } from '@nestjs/common';
 import { BatchService } from './batch.service';
+import { CorrectionApprovalService } from './correction-approval.service';
 import { DraftJobs } from './draft.job';
 import { FeeCalculator } from './fee.calculator';
 import { FeeController } from './fee.controller';
@@ -34,6 +35,7 @@ export class FeeModule {
         BatchService,
         NoticeService,
         ReplacementService,
+        CorrectionApprovalService,
         DraftJobs,
         IssueJobs,
         PayNoticeFacts,

@@ -5,6 +5,7 @@ import { DebtService } from './debt.service';
 import { PgDebtSummaryReader } from './debt-summary.reader';
 import { AdjustmentController } from './adjustment.controller';
 import { AdjustmentService } from './adjustment.service';
+import { CorrectionPosting } from './correction-posting';
 import { LedgerReconciler } from './ledger.reconciler';
 import { LedgerService } from './ledger.service';
 import { NoticeFactsRegistry } from './notice-facts';
@@ -42,6 +43,7 @@ export class PayModule {
         DebtService,
         ReminderService,
         AdjustmentService,
+        CorrectionPosting,
         NoticeFactsRegistry,
         PayFileReferences,
         period.provider,
@@ -49,7 +51,13 @@ export class PayModule {
         LedgerReconciler,
         { provide: DebtSummaryReader, useClass: PgDebtSummaryReader },
       ],
-      exports: [LedgerService, LedgerReconciler, DebtSummaryReader, NoticeFactsRegistry],
+      exports: [
+        LedgerService,
+        LedgerReconciler,
+        DebtSummaryReader,
+        NoticeFactsRegistry,
+        CorrectionPosting,
+      ],
     };
   }
 }

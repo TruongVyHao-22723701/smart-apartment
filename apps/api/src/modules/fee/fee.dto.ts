@@ -277,3 +277,34 @@ export class IssueResultDto {
   @ApiProperty({ description: 'Job cha phát hành; tiến độ: GET /jobs/{id} và issue_state của lô' })
   job_id!: string;
 }
+
+// ------------------------------------------------------------------ correction approval (FR-MTR-09, S08-4)
+export const CORRECTION_OUTCOMES = ['posted', 'no_difference', 'not_issued'] as const;
+
+export class CorrectionPeriodResultDto {
+  @ApiProperty() period_id!: string;
+  @ApiProperty({
+    enum: CORRECTION_OUTCOMES,
+    description:
+      'posted = ghi chênh lệch; no_difference = Δ 0; not_issued = kỳ chưa phát hành, nháp sẽ tính lại',
+  })
+  outcome!: (typeof CORRECTION_OUTCOMES)[number];
+  @ApiProperty({ required: false }) notice_id?: string;
+  @ApiProperty({ required: false, description: 'Tiền nước đúng tính lại (biểu giá kỳ gốc)' })
+  correct_amount_vnd?: number;
+  @ApiProperty({ required: false, description: 'Tổng phải thu đã ghi (gồm điều chỉnh trước)' })
+  recorded_vnd?: number;
+  @ApiProperty() delta_vnd!: number;
+  @ApiProperty({ required: false }) adjustment_id?: string;
+  @ApiProperty({ required: false }) booking_period_id?: string;
+  @ApiProperty({ required: false }) credit_in_vnd?: number;
+  @ApiProperty({ required: false, type: [String] }) ledger_entry_ids?: string[];
+}
+
+export class CorrectionApprovalDto {
+  @ApiProperty() id!: string;
+  @ApiProperty({ enum: ['approved'] }) status!: 'approved';
+  @ApiProperty() reading_id!: string;
+  @ApiProperty() corrected_value_m3_x1000!: number;
+  @ApiProperty({ type: [CorrectionPeriodResultDto] }) periods!: CorrectionPeriodResultDto[];
+}

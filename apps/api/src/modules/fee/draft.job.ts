@@ -11,6 +11,7 @@ import {
 } from '../../platform';
 import { ConfigReader } from '../cfg';
 import { BillingPeriodReader } from '../mtr';
+import { LedgerService } from '../pay';
 import { UnitAreaReader } from '../res';
 import { FeeCalculator } from './fee.calculator';
 import { CHUNK_SIZE, JOB_DRAFT, JOB_DRAFT_CHUNK, addDays } from './fee.common';
@@ -48,6 +49,7 @@ export class DraftJobs implements OnModuleInit {
     private readonly periods: BillingPeriodReader,
     private readonly config: ConfigReader,
     private readonly calculator: FeeCalculator,
+    private readonly ledger: LedgerService,
   ) {}
 
   onModuleInit(): void {
@@ -126,6 +128,9 @@ export class DraftJobs implements OnModuleInit {
     }
     const result = { drafted: 0, blocked: 0, skipped: 0, missing_reading: 0 };
     for (const unit of units) {
+      // The money lock of the unit (batch → unit order, data-model §6): a meter-reading correction approved
+      // concurrently either sees this draft (and waits for its issue) or is seen by it (S08-4).
+      await this.ledger.lockUnits(tx, [unit.unitId]);
       const live = await tx.db
         .selectFrom('fee_notice')
         .select(['id', 'batch_id', 'status'])

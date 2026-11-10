@@ -42,6 +42,16 @@ export interface CalculatedLine {
   consumption?: { from: string; to: string };
 }
 
+/** Water of one unit and period; only `ok` carries an amount (it may be 0, which a notice leaves out). */
+export type WaterAmount =
+  | { state: 'not_locked' | 'no_meter' | 'missing' }
+  | {
+      state: 'ok';
+      amountVnd: number;
+      basis: Record<string, unknown>;
+      consumption?: { from: string; to: string };
+    };
+
 export interface UnitFeeResult {
   lines: CalculatedLine[];
   /** FR-FEE-09: the unit has no closing reading; no water line was priced (BR-206), the rest was. */
@@ -146,7 +156,7 @@ export class FeeCalculator {
 
     let missingReading = false;
     if (types.has('water')) {
-      const water = await this.consumption.unitConsumption(tx, input.periodId, input.unitId);
+      const water = await this.water(tx, input, opts);
       if (water.state === 'not_locked') {
         throw new AppError(
           409,
@@ -157,36 +167,57 @@ export class FeeCalculator {
       }
       if (water.state === 'missing') missingReading = true; // BR-206: never an implicit 0
       if (water.state === 'ok') {
-        const set = await this.config.waterTiers(tx, input.cutoff);
-        if (!set)
-          throw new AppError(422, 'CONFIG_MISSING', 'Thiếu biểu giá nước', 'fee.water.tiers');
-        if (set.normBasis !== 'per_meter') {
-          throw new AppError(
-            422,
-            'NORM_BASIS_UNSUPPORTED',
-            'Chỉ hỗ trợ định mức theo đồng hồ',
-            set.normBasis,
-          );
-        }
-        const { exact, parts } = waterExact(water.totalM3x1000, set.tiers);
-        const dates = water.segments.map((s) => s.measuredOn).sort();
         push({
           feeTypeId: types.get('water')!,
           feeTypeCode: 'water',
-          amountVnd: finishLine(exact, opts),
-          basis: {
-            consumption_m3_x1000: water.totalM3x1000,
-            tiers: parts,
-            tier_set_effective_from: set.effectiveFrom,
-            tariff_change_request_id: set.changeRequestId,
-            ...common,
-          },
-          ...(dates.length > 0
-            ? { consumption: { from: dates[0]!, to: dates[dates.length - 1]! } }
-            : {}),
+          amountVnd: water.amountVnd,
+          basis: water.basis,
+          ...(water.consumption ? { consumption: water.consumption } : {}),
         });
       }
     }
     return { lines, missingReading };
+  }
+
+  /**
+   * The water amount of one unit and period from the effective consumption (FR-FEE-04; CR-001 §5 rules 3–5: one
+   * tier pass on the period total, the approved tier set and the rounding/VAT in force at the period's cutoff).
+   * Used by the draft and by the correction approval (FR-MTR-09: "tiền đúng tính lại theo biểu giá gốc").
+   */
+  async water(
+    tx: TxContext,
+    input: Pick<UnitFeeInput, 'unitId' | 'buildingId' | 'periodId' | 'cutoff'>,
+    lineOpts?: LineOptions,
+  ): Promise<WaterAmount> {
+    const water = await this.consumption.unitConsumption(tx, input.periodId, input.unitId);
+    if (water.state !== 'ok') return { state: water.state };
+    const opts = lineOpts ?? (await this.lineOptions(tx, input.cutoff, input.buildingId));
+    const set = await this.config.waterTiers(tx, input.cutoff);
+    if (!set) throw new AppError(422, 'CONFIG_MISSING', 'Thiếu biểu giá nước', 'fee.water.tiers');
+    if (set.normBasis !== 'per_meter') {
+      throw new AppError(
+        422,
+        'NORM_BASIS_UNSUPPORTED',
+        'Chỉ hỗ trợ định mức theo đồng hồ',
+        set.normBasis,
+      );
+    }
+    const { exact, parts } = waterExact(water.totalM3x1000, set.tiers);
+    const dates = water.segments.map((s) => s.measuredOn).sort();
+    return {
+      state: 'ok',
+      amountVnd: finishLine(exact, opts),
+      basis: {
+        consumption_m3_x1000: water.totalM3x1000,
+        tiers: parts,
+        tier_set_effective_from: set.effectiveFrom,
+        tariff_change_request_id: set.changeRequestId,
+        rounding: opts.rounding,
+        vat_percent: opts.vatPercent ?? null,
+      },
+      ...(dates.length > 0
+        ? { consumption: { from: dates[0]!, to: dates[dates.length - 1]! } }
+        : {}),
+    };
   }
 }
