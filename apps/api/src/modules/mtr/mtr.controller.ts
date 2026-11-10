@@ -12,6 +12,11 @@ import type { RequestInfo } from './mtr.common';
 import {
   BillingPeriodDto,
   BillingPeriodListDto,
+  ListCorrectionsQuery,
+  MeterReadingCorrectionDto,
+  MeterReadingCorrectionListDto,
+  RejectCorrectionDto,
+  RequestCorrectionDto,
   ListMetersQuery,
   ListReadingsQuery,
   ListReplacementsQuery,
@@ -24,6 +29,7 @@ import {
   RecordReadingDto,
   RequestReplacementDto,
 } from './mtr.dto';
+import { CorrectionService } from './correction.service';
 import { PeriodService } from './period.service';
 import { ReadingService } from './reading.service';
 import { ReplacementService } from './replacement.service';
@@ -41,7 +47,10 @@ const info = (req: MtrRequest, idempotencyKey?: string): RequestInfo => ({
   idempotencyKey,
 });
 
-/** api-contract §8.4 (FR-MTR-01…08). The correction and OCR routes of §8.4 belong to later slices. */
+/**
+ * api-contract §8.4 (FR-MTR-01…09). The approval of a correction moves money, so FEE serves it (data-model §6A);
+ * the OCR routes belong to a later slice.
+ */
 @ApiTags('mtr')
 @Controller()
 export class MeterController {
@@ -49,6 +58,7 @@ export class MeterController {
     private readonly periods: PeriodService,
     private readonly readings: ReadingService,
     private readonly replacements: ReplacementService,
+    private readonly corrections: CorrectionService,
   ) {}
 
   // ---------------------------------------------------------------- periods
@@ -215,5 +225,67 @@ export class MeterController {
     @Headers('idempotency-key') key: string | undefined,
   ): Promise<MeterReplacementDto> {
     return this.replacements.approve(actor, id, info(req, key));
+  }
+
+  // ---------------------------------------------------------------- corrections (FR-MTR-07, FR-MTR-09)
+  @RequireAction('meter_reading_correction.read')
+  @Get('meter-reading-corrections')
+  @ApiOperation({ summary: 'Đính chính chỉ số (người đề nghị: của mình; người đọc: theo tòa)' })
+  @ApiOkResponse({ type: MeterReadingCorrectionListDto })
+  @ApiProblemResponses(400, 401, 403)
+  listCorrections(
+    @CurrentActor() actor: Actor,
+    @Query() query: ListCorrectionsQuery,
+    @Req() req: MtrRequest,
+  ): Promise<MeterReadingCorrectionListDto> {
+    return this.corrections.list(actor, query, info(req).requestId);
+  }
+
+  @RequireAction('meter_reading_correction.read')
+  @Get('meter-reading-corrections/:id')
+  @ApiOperation({ summary: 'Chi tiết một đính chính chỉ số' })
+  @ApiOkResponse({ type: MeterReadingCorrectionDto })
+  @ApiProblemResponses(401, 403, 404)
+  getCorrection(
+    @CurrentActor() actor: Actor,
+    @Param('id') id: string,
+    @Req() req: MtrRequest,
+  ): Promise<MeterReadingCorrectionDto> {
+    return this.corrections.get(actor, id, info(req).requestId);
+  }
+
+  @RequireAction('meter_reading_correction.request')
+  @Post('meter-reading-corrections')
+  @HttpCode(201)
+  @ApiOperation({
+    summary: 'Đề nghị đính chính chỉ số đã khóa (chỉ-thêm, một bản chờ mỗi điểm đọc)',
+  })
+  @ApiHeader({ name: 'Idempotency-Key', required: true })
+  @ApiCreatedResponse({ type: MeterReadingCorrectionDto })
+  @ApiProblemResponses(400, 401, 403, 404, 409, 422)
+  requestCorrection(
+    @CurrentActor() actor: Actor,
+    @Body() body: RequestCorrectionDto,
+    @Req() req: MtrRequest,
+    @Headers('idempotency-key') key: string | undefined,
+  ): Promise<MeterReadingCorrectionDto> {
+    return this.corrections.request(actor, body, info(req, key));
+  }
+
+  @RequireAction('meter_reading_correction.approve')
+  @Post('meter-reading-corrections/:id/reject')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'BQL từ chối đính chính (lý do bắt buộc; PROPOSAL)' })
+  @ApiHeader({ name: 'Idempotency-Key', required: true })
+  @ApiOkResponse({ type: MeterReadingCorrectionDto })
+  @ApiProblemResponses(400, 401, 403, 404, 409, 422)
+  rejectCorrection(
+    @CurrentActor() actor: Actor,
+    @Param('id') id: string,
+    @Body() body: RejectCorrectionDto,
+    @Req() req: MtrRequest,
+    @Headers('idempotency-key') key: string | undefined,
+  ): Promise<MeterReadingCorrectionDto> {
+    return this.corrections.reject(actor, id, body.reason, info(req, key));
   }
 }

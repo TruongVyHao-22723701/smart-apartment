@@ -29,6 +29,7 @@ import {
   pgConstraint,
   unprocessable,
 } from './mtr.common';
+import { readingDeltas } from './correction.gate';
 import type {
   ListMetersQuery,
   ListReadingsQuery,
@@ -326,6 +327,14 @@ export class ReadingService {
           input.value_m3_x1000,
           replacement,
         );
+        // The stored figure is measured from the original previous value; an approved correction of that value
+        // (FR-MTR-07) moves the effective figure by −δ, which must not go below 0 either (BR-201).
+        if (consumption !== null && latest) {
+          const prevDelta = (await readingDeltas(tx, [latest.id])).get(latest.id) ?? 0;
+          if (consumption - prevDelta < 0) {
+            throw unprocessable('READING_DECREASE', 'Số đọc nhỏ hơn kỳ trước', 'value_m3_x1000');
+          }
+        }
         await this.files.claim(tx, {
           fileId: input.photo_file_id as string,
           callerId: actor.userId,

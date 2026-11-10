@@ -1,5 +1,7 @@
 import { type DynamicModule, Module } from '@nestjs/common';
 import { ConsumptionReader, PgConsumptionReader } from './consumption.reader';
+import { PgReadingCorrections, ReadingCorrections } from './correction.gate';
+import { CorrectionService } from './correction.service';
 import { MeterController } from './mtr.controller';
 import { MeterFileReferences } from './mtr.files';
 import { BillingPeriodReader, PgBillingPeriodReader } from './period.reader';
@@ -7,7 +9,7 @@ import { PeriodService } from './period.service';
 import { ReadingService } from './reading.service';
 import { ReplacementService } from './replacement.service';
 
-/** MTR (layer L3, data-model §6A): billing periods, meters, readings, replacements, the consumption gate. */
+/** MTR (layer L3, data-model §6A): billing periods, meters, readings, replacements, corrections, the consumption gate. */
 @Module({})
 export class MtrModule {
   /**
@@ -28,11 +30,14 @@ export class MtrModule {
         PeriodService,
         ReadingService,
         ReplacementService,
+        CorrectionService,
+        PgReadingCorrections,
+        { provide: ReadingCorrections, useExisting: PgReadingCorrections },
         MeterFileReferences,
         { provide: ConsumptionReader, useClass: PgConsumptionReader },
         { provide: BillingPeriodReader, useClass: PgBillingPeriodReader },
       ],
-      exports: [ConsumptionReader, BillingPeriodReader],
+      exports: [ConsumptionReader, BillingPeriodReader, ReadingCorrections],
     };
   }
 }

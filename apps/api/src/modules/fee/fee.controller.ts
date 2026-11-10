@@ -21,6 +21,7 @@ import {
 import { type Actor, CurrentActor, RequireAction, SessionOnly } from '../../auth';
 import { ApiProblemResponses } from '../../platform';
 import { BatchService } from './batch.service';
+import { APPROVE_ACTION, CorrectionApprovalService } from './correction-approval.service';
 import type { RequestInfo } from './fee.common';
 import {
   AddManualLineDto,
@@ -35,6 +36,7 @@ import {
   NoticeListDto,
   PatchNoticeDto,
   RejectDto,
+  CorrectionApprovalDto,
 } from './fee.dto';
 import { NoticeService } from './notice.service';
 import { ReplacementService } from './replacement.service';
@@ -64,6 +66,7 @@ export class FeeController {
     private readonly batches: BatchService,
     private readonly notices: NoticeService,
     private readonly replacements: ReplacementService,
+    private readonly corrections: CorrectionApprovalService,
   ) {}
 
   // ---------------------------------------------------------------- draft
@@ -422,5 +425,25 @@ export class FeeController {
     @Headers('idempotency-key') key: string | undefined,
   ): Promise<NoticeDto> {
     return this.replacements.issue(actor, id, info(req, key));
+  }
+
+  // ---------------------------------------------------------------- meter-reading correction (S08-4)
+  /** api §8.4: served by FEE because it moves money (data-model §6A: FEE orchestrates MTR → PAY). */
+  @RequireAction(APPROVE_ACTION)
+  @Post('meter-reading-corrections/:id/approve')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'BQL duyệt đính chính chỉ số; tính lại tiền nước mọi kỳ bị ảnh hưởng, ghi chênh lệch',
+  })
+  @ApiHeader({ name: 'Idempotency-Key', required: true })
+  @ApiOkResponse({ type: CorrectionApprovalDto })
+  @ApiProblemResponses(400, 401, 403, 404, 409, 422)
+  approveCorrection(
+    @CurrentActor() actor: Actor,
+    @Param('id') id: string,
+    @Req() req: FeeRequest,
+    @Headers('idempotency-key') key: string | undefined,
+  ): Promise<CorrectionApprovalDto> {
+    return this.corrections.approve(actor, id, info(req, key));
   }
 }

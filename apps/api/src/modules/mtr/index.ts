@@ -6,3 +6,9 @@ export {
   type UnitConsumption,
 } from './consumption.reader';
 export { BillingPeriodReader, type PeriodInfo } from './period.reader';
+export {
+  CORRECTION_SUBJECT,
+  ReadingCorrections,
+  type CorrectionImpact,
+  type CorrectionRef,
+} from './correction.gate';
