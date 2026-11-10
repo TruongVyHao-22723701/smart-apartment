@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import { Writable } from 'node:stream';
-import { BadRequestException, Controller, Get, type INestApplication } from '@nestjs/common';
+import { BadRequestException, Controller, Get, Param, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -15,6 +15,10 @@ const LEAK = 'SELECT * FROM person WHERE phone = 0900000099';
 @Public()
 @Controller('test-errors')
 class ErrorsController {
+  @Get('sqlstate/:code')
+  sqlstate(@Param('code') code: string): never {
+    throw Object.assign(new Error(LEAK), { code, detail: LEAK, table: 'person' });
+  }
   @Get('business')
   business(): never {
     throw new AppError(
@@ -128,5 +132,30 @@ describe('errors as application/problem+json (api-contract §3)', () => {
   it('an unknown route is a 404 NOT_FOUND problem', async () => {
     const res = await request(app.getHttpServer()).get('/api/v1/no-such-route').expect(404);
     expect(res.body).toMatchObject({ status: 404, code: 'NOT_FOUND' });
+  });
+
+  it.each([
+    ['55P03', 409, 'DB_BUSY'],
+    ['40P01', 409, 'DB_BUSY'],
+    ['40001', 409, 'DB_BUSY'],
+    ['57014', 503, 'DB_TIMEOUT'],
+  ])('maps SQLSTATE %s to a sanitized retryable problem', async (state, status, code) => {
+    const res = await request(app.getHttpServer())
+      .get(`/api/v1/test-errors/sqlstate/${state}`)
+      .expect(Number(status));
+    expect(res.body).toMatchObject({ status, code, request_id: res.headers['x-request-id'] });
+    expect(res.headers['retry-after']).toBe('1');
+    expect(res.headers['content-type']).toMatch(/^application\/problem\+json/);
+    expect(JSON.stringify(res.body)).not.toContain(LEAK);
+    expect(res.body.detail).toBeUndefined();
+    expect(logLines.filter((line) => line.includes('0900000099'))).toEqual([]);
+  });
+
+  it('does not classify arbitrary driver errors as retryable', async () => {
+    const res = await request(app.getHttpServer())
+      .get('/api/v1/test-errors/sqlstate/23505')
+      .expect(500);
+    expect(res.body.code).toBe('INTERNAL');
+    expect(res.headers['retry-after']).toBeUndefined();
   });
 });
