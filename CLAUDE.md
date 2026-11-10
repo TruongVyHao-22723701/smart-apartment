@@ -63,7 +63,7 @@ cost-effective and defensible solutions.
   commit; ASK-level items (MVP, security/privacy, cost, unverified business rules) still go to the user.
 
 ## Parallel sessions and handoff (D-119)
-Follow `docs/plan/orchestration-v0.1.md`: one `coordinator` session, at most 2 Claude-started sessions running at once (D-120; sessions the user opens themselves are not limited), detach every session Claude starts,
+Follow `docs/plan/orchestration-v0.1.md`: one `coordinator` session, at most 3 Claude-started sessions running at once (D-129, was 2 in D-120; sessions the user opens themselves are not limited), detach every session Claude starts,
 model/effort by its §3 table, and hand off to a fresh session when `context_guard` reports ≥ 250k tokens (§4). Main session = Sonnet; Opus only via `opus-architect` or a session the user picks.
 
 ## Diagram skills

@@ -10,6 +10,7 @@ import { FeeModule } from './modules/fee';
 import { MtrModule } from './modules/mtr';
 import { PayModule } from './modules/pay';
 import { AmnModule } from './modules/amn';
+import { QrModule } from './modules/qr';
 import { MntModule } from './modules/mnt';
 import { TktModule } from './modules/tkt';
 import { NtfModule } from './modules/ntf';
@@ -75,6 +76,7 @@ export class AppModule {
         tkt,
         MntModule.register(auth, files, tkt, ntf),
         AmnModule.register(auth, space, ntf, pay),
+        QrModule.register(auth, space, cfg),
       ],
       controllers: [HealthController, RetentionController],
     };

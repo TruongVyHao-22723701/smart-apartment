@@ -19,6 +19,7 @@ export const APPROVED_VALUES = [
 export const TECHNICAL_VALUES = [
   { key: 'ai.a3.zscore', text: '3.0', type: 'decimal' },
   { key: 'max_delivery_attempts', text: '3', type: 'int' },
+  { key: 'qr.enabled', text: 'true', type: 'bool' },
 ];
 
 export const WATER_TIERS = [

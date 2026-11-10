@@ -1,6 +1,6 @@
 # Handoff — điều phối viên (coordinator), 10/11/2026 (lần 3)
 
-Vai trò/quy tắc: `docs/plan/orchestration-v0.1.md` §3-§4 (merge theo D-110; tối đa 2 session Claude-mở chạy cùng lúc, D-120; mỗi session mới `start_session` rồi `detach_session` ngay; một module một chủ; ASK dừng chờ người dùng). Trả lời tiếng Việt, ngắn. Model Sonnet medium; Opus cho slice khó (S08 = Opus high). Người dùng đã ủy quyền "cứ làm theo bạn" cho các câu hỏi nhỏ (D-127, D-128).
+Vai trò/quy tắc: `docs/plan/orchestration-v0.1.md` §3-§4 (merge theo D-110; tối đa 3 session Claude-mở chạy cùng lúc, D-129 (trước là 2, D-120); mỗi session mới `start_session` rồi `detach_session` ngay; một module một chủ; ASK dừng chờ người dùng). Trả lời tiếng Việt, ngắn. Model Sonnet medium; Opus cho slice khó (S08 = Opus high). Người dùng đã ủy quyền "cứ làm theo bạn" cho các câu hỏi nhỏ (D-127, D-128).
 
 ## Bài học vận hành
 - `start_session` chỉ chạy khi lượt đến từ lời người dùng; lượt do thông báo/tin nhắn session khác chỉ tạo được thẻ `own_initiative`. Sau khi mở: `detach_session`, `set_session_model`, `set_session_effort` (cần lặp lại với trường `session` nếu hook đòi), rồi `get_session` kiểm. Worktree mới cắt từ nhánh cũ: luôn nhắn "git fetch && rebase origin/main" ngay.
