@@ -43,7 +43,7 @@ song song cùng `T` (`Promise.all`) ⇒ đúng một thành công; move_payment:
 
 ## Trạng thái 10/11/2026 (session 1 dừng ở ~260k token, bàn giao)
 Nhánh `claude/s08-3-move-payment` (cắt từ `main` sau #152), commit "feat(pay): reverse, move and refund payments (S08-3)". Đã có:
-- Migration `20261110130000_pay_reversal_refund.sql`: UNIQUE `payment_txn_reverses_key` (RC-07), guard `payment_txn_kind_guard`.
+- Migration `20261110140000_pay_reversal_refund.sql` (đổi từ 130000 vì trùng `qr_move_request` trên main): UNIQUE `payment_txn_reverses_key` (RC-07), guard `payment_txn_kind_guard`.
 - `ledger.service.ts`: `assessCreditReversal` (thuần, §5.3.1 + RC-02/03/06), `creditReversalCheck` (khóa căn, RC-01 khẳng định căn +
   so C), `reversePaymentLines`, `postRefund`, `postPayment(adjustmentId)`, `netCharge` trừ đảo (S81-02).
 - `payment-correction.ts` (`PaymentCorrection`): `receipt` (u = COALESCE), `assertCreditUntouched` (409 + log khi lớp bảo vệ),
