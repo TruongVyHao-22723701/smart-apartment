@@ -1,5 +1,7 @@
 import { type DynamicModule, Module } from '@nestjs/common';
 import { ConsumptionReader, PgConsumptionReader } from './consumption.reader';
+import { MeterChangeController } from './change.controller';
+import { MeterChangeService } from './change.service';
 import { PgReadingCorrections, ReadingCorrections } from './correction.gate';
 import { CorrectionService } from './correction.service';
 import { MeterController } from './mtr.controller';
@@ -25,9 +27,10 @@ export class MtrModule {
     return {
       module: MtrModule,
       imports: [auth, files, cfg, space],
-      controllers: [MeterController],
+      controllers: [MeterController, MeterChangeController],
       providers: [
         PeriodService,
+        MeterChangeService,
         ReadingService,
         ReplacementService,
         CorrectionService,

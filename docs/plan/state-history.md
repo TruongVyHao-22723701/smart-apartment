@@ -5,6 +5,8 @@ Thêm dòng mới ở đầu mục 1 khi kết thúc task; `STATE.md` chỉ gi�
 
 ## 1. Nhật ký
 
+- 10/11/2026: FR-MTR-05 (`codex/mtr-meter-changes`): 3 endpoint đề nghị/list/duyệt danh mục qua master_data_change + ApprovalPort; giữ D-077, không mở cư dân, maker ≠ approver luôn bật; test danh mục PostgreSQL mới 16 PASS và NT-A 58 PASS; bàn giao `handoff-mtr-meter-changes.md`, coordinator review/merge.
+
 - 10/11/2026: S14-1 QR khách/shipper (`claude/s14-1-qr-pass`, D-129, brief `docs/handoff/codex/slice-15-s14.md`): migration gate/access_pass/gate_scan_log, module QR (tạo QR 128 bit hiển thị một lần, giới hạn 5/căn dưới khóa căn AF-025, thu hồi, handler `ResidencyEnded`, cờ `qr.enabled`), seed cổng, FE `/access-passes` + bộ sinh QR viết tay (giải mã lại bằng OpenCV). S14-2 kế tiếp; S14-3/4 chờ PoC-6
 - 10/11/2026: L0B-6 PR #135 (`codex/l0b-6-killswitch`): đồng bộ main bằng merge, nhận Clock fix TKT #145, sinh lại db:types/OpenAPI/api client; RV-02/RV-05 đã có trong README/test, opus review đã xong theo người dùng. Kết quả kiểm chứng/CI cập nhật ở PR; không force-push hoặc merge PR.
 - 10/11/2026: S08-4 đính chính chỉ số đã khóa (`claude/s08-4-final`, PR #152, FR-MTR-07/09, D-127): MTR `meter_reading_correction` + request/list/reject (PROPOSAL), FEE duyệt (khóa kỳ shared → căn → đồng hồ → dòng đính chính), PAY ghi Δ thành `adjust_notice` đã duyệt ở kỳ mở sớm nhất; 13 test (PoC-7, S81-10, approve∥reject); opus review 0 High/5 Medium (S84-01/02/04 sửa, S84-03 ASK BQT, S84-05 platform). Handoff S08-3: `docs/plan/handoff-s08-3.md`.
