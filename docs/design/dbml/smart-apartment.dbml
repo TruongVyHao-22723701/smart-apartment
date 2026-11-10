@@ -1228,7 +1228,7 @@ Table staff_alert {
   id bigint [pk, increment]
   user_id bigint [not null, note: 'người nhận (nhân viên); một dòng mỗi người nhận, chọn lúc tạo theo role_assignment hiệu lực + tòa; read_at là của riêng người đó']
   building_id bigint [note: 'tòa của đối tượng; null = cấp dự án (chỉ người nhận vai trò global, AF-013)']
-  kind varchar(40) [not null, note: 'ticket_overdue (FR-TKT-05), urgent_report (FR-EMG-01), ai_urgent_hint (FR-AI-03), maintenance_overdue (FR-MNT-07), residency_review_due (FR-RES-08), booking_debt_warning (FR-AMN-06), notice_unread (FR-NTF-07)']
+  kind varchar(40) [not null, note: 'ticket_overdue (FR-TKT-05), urgent_report (FR-EMG-01), ai_urgent_hint (FR-AI-03), maintenance_overdue (FR-MNT-07), residency_review_due (FR-RES-08), booking_debt_warning (FR-AMN-06), amenity_noshow_threshold (FR-AMN-05, CR-007), notice_unread (FR-NTF-07)']
   object_type varchar(40) [not null]
   object_id bigint [not null]
   dedupe_key varchar(150) [not null, unique, note: 'chống tạo lại khi job chạy lại: kind:object_type:object_id:slot:user_id']

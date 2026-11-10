@@ -3155,7 +3155,7 @@ export interface components {
         StaffAlertDto: {
             id: string;
             /** @enum {string} */
-            kind: "ticket_overdue" | "urgent_report" | "ai_urgent_hint" | "maintenance_overdue" | "residency_review_due" | "booking_debt_warning" | "notice_unread";
+            kind: "ticket_overdue" | "urgent_report" | "ai_urgent_hint" | "maintenance_overdue" | "residency_review_due" | "booking_debt_warning" | "amenity_noshow_threshold" | "notice_unread";
             object_type: string;
             object_id: string;
             building_id: string | null;

@@ -337,7 +337,7 @@ Cổng CI: **mọi ca dưới đây phải đạt** trước khi gộp.
 
 ### 14.1. Nhóm A — ma trận action × vai trò (sinh từ dữ liệu, kỳ vọng độc lập)
 
-NT-A1: với **mỗi cặp (vai trò, action)** của §5.2 (1.305 cặp, 145 action × 9 vai trò; số sinh tự động ở dòng Quy mô) sinh một ca: cặp được cấp ⇒ cho phép trong phạm vi hợp lệ; cặp không được cấp ⇒ 403/404 và có `authz.denied`. Cổng này kiểm cả ô có giá trị (không chỉ ô "–"), ví dụ BQT `ticket.close` bị chặn dù BQT có `ticket_summary.read`; Bảo vệ `vehicle.approve` bị chặn dù có `vehicle.lookup`; Kế toán `fee_notice.approve` bị chặn dù có `fee_notice.review`.
+NT-A1: với **mỗi cặp (vai trò, action)** của §5.2 (1.323 cặp, 147 action × 9 vai trò; số sinh tự động ở dòng Quy mô) sinh một ca: cặp được cấp ⇒ cho phép trong phạm vi hợp lệ; cặp không được cấp ⇒ 403/404 và có `authz.denied`. Cổng này kiểm cả ô có giá trị (không chỉ ô "–"), ví dụ BQT `ticket.close` bị chặn dù BQT có `ticket_summary.read`; Bảo vệ `vehicle.approve` bị chặn dù có `vehicle.lookup`; Kế toán `fee_notice.approve` bị chặn dù có `fee_notice.review`.
 NT-A2: **kỳ vọng độc lập với Policy:** bảng kỳ vọng nằm trong tệp fixture kiểm thử riêng, tạo từ SRS §3 và được người rà soát đối chiếu từng hàng; test **không** import dữ liệu Policy để tự xác nhận. Một kiểm tự động phụ: ô "–" trong SRS ⇒ vai trò không có action nào trong hàng.
 NT-A3: ca riêng cho phân biệt đọc / tạo / thu hồi / duyệt: người tạo QR và BQL thu hồi được, Hành chính chỉ đọc; V không tự thành quyền revoke (FR-QR-06).
 
@@ -504,7 +504,7 @@ Ma trận §5 sinh lại bằng `scripts/perm_build.py` từ SRS §3 rev.1 (49 h
 
 ### 20.1. Sửa đổi rev.4 — Gate 3 (30/10/2026; PROPOSAL, D-081)
 
-Không thêm action: `GET /me/alerts` dùng `session` (chỉ dòng của người gọi), hoàn tiền dùng `adjustment.request`/`adjustment.approve`; ma trận giữ 145 action, 216 cặp.
+Không thêm action: `GET /me/alerts` dùng `session` (chỉ dòng của người gọi), hoàn tiền dùng `adjustment.request`/`adjustment.approve`; ma trận giữ 145 action, 216 cặp (ở rev.4; CR-007 sau đó thêm 2 action AMN: 147 action, 218 cặp, 1323 cặp tổng, xem §5.2 "Quy mô").
 
 | Quy tắc | Căn cứ | Ca kiểm |
 |---|---|---|

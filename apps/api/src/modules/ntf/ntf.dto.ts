@@ -43,6 +43,7 @@ export const ALERT_KINDS = [
   'maintenance_overdue',
   'residency_review_due',
   'booking_debt_warning',
+  'amenity_noshow_threshold',
   'notice_unread',
 ] as const;
 export type AnnouncementKind = string;
