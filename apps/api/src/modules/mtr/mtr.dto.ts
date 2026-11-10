@@ -223,3 +223,74 @@ export class ListReplacementsQuery {
 
   @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(40) cursor?: string;
 }
+
+// ------------------------------------------------------------------ corrections (FR-MTR-07, FR-MTR-09)
+export class RequestCorrectionDto {
+  @ApiProperty({ description: 'Điểm đọc đã khóa cần đính chính' }) @Matches(ID) reading_id!: string;
+
+  @ApiProperty({ example: 190000, description: 'Giá trị đúng của điểm đọc (m³ × 1000)' })
+  @IsInt()
+  @Min(0)
+  @Max(MAX_VALUE)
+  corrected_value_m3_x1000!: number;
+
+  @ApiProperty({ description: 'Lý do; không ghi dữ liệu cá nhân (D-022)' })
+  @Transform(trim)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(500)
+  reason!: string;
+
+  @ApiProperty({ description: 'Tệp chứng cứ đã tải lên (purpose evidence)' })
+  @Matches(ID)
+  evidence_file_id!: string;
+}
+
+export class RejectCorrectionDto {
+  @ApiProperty({ description: 'Lý do từ chối (bắt buộc)' })
+  @Transform(trim)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(500)
+  reason!: string;
+}
+
+export class CorrectionImpactDto {
+  @ApiProperty() period_id!: string;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Căn chịu tiền; null với đồng hồ tổng',
+  })
+  unit_id!: string | null;
+}
+
+export class MeterReadingCorrectionDto {
+  @ApiProperty() id!: string;
+  @ApiProperty() reading_id!: string;
+  @ApiProperty() meter_id!: string;
+  @ApiProperty() building_id!: string;
+  @ApiProperty() period_id!: string;
+  @ApiProperty({ description: 'Giá trị gốc của điểm đọc (không đổi)' })
+  original_value_m3_x1000!: number;
+  @ApiProperty() corrected_value_m3_x1000!: number;
+  @ApiProperty() reason!: string;
+  @ApiProperty() evidence_file_id!: string;
+  @ApiProperty() requested_by!: string;
+  @ApiProperty({ enum: REPLACEMENT_STATUSES }) status!: string;
+  @ApiProperty({ type: String, nullable: true }) decided_by!: string | null;
+  @ApiProperty({ type: String, nullable: true }) reject_reason!: string | null;
+  @ApiProperty({
+    type: [CorrectionImpactDto],
+    description: 'Kỳ có lượng tiêu thụ đổi (kỳ của điểm đọc và của điểm đọc kế tiếp)',
+  })
+  affected!: CorrectionImpactDto[];
+  @ApiProperty() created_at!: string;
+}
+
+export class MeterReadingCorrectionListDto {
+  @ApiProperty({ type: [MeterReadingCorrectionDto] }) items!: MeterReadingCorrectionDto[];
+  @ApiProperty({ type: String, nullable: true }) next_cursor!: string | null;
+}
+
+export class ListCorrectionsQuery extends ListReplacementsQuery {}

@@ -332,6 +332,20 @@ export class LedgerService {
     return Number(first.net);
   }
 
+  /** Receivables made from these notice lines (FEE knows its lines, PAY its receivables), by line id. */
+  async receivablesOfLines(
+    tx: TxContext,
+    noticeLineIds: readonly string[],
+  ): Promise<Map<string, string>> {
+    if (noticeLineIds.length === 0) return new Map();
+    const rows = await tx.db
+      .selectFrom('receivable')
+      .select(['id', 'notice_line_id'])
+      .where('notice_line_id', 'in', [...noticeLineIds])
+      .execute();
+    return new Map(rows.map((r) => [r.notice_line_id, r.id]));
+  }
+
   /** Balance still owed on one receivable (may be negative only inside a FR-PAY-17 posting). */
   async receivableBalance(tx: TxContext, receivableId: string): Promise<number> {
     const row = await tx.db
