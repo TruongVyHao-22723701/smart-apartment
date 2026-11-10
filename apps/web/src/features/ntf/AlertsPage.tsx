@@ -14,6 +14,7 @@ const KIND: Record<string, string> = {
   maintenance_overdue: 'Bảo trì quá hạn',
   residency_review_due: 'Đến hạn rà soát danh sách cư dân',
   booking_debt_warning: 'Cảnh báo nợ khi đặt chỗ',
+  amenity_noshow_threshold: 'Căn vắng mặt nhiều lần khi đặt tiện ích',
   notice_unread: 'Thông báo còn người chưa đọc',
 };
 

@@ -22,6 +22,7 @@ import {
   localDate,
   lockUnitQuota,
   minuteOfDay,
+  quarterOf,
   notFound,
   pgCode,
   quotaWindow,
@@ -46,6 +47,8 @@ import { AmenityService } from './amenity.service';
 type BookingRow = Selectable<DB['amenity_booking']>;
 
 const OWNER = 'amenity_booking';
+/** FR-AMN-05 "(3 lần/quý)" when the rule leaves `noshow_threshold` empty. */
+const DEFAULT_NOSHOW_THRESHOLD = 3;
 const iso = (d: Date | null) => (d === null ? null : d.toISOString());
 const encodeCursor = (id: string) => Buffer.from(`b:${id}`).toString('base64url');
 function decodeCursor(cursor: string): string {
@@ -433,9 +436,43 @@ export class BookingService {
           after: { status: 'no_show' },
           correlationId: req.requestId,
         });
+        await this.remindNoShows(tx, found);
         return this.dto(await this.load(tx, id));
       }),
     );
+  }
+
+  /**
+   * FR-AMN-05: once a unit's no-shows on one amenity reach the threshold of the rule the booking was
+   * made under (default 3) within the calendar quarter, Hành chính of the building gets one alert per
+   * unit, amenity and quarter. It only reminds: nothing is locked and no resident is told.
+   */
+  private async remindNoShows(tx: TxContext, b: BookingRow): Promise<void> {
+    const rule = await tx.db
+      .selectFrom('amenity_rule')
+      .select('noshow_threshold')
+      .where('id', '=', b.rule_id)
+      .executeTakeFirstOrThrow();
+    const threshold = rule.noshow_threshold ?? DEFAULT_NOSHOW_THRESHOLD;
+    const quarter = quarterOf(localDate(b.start_at));
+    const count = await tx.db
+      .selectFrom('amenity_booking')
+      .select((eb) => eb.fn.countAll<string>().as('n'))
+      .where('unit_id', '=', b.unit_id)
+      .where('amenity_id', '=', b.amenity_id)
+      .where('status', '=', 'no_show')
+      .where('start_at', '>=', quarter.from)
+      .where('start_at', '<', quarter.to)
+      .executeTakeFirstOrThrow();
+    if (Number(count.n) < threshold) return;
+    await this.notify.raiseStaffAlert(tx, {
+      kind: 'amenity_noshow_threshold',
+      objectType: 'amenity',
+      objectId: b.amenity_id,
+      buildingId: b.building_id,
+      roles: ['ADMIN_CSKH'],
+      slot: `${b.unit_id}:${quarter.key}`,
+    });
   }
 
   // ---------------------------------------------------------------- cancel

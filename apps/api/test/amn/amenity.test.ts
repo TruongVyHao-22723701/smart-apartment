@@ -513,9 +513,7 @@ describe.skipIf(!hasDb)('AMN amenities and bookings (T08-S12)', { timeout: 120_0
       expect(made.body.status).toBe('requested');
       await hour(res2, id, unit2, 6, 15).expect(409);
       await post(res1, `/amenity-bookings/${made.body.id}/approve`).expect(403);
-      await post(hcB, `/amenity-bookings/${made.body.id}/approve`).expect((r) =>
-        expect([403, 404]).toContain(r.status),
-      );
+      await post(hcB, `/amenity-bookings/${made.body.id}/approve`).expect(404);
       const pending = await get(hcA, '/amenity-bookings').expect(200);
       expect(pending.body.items.map((b: { id: string }) => b.id)).toContain(made.body.id);
       expect(pending.body.items.every((b: { status: string }) => b.status === 'requested')).toBe(
@@ -556,9 +554,7 @@ describe.skipIf(!hasDb)('AMN amenities and bookings (T08-S12)', { timeout: 120_0
       const made = await hour(res1, id, unit1, 5, 10).expect(201);
       await post(res1, `/amenity-bookings/${made.body.id}/reject`).expect(403);
       await post(guard, `/amenity-bookings/${made.body.id}/reject`).expect(403);
-      await post(hcB, `/amenity-bookings/${made.body.id}/reject`).expect((r) =>
-        expect([403, 404]).toContain(r.status),
-      );
+      await post(hcB, `/amenity-bookings/${made.body.id}/reject`).expect(404);
       await post(res1, `/amenity-bookings/zz/reject`).expect(403);
       await post(hcA, `/amenity-bookings/999999999999/reject`).expect(404);
       const done = await post(hcA, `/amenity-bookings/${made.body.id}/reject`).expect(200);
@@ -599,9 +595,7 @@ describe.skipIf(!hasDb)('AMN amenities and bookings (T08-S12)', { timeout: 120_0
       const made = await hour(res1, id, unit1, 3, 15).expect(201);
       await post(hcA, `/amenity-bookings/${made.body.id}/no-show`).expect(409); // not started yet
       await post(res1, `/amenity-bookings/${made.body.id}/no-show`).expect(403);
-      await post(hcB, `/amenity-bookings/${made.body.id}/no-show`).expect((r) =>
-        expect([403, 404]).toContain(r.status),
-      );
+      await post(hcB, `/amenity-bookings/${made.body.id}/no-show`).expect(404);
       await past(made.body.id); // sessions run on the same clock, so move the booking instead
       const done = await post(hcA, `/amenity-bookings/${made.body.id}/no-show`).expect(200);
       expect(done.body.status).toBe('no_show');
@@ -625,6 +619,35 @@ describe.skipIf(!hasDb)('AMN amenities and bookings (T08-S12)', { timeout: 120_0
       await past(made.body.id);
       await post(hcA, `/amenity-bookings/${made.body.id}/no-show`).expect(200);
       expect((await brow(made.body.id)).status).toBe('no_show');
+    });
+
+    it('FR-AMN-05: reaching the threshold in a quarter alerts Hành chính of the building once; nothing is locked', async () => {
+      const id = await makeAmenity({ ...SLOT_RULE, noshow_threshold: 2 });
+      const alerts = async () =>
+        (
+          await owner.query(
+            `SELECT user_id, building_id FROM staff_alert WHERE kind = 'amenity_noshow_threshold' AND object_id = $1`,
+            [id],
+          )
+        ).rows as { user_id: string; building_id: string }[];
+      const miss = async (day: number, h: number, unit: string, who: Session) => {
+        const made = await hour(who, id, unit, day, h).expect(201);
+        await past(made.body.id);
+        await post(hcA, `/amenity-bookings/${made.body.id}/no-show`).expect(200);
+      };
+      await miss(3, 9, unit1, res1);
+      expect(await alerts()).toHaveLength(0);
+      await miss(4, 9, unit1, res1);
+      const raised = await alerts();
+      expect(raised.length).toBeGreaterThan(0);
+      expect(raised.every((a) => String(a.building_id) === buildingA)).toBe(true);
+      expect(raised.map((a) => String(a.user_id))).toContain(hcA.userId);
+      expect(raised.map((a) => String(a.user_id))).not.toContain(bql.userId);
+      await miss(5, 9, unit1, res1);
+      expect(await alerts()).toHaveLength(raised.length); // once per unit, amenity and quarter
+      await miss(3, 11, unit2, res2);
+      expect(await alerts()).toHaveLength(raised.length); // another unit counts on its own
+      await hour(res1, id, unit1, 6, 9).expect(201); // not locked
     });
   });
 
