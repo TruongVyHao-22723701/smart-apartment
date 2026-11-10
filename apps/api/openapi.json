@@ -14889,6 +14889,385 @@
         ]
       }
     },
+    "/move-requests": {
+      "get": {
+        "operationId": "MoveRequestController_list",
+        "parameters": [
+          {
+            "name": "unit_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "building_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "approved",
+                "rejected",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoveRequestListDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Yêu cầu chuyển đồ/thi công: của căn (cư dân), của tòa (Hành chính, BQL) hoặc đã duyệt hôm nay (bảo vệ)",
+        "tags": [
+          "qr"
+        ]
+      },
+      "post": {
+        "operationId": "MoveRequestController_create",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMoveRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoveRequestDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Cư dân gửi yêu cầu chuyển đồ/thi công (chờ duyệt, chưa có QR)",
+        "tags": [
+          "qr"
+        ]
+      }
+    },
+    "/move-requests/{id}/approve": {
+      "post": {
+        "operationId": "MoveRequestController_approve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveMoveRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoveRequestDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Hành chính/BQL duyệt: cấp QR theo ngày, ca và cổng trong cùng giao dịch",
+        "tags": [
+          "qr"
+        ]
+      }
+    },
+    "/gates": {
+      "get": {
+        "operationId": "GateController_list",
+        "parameters": [
+          {
+            "name": "unit_id",
+            "required": true,
+            "in": "query",
+            "description": "Căn của cư dân; trả cổng đang hoạt động của tòa chứa căn",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GateListDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Cổng đang hoạt động của tòa chứa căn của cư dân",
+        "tags": [
+          "qr"
+        ]
+      }
+    },
     "/jobs/{id}": {
       "get": {
         "operationId": "JobsController_get",
@@ -22260,6 +22639,216 @@
             "description": "Bắt buộc khi BQL thu hồi QR của người khác (REASON_REQUIRED)"
           }
         }
+      },
+      "MoveRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "unit_id": {
+            "type": "string"
+          },
+          "building_id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "move",
+              "construction"
+            ]
+          },
+          "planned_date": {
+            "type": "string",
+            "example": "2026-11-20"
+          },
+          "shift": {
+            "type": "string",
+            "enum": [
+              "morning",
+              "afternoon",
+              "all_day"
+            ]
+          },
+          "gate_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "cancelled"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decided_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "pass": {
+            "nullable": true,
+            "description": "QR đã cấp (chỉ khi đã duyệt)",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccessPassDto"
+              }
+            ]
+          },
+          "token": {
+            "type": "string",
+            "nullable": true,
+            "description": "Mã dựng QR; chỉ trả cho cư dân của căn khi QR còn hiệu lực. Nhân sự và bảo vệ không nhận mã."
+          }
+        },
+        "required": [
+          "id",
+          "unit_id",
+          "building_id",
+          "kind",
+          "planned_date",
+          "shift",
+          "gate_id",
+          "status",
+          "note",
+          "created_at",
+          "decided_at",
+          "pass",
+          "token"
+        ]
+      },
+      "MoveRequestListDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "false khi tính năng QR đang tắt (qr.enabled)"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MoveRequestDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "enabled",
+          "items",
+          "next_cursor"
+        ]
+      },
+      "CreateMoveRequestDto": {
+        "type": "object",
+        "properties": {
+          "unit_id": {
+            "type": "string",
+            "description": "Căn gửi yêu cầu (quan hệ cư trú hiệu lực của người gọi)"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "move",
+              "construction"
+            ]
+          },
+          "planned_date": {
+            "type": "string",
+            "description": "Ngày dự kiến (giờ Việt Nam), không trước hôm nay",
+            "example": "2026-11-20"
+          },
+          "shift": {
+            "type": "string",
+            "enum": [
+              "morning",
+              "afternoon",
+              "all_day"
+            ],
+            "description": "Ca; bỏ trống = cả ngày"
+          },
+          "gate_id": {
+            "type": "string",
+            "description": "Cổng; bỏ trống = mọi cổng của tòa"
+          },
+          "note": {
+            "type": "string",
+            "description": "Nội dung yêu cầu"
+          },
+          "residency_id": {
+            "type": "string",
+            "description": "Chỉ cần khi người gọi có nhiều quan hệ hiệu lực trên căn"
+          }
+        },
+        "required": [
+          "unit_id",
+          "kind",
+          "planned_date"
+        ]
+      },
+      "ApproveMoveRequestDto": {
+        "type": "object",
+        "properties": {
+          "gate_id": {
+            "type": "string",
+            "description": "Đổi cổng khi duyệt; bỏ trống = giữ cổng của yêu cầu"
+          },
+          "uses": {
+            "type": "number",
+            "description": "Số lượt vào; bỏ trống = mặc định cấu hình"
+          }
+        }
+      },
+      "GateDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "building_id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "building_id",
+          "code",
+          "name"
+        ]
+      },
+      "GateListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GateDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
       },
       "JobChildrenDto": {
         "type": "object",
