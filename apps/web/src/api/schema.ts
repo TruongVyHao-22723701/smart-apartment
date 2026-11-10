@@ -805,6 +805,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/meter-reading-corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Đính chính chỉ số (người đề nghị: của mình; người đọc: theo tòa) */
+        get: operations["MeterController_listCorrections"];
+        put?: never;
+        /** Đề nghị đính chính chỉ số đã khóa (chỉ-thêm, một bản chờ mỗi điểm đọc) */
+        post: operations["MeterController_requestCorrection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/meter-reading-corrections/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chi tiết một đính chính chỉ số */
+        get: operations["MeterController_getCorrection"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/meter-reading-corrections/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** BQL từ chối đính chính (lý do bắt buộc; PROPOSAL) */
+        post: operations["MeterController_rejectCorrection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/announcements": {
         parameters: {
             query?: never;
@@ -1602,6 +1654,23 @@ export interface paths {
         put?: never;
         /** Phát hành bản thay thế đã duyệt: cùng giao dịch kiểm lại chưa có thu, đảo khoản phải thu cũ, bản cũ → replaced */
         post: operations["FeeController_issueNotice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/meter-reading-corrections/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** BQL duyệt đính chính chỉ số; tính lại tiền nước mọi kỳ bị ảnh hưởng, ghi chênh lệch */
+        post: operations["FeeController_approveCorrection"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3158,6 +3227,52 @@ export interface components {
             /** @description Lý do thay/quay vòng; không ghi dữ liệu cá nhân (D-022) */
             reason: string;
         };
+        CorrectionImpactDto: {
+            period_id: string;
+            /** @description Căn chịu tiền; null với đồng hồ tổng */
+            unit_id: string | null;
+        };
+        MeterReadingCorrectionDto: {
+            id: string;
+            reading_id: string;
+            meter_id: string;
+            building_id: string;
+            period_id: string;
+            /** @description Giá trị gốc của điểm đọc (không đổi) */
+            original_value_m3_x1000: number;
+            corrected_value_m3_x1000: number;
+            reason: string;
+            evidence_file_id: string;
+            requested_by: string;
+            /** @enum {string} */
+            status: "pending" | "approved" | "rejected" | "cancelled";
+            decided_by: string | null;
+            reject_reason: string | null;
+            /** @description Kỳ có lượng tiêu thụ đổi (kỳ của điểm đọc và của điểm đọc kế tiếp) */
+            affected: components["schemas"]["CorrectionImpactDto"][];
+            created_at: string;
+        };
+        MeterReadingCorrectionListDto: {
+            items: components["schemas"]["MeterReadingCorrectionDto"][];
+            next_cursor: string | null;
+        };
+        RequestCorrectionDto: {
+            /** @description Điểm đọc đã khóa cần đính chính */
+            reading_id: string;
+            /**
+             * @description Giá trị đúng của điểm đọc (m³ × 1000)
+             * @example 190000
+             */
+            corrected_value_m3_x1000: number;
+            /** @description Lý do; không ghi dữ liệu cá nhân (D-022) */
+            reason: string;
+            /** @description Tệp chứng cứ đã tải lên (purpose evidence) */
+            evidence_file_id: string;
+        };
+        RejectCorrectionDto: {
+            /** @description Lý do từ chối (bắt buộc) */
+            reason: string;
+        };
         CreateAnnouncementDto: {
             /**
              * @description general cần BQL duyệt; urgent phát ngay
@@ -3759,6 +3874,32 @@ export interface components {
             reason: string;
             /** @description Kỳ gốc nếu là dòng điều chỉnh (FR-PAY-14) */
             adjust_origin_period_id?: string;
+        };
+        CorrectionPeriodResultDto: {
+            period_id: string;
+            /**
+             * @description posted = ghi chênh lệch; no_difference = Δ 0; not_issued = kỳ chưa phát hành, nháp sẽ tính lại
+             * @enum {string}
+             */
+            outcome: "posted" | "no_difference" | "not_issued";
+            notice_id?: string;
+            /** @description Tiền nước đúng tính lại (biểu giá kỳ gốc) */
+            correct_amount_vnd?: number;
+            /** @description Tổng phải thu đã ghi (gồm điều chỉnh trước) */
+            recorded_vnd?: number;
+            delta_vnd: number;
+            adjustment_id?: string;
+            booking_period_id?: string;
+            credit_in_vnd?: number;
+            ledger_entry_ids?: string[];
+        };
+        CorrectionApprovalDto: {
+            id: string;
+            /** @enum {string} */
+            status: "approved";
+            reading_id: string;
+            corrected_value_m3_x1000: number;
+            periods: components["schemas"]["CorrectionPeriodResultDto"][];
         };
         CreateTicketDto: {
             /** @description Bắt buộc với cư dân; nhân viên có thể bỏ trống cho khu vực công cộng */
@@ -8155,6 +8296,264 @@ export interface operations {
             };
         };
     };
+    MeterController_listCorrections: {
+        parameters: {
+            query?: {
+                status?: "pending" | "approved" | "rejected" | "cancelled";
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeterReadingCorrectionListDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    MeterController_requestCorrection: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestCorrectionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeterReadingCorrectionDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    MeterController_getCorrection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeterReadingCorrectionDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    MeterController_rejectCorrection: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectCorrectionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeterReadingCorrectionDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
     AnnouncementController_list: {
         parameters: {
             query?: {
@@ -11309,6 +11708,83 @@ export interface operations {
             };
             /** @description Lỗi (application/problem+json, api-contract §3) */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    FeeController_approveCorrection: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorrectionApprovalDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

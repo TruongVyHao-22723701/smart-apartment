@@ -232,6 +232,8 @@ Table meter_reading_correction {
   created_at timestamptz [not null, default: `now()`]
   indexes {
     reading_id [unique, note: 'partial: WHERE status = pending (một đính chính chờ mỗi điểm đọc)']
+    (reading_id, status, id) [note: 'giá trị hiệu lực = bản approved mới nhất']
+    (requested_by, id)
   }
   Note: '[APPEND-ONLY trừ status] Đính chính chỉ-thêm, BQL duyệt (FR-MTR-07, FR-MTR-09, D-063). Giá trị hiệu lực của điểm đọc = đính chính đã duyệt mới nhất. Duyệt và tính chênh lệch dưới khóa CHUNG theo căn (unit_id) lấy trước mọi khóa đồng hồ; đồng hồ tổng không sinh tiền thì khóa theo meter_id (REV1-03).'
 }

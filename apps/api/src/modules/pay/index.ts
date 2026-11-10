@@ -16,5 +16,10 @@ export {
   type LedgerViolation,
   type LedgerViolationCode,
 } from './ledger.reconciler';
+export {
+  CorrectionPosting,
+  type CorrectionDifference,
+  type CorrectionDifferencePosted,
+} from './correction-posting';
 export { NoticeFactsRegistry, type NoticeFacts, type NoticeFactsSource } from './notice-facts';
 export { ReminderService, parseReminderDays, stageFor } from './reminder.service';

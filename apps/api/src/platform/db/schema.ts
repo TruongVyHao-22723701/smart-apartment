@@ -126,6 +126,10 @@ export interface Adjustment {
   origin_period_id: Int8 | null;
   reason: string;
   requested_by: Int8;
+  /**
+   * FR-MTR-09: điều chỉnh do duyệt đính chính chỉ số sinh ra (không có approval_request riêng; quyết định là bước duyệt đính chính)
+   */
+  source_correction_id: Int8 | null;
   status: Generated<ApprovalStatus>;
   target_notice_id: Int8 | null;
   /**
@@ -738,6 +742,17 @@ export interface MeterReading {
   verified_by: Int8 | null;
 }
 
+export interface MeterReadingCorrection {
+  corrected_value_x1000: Int8;
+  created_at: Generated<Timestamp>;
+  evidence_file_id: Int8;
+  id: Generated<Int8>;
+  reading_id: Int8;
+  reason: string;
+  requested_by: Int8;
+  status: Generated<ApprovalStatus>;
+}
+
 export interface MeterReplacement {
   created_at: Generated<Timestamp>;
   id: Generated<Int8>;
@@ -1146,6 +1161,7 @@ export interface DB {
   master_data_change: MasterDataChange;
   meter: Meter;
   meter_reading: MeterReading;
+  meter_reading_correction: MeterReadingCorrection;
   meter_replacement: MeterReplacement;
   notice_delivery: NoticeDelivery;
   payment_assignment: PaymentAssignment;
