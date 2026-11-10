@@ -55,6 +55,10 @@ export type LedgerEntryType = "adjustment" | "allocation" | "charge" | "credit_a
 
 export type MeterKind = "master" | "unit";
 
+export type PassKind = "construction" | "guest" | "move" | "shipper";
+
+export type PassStatus = "active" | "exhausted" | "expired" | "pending" | "revoked";
+
 export type PaymentKind = "receipt" | "refund" | "reversal";
 
 export type PaymentMethod = "bank_qr" | "bank_transfer" | "cash";
@@ -69,6 +73,10 @@ export type ResidencyStatus = "active" | "ended" | "pending" | "rejected";
 
 export type ResidencyType = "cohabitant" | "owner" | "tenant";
 
+export type ScanDirection = "in" | "out";
+
+export type ScanResult = "allowed" | "denied_by_guard" | "denied_expired" | "denied_gate" | "denied_no_uses" | "denied_revoked" | "denied_unknown" | "recorded_out";
+
 export type ScopeType = "building" | "global" | "unit";
 
 export type TaskStatus = "assigned" | "done" | "due" | "overdue" | "submitted";
@@ -82,6 +90,27 @@ export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 export type VehicleStatus = "active" | "ended" | "pending" | "rejected";
 
 export type WoStatus = "assigned" | "confirmed" | "in_progress" | "submitted";
+
+export interface AccessPass {
+  building_id: Int8;
+  created_at: Generated<Timestamp>;
+  creator_residency_id: Int8;
+  gate_id: Int8 | null;
+  guest_label: string | null;
+  id: Generated<Int8>;
+  kind: PassKind;
+  max_uses: number;
+  move_request_id: Int8 | null;
+  remaining_uses: number;
+  revoke_reason: string | null;
+  revoked_at: Timestamp | null;
+  revoked_by: Int8 | null;
+  status: Generated<PassStatus>;
+  token_hash: string;
+  unit_id: Int8;
+  valid_from: Timestamp;
+  valid_until: Timestamp;
+}
 
 export interface Adjustment {
   /**
@@ -498,6 +527,30 @@ export interface FileObject {
    */
   storage_key: string;
   uploaded_by: Int8;
+}
+
+export interface Gate {
+  active: Generated<boolean>;
+  building_id: Int8;
+  code: string;
+  ended_on: Timestamp | null;
+  id: Generated<Int8>;
+  name: string;
+}
+
+export interface GateScanLog {
+  building_id: Int8;
+  deny_reason: string | null;
+  direction: ScanDirection;
+  gate_id: Int8;
+  guard_user_id: Int8;
+  id: Generated<Int8>;
+  is_backfill: Generated<boolean>;
+  occurred_at: Timestamp;
+  pass_id: Int8 | null;
+  presented_hash: string | null;
+  recorded_at: Generated<Timestamp>;
+  result: ScanResult;
 }
 
 export interface IdempotencyKey {
@@ -1065,6 +1118,7 @@ export interface WorkOrder {
 }
 
 export interface DB {
+  access_pass: AccessPass;
   adjustment: Adjustment;
   ai_control_event: AiControlEvent;
   amenity: Amenity;
@@ -1093,6 +1147,8 @@ export interface DB {
   fee_notice_line: FeeNoticeLine;
   fee_type: FeeType;
   file_object: FileObject;
+  gate: Gate;
+  gate_scan_log: GateScanLog;
   idempotency_key: IdempotencyKey;
   incident: Incident;
   incident_log: IncidentLog;
