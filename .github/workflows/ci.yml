@@ -74,6 +74,9 @@ jobs:
       - name: OpenAPI and typed client are not stale (T08-L0A-8)
         run: npm run openapi:check
       - run: npm test
+      - name: OpenAPI vs api-contract §8 drift (report only, T08-L0B-9)
+        run: node --test scripts/openapi_drift.test.mjs && node scripts/openapi_drift.mjs
+
       - name: Authorization gate (PoC-3, NT-A)
         run: npm run test:authz
       - name: Repo check (doc lint, decision log, secret scan)
