@@ -13,7 +13,7 @@ import { lockUnitPasses } from './qr.common';
  * transaction (mechanism B). Every pass still `pending`/`active` that the relation created is revoked with
  * `revoke_reason = 'residency_ended'`. Takes the same per-unit lock as a new pass, so a pass created in parallel is
  * either swept here or sees the ended relation. Idempotent: a second run finds nothing left. Ids and statuses only
- * in the audit rows. (Pending move requests of the relation are cancelled by S14-2.)
+ * in the audit rows. Pending move requests of the relation are cancelled too (S14-2).
  */
 @Injectable()
 export class QrResidencyEndedHandler implements OnModuleInit {
@@ -56,6 +56,33 @@ export class QrResidencyEndedHandler implements OnModuleInit {
         objectId: r.id,
         buildingId: r.building_id,
         after: { status: 'revoked' },
+        reason: 'residency_ended',
+      });
+    }
+    // A request still waiting for approval would get a pass later; it is cancelled instead (FR-QR-05).
+    const cancelled = await tx.db
+      .updateTable('move_request')
+      .set({ status: 'cancelled' })
+      .where('id', 'in', (eb) =>
+        eb
+          .selectFrom('move_request')
+          .select('id')
+          .where('residency_id', '=', p.residencyId)
+          .where('status', '=', 'pending')
+          .orderBy('id')
+          .forUpdate(),
+      )
+      .where('status', '=', 'pending')
+      .returning(['id', 'building_id'])
+      .execute();
+    for (const r of cancelled) {
+      await this.audit.record(tx, {
+        actorUserId: null,
+        action: 'move_request.cancel',
+        objectType: 'move_request',
+        objectId: r.id,
+        buildingId: r.building_id,
+        after: { status: 'cancelled' },
         reason: 'residency_ended',
       });
     }

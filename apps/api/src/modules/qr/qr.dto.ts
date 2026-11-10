@@ -138,3 +138,141 @@ export class AccessPassListDto {
   @ApiProperty({ type: [AccessPassDto] }) items!: AccessPassDto[];
   @ApiProperty({ type: String, nullable: true }) next_cursor!: string | null;
 }
+
+// ---------------------------------------------------------------- move requests (S14-2)
+
+export const MOVE_KINDS = ['move', 'construction'] as const;
+export const MOVE_SHIFTS = ['morning', 'afternoon', 'all_day'] as const;
+export const MOVE_STATUSES = ['pending', 'approved', 'rejected', 'cancelled'] as const;
+export type MoveKind = (typeof MOVE_KINDS)[number];
+export type MoveShift = (typeof MOVE_SHIFTS)[number];
+export type MoveStatus = (typeof MOVE_STATUSES)[number];
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+export class CreateMoveRequestDto {
+  @ApiProperty({ description: 'Căn gửi yêu cầu (quan hệ cư trú hiệu lực của người gọi)' })
+  @Matches(ID)
+  unit_id!: string;
+  @ApiProperty({ enum: MOVE_KINDS })
+  @IsIn(MOVE_KINDS)
+  kind!: MoveKind;
+  @ApiProperty({
+    description: 'Ngày dự kiến (giờ Việt Nam), không trước hôm nay',
+    example: '2026-11-20',
+  })
+  @Matches(DATE)
+  planned_date!: string;
+  @ApiProperty({ required: false, enum: MOVE_SHIFTS, description: 'Ca; bỏ trống = cả ngày' })
+  @IsOptional()
+  @IsIn(MOVE_SHIFTS)
+  shift?: MoveShift;
+  @ApiProperty({ required: false, description: 'Cổng; bỏ trống = mọi cổng của tòa' })
+  @IsOptional()
+  @Matches(ID)
+  gate_id?: string;
+  @ApiProperty({ required: false, description: 'Nội dung yêu cầu' })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(500)
+  note?: string;
+  @ApiProperty({
+    required: false,
+    description: 'Chỉ cần khi người gọi có nhiều quan hệ hiệu lực trên căn',
+  })
+  @IsOptional()
+  @Matches(ID)
+  residency_id?: string;
+}
+
+export class ApproveMoveRequestDto {
+  @ApiProperty({
+    required: false,
+    description: 'Đổi cổng khi duyệt; bỏ trống = giữ cổng của yêu cầu',
+  })
+  @IsOptional()
+  @Matches(ID)
+  gate_id?: string;
+  @ApiProperty({ required: false, description: 'Số lượt vào; bỏ trống = mặc định cấu hình' })
+  @IsOptional()
+  @Transform(toNumber)
+  @IsInt()
+  @Min(1)
+  @Max(200)
+  uses?: number;
+}
+
+export class ListMoveRequestsQuery {
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @Matches(ID)
+  unit_id?: string;
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @Matches(ID)
+  building_id?: string;
+  @ApiProperty({ required: false, enum: MOVE_STATUSES })
+  @IsOptional()
+  @IsIn(MOVE_STATUSES)
+  status?: MoveStatus;
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @Transform(toNumber)
+  @IsInt()
+  @Min(1)
+  @Max(MAX_LIMIT)
+  limit?: number;
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  cursor?: string;
+}
+
+export class MoveRequestDto {
+  @ApiProperty() id!: string;
+  @ApiProperty() unit_id!: string;
+  @ApiProperty() building_id!: string;
+  @ApiProperty({ enum: MOVE_KINDS }) kind!: MoveKind;
+  @ApiProperty({ example: '2026-11-20' }) planned_date!: string;
+  @ApiProperty({ enum: MOVE_SHIFTS }) shift!: MoveShift;
+  @ApiProperty({ type: String, nullable: true }) gate_id!: string | null;
+  @ApiProperty({ enum: MOVE_STATUSES }) status!: MoveStatus;
+  @ApiProperty({ type: String, nullable: true }) note!: string | null;
+  @ApiProperty({ type: String, format: 'date-time' }) created_at!: string;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true }) decided_at!: string | null;
+  @ApiProperty({ type: AccessPassDto, nullable: true, description: 'QR đã cấp (chỉ khi đã duyệt)' })
+  pass!: AccessPassDto | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description:
+      'Mã dựng QR; chỉ trả cho cư dân của căn khi QR còn hiệu lực. Nhân sự và bảo vệ không nhận mã.',
+  })
+  token!: string | null;
+}
+
+export class MoveRequestListDto {
+  @ApiProperty({ description: 'false khi tính năng QR đang tắt (qr.enabled)' }) enabled!: boolean;
+  @ApiProperty({ type: [MoveRequestDto] }) items!: MoveRequestDto[];
+  @ApiProperty({ type: String, nullable: true }) next_cursor!: string | null;
+}
+
+// ---------------------------------------------------------------- gates (D-130)
+
+export class ListGatesQuery {
+  @ApiProperty({ description: 'Căn của cư dân; trả cổng đang hoạt động của tòa chứa căn' })
+  @Matches(ID)
+  unit_id!: string;
+}
+
+export class GateDto {
+  @ApiProperty() id!: string;
+  @ApiProperty() building_id!: string;
+  @ApiProperty() code!: string;
+  @ApiProperty() name!: string;
+}
+
+export class GateListDto {
+  @ApiProperty({ type: [GateDto] }) items!: GateDto[];
+}
