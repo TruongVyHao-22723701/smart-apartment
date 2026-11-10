@@ -9,7 +9,8 @@ export type LedgerViolationCode =
   | 'charge_mismatch'
   | 'payment_unbalanced'
   | 'adjustment_mismatch'
-  | 'reversed_receivable_open';
+  | 'reversed_receivable_open'
+  | 'reversal_mismatch';
 
 export interface LedgerViolation {
   code: LedgerViolationCode;
@@ -152,6 +153,72 @@ export class LedgerReconciler {
         detail: `điều chỉnh ${r.id} (${r.status}): số ${r.amount_vnd}, ${r.n} bút toán, ròng ${r.net}, ${r.off} dòng ngoài kỳ ghi sổ`,
       });
     }
+    // S08-3: every reversal line is the exact opposite of its origin (data-model §5.4; DoD S08 "tổng dòng đảo = −tổng
+    // gốc"). The insert trigger enforces it; this catches lines written around it.
+    const mirrors = await sql<{ unit_id: string; id: string; amount: string; origin: string }>`
+      SELECT e.unit_id::text, e.id::text, e.amount_vnd::text AS amount, o.amount_vnd::text AS origin
+        FROM ledger_entry e
+        JOIN ledger_entry o ON o.id = e.reverses_entry_id
+       WHERE e.entry_type = 'reversal'
+         AND (${ids}::bigint[] IS NULL OR e.unit_id = ANY(${ids}::bigint[]))
+         AND (o.amount_vnd <> -e.amount_vnd OR o.unit_id <> e.unit_id OR o.account <> e.account
+              OR o.receivable_id IS DISTINCT FROM e.receivable_id)`.execute(tx.db);
+    for (const r of mirrors.rows) {
+      out.push({
+        code: 'reversal_mismatch',
+        unitId: r.unit_id,
+        detail: `bút toán đảo ${r.id}: ${r.amount}, dòng gốc ${r.origin}`,
+      });
+    }
+
+    // S08-3 (FR-PAY-15, AF-010): a reverse/move/refund adjustment has lines iff approved. Approved reverse/move: one
+    // reversal transaction of its receipt, whose lines reverse every line of that receipt; a move also books the
+    // amount again (−allocation + credit_in = amount) on its own unit. Approved refund: one refund line of −amount.
+    // Everything in its booking period.
+    const corrections = await sql<{
+      unit_id: string;
+      id: string;
+      kind: string;
+      status: string;
+      detail: string;
+    }>`
+      SELECT a.unit_id::text, a.id::text, a.kind::text, a.status::text,
+             concat_ws(', ',
+               'đảo ' || COALESCE(SUM(e.amount_vnd) FILTER (WHERE e.entry_type = 'reversal'), 0),
+               'gốc ' || COALESCE((SELECT SUM(t.amount_vnd) FROM ledger_entry t WHERE t.txn_id = a.target_txn_id), 0),
+               'ghi lại ' || COALESCE(SUM(CASE e.entry_type WHEN 'allocation' THEN -e.amount_vnd
+                                                           WHEN 'credit_in' THEN e.amount_vnd END), 0),
+               'hoàn ' || COALESCE(SUM(e.amount_vnd) FILTER (WHERE e.entry_type = 'refund'), 0)) AS detail
+        FROM adjustment a
+        LEFT JOIN ledger_entry e ON e.adjustment_id = a.id
+       WHERE a.kind IN ('reverse_payment', 'move_payment', 'refund')
+         AND (${ids}::bigint[] IS NULL OR a.unit_id = ANY(${ids}::bigint[]))
+       GROUP BY a.id
+      HAVING (a.status <> 'approved' AND COUNT(e.id) > 0)
+          OR (a.status = 'approved' AND (
+                COUNT(e.id) = 0
+                OR COUNT(e.id) FILTER (WHERE e.period_id IS DISTINCT FROM a.booking_period_id) > 0
+                OR (a.kind = 'refund' AND (COUNT(e.id) <> 1
+                      OR COALESCE(SUM(e.amount_vnd) FILTER (WHERE e.entry_type = 'refund'), 0) <> -a.amount_vnd))
+                OR (a.kind IN ('reverse_payment', 'move_payment') AND (
+                      (SELECT COUNT(*) FROM payment_txn p WHERE p.kind = 'reversal' AND p.reverses_txn_id = a.target_txn_id) <> 1
+                      OR COUNT(e.id) FILTER (WHERE e.entry_type = 'reversal')
+                         <> (SELECT COUNT(*) FROM ledger_entry t WHERE t.txn_id = a.target_txn_id)
+                      OR COALESCE(SUM(e.amount_vnd) FILTER (WHERE e.entry_type = 'reversal'), 0)
+                         <> -COALESCE((SELECT SUM(t.amount_vnd) FROM ledger_entry t WHERE t.txn_id = a.target_txn_id), 0)
+                      OR COALESCE(SUM(CASE e.entry_type WHEN 'allocation' THEN -e.amount_vnd
+                                                        WHEN 'credit_in' THEN e.amount_vnd END), 0)
+                         <> CASE a.kind WHEN 'move_payment' THEN a.amount_vnd ELSE 0 END
+                      OR COUNT(e.id) FILTER (WHERE e.entry_type IN ('allocation', 'credit_in')
+                                               AND e.unit_id <> a.unit_id) > 0))))`.execute(tx.db);
+    for (const r of corrections.rows) {
+      out.push({
+        code: 'adjustment_mismatch',
+        unitId: r.unit_id,
+        detail: `${r.kind} ${r.id} (${r.status}): ${r.detail}`,
+      });
+    }
+
     const reversed = await sql<{ unit_id: string; id: string; balance: string }>`
       SELECT r.unit_id::text, r.id::text, b.balance_vnd::text AS balance
         FROM receivable r

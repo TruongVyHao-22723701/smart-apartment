@@ -40,3 +40,29 @@ song song cùng `T` (`Promise.all`) ⇒ đúng một thành công; move_payment:
 ## Câu hỏi mở (ASK nếu chạm)
 - Mức duyệt sau đóng sổ cho FR-PAY-15 (nếu api/SRS không nói rõ).
 - Hoàn tiền: hình thức chi (tiền mặt/chuyển khoản) và chứng từ — chỉ ghi sổ, không tích hợp ngân hàng.
+
+## Trạng thái 10/11/2026 (session 1 dừng ở ~260k token, bàn giao)
+Nhánh `claude/s08-3-move-payment` (cắt từ `main` sau #152), commit "feat(pay): reverse, move and refund payments (S08-3)". Đã có:
+- Migration `20261110130000_pay_reversal_refund.sql`: UNIQUE `payment_txn_reverses_key` (RC-07), guard `payment_txn_kind_guard`.
+- `ledger.service.ts`: `assessCreditReversal` (thuần, §5.3.1 + RC-02/03/06), `creditReversalCheck` (khóa căn, RC-01 khẳng định căn +
+  so C), `reversePaymentLines`, `postRefund`, `postPayment(adjustmentId)`, `netCharge` trừ đảo (S81-02).
+- `payment-correction.ts` (`PaymentCorrection`): `receipt` (u = COALESCE), `assertCreditUntouched` (409 + log khi lớp bảo vệ),
+  `postReversal` (kỳ shared → khóa u,v tăng dần → đọc lại → đảo → move: thu lại BN- ở căn đúng), `postRefund`; thông báo cả hai căn.
+- `adjustment.service.ts`: nhận `reverse_payment`/`move_payment`, `requestRefund` (khóa căn, Dư có − hoàn đang chờ), `apply` phân nhánh,
+  23505 ⇒ 409 `PAYMENT_ALREADY_REVERSED`; DTO `payment_txn_ids`, `CreateRefundDto`; `refund.controller.ts` (`POST /units/{id}/refund-requests`).
+- `AppError.extensions` (409 kèm `credit_in_vnd`, `consumed_vnd`); reconciler: `reversal_mismatch` + bất biến reverse/move/refund.
+- Test thuần `test/pay/credit-reversal.test.ts`: 14/14 PASS. Typecheck, lint PASS.
+Mặc định đã áp (ghi PR): mức duyệt sau đóng sổ = cùng chuỗi BQL_HEAD (+BQT nếu bật), theo process-catalog O-03; move chỉ trong cùng tòa;
+hoàn tiền `method='bank_transfer'`, `reference_no='HT-<adjustment id>'` (chỉ ghi sổ; câu hỏi mở cho người dùng); không tự bù Dư có sau đảo.
+
+## Còn lại cho session 2
+1. `apps/api/test/pay/reversal.test.ts` (mẫu `adjustment.test.ts` dòng 1–325: setup, `payCash`, `issuedNotice`, afterEach reconciler):
+   ca 1,3,4,5,8,9,10 (đảo credit_apply qua `ledger.reverseNoticeReceivables`),11 (hoàn tiền thật),12 (adjust_notice giảm dưới đã thu),
+   13 (fixture qua ADMIN_DATABASE_URL `SET session_replication_role=replica`; reconciler phải báo đúng `reversal_mismatch`, rồi bỏ căn khỏi
+   `touched`), 6 (Promise.all duyệt đảo ∥ `ledger.applyCredit` cùng căn), 7 (move bị chặn ⇒ không `payment_txn` mới), 14 (giao dịch chưa
+   định danh gán qua `POST /payments/{id}/assign`, Dư có đã tiêu ⇒ 409); đảo hai lần ⇒ 409; hai approve song song (hai đề nghị cùng T, hai
+   BQL) ⇒ đúng một 200; UNIQUE ở DB (insert trùng ⇒ 23505); move: công nợ hai căn + thông báo hai căn không tên nhân viên; SoD; hoàn tiền:
+   hai đề nghị ⇒ cái sau 422, Dư có giảm lúc chờ ⇒ 409; kỳ gốc đã đóng ⇒ ghi kỳ mở sớm nhất.
+2. `npm run openapi`, `api:client`, `deps:check`, `format:check`, `build`, `test:authz`, `check.ps1`; test tuần tự `--no-file-parallelism`.
+3. `opus-architect` review nền ⇒ `docs/reviews/opus-s08-3.md`; sửa High/Medium; PR (template đủ), ghi số PR vào `handoff-s08.md`. KHÔNG merge.
+DB riêng: container `sa-s08c-db` cổng 5460 (`.env` đã chép, git-ignored; `docker start sa-s08c-db`).

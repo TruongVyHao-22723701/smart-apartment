@@ -15,6 +15,8 @@ export class AppError extends Error {
     readonly title: string,
     readonly detail?: string,
     readonly errors?: readonly FieldError[],
+    /** RFC 9457 extension members (numbers/codes only, never PII), e.g. 409 CREDIT_ALREADY_APPLIED (api §9.4a). */
+    readonly extensions?: Readonly<Record<string, number | string>>,
   ) {
     super(`${code}: ${title}`);
     this.name = 'AppError';
