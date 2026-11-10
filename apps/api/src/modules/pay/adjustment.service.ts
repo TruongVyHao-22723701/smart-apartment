@@ -291,9 +291,9 @@ export class AdjustmentService {
       async (): Promise<(Resource & { buildingId: string }) | undefined> => {
         const t = await this.tx.run((tx) => this.correction.receipt(tx, txnId));
         if (!t) return undefined;
+        // Review S83-05: the adjustment does not exist yet; the receipt only gives the scope.
         return {
           type: 'adjustment',
-          id: t.id,
           buildingId: t.buildingId,
           ...(t.unitId === null ? {} : { unitId: t.unitId }),
         };

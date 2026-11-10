@@ -621,6 +621,42 @@ describe.skipIf(!hasDb)('PAY: reversal, move, refund (T08-S08-3)', { timeout: 12
     expect(await txnsOf(w)).toEqual([{ kind: 'reversal', amount: 15_000, reverses: q2 }]);
   });
 
+  it('ca 15 (review S83-01): a paid part reclassified into Dư có (FR-PAY-17) blocks reversing its receipt', async () => {
+    const reduce = async (notice: string) => {
+      const adj = await post(acctA, '/adjustments', {
+        kind: 'adjust_notice',
+        target_notice_id: notice,
+        amount_vnd: -20_000,
+        reason: 'Sai đơn giá quản lý',
+        evidence_file_id: await evidence(acctA),
+      });
+      expect(adj.status, JSON.stringify(adj.body)).toBe(201);
+      const ok = await approve(bqlA, adj.body.id);
+      expect(ok.body.credit_in_vnd).toBe(20_000);
+    };
+    // One receipt paid it all: reversing it would owe 100.000 on a 80.000 charge and keep the 20.000 Dư có.
+    const u = await newUnit();
+    const { notice } = await issuedNotice(u, [100_000]);
+    const t = await payCash(u, 100_000);
+    await reduce(notice);
+    const r = await requestReverse(acctA, t);
+    expect(r.status).toBe(409);
+    expect(r.body).toMatchObject({
+      code: 'CREDIT_ALREADY_APPLIED',
+      credit_in_vnd: 0,
+      consumed_vnd: 20_000,
+    });
+    expect(await balances(u)).toEqual({ receivable: 0, credit: 20_000 });
+    // Another receipt still covers the reclassified part: reversing the first reopens 60.000 ≤ 80.000.
+    const w = await newUnit();
+    const n2 = await issuedNotice(w, [100_000]);
+    const t1 = await payCash(w, 60_000);
+    await payCash(w, 40_000);
+    await reduce(n2.notice);
+    await reverse(t1);
+    expect(await balances(w)).toEqual({ receivable: 60_000, credit: 20_000 });
+  });
+
   it('refuses a second reversal of one receipt and a reversal of a reversal (RC-07)', async () => {
     const u = await newUnit();
     const t = await payCash(u, 20_000);

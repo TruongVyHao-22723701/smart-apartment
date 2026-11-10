@@ -172,6 +172,8 @@ export class PaymentCorrection {
     // Everything below is read under the locks.
     const t = (await this.receipt(tx, txnId)) as ReceiptFacts;
     const u = t.unitId as string;
+    // Review S83-02: the unit locked is the unit read (an assignment is final, so this only guards a broken ledger).
+    if (u !== before.unitId) throw conflict('PAYMENT_CHANGED', 'Giao dịch vừa thay đổi, thử lại');
     if (t.reversed) throw conflict('PAYMENT_ALREADY_REVERSED', 'Giao dịch đã được đảo');
     if (move && u === adj.unit_id) {
       throw conflict('SAME_UNIT', 'Căn đích trùng căn đang ghi giao dịch');

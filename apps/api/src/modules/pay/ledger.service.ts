@@ -84,8 +84,12 @@ export interface CreditReversalCheck {
   spentVnd: number;
   /** `B`: Dư có now (every line, reversals included). */
   balanceVnd: number;
-  /** Which layer refuses: FIFO (`C > 0` and `U > P`) or the guard (`B − C < 0`, RC-02: also when `C = 0`). */
-  blockedBy: 'fifo' | 'guard' | null;
+  /**
+   * Which layer refuses: FIFO (`C > 0` and `U > P`), the guard (`B − C < 0`, RC-02: also when `C = 0`), or
+   * `reclassified` (review S83-01): part of what the receipt paid was turned into Dư có by a FR-PAY-17 adjustment,
+   * so reversing it would reopen more debt than the receivable now charges (`balance > netCharge`).
+   */
+  blockedBy: 'fifo' | 'guard' | 'reclassified' | null;
   consumedVnd: number;
 }
 
@@ -628,9 +632,10 @@ export class LedgerService {
       account: string;
       entry_type: string;
       amount_vnd: string;
+      receivable_id: string | null;
       live: boolean;
     }>`
-      SELECT e.unit_id::text, e.account::text, e.entry_type::text, e.amount_vnd::text,
+      SELECT e.unit_id::text, e.account::text, e.entry_type::text, e.amount_vnd::text, e.receivable_id::text,
              NOT EXISTS (SELECT 1 FROM ledger_entry x WHERE x.reverses_entry_id = e.id) AS live
         FROM ledger_entry e WHERE e.txn_id = ${txnId}`.execute(tx.db);
     if (own.rows.some((r) => r.unit_id !== unitId)) {
@@ -659,7 +664,26 @@ export class LedgerService {
     if (anyUnit !== check.creditInVnd) {
       throw new AppError(500, 'LEDGER_INCONSISTENT', 'Dư có của giao dịch không khớp sổ cái căn');
     }
-    return check;
+    if (check.blockedBy !== null) return check;
+    // Review S83-01: reopening an allocation must leave each receivable at most at its net charge; above it, the
+    // paid part already became Dư có (FR-PAY-17) and would be counted twice. Refused, handled by hand (D-081).
+    const reopened = new Map<string, number>();
+    for (const r of own.rows) {
+      if (
+        r.account === 'receivable' &&
+        r.entry_type === 'allocation' &&
+        r.live &&
+        r.receivable_id
+      ) {
+        reopened.set(r.receivable_id, (reopened.get(r.receivable_id) ?? 0) - Number(r.amount_vnd));
+      }
+    }
+    let excess = 0;
+    for (const [receivableId, amount] of reopened) {
+      const after = (await this.receivableBalance(tx, receivableId)) + amount;
+      excess += Math.max(0, after - (await this.netCharge(tx, receivableId)));
+    }
+    return excess > 0 ? { ...check, blockedBy: 'reclassified', consumedVnd: excess } : check;
   }
 
   /**
