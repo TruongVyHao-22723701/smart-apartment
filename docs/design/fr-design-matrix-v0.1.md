@@ -134,7 +134,7 @@ FR không có màn hình riêng: FR-AI-04, FR-SIM-01, FR-SIM-02
 | Yêu cầu: FR-QR-01 | 2 | `asset_qr, access_pass, move_request, gate, gate_scan_log` | `POST /assets/{id}/qr` | — | UF-Y2: KY-04; UF-Y5: KY-09, KY-10, KY-11 |  |
 | Yêu cầu: FR-QR-02 | 2 | `asset_qr, access_pass, move_request, gate, gate_scan_log` | `POST /asset-scans` | — | UF-Y2: KY-04 | FR-QR-02 → `work_order.assignee_id/shift` + `config_value` `shift.*` |
 | Yêu cầu: FR-QR-03 | 2 | `asset_qr, access_pass, move_request, gate, gate_scan_log` | `POST /asset-scans/manual` | — | UF-Y2: KY-04 |  |
-| Yêu cầu: FR-QR-04 | 2 | `asset_qr, access_pass, move_request, gate, gate_scan_log` | `GET /access-passes`; `POST /access-passes` | — | UF-R5: RS-11, RS-12, RS-13 |  |
+| Yêu cầu: FR-QR-04 | 2 | `asset_qr, access_pass, move_request, gate, gate_scan_log` | `GET /access-passes`; `POST /access-passes`; `GET /gates` (cư dân chọn cổng, CR-008) | — | UF-R5: RS-11, RS-12, RS-13 |  |
 | Yêu cầu: FR-QR-05 | 2 | `asset_qr, access_pass, move_request, gate, gate_scan_log` | `POST /move-requests`; `POST /move-requests/{id}/approve`; `GET /move-requests` | — | UF-R6: RS-14; UF-H5: HC-14, HC-15; UF-G5: GD-08, GD-09 |  |
 | Yêu cầu: FR-QR-06 | 2 | `asset_qr, access_pass, move_request, gate, gate_scan_log` | `POST /access-passes/{id}/revoke` | — | UF-R5: RS-11, RS-12, RS-13 |  |
 | Yêu cầu: FR-QR-07 | 2 | `asset_qr, access_pass, move_request, gate, gate_scan_log` | `POST /gate/scans/check`; `POST /gate/scans`; `GET /gates`; `POST /gate-changes`; `GET /gate-changes`; `POST /gate-changes/{id}/approve` | SQ-01 | UF-B8: BL-14; UF-G1: GD-01; UF-G2: GD-02, GD-03, GD-04, GD-05; UF-G6: GD-10 |  |

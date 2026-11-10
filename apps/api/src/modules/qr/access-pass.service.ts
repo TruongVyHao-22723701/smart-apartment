@@ -17,10 +17,10 @@ import {
   featureOff,
   hashToken,
   invalid,
-  isEffectiveResidency,
   lockUnitPasses,
   newToken,
   notFound,
+  resolveResidency,
 } from './qr.common';
 import {
   type AccessPassDto,
@@ -154,6 +154,7 @@ export class AccessPassService {
       .selectFrom('access_pass')
       .select((eb) => eb.fn.countAll<string>().as('n'))
       .where('unit_id', '=', unit.unitId)
+      .where('kind', 'in', ['guest', 'shipper'])
       .where('status', '=', 'active')
       .where('valid_until', '>', now)
       .where('remaining_uses', '>', 0)
@@ -200,28 +201,8 @@ export class AccessPassService {
     return { ...this.dto(row, now), token };
   }
 
-  /** The caller's relation on the unit that is effective today (several matches need `residency_id`). */
-  private async residencyOf(actor: Actor, unitId: string, wanted?: string): Promise<string> {
-    if (actor.personId === undefined) throw notFound();
-    const today = this.clock.today();
-    const rows = (await this.residencies.forPerson(actor.personId)).filter(
-      (r) => r.unitId === unitId && isEffectiveResidency(r, today),
-    );
-    if (wanted !== undefined) {
-      const hit = rows.find((r) => r.id === wanted);
-      if (!hit) throw notFound();
-      return hit.id;
-    }
-    if (rows.length === 0) throw notFound();
-    if (rows.length > 1) {
-      throw new AppError(
-        422,
-        'RESIDENCY_AMBIGUOUS',
-        'Có nhiều quan hệ cư trú hiệu lực trên căn này',
-        'Gửi residency_id',
-      );
-    }
-    return (rows[0] as { id: string }).id;
+  private residencyOf(actor: Actor, unitId: string, wanted?: string): Promise<string> {
+    return resolveResidency(this.residencies, this.clock.today(), actor, unitId, wanted);
   }
 
   // ---------------------------------------------------------------- revoke

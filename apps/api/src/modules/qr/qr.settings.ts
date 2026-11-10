@@ -14,6 +14,10 @@ export const QR_KEYS = {
   maxValidHours: 'qr.max_valid_hours',
   defaultUses: 'qr.default_uses',
   maxUses: 'qr.max_uses',
+  moveUses: 'qr.move_uses',
+  dayStartHour: 'qr.day_start_hour',
+  noonHour: 'qr.noon_hour',
+  dayEndHour: 'qr.day_end_hour',
 } as const;
 
 /** SRS placeholders "((1 ngày))", "((2))", "((5))" (FR-QR-04, BR-744/745); the two maxima are an ASSUMPTION. */
@@ -24,6 +28,10 @@ export const QR_FALLBACK = {
   maxValidHours: 168,
   defaultUses: 2,
   maxUses: 10,
+  moveUses: 20,
+  dayStartHour: 7,
+  noonHour: 12,
+  dayEndHour: 18,
 } as const;
 
 export interface PassSettings {
@@ -32,6 +40,14 @@ export interface PassSettings {
   maxValidHours: number;
   defaultUses: number;
   maxUses: number;
+}
+
+/** Move/construction passes (FR-QR-05): uses per approved request and the shift hours (Vietnam local time). ASSUMPTION. */
+export interface MoveSettings {
+  uses: number;
+  dayStartHour: number;
+  noonHour: number;
+  dayEndHour: number;
 }
 
 @Injectable()
@@ -62,6 +78,23 @@ export class QrSettings {
       maxValidHours: await int(QR_KEYS.maxValidHours, QR_FALLBACK.maxValidHours),
       defaultUses: await int(QR_KEYS.defaultUses, QR_FALLBACK.defaultUses),
       maxUses: await int(QR_KEYS.maxUses, QR_FALLBACK.maxUses),
+    };
+  }
+
+  async move(tx: TxContext, today: string, buildingId: string): Promise<MoveSettings> {
+    const int = async (key: string, fallback: number): Promise<number> => {
+      try {
+        return await this.config.int(tx, key, today, buildingId);
+      } catch (err) {
+        if (err instanceof ConfigMissingError) return fallback;
+        throw err;
+      }
+    };
+    return {
+      uses: await int(QR_KEYS.moveUses, QR_FALLBACK.moveUses),
+      dayStartHour: await int(QR_KEYS.dayStartHour, QR_FALLBACK.dayStartHour),
+      noonHour: await int(QR_KEYS.noonHour, QR_FALLBACK.noonHour),
+      dayEndHour: await int(QR_KEYS.dayEndHour, QR_FALLBACK.dayEndHour),
     };
   }
 }
