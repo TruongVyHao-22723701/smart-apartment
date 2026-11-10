@@ -38,3 +38,4 @@ Cập nhật bằng skill `session-retro`. Định dạng: `[tag] điều xảy 
 - [quy-trình] Test dời `FixedClock` qua ngày khác làm phiên đăng nhập hết hạn (401) → chỉ dời đồng hồ trong lúc chạy job rồi trả lại; test bước BQT phải override cả `ApprovalSettingsPort` và `BqtStepFlag` (import từ `src/auth/policy`), vai BQT_REP cấp global.
 - [lỗi] `npm test` song song trên Windows (hoặc hai lần vitest chồng nhau trên một DB) ⇒ `Hook timed out`, `query_timeout` 2 s thành 500, `sa_retention` mất LOGIN → xác nhận bằng `vitest --no-file-parallelism` từng nhóm tệp, không chạy hai vitest cùng DB; CI là cổng.
 - [token] Review opus không giới hạn bước dừng ở 25 lượt chưa ghi tệp → ghi rõ "tối đa N tool call, ghi file review trước khi trả lời" ngay trong prompt.
+- [token] Task tiền cỡ M (S08-3: đọc đặc tả + code + 14 ca test DB + review) chạm 250k trước khi viết test DB → chia sẵn hai session: (1) code + test thuần, commit; (2) test DB, tệp sinh, review, PR.
