@@ -1,8 +1,8 @@
 # Handoff S08-4 (đính chính chỉ số, FR-MTR-09) — 10/11/2026
 
-Nhánh `claude/s08-4-reading-correction` (đã push, chưa có PR), commit WIP `feat(fee): approve meter reading correction (S08-4, wip)`.
+Nhánh `claude/s08-4-correction` (đã rebase lên main `c9c10d8`, đã push, chưa có PR; nhánh cũ `claude/s08-4-reading-correction` bỏ, không dùng), commit WIP `feat(fee): approve meter reading correction (S08-4, wip)`.
 Session trước dừng ở ngưỡng ngữ cảnh. **Commit WIP đã bỏ qua hook (`--no-verify`) — sai quy tắc; trước PR phải chạy
-`scripts/check.ps1` và mọi kiểm ở dưới.** Nhánh đang sau `main` 1 commit: rebase, đổi tên migration nếu cần.
+`scripts/check.ps1` và mọi kiểm ở dưới.** Trước PR: `git fetch` và rebase lại nếu main có migration mới hơn.
 
 ## Đã làm (typecheck + deps:check sạch, openapi/api:client/db:types đã sinh; CHƯA có test, chưa chạy test)
 - Migration `20261110120000_mtr_reading_correction.sql`: bảng `meter_reading_correction` (DBML), guard (sinh `pending`
