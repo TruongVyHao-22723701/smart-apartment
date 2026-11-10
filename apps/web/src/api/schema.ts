@@ -1302,6 +1302,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/units/{id}/refund-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đề nghị hoàn tiền từ Dư có của căn (lý do + chứng từ); chờ duyệt */
+        post: operations["RefundController_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/fee-notices/draft-batch": {
         parameters: {
             query?: never;
@@ -3685,7 +3702,7 @@ export interface components {
             target_notice_id?: string;
             /** @description adjust_notice: khoản phải thu (dòng của thông báo) nhận điều chỉnh; bỏ trống khi thông báo chỉ có một dòng (D-127) */
             target_receivable_id?: string;
-            /** @description reverse_payment / move_payment (S08-3) */
+            /** @description reverse_payment / move_payment: giao dịch thu gốc (move_payment: unit_id = căn đúng, cùng tòa) */
             target_txn_id?: string;
             /** @description adjust_notice: số có dấu, + tăng nợ, − giảm nợ (≠ 0) */
             amount_vnd?: number;
@@ -3715,6 +3732,8 @@ export interface components {
             created_at: string;
             /** @description Bút toán sinh khi duyệt cuối */
             ledger_entry_ids: string[];
+            /** @description Giao dịch sinh khi duyệt cuối (đảo, thu lại đúng căn, hoàn tiền); liên kết FR-PAY-15 */
+            payment_txn_ids: string[];
             /** @description Phần công nợ âm chuyển thành Dư có (FR-PAY-17) */
             credit_in_vnd: number;
         };
@@ -3724,6 +3743,15 @@ export interface components {
         AdjustmentListDto: {
             items: components["schemas"]["AdjustmentDto"][];
             next_cursor: string | null;
+        };
+        CreateRefundDto: {
+            /** @description Số hoàn (VND, > 0), không vượt Dư có trừ hoàn đang chờ */
+            amount_vnd: number;
+            reason?: string;
+            /** @description Chứng từ chi (purpose=evidence) của người gọi */
+            evidence_file_id?: string;
+            /** @description Giao dịch thu liên quan (tham khảo, cùng căn) */
+            target_txn_id?: string;
         };
         DraftBatchDto: {
             /** @example 12 */
@@ -10305,6 +10333,78 @@ export interface operations {
             };
             /** @description Lỗi (application/problem+json, api-contract §3) */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    RefundController_request: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRefundDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdjustmentDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -7795,6 +7795,105 @@
         ]
       }
     },
+    "/units/{id}/refund-requests": {
+      "post": {
+        "operationId": "RefundController_request",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRefundDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdjustmentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Đề nghị hoàn tiền từ Dư có của căn (lý do + chứng từ); chờ duyệt",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
     "/fee-notices/draft-batch": {
       "post": {
         "operationId": "FeeController_draft",
@@ -18898,7 +18997,7 @@
           },
           "target_txn_id": {
             "type": "string",
-            "description": "reverse_payment / move_payment (S08-3)"
+            "description": "reverse_payment / move_payment: giao dịch thu gốc (move_payment: unit_id = căn đúng, cùng tòa)"
           },
           "amount_vnd": {
             "type": "number",
@@ -18994,6 +19093,13 @@
               "type": "string"
             }
           },
+          "payment_txn_ids": {
+            "description": "Giao dịch sinh khi duyệt cuối (đảo, thu lại đúng căn, hoàn tiền); liên kết FR-PAY-15",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "credit_in_vnd": {
             "type": "number",
             "description": "Phần công nợ âm chuyển thành Dư có (FR-PAY-17)"
@@ -19016,6 +19122,7 @@
           "requested_by",
           "created_at",
           "ledger_entry_ids",
+          "payment_txn_ids",
           "credit_in_vnd"
         ]
       },
@@ -19045,6 +19152,30 @@
         "required": [
           "items",
           "next_cursor"
+        ]
+      },
+      "CreateRefundDto": {
+        "type": "object",
+        "properties": {
+          "amount_vnd": {
+            "type": "number",
+            "description": "Số hoàn (VND, > 0), không vượt Dư có trừ hoàn đang chờ"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "evidence_file_id": {
+            "type": "string",
+            "description": "Chứng từ chi (purpose=evidence) của người gọi"
+          },
+          "target_txn_id": {
+            "type": "string",
+            "description": "Giao dịch thu liên quan (tham khảo, cùng căn)"
+          }
+        },
+        "required": [
+          "amount_vnd"
         ]
       },
       "DraftBatchDto": {

@@ -86,7 +86,7 @@ export class PaymentCorrection {
         'p.reference_no',
         'p.payer_name',
         'p.receipt_no',
-        sql<string | null>`COALESCE(p.unit_id, a.unit_id)::text`.as('unit'),
+        sql<string | null>`COALESCE(p.unit_id, a.unit_id)::text`.as('unit_ref'),
         dateText('p.received_date').as('received'),
         sql<
           string | null
@@ -101,7 +101,7 @@ export class PaymentCorrection {
     return {
       id: String(row.id),
       kind: row.kind,
-      unitId: row.unit,
+      unitId: row.unit_ref,
       buildingId: String(row.building_id),
       amountVnd: Number(row.amount_vnd),
       method: row.method,
