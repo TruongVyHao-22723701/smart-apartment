@@ -7,6 +7,7 @@ import { filesScope } from './files-scope';
 import { HealthController } from './health/health.controller';
 import { CfgModule } from './modules/cfg';
 import { AiControlModule } from './modules/ai/control';
+import { AiGatewayModule } from './modules/ai/gateway';
 import { FeeModule } from './modules/fee';
 import { MtrModule } from './modules/mtr';
 import { PayModule } from './modules/pay';
@@ -57,6 +58,7 @@ export class AppModule {
     const ntf = NtfModule.register(auth, files);
     const pay = PayModule.register(auth, files, cfg, space, ntf, payPeriod(mtr));
     const tkt = TktModule.register(auth, files, cfg, space, ntf);
+    const aiControl = AiControlModule.register(auth);
     return {
       module: AppModule,
       imports: [
@@ -65,7 +67,8 @@ export class AppModule {
         PlatformModule,
         RetentionModule.forRoot(process.env.RETENTION_DATABASE_URL),
         auth,
-        AiControlModule.register(auth),
+        aiControl,
+        AiGatewayModule.register(auth, aiControl),
         files,
         space,
         PeopleModule.register(auth),

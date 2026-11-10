@@ -153,6 +153,21 @@ export interface AiControlEvent {
   reason: string;
 }
 
+export interface AiUsageLog {
+  at: Generated<Timestamp>;
+  branch: string;
+  cost_micro_vnd: Int8 | null;
+  feature: string;
+  id: Generated<Int8>;
+  latency_ms: number | null;
+  model_name: string | null;
+  model_version: string | null;
+  requested_by: Int8 | null;
+  status: string;
+  tokens_in: number | null;
+  tokens_out: number | null;
+}
+
 export interface Amenity {
   building_id: Int8 | null;
   created_at: Generated<Timestamp>;
@@ -1140,6 +1155,7 @@ export interface DB {
   access_pass: AccessPass;
   adjustment: Adjustment;
   ai_control_event: AiControlEvent;
+  ai_usage_log: AiUsageLog;
   amenity: Amenity;
   amenity_booking: AmenityBooking;
   amenity_rule: AmenityRule;
