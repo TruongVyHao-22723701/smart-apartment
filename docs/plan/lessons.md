@@ -31,9 +31,10 @@ Cập nhật bằng skill `session-retro`. Định dạng: `[tag] điều xảy 
 - [lỗi] Heredoc dài trong `bash -c` lại lỗi `unexpected EOF` → dùng Write cho từng tệp ngay từ đầu. Cả heredoc ngắn có dấu backtick (mẫu TS) cũng lỗi → ghi script Python bằng Write.
 - [quy-trình] Bàn giao cùng task sang worktree mới: chép `.env` từ worktree cũ (cùng DB `sa-<slice>`, `db:reset` trước), chạy `npm ci`; vitest cần `set -a; . ../../.env` trong `apps/api`.
 - [lỗi] Test chèn `config_value` cấp dự án (khóa toàn cục) không chạy lại được nếu giá trị đổi → dùng `ON CONFLICT DO NOTHING` với giá trị cố định và `db:reset`; kiểu `incident_type` là enum nên cấu hình chỉ mở rộng trong enum.
-- [lỗi] Heredoc dài trong `bash -c` lại lỗi `unexpected EOF` → dùng Write cho từng tệp ngay từ đầu.
 - [quy-trình] Worktree mới cần `npm ci` và Docker Desktop đang chạy trước `compose up`; `env:init` không đọc `DB_PORT` từ môi trường ở lần chạy này → sửa cổng bằng `sed` trong `.env` (cả 3 URL).
 - [thiết kế] Đệm áp hai phía + lưới slot bỏ qua đệm làm mất ~½ slot (AMN-03) → khi chọn đệm, tính bước lưới cùng lúc với `blocked_range`; hỏi review sớm về cách đọc BR trước khi code.
 - [lỗi] `docker compose up` có thể báo "all predefined address pools have been fully subnetted" (quá nhiều project) → chạy DB bằng `docker run -p 127.0.0.1:<cổng>:5432 postgres:17.10-bookworm` với biến từ `.env`.
 - [lỗi] `deps:check` đọc mọi chuỗi trích dẫn như `'work_order'` hay `'ticket.confirm_handover'` là truy cập bảng module khác → dựng tên từ mảnh (`['work','order'].join('_')`, mẫu `mnt.common.ts`) hoặc dùng khóa không nháy.
 - [quy-trình] Test dời `FixedClock` qua ngày khác làm phiên đăng nhập hết hạn (401) → chỉ dời đồng hồ trong lúc chạy job rồi trả lại; test bước BQT phải override cả `ApprovalSettingsPort` và `BqtStepFlag` (import từ `src/auth/policy`), vai BQT_REP cấp global.
+- [lỗi] `npm test` song song trên Windows (hoặc hai lần vitest chồng nhau trên một DB) ⇒ `Hook timed out`, `query_timeout` 2 s thành 500, `sa_retention` mất LOGIN → xác nhận bằng `vitest --no-file-parallelism` từng nhóm tệp, không chạy hai vitest cùng DB; CI là cổng.
+- [token] Review opus không giới hạn bước dừng ở 25 lượt chưa ghi tệp → ghi rõ "tối đa N tool call, ghi file review trước khi trả lời" ngay trong prompt.
