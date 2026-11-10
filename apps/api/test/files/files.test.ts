@@ -14,6 +14,7 @@ import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/app.setup';
 import { type AuthConfig, hashPassword } from '../../src/auth';
 import { FileAccessRegistry, FileAttachPort, FileReferenceRegistry } from '../../src/files';
+import { FileService } from '../../src/files/file.service';
 import { Clock, FixedClock, TxRunner } from '../../src/platform';
 import type { DB } from '../../src/platform/db/schema';
 import { insertPerson } from '../fixtures/person';
@@ -263,6 +264,37 @@ describe.skipIf(!hasDb)('FILES: upload, download, attach (T08-L0A-9)', { timeout
     }).expect(422);
     expect(filesOnDisk().length).toBe(before);
   });
+
+  it.each([
+    ['2026-11-02T17:00:00Z', '2026-11-04'],
+    ['2026-11-02T16:59:59Z', '2026-11-04'],
+    ['2026-11-02T17:00:01Z', '2026-11-05'],
+  ])(
+    'rounds upload + 24h up to the first cleanup date in Vietnam (%s)',
+    async (instant, deadline) => {
+      const saved = clock.now();
+      try {
+        clock.set(new Date(instant));
+        // Upload service directly: moving time must not expire the HTTP test session.
+        const result = await app.get(FileService).upload(
+          { userId: techA.userId },
+          {
+            file: { buffer: png(), size: png().length },
+            purpose: 'meter_photo',
+            method: 'POST',
+            url: '/api/v1/files',
+          },
+        );
+        const row = await owner.query(
+          'select retention_until::text as deadline from file_object where id=$1',
+          [result.id],
+        );
+        expect(row.rows[0].deadline).toBe(deadline);
+      } finally {
+        clock.set(saved);
+      }
+    },
+  );
 
   it('refuses an oversized file with 422 FILE_TOO_LARGE (per-purpose limit and hard cap)', async () => {
     const over = await upload(techA, { file: png(5 * MB) }).expect(422);

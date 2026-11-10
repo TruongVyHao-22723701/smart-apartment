@@ -5,6 +5,7 @@ import { sql } from 'kysely';
 import {
   AppError,
   AuditService,
+  Clock,
   IdempotencyService,
   TxRunner,
   type TxContext,
@@ -67,6 +68,8 @@ export abstract class FileAttachPort {
    * when the target object belongs to no building (explicit, never forgotten).
    * Needs READ COMMITTED (the TxRunner default): the reference check must see rows committed while
    * this transaction waited for the lock. Any other isolation level throws.
+   * Clears retention_until under that same lock. The consumer must write its reference in this
+   * transaction; rollback restores the upload deadline. Claimed documents are retained (D-127).
    */
   abstract claim(
     tx: TxContext,
@@ -95,6 +98,7 @@ export class FileService extends FileAttachPort {
 
   constructor(
     private readonly tx: TxRunner,
+    private readonly clock: Clock,
     private readonly storage: FileStorage,
     private readonly audit: AuditService,
     private readonly idempotency: IdempotencyService,
@@ -219,6 +223,9 @@ export class FileService extends FileAttachPort {
         size_bytes: v.size,
         purpose: v.purpose,
         uploaded_by: caller.userId,
+        // Q7/D-127: at least 24 hours unattached. A date is the FIRST cleanup day,
+        // so round the 24-hour deadline UP to midnight in Vietnam (never down).
+        retention_until: sql<Date>`((${this.clock.now()}::timestamptz AT TIME ZONE 'Asia/Ho_Chi_Minh' + interval '24 hours' - interval '1 microsecond')::date + 1)`,
       })
       .returning(['id', 'created_at'])
       .executeTakeFirstOrThrow();
@@ -293,6 +300,14 @@ export class FileService extends FileAttachPort {
     ) {
       throw notFound();
     }
+    // Keep the row lock through the consuming insert and COMMIT. A sweep either skips
+    // this transaction or sees NULL afterwards; a rollback restores the old deadline.
+    // Claimed documents are retained; a finite owner-specific policy needs its own writer.
+    await tx.db
+      .updateTable('file_object')
+      .set({ retention_until: null })
+      .where('id', '=', file.id)
+      .execute();
     return file;
   }
 }
