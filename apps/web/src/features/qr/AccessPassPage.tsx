@@ -1,0 +1,384 @@
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
+import type { components } from '../../api/schema';
+import { ProblemNotice, problemOf, type UiProblem } from '../../app/problems';
+import {
+  Button,
+  DataRegion,
+  DataTable,
+  LoadMore,
+  ReasonDialog,
+  SelectField,
+  StatusBadge,
+  TextField,
+  formatVietnamDate,
+  type DataState,
+} from '../../ui';
+import { useSession } from '../auth/session';
+import { createSessionApi } from '../auth/session-api';
+import { QrImage } from './QrImage';
+
+type Pass = components['schemas']['AccessPassDto'];
+type Created = components['schemas']['CreateAccessPassResultDto'];
+
+const STATUS_LABEL: Record<string, string> = {
+  pending: 'Chờ cấp',
+  active: 'Còn hiệu lực',
+  exhausted: 'Hết lượt',
+  revoked: 'Đã thu hồi',
+  expired: 'Hết hạn',
+};
+const STATUS_TONE: Record<string, 'neutral' | 'warning' | 'success' | 'danger'> = {
+  pending: 'warning',
+  active: 'success',
+  exhausted: 'neutral',
+  revoked: 'danger',
+  expired: 'neutral',
+};
+const KIND_LABEL: Record<string, string> = {
+  guest: 'Khách',
+  shipper: 'Shipper',
+  move: 'Chuyển đồ',
+  construction: 'Thi công',
+};
+const STAFF = ['ADMIN_CSKH', 'BQL_HEAD'];
+
+/**
+ * UF-R5 (resident: list, create, show once, revoke) and UF-B13 (BQL head: revoke with a reason). The API is the
+ * authority; roles only choose what is shown. The code is shown once, right after creation, and is gone on reload.
+ */
+export function AccessPassPage() {
+  const { user } = useSession();
+  const roles = useMemo(() => user?.roles.map((r) => r.role_code) ?? [], [user]);
+  const units = useMemo(
+    () =>
+      (user?.roles ?? [])
+        .filter((r) => r.role_code === 'RESIDENT' && r.unit_id !== null)
+        .map((r) => r.unit_id as string),
+    [user],
+  );
+  if (!roles.some((r) => r === 'RESIDENT' || STAFF.includes(r))) {
+    return (
+      <main className="p-6">
+        <h1 className="text-2xl font-semibold">Không có quyền xem QR ra vào</h1>
+        <Link to="/" className="text-teal-800 underline">
+          Về trang chủ
+        </Link>
+      </main>
+    );
+  }
+  return <Passes key={user?.id} roles={roles} units={units} />;
+}
+
+function Passes({ roles, units }: { roles: string[]; units: string[] }) {
+  const api = useMemo(() => createSessionApi(() => window.location.assign('/login')), []);
+  const resident = roles.includes('RESIDENT');
+  const head = roles.includes('BQL_HEAD') && !resident;
+  const [items, setItems] = useState<Pass[]>([]);
+  const [next, setNext] = useState<string | null>(null);
+  const [enabled, setEnabled] = useState(true);
+  const [state, setState] = useState<DataState>({ kind: 'loading' });
+  const [problem, setProblem] = useState<UiProblem | null>(null);
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const [shown, setShown] = useState<Created | null>(null);
+  const [revoking, setRevoking] = useState<Pass | null>(null);
+  const reload = () => setRevision((n) => n + 1);
+
+  useEffect(() => {
+    const abort = new AbortController();
+    setState({ kind: 'loading' });
+    api.client
+      .GET('/access-passes', { params: { query: { limit: 25 } }, signal: abort.signal })
+      .then(({ data }) => {
+        if (abort.signal.aborted) return;
+        setItems(data?.items ?? []);
+        setNext(data?.next_cursor ?? null);
+        setEnabled(data?.enabled ?? true);
+        setState(
+          data?.items.length ? { kind: 'ready' } : { kind: 'empty', message: 'Chưa có QR nào.' },
+        );
+      })
+      .catch((error: unknown) => {
+        if (abort.signal.aborted) return;
+        const p = problemOf(error, 'GET');
+        setState({ kind: 'error', message: p.message, requestId: p.requestId, onRetry: reload });
+      });
+    return () => abort.abort();
+  }, [api, revision]);
+
+  const loadMore = async (cursor: string) => {
+    try {
+      const { data } = await api.client.GET('/access-passes', {
+        params: { query: { limit: 25, cursor } },
+      });
+      setItems((cur) => [...cur, ...(data?.items ?? [])]);
+      setNext(data?.next_cursor ?? null);
+    } catch (error) {
+      setProblem(problemOf(error, 'GET'));
+    }
+  };
+
+  const revoke = async (pass: Pass, reason?: string) => {
+    setBusy(true);
+    setProblem(null);
+    setMessage('');
+    try {
+      await api.client.POST('/access-passes/{id}/revoke', {
+        params: { path: { id: pass.id }, header: { 'Idempotency-Key': crypto.randomUUID() } },
+        body: reason ? { reason } : {},
+      });
+      setMessage('Đã thu hồi QR. Lần quét tiếp theo sẽ bị từ chối.');
+      reload();
+    } catch (error) {
+      setProblem(problemOf(error));
+    } finally {
+      setBusy(false);
+      setRevoking(null);
+    }
+  };
+
+  return (
+    <main className="mx-auto max-w-5xl space-y-8 p-4 lg:p-8">
+      <header>
+        <Link to="/" className="text-teal-800 underline">
+          Về trang chủ
+        </Link>
+        <h1 className="mt-2 text-2xl font-semibold">QR khách và shipper</h1>
+        <p className="text-muted">
+          QR có hạn, số lượt và có thể thu hồi. Ảnh chụp lại QR vẫn dùng được trong thời hạn, nên
+          hãy đặt hạn ngắn và thu hồi khi không cần.
+        </p>
+      </header>
+      <ProblemNotice problem={problem} />
+      {message && (
+        <p role="status" className="rounded-lg bg-teal-50 p-3 text-teal-900">
+          {message}
+        </p>
+      )}
+      {!enabled && (
+        <p role="status" className="rounded-lg bg-amber-50 p-3 text-amber-950">
+          Tính năng QR ra vào đang tắt: chưa tạo được QR mới. Các QR đã cấp vẫn thu hồi được.
+        </p>
+      )}
+      {shown && <ShownPass pass={shown} onClose={() => setShown(null)} />}
+      {resident && enabled && (
+        <CreateForm
+          api={api}
+          units={units}
+          busy={busy}
+          setBusy={setBusy}
+          setProblem={setProblem}
+          onCreated={(made) => {
+            setShown(made);
+            setMessage('');
+            reload();
+          }}
+        />
+      )}
+      <section aria-labelledby="pass-list-h" className="space-y-3">
+        <h2 id="pass-list-h" className="text-xl font-semibold">
+          {resident ? 'QR của căn' : 'QR trong tòa'}
+        </h2>
+        <DataRegion state={state}>
+          <DataTable<Pass>
+            caption="Danh sách QR"
+            rows={items}
+            rowKey={(p) => p.id}
+            columns={[
+              { key: 'kind', header: 'Loại', render: (p) => KIND_LABEL[p.kind] ?? p.kind },
+              {
+                key: 'guest',
+                header: 'Khách',
+                render: (p) => p.guest_label ?? <span className="text-muted">Không ghi</span>,
+              },
+              {
+                key: 'until',
+                header: 'Hạn',
+                render: (p) => formatVietnamDate(p.valid_until, true),
+              },
+              {
+                key: 'uses',
+                header: 'Lượt còn',
+                render: (p) => `${p.remaining_uses}/${p.max_uses}`,
+              },
+              {
+                key: 'status',
+                header: 'Trạng thái',
+                render: (p) => (
+                  <StatusBadge tone={STATUS_TONE[p.status] ?? 'neutral'}>
+                    {STATUS_LABEL[p.status] ?? p.status}
+                  </StatusBadge>
+                ),
+              },
+              {
+                key: 'act',
+                header: 'Thao tác',
+                render: (p) =>
+                  p.status === 'active' || p.status === 'pending' ? (
+                    <Button
+                      variant="secondary"
+                      disabled={busy}
+                      onClick={() => (head ? setRevoking(p) : void revoke(p))}
+                    >
+                      Thu hồi
+                    </Button>
+                  ) : null,
+              },
+            ]}
+          />
+          <LoadMore nextCursor={next} onLoad={loadMore} />
+        </DataRegion>
+      </section>
+      <ReasonDialog
+        open={revoking !== null}
+        title="Thu hồi QR của cư dân"
+        pending={busy}
+        onClose={() => setRevoking(null)}
+        onConfirm={(reason) => {
+          if (revoking) void revoke(revoking, reason);
+        }}
+      />
+    </main>
+  );
+}
+
+function ShownPass({ pass, onClose }: { pass: Created; onClose: () => void }) {
+  return (
+    <section
+      aria-labelledby="shown-h"
+      className="space-y-3 rounded-xl border border-teal-700 bg-white p-5"
+    >
+      <h2 id="shown-h" className="text-xl font-semibold">
+        QR vừa tạo
+      </h2>
+      <p>
+        Mã chỉ hiển thị một lần: chụp màn hình hoặc gửi ngay cho khách. Tải lại trang sẽ không xem
+        lại được.
+      </p>
+      <QrImage value={pass.token} label={`Mã QR ${KIND_LABEL[pass.kind] ?? ''}`} />
+      <p>
+        Hiệu lực đến <strong>{formatVietnamDate(pass.valid_until, true)}</strong>, {pass.max_uses}{' '}
+        lượt vào.
+      </p>
+      <p>
+        Mã nhập tay tại chốt: <code className="break-all font-mono">{pass.token}</code>
+      </p>
+      <Button variant="secondary" onClick={onClose}>
+        Đã lưu mã, đóng
+      </Button>
+    </section>
+  );
+}
+
+function CreateForm({
+  api,
+  units,
+  busy,
+  setBusy,
+  setProblem,
+  onCreated,
+}: {
+  api: ReturnType<typeof createSessionApi>;
+  units: string[];
+  busy: boolean;
+  setBusy: (b: boolean) => void;
+  setProblem: (p: UiProblem | null) => void;
+  onCreated: (made: Created) => void;
+}) {
+  const [unit, setUnit] = useState(units[0] ?? '');
+  const [kind, setKind] = useState<'guest' | 'shipper'>('guest');
+  const [label, setLabel] = useState('');
+  const [hours, setHours] = useState('');
+  const [uses, setUses] = useState('');
+  const attempt = useRef<{ body: string; key: string } | null>(null);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (busy || !unit) return;
+    const body = {
+      unit_id: unit,
+      kind,
+      ...(label.trim() ? { guest_label: label.trim() } : {}),
+      ...(hours.trim() ? { valid_hours: Number(hours) } : {}),
+      ...(kind === 'guest' && uses.trim() ? { uses: Number(uses) } : {}),
+    };
+    // A retry of the same form reuses its key, a changed form gets a new one (ui-flows U4).
+    const signature = JSON.stringify(body);
+    if (attempt.current?.body !== signature) {
+      attempt.current = { body: signature, key: crypto.randomUUID() };
+    }
+    setBusy(true);
+    setProblem(null);
+    try {
+      const { data } = await api.client.POST('/access-passes', {
+        body,
+        params: { header: { 'Idempotency-Key': attempt.current.key } },
+      });
+      if (data) {
+        attempt.current = null;
+        setLabel('');
+        onCreated(data);
+      }
+    } catch (error) {
+      setProblem(problemOf(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section aria-labelledby="create-h" className="space-y-3">
+      <h2 id="create-h" className="text-xl font-semibold">
+        Tạo QR mới
+      </h2>
+      <form noValidate className="grid gap-3 sm:grid-cols-2" onSubmit={(e) => void submit(e)}>
+        {units.length > 1 && (
+          <SelectField label="Căn" value={unit} onChange={(e) => setUnit(e.target.value)}>
+            {units.map((u) => (
+              <option key={u} value={u}>
+                Căn {u}
+              </option>
+            ))}
+          </SelectField>
+        )}
+        <SelectField
+          label="Loại"
+          value={kind}
+          onChange={(e) => setKind(e.target.value as 'guest' | 'shipper')}
+        >
+          <option value="guest">Khách</option>
+          <option value="shipper">Shipper (một lượt)</option>
+        </SelectField>
+        <TextField
+          label="Tên khách (không bắt buộc)"
+          value={label}
+          onChange={(e) => setLabel(e.target.value)}
+          hint="Dữ liệu cá nhân, chỉ Ban quản lý thấy khi cần."
+        />
+        <TextField
+          label="Hạn (giờ)"
+          inputMode="numeric"
+          value={hours}
+          onChange={(e) => setHours(e.target.value)}
+          hint="Bỏ trống để dùng mặc định."
+        />
+        {kind === 'guest' && (
+          <TextField
+            label="Số lượt vào"
+            inputMode="numeric"
+            value={uses}
+            onChange={(e) => setUses(e.target.value)}
+            hint="Bỏ trống để dùng mặc định."
+          />
+        )}
+        <div className="flex items-end">
+          <Button type="submit" disabled={busy}>
+            Tạo QR
+          </Button>
+        </div>
+      </form>
+    </section>
+  );
+}

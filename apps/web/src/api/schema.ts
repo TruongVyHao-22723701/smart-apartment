@@ -2298,6 +2298,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/access-passes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** QR của căn (cư dân) hoặc của tòa (BQL, Hành chính) */
+        get: operations["AccessPassController_list"];
+        put?: never;
+        /** Tạo QR khách/shipper (giới hạn QR hiệu lực mỗi căn); mã chỉ trả một lần */
+        post: operations["AccessPassController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/access-passes/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Thu hồi QR, hiệu lực ngay (người tạo hoặc BQL; BQL phải ghi lý do) */
+        post: operations["AccessPassController_revoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/jobs/{id}": {
         parameters: {
             query?: never;
@@ -4272,6 +4307,80 @@ export interface components {
         BookingListDto: {
             items: components["schemas"]["BookingDto"][];
             next_cursor: string | null;
+        };
+        AccessPassDto: {
+            id: string;
+            unit_id: string;
+            building_id: string;
+            /** @enum {string} */
+            kind: "guest" | "shipper" | "move" | "construction";
+            guest_label: string | null;
+            /** Format: date-time */
+            valid_from: string;
+            /** Format: date-time */
+            valid_until: string;
+            max_uses: number;
+            remaining_uses: number;
+            gate_id: string | null;
+            /**
+             * @description Trạng thái hiệu lực lúc trả lời: đã thu hồi, hết lượt hoặc hết hạn được tính từ Clock (AF-025)
+             * @enum {string}
+             */
+            status: "pending" | "active" | "exhausted" | "revoked" | "expired";
+            /** Format: date-time */
+            revoked_at: string | null;
+            revoke_reason: string | null;
+        };
+        AccessPassListDto: {
+            /** @description false khi tính năng QR đang tắt (qr.enabled) */
+            enabled: boolean;
+            items: components["schemas"]["AccessPassDto"][];
+            next_cursor: string | null;
+        };
+        CreateAccessPassDto: {
+            /** @description Căn tạo QR (quan hệ cư trú hiệu lực của người gọi) */
+            unit_id: string;
+            /** @enum {string} */
+            kind: "guest" | "shipper";
+            /** @description Tên khách / ghi chú (PII) */
+            guest_label?: string;
+            /** @description Hạn tính từ lúc tạo (giờ); bỏ trống = mặc định cấu hình */
+            valid_hours?: number;
+            /** @description Số lượt vào; shipper luôn một lượt */
+            uses?: number;
+            /** @description Cổng; bỏ trống = mọi cổng của tòa */
+            gate_id?: string;
+            /** @description Chỉ cần khi người gọi có nhiều quan hệ hiệu lực trên căn */
+            residency_id?: string;
+        };
+        CreateAccessPassResultDto: {
+            id: string;
+            unit_id: string;
+            building_id: string;
+            /** @enum {string} */
+            kind: "guest" | "shipper" | "move" | "construction";
+            guest_label: string | null;
+            /** Format: date-time */
+            valid_from: string;
+            /** Format: date-time */
+            valid_until: string;
+            max_uses: number;
+            remaining_uses: number;
+            gate_id: string | null;
+            /**
+             * @description Trạng thái hiệu lực lúc trả lời: đã thu hồi, hết lượt hoặc hết hạn được tính từ Clock (AF-025)
+             * @enum {string}
+             */
+            status: "pending" | "active" | "exhausted" | "revoked" | "expired";
+            /** Format: date-time */
+            revoked_at: string | null;
+            revoke_reason: string | null;
+            /** @description Mã để dựng QR. Chỉ trả MỘT LẦN ở lúc tạo (máy chủ chỉ lưu SHA-256); không có cách lấy lại. */
+            token: string;
+        };
+        RevokeAccessPassDto: {
+            /** @description Bắt buộc khi BQL thu hồi QR của người khác (REASON_REQUIRED) */
+            reason?: string;
         };
         JobChildrenDto: {
             total: number;
@@ -14149,6 +14258,210 @@ export interface operations {
             };
             /** @description Lỗi (application/problem+json, api-contract §3) */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    AccessPassController_list: {
+        parameters: {
+            query?: {
+                unit_id?: string;
+                building_id?: string;
+                /** @description Trạng thái hiệu lực (đã tính hạn/lượt) */
+                status?: "pending" | "active" | "exhausted" | "revoked" | "expired";
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessPassListDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    AccessPassController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAccessPassDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateAccessPassResultDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    AccessPassController_revoke: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevokeAccessPassDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessPassDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

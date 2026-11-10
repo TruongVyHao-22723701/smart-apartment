@@ -72,6 +72,14 @@ export async function seed() {
       );
       buildingId[b.code] = rows[0].id;
     }
+    // Gate catalogue (S14-1, AF-026): one main gate per building; guards and residents refer to it, no device is driven.
+    for (const b of BUILDINGS) {
+      await client.query('INSERT INTO gate (building_id, code, name) VALUES ($1, $2, $3)', [
+        buildingId[b.code],
+        'G1',
+        `Cổng chính tòa ${b.code} (tổng hợp)`,
+      ]);
+    }
     // DS-1 units in one statement, in a fixed order: two resets give the same ids.
     const all = units();
     const unitRows = await client.query(
