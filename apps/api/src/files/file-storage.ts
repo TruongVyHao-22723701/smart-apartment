@@ -51,6 +51,17 @@ export class FileStorage {
     await rm(this.path(key), { force: true }).catch(() => undefined);
   }
 
+  /** Retention must surface I/O failures for retry; a missing file is already cleaned. */
+  async removeExpired(key: string): Promise<boolean> {
+    try {
+      await rm(this.path(key));
+      return true;
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === 'ENOENT') return false;
+      throw err;
+    }
+  }
+
   /** Opens for reading; `undefined` when the content is gone (the caller decides what to answer). */
   async open(key: string): Promise<ReadStream | undefined> {
     const path = this.path(key);

@@ -1,0 +1,431 @@
+import 'reflect-metadata';
+import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { Writable } from 'node:stream';
+import { setTimeout as pause } from 'node:timers/promises';
+import type { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { Pool } from 'pg';
+import request from 'supertest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AppModule } from '../../src/app.module';
+import { configureApp } from '../../src/app.setup';
+import { type AuthConfig, hashPassword } from '../../src/auth';
+import { FileRetentionHandler } from '../../src/files';
+import { FileStorage } from '../../src/files/file-storage';
+import { AuditService, Clock, FixedClock, JobScheduler, JobWorker } from '../../src/platform';
+import { RetentionDatabase, RetentionRegistry } from '../../src/platform/retention';
+import { RETENTION_URL } from '../../src/platform/retention/retention.database';
+import { appUrl, hasDb, ownerUrl } from '../db/db-urls';
+import { insertPerson } from '../fixtures/person';
+
+const retentionUrl = process.env.RETENTION_DATABASE_URL;
+const adminUrl = process.env.ADMIN_DATABASE_URL;
+if (process.env.CI && (!retentionUrl || !adminUrl)) {
+  throw new Error('Retention tests require RETENTION_DATABASE_URL and ADMIN_DATABASE_URL in CI');
+}
+// npm test runs in the API workspace, like the existing DB-backed suites.
+const ROOT = resolve('../..');
+const PASSWORD = ['retention', 'synthetic', '12345'].join('-');
+const ORIGIN = 'http://localhost:5173';
+const AUTH: AuthConfig = {
+  sessionIdleMs: 30 * 60_000,
+  sessionAbsoluteMs: 12 * 60 * 60_000,
+  maxFailedLogins: 5,
+  lockMs: 15 * 60_000,
+  hashKey: Buffer.alloc(32, 7),
+  allowedOrigins: [ORIGIN],
+};
+const withDatabase = (url: string, database: string) => {
+  const result = new URL(url);
+  result.pathname = `/${database}`;
+  return result.toString();
+};
+interface Session {
+  userId: string;
+  cookie: string;
+  csrf: string;
+}
+
+// Sweeping is intentionally database-wide: an isolated DB prevents deleting the fixtures of
+// other suites (some use non-storage keys). No timers, real disk, real sa_retention login.
+describe.skipIf(!hasDb || !retentionUrl || !adminUrl)(
+  'retention job, FR-AUD-06 (T08-L0B-5)',
+  { timeout: 60_000 },
+  () => {
+    const database = `retention_test_${randomUUID().replaceAll('-', '')}`;
+    const storageDir = mkdtempSync(join(tmpdir(), 'sa-retention-'));
+    let admin: Pool;
+    let owner: Pool;
+    let app: INestApplication;
+    let clock: FixedClock;
+    let actualNow: Date;
+    let today: string;
+    let storage: FileStorage;
+    let handler: FileRetentionHandler;
+    let worker: JobWorker;
+    let sysadmin: Session;
+    let head: Session;
+    const http = () => request(app.getHttpServer());
+
+    async function session(role: string): Promise<Session> {
+      const login = `Ret.${randomUUID().slice(0, 12)}`;
+      const person = await insertPerson(owner, 'Retention');
+      const { rows } = await owner.query(
+        'insert into user_account (person_id, login_id, password_hash, password_changed_at) values ($1,$2,$3,$4) returning id',
+        [person, login, await hashPassword(PASSWORD), new Date(actualNow.getTime() - 60_000)],
+      );
+      const userId = String(rows[0].id);
+      await owner.query(
+        "insert into role_assignment (user_id,role_code,scope,valid_from,granted_by) values ($1,$2,'global',$3,$1)",
+        [userId, role, new Date(actualNow.getTime() - 60_000)],
+      );
+      const res = await http()
+        .post('/api/v1/auth/login')
+        .send({ login_id: login, password: PASSWORD })
+        .expect(200);
+      return {
+        userId,
+        csrf: res.body.csrf_token,
+        cookie: ([] as string[])
+          .concat(res.headers['set-cookie'] ?? [])
+          .map((c) => c.split(';')[0])
+          .join('; '),
+      };
+    }
+    function enqueue(s = sysadmin, key: string = randomUUID()) {
+      return http()
+        .post('/api/v1/retention/run')
+        .set('Origin', ORIGIN)
+        .set('Cookie', s.cookie)
+        .set('X-CSRF-Token', s.csrf)
+        .set('Idempotency-Key', key)
+        .send({});
+    }
+    async function file(offset: number | null, deletedAt: Date | null = null, missing = false) {
+      const key = await storage.write(Buffer.from('synthetic retention content'));
+      if (missing) await storage.removeExpired(key);
+      const { rows } = await owner.query(
+        "insert into file_object (storage_key, sha256, mime_type, size_bytes, purpose, uploaded_by, retention_until, deleted_at) values ($1,$2,'image/jpeg',27,'meter_photo',$3,$4::date + $5::int,$6) returning id",
+        [
+          key,
+          '0'.repeat(64),
+          sysadmin.userId,
+          offset === null ? null : today,
+          offset ?? 0,
+          deletedAt,
+        ],
+      );
+      return { id: String(rows[0].id), key };
+    }
+    async function contentExists(key: string) {
+      const stream = await storage.open(key);
+      stream?.destroy();
+      return Boolean(stream);
+    }
+    const row = async (id: string) =>
+      (await owner.query('select deleted_at from file_object where id=$1', [id])).rows[0];
+    const job = async (id: string) =>
+      (
+        await owner.query('select status,result,last_error,attempts from job_queue where id=$1', [
+          id,
+        ])
+      ).rows[0];
+
+    beforeAll(async () => {
+      // The existing role suite briefly switches the cluster-wide role to NOLOGIN. Use the
+      // same DB/session advisory lock around this suite's connections and its migration tool.
+      admin = new Pool({ connectionString: adminUrl!, max: 1 });
+      await admin.query("select pg_advisory_lock(hashtext('retention_role_tests'))");
+      await admin.query(`create database ${database} owner sa_owner`);
+      const env = {
+        ...process.env,
+        ADMIN_DATABASE_URL: withDatabase(adminUrl!, database),
+        OWNER_DATABASE_URL: withDatabase(ownerUrl!, database),
+        DATABASE_URL: withDatabase(appUrl!, database),
+        RETENTION_DATABASE_URL: withDatabase(retentionUrl!, database),
+      };
+      // Same pinned migrations and credentials, separate database; do not reset the shared DB.
+      execFileSync(process.execPath, ['db/tools/migrate.mjs'], { cwd: ROOT, env, stdio: 'pipe' });
+      owner = new Pool({ connectionString: env.OWNER_DATABASE_URL });
+      const { rows } = await owner.query(
+        "select current_timestamp as instant, (current_timestamp at time zone 'Asia/Ho_Chi_Minh')::date::text as today",
+      );
+      actualNow = rows[0].instant;
+      today = rows[0].today;
+      clock = new FixedClock(actualNow);
+      const module = await Test.createTestingModule({
+        imports: [
+          AppModule.forRoot({
+            databaseUrl: env.DATABASE_URL,
+            auth: AUTH,
+            files: { storageDir },
+            logStream: new Writable({ write: (_c, _e, done) => done() }),
+          }),
+        ],
+      })
+        .overrideProvider(Clock)
+        .useValue(clock)
+        .overrideProvider(RETENTION_URL)
+        .useValue(env.RETENTION_DATABASE_URL)
+        .compile();
+      app = module.createNestApplication({ bufferLogs: true });
+      configureApp(app);
+      await app.init();
+      storage = app.get(FileStorage);
+      handler = app.get(FileRetentionHandler);
+      worker = app.get(JobWorker);
+      sysadmin = await session('SYSADMIN');
+      head = await session('BQL_HEAD');
+    }, 60_000);
+    beforeEach(async () => {
+      vi.restoreAllMocks();
+      clock.set(actualNow);
+      // Only this suite's isolated DB. Keep append-only audit rows for the tests below.
+      await owner.query('delete from job_queue');
+      await owner.query('delete from file_object');
+    });
+    afterAll(async () => {
+      vi.restoreAllMocks();
+      await app?.close();
+      await owner?.end();
+      if (admin) {
+        try {
+          // Pool.end can resolve before the final TCP close reaches PostgreSQL. Never FORCE:
+          // it can kill an ending client and emit an unhandled driver error containing config.
+          for (let attempt = 0; ; attempt++) {
+            try {
+              await admin.query(`drop database if exists ${database}`);
+              break;
+            } catch (err) {
+              if ((err as { code?: string }).code !== '55006' || attempt >= 39) throw err;
+              await pause(50);
+            }
+          }
+        } finally {
+          await admin.end(); // also releases the role-test advisory lock
+        }
+      }
+      if (!storageDir.startsWith(join(tmpdir(), 'sa-retention-')))
+        throw new Error('Unexpected temporary path');
+      rmSync(storageDir, { recursive: true, force: true });
+    });
+
+    it('enforces authentication, config.system, CSRF and Idempotency-Key', async () => {
+      await http().post('/api/v1/retention/run').expect(401);
+      await enqueue(head).expect(403);
+      await enqueue(sysadmin, '').expect(400);
+      await http()
+        .post('/api/v1/retention/run')
+        .set('Origin', ORIGIN)
+        .set('Cookie', sysadmin.cookie)
+        .set('Idempotency-Key', randomUUID())
+        .send({})
+        .expect(403);
+      expect(
+        (await owner.query("select count(*)::int n from job_queue where kind='retention.sweep'"))
+          .rows[0].n,
+      ).toBe(0);
+    });
+
+    it('replays a 202, runs asynchronously, audits and becomes a no-op on another run', async () => {
+      const expired = await file(-1);
+      const key = randomUUID();
+      const first = await enqueue(sysadmin, key).expect(202);
+      expect((await enqueue(sysadmin, key).expect(202)).body).toEqual(first.body);
+      expect((await row(expired.id)).deleted_at).toBeNull();
+      expect(
+        (await owner.query("select count(*)::int n from job_queue where kind='retention.sweep'"))
+          .rows[0].n,
+      ).toBe(1);
+      await worker.runOnce();
+      expect(await job(first.body.job_id)).toMatchObject({
+        status: 'done',
+        result: { marked: 1, removed: 1, handlers: 1 },
+      });
+      const audits = await owner.query(
+        "select actor_user_id, after_data from audit_log where action='retention.run' and object_id=$1 order by id",
+        [first.body.job_id],
+      );
+      expect(audits.rows).toEqual([
+        { actor_user_id: sysadmin.userId, after_data: { phase: 'started' } },
+        {
+          actor_user_id: sysadmin.userId,
+          after_data: { phase: 'completed', marked: 1, removed: 1, handlers: 1 },
+        },
+      ]);
+      expect(await contentExists(expired.key)).toBe(false);
+      await http()
+        .get(`/api/v1/jobs/${first.body.job_id}`)
+        .set('Cookie', sysadmin.cookie)
+        .expect(200);
+      await http().get(`/api/v1/jobs/${first.body.job_id}`).set('Cookie', head.cookie).expect(404);
+      const second = await enqueue().expect(202);
+      await worker.runOnce();
+      expect(await job(second.body.job_id)).toMatchObject({
+        status: 'done',
+        result: { marked: 0, removed: 0 },
+      });
+    });
+
+    it('matches the DB boundary: today/yesterday expire; future and NULL deadlines stay', async () => {
+      const yesterday = await file(-1);
+      const due = await file(0);
+      const future = await file(1);
+      const indefinite = await file(null);
+      const futureTombstone = await file(-1, new Date(actualNow.getTime() + 86_400_000));
+      const result = await handler.sweep(app.get(RetentionDatabase).cutoff());
+      expect(result).toEqual({ marked: 2, removed: 2 });
+      for (const f of [yesterday, due]) {
+        expect((await row(f.id)).deleted_at).toEqual(actualNow);
+        expect(await contentExists(f.key)).toBe(false);
+      }
+      for (const f of [future, indefinite]) expect((await row(f.id)).deleted_at).toBeNull();
+      for (const f of [future, indefinite, futureTombstone])
+        expect(await contentExists(f.key)).toBe(true);
+    });
+
+    it('uses Clock for selection and refuses a future business date before marking', async () => {
+      const due = await file(0);
+      clock.set(new Date(actualNow.getTime() - 86_400_000));
+      expect(await handler.sweep(app.get(RetentionDatabase).cutoff())).toEqual({
+        marked: 0,
+        removed: 0,
+      });
+      clock.set(new Date(actualNow.getTime() + 2 * 86_400_000));
+      await expect(handler.sweep(app.get(RetentionDatabase).cutoff())).rejects.toMatchObject({
+        code: 'RETENTION_CLOCK_AHEAD',
+      });
+      expect((await row(due.id)).deleted_at).toBeNull();
+      expect(await contentExists(due.key)).toBe(true);
+    });
+
+    it('retries unlink failures from committed tombstones without marking twice', async () => {
+      const expired = await file(-1);
+      const remove = vi
+        .spyOn(storage, 'removeExpired')
+        .mockRejectedValueOnce(
+          Object.assign(new Error('synthetic private path'), { code: 'EACCES' }),
+        );
+      const res = await enqueue().expect(202);
+      await worker.runOnce();
+      expect(await job(res.body.job_id)).toMatchObject({
+        status: 'queued',
+        last_error: 'Error EACCES',
+        attempts: 1,
+      });
+      expect((await row(expired.id)).deleted_at).toEqual(actualNow);
+      expect(await contentExists(expired.key)).toBe(true);
+      remove.mockRestore();
+      await owner.query('update job_queue set run_at=$1 where id=$2', [actualNow, res.body.job_id]);
+      await worker.runOnce();
+      expect(await job(res.body.job_id)).toMatchObject({
+        status: 'done',
+        result: { marked: 0, removed: 1 },
+        attempts: 2,
+      });
+      expect(await contentExists(expired.key)).toBe(false);
+    });
+
+    it('does not touch files when recording the durable start audit fails', async () => {
+      const expired = await file(-1);
+      vi.spyOn(app.get(AuditService), 'record').mockRejectedValueOnce(
+        new Error('synthetic audit failure'),
+      );
+      const res = await enqueue().expect(202);
+      await worker.runOnce();
+      expect(await job(res.body.job_id)).toMatchObject({ status: 'queued' });
+      expect((await row(expired.id)).deleted_at).toBeNull();
+      expect(await contentExists(expired.key)).toBe(true);
+    });
+
+    it('keeps the start audit and safely resumes if completion audit fails after unlink', async () => {
+      const expired = await file(-1);
+      const audit = app.get(AuditService);
+      const record = audit.record.bind(audit);
+      vi.spyOn(audit, 'record').mockImplementation(async (tx, entry) => {
+        if (entry.action === 'retention.run' && entry.after?.phase === 'completed')
+          throw new Error('synthetic completion failure');
+        await record(tx, entry);
+      });
+      const res = await enqueue().expect(202);
+      await worker.runOnce();
+      expect(await job(res.body.job_id)).toMatchObject({ status: 'queued' });
+      expect(await contentExists(expired.key)).toBe(false);
+      expect(
+        (
+          await owner.query(
+            "select after_data from audit_log where action='retention.run' and object_id=$1",
+            [res.body.job_id],
+          )
+        ).rows,
+      ).toEqual([{ after_data: { phase: 'started' } }]);
+      vi.restoreAllMocks();
+      await owner.query('update job_queue set run_at=$1 where id=$2', [actualNow, res.body.job_id]);
+      await worker.runOnce();
+      expect(await job(res.body.job_id)).toMatchObject({
+        status: 'done',
+        result: { marked: 0, removed: 0 },
+      });
+    });
+
+    it('advances past a full page of missing files and marks more than one batch', async () => {
+      for (let n = 0; n < 100; n++) await file(-1, actualNow, true);
+      const expired = [];
+      for (let n = 0; n < 101; n++) expired.push(await file(-1));
+      expect(await handler.sweep(app.get(RetentionDatabase).cutoff())).toEqual({
+        marked: 101,
+        removed: 101,
+      });
+      expect(await contentExists(expired[100]!.key)).toBe(false);
+      expect(await handler.sweep(app.get(RetentionDatabase).cutoff())).toEqual({
+        marked: 0,
+        removed: 0,
+      });
+    });
+
+    it('deduplicates the daily Vietnam slot and records the system actor', async () => {
+      const scheduler = app.get(JobScheduler);
+      await scheduler.tickOnce();
+      await scheduler.tickOnce();
+      const jobs = await owner.query(
+        "select id,dedupe_key,payload->>'requested_by' as requested_by from job_queue where kind='retention.sweep'",
+      );
+      expect(jobs.rows).toHaveLength(1);
+      expect(jobs.rows[0].dedupe_key).toMatch(/^cron:retention\.sweep:/);
+      expect(jobs.rows[0].requested_by).toBeNull();
+      await worker.runOnce();
+      expect(
+        (
+          await owner.query(
+            "select actor_user_id from audit_log where action='retention.run' and object_id=$1",
+            [jobs.rows[0].id],
+          )
+        ).rows,
+      ).toEqual([{ actor_user_id: null }, { actor_user_id: null }]);
+    });
+
+    it('fails closed for a missing connection and rejects a privileged URL', () => {
+      const missing = new RetentionDatabase(undefined, clock);
+      expect(() => missing.requireConfigured()).toThrow('Chưa cấu hình');
+      expect(() => new RetentionDatabase(ownerUrl!, clock)).toThrow('must use sa_retention');
+    });
+
+    it('never removes a path outside storage', async () => {
+      await expect(storage.removeExpired('../escape')).rejects.toThrow('invalid storage key');
+    });
+
+    it('supports another data owner without importing it into platform', async () => {
+      const registry = new RetentionRegistry();
+      const sweep = vi.fn().mockResolvedValue({ marked: 0, removed: 3 });
+      registry.register({ kind: 'future_scan', sweep });
+      expect(() => registry.register({ kind: 'future_scan', sweep })).toThrow('duplicate');
+      const cutoff = app.get(RetentionDatabase).cutoff();
+      expect(await registry.sweep(cutoff)).toEqual({ marked: 0, removed: 3, handlers: 1 });
+      expect(sweep).toHaveBeenCalledWith(cutoff);
+    });
+  },
+);

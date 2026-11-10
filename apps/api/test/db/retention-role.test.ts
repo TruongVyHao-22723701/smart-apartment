@@ -216,6 +216,7 @@ describe.skipIf(!hasDb || !retentionUrl)('sa_retention least privilege (T08-L0B-
       };
       const client = await admin.connect();
       try {
+        await client.query("select pg_advisory_lock(hashtext('retention_role_tests'))");
         expect(await loginState(client)).toBe(true);
         await applyRoles(client, db, base);
         expect(await loginState(client)).toBe(true);
@@ -225,10 +226,11 @@ describe.skipIf(!hasDb || !retentionUrl)('sa_retention least privilege (T08-L0B-
       } finally {
         // Restore LOGIN with the password from the URL (what migrate does).
         await applyRoles(client, db, { ...base, [ROLE]: cred(retentionUrl as string) });
+        await client.query("select pg_advisory_unlock(hashtext('retention_role_tests'))");
         client.release();
         await admin.end();
       }
       expect(await sqlState(() => ret.query('SELECT 1'))).toBeUndefined();
-    });
+    }, 60_000);
   });
 });
