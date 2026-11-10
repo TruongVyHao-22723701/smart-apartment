@@ -350,6 +350,94 @@ export class BookingService {
     );
   }
 
+  // ---------------------------------------------------------------- reject, no-show (CR-007)
+
+  /**
+   * Hành chính refuses a booking that still waits for approval (CR-007). Same compare-and-set and seat
+   * release as a resident cancel; the quota is given back because the row stops consuming it.
+   */
+  async reject(actor: Actor, id: string, req: RequestInfo): Promise<BookingDto> {
+    await this.enforcer.authorizeAction(actor, 'amenity_booking.reject', req.requestId);
+    if (!ID.test(id)) throw notFound();
+    const found = await this.tx.run((tx) => this.load(tx, id));
+    await this.enforcer.authorize(
+      actor,
+      'amenity_booking.reject',
+      this.resource(found),
+      req.requestId,
+    );
+    return this.tx.run((tx) =>
+      idempotent(this.idempotency, tx, actor, req, { id }, 200, async () => {
+        const done = await tx.db
+          .updateTable('amenity_booking')
+          .set({
+            status: 'rejected',
+            cancelled_at: this.clock.now(),
+            quota_consumed: false,
+            cancel_reason: 'rejected',
+          })
+          .where('id', '=', id)
+          .where('status', '=', 'requested')
+          .returning(['guests', 'slot_exclusive', 'amenity_id', 'slot_start'])
+          .executeTakeFirst();
+        if (!done) throw conflict('Lượt đặt không còn ở trạng thái chờ duyệt');
+        await releaseSeats(tx, [done]);
+        await this.audit.record(tx, {
+          actorUserId: actor.userId,
+          action: 'amenity.reject',
+          objectType: OWNER,
+          objectId: id,
+          buildingId: found.building_id,
+          before: { status: 'requested' },
+          after: { status: 'rejected' },
+          correlationId: req.requestId,
+        });
+        return this.dto(await this.load(tx, id));
+      }),
+    );
+  }
+
+  /**
+   * Hành chính records that the resident did not show up (FR-AMN-05, CR-007). Only a booking that was
+   * confirmed (or already completed by the job) and whose start has passed. The quota stays used and
+   * no seat moves: the time is gone. No lock on the account (FR-AMN-05).
+   */
+  async markNoShow(actor: Actor, id: string, req: RequestInfo): Promise<BookingDto> {
+    await this.enforcer.authorizeAction(actor, 'amenity_booking.mark_no_show', req.requestId);
+    if (!ID.test(id)) throw notFound();
+    const found = await this.tx.run((tx) => this.load(tx, id));
+    await this.enforcer.authorize(
+      actor,
+      'amenity_booking.mark_no_show',
+      this.resource(found),
+      req.requestId,
+    );
+    return this.tx.run((tx) =>
+      idempotent(this.idempotency, tx, actor, req, { id }, 200, async () => {
+        const done = await tx.db
+          .updateTable('amenity_booking')
+          .set({ status: 'no_show' })
+          .where('id', '=', id)
+          .where('status', 'in', ['confirmed', 'completed'])
+          .where('start_at', '<=', this.clock.now())
+          .returning('status')
+          .executeTakeFirst();
+        if (!done) throw conflict('Lượt đặt chưa tới giờ hoặc không ở trạng thái đã xác nhận');
+        await this.audit.record(tx, {
+          actorUserId: actor.userId,
+          action: 'amenity.no_show',
+          objectType: OWNER,
+          objectId: id,
+          buildingId: found.building_id,
+          before: { status: found.status },
+          after: { status: 'no_show' },
+          correlationId: req.requestId,
+        });
+        return this.dto(await this.load(tx, id));
+      }),
+    );
+  }
+
   // ---------------------------------------------------------------- cancel
 
   /**

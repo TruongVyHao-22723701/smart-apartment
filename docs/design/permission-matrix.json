@@ -349,7 +349,9 @@
     ],
     "HC": [
      "amenity_booking.read_pending",
-     "amenity_booking.approve"
+     "amenity_booking.approve",
+     "amenity_booking.reject",
+     "amenity_booking.mark_no_show"
     ],
     "BQL": [
      "amenity_booking.read"
