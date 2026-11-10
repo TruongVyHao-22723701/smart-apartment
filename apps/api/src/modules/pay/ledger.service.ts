@@ -412,6 +412,110 @@ export class LedgerService {
     return { entryIds: ids, creditInVnd };
   }
 
+  /**
+   * FR-PAY-12: what keeps an issued notice from being replaced, read under the unit lock. `collected` = a live
+   * `allocation` (a receipt, not reversed) on one of its receivables; `adjusted` = an adjustment request on the
+   * notice that is pending or approved (the notice then moves on through adjustments only). A Dư có offset
+   * (`credit_apply`) is not a collection: the replacement gives it back and the new notice takes it again.
+   */
+  async replacementBlockers(
+    tx: TxContext,
+    input: { unitId: string; noticeId: string; noticeLineIds: readonly string[] },
+  ): Promise<{ collected: boolean; adjusted: boolean }> {
+    await this.lockUnits(tx, [input.unitId]);
+    const lines = [...input.noticeLineIds];
+    const row = await sql<{ collected: boolean; adjusted: boolean }>`
+      SELECT EXISTS (
+               SELECT 1 FROM ledger_entry e
+                 JOIN receivable r ON r.id = e.receivable_id
+                WHERE r.notice_line_id = ANY(${lines}::bigint[])
+                  AND e.entry_type = 'allocation'
+                  AND NOT EXISTS (SELECT 1 FROM ledger_entry x WHERE x.reverses_entry_id = e.id)) AS collected,
+             EXISTS (
+               SELECT 1 FROM adjustment a
+                WHERE a.target_notice_id = ${input.noticeId}
+                  AND a.status IN ('pending', 'approved')) AS adjusted`.execute(tx.db);
+    const first = row.rows[0]!;
+    return { collected: first.collected, adjusted: first.adjusted };
+  }
+
+  /**
+   * FR-PAY-12 (data-model §5.3 "Thông báo chưa có thu"): reverses every live line of the receivables made from
+   * these notice lines: each `charge`, and both legs of each `credit_apply` (the offset Dư có goes back to the unit).
+   * The receivables stay (append-only) with balance 0. Refuses with 409 when any other live line is there (a
+   * receipt or an adjustment: the caller checks {@link replacementBlockers} first). Runs under the unit lock, in
+   * `periodId` (the notice period, still open).
+   */
+  async reverseNoticeReceivables(
+    tx: TxContext,
+    input: {
+      unitId: string;
+      noticeLineIds: readonly string[];
+      periodId: string;
+      postedBy: string;
+    },
+  ): Promise<{ reversedChargeVnd: number; creditReturnedVnd: number; entryIds: string[] }> {
+    await this.lockUnits(tx, [input.unitId]);
+    const lines = [...input.noticeLineIds];
+    const live = await sql<{
+      id: string;
+      unit_id: string;
+      building_id: string;
+      account: 'receivable' | 'unit_credit';
+      receivable_id: string;
+      entry_type: string;
+      amount_vnd: string;
+    }>`
+      SELECT e.id::text, e.unit_id::text, e.building_id::text, e.account, e.receivable_id::text, e.entry_type,
+             e.amount_vnd::text
+        FROM ledger_entry e
+        JOIN receivable r ON r.id = e.receivable_id
+       WHERE r.notice_line_id = ANY(${lines}::bigint[])
+         AND e.entry_type <> 'reversal'
+         AND NOT EXISTS (SELECT 1 FROM ledger_entry x WHERE x.reverses_entry_id = e.id)
+       ORDER BY CASE e.entry_type WHEN 'credit_apply' THEN 0 ELSE 1 END, e.id`.execute(tx.db);
+    if (live.rows.some((r) => r.entry_type !== 'charge' && r.entry_type !== 'credit_apply')) {
+      throw new AppError(
+        409,
+        'NOTICE_COLLECTED',
+        'Thông báo đã có thu hoặc điều chỉnh, không thay thế được; dùng điều chỉnh',
+      );
+    }
+    if (live.rows.some((r) => r.unit_id !== input.unitId)) {
+      throw new AppError(
+        409,
+        'RECEIVABLE_CONFLICT',
+        'Khoản phải thu không thuộc căn của thông báo',
+      );
+    }
+    let reversedChargeVnd = 0;
+    let creditReturnedVnd = 0;
+    const entryIds: string[] = [];
+    for (const r of live.rows) {
+      const inserted = await tx.db
+        .insertInto('ledger_entry')
+        .values({
+          unit_id: r.unit_id,
+          building_id: r.building_id,
+          account: r.account,
+          receivable_id: r.receivable_id,
+          entry_type: 'reversal',
+          amount_vnd: -Number(r.amount_vnd),
+          reverses_entry_id: r.id,
+          period_id: input.periodId,
+          posted_by: input.postedBy,
+        })
+        .returning('id')
+        .executeTakeFirstOrThrow();
+      entryIds.push(String(inserted.id));
+      if (r.entry_type === 'charge') reversedChargeVnd += Number(r.amount_vnd);
+      if (r.entry_type === 'credit_apply' && r.account === 'unit_credit') {
+        creditReturnedVnd -= Number(r.amount_vnd);
+      }
+    }
+    return { reversedChargeVnd, creditReturnedVnd, entryIds };
+  }
+
   /** Debt and Dư có of a unit, read under its lock. */
   async unitBalance(tx: TxContext, unitId: string): Promise<UnitBalance> {
     await this.lockUnits(tx, [unitId]);

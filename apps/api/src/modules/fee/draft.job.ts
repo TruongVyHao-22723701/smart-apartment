@@ -131,7 +131,7 @@ export class DraftJobs implements OnModuleInit {
         .select(['id', 'batch_id', 'status'])
         .where('unit_id', '=', unit.unitId)
         .where('period_id', '=', batch.period_id)
-        .where('status', 'in', ['draft', 'pending_review', 'pending_bqt', 'issued'])
+        .where('status', 'in', ['draft', 'pending_review', 'pending_bqt', 'approved', 'issued'])
         .executeTakeFirst();
       if (live && (live.status !== 'draft' || String(live.batch_id) !== batch.id)) {
         result.skipped += 1; // issued, in review or belongs to another batch: never touched here

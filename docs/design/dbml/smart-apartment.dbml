@@ -689,16 +689,22 @@ Table fee_notice {
   batch_id bigint [note: 'null với bản thay thế/ngoại lệ duyệt riêng (D-075)']
   version integer [not null, default: 1]
   replaces_notice_id bigint [note: 'bản cũ được thay (FR-PAY-12)']
-  status notice_status [not null, default: 'draft']
+  status notice_status [not null, default: 'draft', note: 'PROPOSAL S08-2: ngoài notice_status còn approved (bản duyệt riêng đã duyệt, chưa phát hành; CHECK trong migration, chỉ khi batch_id null)']
   missing_reading boolean [not null, default: false, note: 'FR-FEE-09']
   total_vnd bigint [not null, default: 0]
   due_date date
   issued_at timestamptz
   issued_by bigint
+  submitted_by bigint [note: 'PROPOSAL S08-2: người trình bản duyệt riêng (bắt buộc khi chờ kiểm/duyệt)']
+  submitted_at timestamptz
+  reviewed_by bigint [note: 'PROPOSAL S08-2: người kiểm (fee_notice.review), cần trước khi duyệt']
+  reviewed_at timestamptz
   created_by bigint [not null]
   created_at timestamptz [not null, default: `now()`]
   indexes {
-    (unit_id, period_id) [unique, note: 'partial: WHERE status IN (draft, pending_review, pending_bqt, issued)']
+    (unit_id, period_id) [unique, name: 'fee_notice_unit_period_issued_key', note: 'partial: WHERE status = issued (AF-003, S08-2)']
+    (unit_id, period_id) [unique, name: 'fee_notice_unit_period_open_key', note: 'partial: WHERE status IN (draft, pending_review, pending_bqt, approved): tối đa một bản mở song song bản issued (AF-003)']
+    replaces_notice_id [unique, name: 'fee_notice_replaces_key', note: 'partial: WHERE replaces_notice_id IS NOT NULL AND status <> cancelled']
     (building_id, period_id, status)
   }
   Note: 'FR-FEE-06..08, FR-FEE-11 (nhãn "không phải hóa đơn thuế" là hằng giao diện). Sau issued: trigger chặn UPDATE nội dung/xóa dòng (INV-6).'
@@ -1222,7 +1228,7 @@ Table staff_alert {
   id bigint [pk, increment]
   user_id bigint [not null, note: 'người nhận (nhân viên); một dòng mỗi người nhận, chọn lúc tạo theo role_assignment hiệu lực + tòa; read_at là của riêng người đó']
   building_id bigint [note: 'tòa của đối tượng; null = cấp dự án (chỉ người nhận vai trò global, AF-013)']
-  kind varchar(40) [not null, note: 'ticket_overdue (FR-TKT-05), urgent_report (FR-EMG-01), ai_urgent_hint (FR-AI-03), maintenance_overdue (FR-MNT-07), residency_review_due (FR-RES-08), booking_debt_warning (FR-AMN-06), notice_unread (FR-NTF-07)']
+  kind varchar(40) [not null, note: 'ticket_overdue (FR-TKT-05), urgent_report (FR-EMG-01), ai_urgent_hint (FR-AI-03), maintenance_overdue (FR-MNT-07), residency_review_due (FR-RES-08), booking_debt_warning (FR-AMN-06), amenity_noshow_threshold (FR-AMN-05, CR-007), notice_unread (FR-NTF-07)']
   object_type varchar(40) [not null]
   object_id bigint [not null]
   dedupe_key varchar(150) [not null, unique, note: 'chống tạo lại khi job chạy lại: kind:object_type:object_id:slot:user_id']

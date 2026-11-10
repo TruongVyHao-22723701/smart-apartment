@@ -176,6 +176,38 @@ export class AmnController {
   }
 
   @SessionOnly()
+  @Post('amenity-bookings/:id/reject')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Từ chối lượt đặt đang chờ duyệt (trả chỗ và quota)' })
+  @ApiHeader({ name: 'Idempotency-Key', required: false })
+  @ApiOkResponse({ type: BookingDto })
+  @ApiProblemResponses(401, 403, 404, 409)
+  reject(
+    @CurrentActor() actor: Actor,
+    @Param('id') id: string,
+    @Req() req: AmnRequest,
+    @Headers('idempotency-key') key: string | undefined,
+  ): Promise<BookingDto> {
+    return this.bookings.reject(actor, id, info(req, key));
+  }
+
+  @SessionOnly()
+  @Post('amenity-bookings/:id/no-show')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Ghi nhận không đến (giữ quota đã dùng)' })
+  @ApiHeader({ name: 'Idempotency-Key', required: false })
+  @ApiOkResponse({ type: BookingDto })
+  @ApiProblemResponses(401, 403, 404, 409)
+  noShow(
+    @CurrentActor() actor: Actor,
+    @Param('id') id: string,
+    @Req() req: AmnRequest,
+    @Headers('idempotency-key') key: string | undefined,
+  ): Promise<BookingDto> {
+    return this.bookings.markNoShow(actor, id, info(req, key));
+  }
+
+  @SessionOnly()
   @Get('amenity-bookings')
   @ApiOperation({ summary: 'Danh sách lượt đặt theo phạm vi; BQL thấy cảnh báo nợ' })
   @ApiOkResponse({ type: BookingListDto })

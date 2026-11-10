@@ -158,7 +158,7 @@ Dữ liệu máy đọc được: [permission-matrix.json](permission-matrix.jso
 | Duyệt chuyển đồ/thi công | **RES**: `move_request.create`<br>**HC**: `move_request.approve`<br>**BQL**: `move_request.approve`<br>**BV**: `move_request.read` | unit; building |
 | Quét/xác nhận tại chốt | **BV**: `gate.scan`, `gate.deny` | gate/building |
 | Soạn/phát thông báo | **RES**: `announcement.read_own`<br>**HC**: `announcement.write`, `announcement.publish`<br>**BQL**: `announcement.read_pending`, `announcement.approve` | building/project |
-| Đặt tiện ích | **RES**: `amenity_booking.create`, `amenity_booking.cancel_own`, `amenity_booking.read_own`<br>**HC**: `amenity_booking.read_pending`, `amenity_booking.approve`<br>**BQL**: `amenity_booking.read`<br>**QT**: `amenity.configure` | unit; project |
+| Đặt tiện ích | **RES**: `amenity_booking.create`, `amenity_booking.cancel_own`, `amenity_booking.read_own`<br>**HC**: `amenity_booking.read_pending`, `amenity_booking.approve`, `amenity_booking.reject`, `amenity_booking.mark_no_show`<br>**BQL**: `amenity_booking.read`<br>**QT**: `amenity.configure` | unit; project |
 | Hỏi đáp FAQ (A2) | **RES**: `ai.faq.ask`<br>**HC**: `kb.manage`<br>**BQL**: `kb.read`, `kb.approve`<br>**QT**: `ai.faq.configure` | unit; project |
 | Xem cờ bất thường (A3) | **BQL**: `anomaly_flag.read`<br>**KT**: `anomaly_flag.read`<br>**KY**: `anomaly_flag.read`, `anomaly_flag.close`<br>**BQT**: `anomaly_summary.read` | building |
 | Xem nhật ký | **BQL**: `audit.read`<br>**QT**: `audit.read`<br>**BQT**: `audit_summary.read` | building/project |
@@ -197,7 +197,7 @@ Ghi chú diễn giải (cần xác nhận, SEC-08): (a) hàng 1 ô `D` của BQL
 
 **Hai họ AI (RV-02):** `ai.control.*` là action **điều khiển** (đổi trạng thái AI). `ai.run.*` là **thao tác của AI Gateway** (không phải action vai trò): `ai.run.a1` (gợi ý ticket), `ai.run.a2` (hỏi đáp), `ai.run.a3` (cờ bất thường), `ai.run.ocr`. Ánh xạ từ action của người dùng: `ai.faq.ask` → `ai.run.a2`; `ticket.triage` (xem/yêu cầu gợi ý) → `ai.run.a1`; job `/ai/a3/run` và `anomaly_flag.*` → `ai.run.a3`; `meter_reading.record` với OCR → `ai.run.ocr`. Kill Switch được kiểm **ở cổng vào AI Gateway** (sau khi Policy đã cho phép action người dùng), nên mọi đường vào đều bị chặn mà không cần đổi tên action vai trò. Kill Switch chỉ chặn họ `ai.run.*`; **không bao giờ** chặn `ai.control.*`, nếu không SYSADMIN không bật lại được (D-050).
 
-**Quy mô:** 145 action × 9 vai trò = 1305 cặp (vai trò, action) trong ma trận; 216 cặp được cấp, 1089 cặp bị từ chối.
+**Quy mô:** 147 action × 9 vai trò = 1323 cặp (vai trò, action) trong ma trận; 218 cặp được cấp, 1105 cặp bị từ chối (CR-007 thêm `amenity_booking.reject`, `amenity_booking.mark_no_show`; trước đó 145/216/1305).
 
 Rev.4 (D-081) **không thêm action**: `GET /me/alerts` = `session` (chỉ dòng của người gọi); đề nghị/duyệt hoàn tiền dùng `adjustment.request`/`adjustment.approve`. Vì vậy số 145 action và 216 cặp không đổi.
 
@@ -337,7 +337,7 @@ Cổng CI: **mọi ca dưới đây phải đạt** trước khi gộp.
 
 ### 14.1. Nhóm A — ma trận action × vai trò (sinh từ dữ liệu, kỳ vọng độc lập)
 
-NT-A1: với **mỗi cặp (vai trò, action)** của §5.2 (1.305 cặp, 145 action × 9 vai trò; số sinh tự động ở dòng Quy mô) sinh một ca: cặp được cấp ⇒ cho phép trong phạm vi hợp lệ; cặp không được cấp ⇒ 403/404 và có `authz.denied`. Cổng này kiểm cả ô có giá trị (không chỉ ô "–"), ví dụ BQT `ticket.close` bị chặn dù BQT có `ticket_summary.read`; Bảo vệ `vehicle.approve` bị chặn dù có `vehicle.lookup`; Kế toán `fee_notice.approve` bị chặn dù có `fee_notice.review`.
+NT-A1: với **mỗi cặp (vai trò, action)** của §5.2 (1.323 cặp, 147 action × 9 vai trò; số sinh tự động ở dòng Quy mô) sinh một ca: cặp được cấp ⇒ cho phép trong phạm vi hợp lệ; cặp không được cấp ⇒ 403/404 và có `authz.denied`. Cổng này kiểm cả ô có giá trị (không chỉ ô "–"), ví dụ BQT `ticket.close` bị chặn dù BQT có `ticket_summary.read`; Bảo vệ `vehicle.approve` bị chặn dù có `vehicle.lookup`; Kế toán `fee_notice.approve` bị chặn dù có `fee_notice.review`.
 NT-A2: **kỳ vọng độc lập với Policy:** bảng kỳ vọng nằm trong tệp fixture kiểm thử riêng, tạo từ SRS §3 và được người rà soát đối chiếu từng hàng; test **không** import dữ liệu Policy để tự xác nhận. Một kiểm tự động phụ: ô "–" trong SRS ⇒ vai trò không có action nào trong hàng.
 NT-A3: ca riêng cho phân biệt đọc / tạo / thu hồi / duyệt: người tạo QR và BQL thu hồi được, Hành chính chỉ đọc; V không tự thành quyền revoke (FR-QR-06).
 
@@ -504,7 +504,7 @@ Ma trận §5 sinh lại bằng `scripts/perm_build.py` từ SRS §3 rev.1 (49 h
 
 ### 20.1. Sửa đổi rev.4 — Gate 3 (30/10/2026; PROPOSAL, D-081)
 
-Không thêm action: `GET /me/alerts` dùng `session` (chỉ dòng của người gọi), hoàn tiền dùng `adjustment.request`/`adjustment.approve`; ma trận giữ 145 action, 216 cặp.
+Không thêm action: `GET /me/alerts` dùng `session` (chỉ dòng của người gọi), hoàn tiền dùng `adjustment.request`/`adjustment.approve`; ma trận giữ 145 action, 216 cặp (ở rev.4; CR-007 sau đó thêm 2 action AMN: 147 action, 218 cặp, 1323 cặp tổng, xem §5.2 "Quy mô").
 
 | Quy tắc | Căn cứ | Ca kiểm |
 |---|---|---|

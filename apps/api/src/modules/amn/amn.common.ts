@@ -63,6 +63,15 @@ export function quotaWindow(period: QuotaPeriod, date: string): { from: Date; to
   return { from: startOfDay(monday), to: startOfDay(addDays(monday, 7)) };
 }
 
+/** Calendar quarter (Vietnam time) holding a local date, with a key such as `2026Q4` (FR-AMN-05). */
+export function quarterOf(date: string): { key: string; from: Date; to: Date } {
+  const y = Number(date.slice(0, 4));
+  const q = Math.floor((Number(date.slice(5, 7)) - 1) / 3);
+  const first = (n: number) =>
+    `${y + Math.floor(n / 4)}-${String((n % 4) * 3 + 1).padStart(2, '0')}-01`;
+  return { key: `${y}Q${q + 1}`, from: startOfDay(first(q)), to: startOfDay(first(q + 1)) };
+}
+
 export const localDate = businessDate;
 
 /**
