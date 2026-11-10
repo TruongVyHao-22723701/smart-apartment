@@ -336,6 +336,8 @@ Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một s�
 | `POST /amenity-bookings` | Đặt chỗ (xác nhận tự động, chống chồng, quota, số khách, không phí) | `amenity_booking.create` | I | FR-AMN-02, FR-AMN-03, FR-AMN-04, FR-AMN-06, FR-AMN-07 |
 | `POST /amenity-bookings/{id}/cancel` | Hủy/đổi trước giờ | `amenity_booking.cancel_own` | I | FR-AMN-05 |
 | `POST /amenity-bookings/{id}/approve` | Duyệt tay (tiện ích cấu hình) | `amenity_booking.approve` | I | FR-AMN-03 |
+| `POST /amenity-bookings/{id}/reject` | Từ chối lượt `requested` (trả chỗ và quota; CR-007) | `amenity_booking.reject` | I | FR-AMN-03 |
+| `POST /amenity-bookings/{id}/no-show` | Ghi nhận không đến cho lượt đã qua giờ bắt đầu (không hoàn quota; CR-007) | `amenity_booking.mark_no_show` | I | FR-AMN-05 |
 | `GET /amenity-bookings` | Danh sách + cảnh báo nợ cho BQL | `amenity_booking.read`, `amenity_booking.read_own`, `amenity_booking.read_pending` | - | FR-AMN-06, FR-AMN-09 |
 
 ### 8.12. Nhật ký và báo cáo (AUD)
@@ -467,6 +469,10 @@ Yêu cầu tạo: `{"kind":"adjust_notice"|"reverse_payment"|"move_payment"|"neg
 ### 9.6. `POST /fee-batches/{id}/issue` (FR-FEE-08/09, rev.1: phát hành theo lô đã duyệt)
 
 Trả `202 {"job_id"}`. Kết quả job: số thông báo phát hành, số căn `missing_reading`, số căn bị chặn do thiếu diện tích/loại diện tích (EX-302). Chạy lại với cùng key hoặc cùng `(period_id)` không nhân đôi (`UNIQUE(unit_id, period_id)` một phần). Lô chưa duyệt hoặc đã đổi nội dung ⇒ 409 `BATCH_NOT_APPROVED` (không tạo job). **Trạng thái lô khi đang phát hành (PROPOSAL rev.3):** `GET /fee-batches/{id}` trả thêm `issue_state` = `issuing` từ lúc job cha được tạo; `issued` chỉ khi mọi job con `done` (lúc đó đặt `issued_at`); `partially_failed` nếu có con `failed/dead` (chunk đã commit vẫn `issued`, không sửa tại chỗ, INV-6). Tiến độ chi tiết lấy từ `GET /jobs/{job_id}`.
+
+### 9.6a. Thay thế thông báo chưa có thu (FR-PAY-12, AF-003, D-075; S08-2, PROPOSAL)
+
+`POST /fee-notices/{id}/replacement` (thông báo `issued`) ⇒ `201` bản **nháp** riêng (`batch_id` null, `replaces_notice_id`, `version`+1, chép dòng và hạn); sửa bằng `PATCH /fee-notices/{id}` và `POST …/lines`. Chuỗi `submit` → `review` → `approve` (→ `approve-bqt`) chạy trên `approval_request` (`subject_type=fee_notice`); trạng thái thêm `approved` (đã duyệt, chưa phát hành). Người lập/người trình không kiểm và không duyệt khi tách quyền bật (409/403 `SEPARATION_OF_DUTIES`); `reject {reason}` trả về nháp. `POST /fee-notices/{id}/issue` (bắt buộc `Idempotency-Key`) ⇒ `200`, **một giao dịch**: khóa kỳ (shared) → khóa căn → kiểm lại bản cũ còn `issued`, kỳ chưa đóng, không có `allocation` còn hiệu lực, không có `adjustment` chờ/đã duyệt ⇒ đảo mọi dòng còn hiệu lực của khoản phải thu cũ (`charge`, hai chân `credit_apply`: Dư có đã bù quay lại) ⇒ bản cũ `replaced` ⇒ khoản phải thu mới, bù Dư có, thông báo cư dân. Mã lỗi 409: `NOTICE_NOT_ISSUED`, `NOTICE_COLLECTED` (đã có thu: dùng điều chỉnh §9.4), `NOTICE_HAS_ADJUSTMENT`, `PERIOD_CLOSED`, `REPLACEMENT_EXISTS`, `NOTICE_NOT_APPROVED`, `NOTICE_IN_BATCH` (thông báo thuộc lô duyệt theo lô). DB: một bản `issued` và tối đa một bản mở (`draft…approved`) mỗi (căn, kỳ). `POST /fee-notices/{id}/cancel {reason}` (PROPOSAL, review S82-01; `fee_notice.draft` hoặc `fee_notice.approve`) hủy bản thay thế chưa phát hành, bản cũ giữ nguyên; 409 `NOTICE_NOT_CANCELLABLE`. `submit`/`approve` kiểm lại sớm `NOTICE_COLLECTED`/`NOTICE_HAS_ADJUSTMENT`. Dòng chép giữ `source_correction_id` trong `basis` (cột để trống vì khóa một-dòng-mỗi-đính-chính vẫn ở dòng cũ).
 
 ### 9.7. Điều khiển AI (ADR-P15, D-050)
 

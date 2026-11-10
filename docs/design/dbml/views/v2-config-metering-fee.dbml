@@ -258,15 +258,21 @@ Table fee_batch {
   period_id bigint [not null]
   building_id bigint [not null]
   version integer [not null, default: 1, note: 'tăng khi sửa nội dung/thành viên lô; phải trình lại']
-  status notice_status [not null, default: 'draft']
+  status notice_status [not null, default: 'draft', note: 'PROPOSAL S06-3: ngoài notice_status còn giá trị approved (BQL, và BQT nếu bật, đã duyệt, chưa phát hành); CHECK trong migration, fee_notice không nhận giá trị này']
   content_hash char(64) [note: 'băm danh sách thông báo + phiên bản lúc trình; khác ⇒ trình lại']
   submitted_by bigint
   submitted_at timestamptz
+  reviewed_by bigint [note: 'PROPOSAL S06-3: người kiểm (fee_notice.review), cần trước khi duyệt']
+  reviewed_at timestamptz
+  approved_by bigint [note: 'PROPOSAL S06-3: người duyệt cuối']
+  approved_at timestamptz
+  draft_job_id bigint [note: 'PROPOSAL S06-3: job cha của lần lập dự thảo gần nhất']
   issued_at timestamptz
   issue_state batch_issue_state [not null, default: 'not_started', note: 'PROPOSAL rev.3 (SEQ-F2): not_started → issuing (job cha được tạo) → issued (mọi job con done, đặt issued_at và status=issued dưới khóa lô) | partially_failed (có con failed/dead; chunk đã COMMIT vẫn issued, INV-6)']
   issue_job_id bigint [note: 'job cha fee.generate của lần phát hành; tiến độ/kết quả cộng dồn từ job con (job_queue.parent_job_id, result), không lưu bộ đếm ở đây để tránh tranh chấp hàng']
   indexes {
     (period_id, building_id, version) [unique]
+    (period_id, building_id) [unique, note: 'PROPOSAL S06-3: một dòng lô cho mỗi kỳ × tòa; version tăng tại chỗ']
   }
   Note: 'Lô duyệt kỳ × tòa (FR-FEE-07, D-075). Duyệt qua approval_request (subject_type=fee_batch, round). status = trạng thái duyệt (notice_status); issue_state = trạng thái phát hành (SEQ-F2).'
 }
@@ -279,16 +285,22 @@ Table fee_notice {
   batch_id bigint [note: 'null với bản thay thế/ngoại lệ duyệt riêng (D-075)']
   version integer [not null, default: 1]
   replaces_notice_id bigint [note: 'bản cũ được thay (FR-PAY-12)']
-  status notice_status [not null, default: 'draft']
+  status notice_status [not null, default: 'draft', note: 'PROPOSAL S08-2: ngoài notice_status còn approved (bản duyệt riêng đã duyệt, chưa phát hành; CHECK trong migration, chỉ khi batch_id null)']
   missing_reading boolean [not null, default: false, note: 'FR-FEE-09']
   total_vnd bigint [not null, default: 0]
   due_date date
   issued_at timestamptz
   issued_by bigint
+  submitted_by bigint [note: 'PROPOSAL S08-2: người trình bản duyệt riêng (bắt buộc khi chờ kiểm/duyệt)']
+  submitted_at timestamptz
+  reviewed_by bigint [note: 'PROPOSAL S08-2: người kiểm (fee_notice.review), cần trước khi duyệt']
+  reviewed_at timestamptz
   created_by bigint [not null]
   created_at timestamptz [not null, default: `now()`]
   indexes {
-    (unit_id, period_id) [unique, note: 'partial: WHERE status IN (draft, pending_review, pending_bqt, issued)']
+    (unit_id, period_id) [unique, name: 'fee_notice_unit_period_issued_key', note: 'partial: WHERE status = issued (AF-003, S08-2)']
+    (unit_id, period_id) [unique, name: 'fee_notice_unit_period_open_key', note: 'partial: WHERE status IN (draft, pending_review, pending_bqt, approved): tối đa một bản mở song song bản issued (AF-003)']
+    replaces_notice_id [unique, name: 'fee_notice_replaces_key', note: 'partial: WHERE replaces_notice_id IS NOT NULL AND status <> cancelled']
     (building_id, period_id, status)
   }
   Note: 'FR-FEE-06..08, FR-FEE-11 (nhãn "không phải hóa đơn thuế" là hằng giao diện). Sau issued: trigger chặn UPDATE nội dung/xóa dòng (INV-6).'

@@ -396,6 +396,164 @@
   },
   {
     "role": "RESIDENT",
+    "action": "amenity_booking.reject",
+    "scope": "unit",
+    "expected": "deny",
+    "status": 403,
+    "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "amenity_booking.reject",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "amenity_booking.reject",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "amenity_booking.reject",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "amenity_booking.reject",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "amenity_booking.reject",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "amenity_booking.reject",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "amenity_booking.reject",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "amenity_booking.reject",
+    "scope": "project",
+    "expected": "deny",
+    "status": 403,
+    "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "amenity_booking.reject",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "amenity_booking.mark_no_show",
+    "scope": "unit",
+    "expected": "deny",
+    "status": 403,
+    "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "amenity_booking.mark_no_show",
+    "scope": "building",
+    "expected": "allow",
+    "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "amenity_booking.mark_no_show",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "amenity_booking.mark_no_show",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "amenity_booking.mark_no_show",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "amenity_booking.mark_no_show",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "amenity_booking.mark_no_show",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "amenity_booking.mark_no_show",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "amenity_booking.mark_no_show",
+    "scope": "project",
+    "expected": "deny",
+    "status": 403,
+    "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "amenity_booking.mark_no_show",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "SRS §3 hàng 22; FR-AMN-03; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
     "action": "amenity_booking.read",
     "scope": "unit",
     "expected": "deny",
