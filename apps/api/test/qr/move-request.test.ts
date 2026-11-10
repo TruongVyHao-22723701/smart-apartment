@@ -24,7 +24,6 @@ import { insertPerson } from '../fixtures/person';
 // T08-S14-2: move/construction requests (FR-QR-05), the pass issued on approval, the cancel on `ResidencyEnded`,
 // and `GET /gates` for residents (D-130, CR-008).
 const MINUTE = 60_000;
-const HOUR = 60 * MINUTE;
 const CONFIG: AuthConfig = {
   sessionIdleMs: 30 * MINUTE,
   sessionAbsoluteMs: 12 * 60 * MINUTE,
@@ -83,11 +82,6 @@ describe.skipIf(!hasDb)('QR move requests and gates (T08-S14-2)', { timeout: 120
   };
   const create = (r: Resident, body: object = {}, key = `qr-${randomUUID()}`) =>
     post(r.session, '/access-passes', { unit_id: r.unit, kind: 'guest', ...body }, key);
-  const revoke = (s: Session, id: string, body: object = {}) =>
-    post(s, `/access-passes/${id}/revoke`, body, `rv-${randomUUID()}`);
-  const row = async (id: string) =>
-    (await owner.query(`SELECT * FROM access_pass WHERE id = $1`, [id])).rows[0];
-  const sha = (text: string) => createHash('sha256').update(text, 'utf8').digest('hex');
 
   async function newSession(role: string, scope: Scope, personId?: string): Promise<Session> {
     const loginId = `Test.${randomUUID().slice(0, 12)}`;
