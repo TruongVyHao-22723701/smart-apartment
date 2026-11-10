@@ -764,6 +764,25 @@ export interface MeterReplacement {
   requested_by: Int8;
 }
 
+export interface MoveRequest {
+  building_id: Int8;
+  created_at: Generated<Timestamp>;
+  decided_at: Timestamp | null;
+  decided_by: Int8 | null;
+  gate_id: Int8 | null;
+  id: Generated<Int8>;
+  kind: PassKind;
+  /**
+   * Nội dung yêu cầu (văn bản tự do, có thể chứa PII gián tiếp).
+   */
+  note: string | null;
+  planned_date: Timestamp;
+  residency_id: Int8;
+  shift: Generated<string>;
+  status: Generated<ApprovalStatus>;
+  unit_id: Int8;
+}
+
 export interface NoticeDelivery {
   announcement_id: Int8;
   attempts: Generated<number>;
@@ -1163,6 +1182,7 @@ export interface DB {
   meter_reading: MeterReading;
   meter_reading_correction: MeterReadingCorrection;
   meter_replacement: MeterReplacement;
+  move_request: MoveRequest;
   notice_delivery: NoticeDelivery;
   payment_assignment: PaymentAssignment;
   payment_txn: PaymentTxn;
