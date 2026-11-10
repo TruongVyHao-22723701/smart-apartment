@@ -31,6 +31,7 @@
     "api:client": "npm run api:client -w apps/web",
     "test:authz": "node tests/authz/harness/preflight.mjs && vitest run --config tests/authz/harness/vitest.config.mts",
     "api:client:check": "npm run api:client:check -w apps/web",
+    "openapi:drift": "node scripts/openapi_drift.mjs",
     "openapi:check": "npm run openapi:check -w apps/api && npm run api:client:check"
   },
   "devDependencies": {
