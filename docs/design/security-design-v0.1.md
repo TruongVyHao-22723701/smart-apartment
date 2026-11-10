@@ -158,7 +158,7 @@ Dữ liệu máy đọc được: [permission-matrix.json](permission-matrix.jso
 | Duyệt chuyển đồ/thi công | **RES**: `move_request.create`<br>**HC**: `move_request.approve`<br>**BQL**: `move_request.approve`<br>**BV**: `move_request.read` | unit; building |
 | Quét/xác nhận tại chốt | **BV**: `gate.scan`, `gate.deny` | gate/building |
 | Soạn/phát thông báo | **RES**: `announcement.read_own`<br>**HC**: `announcement.write`, `announcement.publish`<br>**BQL**: `announcement.read_pending`, `announcement.approve` | building/project |
-| Đặt tiện ích | **RES**: `amenity_booking.create`, `amenity_booking.cancel_own`, `amenity_booking.read_own`<br>**HC**: `amenity_booking.read_pending`, `amenity_booking.approve`<br>**BQL**: `amenity_booking.read`<br>**QT**: `amenity.configure` | unit; project |
+| Đặt tiện ích | **RES**: `amenity_booking.create`, `amenity_booking.cancel_own`, `amenity_booking.read_own`<br>**HC**: `amenity_booking.read_pending`, `amenity_booking.approve`, `amenity_booking.reject`, `amenity_booking.mark_no_show`<br>**BQL**: `amenity_booking.read`<br>**QT**: `amenity.configure` | unit; project |
 | Hỏi đáp FAQ (A2) | **RES**: `ai.faq.ask`<br>**HC**: `kb.manage`<br>**BQL**: `kb.read`, `kb.approve`<br>**QT**: `ai.faq.configure` | unit; project |
 | Xem cờ bất thường (A3) | **BQL**: `anomaly_flag.read`<br>**KT**: `anomaly_flag.read`<br>**KY**: `anomaly_flag.read`, `anomaly_flag.close`<br>**BQT**: `anomaly_summary.read` | building |
 | Xem nhật ký | **BQL**: `audit.read`<br>**QT**: `audit.read`<br>**BQT**: `audit_summary.read` | building/project |
@@ -197,7 +197,7 @@ Ghi chú diễn giải (cần xác nhận, SEC-08): (a) hàng 1 ô `D` của BQL
 
 **Hai họ AI (RV-02):** `ai.control.*` là action **điều khiển** (đổi trạng thái AI). `ai.run.*` là **thao tác của AI Gateway** (không phải action vai trò): `ai.run.a1` (gợi ý ticket), `ai.run.a2` (hỏi đáp), `ai.run.a3` (cờ bất thường), `ai.run.ocr`. Ánh xạ từ action của người dùng: `ai.faq.ask` → `ai.run.a2`; `ticket.triage` (xem/yêu cầu gợi ý) → `ai.run.a1`; job `/ai/a3/run` và `anomaly_flag.*` → `ai.run.a3`; `meter_reading.record` với OCR → `ai.run.ocr`. Kill Switch được kiểm **ở cổng vào AI Gateway** (sau khi Policy đã cho phép action người dùng), nên mọi đường vào đều bị chặn mà không cần đổi tên action vai trò. Kill Switch chỉ chặn họ `ai.run.*`; **không bao giờ** chặn `ai.control.*`, nếu không SYSADMIN không bật lại được (D-050).
 
-**Quy mô:** 145 action × 9 vai trò = 1305 cặp (vai trò, action) trong ma trận; 216 cặp được cấp, 1089 cặp bị từ chối.
+**Quy mô:** 147 action × 9 vai trò = 1323 cặp (vai trò, action) trong ma trận; 218 cặp được cấp, 1105 cặp bị từ chối (CR-007 thêm `amenity_booking.reject`, `amenity_booking.mark_no_show`; trước đó 145/216/1305).
 
 Rev.4 (D-081) **không thêm action**: `GET /me/alerts` = `session` (chỉ dòng của người gọi); đề nghị/duyệt hoàn tiền dùng `adjustment.request`/`adjustment.approve`. Vì vậy số 145 action và 216 cặp không đổi.
 

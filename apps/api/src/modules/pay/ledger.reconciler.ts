@@ -8,7 +8,8 @@ export type LedgerViolationCode =
   | 'credit_apply_unpaired'
   | 'charge_mismatch'
   | 'payment_unbalanced'
-  | 'adjustment_mismatch';
+  | 'adjustment_mismatch'
+  | 'reversed_receivable_open';
 
 export interface LedgerViolation {
   code: LedgerViolationCode;
@@ -22,7 +23,8 @@ export interface LedgerViolation {
  * Dư có ≥ 0; no receivable below 0; the two legs of every credit_apply (net of reversals) are equal;
  * each receivable has exactly its `charge`. A receipt of a unit books exactly its amount (−allocation + credit_in = amount, seq-03).
  * A notice adjustment has ledger lines iff it is approved; then its receivable lines − its credit_in = its amount, all
- * in its booking period (S08-1, FR-PAY-11/14/17).
+ * in its booking period (S08-1, FR-PAY-11/14/17). A receivable whose charge was reversed (notice replaced, FR-PAY-12)
+ * has nothing live left: balance 0 (S08-2, review S82-07).
  * Read-only; pass `unitIds` to limit the scan.
  */
 @Injectable()
@@ -150,6 +152,23 @@ export class LedgerReconciler {
         detail: `điều chỉnh ${r.id} (${r.status}): số ${r.amount_vnd}, ${r.n} bút toán, ròng ${r.net}, ${r.off} dòng ngoài kỳ ghi sổ`,
       });
     }
+    const reversed = await sql<{ unit_id: string; id: string; balance: string }>`
+      SELECT r.unit_id::text, r.id::text, b.balance_vnd::text AS balance
+        FROM receivable r
+        JOIN v_receivable_balance b ON b.receivable_id = r.id
+       WHERE (${ids}::bigint[] IS NULL OR r.unit_id = ANY(${ids}::bigint[]))
+         AND b.balance_vnd <> 0
+         AND EXISTS (SELECT 1 FROM ledger_entry c JOIN ledger_entry x ON x.reverses_entry_id = c.id
+                      WHERE c.receivable_id = r.id AND c.entry_type = 'charge')`.execute(tx.db);
+    for (const r of reversed.rows) {
+      out.push({
+        code: 'reversed_receivable_open',
+        unitId: r.unit_id,
+        receivableId: r.id,
+        detail: `charge đã đảo nhưng số dư ${r.balance}`,
+      });
+    }
+
     return out;
   }
 }

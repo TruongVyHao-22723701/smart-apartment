@@ -37,6 +37,7 @@ import {
   RejectDto,
 } from './fee.dto';
 import { NoticeService } from './notice.service';
+import { ReplacementService } from './replacement.service';
 
 interface FeeRequest {
   id?: unknown;
@@ -53,7 +54,8 @@ const info = (req: FeeRequest, idempotencyKey?: string): RequestInfo => ({
 
 /**
  * api-contract §8.5 (FR-FEE-05…07, FR-FEE-11). `GET /fee-batches` and `GET /fee-batches/{id}` are an
- * addition (PROPOSAL) the batch screens need. Issue and the per-notice approval routes belong to S06-4.
+ * addition (PROPOSAL) the batch screens need. The per-notice routes (replacement, submit … issue) are the
+ * replacement chain of FR-PAY-12 (S08-2, D-075): only a notice outside a batch goes through them.
  */
 @ApiTags('fee')
 @Controller()
@@ -61,6 +63,7 @@ export class FeeController {
   constructor(
     private readonly batches: BatchService,
     private readonly notices: NoticeService,
+    private readonly replacements: ReplacementService,
   ) {}
 
   // ---------------------------------------------------------------- draft
@@ -281,5 +284,143 @@ export class FeeController {
     @Headers('idempotency-key') key: string | undefined,
   ): Promise<NoticeDto> {
     return this.notices.addManualLine(actor, id, body, info(req, key));
+  }
+
+  @RequireAction('fee_notice.draft')
+  @Post('fee-notices/:id/replacement')
+  @HttpCode(201)
+  @ApiOperation({
+    summary:
+      'Lập dự thảo bản thay thế cho thông báo đã phát hành chưa có thu (FR-PAY-12); bản cũ giữ đến khi bản mới phát hành',
+  })
+  @ApiHeader({ name: 'Idempotency-Key', required: false })
+  @ApiCreatedResponse({ type: NoticeDto })
+  @ApiProblemResponses(401, 403, 404, 409)
+  createReplacement(
+    @CurrentActor() actor: Actor,
+    @Param('id') id: string,
+    @Req() req: FeeRequest,
+    @Headers('idempotency-key') key: string | undefined,
+  ): Promise<NoticeDto> {
+    return this.replacements.createDraft(actor, id, info(req, key));
+  }
+
+  @RequireAction('fee_notice.submit')
+  @Post('fee-notices/:id/submit')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Trình riêng bản thay thế (không thuộc lô)' })
+  @ApiHeader({ name: 'Idempotency-Key', required: false })
+  @ApiOkResponse({ type: NoticeDto })
+  @ApiProblemResponses(401, 403, 404, 409, 422)
+  submitNotice(
+    @CurrentActor() actor: Actor,
+    @Param('id') id: string,
+    @Req() req: FeeRequest,
+    @Headers('idempotency-key') key: string | undefined,
+  ): Promise<NoticeDto> {
+    return this.replacements.submit(actor, id, info(req, key));
+  }
+
+  @RequireAction('fee_notice.review')
+  @Post('fee-notices/:id/review')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Kế toán/BQL kiểm bản thay thế' })
+  @ApiHeader({ name: 'Idempotency-Key', required: false })
+  @ApiOkResponse({ type: NoticeDto })
+  @ApiProblemResponses(401, 403, 404, 409)
+  reviewNotice(
+    @CurrentActor() actor: Actor,
+    @Param('id') id: string,
+    @Req() req: FeeRequest,
+    @Headers('idempotency-key') key: string | undefined,
+  ): Promise<NoticeDto> {
+    return this.replacements.review(actor, id, info(req, key));
+  }
+
+  @RequireAction('fee_notice.approve')
+  @Post('fee-notices/:id/approve')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'BQL duyệt bản thay thế (người lập/trình ≠ người duyệt)' })
+  @ApiHeader({ name: 'Idempotency-Key', required: false })
+  @ApiOkResponse({ type: NoticeDto })
+  @ApiProblemResponses(401, 403, 404, 409)
+  approveNotice(
+    @CurrentActor() actor: Actor,
+    @Param('id') id: string,
+    @Req() req: FeeRequest,
+    @Headers('idempotency-key') key: string | undefined,
+  ): Promise<NoticeDto> {
+    return this.replacements.approve(actor, id, info(req, key));
+  }
+
+  @RequireAction('fee_notice.approve_bqt')
+  @Post('fee-notices/:id/approve-bqt')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'BQT duyệt bản thay thế (nếu bước BQT bật)' })
+  @ApiHeader({ name: 'Idempotency-Key', required: false })
+  @ApiOkResponse({ type: NoticeDto })
+  @ApiProblemResponses(401, 403, 404, 409)
+  approveNoticeBqt(
+    @CurrentActor() actor: Actor,
+    @Param('id') id: string,
+    @Req() req: FeeRequest,
+    @Headers('idempotency-key') key: string | undefined,
+  ): Promise<NoticeDto> {
+    return this.replacements.approveBqt(actor, id, info(req, key));
+  }
+
+  /** Three actions may reject; the service picks the first one the caller holds. */
+  @SessionOnly()
+  @Post('fee-notices/:id/reject')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Trả bản thay thế về dự thảo kèm lý do' })
+  @ApiHeader({ name: 'Idempotency-Key', required: false })
+  @ApiOkResponse({ type: NoticeDto })
+  @ApiProblemResponses(400, 401, 403, 404, 409)
+  rejectNotice(
+    @CurrentActor() actor: Actor,
+    @Param('id') id: string,
+    @Body() body: RejectDto,
+    @Req() req: FeeRequest,
+    @Headers('idempotency-key') key: string | undefined,
+  ): Promise<NoticeDto> {
+    return this.replacements.reject(actor, id, body.reason, info(req, key));
+  }
+
+  /** Two actions may cancel (drafter or BQL head); the service picks the one held in the building. */
+  @SessionOnly()
+  @Post('fee-notices/:id/cancel')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Hủy bản thay thế chưa phát hành kèm lý do (bản cũ giữ nguyên)' })
+  @ApiHeader({ name: 'Idempotency-Key', required: false })
+  @ApiOkResponse({ type: NoticeDto })
+  @ApiProblemResponses(400, 401, 403, 404, 409)
+  cancelNotice(
+    @CurrentActor() actor: Actor,
+    @Param('id') id: string,
+    @Body() body: RejectDto,
+    @Req() req: FeeRequest,
+    @Headers('idempotency-key') key: string | undefined,
+  ): Promise<NoticeDto> {
+    return this.replacements.cancel(actor, id, body.reason, info(req, key));
+  }
+
+  @RequireAction('fee_notice.approve')
+  @Post('fee-notices/:id/issue')
+  @HttpCode(200)
+  @ApiOperation({
+    summary:
+      'Phát hành bản thay thế đã duyệt: cùng giao dịch kiểm lại chưa có thu, đảo khoản phải thu cũ, bản cũ → replaced',
+  })
+  @ApiHeader({ name: 'Idempotency-Key', required: true })
+  @ApiOkResponse({ type: NoticeDto })
+  @ApiProblemResponses(400, 401, 403, 404, 409)
+  issueNotice(
+    @CurrentActor() actor: Actor,
+    @Param('id') id: string,
+    @Req() req: FeeRequest,
+    @Headers('idempotency-key') key: string | undefined,
+  ): Promise<NoticeDto> {
+    return this.replacements.issue(actor, id, info(req, key));
   }
 }

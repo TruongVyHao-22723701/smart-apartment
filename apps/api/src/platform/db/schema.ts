@@ -435,8 +435,15 @@ export interface FeeNotice {
   issued_by: Int8 | null;
   missing_reading: Generated<boolean>;
   period_id: Int8;
+  /**
+   * Bản cũ được thay (FR-PAY-12): bản thay thế duyệt riêng (batch_id NULL), bản cũ giữ issued đến khi bản này phát hành.
+   */
   replaces_notice_id: Int8 | null;
+  reviewed_at: Timestamp | null;
+  reviewed_by: Int8 | null;
   status: Generated<string>;
+  submitted_at: Timestamp | null;
+  submitted_by: Int8 | null;
   total_vnd: Generated<Int8>;
   unit_id: Int8;
   version: Generated<number>;

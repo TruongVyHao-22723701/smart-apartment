@@ -34,6 +34,7 @@ export const NOTICE_STATUSES = [
   'draft',
   'pending_review',
   'pending_bqt',
+  'approved',
   'issued',
   'replaced',
   'cancelled',
@@ -175,6 +176,22 @@ export class NoticeDto {
   @ApiProperty({ type: String, nullable: true }) batch_id!: string | null;
   @ApiProperty() version!: number;
   @ApiProperty({ type: String, nullable: true }) replaces_notice_id!: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'Người trình (thông báo duyệt riêng)' })
+  submitted_by!: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'Người kiểm (thông báo duyệt riêng)' })
+  reviewed_by!: string | null;
+  @ApiProperty({
+    type: () => [BatchStepDto],
+    description:
+      'Bước duyệt vòng mới nhất của thông báo duyệt riêng (bản thay thế, D-075); thông báo thuộc lô: rỗng',
+  })
+  steps!: BatchStepDto[];
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Lý do trả về gần nhất (khi đang dự thảo)',
+  })
+  last_reject_reason!: string | null;
   @ApiProperty({ enum: NOTICE_STATUSES }) status!: string;
   @ApiProperty({ description: 'FR-FEE-09: chưa có chỉ số nước, chưa tính tiền nước' })
   missing_reading!: boolean;
