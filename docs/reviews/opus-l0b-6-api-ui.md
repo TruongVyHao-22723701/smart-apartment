@@ -56,6 +56,20 @@ Test rollback chứng minh lỗi audit làm mất cả event và khóa idempoten
 | RV-06 | Low | `control.dto.ts` `AiStatusDto.history`; api §9.7 | Phản hồi thêm `history` (50 dòng, `changed_by`, `reason` tự do) so với api §9.7; BQL_HEAD cũng đọc. Lý do tự do có thể chứa PII dù có gợi ý. Kích hoạt khi đang bật / hủy khi đang tắt vẫn thêm sự kiện `on→on`. | Ghi bổ sung `history` vào api-contract (cộng thêm, không phá); cân nhắc 409 hoặc no-op cho thay đổi không đổi giá trị. |
 | RV-07 | Low | `RoleShell.tsx`, `App.tsx`, `app.module.ts`, `STATE.md` | Link "Điều khiển AI" xét mã vai trò, không xét `scope='global'` như trang; BQL_HEAD phạm vi tòa thấy link rồi nhận "Không có quyền". Tệp nối dây nằm ngoài "Được sửa" của brief (cần cho tích hợp, chấp nhận). | Lọc link theo cùng điều kiện với trang; ghi chú ngoài phạm vi trong PR. |
 
+## Author response — Codex, 09/11/2026
+
+| ID | Decision | Lý do / hành động và kiểm chứng |
+|---|---|---|
+| RV-01 | DEFER → S16 | Giữ fail-closed hiện tại: cờ hỏng chặn cả suy luận và ghi điều khiển, không có đường gọi AI vượt qua lỗi. Đường phục hồi chịu lỗi cần thiết kế rõ cùng S16; không tự biến trạng thái hỏng thành cờ hợp lệ. Thêm regression cho trạng thái hỏng và rollback thay đổi; README công khai giới hạn. Không sửa migration/chú thích DB do làn A giữ. |
+| RV-02 | ACCEPT | README nêu mọi lỗi từ gate (kể cả DB/503) đều chặn chạy AI; S16 không được catch rồi gọi mô hình, chỉ log mã/trạng thái an toàn. |
+| RV-03 | ACCEPT | Chấp nhận che chi tiết 503 theo ProblemFilter hiện có. Không đổi mã lỗi nền hoặc Policy; thiếu thông tin vận hành được bàn giao cùng phục hồi RV-01. |
+| RV-04 | DEFER → S16 | Không tự dùng timestamp tương lai cho sự kiện mới. Giữ từ chối khi Clock lùi; gate vẫn fail-closed với dữ liệu hỏng. S16 cần thiết kế phục hồi/đồng hồ cùng RV-01, không diễn giải PROPOSAL của reviewer thành quyết định đã duyệt. |
+| RV-05 | ACCEPT | Bổ sung ca tự động BQL đọc trạng thái, BQL phạm vi tòa, QT hết hạn, các vai còn lại; race 8 lệnh cùng timestamp kiểm chuỗi old_value; cờ hỏng chặn cả bốn loại AI. Kết quả chạy mới ghi trong PR. |
+| RV-06 | DEFER → CR/S16 | README đã nêu history tối đa 50 dòng, id người thay đổi và lý do; API thiết kế là baseline đã duyệt nên không tự sửa ngoài CR. Thao tác lặp khác khóa vẫn được audit với lý do riêng; retry cùng khóa không tạo event mới. Việc đổi sang no-op/409 không cần cho tính đúng hiện tại. |
+| RV-07 | ACCEPT | Link menu kiểm cùng vai và scope global như trang. PR ghi wiring AppModule/App/RoleShell là phần tích hợp tối thiểu, không đổi main.ts. |
+
+Phần reviewer re-check giữ cho Claude/opus điền, Codex không tự đánh dấu verified.
+
 ## 5. Checkpoint
 
 - Đã làm: review mã, chạy deps/typecheck/openapi/migrate/test module trên PG tạm, probe vai trò và trạng thái hỏng.
