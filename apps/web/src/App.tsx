@@ -18,6 +18,7 @@ import { TicketPage } from './features/tkt/TicketPage';
 import { MaintenancePage } from './features/mnt/MaintenancePage';
 import { VehiclePage } from './features/vehicle/VehiclePage';
 import { QrPocPage } from './features/qr-poc/QrPocPage';
+import { AccessPassPage } from './features/qr/AccessPassPage';
 
 function SessionRoutes() {
   const { user, loading } = useSession();
@@ -80,6 +81,10 @@ function SessionRoutes() {
       <Route
         path="/vehicles"
         element={user ? <VehiclePage key={user.id} /> : <Navigate to="/login" replace />}
+      />
+      <Route
+        path="/access-passes"
+        element={user ? <AccessPassPage key={user.id} /> : <Navigate to="/login" replace />}
       />
       <Route
         path="/fee-batches"
