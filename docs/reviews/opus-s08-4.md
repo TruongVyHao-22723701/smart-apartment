@@ -57,11 +57,12 @@ qua); không đọc CR-001 §5 gốc (dựa vào D-077/D-068 qua `declog.py show
 ## Re-check (reviewer, after fixes)
 | ID | Verified fixed? (YES / NO) | Note |
 |---|---|---|
-| S84-01 | | |
-| S84-02 | | |
-| S84-03 | | |
-| S84-04 | | |
-| S84-05 | | |
+| S84-01 | YES | Re-check tại `claude/s08-4-final@ec9ac5a`. `approve` gọi `corrections.find(tx, id, true)` sau `lockMeter`, trước `listForSubject`/`decide` (`correction-approval.service.ts:112-116`); reject giữ thứ tự dòng đính chính → approval_request ⇒ một thứ tự duy nhất. Test `S84-01/02/04` chạy song song approve ∥ reject ⇒ [200, 409 `NOT_PENDING`] (chưa chạy lại test, theo tác giả). |
+| S84-02 | YES | `CorrectionPosting.assertNoPendingAdjustment` (`correction-posting.ts:71-85`) gọi trong `settlePeriod` dưới khóa căn, trước khi tính Δ; test chặn ⇒ từ chối điều chỉnh ⇒ duyệt Δ −12.000. Còn sót (Low, ASSUMPTION chưa kiểm): nếu `POST /adjustments` không lấy khóa căn, một đề nghị tạo đúng lúc duyệt có thể lọt; cửa sổ hẹp, người lập đề nghị dựa trên số cũ ⇒ chấp nhận, không chặn merge. |
+| S84-03 | NO (DEFER/ASK) | Không đổi code, đúng như đề xuất; vẫn chờ người dùng (mặc định BQL-only). Không chặn merge nếu PR ghi PROPOSAL + câu hỏi. |
+| S84-04 | YES | `spans()` (`correction.gate.ts:163-177`): kỳ liền trước theo `cutoff_date` cùng `project_id` (FACT: UNIQUE `(project_id, code)` ở `mtr_metering.sql:26`); áp cho đoạn của chính điểm đọc và đoạn của điểm kế tiếp; `approve` ⇒ 409 `MANUAL_REQUIRED`, đính chính vẫn `pending`. Test kỳ 2026-10 thiếu chỉ số chốt. Mới (Low): kiểm chạy cả khi kỳ đó chưa phát hành (`not_issued`), nên chặn hơi rộng — chấp nhận được, vì đường tay đã ghi ở S84-07. |
+| S84-05 | NO (DEFER) | Thuộc nền tảng; PR phải ghi rủi ro (draft giữ tới 50 khóa căn; 500 khi chờ khóa > 2 s) và mở task platform riêng trước demo. Không chặn merge S08-4. |
+| S84-09 | YES | `successors()` lọc `status NOT IN ('rejected','missing')`. |
 
 ## Needs the user
 1. **S84-03 (ASK, quy tắc nghiệp vụ tiền):** chênh lệch do đính chính có cần bước BQT khi tòa bật BQT (FR-PAY-13) không?
@@ -73,8 +74,9 @@ qua); không đọc CR-001 §5 gốc (dựa vào D-077/D-068 qua `declog.py show
 4. **S84-05:** sửa nền tảng `lock_timeout` + ánh xạ lỗi thử lại là PR riêng (platform), không thuộc S08-4. Mặc định: mở việc riêng trước demo.
 
 ## Checkpoint
-Done: review S08-4 tại `claude/s08-4-final@87748286` — 0 High, 5 Medium, 5 Low.
-Decisions: không có quyết định mới; S84-03 chờ người dùng (mặc định BQL-only).
-Open questions: S84-03; S06 có gán đoạn nhiều kỳ như S08-4 không (ASSUMPTION ở S84-04).
-Next step: tác giả sửa S84-01, S84-02, S84-04 (+ test approve∥reject, điều chỉnh pending, kỳ thiếu chỉ số), điền Author response; opus re-check
-trước merge. S84-05 mở việc platform riêng.
+Done: review S08-4 tại `claude/s08-4-final@87748286` — 0 High, 5 Medium, 5 Low. Re-check tại `@ec9ac5a`: S84-01, S84-02, S84-04, S84-09
+đã sửa (YES); S84-03 (ASK) và S84-05 (platform) DEFER có lý do; S84-06/07/08/10 DEFER (Low). Không còn High/Medium mở trong phạm vi PR.
+Decisions: không có quyết định mới; S84-03 chờ người dùng (mặc định BQL-only, ghi PROPOSAL trong PR).
+Open questions: S84-03; ASSUMPTION ở S84-02 (đề nghị điều chỉnh có lấy khóa căn không) — Low.
+Next step: PR ghi PROPOSAL 1–3, S84-03 (câu hỏi người dùng) và rủi ro S84-05; CI xanh thì merge theo D-110; mở task platform
+`lock_timeout` + ánh xạ lỗi thử lại; tiếp S08-3/S08-5.
