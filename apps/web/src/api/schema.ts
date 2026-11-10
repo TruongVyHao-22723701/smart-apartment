@@ -2398,6 +2398,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/move-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Yêu cầu chuyển đồ/thi công: của căn (cư dân), của tòa (Hành chính, BQL) hoặc đã duyệt hôm nay (bảo vệ) */
+        get: operations["MoveRequestController_list"];
+        put?: never;
+        /** Cư dân gửi yêu cầu chuyển đồ/thi công (chờ duyệt, chưa có QR) */
+        post: operations["MoveRequestController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/move-requests/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hành chính/BQL duyệt: cấp QR theo ngày, ca và cổng trong cùng giao dịch */
+        post: operations["MoveRequestController_approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/gates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cổng đang hoạt động của tòa chứa căn của cư dân */
+        get: operations["GateController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/jobs/{id}": {
         parameters: {
             query?: never;
@@ -4484,6 +4536,72 @@ export interface components {
         RevokeAccessPassDto: {
             /** @description Bắt buộc khi BQL thu hồi QR của người khác (REASON_REQUIRED) */
             reason?: string;
+        };
+        MoveRequestDto: {
+            id: string;
+            unit_id: string;
+            building_id: string;
+            /** @enum {string} */
+            kind: "move" | "construction";
+            /** @example 2026-11-20 */
+            planned_date: string;
+            /** @enum {string} */
+            shift: "morning" | "afternoon" | "all_day";
+            gate_id: string | null;
+            /** @enum {string} */
+            status: "pending" | "approved" | "rejected" | "cancelled";
+            note: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            decided_at: string | null;
+            /** @description QR đã cấp (chỉ khi đã duyệt) */
+            pass: components["schemas"]["AccessPassDto"] | null;
+            /** @description Mã dựng QR; chỉ trả cho cư dân của căn khi QR còn hiệu lực. Nhân sự và bảo vệ không nhận mã. */
+            token: string | null;
+        };
+        MoveRequestListDto: {
+            /** @description false khi tính năng QR đang tắt (qr.enabled) */
+            enabled: boolean;
+            items: components["schemas"]["MoveRequestDto"][];
+            next_cursor: string | null;
+        };
+        CreateMoveRequestDto: {
+            /** @description Căn gửi yêu cầu (quan hệ cư trú hiệu lực của người gọi) */
+            unit_id: string;
+            /** @enum {string} */
+            kind: "move" | "construction";
+            /**
+             * @description Ngày dự kiến (giờ Việt Nam), không trước hôm nay
+             * @example 2026-11-20
+             */
+            planned_date: string;
+            /**
+             * @description Ca; bỏ trống = cả ngày
+             * @enum {string}
+             */
+            shift?: "morning" | "afternoon" | "all_day";
+            /** @description Cổng; bỏ trống = mọi cổng của tòa */
+            gate_id?: string;
+            /** @description Nội dung yêu cầu */
+            note?: string;
+            /** @description Chỉ cần khi người gọi có nhiều quan hệ hiệu lực trên căn */
+            residency_id?: string;
+        };
+        ApproveMoveRequestDto: {
+            /** @description Đổi cổng khi duyệt; bỏ trống = giữ cổng của yêu cầu */
+            gate_id?: string;
+            /** @description Số lượt vào; bỏ trống = mặc định cấu hình */
+            uses?: number;
+        };
+        GateDto: {
+            id: string;
+            building_id: string;
+            code: string;
+            name: string;
+        };
+        GateListDto: {
+            items: components["schemas"]["GateDto"][];
         };
         JobChildrenDto: {
             total: number;
@@ -14907,6 +15025,276 @@ export interface operations {
             };
             /** @description Lỗi (application/problem+json, api-contract §3) */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    MoveRequestController_list: {
+        parameters: {
+            query?: {
+                unit_id?: string;
+                building_id?: string;
+                status?: "pending" | "approved" | "rejected" | "cancelled";
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoveRequestListDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    MoveRequestController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMoveRequestDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoveRequestDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    MoveRequestController_approve: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveMoveRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoveRequestDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    GateController_list: {
+        parameters: {
+            query: {
+                /** @description Căn của cư dân; trả cổng đang hoạt động của tòa chứa căn */
+                unit_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GateListDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

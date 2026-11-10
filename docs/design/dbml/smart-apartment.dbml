@@ -1123,12 +1123,14 @@ Table move_request {
   building_id bigint [not null]
   kind pass_kind [not null, note: 'move hoặc construction']
   planned_date date [not null]
-  shift varchar(20)
+  shift varchar(20) [not null, default: 'all_day', note: 'morning | afternoon | all_day (CHECK)']
   gate_id bigint
-  status approval_status [not null, default: 'pending']
+  status approval_status [not null, default: 'pending', note: 'pending -> approved (cấp access_pass cùng giao dịch) hoặc cancelled (ResidencyEnded)']
   note text
+  decided_by bigint [note: 'người duyệt']
+  decided_at timestamptz
   created_at timestamptz [not null, default: `now()`]
-  Note: 'FR-QR-05; duyệt D qua approval_request.'
+  Note: 'FR-QR-05 (S14-2): duyệt bởi Hành chính/BQL trong một giao dịch, không qua approval_request; chưa duyệt thì không có QR. UNIQUE một access_pass cho mỗi yêu cầu.'
 }
 
 Table access_pass {

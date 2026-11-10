@@ -303,7 +303,7 @@ Cơ sở `/api/v1`. Cột **Idem**: `I` = hỗ trợ `Idempotency-Key` (một s�
 | `POST /gate/scans` | **Quyết định cuối của bảo vệ** (`decision` = admit hoặc deny): admit kiểm lại và giảm lượt nguyên tử + ghi log cùng giao dịch; deny chỉ ghi log kèm lý do, không giảm lượt; chiều ra chỉ ghi | `gate.scan`, `gate.deny` (khi deny) | I (bắt buộc) | FR-QR-07, FR-QR-08, FR-QR-09 |
 | `POST /gate/backfill` | Nhập bù khi mất mạng (đánh dấu) | `gate.scan` | I | FR-QR-10 |
 | `GET /gate/scan-logs` | Nhật ký ra vào (PII theo quyền; bảo vệ: log của chốt mình) | `access_pass.read`, `gate.scan`, `audit.read` | - | FR-QR-11, FR-QR-12 |
-| `GET /gates` | Danh mục cổng/chốt và trạng thái | `gate.scan`, `gate.request_change`, `gate.approve_change` | - | FR-QR-07 |
+| `GET /gates` | Danh mục cổng/chốt và trạng thái. Cư dân: `?unit_id=` (căn của mình) trả cổng đang hoạt động của tòa chứa căn (CR-008, D-130) | `gate.scan`, `gate.request_change`, `gate.approve_change`, `gate.list_own` | - | FR-QR-07, FR-QR-04 |
 | `POST /gate-changes` | Bảo vệ đề nghị thay đổi danh mục/trạng thái cổng | `gate.request_change` | I | FR-QR-07 |
 | `GET /gate-changes` | Đề nghị thay đổi cổng (người đề nghị: của mình; BQL: bản chờ) | `gate.change_read` | - | FR-QR-07 |
 | `POST /gate-changes/{id}/approve` | BQL duyệt | `gate.approve_change` | I | FR-QR-07, FR-AUTH-04 |

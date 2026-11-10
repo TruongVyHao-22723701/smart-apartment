@@ -80,6 +80,85 @@
   },
   {
     "role": "RESIDENT",
+    "action": "gate.list_own",
+    "scope": "unit",
+    "expected": "allow",
+    "note": "FR-QR-04; D-130, CR-008; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "gate.list_own",
+    "scope": "other-unit",
+    "expected": "deny",
+    "status": 404,
+    "note": "FR-QR-04; D-130, CR-008; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "gate.list_own",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "FR-QR-04; D-130, CR-008; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "gate.list_own",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "FR-QR-04; D-130, CR-008; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "gate.list_own",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "FR-QR-04; D-130, CR-008; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "gate.list_own",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "FR-QR-04; D-130, CR-008; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "gate.list_own",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "FR-QR-04; D-130, CR-008; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "gate.list_own",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "FR-QR-04; D-130, CR-008; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "gate.list_own",
+    "scope": "project",
+    "expected": "deny",
+    "status": 403,
+    "note": "FR-QR-04; D-130, CR-008; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "gate.list_own",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "FR-QR-04; D-130, CR-008; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
     "action": "access_pass.read_own",
     "scope": "unit",
     "expected": "allow",

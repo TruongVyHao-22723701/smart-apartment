@@ -32,6 +32,22 @@ const pass = {
   revoke_reason: null,
 };
 const TOKEN = ['AbCdEfGhIj', 'KlMnOpQrStUv'].join('');
+const GATES = [
+  { id: '3', building_id: '1', code: 'G1', name: 'Cổng chính' },
+  { id: '4', building_id: '1', code: 'G2', name: 'Cổng hầm xe' },
+];
+/** GET mock that answers by path: passes, move requests and gates. */
+const serve = (passes: unknown, moves: unknown[] = []) =>
+  mocked.get.mockImplementation((path: string) =>
+    Promise.resolve({
+      data:
+        path === '/gates'
+          ? { items: GATES }
+          : path === '/move-requests'
+            ? { enabled: true, items: moves, next_cursor: null }
+            : passes,
+    }),
+  );
 const renderPage = () =>
   render(
     <MemoryRouter>
@@ -53,7 +69,7 @@ afterEach(cleanup);
 describe('UF-R5 resident', () => {
   it('creates a pass with an Idempotency-Key and shows the QR and the code once', async () => {
     as('RESIDENT', '11');
-    mocked.get.mockResolvedValue({ data: { enabled: true, items: [], next_cursor: null } });
+    serve({ enabled: true, items: [], next_cursor: null });
     mocked.post.mockResolvedValue({ data: { ...pass, token: TOKEN } });
     renderPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Tạo QR' }));
@@ -71,9 +87,28 @@ describe('UF-R5 resident', () => {
     expect(screen.queryByText(TOKEN)).toBeNull();
   });
 
+  it('lets the resident pick a gate of the building; no choice sends no gate', async () => {
+    as('RESIDENT', '11');
+    serve({ enabled: true, items: [], next_cursor: null });
+    mocked.post.mockResolvedValue({ data: { ...pass, gate_id: '4', token: TOKEN } });
+    renderPage();
+    await screen.findAllByRole('option', { name: 'Cổng hầm xe' });
+    const select = screen.getAllByLabelText('Cổng')[0] as HTMLElement; // the pass form comes first
+
+    expect(mocked.get).toHaveBeenCalledWith(
+      '/gates',
+      expect.objectContaining({ params: { query: { unit_id: '11' } } }),
+    );
+    fireEvent.change(select, { target: { value: '4' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Tạo QR' })[0] as HTMLElement);
+    await waitFor(() => expect(mocked.post).toHaveBeenCalledTimes(1));
+    const [, init] = mocked.post.mock.calls[0] as [string, { body: unknown }];
+    expect(init.body).toEqual({ unit_id: '11', kind: 'guest', gate_id: '4' });
+  });
+
   it('revokes its own pass without a reason', async () => {
     as('RESIDENT', '11');
-    mocked.get.mockResolvedValue({ data: { enabled: true, items: [pass], next_cursor: null } });
+    serve({ enabled: true, items: [pass], next_cursor: null });
     mocked.post.mockResolvedValue({ data: { ...pass, status: 'revoked' } });
     renderPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Thu hồi' }));
@@ -90,7 +125,7 @@ describe('UF-R5 resident', () => {
 
   it('hides the form when the feature is off and says so', async () => {
     as('RESIDENT', '11');
-    mocked.get.mockResolvedValue({ data: { enabled: false, items: [], next_cursor: null } });
+    serve({ enabled: false, items: [], next_cursor: null });
     renderPage();
     expect(await screen.findByText(/đang tắt/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Tạo QR' })).toBeNull();
@@ -100,7 +135,7 @@ describe('UF-R5 resident', () => {
 describe('UF-B13 BQL head', () => {
   it('revokes only with a reason', async () => {
     as('BQL_HEAD');
-    mocked.get.mockResolvedValue({ data: { enabled: true, items: [pass], next_cursor: null } });
+    serve({ enabled: true, items: [pass], next_cursor: null });
     mocked.post.mockResolvedValue({ data: { ...pass, status: 'revoked' } });
     renderPage();
     expect(screen.queryByRole('button', { name: 'Tạo QR' })).toBeNull();

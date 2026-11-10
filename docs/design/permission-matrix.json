@@ -283,7 +283,8 @@
     "RES": [
      "access_pass.create",
      "access_pass.read_own",
-     "access_pass.revoke_own"
+     "access_pass.revoke_own",
+     "gate.list_own"
     ],
     "HC": [
      "access_pass.read"
