@@ -40,14 +40,26 @@ và ca 12, 13, song song, move). Đối chiếu data-model §5.3, §5.3.1 (13 ca
 ## Re-check (reviewer, after fixes)
 | ID | Verified fixed? (YES / NO) | Note |
 |---|---|---|
-| S83-01 | | |
+| S83-01 | YES (chấp nhận với ghi chú) | Re-check tại `claude/s08-3-move-payment@7fa8b02`, đọc mã, không chạy test (112/112 PASS là SOURCE CLAIM của tác giả). `creditReversalCheck` (ledger.service.ts ~664–686): sau FIFO/guard, dưới khóa căn, mỗi receivable có allocation còn hiệu lực của `T`: `số dư + phần mở lại > netCharge` ⇒ `reclassified` ⇒ 409 `CREDIT_ALREADY_APPLIED`; cùng hàm cho đề nghị và duyệt. Reconciler `receivable_above_charge` khớp công thức `netCharge`; tự tính lại: luồng thường (chưa thu, đã thu, tái phân loại, thông báo bị thay, credit_apply) cho `số dư ≤ net`, không báo sai. Ca 15 tái hiện đúng. **Ghi chú (Low, không chặn):** biến thể ca 15 (60.000 + 40.000, giảm 20.000, đảo 60.000) kết thúc nợ 60.000 + Dư có 20.000 trong khi thực thu 40.000 / phí 80.000 (đúng ra nợ 40.000, Dư có 0). Ròng vẫn đúng. Tình trạng "Dư có + nợ mở trên cùng khoản" đã có sẵn ở luồng thường (giảm rồi tăng lại một thông báo đã thu), nên đây là câu hỏi chính sách hoàn tiền §5.3.2 (có trừ nợ mở khi hoàn không), không phải lỗi riêng của đảo. Đưa vào "Needs the user". |
+| S83-02 | YES | `payment-correction.ts:175–176`: `u !== before.unitId` ⇒ 409 `PAYMENT_CHANGED`, sau khóa, trước mọi ghi. |
+| S83-03 | DEFER chấp nhận | Tiền đúng nhờ khóa căn, đọc lại `reversed` và UNIQUE; chỉ là thao tác từ chối tay. Lý do của tác giả hợp lệ. |
+| S83-04 | YES | Khối `corrections` lọc thêm `EXISTS` theo căn của các dòng thuộc `target_txn_id`; chạy theo `[u]` nay phủ được move. |
+| S83-05 | YES | Bỏ `id` khỏi resource của đề nghị đảo/chuyển (adjustment.service.ts ~291–296); phạm vi tòa/căn giữ nguyên. |
 
 ## Needs the user
 - **S83-01 (quy tắc tiền, ngoài chữ §5.3.1):** đảo/chuyển một giao dịch mà phần đã gạch đã bị tái phân loại FR-PAY-17 thì làm gì?
   Mặc định: **chặn 409, xử lý tay** (giống D-081) + bất biến reconciler nợ ≤ `netCharge`. Phương án khác: tự đảo luôn dòng
   tái phân loại (D-083 cho phép đảo tái phân loại với cùng kiểm) — đúng hơn về sổ nhưng phức tạp khi nhiều giao dịch cùng trả
   một receivable.
+  *Re-check 7fa8b02:* tác giả áp mặc định (chặn 409 khi nợ sau đảo > phí ròng); vẫn là PROPOSAL, ghi ở PR.
+- **Hoàn tiền khi căn còn nợ mở (từ ghi chú re-check S83-01, PROPOSAL):** §5.3.2 chỉ giới hạn hoàn theo Dư có − hoàn đang chờ,
+  nên căn vừa có Dư có vừa có nợ mở vẫn hoàn được Dư có. Mặc định: giữ đúng §5.3.2 cho MVP (ròng vẫn đúng, người duyệt thấy
+  nợ mở); sau demo cân nhắc giới hạn hoàn ≤ Dư có − nợ mở (hoặc bù trừ trước khi hoàn).
 
 ## Checkpoint
+Re-check 10/11/2026 tại `7fa8b02`: S83-01/02/04/05 đã sửa, S83-03 DEFER được chấp nhận. **Không còn High/Medium mở** ⇒ theo
+D-110 merge được khi CI xanh trên head. Còn 1 ghi chú Low (chính sách hoàn tiền khi còn nợ mở) chờ người dùng, không chặn merge.
+
+Lần đầu:
 Done: review tĩnh S08-3 tại `0d48989`. Không có High; 1 Medium (S83-01, lỗ hổng đặc tả), 4 Low. Theo D-110: còn Medium mở ⇒ chưa
 merge cho tới khi S83-01 được sửa (theo mặc định) hoặc người dùng chấp nhận DEFER. Next: tác giả trả lời, thêm ca kiểm 15, re-check.
