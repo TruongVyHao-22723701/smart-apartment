@@ -109,10 +109,22 @@ export class CorrectionApprovalService {
       for (const p of bookingIds) await this.posting.assertOpen(tx, p);
       if (before.unitId !== null) await this.ledger.lockUnits(tx, [before.unitId]);
       await this.corrections.lockMeter(tx, before.meterId);
+      // The correction row before the approval step, as the reject does (one order, no ABBA deadlock: S84-01).
+      const locked = await this.corrections.find(tx, id, true);
+      if (!locked || locked.status !== 'pending') {
+        throw conflict('NOT_PENDING', 'Đính chính không còn chờ duyệt');
+      }
       // A new successor reading may have appeared before the meter lock: the plan must still cover it.
       const impact = await this.corrections.impact(tx, id);
       if (impact.some((i) => !planned.some((p) => p.periodId === i.periodId))) {
         throw conflict('CORRECTION_CHANGED', 'Chỉ số vừa thay đổi, thử duyệt lại');
+      }
+      if (before.unitId !== null && impact.some((i) => i.spansPeriods)) {
+        // Plan §6 S08 (SR-13 fallback): only the one-period stretch is re-priced automatically (S84-04).
+        throw conflict(
+          'MANUAL_REQUIRED',
+          'Đoạn tiêu thụ trải qua kỳ thiếu chỉ số chốt, cần xử lý tay',
+        );
       }
 
       const pending = (
@@ -216,6 +228,8 @@ export class CorrectionApprovalService {
     if (!issued) {
       return { ...base, outcome: 'not_issued', delta_vnd: 0 };
     }
+    // A pending adjustment of the same notice may fix the same error: settle it first (S84-02, no double change).
+    await this.posting.assertNoPendingAdjustment(tx, issued.id);
     const water = await this.calculator.water(tx, {
       unitId: input.unitId,
       buildingId: input.buildingId,

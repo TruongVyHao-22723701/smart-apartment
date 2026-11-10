@@ -654,6 +654,58 @@ describe.skipIf(!hasDb)('FEE: meter reading correction (T08-S08-4)', { timeout: 
     expect(await receivableBalance(n.receivables[0]!)).toBe(135_000);
   });
 
+  it('S84-01/02/04: approve ∥ reject, a pending adjustment, a stretch over a missing period', async () => {
+    // Approve and reject of one correction at the same time: one wins, the other finds it decided (no 40P01).
+    const u = await newUnit();
+    const { readings } = await meterChain(u, [
+      [p09, 100],
+      [p10, 110],
+    ]);
+    await water(u, p10, 60_000);
+    const c = await requestCorrection(readings[1]!, 108);
+    const race = await Promise.all([
+      approve(c.body.id),
+      post(bqlA, `/meter-reading-corrections/${c.body.id}/reject`, { reason: 'Trùng' }),
+    ]);
+    expect(race.map((r) => r.status).sort()).toEqual([200, 409]);
+    expect(race.find((r) => r.status === 409)?.body.code).toBe('NOT_PENDING');
+
+    // A pending adjustment of the same water notice blocks the approval until it is decided.
+    const v = await newUnit();
+    const chain = await meterChain(v, [
+      [p09, 100],
+      [p10, 110],
+    ]);
+    const n = await water(v, p10, 60_000);
+    const adj = await post(acct2, '/adjustments', {
+      kind: 'adjust_notice',
+      target_notice_id: n.notice,
+      amount_vnd: -12_000,
+      reason: 'Sai chỉ số',
+      evidence_file_id: await evidence(acct2),
+    }).expect(201);
+    const d = await requestCorrection(chain.readings[1]!, 108);
+    const blocked = await approve(d.body.id).expect(409);
+    expect(blocked.body.code).toBe('ADJUSTMENT_PENDING');
+    await post(bqlA, `/adjustments/${adj.body.id}/reject`, { reason: 'Đã đính chính' }).expect(200);
+    const ok = await approve(d.body.id).expect(200);
+    expect(ok.body.periods).toMatchObject([{ delta_vnd: -12_000 }]);
+
+    // 2026-10 has no closing reading: the stretch 100 → 130 runs from 2026-09 to 2026-11, so it is manual.
+    const w = await newUnit();
+    const gap = await meterChain(w, [
+      [p09, 100],
+      [p11, 130],
+    ]);
+    await water(w, p11, 225_000); // 30 m³
+    const e = await requestCorrection(gap.readings[0]!, 98);
+    const manual = await approve(e.body.id).expect(409);
+    expect(manual.body.code).toBe('MANUAL_REQUIRED');
+    expect((await get(bqlA, `/meter-reading-corrections/${e.body.id}`)).body.status).toBe(
+      'pending',
+    );
+  });
+
   it('PoC-7: approval and a payment on the same unit run together without deadlock', async () => {
     const units: { u: string; correction: string }[] = [];
     for (let i = 0; i < 4; i++) {

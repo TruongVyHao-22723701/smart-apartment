@@ -52,6 +52,12 @@ export interface CorrectionRef {
 export interface CorrectionImpact {
   periodId: string;
   unitId: string | null;
+  /**
+   * The changed stretch is measured from a reading older than the previous period (a period without a closing
+   * reading in between): attributing it to one period is not the issue-time rule, so it needs manual handling
+   * (plan §6 S08 fallback for SR-13: only the D-077 case is automatic).
+   */
+  spansPeriods: boolean;
 }
 
 interface ReadingLink {
@@ -69,7 +75,8 @@ interface ReadingLink {
  * takes the meter lock here (§6 order).
  */
 export abstract class ReadingCorrections {
-  abstract find(tx: TxContext, id: string): Promise<CorrectionRef | undefined>;
+  /** `lock`: FOR UPDATE on the correction row (after the meter lock, before the approval step: S84-01). */
+  abstract find(tx: TxContext, id: string, lock?: boolean): Promise<CorrectionRef | undefined>;
   /** Step (3) of the lock order: the meter row, FOR UPDATE. */
   abstract lockMeter(tx: TxContext, meterId: string): Promise<void>;
   /** Periods whose consumption changes if the correction is applied (corrected reading and its successor). */
@@ -148,8 +155,25 @@ async function successors(tx: TxContext, readingId: string): Promise<ReadingLink
       'prev_reading_id',
     ])
     .where('prev_reading_id', '=', readingId)
+    .where('status', 'not in', ['rejected', 'missing'])
     .orderBy('id')
     .execute();
+}
+
+/** True when `fromPeriod` is neither `toPeriod` nor the period right before it (by cutoff, same project). */
+async function spans(tx: TxContext, fromPeriod: string, toPeriod: string): Promise<boolean> {
+  if (fromPeriod === toPeriod) return false;
+  const before = await tx.db
+    .selectFrom('billing_period as p')
+    .innerJoin('billing_period as t', (j) =>
+      j.onRef('t.project_id', '=', 'p.project_id').onRef('p.cutoff_date', '<', 't.cutoff_date'),
+    )
+    .select('p.id')
+    .where('t.id', '=', toPeriod)
+    .orderBy('p.cutoff_date', 'desc')
+    .limit(1)
+    .executeTakeFirst();
+  return before?.id !== fromPeriod;
 }
 
 @Injectable()
@@ -203,14 +227,19 @@ export class PgReadingCorrections extends ReadingCorrections {
     if (!ref) return [];
     const reading = await linkOf(tx, ref.readingId);
     const out: CorrectionImpact[] = [];
+    const add = (periodId: string, spansPeriods: boolean) => {
+      const seen = out.find((o) => o.periodId === periodId);
+      if (seen) seen.spansPeriods ||= spansPeriods;
+      else out.push({ periodId, unitId: ref.unitId, spansPeriods });
+    };
     // A baseline reading consumes nothing; only its successor changes.
     if (reading.consumption_m3_x1000 !== null) {
-      out.push({ periodId: reading.period_id, unitId: ref.unitId });
+      const prev =
+        reading.prev_reading_id === null ? undefined : await linkOf(tx, reading.prev_reading_id);
+      add(reading.period_id, prev ? await spans(tx, prev.period_id, reading.period_id) : false);
     }
     for (const n of await successors(tx, ref.readingId)) {
-      if (!out.some((o) => o.periodId === n.period_id)) {
-        out.push({ periodId: n.period_id, unitId: ref.unitId });
-      }
+      add(n.period_id, await spans(tx, reading.period_id, n.period_id));
     }
     return out;
   }

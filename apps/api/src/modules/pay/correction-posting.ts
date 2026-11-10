@@ -63,6 +63,27 @@ export class CorrectionPosting {
     }
   }
 
+  /**
+   * 409 when an adjustment of the notice still waits for a decision (S84-02): it may correct the same error, and
+   * the difference counts only what is booked, so approving both would change the charge twice. Caller holds the
+   * unit lock.
+   */
+  async assertNoPendingAdjustment(tx: TxContext, noticeId: string): Promise<void> {
+    const pending = await tx.db
+      .selectFrom('adjustment')
+      .select('id')
+      .where('target_notice_id', '=', noticeId)
+      .where('status', '=', 'pending')
+      .limit(1)
+      .executeTakeFirst();
+    if (pending) {
+      throw conflict(
+        'ADJUSTMENT_PENDING',
+        'Thông báo có điều chỉnh đang chờ duyệt; xử lý điều chỉnh đó trước',
+      );
+    }
+  }
+
   async post(tx: TxContext, input: CorrectionDifference): Promise<CorrectionDifferencePosted> {
     if (!Number.isSafeInteger(input.amountVnd) || input.amountVnd === 0) {
       throw new AppError(422, 'INVALID_AMOUNT', 'Số tiền không hợp lệ', 'amountVnd ≠ 0');
