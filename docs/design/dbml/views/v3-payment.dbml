@@ -128,6 +128,7 @@ Table adjustment {
   target_txn_id bigint
   origin_period_id bigint
   booking_period_id bigint [note: 'kỳ hiện tại nơi ghi dòng điều chỉnh (FR-PAY-14)']
+  source_correction_id bigint [note: 'S08-4 (PROPOSAL): chênh lệch của đính chính chỉ số đã duyệt (FR-MTR-09); chỉ kind=adjust_notice, không có approval_request riêng (quyết định là bước duyệt đính chính)']
   amount_vnd bigint [note: 'giá trị điều chỉnh (có dấu)']
   reason text [not null]
   evidence_file_id bigint [not null]
@@ -139,6 +140,7 @@ Table adjustment {
     (target_notice_id)
     (target_receivable_id)
     (target_txn_id)
+    (source_correction_id, origin_period_id) [unique, note: 'partial: WHERE source_correction_id IS NOT NULL — mỗi đính chính ghi tối đa một lần mỗi kỳ gốc (FR-MTR-09)']
   }
   Note: 'SEQ-F6 (xác nhận, không thêm cột): move_payment gồm đảo giao dịch gốc + ghi lại sang căn đúng, cùng một adjustment; hai nhóm ledger_entry nối bằng ledger_entry.adjustment_id, người đề nghị/duyệt bằng approval_request (subject_type=adjustment). FR-PAY-11..17. Quy trình mutable; hiệu lực tài chính chỉ qua ledger_entry sinh khi duyệt. Duyệt qua approval_request.'
 }
@@ -212,6 +214,11 @@ Table fee_notice [headercolor: #888888] {
   Note: 'tham chiếu - bảng thuộc hình khác'
 }
 
+Table meter_reading_correction [headercolor: #888888] {
+  id bigint [pk]
+  Note: 'tham chiếu - bảng thuộc hình khác'
+}
+
 Table person [headercolor: #888888] {
   id bigint [pk]
   Note: 'tham chiếu - bảng thuộc hình khác'
@@ -237,6 +244,7 @@ Ref: ledger_entry.adjustment_id > adjustment.id
 Ref: ledger_entry.reverses_entry_id - ledger_entry.id
 Ref: ledger_entry.period_id > billing_period.id
 Ref: statement_line.import_id > statement_import.id
+Ref: adjustment.source_correction_id > meter_reading_correction.id
 Ref: payment_payer_link.txn_id > payment_txn.id
 Ref: payment_payer_link.person_id > person.id
 
