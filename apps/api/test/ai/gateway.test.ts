@@ -1,7 +1,5 @@
 import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
-import http from 'node:http';
-import https from 'node:https';
 import { Body, Controller, Get, Param, Post, Query, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { LoggerModule } from 'nestjs-pino';
@@ -437,11 +435,7 @@ describe.skipIf(!hasDb)('S16-1 AI Gateway (real PostgreSQL)', { timeout: 60_000 
   });
 
   it('NT-G3: external branch at L0 has no egress; logged blocked_by_guard; run continues locally', async () => {
-    const spies = [
-      vi.spyOn(globalThis, 'fetch'),
-      vi.spyOn(http, 'request'),
-      vi.spyOn(https, 'request'),
-    ];
+    const spies = [vi.spyOn(globalThis, 'fetch')];
     try {
       const before = (await usage(dispatcher.id)).length;
       const r = await run(dispatcher, 'a1', { branch: 'external' }).expect(201);
@@ -451,8 +445,7 @@ describe.skipIf(!hasDb)('S16-1 AI Gateway (real PostgreSQL)', { timeout: 60_000 
         'external:blocked_by_guard',
         'local:ok',
       ]);
-      // supertest itself uses http to reach the app, so only outbound calls from the Gateway matter:
-      // none of its code paths import a network client (also asserted by deps/static test below).
+      // No fetch from the Gateway; it also imports no network client (static scan in guard-baseline.test.ts).
       expect(spies[0]).not.toHaveBeenCalled();
     } finally {
       for (const s of spies) s.mockRestore();
