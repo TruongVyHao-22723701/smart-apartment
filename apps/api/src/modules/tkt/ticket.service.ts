@@ -1014,7 +1014,14 @@ export class TicketService {
   ) {
     return tx.db
       .insertInto('ticket_status_history')
-      .values({ ticket_id: ticketId, from_status: from, to_status: to, actor_id: actorId, reason })
+      .values({
+        ticket_id: ticketId,
+        from_status: from,
+        to_status: to,
+        actor_id: actorId,
+        reason,
+        at: this.clock.now(),
+      })
       .execute();
   }
 
