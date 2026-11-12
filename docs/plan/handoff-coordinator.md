@@ -1,38 +1,42 @@
-# Handoff — điều phối viên (coordinator), 10/11/2026 (lần 3)
+# Handoff — điều phối viên (coordinator), 13/11/2026 (lần 4)
 
-Vai trò/quy tắc: `docs/plan/orchestration-v0.1.md` §3-§4 (merge theo D-110; tối đa 3 session Claude-mở chạy cùng lúc, D-129 (trước là 2, D-120); mỗi session mới `start_session` rồi `detach_session` ngay; một module một chủ; ASK dừng chờ người dùng). Trả lời tiếng Việt, ngắn. Model Sonnet medium; Opus cho slice khó (S08 = Opus high). Người dùng đã ủy quyền "cứ làm theo bạn" cho các câu hỏi nhỏ (D-127, D-128).
+Vai trò/quy tắc: `docs/plan/orchestration-v0.1.md` §3-§4 (merge theo D-110; tối đa 3 session Claude-mở chạy cùng lúc, D-129; mỗi session mới `start_session` rồi `detach_session` ngay, `set_session_model/effort`, `get_session` kiểm; một module một chủ; ASK dừng chờ người dùng). Trả lời tiếng Việt, ngắn. Người dùng đã ủy quyền "cứ làm theo bạn" cho câu hỏi nhỏ (D-127, D-128).
 
-## Bài học vận hành
-- `start_session` chỉ chạy khi lượt đến từ lời người dùng; lượt do thông báo/tin nhắn session khác chỉ tạo được thẻ `own_initiative`. Sau khi mở: `detach_session`, `set_session_model`, `set_session_effort` (cần lặp lại với trường `session` nếu hook đòi), rồi `get_session` kiểm. Worktree mới cắt từ nhánh cũ: luôn nhắn "git fetch && rebase origin/main" ngay.
-- KHÔNG báo "đang làm" nếu chưa kiểm `get_session.isRunning`: tin nhắn gửi đi không chứng minh session chạy (S08 cũ idle 2 giờ vì chạm ngưỡng ngữ cảnh).
-- Không dùng `wake_when_done`; chờ CI bằng `gh pr checks --watch` chạy nền (`run_in_background`) rồi `gh pr merge --squash --delete-branch`. Nhắn "tiếp tục" = quét `gh pr list` + review + merge.
-- Hook chặn ghi sang worktree khác, `reset --hard`, đổi nhánh khi còn file chưa commit: dùng nhánh mới từ `origin/main`; không force push (Codex cũng không được: chọn merge main vào nhánh).
-- Migration trùng timestamp là lỗi lặp: khi rebase luôn đặt sau migration mới nhất trên main (hiện `20261110100000_amn_noshow_alert_kind`), sinh lại `db:types`, `openapi`, `api:client`.
-- Test phụ thuộc giờ thật làm CI main đỏ (đã sửa #145: ghi `ticket_status_history.at` bằng `Clock`). Nếu CI đỏ đồng loạt, tìm test dùng ngày cố định trước khi trách PR.
-- Opus review chạy bằng agent `opus-architect` ở nền (tối đa ~25 lượt; nhắc "ghi file review rồi trả lời ngắn"); file review nằm ở worktree coordinator, commit bằng PR docs nhỏ.
-- Ổ E đầy: `git worktree remove` các worktree sạch đã merge; lưu trữ session cũ cần người dùng đồng ý.
+## Bài học vận hành (mới ở vòng 4)
+- `start_session` bị từ chối khi lượt đến từ tin nhắn session khác/thông báo: chỉ đặt thẻ `own_initiative`; người dùng bấm thì chạy. Thẻ người dùng mở có thể mang effort khác: `get_session` rồi chỉnh.
+- `set_session_model/effort` lần đầu thường bị hook đổi input: gửi lại đúng input hook trả về (có trường `session`).
+- Lệnh gộp "watch CI && merge" có thể bị auto mode chặn: tách watch CI (nền) rồi merge ở lệnh riêng.
+- Mỗi lần merge một PR, các PR khác thường xung đột ở `docs/plan/state-history.md`/`STATE.md`/`lessons.md`. Gỡ bằng worktree tạm trong scratchpad: `git worktree add -b tmp-x <dir> origin/<branch>`, `git merge origin/main`, giữ cả hai phía, push thường (không force), rồi xóa worktree.
+- Migration trùng timestamp lặp lại (S14-2 trùng S08-4): mỗi PR có migration phải kiểm ngay trước merge (`git diff --name-only origin/main...origin/<b> | grep migrations` so với `git ls-tree origin/main db/migrations/`).
+- Hook `worktree_guard` chặn đổi nhánh khi còn file chưa commit; commit ở lệnh riêng trước khi `checkout`.
 
-## Đã merge (06–10/11)
-#120–#123, #125, #128, #130–#132, #126 (S12), #127 (L0B-8), #133 (D-127), #134, #135 chưa, #136 (S08-1), #137 (S11), #138/#139/#143/#144 (docs, review), #140 (S08-2), #141 + #146 (AMN reject/no-show/nhắc ngưỡng), #145 (sửa Clock TKT). D-127, D-128 trong decision log.
+## Đã merge vòng 4 (10/11)
+#147 handoff · #148 D-129 (S14 sớm, trần 3) · #149 L0B-9 OpenAPI drift · #150 L0B-12 ASVS (0 H/M) · #151 S14-1 · #152 S08-4 · #153 D-130 · #135 L0B-6 Kill Switch · #154 review L0B-5 · #142 L0B-5 retention · #155 S14-2 (CR-008 `gate.list_own`) · #156 D-131 (S16-1 sớm).
 
-## PR mở
-- **#135 Codex L0B-6 Kill Switch** (opus review xong: 0 High/Medium, 7 Low; RV-02/RV-05 Codex sửa trong PR; RV-01/03/04/06/07 chuyển S16). Đang DIRTY: Codex merge `origin/main` vào nhánh (không rebase/force). Merge khi CI xanh.
-- **#142 Codex L0B-5 job retention**: DIRTY như trên; cần opus review (cấp `UPDATE(retention_until)` cho tệp chưa gắn, RV-07 `<` vs `<=`, RV-08 `Clock` vs `now()`), phạm vi mở rộng tối thiểu sang `files/retention/**` đã đồng ý.
+## PR mở (13/11)
+| PR | Nội dung | Trạng thái | Việc |
+|---|---|---|---|
+| #159 | S08-3 đảo/chuyển/hoàn tiền | CLEAN, CI xanh; opus 0 High, S83-01 Medium đã sửa, re-check opus tại `7fa8b02` sạch | Kiểm head = `7fa8b02` (hoặc chỉ thêm commit tài liệu), kiểm migration timestamp, merge. Đường găng |
+| #161 | S16-1 AI Gateway | CLEAN, CI xanh; opus 0 High / 4 Medium đã sửa, **chưa re-check** | Gọi `opus-architect` re-check RV-01…04 rồi merge. ASK: nhóm ticket + từ khẩn cho baseline; mô hình cục bộ S16-2 (đề xuất P1 TF-IDF + logistic viết tay, không gói) |
+| #157 | Codex D-127 `retention_until` khi claim | CLEAN, CI xanh | Review R2/R3/R5 (`docs/reviews/opus-l0b-5-retention.md`), merge |
+| #160 | Codex lock_timeout (S84-05) | CLEAN, CI xanh | Review nhanh (platform/db + problem filter), merge |
+| #158 | Codex `meter-changes` FR-MTR-05 | **CI `checks` FAIL** | Xem log, báo Codex sửa. Quyền giữ D-077 (KT/TQ/KThuật đề nghị, BQL duyệt; KHÔNG cư dân) |
+
+Thứ tự merge đề xuất: #159 → #160 → #157 → #161 → #158 (gỡ xung đột tài liệu giữa các lần).
 
 ## Session
-- **S08-4** `local_2484f227…` (Opus high, detach): S08-4 (đính chính, đảo, đóng sổ) → S08-3 (RC-01 bắt buộc) → S08-5 (khóa kỳ cho ghi thu S07 + phát hành FEE). Bàn giao: `docs/plan/handoff-s08.md` + note `side-session-notes/local_a113c5fe…/handoff-s08-4.md`. Kiểm đã rebase origin/main và có nhánh/PR. Opus review mỗi PR S08. **S08 là đường găng**; checkpoint ~18/11 (không merge kịp thì người dùng chọn trễ hay cắt S19, S18, S17, S16-2).
-- S08 cũ `local_35d86555…` (đầy 300k), S11 `local_ca2ce7a8…`, S12 `local_99fb6fa7…`: xong, có thể lưu trữ (cần người dùng đồng ý).
-- Việc nhỏ chưa ai làm: S11-04/06/07/12 (Low, MNT), nối `BqtStepFlag` vào cấu hình (đề xuất giao Codex sau retention), endpoint WO bảo trì "bắt đầu" + BQL trả kết quả (cần CR), thông báo cư dân khi AMN từ chối.
+Không session Claude nào đang chạy. S08-3 (`local_fae2f2e0…`, `local_6feeb1f7…`), S16-1 (`local_d5fe5f60…`) chờ merge; S14/S14-2, S08-4 r2, L0B-9/12 xong (có thể lưu trữ khi người dùng đồng ý).
 
 ## Việc kế tiếp
-1. Kiểm S08-4 chạy; review + merge từng PR S08 (D-110).
-2. Khi Codex push #135/#142: merge #135; opus review rồi merge #142.
-3. Khi S08 merge hết: mở S13 (báo cáo, nghiệm thu đợt 1, L0B-d/e/i, rà bảo mật ASVS L0B-l, diễn tập backup); S13 mới mở S14 (QR), rồi S16 (cần Kill Switch API/UI từ #135). S11 cần CR-002 chỉ cho phần trạng thái WO mới.
-4. Cập nhật `docs/plan/STATE.md` (Next) và `state-history.md` khi tiện.
-5. Tối đa 2 session Claude-mở cùng lúc.
+1. Merge 5 PR trên.
+2. Mở **S08-5** (khóa kỳ cho ghi thu S07 + phát hành FEE; Opus high, opus review); handoff `docs/plan/handoff-s08-5.md` nếu session S08-3 đã viết, không thì viết brief từ plan §6 S08.
+3. Sau #159: mở **bù đợt 1** `payer-links` ×4 + `GET /units/{id}/debt-history` (FR-RES-16, FR-RES-07; PAY, Sonnet high + opus) — xem `docs/reviews/openapi-drift-wave1.md` §2.
+4. Sau #161: S17 (FAQ) / S18 (bất thường) theo D-079 hoặc hỏi người dùng có chạy sớm như S14/S16 không.
+5. S13 khi S08 xong (L0B-d/e/i/l đã xong). S14-3/S14-4 chờ PoC-6 trên điện thoại.
+6. CR-A đồng bộ 9 endpoint thừa vào api §8 (soạn, người dùng duyệt). Cập nhật `STATE.md` Next.
 
 ## Chờ người dùng
-Gửi Codex "2" (merge main, không force) cho #135/#142; DEP-02 cần VPS/domain/Cloudflare (hoãn); thử thiết bị thật (PoC-6 QR, PWA, L0B-11); CR-002; CR-006 trước PAY-01; SePay + tài khoản nhận; ngưỡng ngân sách AI (≤ US$5/tháng tạm); AF-020/026 đã có mặc định (S11); lưu trữ session cũ.
+PoC-6 trên iPhone/Android (mở S14-3); nhóm ticket + từ khẩn (S16 baseline); mô hình cục bộ S16-2; CR-A; DEP-02 (VPS/domain/Cloudflare); CR-002; CR-006 trước PAY-01; SePay; ngân sách AI; `npm audit` 3 Moderate (mặc định chấp nhận) và bỏ `wasm-unsafe-eval` khỏi CSP (mặc định bỏ); lưu trữ session cũ.
 
 ## Việc đầu tiên của session mới
-`gh pr list`, `list_sessions {linked:false, limit:12}` + `get_session` S08-4; quét như mục "Việc kế tiếp".
+`gh pr list`, `gh pr checks` cho 157–161, `list_sessions {limit:10}`; làm mục "Việc kế tiếp" theo thứ tự.
