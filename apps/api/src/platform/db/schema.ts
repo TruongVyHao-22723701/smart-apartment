@@ -153,6 +153,21 @@ export interface AiControlEvent {
   reason: string;
 }
 
+export interface AiUsageLog {
+  at: Generated<Timestamp>;
+  branch: string;
+  cost_micro_vnd: Int8 | null;
+  feature: string;
+  id: Generated<Int8>;
+  latency_ms: number | null;
+  model_name: string | null;
+  model_version: string | null;
+  requested_by: Int8 | null;
+  status: string;
+  tokens_in: number | null;
+  tokens_out: number | null;
+}
+
 export interface Amenity {
   building_id: Int8 | null;
   created_at: Generated<Timestamp>;
@@ -519,6 +534,9 @@ export interface FileObject {
   id: Generated<Int8>;
   mime_type: string;
   purpose: string;
+  /**
+   * Ngày đầu tiên được dọn (<= ngày Việt Nam hiện tại); NULL = giữ. Tệp chưa gắn: ceil tới đầu ngày Việt Nam của thời điểm upload + 24 giờ. Claim reset NULL trong cùng transaction với chứng từ.
+   */
   retention_until: Timestamp | null;
   sha256: string;
   size_bytes: Int8;
@@ -1140,6 +1158,7 @@ export interface DB {
   access_pass: AccessPass;
   adjustment: Adjustment;
   ai_control_event: AiControlEvent;
+  ai_usage_log: AiUsageLog;
   amenity: Amenity;
   amenity_booking: AmenityBooking;
   amenity_rule: AmenityRule;

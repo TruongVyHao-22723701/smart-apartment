@@ -71,6 +71,24 @@ describe.skipIf(!hasDb || !retentionUrl)('sa_retention least privilege (T08-L0B-
     );
   });
 
+  it('sa_app can update only deleted_at and retention_until, without table UPDATE', async () => {
+    const { rows } = await owner.query(`select
+      has_table_privilege('sa_app', 'file_object', 'UPDATE') as tbl,
+      (select array_agg(attname::text order by attnum) from pg_attribute
+       where attrelid='file_object'::regclass and attnum>0 and not attisdropped
+       and has_column_privilege('sa_app','file_object',attname,'UPDATE')) as upd`);
+    expect(rows[0]).toEqual({ tbl: false, upd: ['retention_until', 'deleted_at'] });
+    const id = await file(`${TODAY_VN} + 1`);
+    expect(
+      (await app.query('update file_object set retention_until=NULL where id=$1', [id])).rowCount,
+    ).toBe(1);
+    expect(
+      await sqlState(() =>
+        app.query("update file_object set purpose='statement' where id=$1", [id]),
+      ),
+    ).toBe(INSUFFICIENT_PRIVILEGE);
+  });
+
   describe('row guard on deleted_at (RV-01)', () => {
     it.each([
       ['expired yesterday', `${TODAY_VN} - 1`],

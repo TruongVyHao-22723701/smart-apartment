@@ -1,6 +1,7 @@
 import { type DynamicModule, Global, Inject, Module, type OnModuleDestroy } from '@nestjs/common';
-import { Kysely, PostgresDialect } from 'kysely';
+import { Kysely } from 'kysely';
 import { Pool } from 'pg';
+import { LockTimeoutDialect } from './lock-timeout-dialect';
 import type { DB } from './schema';
 
 export const PG_POOL = Symbol('PG_POOL');
@@ -32,7 +33,7 @@ export class DbModule implements OnModuleDestroy {
         {
           provide: KYSELY,
           inject: [PG_POOL],
-          useFactory: (pool: Pool) => new Kysely<DB>({ dialect: new PostgresDialect({ pool }) }),
+          useFactory: (pool: Pool) => new Kysely<DB>({ dialect: new LockTimeoutDialect({ pool }) }),
         },
       ],
       exports: [PG_POOL, KYSELY],

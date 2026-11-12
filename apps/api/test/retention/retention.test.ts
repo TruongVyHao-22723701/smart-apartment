@@ -8,15 +8,23 @@ import { Writable } from 'node:stream';
 import { setTimeout as pause } from 'node:timers/promises';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { sql } from 'kysely';
 import { Pool } from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/app.setup';
 import { type AuthConfig, hashPassword } from '../../src/auth';
-import { FileRetentionHandler } from '../../src/files';
+import { FileAttachPort, FileRetentionHandler } from '../../src/files';
 import { FileStorage } from '../../src/files/file-storage';
-import { AuditService, Clock, FixedClock, JobScheduler, JobWorker } from '../../src/platform';
+import {
+  AuditService,
+  Clock,
+  FixedClock,
+  JobScheduler,
+  JobWorker,
+  TxRunner,
+} from '../../src/platform';
 import { RetentionDatabase, RetentionRegistry } from '../../src/platform/retention';
 import { RETENTION_URL } from '../../src/platform/retention/retention.database';
 import { appUrl, hasDb, ownerUrl } from '../db/db-urls';
@@ -48,6 +56,14 @@ interface Session {
   userId: string;
   cookie: string;
   csrf: string;
+}
+
+function barrier() {
+  let resolve!: () => void;
+  const promise = new Promise<void>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
 }
 
 // Sweeping is intentionally database-wide: an isolated DB prevents deleting the fixtures of
@@ -105,11 +121,16 @@ describe.skipIf(!hasDb || !retentionUrl || !adminUrl)(
         .set('Idempotency-Key', key)
         .send({});
     }
-    async function file(offset: number | null, deletedAt: Date | null = null, missing = false) {
+    async function file(
+      offset: number | null,
+      deletedAt: Date | null = null,
+      missing = false,
+      purpose = 'meter_photo',
+    ) {
       const key = await storage.write(Buffer.from('synthetic retention content'));
       if (missing) await storage.removeExpired(key);
       const { rows } = await owner.query(
-        "insert into file_object (storage_key, sha256, mime_type, size_bytes, purpose, uploaded_by, retention_until, deleted_at) values ($1,$2,'image/jpeg',27,'meter_photo',$3,$4::date + $5::int,$6) returning id",
+        "insert into file_object (storage_key, sha256, mime_type, size_bytes, purpose, uploaded_by, retention_until, deleted_at) values ($1,$2,'image/jpeg',27,$7,$3,$4::date + $5::int,$6) returning id",
         [
           key,
           '0'.repeat(64),
@@ -117,6 +138,7 @@ describe.skipIf(!hasDb || !retentionUrl || !adminUrl)(
           offset === null ? null : today,
           offset ?? 0,
           deletedAt,
+          purpose,
         ],
       );
       return { id: String(rows[0].id), key };
@@ -127,7 +149,11 @@ describe.skipIf(!hasDb || !retentionUrl || !adminUrl)(
       return Boolean(stream);
     }
     const row = async (id: string) =>
-      (await owner.query('select deleted_at from file_object where id=$1', [id])).rows[0];
+      (
+        await owner.query('select deleted_at, retention_until::text from file_object where id=$1', [
+          id,
+        ])
+      ).rows[0];
     const job = async (id: string) =>
       (
         await owner.query('select status,result,last_error,attempts from job_queue where id=$1', [
@@ -186,7 +212,10 @@ describe.skipIf(!hasDb || !retentionUrl || !adminUrl)(
       clock.set(actualNow);
       // Only this suite's isolated DB. Keep append-only audit rows for the tests below.
       await owner.query('delete from job_queue');
-      await owner.query('delete from file_object');
+      // PAY statements are append-only; keep their retained file rather than bypass the guard.
+      await owner.query(
+        'delete from file_object where id not in (select file_id from statement_import)',
+      );
     });
     afterAll(async () => {
       vi.restoreAllMocks();
@@ -286,6 +315,140 @@ describe.skipIf(!hasDb || !retentionUrl || !adminUrl)(
       for (const f of [future, indefinite]) expect((await row(f.id)).deleted_at).toBeNull();
       for (const f of [future, indefinite, futureTombstone])
         expect(await contentExists(f.key)).toBe(true);
+    });
+
+    it('keeps a PAY statement claimed while a sweep runs, including after commit (R2)', async () => {
+      const f = await file(-1, null, false, 'statement');
+      const project = (
+        await owner.query("insert into project(name) values ('Retention') returning id")
+      ).rows[0].id;
+      const building = (
+        await owner.query(
+          "insert into building(project_id,code,name) values ($1,$2,'Retention') returning id",
+          [project, randomUUID().slice(0, 12)],
+        )
+      ).rows[0].id;
+      const locked = barrier();
+      const release = barrier();
+      const claim = app.get(TxRunner).run(async (tx) => {
+        await app.get(FileAttachPort).claim(tx, {
+          fileId: f.id,
+          callerId: sysadmin.userId,
+          purpose: 'statement',
+          buildingId: String(building),
+        });
+        await tx.db
+          .insertInto('statement_import')
+          .values({ file_id: f.id, building_id: String(building), imported_by: sysadmin.userId })
+          .execute();
+        locked.resolve();
+        await release.promise;
+      });
+      try {
+        await locked.promise;
+        expect(await handler.sweep(app.get(RetentionDatabase).cutoff())).toEqual({
+          marked: 0,
+          removed: 0,
+        });
+      } finally {
+        release.resolve();
+        await claim;
+      }
+      expect(await row(f.id)).toMatchObject({ retention_until: null, deleted_at: null });
+      expect(await handler.sweep(app.get(RetentionDatabase).cutoff())).toEqual({
+        marked: 0,
+        removed: 0,
+      });
+      expect(await contentExists(f.key)).toBe(true);
+    });
+
+    it('restores the deadline if the transaction that claimed a file rolls back', async () => {
+      const f = await file(0);
+      await expect(
+        app.get(TxRunner).run(async (tx) => {
+          await app.get(FileAttachPort).claim(tx, {
+            fileId: f.id,
+            callerId: sysadmin.userId,
+            purpose: 'meter_photo',
+            buildingId: null,
+          });
+          throw new Error('synthetic consuming insert failure');
+        }),
+      ).rejects.toThrow('synthetic consuming insert failure');
+      expect((await row(f.id)).retention_until).toBe(today);
+      expect(await handler.sweep(app.get(RetentionDatabase).cutoff())).toEqual({
+        marked: 1,
+        removed: 1,
+      });
+    });
+
+    function holdFirstSweep() {
+      const locked = barrier();
+      const release = barrier();
+      const database = app.get(RetentionDatabase);
+      const run = database.run.bind(database);
+      vi.spyOn(database, 'run').mockImplementationOnce((cutoff, work) =>
+        run(cutoff, async (client) => {
+          const value = await work(client);
+          locked.resolve();
+          await release.promise;
+          return value;
+        }),
+      );
+      return { locked, release };
+    }
+
+    it('rejects a claim waiting behind the sweep that already marked its file (R2)', async () => {
+      const f = await file(0);
+      const gate = holdFirstSweep();
+      const sweep = handler.sweep(app.get(RetentionDatabase).cutoff());
+      await gate.locked.promise;
+      const claim = app.get(TxRunner).run(async (tx) => {
+        await sql`set local application_name = 'retention_claim_race'`.execute(tx.db);
+        return app.get(FileAttachPort).claim(tx, {
+          fileId: f.id,
+          callerId: sysadmin.userId,
+          purpose: 'meter_photo',
+          buildingId: null,
+        });
+      });
+      const outcome = expect(claim).rejects.toMatchObject({ status: 404 });
+      try {
+        await vi.waitFor(async () => {
+          const waiting = await admin.query(
+            "select 1 from pg_stat_activity where application_name='retention_claim_race' and wait_event_type='Lock'",
+          );
+          expect(waiting.rowCount).toBe(1);
+        });
+      } finally {
+        gate.release.resolve();
+        await outcome;
+        await sweep;
+      }
+      expect(await sweep).toEqual({ marked: 1, removed: 1 });
+      expect(await contentExists(f.key)).toBe(false);
+    });
+
+    it('two overlapping sweeps skip locked rows and mark/unlink exactly once (R5)', async () => {
+      const f = await file(0);
+      const gate = holdFirstSweep();
+      const first = handler.sweep(app.get(RetentionDatabase).cutoff());
+      try {
+        await gate.locked.promise;
+        expect(await handler.sweep(app.get(RetentionDatabase).cutoff())).toEqual({
+          marked: 0,
+          removed: 0,
+        });
+      } finally {
+        gate.release.resolve();
+      }
+      expect(await first).toEqual({ marked: 1, removed: 1 });
+      expect((await row(f.id)).deleted_at).toEqual(actualNow);
+      expect(await contentExists(f.key)).toBe(false);
+      expect(await handler.sweep(app.get(RetentionDatabase).cutoff())).toEqual({
+        marked: 0,
+        removed: 0,
+      });
     });
 
     it('uses Clock for selection and refuses a future business date before marking', async () => {
