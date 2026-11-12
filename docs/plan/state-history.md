@@ -5,6 +5,7 @@ Thêm dòng mới ở đầu mục 1 khi kết thúc task; `STATE.md` chỉ gi�
 
 ## 1. Nhật ký
 
+- 10/11/2026: D-127 (`codex/d127-retention-until`): upload ghi hạn ≥24 giờ, claim reset NULL nguyên tử; quyền thêm chỉ UPDATE(retention_until) sa_app, DBML ghi ngày đầu tiên được dọn; FILES/quyền DB 56 PASS, retention 16 PASS (claim/sweep hai thứ tự + hai sweep chồng), NT-A 58 PASS; bàn giao `handoff-d127-retention.md`, coordinator review/merge.
 - 10/11/2026: S84-05 (`codex/platform-lock-timeout`): SET LOCAL lock_timeout 1500ms tại driver DB, không sửa TxRunner; map tranh khóa/deadlock thành 409 DB_BUSY, server/client timeout thành 503 DB_TIMEOUT + Retry-After; 5 suite nền tảng 50/50 PASS, gồm 2 transaction thật tranh khóa/deadlock, rollback và không rò cấu hình pool; bàn giao `handoff-platform-lock-timeout.md`, coordinator review/merge.
 
 - 10/11/2026: S14-2 chuyển đồ/thi công + cổng cho cư dân (`claude/s14-2-move`, FR-QR-05, D-130, CR-008): migration `move_request` + FK `access_pass.move_request_id`; `POST/GET /move-requests`, `POST /move-requests/{id}/approve` (duyệt cấp QR theo ngày/ca/cổng cùng giao dịch, mã suy từ HMAC để cư dân xem lại), handler hủy yêu cầu chờ khi hết cư trú; `GET /gates?unit_id=` + action `gate.list_own` (148/219/1332); FE ô chọn cổng + mục chuyển đồ; QR chuyển đồ không tính vào giới hạn 5/căn. S14-3/4 chờ PoC-6
