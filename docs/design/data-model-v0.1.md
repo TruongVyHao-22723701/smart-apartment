@@ -313,6 +313,13 @@ flowchart BT
 
 Ghi chú: DBML **không** biểu diễn GRANT; migration `GRANT/REVOKE` + test "sa_app UPDATE `ledger_entry` bị từ chối" là cổng chấp nhận (ADR-P03 giao TASK-007). Khi `sa_app` là chủ sở hữu bảng thì quyền bị bỏ qua, vì vậy **bảng thuộc `sa_owner`**.
 
+D-127: `sa_app` có thêm duy nhất `UPDATE(retention_until)` trên `file_object`, không thêm quyền cho
+`sa_retention`. `retention_until` là **ngày đầu tiên được dọn**, không phải ngày cuối phải giữ:
+tệp chưa gắn lấy thời điểm upload từ `Clock` + 24 giờ, làm tròn lên đầu ngày Việt Nam. Claim
+đặt lại NULL trong cùng transaction đang giữ khóa tệp và ghi chứng từ; rollback khôi phục hạn cũ.
+Chứng từ đã claim giữ toàn bộ; chính sách hữu hạn theo loại (ảnh đồng hồ 12 tháng cấu hình)
+cần writer riêng của module, không được job suy ra từ `purpose`.
+
 ## 8. Chỉ mục và hiệu năng (NFR-08, PROPOSAL)
 
 - Mọi khóa ngoại thường dùng để lọc có chỉ mục; chỉ mục đã khai báo trong DBML (`indexes`).

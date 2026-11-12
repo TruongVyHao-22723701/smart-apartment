@@ -534,6 +534,9 @@ export interface FileObject {
   id: Generated<Int8>;
   mime_type: string;
   purpose: string;
+  /**
+   * Ngày đầu tiên được dọn (<= ngày Việt Nam hiện tại); NULL = giữ. Tệp chưa gắn: ceil tới đầu ngày Việt Nam của thời điểm upload + 24 giờ. Claim reset NULL trong cùng transaction với chứng từ.
+   */
   retention_until: Timestamp | null;
   sha256: string;
   size_bytes: Int8;
