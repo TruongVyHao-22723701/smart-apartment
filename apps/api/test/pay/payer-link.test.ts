@@ -11,8 +11,9 @@ import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/app.setup';
 import { type AuthConfig, hashPassword } from '../../src/auth';
 import { LedgerService } from '../../src/modules/pay';
+import { BqtStepFlag } from '../../src/auth/policy';
 import { ProjectReader } from '../../src/modules/res';
-import { Clock, FixedClock, TxRunner } from '../../src/platform';
+import { ApprovalSettingsPort, Clock, FixedClock, TxRunner } from '../../src/platform';
 import type { DB } from '../../src/platform/db/schema';
 import { appUrl, hasDb, ownerUrl, sqlState } from '../db/db-urls';
 import { insertPerson } from '../fixtures/person';
@@ -59,6 +60,7 @@ describe.skipIf(!hasDb)('PAY: payer links and debt history', { timeout: 120_000 
   let both: Session; // ACCOUNTANT + BQL_HEAD in A: the maker who could verify
   let feeType: string;
   let seq = 0;
+  const settings = { bqt: false };
 
   const http = () => request(app.getHttpServer());
   const post = (s: Session, url: string, body: object = {}, key: string | null = randomUUID()) => {
@@ -203,6 +205,13 @@ describe.skipIf(!hasDb)('PAY: payer links and debt history', { timeout: 120_000 
       .useValue(clock)
       .overrideProvider(ProjectReader)
       .useValue({ onlyProject: async () => project, projectOfBuilding: async () => project })
+      .overrideProvider(ApprovalSettingsPort)
+      .useValue({
+        separationOfDuties: () => Promise.resolve(true),
+        bqtStepEnabled: () => Promise.resolve(settings.bqt),
+      })
+      .overrideProvider(BqtStepFlag)
+      .useValue({ enabled: () => settings.bqt })
       .compile();
     app = moduleRef.createNestApplication({ bufferLogs: true });
     configureApp(app);
@@ -345,6 +354,46 @@ describe.skipIf(!hasDb)('PAY: payer links and debt history', { timeout: 120_000 
       );
       await post(bqlA, `/payer-links/${id}/verify`, { decision: 'approved' }, null).expect(400);
       expect((await get(bqlA, `/payer-links/${id}`).expect(200)).body.status).toBe('pending');
+    });
+
+    it('closes the request when the BQT step is on: BQL alone verifies (RV-01)', async () => {
+      settings.bqt = true;
+      try {
+        const txn = await receipt();
+        const person = String(await insertPerson(pool));
+        const id = String((await linkOk(acctA, txn, person)).body.id);
+        const ok = await post(bqlA, `/payer-links/${id}/verify`, { decision: 'approved' }).expect(
+          200,
+        );
+        expect(ok.body.status).toBe('approved');
+      } finally {
+        settings.bqt = false;
+      }
+    });
+
+    it('allows one verified payer per receipt (RV-04)', async () => {
+      const txn = await receipt();
+      const p1 = String(await insertPerson(pool));
+      const p2 = String(await insertPerson(pool));
+      const a = String((await linkOk(acctA, txn, p1)).body.id);
+      const b = String((await linkOk(acct2A, txn, p2)).body.id);
+      await post(bqlA, `/payer-links/${a}/verify`, { decision: 'approved' }).expect(200);
+      const second = await post(bqlA, `/payer-links/${b}/verify`, { decision: 'approved' });
+      expect(second.status).toBe(409);
+      expect(second.body.code).toBe('PAYER_ALREADY_VERIFIED');
+      expect((await get(bqlA, `/payer-links/${b}`)).body.status).toBe('pending');
+    });
+
+    it('opens the evidence to the requester and the BQL, not to others (RV-02)', async () => {
+      const txn = await receipt();
+      const person = String(await insertPerson(pool));
+      const r = await linkOk(acctA, txn, person);
+      const file = r.body.evidence_file_id;
+      // The test file has no stored bytes: past the access check the answer is not a 404.
+      expect((await get(bqlA, `/files/${file}`)).status).not.toBe(404);
+      expect((await get(acctA, `/files/${file}`)).status).not.toBe(404);
+      await get(acct2A, `/files/${file}`).expect(404);
+      await get(bqlB, `/files/${file}`).expect(404);
     });
 
     it('lists and reads by role: the requester sees its own, the BQL of the building all of it', async () => {

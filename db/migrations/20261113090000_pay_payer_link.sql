@@ -18,6 +18,8 @@ CREATE TABLE payment_payer_link (
 );
 CREATE INDEX payment_payer_link_txn_status_idx ON payment_payer_link (txn_id, status);
 CREATE INDEX payment_payer_link_person_status_idx ON payment_payer_link (person_id, status);
+-- One verified payer per receipt (default of review RV-04; a business rule not confirmed otherwise).
+CREATE UNIQUE INDEX payment_payer_link_approved_key ON payment_payer_link (txn_id) WHERE status = 'approved';
 -- One open or approved link per receipt and person; a rejected one may be asked again.
 CREATE UNIQUE INDEX payment_payer_link_open_key ON payment_payer_link (txn_id, person_id)
   WHERE status IN ('pending', 'approved');

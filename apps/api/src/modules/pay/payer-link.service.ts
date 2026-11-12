@@ -129,6 +129,18 @@ export class PayerLinkService {
         purpose: 'evidence',
         buildingId: t.building_id,
       });
+      const reversed = await tx.db
+        .selectFrom('payment_txn')
+        .select('id')
+        .where('reverses_txn_id', '=', txnId)
+        .limit(1)
+        .executeTakeFirst();
+      if (reversed) {
+        throw conflict(
+          'PAYMENT_ALREADY_REVERSED',
+          'Giao dịch đã được đảo, không liên kết người nộp',
+        );
+      }
       let id: string;
       try {
         const row = await tx.db
@@ -224,14 +236,28 @@ export class PayerLinkService {
         ...(input.decision === 'rejected' ? { reason } : {}),
       });
       // approved becomes final with the last step of the chain; a rejection is final at once.
-      const final =
-        input.decision === 'rejected' ? 'rejected' : result.chainApproved ? 'approved' : undefined;
-      if (final !== undefined) {
+      // Payer links are verified by the BQL head alone (no payment.payer_verify_bqt): a BQT step the switch
+      // added is withdrawn with a reason instead of leaving the request pending for good (review RV-01).
+      if (input.decision === 'approved' && !result.chainApproved) {
+        await this.approvals.cancelPending(
+          tx,
+          { subjectType: PAYER_LINK_SUBJECT, subjectId: id },
+          { userId: actor.userId, reason: 'Liên kết người nộp do BQL xác minh, không qua BQT' },
+        );
+      }
+      const final = input.decision;
+      try {
         await tx.db
           .updateTable('payment_payer_link')
           .set({ status: final })
           .where('id', '=', id)
           .execute();
+      } catch (err) {
+        // RV-04: one verified payer per receipt (default; business rule not confirmed otherwise).
+        if (pgConstraint(err) === 'payment_payer_link_approved_key') {
+          throw conflict('PAYER_ALREADY_VERIFIED', 'Giao dịch đã có người nộp được xác minh');
+        }
+        throw err;
       }
       await this.audit.record(tx, {
         actorUserId: actor.userId,
@@ -241,7 +267,7 @@ export class PayerLinkService {
         buildingId: ref.buildingId,
         after: {
           decision: input.decision,
-          completed: final !== undefined,
+          completed: true,
           separation_waived: result.separationWaived,
         },
         ...(input.decision === 'rejected' ? { reason } : {}),
@@ -269,6 +295,8 @@ export class PayerLinkService {
     return {
       readAll: read.kind === 'all',
       readIds: read.kind === 'buildings' ? [...read.ids] : [],
+      verifyAll: verify.kind === 'all',
+      verifyIds: verify.kind === 'buildings' ? [...verify.ids] : [],
       mayRead: (row: { building_id: string; requested_by: string }) =>
         inScope(read, String(row.building_id)) &&
         (inScope(verify, String(row.building_id)) || String(row.requested_by) === actor.userId),
@@ -308,6 +336,17 @@ export class PayerLinkService {
           vis.readIds.length === 0
             ? q.where('l.id', '<', '0')
             : q.where('t.building_id', 'in', vis.readIds);
+      }
+      // Not a verifier of the building: only the links the caller requested (in SQL, so pages stay full).
+      if (!vis.verifyAll) {
+        q = q.where((eb) =>
+          vis.verifyIds.length === 0
+            ? eb('l.requested_by', '=', actor.userId)
+            : eb.or([
+                eb('l.requested_by', '=', actor.userId),
+                eb('t.building_id', 'in', vis.verifyIds),
+              ]),
+        );
       }
       const rows = (await q.execute()) as unknown as LinkRow[];
       const page = rows.slice(0, limit);
