@@ -11,6 +11,8 @@ import { LedgerService } from './ledger.service';
 import { NoticeFactsRegistry } from './notice-facts';
 import { PayFileReferences } from './pay.files';
 import { PaymentController } from './payment.controller';
+import { PaymentCorrection } from './payment-correction';
+import { RefundController } from './refund.controller';
 import { PaymentService } from './payment.service';
 import { QueueService } from './queue.service';
 import { ReminderService } from './reminder.service';
@@ -35,7 +37,7 @@ export class PayModule {
     return {
       module: PayModule,
       imports: [auth, files, cfg, space, ntf, ...period.imports],
-      controllers: [PaymentController, DebtController, AdjustmentController],
+      controllers: [PaymentController, DebtController, AdjustmentController, RefundController],
       providers: [
         PaymentService,
         QueueService,
@@ -43,6 +45,7 @@ export class PayModule {
         DebtService,
         ReminderService,
         AdjustmentService,
+        PaymentCorrection,
         CorrectionPosting,
         NoticeFactsRegistry,
         PayFileReferences,

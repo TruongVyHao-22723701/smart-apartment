@@ -13,10 +13,12 @@ import {
   requestHash,
 } from '../../platform';
 import { KIND_ADJUSTMENT, NotificationPort, noticeScope } from '../ntf';
+import { UnitAreaReader } from '../res';
 import type {
   AdjustmentDto,
   AdjustmentListDto,
   CreateAdjustmentDto,
+  CreateRefundDto,
   ListAdjustmentsQuery,
 } from './adjustment.dto';
 import { BookingPeriodSource } from './booking-period.source';
@@ -30,9 +32,11 @@ import {
   decodeCursor,
   encodeCursor,
   notFound,
+  pgConstraint,
   unprocessable,
   ID,
 } from './pay.common';
+import { type CorrectionPosted, type CorrectionRow, PaymentCorrection } from './payment-correction';
 
 export const ADJUSTMENT_SUBJECT = 'adjustment';
 /** Step 1 is decided by the head/deputy of the management board (FR-PAY-13, BR-504). */
@@ -45,8 +49,10 @@ export const A = {
   readForApproval: 'adjustment.read_for_approval',
 } as const;
 
-/** Kinds this task posts; the others come with S08-3 (reverse/move/refund). */
-const SUPPORTED_KINDS = new Set(['adjust_notice']);
+/** Kinds `POST /adjustments` takes; a refund has its own endpoint (`POST /units/{id}/refund-requests`, api §9.4a). */
+const SUPPORTED_KINDS = new Set(['adjust_notice', 'reverse_payment', 'move_payment']);
+/** A second reversal of one receipt or one ledger line hits these UNIQUE indexes (RC-07): 409, not 500. */
+const REVERSAL_KEYS = new Set(['payment_txn_reverses_key', 'ledger_entry_reverses_key']);
 
 type AdjustmentRow = {
   id: string;
@@ -116,6 +122,8 @@ export class AdjustmentService {
     private readonly periods: BookingPeriodSource,
     private readonly files: FileAttachPort,
     private readonly notifications: NotificationPort,
+    private readonly correction: PaymentCorrection,
+    private readonly units: UnitAreaReader,
   ) {}
 
   // ---------------------------------------------------------------- request (FR-PAY-11)
@@ -130,7 +138,9 @@ export class AdjustmentService {
         'KIND_NOT_SUPPORTED',
         input.kind === 'negative_to_credit'
           ? 'Công nợ âm được chuyển Dư có tự động khi duyệt điều chỉnh (FR-PAY-17)'
-          : 'Loại điều chỉnh này chưa được hỗ trợ',
+          : input.kind === 'refund'
+            ? 'Hoàn tiền đề nghị qua POST /units/{id}/refund-requests'
+            : 'Loại điều chỉnh này chưa được hỗ trợ',
         'kind',
       );
     }
@@ -138,6 +148,12 @@ export class AdjustmentService {
     if (reason === '') throw unprocessable('REASON_REQUIRED', 'Cần lý do điều chỉnh', 'reason');
     if (input.evidence_file_id === undefined) {
       throw unprocessable('EVIDENCE_REQUIRED', 'Cần chứng cứ điều chỉnh', 'evidence_file_id');
+    }
+    if (input.kind !== 'adjust_notice') {
+      return this.requestReversal(actor, input, reason, {
+        ...req,
+        idempotencyKey: req.idempotencyKey,
+      });
     }
     if (input.target_notice_id === undefined) throw badField('target_notice_id', 'required');
     const amount = input.amount_vnd;
@@ -253,6 +269,245 @@ export class AdjustmentService {
     });
   }
 
+  /**
+   * reverse_payment / move_payment (FR-PAY-15, seq-04 request part). `target_txn_id` = the receipt T; its unit u is
+   * COALESCE(payment_txn.unit_id, payment_assignment.unit_id) (RC-01). A move names the right unit in `unit_id` (same
+   * building); a reversal's `unit_id`, when given, must be u. Advisory credit check (data-model §5.3.1): spent ⇒ 409
+   * and no request; the final approval decides again under the locks.
+   */
+  private async requestReversal(
+    actor: Actor,
+    input: CreateAdjustmentDto,
+    reason: string,
+    req: RequestInfo & { idempotencyKey: string },
+  ): Promise<AdjustmentDto> {
+    if (input.target_txn_id === undefined) throw badField('target_txn_id', 'required');
+    const move = input.kind === 'move_payment';
+    if (move && input.unit_id === undefined) throw badField('unit_id', 'required');
+    const txnId = input.target_txn_id;
+    const scope = await this.enforcer.authorizeObject(
+      actor,
+      A.request,
+      async (): Promise<(Resource & { buildingId: string }) | undefined> => {
+        const t = await this.tx.run((tx) => this.correction.receipt(tx, txnId));
+        if (!t) return undefined;
+        // Review S83-05: the adjustment does not exist yet; the receipt only gives the scope.
+        return {
+          type: 'adjustment',
+          buildingId: t.buildingId,
+          ...(t.unitId === null ? {} : { unitId: t.unitId }),
+        };
+      },
+      req.requestId,
+    );
+    const key = req.idempotencyKey;
+    const bound = {
+      kind: input.kind,
+      unit_id: input.unit_id ?? null,
+      target_txn_id: txnId,
+      amount_vnd: input.amount_vnd ?? null,
+      reason,
+      evidence_file_id: input.evidence_file_id,
+    };
+    return this.tx.run(async (tx) => {
+      const claim = await this.idempotency.claim(tx, {
+        key,
+        userId: actor.userId,
+        endpoint: normalizeEndpoint(req.method, req.url),
+        requestHash: requestHash(bound),
+      });
+      if (claim.kind === 'replay') return claim.body as AdjustmentDto;
+      const t = await this.correction.receipt(tx, txnId);
+      if (!t || t.buildingId !== scope.buildingId) throw notFound();
+      if (t.kind !== 'receipt') {
+        throw unprocessable('TXN_NOT_RECEIPT', 'Chỉ đảo được giao dịch thu', 'target_txn_id');
+      }
+      if (t.unitId === null || t.originPeriodId === null) {
+        throw conflict('PAYMENT_UNIDENTIFIED', 'Giao dịch chưa gán căn; dùng hàng chờ định danh');
+      }
+      if (t.reversed) throw conflict('PAYMENT_ALREADY_REVERSED', 'Giao dịch đã được đảo');
+      if (input.amount_vnd !== undefined && input.amount_vnd !== t.amountVnd) {
+        throw unprocessable('AMOUNT_MISMATCH', 'Số tiền phải bằng số của giao dịch', 'amount_vnd');
+      }
+      let unitId = t.unitId;
+      if (move) {
+        const dest = await this.units.get(tx, input.unit_id as string);
+        if (!dest || dest.buildingId !== t.buildingId) {
+          throw unprocessable(
+            'UNIT_BUILDING_MISMATCH',
+            'Căn đích không thuộc tòa của giao dịch',
+            'unit_id',
+          );
+        }
+        if (dest.unitId === t.unitId) {
+          throw unprocessable('SAME_UNIT', 'Căn đích trùng căn đang ghi giao dịch', 'unit_id');
+        }
+        unitId = dest.unitId;
+      } else if (input.unit_id !== undefined && input.unit_id !== t.unitId) {
+        throw unprocessable('UNIT_MISMATCH', 'Căn không khớp căn của giao dịch', 'unit_id');
+      }
+      await this.correction.assertCreditUntouched(tx, t.unitId, t.id);
+      return this.createRequest(tx, actor, req, key, {
+        kind: move ? 'move_payment' : 'reverse_payment',
+        unit_id: unitId,
+        building_id: t.buildingId,
+        target_txn_id: t.id,
+        origin_period_id: t.originPeriodId,
+        amount_vnd: t.amountVnd,
+        reason,
+        evidence_file_id: input.evidence_file_id as string,
+        audit: { from_unit_id: t.unitId },
+      });
+    });
+  }
+
+  /**
+   * AF-010 refund request (api §9.4a, data-model §5.3.2): `amount_vnd` ≤ Dư có − refunds still pending, read under the
+   * unit lock so two requests cannot both take the same Dư có (422 REFUND_EXCEEDS_CREDIT).
+   */
+  async requestRefund(
+    actor: Actor,
+    unitIdIn: string,
+    input: CreateRefundDto,
+    req: RequestInfo,
+  ): Promise<AdjustmentDto> {
+    if (req.idempotencyKey === undefined) throw badField('Idempotency-Key', 'required');
+    const reason = (input.reason ?? '').trim();
+    if (reason === '') throw unprocessable('REASON_REQUIRED', 'Cần lý do hoàn tiền', 'reason');
+    if (input.evidence_file_id === undefined) {
+      throw unprocessable('EVIDENCE_REQUIRED', 'Cần chứng từ hoàn tiền', 'evidence_file_id');
+    }
+    const scope = await this.enforcer.authorizeObject(
+      actor,
+      A.request,
+      async (): Promise<(Resource & { buildingId: string; unitId: string }) | undefined> => {
+        if (!ID.test(unitIdIn)) return undefined;
+        const unit = await this.tx.run((tx) => this.units.get(tx, unitIdIn));
+        if (!unit) return undefined;
+        return { type: 'adjustment', buildingId: unit.buildingId, unitId: unit.unitId };
+      },
+      req.requestId,
+    );
+    const key = req.idempotencyKey;
+    const amount = input.amount_vnd;
+    const bound = {
+      unit_id: unitIdIn,
+      amount_vnd: amount,
+      reason,
+      evidence_file_id: input.evidence_file_id,
+      target_txn_id: input.target_txn_id ?? null,
+    };
+    return this.tx.run(async (tx) => {
+      const claim = await this.idempotency.claim(tx, {
+        key,
+        userId: actor.userId,
+        endpoint: normalizeEndpoint(req.method, req.url),
+        requestHash: requestHash(bound),
+      });
+      if (claim.kind === 'replay') return claim.body as AdjustmentDto;
+      if (input.target_txn_id !== undefined) {
+        const t = await this.correction.receipt(tx, input.target_txn_id);
+        if (!t || t.kind !== 'receipt' || t.unitId !== scope.unitId) {
+          throw unprocessable('TARGET_TXN_MISMATCH', 'Giao dịch không thuộc căn', 'target_txn_id');
+        }
+      }
+      const credit = await this.ledger.creditBalance(tx, scope.unitId);
+      const pending = await tx.db
+        .selectFrom('adjustment')
+        .select('amount_vnd')
+        .where('unit_id', '=', scope.unitId)
+        .where('kind', '=', 'refund')
+        .where('status', '=', 'pending')
+        .execute();
+      const held = pending.reduce((s, r) => s + Number(r.amount_vnd), 0);
+      if (amount > credit - held) {
+        throw unprocessable(
+          'REFUND_EXCEEDS_CREDIT',
+          'Số hoàn vượt Dư có còn lại của căn (trừ các đề nghị hoàn đang chờ)',
+          'amount_vnd',
+        );
+      }
+      return this.createRequest(tx, actor, req, key, {
+        kind: 'refund',
+        unit_id: scope.unitId,
+        building_id: scope.buildingId,
+        target_txn_id: input.target_txn_id ?? null,
+        origin_period_id: null,
+        amount_vnd: amount,
+        reason,
+        evidence_file_id: input.evidence_file_id as string,
+        audit: {},
+      });
+    });
+  }
+
+  /** The common tail of a request: evidence claim, the pending row, approval step 1, audit, stored response. */
+  private async createRequest(
+    tx: TxContext,
+    actor: Actor,
+    req: RequestInfo,
+    key: string,
+    v: {
+      kind: 'reverse_payment' | 'move_payment' | 'refund';
+      unit_id: string;
+      building_id: string;
+      target_txn_id: string | null;
+      origin_period_id: string | null;
+      amount_vnd: number;
+      reason: string;
+      evidence_file_id: string;
+      audit: Record<string, unknown>;
+    },
+  ): Promise<AdjustmentDto> {
+    await this.files.claim(tx, {
+      fileId: v.evidence_file_id,
+      callerId: actor.userId,
+      purpose: 'evidence',
+      buildingId: v.building_id,
+    });
+    const row = await tx.db
+      .insertInto('adjustment')
+      .values({
+        kind: v.kind,
+        unit_id: v.unit_id,
+        building_id: v.building_id,
+        target_txn_id: v.target_txn_id,
+        origin_period_id: v.origin_period_id,
+        amount_vnd: v.amount_vnd,
+        reason: v.reason,
+        evidence_file_id: v.evidence_file_id,
+        requested_by: actor.userId,
+      })
+      .returning(COLUMNS)
+      .executeTakeFirstOrThrow();
+    await this.approvals.create(tx, {
+      subjectType: ADJUSTMENT_SUBJECT,
+      subjectId: String(row.id),
+      buildingId: v.building_id,
+      stepRole: ADJUSTMENT_APPROVER_ROLE,
+      requestedBy: actor.userId,
+    });
+    await this.audit.record(tx, {
+      actorUserId: actor.userId,
+      action: 'adjustment.request',
+      objectType: 'adjustment',
+      objectId: String(row.id),
+      buildingId: v.building_id,
+      after: {
+        kind: v.kind,
+        unit_id: v.unit_id,
+        target_txn_id: v.target_txn_id,
+        amount_vnd: v.amount_vnd,
+        ...v.audit,
+      },
+      reason: v.reason,
+      correlationId: req.requestId,
+    });
+    const dto = await this.view(tx, row as unknown as AdjustmentRow);
+    await this.idempotency.complete(tx, key, 201, dto);
+    return dto;
+  }
+
   /** The receivable of the notice the adjustment posts to: the named one, or the only line of the notice. */
   private async targetReceivable(
     tx: TxContext,
@@ -362,7 +617,25 @@ export class AdjustmentService {
   async approve(actor: Actor, id: string, req: RequestInfo): Promise<AdjustmentDto> {
     if (req.idempotencyKey === undefined) throw badField('Idempotency-Key', 'required');
     const { ref, held } = await this.authorizeDecision(actor, id, req.requestId);
-    const key = req.idempotencyKey;
+    try {
+      return await this.approveTx(actor, id, ref, held, req.idempotencyKey, req);
+    } catch (err) {
+      // RC-07: a receipt or a line reversed twice (a race past the unit lock) is a conflict, not a server error.
+      if (REVERSAL_KEYS.has(pgConstraint(err) ?? '')) {
+        throw conflict('PAYMENT_ALREADY_REVERSED', 'Giao dịch đã được đảo');
+      }
+      throw err;
+    }
+  }
+
+  private approveTx(
+    actor: Actor,
+    id: string,
+    ref: Resource & { buildingId: string },
+    held: readonly string[],
+    key: string,
+    req: RequestInfo,
+  ): Promise<AdjustmentDto> {
     return this.tx.run(async (tx) => {
       const claim = await this.idempotency.claim(tx, {
         key,
@@ -379,8 +652,8 @@ export class AdjustmentService {
         decision: 'approved',
         actor: { userId: actor.userId, roles: rolesIn(actor, ref.buildingId) },
       });
-      let posted: { entryIds: string[]; creditInVnd: number; bookingPeriodId: string } | undefined;
-      if (result.chainApproved) posted = await this.apply(tx, adj, actor.userId);
+      let posted: CorrectionPosted | undefined;
+      if (result.chainApproved) posted = await this.apply(tx, adj, actor.userId, req.requestId);
       await this.audit.record(tx, {
         actorUserId: actor.userId,
         action,
@@ -392,6 +665,7 @@ export class AdjustmentService {
           completed: result.chainApproved,
           separation_waived: result.separationWaived,
           ledger_entry_ids: posted?.entryIds ?? [],
+          payment_txn_ids: posted?.txnIds ?? [],
           credit_in_vnd: posted?.creditInVnd ?? 0,
           // FR-PAY-14: where it was booked versus the notice's period (review S81-06).
           ...(posted
@@ -481,10 +755,32 @@ export class AdjustmentService {
     tx: TxContext,
     adj: AdjustmentRow,
     approverId: string,
-  ): Promise<{ entryIds: string[]; creditInVnd: number; bookingPeriodId: string }> {
-    if (adj.kind !== 'adjust_notice') {
+    requestId?: string,
+  ): Promise<CorrectionPosted> {
+    if (adj.kind === 'adjust_notice') return this.applyNotice(tx, adj, approverId);
+    const row: CorrectionRow = { ...adj, id: String(adj.id), unit_id: String(adj.unit_id) };
+    let posted: CorrectionPosted;
+    if (adj.kind === 'reverse_payment' || adj.kind === 'move_payment') {
+      posted = await this.correction.postReversal(tx, row, approverId, requestId);
+    } else if (adj.kind === 'refund') {
+      posted = await this.correction.postRefund(tx, row, approverId, requestId);
+    } else {
       throw unprocessable('KIND_NOT_SUPPORTED', 'Loại điều chỉnh này chưa được hỗ trợ', 'kind');
     }
+    await tx.db
+      .updateTable('adjustment')
+      .set({ status: 'approved', booking_period_id: posted.bookingPeriodId })
+      .where('id', '=', adj.id)
+      .execute();
+    return posted;
+  }
+
+  /** adjust_notice (S08-1): lock order period (shared) → unit; notice and net charge re-read after the locks. */
+  private async applyNotice(
+    tx: TxContext,
+    adj: AdjustmentRow,
+    approverId: string,
+  ): Promise<CorrectionPosted> {
     const origin = adj.origin_period_id as string;
     const booking = await this.periods.earliestOpenFrom(tx, origin);
     if (!booking) throw conflict('NO_OPEN_PERIOD', 'Không còn kỳ chưa đóng sổ để ghi điều chỉnh');
@@ -532,7 +828,7 @@ export class AdjustmentService {
       createdBy: approverId,
       feeNoticeId: adj.target_notice_id as string,
     });
-    return { ...posted, bookingPeriodId: booking.id };
+    return { ...posted, txnIds: [], bookingPeriodId: booking.id };
   }
 
   // ---------------------------------------------------------------- reads
@@ -612,13 +908,19 @@ export class AdjustmentService {
         : r.status;
     const lines = await tx.db
       .selectFrom('ledger_entry')
-      .select(['id', 'account', 'entry_type', 'amount_vnd'])
+      .select(['id', 'account', 'entry_type', 'amount_vnd', 'txn_id'])
       .where('adjustment_id', '=', String(r.id))
       .orderBy('id')
       .execute();
+    // FR-PAY-17 reclassification only (no txn_id): the Dư có of a receipt booked again by a move is not one.
     const credit = lines
-      .filter((l) => l.account === 'unit_credit' && l.entry_type === 'credit_in')
+      .filter(
+        (l) => l.account === 'unit_credit' && l.entry_type === 'credit_in' && l.txn_id === null,
+      )
       .reduce((s, l) => s + Number(l.amount_vnd), 0);
+    const txnIds = [
+      ...new Set(lines.filter((l) => l.txn_id !== null).map((l) => String(l.txn_id))),
+    ].sort((a, b) => (BigInt(a) < BigInt(b) ? -1 : 1));
     const dto: AdjustmentView = {
       id: String(r.id),
       kind: r.kind,
@@ -636,6 +938,7 @@ export class AdjustmentService {
       requested_by: String(r.requested_by),
       created_at: new Date(r.created_at).toISOString(),
       ledger_entry_ids: lines.map((l) => String(l.id)),
+      payment_txn_ids: txnIds,
       credit_in_vnd: credit,
     };
     // Not part of the response (non-enumerable): only the list filter reads it.
