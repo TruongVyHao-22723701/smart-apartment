@@ -183,8 +183,8 @@ export class DebtService {
   /**
    * `GET /units/{id}/debt-history` (FR-RES-07): the debt belongs to the unit, not to a person. Per billing period the
    * original and outstanding amount from the PAY ledger view, beside the unit's relations over time, so a change of
-   * owner or tenant changes none of the figures. Staff only (`receivable.read`, api §8.2); a resident reads the
-   * open debt of their unit through `GET /receivables`. No person name or contact (PII stays in RES).
+   * owner or tenant changes none of the figures. Staff only (receivable.read, api §8.2); a resident reads the
+   * open debt of their unit through GET /receivables. No person name or contact (PII stays in RES).
    */
   async debtHistory(actor: Actor, id: string, requestId?: string): Promise<UnitDebtHistoryDto> {
     if (!ID.test(id)) throw notFound();
@@ -194,7 +194,7 @@ export class DebtService {
       async () => {
         const unit = await this.tx.run((tx) => this.units.get(tx, id));
         return unit
-          ? { type: 'unit', id, buildingId: unit.buildingId, unitId: unit.unitId }
+          ? { type: 'debt_history', id, buildingId: unit.buildingId, unitId: unit.unitId }
           : undefined;
       },
       requestId,
