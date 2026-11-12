@@ -6,6 +6,7 @@ import {
   type LoggerService,
 } from '@nestjs/common';
 import { AppError, type FieldError } from './app-error';
+import { retryableDatabaseFailure } from '../db/retryable-error';
 
 const TYPE_BASE = 'https://smart-apartment.local/errors/';
 
@@ -32,6 +33,7 @@ interface HttpRequest {
   id?: unknown;
 }
 interface HttpResponse {
+  setHeader(name: string, value: string): void;
   status(code: number): HttpResponse;
   type(contentType: string): HttpResponse;
   json(body: unknown): unknown;
@@ -61,6 +63,8 @@ export class ProblemFilter implements ExceptionFilter {
     const req = http.getRequest<HttpRequest>();
     const res = http.getResponse<HttpResponse>();
     const problem = this.toProblem(exception);
+    if (problem.code === 'DB_BUSY' || problem.code === 'DB_TIMEOUT')
+      res.setHeader('Retry-After', '1');
     if (req.id !== undefined) problem.request_id = String(req.id);
     res.status(problem.status).type('application/problem+json').json(problem);
   }
@@ -88,6 +92,14 @@ export class ProblemFilter implements ExceptionFilter {
       const status = exception.getStatus();
       const [code, title] = BY_STATUS[status] ?? (status >= 500 ? INTERNAL : FALLBACK);
       return { type: TYPE_BASE + slug(code), title, status, code };
+    }
+    const retryable = retryableDatabaseFailure(exception);
+    if (retryable) {
+      this.logger.warn(
+        { err: { code: (exception as { code?: unknown }).code ?? 'QUERY_TIMEOUT' } },
+        'retryable database error',
+      );
+      return { type: TYPE_BASE + slug(retryable.code), ...retryable };
     }
     // Name and SQLSTATE only: driver messages can quote row values.
     const err = exception as { name?: unknown; code?: unknown };
