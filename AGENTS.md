@@ -20,8 +20,7 @@ PR's "Constraint delta". Do not copy this list into other files; point here.
 - **Gate 3 APPROVED (D-084, 30/10/2026):** the TASK-007 design set in `docs/design/` is the design
   baseline. The six technical choices (ORM/migration, job queue, auth/policy package, validation/OpenAPI,
   Vite build, QR decoder) are approved only conditionally: direction in `docs/design/gate3-closure-v0.1.md` §3,
-  accepted by a PoC in slice 0 (D-080); if a PoC fails the choice reopens; install no third-party package
-  without consent.
+  accepted by a PoC in slice 0 (D-080); if a PoC fails the choice reopens; install a package only under D-132.
 - **Gate 4 APPROVED (D-085, 30/10/2026):** `docs/plan/implementation-plan-v0.1.md` is the delivery
   baseline (slices, tasks, PoC gates). The separate ASKs in its §14 row 10 (lift D-002 for L0A, package
   list, Compose/Actions/Dockerfile, PROPOSAL thresholds, U1 conflict, DN-1…DN-4, §2.3 defaults) are not
@@ -29,8 +28,11 @@ PR's "Constraint delta". Do not copy this list into other files; point here.
 - **Scope of current work:** slice L0B, following the approved brief `docs/handoff/codex/slice-01-l0b.md`
   (D-101); Codex queue `docs/handoff/codex/queue-l0b.md`. **Slice L0A is closed (D-106, 31/10/2026)**; its PoC
   conclusions and hand-over list are in `docs/poc/poc-results-v0.1.md`. Packages: those already on `main`
-  (L0A brief §4.1–4.4, D-089, D-095) plus the L0B additions below, at their pinned versions. Any other package or
-  version change (including `npm audit fix`) still needs the user's consent. Code is allowed for L0B, DEP and
+  (L0A brief §4.1–4.4, D-089, D-095) plus the L0B additions below, at their pinned versions. **D-132 (13/11/2026):** Claude and Codex
+  may add any npm package useful to the project without asking per package, if it is the best safe choice
+  (actively maintained, compatible license, few dependencies, exact pinned version, no new High/Critical in
+  `npm audit`, runs locally, no resident data or images sent out — D-022) and the PR's "Constraint delta" names
+  it with the reason. Still banned: Redis/Kafka/Kubernetes/MQTT, reopening Gate 3 choices, bulk `npm audit fix`. Code is allowed for L0B, DEP and
   S01…S19 (D-118); S20 is cut (D-117).
 - **Online product and deployment (D-116, 05/11/2026):** framing = production-grade engineering, deployed online,
   synthetic data, pilot-ready (no real residents/PII; applied to SRS/ADR through CR-005). Defense ≈ 05/12/2026, no FR
