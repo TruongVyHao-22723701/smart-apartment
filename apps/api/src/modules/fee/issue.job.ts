@@ -147,12 +147,14 @@ export class IssueJobs implements OnModuleInit {
   }
 
   async chunk(tx: TxContext, job: ClaimedJob): Promise<JobResult> {
-    // Batch first (shared: cancel or period close take it exclusive), then units ascending, then rows.
+    // Batch first (shared: cancel takes it exclusive), then the period, then units ascending, then rows.
     const batch = await this.current(tx, job, {
       share: true,
       parentId: String(job.payload.parent_id),
     });
     if (!batch) return { stale: 1 };
+    // Then the period shared (FR-PAY-18: the close takes it exclusive), so it cannot close while we post into it.
+    await this.ledger.lockPeriodShared(tx, batch.period_id);
     const period = await this.periods.get(tx, batch.period_id);
     if (!period) throw new JobFailedError('period not found');
     if (period.financialClosed) throw new JobFailedError('PERIOD_CLOSED');

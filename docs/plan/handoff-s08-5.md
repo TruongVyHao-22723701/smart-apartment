@@ -36,3 +36,14 @@ quyền: KẾ TOÁN không đóng được (403), tòa khác 404; reconciler = [
 ## Lưu ý môi trường
 DB riêng mỗi worktree (`docs/plan/lessons.md`); test tuần tự `vitest --no-file-parallelism`; pool `query_timeout` 2 s làm test song
 song chập chờn khi cả bộ chạy cùng lúc.
+
+## Tiến độ (13/11/2026, session S08-5)
+- Nhánh `claude/s08-5-period-close` (rebase trên `291793b`), commit `feat(pay): close a billing period financially (S08-5)`.
+- Đã làm: migration `20261113100000_pay_period_close` (grant cột đóng sổ, trigger chặn ghi `ledger_entry`/`receivable` vào kỳ
+  đã đóng, khóa cột sau đóng); cổng MTR `BillingPeriodCloser` → PAY `PeriodCloseStore` (`pay-period.ts`); `PeriodCloseService`
+  (`/reconciliation` KẾ TOÁN, `/close` BQL toàn dự án); `BookingLock` cho ghi thu/gán hàng chờ (kỳ shared trước căn), FEE issue chunk
+  lấy kỳ shared; `ProjectReader.buildingsOf`; test `apps/api/test/pay/period-close.test.ts` (12 ca, đạt).
+- Mặc định PROPOSAL (ghi PR): "hoãn có lý do" chưa có trạng thái ⇒ thông báo chưa phát hành chặn; đóng theo thứ tự; chỉ sau ngày
+  chốt; dòng sao kê chưa ghép tính là hàng chờ; báo cáo = tệp tải lên + reconciler sạch; không mở lại kỳ.
+- DB test: container `sa-s085-db` cổng 5485 (`.env` riêng); bộ test đầy đủ cần `db:reset` (có seed) trước.
+- Còn: kết quả `npm test` toàn bộ, review opus (`docs/reviews/opus-s08-5.md`), PR, merge, STATE/history, session-retro.
