@@ -29,3 +29,31 @@ export abstract class BookingPeriodSource {
    */
   abstract earliestOpenFrom(tx: TxContext, periodId: string): Promise<BookingPeriod | undefined>;
 }
+
+/** A period as the financial close sees it (FR-PAY-18). Dates are `YYYY-MM-DD`. */
+export interface ClosingPeriod {
+  id: string;
+  projectId: string;
+  /** `YYYY-MM`. */
+  code: string;
+  periodStart: string;
+  cutoffDate: string;
+  financialClosedAt: Date | null;
+  financialClosedBy: string | null;
+  reconciliationFileId: string | null;
+}
+
+/**
+ * Writes of the financial close on the period row (owned by MTR; same adapter pattern as `BookingPeriodSource`).
+ * In the caller's transaction.
+ */
+export abstract class PeriodCloseStore {
+  /** The period row locked FOR UPDATE; `undefined` when unknown. */
+  abstract lockForClose(tx: TxContext, periodId: string): Promise<ClosingPeriod | undefined>;
+  /** Codes of earlier periods of the same project still financially open, oldest first. */
+  abstract openBefore(tx: TxContext, periodId: string): Promise<string[]>;
+  /** false when the period is already closed. */
+  abstract attachReconciliation(tx: TxContext, periodId: string, fileId: string): Promise<boolean>;
+  /** false when the period is already closed. */
+  abstract markClosed(tx: TxContext, periodId: string, userId: string, at: Date): Promise<boolean>;
+}

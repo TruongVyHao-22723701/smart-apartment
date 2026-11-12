@@ -6,6 +6,7 @@ export {
   type UnitConsumption,
 } from './consumption.reader';
 export { BillingPeriodReader, type PeriodInfo } from './period.reader';
+export { BillingPeriodCloser, type PeriodCloseFacts } from './period.closer';
 export {
   CORRECTION_SUBJECT,
   ReadingCorrections,

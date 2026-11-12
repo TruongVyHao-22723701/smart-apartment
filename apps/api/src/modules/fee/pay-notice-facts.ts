@@ -1,6 +1,6 @@
 import { Injectable, type OnModuleInit } from '@nestjs/common';
 import type { TxContext } from '../../platform';
-import { type NoticeFacts, NoticeFactsRegistry } from '../pay';
+import { type NoticeFacts, NoticeFactsRegistry, type PeriodNoticeState } from '../pay';
 
 /**
  * FEE answers PAY's questions about a fee notice (adjustment, FR-PAY-11/12) so PAY never reads FEE tables
@@ -11,7 +11,10 @@ export class PayNoticeFacts implements OnModuleInit {
   constructor(private readonly registry: NoticeFactsRegistry) {}
 
   onModuleInit(): void {
-    this.registry.register({ get: (tx, id) => this.get(tx, id) });
+    this.registry.register({
+      get: (tx, id) => this.get(tx, id),
+      periodState: (tx, id) => this.periodState(tx, id),
+    });
   }
 
   async get(tx: TxContext, noticeId: string): Promise<NoticeFacts | undefined> {
@@ -35,5 +38,30 @@ export class PayNoticeFacts implements OnModuleInit {
       status: notice.status,
       lineIds: lines.map((l) => String(l.id)),
     };
+  }
+
+  /**
+   * FR-PAY-18 item 1: every notice of the period is issued (or replaced / cancelled). PROPOSAL: "hoãn có lý do" has
+   * no state in the data model, so a notice left unissued (held for a missing reading included) blocks the close.
+   */
+  async periodState(tx: TxContext, periodId: string): Promise<PeriodNoticeState> {
+    const notices = await tx.db
+      .selectFrom('fee_notice')
+      .select((eb) => eb.fn.countAll<string>().as('n'))
+      .where('period_id', '=', periodId)
+      .where('status', 'in', ['draft', 'pending_review', 'pending_bqt', 'approved'])
+      .executeTakeFirstOrThrow();
+    const batches = await tx.db
+      .selectFrom('fee_batch')
+      .select((eb) => eb.fn.countAll<string>().as('n'))
+      .where('period_id', '=', periodId)
+      .where((eb) =>
+        eb.or([
+          eb('status', 'not in', ['issued', 'cancelled']),
+          eb('issue_state', 'in', ['issuing', 'partially_failed']),
+        ]),
+      )
+      .executeTakeFirstOrThrow();
+    return { unissuedNotices: Number(notices.n), unsettledBatches: Number(batches.n) };
   }
 }

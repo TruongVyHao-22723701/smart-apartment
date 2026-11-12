@@ -13,8 +13,17 @@ export interface NoticeFacts {
   lineIds: string[];
 }
 
+/** What of a period's fee notices is not settled yet (FR-PAY-18 checklist item 1). */
+export interface PeriodNoticeState {
+  /** Notices of the period still in draft, review or approved-not-issued. */
+  unissuedNotices: number;
+  /** Batches of the period not issued nor cancelled, or whose issue is running or partly failed. */
+  unsettledBatches: number;
+}
+
 export interface NoticeFactsSource {
   get(tx: TxContext, noticeId: string): Promise<NoticeFacts | undefined>;
+  periodState(tx: TxContext, periodId: string): Promise<PeriodNoticeState>;
 }
 
 /**
@@ -33,5 +42,10 @@ export class NoticeFactsRegistry implements NoticeFactsSource {
   get(tx: TxContext, noticeId: string): Promise<NoticeFacts | undefined> {
     if (!this.source) throw new Error('NoticeFactsRegistry: FEE chưa đăng ký nguồn thông báo phí');
     return this.source.get(tx, noticeId);
+  }
+
+  periodState(tx: TxContext, periodId: string): Promise<PeriodNoticeState> {
+    if (!this.source) throw new Error('NoticeFactsRegistry: FEE chưa đăng ký nguồn thông báo phí');
+    return this.source.periodState(tx, periodId);
   }
 }
