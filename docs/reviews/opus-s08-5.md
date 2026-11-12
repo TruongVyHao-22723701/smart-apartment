@@ -56,8 +56,8 @@ Trigger `pay_period_closed` là lớp chặn thứ hai, có test (23514). Hai đ
 ## Re-check (reviewer, after fixes)
 | ID | Verified fixed? (YES / NO) | Note |
 |---|---|---|
-| S85-01 | | |
-| S85-02 | | |
+| S85-01 | YES | Re-check tĩnh `59aa4be..d5d9ae7` (13/11/2026): `period-close.service.ts` chặn `PERIOD_NEXT_MISSING` khi `openAfter` rỗng, sau khóa exclusive và sau kiểm thứ tự; `openAfter` (MTR) lọc cùng dự án, `period_start` sau, chưa đóng sổ. Có kỳ sau thì `BookingLock`/`earliestOpenFrom` luôn ra kỳ mở nên vẫn thu được. Test mới khẳng định 409; ca đua đóng ∥ thu vẫn còn ở test "next period is open". |
+| S85-02 | YES (phần a) / DEFER (phần b) | (a) `periodState` thêm `buildingsWithoutIssuedBatch` (lô `status='issued'` và `issue_state='issued'` cho từng tòa của dự án), cộng vào `counts.notices_issued`; test xóa lô tòa B ⇒ `CLOSE_NOTICES_NOT_ISSUED`. (b) căn bị chặn FR-FEE-09 chưa xử lý (tác giả DEFER, cần cờ từ FEE): đóng sổ vẫn bỏ qua các căn này và phí kỳ đó không phát hành được về sau. Rủi ro còn lại cần user chấp nhận hoặc chuyển thành việc tiếp theo; không chặn merge. |
 
 ## Needs the user
 - **"Hoãn có lý do" (FR-PAY-18 mục 1, S85-02):** data model không có trạng thái hoãn. Mặc định: không hỗ trợ hoãn trong MVP; mục 1
