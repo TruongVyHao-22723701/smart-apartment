@@ -7114,6 +7114,67 @@
         ]
       }
     },
+    "/units/{id}/debt-history": {
+      "get": {
+        "operationId": "DebtController_debtHistory",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnitDebtHistoryDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Nợ gắn căn qua các quan hệ cư trú (FR-RES-07)",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
     "/units/{id}/receipts": {
       "get": {
         "operationId": "DebtController_receipts",
@@ -7889,6 +7950,386 @@
           }
         },
         "summary": "Đề nghị hoàn tiền từ Dư có của căn (lý do + chứng từ); chờ duyệt",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
+    "/payments/{id}/payer-links": {
+      "post": {
+        "operationId": "PayerLinkController_request",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePayerLinkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayerLinkDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Đề nghị liên kết giao dịch ↔ người nộp kèm chứng từ (KT/TQ)",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
+    "/payer-links": {
+      "get": {
+        "operationId": "PayerLinkController_list",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "approved",
+                "rejected",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "name": "building_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "txn_id",
+            "required": false,
+            "in": "query",
+            "description": "Lọc theo giao dịch",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayerLinkListDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Danh sách đề nghị liên kết người nộp (người đề nghị: của mình; BQL: cùng tòa)",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
+    "/payer-links/{id}": {
+      "get": {
+        "operationId": "PayerLinkController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayerLinkDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Chi tiết một đề nghị liên kết người nộp (cùng giới hạn)",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
+    "/payer-links/{id}/verify": {
+      "post": {
+        "operationId": "PayerLinkController_verify",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyPayerLinkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayerLinkDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "BQL xác minh hoặc từ chối liên kết người nộp; người đề nghị ≠ người xác minh",
         "tags": [
           "pay"
         ]
@@ -19140,6 +19581,92 @@
           "overdue_vnd"
         ]
       },
+      "UnitDebtResidencyDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "valid_from": {
+            "type": "string"
+          },
+          "valid_to": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "status",
+          "valid_from",
+          "valid_to"
+        ]
+      },
+      "UnitDebtPeriodDto": {
+        "type": "object",
+        "properties": {
+          "period_id": {
+            "type": "string"
+          },
+          "first_due_date": {
+            "type": "string",
+            "description": "Hạn nộp sớm nhất trong các khoản của kỳ"
+          },
+          "original_vnd": {
+            "type": "number"
+          },
+          "balance_vnd": {
+            "type": "number",
+            "description": "Số còn nợ của kỳ = tổng các dòng sổ cái (INV-4)"
+          },
+          "residency_ids": {
+            "description": "Quan hệ cư trú có hiệu lực vào ngày first_due_date (PROPOSAL); nợ vẫn thuộc căn",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "period_id",
+          "first_due_date",
+          "original_vnd",
+          "balance_vnd",
+          "residency_ids"
+        ]
+      },
+      "UnitDebtHistoryDto": {
+        "type": "object",
+        "properties": {
+          "unit_id": {
+            "type": "string"
+          },
+          "residencies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnitDebtResidencyDto"
+            }
+          },
+          "periods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnitDebtPeriodDto"
+            }
+          }
+        },
+        "required": [
+          "unit_id",
+          "residencies",
+          "periods"
+        ]
+      },
       "UnitReceiptAllocationDto": {
         "type": "object",
         "properties": {
@@ -19555,6 +20082,143 @@
         },
         "required": [
           "amount_vnd"
+        ]
+      },
+      "CreatePayerLinkDto": {
+        "type": "object",
+        "properties": {
+          "person_id": {
+            "type": "string",
+            "description": "Người nộp đề nghị liên kết (person.id)"
+          },
+          "evidence_file_id": {
+            "type": "string",
+            "description": "Chứng từ (tệp đã tải lên, mục đích evidence)"
+          }
+        },
+        "required": [
+          "person_id",
+          "evidence_file_id"
+        ]
+      },
+      "PayerLinkDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "txn_id": {
+            "type": "string"
+          },
+          "receipt_no": {
+            "type": "string"
+          },
+          "amount_vnd": {
+            "type": "number"
+          },
+          "received_date": {
+            "type": "string"
+          },
+          "building_id": {
+            "type": "string"
+          },
+          "unit_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "person_id": {
+            "type": "string"
+          },
+          "evidence_file_id": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "cancelled"
+            ]
+          },
+          "requested_by": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "decided_by": {
+            "type": "string",
+            "nullable": true
+          },
+          "decided_at": {
+            "type": "string",
+            "nullable": true
+          },
+          "decision_reason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Lý do từ chối"
+          }
+        },
+        "required": [
+          "id",
+          "txn_id",
+          "receipt_no",
+          "amount_vnd",
+          "received_date",
+          "building_id",
+          "unit_id",
+          "person_id",
+          "evidence_file_id",
+          "method",
+          "status",
+          "requested_by",
+          "created_at",
+          "decided_by",
+          "decided_at",
+          "decision_reason"
+        ]
+      },
+      "PayerLinkListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayerLinkDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
+      },
+      "VerifyPayerLinkDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "rejected"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "Bắt buộc khi từ chối; không chứa dữ liệu cá nhân (D-022)"
+          }
+        },
+        "required": [
+          "decision"
         ]
       },
       "DraftBatchDto": {

@@ -10,3 +10,4 @@ export {
 export { ProjectReader } from './project.reader';
 export { UnitAreaReader, type UnitArea } from './unit.reader';
 export { UnitCodeReader } from './unit-code.reader';
+export { ResidencyHistoryReader, type UnitResidencyItem } from './residency-history.reader';

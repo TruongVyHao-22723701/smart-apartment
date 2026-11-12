@@ -28,6 +28,16 @@ export class PayFileReferences implements OnModuleInit {
           .executeTakeFirst()) !== undefined,
     });
     this.registry.register({
+      name: 'payment_payer_link.evidence_file_id',
+      isReferenced: async (tx, fileId) =>
+        (await tx.db
+          .selectFrom('payment_payer_link')
+          .select('id')
+          .where('evidence_file_id', '=', fileId)
+          .limit(1)
+          .executeTakeFirst()) !== undefined,
+    });
+    this.registry.register({
       name: 'statement_import.file_id',
       isReferenced: async (tx, fileId) =>
         (await tx.db

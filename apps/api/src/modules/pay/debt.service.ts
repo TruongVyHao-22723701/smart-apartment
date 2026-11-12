@@ -3,7 +3,7 @@ import { type RawBuilder, sql } from 'kysely';
 import { type Actor, PolicyEnforcer } from '../../auth';
 import { Clock, TxRunner } from '../../platform';
 import { ConfigReader } from '../cfg';
-import { UnitAreaReader, UnitCodeReader } from '../res';
+import { ResidencyHistoryReader, UnitAreaReader, UnitCodeReader } from '../res';
 import {
   AGING_BUCKETS,
   type AgingBucketsDto,
@@ -14,6 +14,7 @@ import {
   type ListUnitReceiptsQuery,
   type ReceivableListDto,
   type UnitCreditDto,
+  type UnitDebtHistoryDto,
   type UnitReceiptListDto,
 } from './debt.dto';
 import { DEFAULT_LIMIT, ID, dateText, decodeCursor, encodeCursor, notFound } from './pay.common';
@@ -55,6 +56,7 @@ export class DebtService {
     private readonly config: ConfigReader,
     private readonly units: UnitAreaReader,
     private readonly codes: UnitCodeReader,
+    private readonly residencies: ResidencyHistoryReader,
     private readonly clock: Clock,
   ) {}
 
@@ -174,6 +176,61 @@ export class DebtService {
         receivable_vnd: Number(bal.rows[0]?.receivable ?? 0),
         credit_vnd: Number(bal.rows[0]?.credit ?? 0),
         overdue_vnd: Number(over.rows[0]?.overdue ?? 0),
+      };
+    });
+  }
+
+  /**
+   * `GET /units/{id}/debt-history` (FR-RES-07): the debt belongs to the unit, not to a person. Per billing period the
+   * original and outstanding amount from the PAY ledger view, beside the unit's relations over time, so a change of
+   * owner or tenant changes none of the figures. Staff only (`receivable.read`, api §8.2); a resident reads the
+   * open debt of their unit through `GET /receivables`. No person name or contact (PII stays in RES).
+   */
+  async debtHistory(actor: Actor, id: string, requestId?: string): Promise<UnitDebtHistoryDto> {
+    if (!ID.test(id)) throw notFound();
+    await this.enforcer.authorizeObject(
+      actor,
+      RECEIVABLE_READ,
+      async () => {
+        const unit = await this.tx.run((tx) => this.units.get(tx, id));
+        return unit
+          ? { type: 'unit', id, buildingId: unit.buildingId, unitId: unit.unitId }
+          : undefined;
+      },
+      requestId,
+    );
+    return this.tx.run(async (tx) => {
+      const rels = await this.residencies.forUnit(tx, id);
+      const rows = await sql<{
+        period_id: string;
+        first_due: string;
+        original_vnd: string;
+        balance_vnd: string;
+      }>`
+        SELECT period_id::text AS period_id, to_char(MIN(due_date), 'YYYY-MM-DD') AS first_due,
+               SUM(original_vnd)::text AS original_vnd, SUM(balance_vnd)::text AS balance_vnd
+          FROM v_receivable_balance WHERE unit_id = ${id}::bigint
+         GROUP BY period_id ORDER BY MIN(due_date), period_id`.execute(tx.db);
+      return {
+        unit_id: id,
+        residencies: rels.map((r) => ({
+          id: r.id,
+          type: r.type,
+          status: r.status,
+          valid_from: r.validFrom,
+          valid_to: r.validTo,
+        })),
+        periods: rows.rows.map((r) => ({
+          period_id: r.period_id,
+          first_due_date: r.first_due,
+          original_vnd: Number(r.original_vnd),
+          balance_vnd: Number(r.balance_vnd),
+          residency_ids: rels
+            .filter(
+              (x) => x.validFrom <= r.first_due && (x.validTo === null || r.first_due <= x.validTo),
+            )
+            .map((x) => x.id),
+        })),
       };
     });
   }

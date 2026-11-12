@@ -829,6 +829,17 @@ export interface PaymentAssignment {
   unit_id: Int8;
 }
 
+export interface PaymentPayerLink {
+  created_at: Generated<Timestamp>;
+  evidence_file_id: Int8;
+  id: Generated<Int8>;
+  method: string;
+  person_id: Int8;
+  requested_by: Int8;
+  status: Generated<ApprovalStatus>;
+  txn_id: Int8;
+}
+
 export interface PaymentTxn {
   amount_vnd: Int8;
   building_id: Int8 | null;
@@ -1204,6 +1215,7 @@ export interface DB {
   move_request: MoveRequest;
   notice_delivery: NoticeDelivery;
   payment_assignment: PaymentAssignment;
+  payment_payer_link: PaymentPayerLink;
   payment_txn: PaymentTxn;
   person: Person;
   project: Project;
