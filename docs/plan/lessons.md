@@ -43,3 +43,6 @@ Cập nhật bằng skill `session-retro`. Định dạng: `[tag] điều xảy 
 - [lỗi] Migration S08-3 trùng timestamp `20261110130000` với S14-2 merge cùng ngày → ngay trước PR `git fetch` + so với `db/migrations` của main, chọn giờ sau mọi migration main **và** nhánh đang mở cùng ngày.
 - [quy-trình] Nhánh bàn giao còn checkout ở worktree cũ → `git checkout -b <local> origin/<nhánh>`, push `HEAD:<nhánh>`; cập nhật theo main bằng `merge` (không force push).
 - [thiết kế] Đảo bút toán tiền: kiểm Dư có theo `txn_id` chưa đủ (review S83-01: phần đã gạch bị tái phân loại FR-PAY-17) → kiểm cả "nợ sau đảo ≤ netCharge" và thêm bất biến reconciler tương ứng.
+- [lỗi] DB mới chỉ `db:migrate` thì test FEE đính chính 422 `CONFIG_MISSING fee.water.tiers` (thiếu seed); `npm run seed` lỗi khi DB không rỗng → dùng `npm run db:reset` (migrate + seed) trước khi chạy bộ test đầy đủ.
+- [quy-trình] Test cần đóng sổ kỳ: dựng "world" riêng mỗi test (dự án + tòa + kỳ, `ProjectReader` override theo Map) để đóng sổ không lan sang test khác; không dời `FixedClock` qua ngày (phiên hết hạn), chèn kỳ trước/sau trực tiếp.
+- [token] Subagent opus review dừng ở giới hạn 25 lượt chưa viết báo cáo → giao kèm "viết tệp review trước lượt ~20", và gửi re-check với giới hạn số tool call.
