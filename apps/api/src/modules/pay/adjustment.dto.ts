@@ -57,7 +57,11 @@ export class CreateAdjustmentDto {
   @Matches(ID)
   target_receivable_id?: string;
 
-  @ApiProperty({ required: false, description: 'reverse_payment / move_payment (S08-3)' })
+  @ApiProperty({
+    required: false,
+    description:
+      'reverse_payment / move_payment: giao dịch thu gốc (move_payment: unit_id = căn đúng, cùng tòa)',
+  })
   @IsOptional()
   @Matches(ID)
   target_txn_id?: string;
@@ -86,6 +90,32 @@ export class CreateAdjustmentDto {
   @IsOptional()
   @Matches(ID)
   evidence_file_id?: string;
+}
+
+/** api §9.4a: refund from Dư có (AF-010); `reason`/`evidence_file_id` checked by the service (422). */
+export class CreateRefundDto {
+  @ApiProperty({ description: 'Số hoàn (VND, > 0), không vượt Dư có trừ hoàn đang chờ' })
+  @IsInt()
+  @Min(1)
+  @Max(MAX_AMOUNT_VND)
+  amount_vnd!: number;
+
+  @ApiProperty({ required: false, maxLength: MAX_REASON })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(MAX_REASON)
+  reason?: string;
+
+  @ApiProperty({ required: false, description: 'Chứng từ chi (purpose=evidence) của người gọi' })
+  @IsOptional()
+  @Matches(ID)
+  evidence_file_id?: string;
+
+  @ApiProperty({ required: false, description: 'Giao dịch thu liên quan (tham khảo, cùng căn)' })
+  @IsOptional()
+  @Matches(ID)
+  target_txn_id?: string;
 }
 
 export class RejectAdjustmentDto {
@@ -148,6 +178,12 @@ export class AdjustmentDto {
   @ApiProperty() created_at!: string;
   @ApiProperty({ type: [String], description: 'Bút toán sinh khi duyệt cuối' })
   ledger_entry_ids!: string[];
+  @ApiProperty({
+    type: [String],
+    description:
+      'Giao dịch sinh khi duyệt cuối (đảo, thu lại đúng căn, hoàn tiền); liên kết FR-PAY-15',
+  })
+  payment_txn_ids!: string[];
   @ApiProperty({ description: 'Phần công nợ âm chuyển thành Dư có (FR-PAY-17)' })
   credit_in_vnd!: number;
 }

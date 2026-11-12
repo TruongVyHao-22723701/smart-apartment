@@ -45,6 +45,7 @@ export interface Problem {
   detail?: string;
   request_id?: string;
   errors?: readonly FieldError[];
+  [extension: string]: unknown;
 }
 
 /**
@@ -79,6 +80,7 @@ export class ProblemFilter implements ExceptionFilter {
         code: exception.code,
         ...(exception.detail === undefined ? {} : { detail: exception.detail }),
         ...(exception.errors === undefined ? {} : { errors: exception.errors }),
+        ...(exception.extensions ?? {}),
       };
     }
     if (exception instanceof HttpException) {
