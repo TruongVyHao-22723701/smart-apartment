@@ -35,6 +35,7 @@ export function payPeriod(mtr: DynamicModule): { imports: DynamicModule[]; provi
         useFactory: (closer: BillingPeriodCloser): PeriodCloseStore => ({
           lockForClose: (tx, id) => closer.lockForClose(tx, id),
           openBefore: (tx, id) => closer.openBefore(tx, id),
+          openAfter: (tx, id) => closer.openAfter(tx, id),
           attachReconciliation: (tx, id, fileId) => closer.attachReconciliation(tx, id, fileId),
           markClosed: (tx, id, userId, at) => closer.markClosed(tx, id, userId, at),
         }),

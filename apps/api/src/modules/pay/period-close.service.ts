@@ -170,6 +170,14 @@ export class PeriodCloseService {
           `Đóng sổ theo thứ tự: ${earlier.join(', ')}`,
         );
       }
+      // Review S85-01: debt stays collectable after the close (FR-PAY-18), so a later open period must exist.
+      if ((await this.store.openAfter(tx, id)).length === 0) {
+        throw conflict(
+          'PERIOD_NEXT_MISSING',
+          'Chưa mở kỳ sau để ghi thu sau đóng sổ',
+          'Mở kỳ kế tiếp (POST /billing-periods) trước khi đóng sổ kỳ này',
+        );
+      }
       const buildings = await this.projects.buildingsOf(tx, period.projectId);
       const { checklist, counts } = await this.check(tx, period, buildings);
       const failed = (Object.keys(CHECK_CODES) as (keyof CloseChecklistDto)[]).filter(
@@ -224,8 +232,9 @@ export class PeriodCloseService {
     const counts: Record<string, number> = {};
 
     // 1. Every notice of the period is issued (PROPOSAL: no "deferred with reason" state exists, so none is deferred).
-    const notices = await this.notices.periodState(tx, period.id);
-    counts.notices_issued = notices.unissuedNotices + notices.unsettledBatches;
+    const notices = await this.notices.periodState(tx, period.id, buildings);
+    counts.notices_issued =
+      notices.unissuedNotices + notices.unsettledBatches + notices.buildingsWithoutIssuedBatch;
 
     // 2. No pending adjustment would book into this period: its booking period is the earliest open period from its
     //    origin (a refund has no origin: from today's period), FR-PAY-14.

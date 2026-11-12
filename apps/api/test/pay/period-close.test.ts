@@ -128,6 +128,15 @@ describe.skipIf(!hasDb)(
       };
     }
 
+    /** An issued fee batch of a building for a period (FR-PAY-18 item 1 needs one per building, review S85-02). */
+    const issuedBatch = (periodId: string, buildingId: string) =>
+      owner.query(
+        `INSERT INTO fee_batch (period_id, building_id, status, issue_state, content_hash, submitted_by, submitted_at,
+                                issued_at, created_by)
+         VALUES ($1, $2, 'issued', 'issued', $3, $4, now(), now(), $4)`,
+        [periodId, buildingId, '0'.repeat(64), user],
+      );
+
     /** A project with two buildings and periods 2026-10 (+ 2026-11, 2026-12 unless `next` is false). */
     async function world(next = true): Promise<World> {
       const project = String(
@@ -166,6 +175,10 @@ describe.skipIf(!hasDb)(
       if (next) {
         w.p11 = await mkPeriod('2026-11', '2026-11-25', '2026-10-26');
         w.p12 = await mkPeriod('2026-12', '2026-12-25', '2026-11-26');
+      }
+      if (user !== undefined) {
+        for (const b of [bldA, bldB]) await issuedBatch(w.p10, b);
+        if (w.p11) for (const b of [bldA, bldB]) await issuedBatch(w.p11, b);
       }
       return w;
     }
@@ -426,6 +439,15 @@ describe.skipIf(!hasDb)(
       expect(r.status).toBe(409);
       expect(r.body.code).toBe('CLOSE_NOTICES_NOT_ISSUED');
       await owner.query(`UPDATE fee_notice SET status = 'cancelled' WHERE id = $1`, [draft]);
+      // A building with no issued batch for the period has not issued its notices either (review S85-02).
+      await owner.query(`DELETE FROM fee_batch WHERE period_id = $1 AND building_id = $2`, [
+        w.p10,
+        w.bldB,
+      ]);
+      const none = await close(w.p10);
+      expect(none.status).toBe(409);
+      expect(none.body.code).toBe('CLOSE_NOTICES_NOT_ISSUED');
+      await issuedBatch(w.p10, w.bldB);
       expect((await close(w.p10)).status).toBe(200);
     });
 
@@ -608,38 +630,12 @@ describe.skipIf(!hasDb)(
 
     // ------------------------------------------------------------------ concurrency (period lock, data-model §6)
 
-    it('close ∥ payments into the period: nothing lands in the closed period', async () => {
-      // Only 2026-10 exists: it is today's booking period although its cutoff has passed.
+    it('refuses to close the last period: debt must stay collectable in a later open period (S85-01)', async () => {
       const w = await world(false);
-      const u = await newUnit(w.bldA);
-      await issuedNotice(w, u, [500_000]);
       expect((await reconcile(w.p10)).status).toBe(200);
-      const results = await Promise.all([
-        pay(u, 10_000),
-        close(w.p10),
-        pay(u, 10_000),
-        pay(u, 10_000),
-      ]);
-      const closeRes = results[1]!;
-      expect(closeRes.status, JSON.stringify(closeRes.body)).toBe(200);
-      const closedAt = new Date(closeRes.body.financial_closed_at as string);
-      const payments = [results[0]!, results[2]!, results[3]!];
-      for (const p of payments) {
-        expect([201, 409]).toContain(p.status);
-        if (p.status === 409) expect(p.body.code).toBe('PERIOD_CLOSED');
-      }
-      const booked = payments.filter((p) => p.status === 201).length;
-      expect(await balance(u)).toBe(500_000 - 10_000 * booked);
-      // Every line in the period was committed by a transaction that held the period lock before the close.
-      const { rows } = await owner.query(
-        `SELECT count(*)::int AS n FROM ledger_entry WHERE period_id = $1 AND entry_type = 'allocation'`,
-        [w.p10],
-      );
-      expect(rows[0].n).toBe(booked);
-      expect(closedAt.getTime()).toBeGreaterThan(0);
-      const after = await pay(u, 10_000);
-      expect(after.status).toBe(409);
-      expect(after.body.code).toBe('PERIOD_CLOSED');
+      const r = await close(w.p10);
+      expect(r.status).toBe(409);
+      expect(r.body.code).toBe('PERIOD_NEXT_MISSING');
     });
 
     it('close ∥ approving an adjustment of the period: either the close waits for it or refuses it', async () => {

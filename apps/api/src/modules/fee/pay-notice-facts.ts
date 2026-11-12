@@ -13,7 +13,7 @@ export class PayNoticeFacts implements OnModuleInit {
   onModuleInit(): void {
     this.registry.register({
       get: (tx, id) => this.get(tx, id),
-      periodState: (tx, id) => this.periodState(tx, id),
+      periodState: (tx, id, buildings) => this.periodState(tx, id, buildings),
     });
   }
 
@@ -44,7 +44,11 @@ export class PayNoticeFacts implements OnModuleInit {
    * FR-PAY-18 item 1: every notice of the period is issued (or replaced / cancelled). PROPOSAL: "hoãn có lý do" has
    * no state in the data model, so a notice left unissued (held for a missing reading included) blocks the close.
    */
-  async periodState(tx: TxContext, periodId: string): Promise<PeriodNoticeState> {
+  async periodState(
+    tx: TxContext,
+    periodId: string,
+    buildingIds: readonly string[],
+  ): Promise<PeriodNoticeState> {
     const notices = await tx.db
       .selectFrom('fee_notice')
       .select((eb) => eb.fn.countAll<string>().as('n'))
@@ -62,6 +66,22 @@ export class PayNoticeFacts implements OnModuleInit {
         ]),
       )
       .executeTakeFirstOrThrow();
-    return { unissuedNotices: Number(notices.n), unsettledBatches: Number(batches.n) };
+    const issued =
+      buildingIds.length === 0
+        ? []
+        : await tx.db
+            .selectFrom('fee_batch')
+            .select('building_id')
+            .where('period_id', '=', periodId)
+            .where('building_id', 'in', [...buildingIds])
+            .where('status', '=', 'issued')
+            .where('issue_state', '=', 'issued')
+            .execute();
+    const withBatch = new Set(issued.map((r) => String(r.building_id)));
+    return {
+      unissuedNotices: Number(notices.n),
+      unsettledBatches: Number(batches.n),
+      buildingsWithoutIssuedBatch: buildingIds.filter((b) => !withBatch.has(String(b))).length,
+    };
   }
 }

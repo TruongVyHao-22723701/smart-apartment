@@ -52,6 +52,8 @@ export abstract class PeriodCloseStore {
   abstract lockForClose(tx: TxContext, periodId: string): Promise<ClosingPeriod | undefined>;
   /** Codes of earlier periods of the same project still financially open, oldest first. */
   abstract openBefore(tx: TxContext, periodId: string): Promise<string[]>;
+  /** Codes of later periods of the same project still financially open, oldest first. */
+  abstract openAfter(tx: TxContext, periodId: string): Promise<string[]>;
   /** false when the period is already closed. */
   abstract attachReconciliation(tx: TxContext, periodId: string, fileId: string): Promise<boolean>;
   /** false when the period is already closed. */

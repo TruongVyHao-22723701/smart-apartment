@@ -24,6 +24,8 @@ export abstract class BillingPeriodCloser {
   abstract lockForClose(tx: TxContext, periodId: string): Promise<PeriodCloseFacts | undefined>;
   /** Codes of the earlier periods of the same project that are still financially open, oldest first. */
   abstract openBefore(tx: TxContext, periodId: string): Promise<string[]>;
+  /** Codes of the later periods of the same project that are still financially open, oldest first. */
+  abstract openAfter(tx: TxContext, periodId: string): Promise<string[]>;
   /** Attaches (or replaces) the reconciliation report of an open period; false when it is closed. */
   abstract attachReconciliation(tx: TxContext, periodId: string, fileId: string): Promise<boolean>;
   /** Marks the period financially closed; false when it already was. */
@@ -80,6 +82,19 @@ export class PgBillingPeriodCloser extends BillingPeriodCloser {
       .select('p.code')
       .where('o.id', '=', periodId)
       .where(sql<boolean>`p.period_start < o.period_start`)
+      .where('p.financial_closed_at', 'is', null)
+      .orderBy('p.period_start', 'asc')
+      .execute();
+    return rows.map((r) => r.code);
+  }
+
+  async openAfter(tx: TxContext, periodId: string): Promise<string[]> {
+    const rows = await tx.db
+      .selectFrom('billing_period as p')
+      .innerJoin('billing_period as o', 'o.project_id', 'p.project_id')
+      .select('p.code')
+      .where('o.id', '=', periodId)
+      .where(sql<boolean>`p.period_start > o.period_start`)
       .where('p.financial_closed_at', 'is', null)
       .orderBy('p.period_start', 'asc')
       .execute();
