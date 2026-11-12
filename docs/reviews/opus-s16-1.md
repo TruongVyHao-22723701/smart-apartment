@@ -49,12 +49,20 @@ nên không bị chặn. `AiUsageLogger.record` không bao giờ ném. Không t�
 
 ## Re-check (reviewer, after fixes)
 
+**Re-checked at:** `claude/s16-1-ai-gateway@c360fad` (đọc `git show`, không checkout; CI `checks` + `chromium` xanh trên head này, gồm test DB).
+
 | ID    | Verified fixed? (YES / NO) | Note |
 | ----- | -------------------------- | ---- |
-| RV-01 |                            |      |
-| RV-02 |                            |      |
-| RV-03 |                            |      |
-| RV-04 |                            |      |
+| RV-01 | YES | `types.ts` `FEATURE_ACTIONS` khớp seq-08 dòng 24 và api-contract (`POST /ai/a3/run` dùng `config.system`); `run` ném lỗi lập trình trước Policy, không gọi `loadContext`/mô hình. Test `RV-01` (a3+`ticket.triage`, a1+`config.system` ⇒ 500, `loaded.n=0`, `stub.calls=0`) và ca `ai.run.a1` ⇒ 500. Controller giả dùng `FEATURE_ACTIONS[feature][0]` nên các ca khác đã dùng action đúng. |
+| RV-02 | YES | Chỉ nhận prototype `Object.prototype`/`null` và không có `toJSON`; còn lại `unapproved_field`. Test Map/Set/class/`toJSON`. Phần dư (Low, RV-12): chưa "inspect-what-you-send" — getter/Proxy trên object thuần hoặc mảng có `toJSON`/lớp con `Array` vẫn có thể tuần tự hóa khác với bản đã kiểm. |
+| RV-03 | YES | Lượng từ có giới hạn + `includes('@')`. Đo lại (node, regex sao nguyên văn, 13/11/2026): chuỗi 8 KB xấu nhất ~22 ms (trước ~300 ms), không còn O(n²). Phần dư (Low, RV-13): chưa có ngân sách tổng ký tự — 2 000 nút × 8 KB đối kháng ≈ 22 s chặn event loop; test RV-03 chỉ đo đầu vào đơn giản. |
+| RV-04 | YES | Test `RV-04` thay `TxRunner` của `AiUsageLogger` bằng bản luôn lỗi: mô hình lỗi ⇒ vẫn `fallback`/`error`; Kill Switch ⇒ vẫn 403 `AI_STOPPED`. Ca gate lỗi không phải `AppError` đã có (cờ hỏng ⇒ 503, không gọi mô hình). Thiếu nhỏ: không khẳng định số dòng `ai_usage_log` không đổi. |
+
+**Phát hiện mới khi re-check (Low, không chặn merge; làm trước khi mở nhánh ngoài theo D-122):**
+
+- RV-12 (Low) `payload-guard.ts` — kiểm trên bản chuẩn hóa `JSON.parse(JSON.stringify(x))` và gửi chính bản đó (getter/Proxy/mảng có `toJSON`).
+- RV-13 (Low) `payload-guard.ts` — thêm ngân sách tổng ký tự (vd. 32 KB) rồi dừng với `too_large`; thêm ca đối kháng `('a'.repeat(63)+'@').repeat(125)` vào test RV-03.
+- Không thấy regression: thứ tự Policy → gate → context giữ nguyên; kiểm lại gate sau suy luận (RV-05) ghi `refused_kill_switch`/ném đúng; `AiUsageLogger` vẫn không ném. PR đang CONFLICTING với `main` (cần rebase, đổi timestamp migration nếu cần, sinh lại `db:types`/`openapi`/`api:client`).
 
 ## Needs the user
 
@@ -66,3 +74,5 @@ nên không bị chặn. `AiUsageLogger.record` không bao giờ ném. Không t�
 
 Done: review độc lập S16-1 — 0 High, 4 Medium (RV-01…04), 7 Low (RV-05…11). Decisions: không có. Open: kết quả SC-111 chưa có trong PR;
 test DB chưa được reviewer chạy. Next: tác giả sửa RV-01…RV-04 (nên làm cả RV-05, RV-08 trước S16-2), rồi re-check.
+
+Re-check 13/11/2026 (`c360fad`): RV-01…RV-04 YES; 0 High, 0 Medium mở. Thêm 2 Low (RV-12, RV-13) cho nhánh ngoài tương lai. Next: rebase lên `main` (PR đang conflict), CI xanh rồi merge.
