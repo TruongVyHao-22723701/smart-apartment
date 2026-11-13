@@ -54,3 +54,5 @@ Cập nhật bằng skill `session-retro`. Định dạng: `[tag] điều xảy 
 - [lỗi] Hook `worktree_guard` timeout/`$CLAUDE_PROJECT_DIR` sai chặn mọi lệnh PowerShell đầu session → báo coordinator, dùng Bash khi có; không sửa hook.
 - [quy-trình] Backlog quét từ mô tả PR có thể cũ (`receivable.read_own`, review #120/#142 đã có) → grep `docs/reviews/` và `grants.ts` trước khi nhận việc.
 - [thiết kế] Bí mật trong phản hồi idempotency (mã QR) → lưu body đã lược bí mật (`strip`), replay dựng lại bằng HMAC (`passToken`); không lưu thô, không mã hóa phục hồi được.
+- [quy-trình] S18-1: chạy `npm test` đầy đủ khi máy có ≥3 session/DB khác thì fee/mnt timeout hàng loạt và vitest treo; chạy theo thư mục liên quan, để CI chạy toàn bộ, và kill node theo đường dẫn worktree.
+- [lỗi] Bash heredoc dài nhiều tệp lỗi 'unexpected EOF'; dùng Write cho từng tệp.

@@ -7,6 +7,7 @@ export const REPORT_NAMES = [
   'overdue-tickets',
   'overdue-maintenance',
   'meter-anomalies',
+  'water-loss',
 ] as const;
 export type ReportName = (typeof REPORT_NAMES)[number];
 

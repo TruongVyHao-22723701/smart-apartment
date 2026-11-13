@@ -235,6 +235,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/anomaly-flags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cờ bất thường A3; BQT chỉ thấy tổng hợp (FR-AI-12, FR-AI-14) */
+        get: operations["AnomalyController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/anomaly-flags/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đóng cờ kèm kết luận đúng/sai/không rõ (FR-AI-13) */
+        post: operations["AnomalyController_close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/a3/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Chạy A3 cho kỳ đã khóa chỉ số (FR-AI-12, FR-AI-14, FR-AI-15) */
+        post: operations["AnomalyController_run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/files": {
         parameters: {
             query?: never;
@@ -2929,6 +2980,67 @@ export interface components {
             /** @description on/off cho cờ; L0 cho external_llm */
             value: string;
         };
+        AnomalyFlagDto: {
+            id: string;
+            building_id: string;
+            /** @description null = cờ cấp tòa; vai tổng hợp (BQT) luôn null */
+            unit_id: string | null;
+            reading_id: string | null;
+            /** @enum {string} */
+            rule_code: "zero_streak" | "jump" | "zscore" | "master_loss";
+            /** @description Luôn là "cần kiểm tra", không phải kết luận rò rỉ */
+            label: string;
+            /** @description Ngưỡng và số liệu tại thời điểm chạy (không dữ liệu cá nhân) */
+            params_snapshot: {
+                [key: string]: unknown;
+            };
+            /** @enum {string} */
+            data_origin: "real" | "synthetic" | "simulated";
+            /** @enum {string} */
+            status: "open" | "closed";
+            /** @enum {string|null} */
+            conclusion: "confirmed" | "false_alarm" | "unknown" | null;
+            closed_at: string | null;
+            created_at: string;
+        };
+        FlagListDto: {
+            /**
+             * @description summary: vai tổng hợp (BQT), không có căn hộ hay chỉ số
+             * @enum {string}
+             */
+            detail: "full" | "summary";
+            items: components["schemas"]["AnomalyFlagDto"][];
+        };
+        CloseFlagDto: {
+            /**
+             * @description Kết luận của kỹ thuật: đúng / sai / không rõ (BR-773)
+             * @enum {string}
+             */
+            conclusion: "confirmed" | "false_alarm" | "unknown";
+        };
+        RunA3Dto: {
+            /** @description Mã kỳ YYYY-MM đã khóa chỉ số; mặc định kỳ khóa mới nhất */
+            period_code?: string;
+            /** @description Một tòa; mặc định mọi tòa có đồng hồ */
+            building_id?: string;
+        };
+        RunA3ResultDto: {
+            /**
+             * @description skipped: cờ tính năng A3 đang tắt, không chạy gì
+             * @enum {string}
+             */
+            status: "done" | "skipped";
+            period_code?: string;
+            /** @description Số căn được xét */
+            units_checked: number;
+            /** @description Số căn bị bỏ qua vì thiếu lịch sử hoặc kỳ ngoại lệ (không tính, không cảnh báo giả) */
+            units_skipped: number;
+            /** @description Cờ mới (cờ đã có không bị tạo lại) */
+            flags_created: number;
+            by_rule: {
+                [key: string]: number;
+            };
+        };
         FileViewDto: {
             /** @example 1001 */
             id: string;
@@ -5171,7 +5283,7 @@ export interface components {
         };
         ReportDto: {
             /** @enum {string} */
-            name: "debt-aging-summary" | "overdue-tickets" | "overdue-maintenance" | "meter-anomalies";
+            name: "debt-aging-summary" | "overdue-tickets" | "overdue-maintenance" | "meter-anomalies" | "water-loss";
             /** @description Ngày nghiệp vụ (giờ Việt Nam) của số liệu, YYYY-MM-DD */
             as_of: string;
             /**
@@ -6238,6 +6350,270 @@ export interface operations {
             };
             /** @description Lỗi (application/problem+json, api-contract §3) */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    AnomalyController_list: {
+        parameters: {
+            query?: {
+                /** @description Một tòa trong phạm vi được xem */
+                building_id?: string;
+                status?: "open" | "closed";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlagListDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    AnomalyController_close: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseFlagDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnomalyFlagDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    AnomalyController_run: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunA3Dto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunA3ResultDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -13,3 +13,8 @@ export {
   type CorrectionImpact,
   type CorrectionRef,
 } from './correction.gate';
+export {
+  WaterSeriesReader,
+  type UnitSeriesPoint,
+  type WaterSeriesPeriod,
+} from './water-series.reader';
