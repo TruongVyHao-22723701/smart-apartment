@@ -19,6 +19,7 @@ const ACTIONS: Record<ReportName, string[]> = {
   'overdue-tickets': [READ, SUMMARY, TECHNICAL],
   'overdue-maintenance': [READ, SUMMARY, TECHNICAL],
   'meter-anomalies': [READ, SUMMARY],
+  'water-loss': [READ, SUMMARY],
 };
 
 interface Ctx {
@@ -105,6 +106,32 @@ const BUILDERS: Record<ReportName, (c: Ctx) => Promise<Built>> = {
         FROM v_report_meter_anomaly WHERE ${where}
        GROUP BY ${groupSql(keys)} ORDER BY ${groupSql(keys)}`.execute(tx.db);
     return { columns: [...keys, ...KINDS], rows: shape(keys, KINDS, rows) };
+  },
+
+  /** FR-AI-14, BR-774: master meter against the sum of the units, locked periods, from `v_report_water_loss`. */
+  async 'water-loss'({ tx, where, detailed }) {
+    const keys = detailed ? ['building_id', 'period_code'] : ['building_id'];
+    const counters = ['master_m3_x1000', 'units_m3_x1000', 'loss_m3_x1000', 'missing_units'];
+    const { rows } = await sql<Record<string, unknown>>`
+      SELECT ${sql.join(keys.map((k) => (k === 'building_id' ? sql`building_id::text AS building_id` : sql.ref(k))))},
+             SUM(master_m3_x1000) AS master_m3_x1000,
+             COALESCE(SUM(units_m3_x1000), 0) AS units_m3_x1000,
+             SUM(loss_m3_x1000) AS loss_m3_x1000,
+             COALESCE(SUM(missing_units), 0) AS missing_units,
+             CASE WHEN COALESCE(SUM(master_m3_x1000) FILTER (WHERE loss_m3_x1000 IS NOT NULL), 0) > 0
+                  THEN round(SUM(loss_m3_x1000) * 100.0 / SUM(master_m3_x1000) FILTER (WHERE loss_m3_x1000 IS NOT NULL), 2) END AS loss_pct
+        FROM v_report_water_loss WHERE ${where}
+       GROUP BY ${groupSql(keys)} ORDER BY ${groupSql(keys)}`.execute(tx.db);
+    return {
+      columns: [...keys, ...counters, 'loss_pct'],
+      // Empty (not 0) where the figure does not exist: no master reading, or a unit reading is missing.
+      rows: rows.map((r) => ({
+        ...shape(keys, counters, [r])[0]!,
+        master_m3_x1000: r.master_m3_x1000 === null ? '' : num(r.master_m3_x1000),
+        loss_m3_x1000: r.loss_m3_x1000 === null ? '' : num(r.loss_m3_x1000),
+        loss_pct: r.loss_pct === null ? '' : num(r.loss_pct),
+      })),
+    };
   },
 };
 
