@@ -14,7 +14,7 @@ import {
 } from '../../../platform';
 import { ConfigReader } from '../../cfg';
 import { NotificationPort } from '../../ntf';
-import { TicketService, type TriageFacts } from '../../tkt';
+import { TICKET_OBJECT_TYPE, TicketService, type TriageFacts } from '../../tkt';
 import { AiGateway, AiUsageLogger, KeywordBaseline } from '../gateway';
 import { validateA1Output } from './a1-local-ai';
 import {
@@ -32,7 +32,7 @@ type Row = Selectable<DB['ai_suggestion']>;
 export const THRESHOLD_KEY = 'ai.a1.confidence_threshold';
 /** PROPOSAL placeholder used only while the configuration key has no value in force (NFR-09). */
 export const FALLBACK_THRESHOLD = 0.5;
-const ACTION = 'ticket.triage';
+const ACTION = `${TICKET_OBJECT_TYPE}.triage`; // Policy action of the TKT object
 const ID = /^\d{1,18}$/;
 const BASELINE_VERSION = 'keywords-1';
 
@@ -168,7 +168,7 @@ export class A1SuggestionService {
       if (inserted && values.urgent_hint) {
         await this.notify.raiseStaffAlert(tx, {
           kind: 'ai_urgent_hint',
-          objectType: 'ticket',
+          objectType: TICKET_OBJECT_TYPE,
           objectId: facts.ticketId,
           buildingId: facts.buildingId,
           roles: ['ADMIN_CSKH', 'BQL_HEAD'],

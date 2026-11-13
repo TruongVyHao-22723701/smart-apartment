@@ -64,6 +64,8 @@ type TicketRow = Selectable<DB['ticket']>;
 type WorkOrderRow = Selectable<DB['work_order']>;
 
 const OWNER = 'ticket';
+/** Object type of a ticket in alerts and audit rows; other modules use this instead of naming the table. */
+export const TICKET_OBJECT_TYPE = OWNER;
 
 /** What `triageFacts` returns to the AI module. */
 export interface TriageFacts {
