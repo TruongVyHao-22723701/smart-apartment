@@ -13,6 +13,7 @@ Mục tiêu: một session = một lát/task độc lập, ngữ cảnh tối th
 
 ## 0. Điều kiện bắt đầu (trước khi đọc gì khác)
 1. `docs/plan/STATE.md` (≤ 30 dòng) và, nếu là session nối tiếp, `docs/plan/handoff-<task>.md`.
+   Đọc cả `docs/plan/lessons.md` (~9 KB, một lần): tránh lỗi lặp (migration trùng timestamp, `bash -c` nháy lồng, `sleep` bị chặn, Edit trước khi Read, log đổ vào ngữ cảnh).
 2. Phụ thuộc đã merge: `gh pr list --state merged --limit 30`, cột "Phụ thuộc / bắt đầu khi" của lát. Chưa đủ → dừng, báo.
 3. Không trùng chủ module: `gh pr list` + `git worktree list`. Có session khác đang giữ module/tệp nóng → dừng.
 4. Model/effort theo `orchestration-v0.1.md` §3. Lát tiền/nhất quán/bảo mật (S06, S07, S08, S12-2, S14-3, S16, auth/Policy) cần review `opus-architect`.

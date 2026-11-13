@@ -49,6 +49,7 @@ Khi nhận lệnh bàn giao, session làm đúng thứ tự:
 5. Sửa một dòng STATE ("<task>: bàn giao sang session <tên>"), rồi **dừng**.
 
 Session điều phối cũng tự bàn giao như vậy; handoff của nó là `docs/plan/handoff-coordinator.md`.
+Riêng coordinator bàn giao sớm hơn, ở **200k** (không chờ 250k), vì nhiều call nhỏ nhân với ngữ cảnh lớn là nguồn tốn usage chính (`docs/plan/usage-analysis-13-11.md`). Kiểm PR bằng một lệnh `bash scripts/pr_status.sh` thay vì `gh pr view` từng PR; xung đột `state-history.md`/`lessons.md` đã tự gộp (`merge=union`), `check.ps1` báo migration cũ hơn `origin/main`.
 
 ## 5. Giới hạn đã biết
 
