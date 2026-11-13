@@ -10,7 +10,7 @@ import {
   requestHash,
 } from '../../platform';
 import { UnitAreaReader } from '../res';
-import { BookingPeriodSource } from './booking-period.source';
+import { BookingLock } from './booking-lock';
 import { LedgerService } from './ledger.service';
 import {
   DEFAULT_LIMIT,
@@ -48,7 +48,7 @@ export class QueueService {
     private readonly idempotency: IdempotencyService,
     private readonly ledger: LedgerService,
     private readonly units: UnitAreaReader,
-    private readonly periods: BookingPeriodSource,
+    private readonly booking: BookingLock,
     private readonly files: FileAttachPort,
     private readonly clock: Clock,
   ) {}
@@ -158,6 +158,8 @@ export class QueueService {
             'unit_id',
           );
         }
+        // Period (shared) before unit, data-model §6; FR-PAY-14/18: the earliest open period from today's.
+        const period = await this.booking.forToday(tx, scope.buildingId, this.clock.today());
         await this.ledger.lockUnits(tx, [unit.unitId]);
         const txn = await tx.db
           .selectFrom('payment_txn')
@@ -173,11 +175,6 @@ export class QueueService {
           .where('txn_id', '=', id)
           .executeTakeFirst();
         if (exists) throw conflict('PAYMENT_ALREADY_ASSIGNED', 'Giao dịch đã được gán');
-        const period = await this.periods.currentFor(tx, scope.buildingId, this.clock.today());
-        if (!period) throw conflict('NO_BILLING_PERIOD', 'Chưa có kỳ thanh toán để ghi sổ');
-        if (period.financialClosed) {
-          throw conflict('PERIOD_CLOSED', 'Kỳ hiện tại đã đóng sổ tài chính');
-        }
         await this.files.claim(tx, {
           fileId: input.evidence_file_id,
           callerId: actor.userId,

@@ -1,0 +1,1 @@
+- 13/11/2026 · c05ccf81 | opus-5-5 | calls 268 | ctx đầu 77k / TB 208k / max 295k | cache-read 55.3M | out 201k | lỗi 7 | start_session 0 | 60m | claude/stoic-blackburn-ca324c
