@@ -44,7 +44,7 @@ const TX = {} as TxContext;
 
 describe('BqtSwitch / SwitchBqtStepFlag / Policy (no database)', () => {
   const clock = new FixedClock(new Date('2026-11-13T03:00:00Z'));
-    const bqtRep: Actor = {
+  const bqtRep: Actor = {
     userId: '7',
     personId: '70',
     assignments: [{ role: 'BQT_REP', scope: 'global', validFrom: '2026-01-01', validTo: null }],

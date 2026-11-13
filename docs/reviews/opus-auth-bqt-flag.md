@@ -3,7 +3,7 @@
 - Người review: opus-architect (read-only). Đã review: thay đổi chưa commit trên `claude/auth-bqt-flag`, base `main` b7d1ec0, ngày 13/11/2026.
 - Phạm vi: `platform/approval/bqt-switch.ts`, `approval-config.ts`, `auth/policy/types.ts` (`SwitchBqtStepFlag`),
   `default-approval-settings.ts`, `approval.module.ts`, `auth.module.ts`, `app.module.ts`, migration
-  `20261113160000_auth_bqt_step_config.sql`, `test/auth/bqt-step.test.ts`. Không chạy test (DB dùng chung đang bận).
+  `20261113180000_auth_bqt_step_config.sql`, `test/auth/bqt-step.test.ts`. Không chạy test (DB dùng chung đang bận).
 
 ## Kết luận
 Hướng thiết kế (một nguồn `BqtSwitch`, app gắn reader, mặc định tắt khi lỗi) đúng và deps sạch. Có **2 Medium phải sửa trước khi merge**
