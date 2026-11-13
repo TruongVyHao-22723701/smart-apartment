@@ -272,7 +272,7 @@ ${verdict(e)}
 
 - Dữ liệu do một người soạn, cả học lẫn thử; kiểu diễn đạt giống nhau hơn dữ liệu thật. Số đo có thể lạc quan.
 - Baseline là danh sách từ khóa giữ chỗ (PROPOSAL); danh sách nhóm và từ khẩn do BQL duyệt có thể đổi kết quả.
-- Tái lập: \`npm run ai:a1:eval -w apps/api\` (sau \`nest build\`), cùng dữ liệu cho cùng số.
+- Tái lập (trong \`apps/api\`): \`A1_EVAL_OUT=<tệp.md> npx vitest run test/ai/a1-eval.test.ts\`; cùng dữ liệu cho cùng số (huấn luyện tất định).
 `;
 }
 

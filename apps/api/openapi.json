@@ -1303,6 +1303,186 @@
         ]
       }
     },
+    "/tickets/{id}/ai-suggestions": {
+      "get": {
+        "operationId": "A1SuggestionController_forTicket",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketAiSuggestionsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Gợi ý A1 cho ticket (nhóm, ưu tiên, độ tin cậy, cảnh báo khẩn); lần đầu chạy mô hình rồi lưu",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/ai-suggestions/{id}/decision": {
+      "post": {
+        "operationId": "A1SuggestionController_decide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiDecisionBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketAiSuggestionsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Người chốt nhóm/ưu tiên; lưu cặp (gợi ý, quyết định), không đổi ticket",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
     "/files": {
       "post": {
         "operationId": "FilesController_upload",
@@ -17296,6 +17476,180 @@
         "required": [
           "reason",
           "value"
+        ]
+      },
+      "AiSuggestionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "baseline_rules",
+              "ml_local",
+              "external_llm"
+            ]
+          },
+          "model_name": {
+            "type": "string"
+          },
+          "model_version": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "nullable": true
+          },
+          "priority": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "high",
+              "normal",
+              null
+            ]
+          },
+          "confidence": {
+            "type": "number",
+            "nullable": true,
+            "description": "0..1; null với baseline từ khóa (không có độ tin cậy)"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "engine",
+          "model_name",
+          "model_version",
+          "category",
+          "priority",
+          "confidence",
+          "created_at"
+        ]
+      },
+      "AiDecisionDto": {
+        "type": "object",
+        "properties": {
+          "human_category": {
+            "type": "string",
+            "nullable": true
+          },
+          "human_priority": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "urgent",
+              "high",
+              "normal",
+              null
+            ]
+          },
+          "decided_by": {
+            "type": "string",
+            "nullable": true
+          },
+          "decided_at": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "human_category",
+          "human_priority",
+          "decided_by",
+          "decided_at"
+        ]
+      },
+      "TicketAiSuggestionsDto": {
+        "type": "object",
+        "properties": {
+          "ticket_id": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "suggested",
+              "below_threshold",
+              "baseline",
+              "manual",
+              "emergency",
+              "not_applicable"
+            ],
+            "description": "suggested: có gợi ý A1; below_threshold: dưới ngưỡng, không gợi ý (FR-AI-05); baseline: AI tắt/lỗi, chỉ có gợi ý từ khóa (FR-AI-02); manual: AI tắt/lỗi và không có gợi ý, phân loại tay; emergency: ca khẩn không qua AI (FR-AI-03); not_applicable: ticket đã đóng, chưa có gợi ý."
+          },
+          "threshold": {
+            "type": "number",
+            "nullable": true,
+            "description": "Ngưỡng tin cậy đang áp dụng"
+          },
+          "urgent_hint": {
+            "type": "boolean",
+            "description": "FR-AI-03: có dấu hiệu khẩn trong ticket thường. Chỉ cảnh báo, mức ưu tiên giữ nguyên."
+          },
+          "suggestion": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AiSuggestionDto"
+              }
+            ]
+          },
+          "decision_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "Gợi ý mà quyết định của người gắn vào (kể cả khi không hiển thị vì dưới ngưỡng)"
+          },
+          "decision": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AiDecisionDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "ticket_id",
+          "state",
+          "threshold",
+          "urgent_hint",
+          "suggestion",
+          "decision_id",
+          "decision"
+        ]
+      },
+      "AiDecisionBodyDto": {
+        "type": "object",
+        "properties": {
+          "human_category": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 40,
+            "description": "Nhóm người chốt; null = không chọn nhóm (bỏ gợi ý)"
+          },
+          "human_priority": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "urgent",
+              "high",
+              "normal",
+              null
+            ]
+          }
+        },
+        "required": [
+          "human_category",
+          "human_priority"
         ]
       },
       "FileViewDto": {

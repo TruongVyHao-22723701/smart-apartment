@@ -15,7 +15,7 @@ describe('NT-G4 PayloadGuard', () => {
   });
 
   it('with a (future) approved schema, clean aggregate text passes; detection is not a licence otherwise', () => {
-    expect(guard.inspect({ text: 'Đèn hành lang hỏng' }, APPROVED)).toEqual({
+    expect(guard.inspect({ text: 'Đèn hành lang hỏng' }, APPROVED)).toMatchObject({
       ok: true,
       reasons: [],
     });
@@ -70,6 +70,50 @@ describe('NT-G4 PayloadGuard', () => {
       guard.inspect({ text: s }, APPROVED);
       expect(performance.now() - t0).toBeLessThan(100);
     }
+  });
+
+  it('RV-12: the verdict carries the JSON copy that was inspected; getters, Proxies and subclasses cannot differ from it', () => {
+    const guard = new PayloadGuard();
+    const keys = new Set(['text']);
+    const ok = guard.inspect({ text: 'xin chào' }, keys);
+    expect(ok).toMatchObject({ ok: true, payload: { text: 'xin chào' } });
+    // A getter that changes its answer: the inspected (and returned) copy is what a caller must send.
+    let n = 0;
+    const flip = {
+      get text() {
+        return n++ === 0 ? 'xin chào' : '0912345678';
+      },
+    };
+    // The structure walk read the first answer; the serialised copy (the one checked and returned) has the second.
+    const v = guard.inspect(flip, keys);
+    expect(v.ok).toBe(false);
+    expect(v.reasons).toContain('phone');
+    expect(v.payload).toBeUndefined();
+    class Sub extends Array<string> {}
+    expect(guard.inspect({ text: Sub.from(['0912345678']) }, keys).ok).toBe(false);
+    const circular: Record<string, unknown> = { text: 'a' };
+    circular.self = circular;
+    expect(guard.inspect(circular, keys).ok).toBe(false);
+    const thrower = {
+      get text(): string {
+        throw new Error('boom');
+      },
+    };
+    expect(guard.inspect(thrower, keys).ok).toBe(false);
+  });
+
+  it('RV-13: a total character budget stops the scan (adversarial 2000 x 8 KB payload stays fast)', () => {
+    const guard = new PayloadGuard();
+    const nasty = ('a'.repeat(63) + '@').repeat(125); // 8 KB of near-matches for the e-mail pattern
+    const t0 = performance.now();
+    const v = guard.inspect(
+      { items: Array.from({ length: 1_900 }, () => nasty) },
+      new Set(['items']),
+    );
+    expect(performance.now() - t0).toBeLessThan(2_000);
+    expect(v.ok).toBe(false);
+    expect(v.reasons).toContain('too_large');
+    expect(v.payload).toBeUndefined();
   });
 
   it('RV-07: NFD text, full-width digits, brackets, grouped CCCD and codes without dash are caught', () => {
