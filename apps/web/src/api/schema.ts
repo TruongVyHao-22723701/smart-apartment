@@ -286,6 +286,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tickets/{id}/ai-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gợi ý A1 cho ticket (nhóm, ưu tiên, độ tin cậy, cảnh báo khẩn); lần đầu chạy mô hình rồi lưu */
+        get: operations["A1SuggestionController_forTicket"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai-suggestions/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Người chốt nhóm/ưu tiên; lưu cặp (gợi ý, quyết định), không đổi ticket */
+        post: operations["A1SuggestionController_decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/files": {
         parameters: {
             query?: never;
@@ -3040,6 +3074,50 @@ export interface components {
             by_rule: {
                 [key: string]: number;
             };
+        };
+        AiSuggestionDto: {
+            id: string;
+            /** @enum {string} */
+            engine: "baseline_rules" | "ml_local" | "external_llm";
+            model_name: string;
+            model_version: string;
+            category: string | null;
+            /** @enum {string|null} */
+            priority: "high" | "normal" | null;
+            /** @description 0..1; null với baseline từ khóa (không có độ tin cậy) */
+            confidence: number | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        AiDecisionDto: {
+            human_category: string | null;
+            /** @enum {string|null} */
+            human_priority: "urgent" | "high" | "normal" | null;
+            decided_by: string | null;
+            /** Format: date-time */
+            decided_at: string | null;
+        };
+        TicketAiSuggestionsDto: {
+            ticket_id: string;
+            /**
+             * @description suggested: có gợi ý A1; below_threshold: dưới ngưỡng, không gợi ý (FR-AI-05); baseline: AI tắt/lỗi, chỉ có gợi ý từ khóa (FR-AI-02); manual: AI tắt/lỗi và không có gợi ý, phân loại tay; emergency: ca khẩn không qua AI (FR-AI-03); not_applicable: ticket đã đóng, chưa có gợi ý.
+             * @enum {string}
+             */
+            state: "suggested" | "below_threshold" | "baseline" | "manual" | "emergency" | "not_applicable";
+            /** @description Ngưỡng tin cậy đang áp dụng */
+            threshold: number | null;
+            /** @description FR-AI-03: có dấu hiệu khẩn trong ticket thường. Chỉ cảnh báo, mức ưu tiên giữ nguyên. */
+            urgent_hint: boolean;
+            suggestion: components["schemas"]["AiSuggestionDto"] | null;
+            /** @description Gợi ý mà quyết định của người gắn vào (kể cả khi không hiển thị vì dưới ngưỡng) */
+            decision_id: string | null;
+            decision: components["schemas"]["AiDecisionDto"] | null;
+        };
+        AiDecisionBodyDto: {
+            /** @description Nhóm người chốt; null = không chọn nhóm (bỏ gợi ý) */
+            human_category: string | null;
+            /** @enum {string|null} */
+            human_priority: "urgent" | "high" | "normal" | null;
         };
         FileViewDto: {
             /** @example 1001 */
@@ -6632,6 +6710,144 @@ export interface operations {
             };
             /** @description Lỗi (application/problem+json, api-contract §3) */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    A1SuggestionController_forTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketAiSuggestionsDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    A1SuggestionController_decide: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiDecisionBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketAiSuggestionsDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
