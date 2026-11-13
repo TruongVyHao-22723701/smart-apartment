@@ -13,8 +13,40 @@ export class GateService {
     private readonly units: UnitAreaReader,
   ) {}
 
-  /** Active gates of the unit's building, for a resident who holds a relation on the unit (`gate.list_own`). */
-  async listForUnit(actor: Actor, unitId: string, requestId?: string): Promise<GateListDto> {
+  /**
+   * With `unitId`: active gates of the unit's building, for a resident who holds a relation on the unit
+   * (`gate.list_own`). Without it: active gates of the buildings the caller may scan at (`gate.scan`, guards).
+   */
+  async list(actor: Actor, unitId: string | undefined, requestId?: string): Promise<GateListDto> {
+    return unitId === undefined
+      ? this.listForGuard(actor, requestId)
+      : this.listForUnit(actor, unitId, requestId);
+  }
+
+  private async listForGuard(actor: Actor, requestId?: string): Promise<GateListDto> {
+    await this.enforcer.authorizeAction(actor, 'gate.scan', requestId);
+    const scope = await this.enforcer.scopeFor(actor, 'gate.scan');
+    if (scope.kind !== 'all' && scope.kind !== 'buildings') return { items: [] };
+    return this.tx.run(async (tx) => {
+      let q = tx.db
+        .selectFrom('gate')
+        .select(['id', 'building_id', 'code', 'name'])
+        .where('active', '=', true)
+        .orderBy('building_id')
+        .orderBy('code');
+      if (scope.kind === 'buildings') {
+        if (scope.ids.length === 0) return { items: [] };
+        q = q.where('building_id', 'in', scope.ids);
+      }
+      return { items: await q.execute() };
+    });
+  }
+
+  private async listForUnit(
+    actor: Actor,
+    unitId: string,
+    requestId?: string,
+  ): Promise<GateListDto> {
     await this.enforcer.authorizeAction(actor, 'gate.list_own', requestId);
     const unit = await this.tx.run((tx) => this.units.get(tx, unitId));
     if (!unit) throw notFound();
