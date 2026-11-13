@@ -41,8 +41,9 @@ export class PayNoticeFacts implements OnModuleInit {
   }
 
   /**
-   * FR-PAY-18 item 1: every notice of the period is issued (or replaced / cancelled). PROPOSAL: "hoãn có lý do" has
-   * no state in the data model, so a notice left unissued (held for a missing reading included) blocks the close.
+   * FR-PAY-18 item 1: every notice of the period is issued (or replaced / cancelled). D-134 (2): no deferral without a
+   * recorded reason. A deferral with a reason has no state and no later issue path into a closed period yet, so a
+   * notice left unissued (held for a missing reading included) blocks the close (stricter than the FR, never looser).
    */
   async periodState(
     tx: TxContext,

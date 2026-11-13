@@ -411,7 +411,9 @@ export class AdjustmentService {
           throw unprocessable('TARGET_TXN_MISMATCH', 'Giao dịch không thuộc căn', 'target_txn_id');
         }
       }
-      const credit = await this.ledger.creditBalance(tx, scope.unitId);
+      // D-134 (4): open debt is offset by the Dư có first (the approval does it); only what is left may be refunded.
+      const balance = await this.ledger.unitBalance(tx, scope.unitId);
+      const credit = balance.creditVnd - Math.min(balance.creditVnd, balance.receivableVnd);
       const pending = await tx.db
         .selectFrom('adjustment')
         .select('amount_vnd')
@@ -421,6 +423,13 @@ export class AdjustmentService {
         .execute();
       const held = pending.reduce((s, r) => s + Number(r.amount_vnd), 0);
       if (amount > credit - held) {
+        if (balance.receivableVnd > 0 && amount <= balance.creditVnd - held) {
+          throw unprocessable(
+            'REFUND_UNIT_HAS_DEBT',
+            'Căn còn nợ mở: Dư có bù vào nợ trước, chỉ hoàn phần còn lại sau khi hết nợ',
+            'amount_vnd',
+          );
+        }
         throw unprocessable(
           'REFUND_EXCEEDS_CREDIT',
           'Số hoàn vượt Dư có còn lại của căn (trừ các đề nghị hoàn đang chờ)',

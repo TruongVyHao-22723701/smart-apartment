@@ -551,7 +551,7 @@ Cần một bộ **sinh** QR (khác bộ giải mã). Tiêu chí: tạo phía cl
 | UI-04 | Thân yêu cầu của `POST /gate/backfill` chưa có trong api-contract; nhập bù có được dùng thay cho quét (trừ lượt) không? | Các trường ở §8; nhập bù **không** trừ lượt (FR-QR-10 chỉ nói "ghi bù và đánh dấu") |
 | UI-05 | Bảo vệ không quét được (camera hỏng/QR nhàu): có cho nhập tay mã QR khách không? SRS chỉ cho nhập tay với QR **thiết bị** (FR-QR-03) | Không nhập tay mã khách (mã dài ngẫu nhiên, dễ dò); bảo vệ nhờ cư dân tạo QR mới hoặc dùng nhập bù + ghi chú |
 | UI-06 | Có lưu bản nháp nhập bù cục bộ (IndexedDB) khi mất mạng lâu không? | Không (PII trên máy, NFR-04; SRS không yêu cầu); chỉ nháp trong bộ nhớ trang |
-| UI-07 | Mã QR khách chỉ hiển thị một lần vì DB chỉ lưu băm; cư dân có thể muốn xem lại | Hiển thị một lần + chia sẻ/lưu ảnh; xem lại thì thu hồi và tạo mới. Phương án khác (lưu mã mã hóa) cần quyết định bảo mật, không thêm ở đây |
+| UI-07 | Mã QR khách chỉ hiển thị một lần vì DB chỉ lưu băm; cư dân có thể muốn xem lại | Hiển thị một lần + chia sẻ/lưu ảnh; xem lại thì thu hồi và tạo mới. Phương án khác (lưu mã mã hóa) cần quyết định bảo mật, không thêm ở đây. **Đã chốt 13/11/2026 (người dùng, PR #175):** ngoại lệ duy nhất là gửi lại cùng Idempotency-Key trong 24 giờ, nhận lại đúng mã (dựng bằng HMAC, không lưu mã) |
 | UI-08 | Cần quy ước `Cache-Control: no-store` cho `/api/*` và `/files/*` trong api-contract | Đề xuất bổ sung ở #3; PWA §9 giả định có |
 | UI-09 | Camera của PWA đã cài trên iOS hiện hành có ổn định không (WebKit báo lỗi đến 2024)? | UNKNOWN; PoC trên iPhone thật; nếu lỗi: Bảo vệ/Kỹ thuật dùng Safari tab (không cài); Web Push vẫn chưa duyệt |
 | UI-10 | BQT dùng máy tính bảng/desktop hay có bản mobile? | Responsive từ máy tính bảng; không tối ưu mobile riêng (ASSUMPTION) |
@@ -562,7 +562,7 @@ Cần một bộ **sinh** QR (khác bộ giải mã). Tiêu chí: tạo phía cl
 | UI-15 | Phong cách UX/UI (§1 cuối) | ASSUMPTION mặc định; người dùng sửa được |
 | UI-16 | Lệnh nhập bù (`/gate/backfill`, ghi diễn biến) chưa có trường tương quan với lệnh quét/ghi gốc (ví dụ khóa idempotency gốc) nên máy chủ không tự khử trùng khi phản hồi gốc bị mất (UI-RV-01) | Giao diện đối soát bằng đọc rồi mới cho nhập bù (§3.9, §8); đề nghị #3 cân nhắc trường tương quan hoặc kiểm trùng phía máy chủ qua change request, chưa thêm endpoint/trường ở đây |
 | UI-17 | Cư dân hết quan hệ ở căn A nhưng còn căn B: vào lịch sử căn A thế nào, đúng phạm vi nào? | Vào từ Thêm → Lịch sử, chọn căn đã hết; phạm vi do nhánh `history.read_own` của Policy (security §3 bước 6) quyết định, giao diện chỉ hiển thị phần máy chủ trả; cần ca kiểm: dùng căn B hiện hành và xem lịch sử A không lẫn dữ liệu |
-| UI-18 | Bộ nhớ đệm idempotency của `POST /access-passes` có giữ phản hồi chứa mã QR không (bảo mật của toàn bộ phản hồi, không chỉ bảng `access_pass`)? | Chưa xác định; không đề xuất lưu mã mã hóa. Giữ UI-07 (hiển thị một lần); cần làm rõ ở #2/#3 trước implement |
+| UI-18 | Bộ nhớ đệm idempotency của `POST /access-passes` có giữ phản hồi chứa mã QR không (bảo mật của toàn bộ phản hồi, không chỉ bảng `access_pass`)? | Đã chốt 13/11/2026 (PR #175): cache idempotency không giữ mã; body lưu đã lược `token`, replay dựng lại bằng HMAC. Giữ UI-07 (hiển thị một lần) |
 
 ---
 
