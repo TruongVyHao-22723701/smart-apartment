@@ -1,6 +1,9 @@
 import { Injectable, type OnModuleInit } from '@nestjs/common';
 import { type Actor, PolicyPort } from '../../auth';
 import { FileAccessRegistry, FileReferenceRegistry } from '../../files';
+import { ApprovalPort, AuditService, type TxContext } from '../../platform';
+
+const ADJUSTMENT_SUBJECT = 'adjustment';
 
 /** Every `file_object` column of PAY is a file column FILES must know is taken (AF-014, L9-02). */
 @Injectable()
@@ -9,6 +12,8 @@ export class PayFileReferences implements OnModuleInit {
     private readonly registry: FileReferenceRegistry,
     private readonly access: FileAccessRegistry,
     private readonly policy: PolicyPort,
+    private readonly approvals: ApprovalPort,
+    private readonly audit: AuditService,
   ) {}
 
   onModuleInit(): void {
@@ -35,6 +40,52 @@ export class PayFileReferences implements OnModuleInit {
         String(link.requested_by) === actor.userId &&
         (await this.policy.decide(actor, 'payment.payer_link_read', res)).effect === 'allow'
       );
+    });
+    // Evidence of an adjustment / refund / reversal and of the assignment of an unidentified receipt (#164): bank
+    // slips and statements can carry personal data, so only the roles that decide on the object read it, inside its
+    // building, and every read of someone else's file is audited (D-022, FR-AUD-01).
+    this.access.register(['evidence'], async ({ tx, caller, file }) => {
+      const actor = caller.actor as Actor | undefined;
+      if (!actor) return false;
+      const adj = await tx.db
+        .selectFrom('adjustment')
+        .select(['id', 'building_id', 'unit_id', 'requested_by'])
+        .where('evidence_file_id', '=', file.id)
+        .executeTakeFirst();
+      if (adj) {
+        const res = {
+          type: 'adjustment',
+          id: String(adj.id),
+          buildingId: String(adj.building_id),
+          unitId: String(adj.unit_id),
+        };
+        const allowed =
+          (await this.holds(actor, 'adjustment.approve', res)) ||
+          (String(adj.requested_by) === actor.userId &&
+            (await this.holds(actor, 'adjustment.request', res))) ||
+          ((await this.reachedBqt(tx, res.id)) &&
+            ((await this.holds(actor, 'adjustment.approve_bqt', res)) ||
+              (await this.holds(actor, 'adjustment.read_for_approval', res))));
+        if (allowed) await this.logRead(tx, actor, file.id, 'adjustment', res.id, res.buildingId);
+        return allowed;
+      }
+      const assign = await tx.db
+        .selectFrom('payment_assignment as a')
+        .innerJoin('payment_txn as t', 't.id', 'a.txn_id')
+        .select(['a.id', 't.building_id'])
+        .where('a.evidence_file_id', '=', file.id)
+        .executeTakeFirst();
+      if (!assign) return false;
+      const res = {
+        type: 'payment_assignment',
+        id: String(assign.id),
+        buildingId: String(assign.building_id),
+      };
+      const allowed = await this.holds(actor, 'payment.assign', res);
+      if (allowed) {
+        await this.logRead(tx, actor, file.id, 'payment_assignment', res.id, res.buildingId);
+      }
+      return allowed;
     });
     this.registry.register({
       name: 'payment_assignment.evidence_file_id',
@@ -75,6 +126,38 @@ export class PayFileReferences implements OnModuleInit {
           .where('file_id', '=', fileId)
           .limit(1)
           .executeTakeFirst()) !== undefined,
+    });
+  }
+
+  private async holds(actor: Actor, action: string, res: Record<string, string>): Promise<boolean> {
+    return (await this.policy.decide(actor, action, res)).effect === 'allow';
+  }
+
+  /** The BQT sees an adjustment only once step 1 approved it and step 2 is open or decided. */
+  private async reachedBqt(tx: TxContext, adjustmentId: string): Promise<boolean> {
+    const steps = await this.approvals.listForSubject(tx, {
+      subjectType: ADJUSTMENT_SUBJECT,
+      subjectId: adjustmentId,
+    });
+    return steps.some((st) => st.step === 2);
+  }
+
+  /** Reading evidence of an object is logged with the object, never with the file content. */
+  private async logRead(
+    tx: TxContext,
+    actor: Actor,
+    fileId: string,
+    source: string,
+    sourceId: string,
+    buildingId: string,
+  ): Promise<void> {
+    await this.audit.record(tx, {
+      actorUserId: actor.userId,
+      action: 'payment.evidence_read',
+      objectType: 'file_object',
+      objectId: fileId,
+      buildingId,
+      after: { source, source_id: sourceId },
     });
   }
 }
