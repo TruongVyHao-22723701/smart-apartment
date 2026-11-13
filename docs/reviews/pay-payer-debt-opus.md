@@ -38,3 +38,28 @@ So với: api-contract §8 (dòng `payer-links`, `debt-history`), security-desig
 
 ## Checkpoint
 Done: review đọc tĩnh tại f27db60. Không High. Next: tác giả sửa RV-01, RV-02 (Medium) trước merge theo D-110; Low có thể hoãn có ghi chú.
+
+## Re-check
+**Re-checked at:** `claude/pay-payer-debt@1fac989` (sửa ở c9d62fc, gộp `main` có S08-5). Đọc tĩnh `git diff f27db60 c9d62fc` và tệp tại head; CI PR #164 xanh (checks, chromium); test không chạy lại.
+
+| ID | Verdict | Evidence |
+|---|---|---|
+| RV-01 | Resolved | `verify`: approved mà `!chainApproved` thì `approvals.cancelPending` (lý do bắt buộc, khóa dòng, cùng tx), rồi link `approved`; khớp tiền lệ asset. Test "closes the request when the BQT step is on" bật `BqtStepFlag` + `ApprovalSettingsPort`. |
+| RV-02 | Resolved | `pay.files.ts` đăng ký resolver `['evidence']`: tìm link theo `evidence_file_id`, cho phép khi `payment.payer_verify` cùng tòa hoặc (người đề nghị và `payment.payer_link_read`). Registry gộp nhiều resolver cùng purpose (bất kỳ cái nào true), nên không tranh chấp với module khác. Test: BQL A, người đề nghị ≠ 404; KT khác và BQL B = 404. Ghi chú Low: test chỉ kiểm `not 404` (tệp không có byte); chú thích nói "or record payments there" nhưng code không có nhánh `payment.record` (đúng với phạm vi đã nêu trong Author response). |
+| RV-03 | Resolved (thiếu test) | 409 `PAYMENT_ALREADY_REVERSED` khi tạo đề nghị. Còn Low: không kiểm lại ở `verify` (phiếu bị đảo sau khi đề nghị vẫn duyệt được); test có thể chèn dòng `reversal` trực tiếp bằng pool owner, không cần luồng điều chỉnh. |
+| RV-04 | Resolved (mặc định, chờ người dùng) | Unique index `payment_payer_link_approved_key (txn_id) WHERE status='approved'` + map 409 `PAYER_ALREADY_VERIFIED`; lỗi xảy ra sau `decide` nhưng cùng tx nên bước duyệt rollback, link thứ hai vẫn `pending` (test kiểm). Hai lần duyệt đồng thời trên hai link của cùng phiếu: index chặn ở commit, an toàn. |
+| RV-05 | Deferred (chấp nhận) | Low, chỉ lộ id. |
+| RV-06 | Resolved | Lọc `requested_by` / `building_id IN verifyIds` trong SQL trước `limit`. |
+| RV-07 | Deferred (chấp nhận) | Lệch chữ hợp đồng, không rò. |
+
+**Mới:**
+| ID | Severity | Location | Finding | Suggested change |
+|---|---|---|---|---|
+| RV-08 | Medium (chặn merge, quy trình) | `db/migrations/20261113110000_pay_payer_link.sql` | `main` đã có `20261113120000_mtr_catalogue_write.sql` (#158), nhánh chưa gộp. `db/tools/migrate.mjs` chạy `checkOrder: true`: DB đã áp migration 120000 (staging, máy dev theo `main`) sẽ từ chối migration 110000 đứng trước. FACT: `git log origin/claude/pay-payer-debt..origin/main`, migrate.mjs dòng 50. | Rebase/gộp `main`, đổi tên migration sang mốc sau `20261113120000`, chạy lại `db:types`, `openapi`, `api:client` (AGENTS.md § S02…S19). |
+
+**Đã kiểm, không thấy lỗi mới:** gộp S08-5 không chạm luồng liên kết (không ghi tiền/sổ cái; `pay.module.ts` khai đủ provider); quyền theo tòa giữ nguyên (resolver và list dùng cùng `PolicyPort`/scope); không race tiền vì liên kết không đổi số dư.
+
+**Kết luận:** RV-01, RV-02 (Medium) đã đóng. Còn một Medium mở: RV-08 (thứ tự migration) phải sửa trước merge. Low còn lại có thể hoãn.
+
+## Checkpoint (re-check)
+Done: re-check tại 1fac989. Open: RV-08 (Medium) trước merge; câu hỏi RV-04/RV-02 vẫn chờ người dùng (mặc định đã áp). Next: tác giả rebase + đổi tên migration, CI xanh, rồi merge theo D-110.
