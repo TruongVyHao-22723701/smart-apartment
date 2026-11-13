@@ -25,7 +25,7 @@ const requestId = (req: GateRequest) => (req.id === undefined ? undefined : Stri
 /** Per guard and gate: a guess at a pass code from one chốt cannot ride on another's allowance (L0B-3). */
 const byGate = (req: { body?: unknown }): string | undefined => {
   const id = (req.body as { gate_id?: unknown } | undefined)?.gate_id;
-  return typeof id === 'string' && id.length <= 20 ? id : undefined;
+  return typeof id === 'string' && /^\d{1,18}$/.test(id) ? BigInt(id).toString() : undefined;
 };
 
 /**

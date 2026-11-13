@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { type Actor, PolicyEnforcer } from '../../auth';
-import { TxRunner } from '../../platform';
+import { AppError, TxRunner } from '../../platform';
 import { UnitAreaReader } from '../res';
 import { notFound } from './qr.common';
 import type { GateListDto } from './qr.dto';
@@ -24,8 +24,13 @@ export class GateService {
   }
 
   private async listForGuard(actor: Actor, requestId?: string): Promise<GateListDto> {
-    await this.enforcer.authorizeAction(actor, 'gate.scan', requestId);
     const scope = await this.enforcer.scopeFor(actor, 'gate.scan');
+    // Nobody but a scanner may list without a unit: for everyone else the parameter is still required (S14-2).
+    if (scope.kind === 'none')
+      throw new AppError(400, 'VALIDATION', 'Thiếu unit_id', undefined, [
+        { field: 'unit_id', code: 'required' },
+      ]);
+    await this.enforcer.authorizeAction(actor, 'gate.scan', requestId);
     if (scope.kind !== 'all' && scope.kind !== 'buildings') return { items: [] };
     return this.tx.run(async (tx) => {
       let q = tx.db

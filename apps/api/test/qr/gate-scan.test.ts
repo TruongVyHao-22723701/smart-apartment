@@ -582,7 +582,7 @@ describe.skipIf(!hasDb)('QR guard scan (T08-S14-3)', { timeout: 120_000 }, () =>
       const ids = (res.body.items as { id: string }[]).map((g) => g.id);
       expect(ids).toContain(gateA);
       expect(ids).not.toContain(gateB);
-      await get(r.session, '/gates').expect(403);
+      await get(r.session, '/gates').expect(400);
       const own = await get(r.session, `/gates?unit_id=${r.unit}`).expect(200);
       expect((own.body.items as { id: string }[]).map((g) => g.id)).toContain(gateA);
     });

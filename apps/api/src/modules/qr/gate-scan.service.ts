@@ -97,7 +97,7 @@ export class GateScanService {
     return this.tx.run(async (tx) => {
       await this.requireEnabled(tx, gate);
       const seen = await this.find(tx, gate, hashToken(input.token));
-      const entry = await this.entryReasonOf(tx, seen, gate);
+      const entry = await this.entryReasonOf(tx, seen, gate, this.clock.now());
       const labels = await this.labels(tx, seen);
       // Exit never blocks (FR-QR-08): `reason` only tells what an entry would meet.
       const wouldAllow = input.direction === 'out' || entry === 'ok';
@@ -194,7 +194,7 @@ export class GateScanService {
 
     // Entry: re-check inside this transaction, then take the use atomically. Everything that only reads is done
     // before the UPDATE, so the row lock a parallel scan waits on is held for the UPDATE, the log insert and commit.
-    let reason = await this.entryReasonOf(tx, seen, gate);
+    let reason = await this.entryReasonOf(tx, seen, gate, now);
     const labels = await this.labels(tx, seen);
     if (reason === 'ok') {
       const taken = await tx.db
@@ -215,7 +215,7 @@ export class GateScanService {
       }
       // Lost the race (another scan took the last use, or the pass was revoked meanwhile): read the new state.
       const fresh = await this.find(tx, gate, hash);
-      reason = await this.entryReasonOf(tx, fresh, gate);
+      reason = await this.entryReasonOf(tx, fresh, gate, now);
       if (reason === 'ok') reason = 'no_uses';
       labels.remaining_uses = fresh.pass?.remaining_uses ?? null;
     }
@@ -267,10 +267,15 @@ export class GateScanService {
   }
 
   /** The reason for an entry, including a creator whose relation no longer gives rights. */
-  private async entryReasonOf(tx: TxContext, seen: Seen, gate: GateRow): Promise<ScanReason> {
+  private async entryReasonOf(
+    tx: TxContext,
+    seen: Seen,
+    gate: GateRow,
+    now: Date,
+  ): Promise<ScanReason> {
     const pass = seen.pass;
     if (!pass) return 'unknown';
-    // Another building's code is unknown here: its details are never shown to this gate.
+    // Another building's code: reason `gate`, and its details are never shown to this gate.
     if (!seen.sameBuilding) return 'gate';
     const items = await this.residencies.forUnit(tx, pass.unit_id);
     const today = this.clock.today();
@@ -281,7 +286,7 @@ export class GateScanService {
         { status: creator.status, validFrom: creator.validFrom, validTo: creator.validTo },
         today,
       );
-    return entryReason(pass, gate.id, this.clock.now(), effective);
+    return entryReason(pass, gate.id, now, effective);
   }
 
   private async labels(
