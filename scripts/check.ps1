@@ -26,6 +26,18 @@ Write-Host '== decision-log =='
 $out = (& $py @pyArgs '.claude/skills/decision-log-keeper/scripts/declog.py' 'check' 2>&1 | Out-String)
 if ($out -match '(^|\s)0 l') { Write-Host ('OK  ' + $out.Trim()) } else { Write-Host $out; $failed = $true }
 
+Write-Host '== migration order =='
+# A migration new on this branch must sort after the newest one on origin/main (migrate.mjs checkOrder).
+$mainMig = @(git ls-tree --name-only origin/main db/migrations/ 2>$null | ForEach-Object { Split-Path $_ -Leaf })
+if ($mainMig.Count -eq 0) { Write-Host 'SKIP origin/main not available' }
+else {
+    $newest = ($mainMig | Sort-Object | Select-Object -Last 1)
+    $mine = @(Get-ChildItem db/migrations -Filter *.sql -ErrorAction SilentlyContinue | ForEach-Object { $_.Name } | Where-Object { $mainMig -notcontains $_ })
+    $bad = @($mine | Where-Object { $_ -lt $newest })
+    if ($bad.Count -gt 0) { Write-Host ('FAIL: migration(s) older than newest on main (' + $newest + '): ' + ($bad -join ', ') + ' - rename to a later timestamp'); $failed = $true }
+    else { Write-Host 'OK  new migrations sort after origin/main' }
+}
+
 Write-Host '== secret scan =='
 if ($Staged) { $files = git -c core.quotepath=off diff --cached --name-only --diff-filter=ACM } else { $files = git -c core.quotepath=off ls-files }
 $skip = '^(scripts/check\.ps1|\.claude/skills/)'
