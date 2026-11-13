@@ -56,3 +56,5 @@ Cập nhật bằng skill `session-retro`. Định dạng: `[tag] điều xảy 
 - [thiết kế] Bí mật trong phản hồi idempotency (mã QR) → lưu body đã lược bí mật (`strip`), replay dựng lại bằng HMAC (`passToken`); không lưu thô, không mã hóa phục hồi được.
 - [quy-trình] S18-1: chạy `npm test` đầy đủ khi máy có ≥3 session/DB khác thì fee/mnt timeout hàng loạt và vitest treo; chạy theo thư mục liên quan, để CI chạy toàn bộ, và kill node theo đường dẫn worktree.
 - [lỗi] Bash heredoc dài nhiều tệp lỗi 'unexpected EOF'; dùng Write cho từng tệp.
+- [lỗi] `deps:check` bắt chuỗi `'ticket'`/`'ticket.triage'` trong module khác (khớp tên bảng) → lấy từ hằng export của module chủ (`TICKET_OBJECT_TYPE`), chạy `deps:check` ngay sau khi viết dịch vụ chéo module.
+- [quy-trình] Rebase nhánh đã push cần force → bị chặn (AGENTS cấm): rebase xong push sang nhánh `-v2` rồi mở PR; DB test dùng lại nhiều lần có dữ liệu thừa làm ca "ít tải nhất"/đồng thời fail → `db:reset` trước khi kết luận lỗi.
