@@ -42,7 +42,7 @@ const CONFIG: AuthConfig = {
 };
 const TX = {} as TxContext;
 
-describe('BqtSwitch / SwitchBqtStepFlag / Policy (no database)', () => {
+describe('BqtSwitch / OpenBqtStepFlag / Policy (no database)', () => {
   const clock = new FixedClock(new Date('2026-11-13T03:00:00Z'));
   const bqtRep: Actor = {
     userId: '7',

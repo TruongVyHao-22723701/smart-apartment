@@ -75,4 +75,42 @@ M1–M4, opus re-check (thay đổi auth/Policy bắt buộc opus review theo D-
 - M2: sửa. Reader luôn đọc cấp dự án (`building null`); settings bỏ qua tòa; test: hàng cấp tòa lạc không mở bước BQT.
 - M3: sửa. `BqtSwitch` giữ đáp án tốt 5 giây (theo `Clock`), lỗi không cache, có log; `bind` chỉ một lần (Low).
 - M4: sửa. Test dương/âm cho `PolicyService` với `SwitchBqtStepFlag` (bật/tắt/chưa gắn/lỗi) và test cache.
-- M1: CHƯA sửa, chờ người dùng (ASK bảo mật). Tắt công tắc khi đã có bước 2 treo làm kẹt đề nghị vì Policy từ chối mọi `*_bqt`. Mặc định đề xuất của reviewer: công tắc chỉ chặn TẠO bước 2 mới, bước đã có vẫn quyết định được (đổi security §3 bước 7, cần opus re-check). Cho tới đó: chỉ bật khi chấp nhận không tắt lại, hoặc tắt khi không còn bước 2 treo.
+- M1: sửa (người dùng chọn mặc định, 13/11/2026): bước BQT đã tạo vẫn quyết định được khi công tắc tắt; công tắc chỉ chặn TẠO bước 2 (`ApprovalSettingsPort.bqtStepEnabled`). Code: `OpenBqtStepFlag` (auth/policy/types.ts) thay `SwitchBqtStepFlag`, Policy không đóng `*_bqt`. Bước 7 security §3 vẫn đúng ở nghĩa "bước BQT chỉ tồn tại khi bật lúc tạo"; ô `D (nếu bật)` (security §5.2) nay hiểu là bật lúc tạo bước. Test: `bqt-step.test.ts` (Policy luôn mở, settings theo công tắc, cache); `test/mnt` dùng cờ mở như production: BQT_REP duyệt kế hoạch khi công tắc tắt ⇒ 403 (action `maintenance_plan.approve` của bước 1), khi bật mà bước 1 chưa xong ⇒ 403; `test/cfg/config-write` (cờ thật) BQT_REP duyệt đề nghị bước 1 ⇒ 403. Lô phí/thay thế/điều chỉnh: chặn bằng trạng thái đối tượng và `ApprovalPort` (opus re-check bên dưới).
+
+## Re-check M1 (opus, 13/11/2026)
+- Phạm vi: nhánh `claude/auth-bqt-flag` (HEAD 27bd376), chỉ đọc code; không chạy test/DB.
+- Kết luận: **M1 đã giải quyết**; M2 hết tác dụng (Policy không còn đọc công tắc). Không có High/Medium mới. **Không chặn merge.**
+
+### Đã kiểm: mọi `*_bqt` cần một bước 2 PENDING
+- Chốt chung: `pg-approval.service.ts:191` (chỉ `pending`, `APPROVAL_NOT_PENDING`) và `:200` (vai trò người duyệt phải chứa `step_role`).
+  Không có bước 2 thì BQT_REP không có hàng nào để quyết định.
+- Lô phí: `fee/batch.service.ts:717` (status `pending_bqt`) + `:721` `pendingStep(…, 2)`; trả về `:765-781` (khớp `step_role`,
+  chỉ `review` được rút) ⇒ BQT_REP gặp bước 1 (vai trò BQL) thì nhận `FORBIDDEN_STEP`.
+- Thay thế thông báo: `fee/replacement.service.ts:447`, `:452`; trả về `:483-492`, cùng quy tắc.
+- Điều chỉnh: `pay/adjustment.service.ts:563-565` (bước pending thấp nhất), `:619` (`approve_bqt` chỉ khi bước 2 là bước hiện tại).
+- Kế hoạch bảo trì: `mnt/plan.service.ts:234-245` và `:256-263` (bước từ phê duyệt pending, `!pending` ⇒ lỗi).
+- Đề nghị cấu hình: `cfg/change-request.service.ts:158-168` (action theo `step_role` của bước pending).
+- `grants.ts` chỉ có 4 action `_bqt` (dòng 28, 69, 75, 106), đều đi qua các chốt trên. `@RequireAction('fee_notice.approve_bqt')`
+  ở `fee.controller.ts:179`, `:359` còn bị chốt trong service.
+
+### Danh sách
+- `read_for_approval` không kết thúc bằng `_bqt` nên trước đây công tắc cũng không đóng nó. Danh sách không đổi: lô `batch.service.ts:173-186`
+  (dùng `read`/`read_for_approval`, lọc `pending_bqt|approved|issued`), thông báo `notice.service.ts:190`, điều chỉnh
+  `adjustment.service.ts:851-886` (`approve_bqt` cũng bị gắn `bqtOnly`, lọc từng hàng), tệp `pay.files.ts:67`. Không thấy lộ thêm.
+
+### Low
+- L-R1: `tests/authz/harness/policy.test.ts:143-151` vẫn khẳng định Policy từ chối `bqt_step_disabled` với cờ mặc định (đóng), còn
+  production dùng `OpenBqtStepFlag`. Test vẫn qua nhưng kiểm một cấu hình không chạy thật. Đề xuất: đổi thành kiểm `OpenBqtStepFlag` ⇒ allow,
+  hoặc ghi rõ "chỉ là cờ mặc định của harness". Nhánh `policy.service.ts:64`, `:88` giờ chỉ dùng cho harness.
+- L-R2: tên `describe` ở `apps/api/test/auth/bqt-step.test.ts:45` còn nhắc `SwitchBqtStepFlag` (class đã bỏ).
+- L-R3: lỗi đọc ⇒ `BqtSwitch` trả `false` ⇒ tạo chuỗi chỉ một bước (giám sát ít hơn), chỉ có log. Rủi ro thấp: lỗi DB thường làm hỏng luôn
+  giao dịch tạo. Cache 5 s chỉ ảnh hưởng việc tạo: bước tạo theo giá trị cũ vẫn quyết định được ⇒ vô hại.
+- Chưa kiểm (ASSUMPTION): lời văn security §3 bước 7, `permission-matrix.json`/api-contract về "công tắc chặn `*_bqt`"; fixture NT-A
+  (`tests/authz/fixtures/*.json`) chạy với cờ nào. Tác giả nên grep và cập nhật trước khi merge nếu có câu nào nói Policy đóng `*_bqt`.
+
+### Checkpoint
+Done: re-check M1. Quyết định: không. Next: tác giả xử lý L-R1, L-R2 (tùy), rà lời văn tài liệu; merge khi CI xanh.
+
+## Author response — re-check M1
+- L-R2: sửa (tên `describe`). L-R1: giữ; `tests/authz/harness/policy.test.ts` kiểm cờ mặc định đóng của harness (lớp `ClosedBqtStepFlag` còn tồn tại), không phải cấu hình production.
+- L-R3: chấp nhận; lỗi đọc công tắc ⇒ chuỗi một bước, có log (ghi nhận).
