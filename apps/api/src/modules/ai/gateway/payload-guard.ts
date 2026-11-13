@@ -21,11 +21,19 @@ export interface GuardVerdict {
   ok: boolean;
   /** Distinct reason codes only; never the offending value. */
   reasons: GuardReason[];
+  /**
+   * RV-12 "inspect what you send": the JSON-normalised copy that was inspected (present only when `ok`). A caller
+   * that ever sends a payload must send THIS value, not the original object (getters, Proxies and `toJSON` could
+   * serialise differently from what was checked).
+   */
+  payload?: unknown;
 }
 
 const MAX_NODES = 2_000;
 const MAX_DEPTH = 8;
 const MAX_STRING = 8_000;
+/** RV-13: total characters inspected per payload; more is `too_large` and the scan stops (bounds the CPU spent). */
+const MAX_TOTAL_CHARS = 32_000;
 
 // Vietnamese mobile/landline numbers, with or without +84, brackets and separators (matched on NFKC text,
 // so full-width digits count). Bounded quantifiers only: no input can make a pattern backtrack badly.
@@ -50,49 +58,98 @@ export class PayloadGuard {
   inspect(payload: unknown, approvedKeys?: ReadonlySet<string>): GuardVerdict {
     const reasons = new Set<GuardReason>();
     if (approvedKeys === undefined) reasons.add('no_approved_schema');
+    try {
+      this.structure(payload, reasons);
+    } catch {
+      reasons.add('unapproved_field'); // a throwing getter/Proxy: not inspectable, so blocked
+    }
+    // RV-12: the content check runs on the JSON copy, the one that would actually be serialised and sent.
+    let normalized: unknown = null;
+    try {
+      const json = JSON.stringify(payload);
+      normalized = json === undefined ? null : (JSON.parse(json) as unknown);
+    } catch {
+      reasons.add('unapproved_field'); // circular, BigInt, throwing getter/toJSON: not inspectable
+    }
+    const budget = { chars: 0 };
+    if (!reasons.has('unapproved_field')) this.content(normalized, approvedKeys, reasons, budget);
+    const ok = reasons.size === 0;
+    return { ok, reasons: [...reasons], ...(ok ? { payload: normalized } : {}) };
+  }
+
+  /** Shape of the ORIGINAL value: binary data, non-plain objects and size limits. No text is read here. */
+  private structure(root: unknown, reasons: Set<GuardReason>): void {
     let nodes = 0;
     const walk = (value: unknown, depth: number): void => {
       if (++nodes > MAX_NODES || depth > MAX_DEPTH) {
         reasons.add('too_large');
         return;
       }
-      if (value === null || value === undefined || typeof value === 'number') return;
-      if (typeof value === 'boolean') return;
-      if (typeof value === 'string') return this.text(value, reasons);
+      if (value === null || value === undefined) return;
+      if (typeof value !== 'object') {
+        if (typeof value === 'function' || typeof value === 'symbol' || typeof value === 'bigint')
+          reasons.add('unapproved_field');
+        return;
+      }
       if (ArrayBuffer.isView(value) || value instanceof ArrayBuffer || value instanceof Blob) {
         reasons.add('binary_or_image');
         return;
       }
       if (Array.isArray(value)) {
-        for (const v of value) walk(v, depth + 1);
-        return;
-      }
-      if (typeof value === 'object') {
-        // Only plain data is inspectable: a Map/Set/class instance/`toJSON` object could hide values from this walk
-        // or serialise differently from what was inspected.
-        const proto = Object.getPrototypeOf(value) as unknown;
-        if ((proto !== Object.prototype && proto !== null) || 'toJSON' in value) {
+        // A subclass or an array with `toJSON` could serialise differently from what is walked.
+        if (Object.getPrototypeOf(value) !== Array.prototype || 'toJSON' in value) {
           reasons.add('unapproved_field');
           return;
         }
-        for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-          if (approvedKeys !== undefined && !approvedKeys.has(k)) reasons.add('unapproved_field');
-          this.text(k, reasons); // a key such as "0912345678" is still a leak
-          walk(v, depth + 1);
-        }
+        for (const v of value) walk(v, depth + 1);
         return;
       }
-      reasons.add('unapproved_field'); // function, symbol, bigint …
+      // Only plain data is inspectable: a Map/Set/class instance/`toJSON` object could hide values from this walk.
+      const proto = Object.getPrototypeOf(value) as unknown;
+      if ((proto !== Object.prototype && proto !== null) || 'toJSON' in value) {
+        reasons.add('unapproved_field');
+        return;
+      }
+      for (const v of Object.values(value as Record<string, unknown>)) walk(v, depth + 1);
     };
-    walk(payload, 0);
-    return { ok: reasons.size === 0, reasons: [...reasons] };
+    walk(root, 0);
   }
 
-  private text(raw: string, reasons: Set<GuardReason>): void {
+  /** Text of the JSON copy: keys and strings, within a total budget (RV-13). */
+  private content(
+    root: unknown,
+    approvedKeys: ReadonlySet<string> | undefined,
+    reasons: Set<GuardReason>,
+    budget: { chars: number },
+  ): void {
+    const walk = (value: unknown): void => {
+      if (budget.chars > MAX_TOTAL_CHARS) return;
+      if (typeof value === 'string') return this.text(value, reasons, budget);
+      if (Array.isArray(value)) {
+        for (const v of value) walk(v);
+        return;
+      }
+      if (typeof value === 'object' && value !== null) {
+        for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+          if (approvedKeys !== undefined && !approvedKeys.has(k)) reasons.add('unapproved_field');
+          this.text(k, reasons, budget); // a key such as "0912345678" is still a leak
+          walk(v);
+        }
+      }
+    };
+    walk(root);
+  }
+
+  private text(raw: string, reasons: Set<GuardReason>, budget: { chars: number }): void {
     let s = raw;
     if (s.length > MAX_STRING) {
       reasons.add('too_large');
       s = s.slice(0, MAX_STRING);
+    }
+    budget.chars += s.length;
+    if (budget.chars > MAX_TOTAL_CHARS) {
+      reasons.add('too_large'); // the scan stops here: a blocked payload needs no further reading
+      return;
     }
     if (DATA_URI.test(s) || LONG_BASE64.test(s)) reasons.add('binary_or_image');
     // Match on NFKC text without diacritics, lower-cased: "căn hộ", NFD forms and full-width digits all fold.
