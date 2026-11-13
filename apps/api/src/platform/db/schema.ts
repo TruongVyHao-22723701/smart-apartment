@@ -27,6 +27,10 @@ export type DataOrigin = "real" | "simulated" | "synthetic";
 
 export type DeliveryStatus = "delivered" | "failed" | "queued" | "read" | "sent";
 
+export type FlagConclusion = "confirmed" | "false_alarm" | "unknown";
+
+export type FlagStatus = "closed" | "open";
+
 export type Generated<T> = T extends ColumnType<infer S, infer I, infer U>
   ? ColumnType<S, I | undefined, U>
   : ColumnType<T, T | undefined, T>;
@@ -54,6 +58,8 @@ export type LedgerAccount = "receivable" | "unit_credit";
 export type LedgerEntryType = "adjustment" | "allocation" | "charge" | "credit_apply" | "credit_in" | "refund" | "reversal";
 
 export type MeterKind = "master" | "unit";
+
+export type Numeric = ColumnType<string, number | string, number | string>;
 
 export type PassKind = "construction" | "guest" | "move" | "shipper";
 
@@ -247,6 +253,21 @@ export interface Announcement {
   unit_id: Int8 | null;
   valid_from: Timestamp;
   valid_until: Timestamp | null;
+}
+
+export interface AnomalyFlag {
+  building_id: Int8;
+  closed_at: Timestamp | null;
+  closed_by: Int8 | null;
+  conclusion: FlagConclusion | null;
+  created_at: Generated<Timestamp>;
+  data_origin: DataOrigin;
+  id: Generated<Int8>;
+  params_snapshot: Json;
+  reading_id: Int8 | null;
+  rule_code: string;
+  status: Generated<FlagStatus>;
+  unit_id: Int8 | null;
 }
 
 export interface ApprovalRequest {
@@ -1151,6 +1172,18 @@ export interface VReportTicketOpen {
   status: string | null;
 }
 
+export interface VReportWaterLoss {
+  building_id: Int8 | null;
+  loss_m3_x1000: Numeric | null;
+  loss_pct: Numeric | null;
+  master_m3_x1000: Numeric | null;
+  missing_units: Int8 | null;
+  period_code: string | null;
+  period_id: Int8 | null;
+  unit_count: Int8 | null;
+  units_m3_x1000: Numeric | null;
+}
+
 export interface VUnitBalance {
   credit_vnd: Int8 | null;
   receivable_vnd: Int8 | null;
@@ -1205,6 +1238,7 @@ export interface DB {
   amenity_rule: AmenityRule;
   amenity_slot_load: AmenitySlotLoad;
   announcement: Announcement;
+  anomaly_flag: AnomalyFlag;
   approval_request: ApprovalRequest;
   asset: Asset;
   attachment: Attachment;
@@ -1266,6 +1300,7 @@ export interface DB {
   v_report_maintenance_open: VReportMaintenanceOpen;
   v_report_meter_anomaly: VReportMeterAnomaly;
   v_report_ticket_open: VReportTicketOpen;
+  v_report_water_loss: VReportWaterLoss;
   v_unit_balance: VUnitBalance;
   vehicle: Vehicle;
   water_tier: WaterTier;

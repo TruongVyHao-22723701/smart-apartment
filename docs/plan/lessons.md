@@ -51,3 +51,5 @@ Cập nhật bằng skill `session-retro`. Định dạng: `[tag] điều xảy 
 - [token] Subagent opus review dừng ở giới hạn 25 lượt chưa viết báo cáo → giao kèm "viết tệp review trước lượt ~20", và gửi re-check với giới hạn số tool call.
 - [lỗi] Module L5 (ops) không được gọi tên bảng của platform/module khác trong chuỗi (kể cả `'audit_log'`, `'meter_replacement'` làm nhãn) → đặt SQL bảng platform vào cổng platform (`AuditReader`), đặt tên nhãn khác tên bảng; chỉ đọc view `v_report_*`.
 - [thiết kế] Báo cáo/xuất không được nhóm theo cột văn bản tự do (`ticket.category`) và bộ lọc theo người/đối tượng/ngày trên đường "chỉ tổng hợp" của BQT dựng lại được hành vi cá nhân (opus M1/M2) → nhóm theo enum, từ chối các bộ lọc đó khi vai chỉ có quyền tổng hợp.
+- [quy-trình] S18-1: chạy `npm test` đầy đủ khi máy có ≥3 session/DB khác thì fee/mnt timeout hàng loạt và vitest treo; chạy theo thư mục liên quan, để CI chạy toàn bộ, và kill node theo đường dẫn worktree.
+- [lỗi] Bash heredoc dài nhiều tệp lỗi 'unexpected EOF'; dùng Write cho từng tệp.
