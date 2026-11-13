@@ -159,6 +159,30 @@ export interface AiControlEvent {
   reason: string;
 }
 
+export interface AiSuggestion {
+  confidence: Numeric | null;
+  created_at: Generated<Timestamp>;
+  decided_at: Timestamp | null;
+  decided_by: Int8 | null;
+  engine: string;
+  human_category: string | null;
+  human_priority: string | null;
+  id: Generated<Int8>;
+  model_name: string;
+  model_version: string;
+  /**
+   * false khi độ tin cậy dưới ngưỡng cấu hình (FR-AI-05): có dòng để đánh giá, không hiển thị gợi ý.
+   */
+  shown: Generated<boolean>;
+  suggested_category: string | null;
+  suggested_priority: string | null;
+  ticket_id: Int8;
+  /**
+   * FR-AI-03: có dấu hiệu khẩn trong ticket thường (cảnh báo, không đổi ưu tiên).
+   */
+  urgent_hint: Generated<boolean>;
+}
+
 export interface AiUsageLog {
   at: Generated<Timestamp>;
   branch: string;
@@ -1232,6 +1256,7 @@ export interface DB {
   access_pass: AccessPass;
   adjustment: Adjustment;
   ai_control_event: AiControlEvent;
+  ai_suggestion: AiSuggestion;
   ai_usage_log: AiUsageLog;
   amenity: Amenity;
   amenity_booking: AmenityBooking;

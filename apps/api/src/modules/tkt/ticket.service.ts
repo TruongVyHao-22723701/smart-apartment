@@ -64,6 +64,16 @@ type TicketRow = Selectable<DB['ticket']>;
 type WorkOrderRow = Selectable<DB['work_order']>;
 
 const OWNER = 'ticket';
+
+/** What `triageFacts` returns to the AI module. */
+export interface TriageFacts {
+  ticketId: string;
+  buildingId: string;
+  description: string;
+  /** false once the ticket is closed (no new suggestion is generated). */
+  open: boolean;
+  emergency: boolean;
+}
 const iso = (d: Date | null) => (d === null ? null : d.toISOString());
 
 /**
@@ -1141,6 +1151,42 @@ export class TicketService {
         id: row.id,
         buildingId: row.building_id,
         ...(row.unit_id === null ? {} : { unitId: row.unit_id }),
+      }
+    );
+  }
+
+  /**
+   * What the AI module (A1, S16-2) may read about a ticket: the text and the facts that decide whether AI
+   * may touch it at all. NO authorization here: the caller must have passed `authorizeObject` with
+   * `ticket.triage` on `ticketRef(id)` first. `emergency` = filed as an urgent report, linked to an incident
+   * or already at urgent priority (FR-AI-03, BR-753: an emergency never goes through AI).
+   */
+  async triageFacts(id: string): Promise<TriageFacts | undefined> {
+    const row = await this.tx.run(({ db }) =>
+      db
+        .selectFrom('ticket')
+        .select([
+          'id',
+          'building_id',
+          'description',
+          'status',
+          'priority',
+          'priority_selected',
+          'incident_id',
+        ])
+        .where('id', '=', id)
+        .executeTakeFirst(),
+    );
+    return (
+      row && {
+        ticketId: row.id,
+        buildingId: row.building_id,
+        description: row.description,
+        open: row.status !== 'closed',
+        emergency:
+          row.incident_id !== null ||
+          row.priority === 'urgent' ||
+          row.priority_selected === 'urgent',
       }
     );
   }
