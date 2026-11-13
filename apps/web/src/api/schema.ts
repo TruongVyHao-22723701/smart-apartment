@@ -2664,7 +2664,7 @@ export interface paths {
         /** QR của căn (cư dân) hoặc của tòa (BQL, Hành chính) */
         get: operations["AccessPassController_list"];
         put?: never;
-        /** Tạo QR khách/shipper (giới hạn QR hiệu lực mỗi căn); mã chỉ trả một lần */
+        /** Tạo QR khách/shipper (giới hạn QR hiệu lực mỗi căn); mã chỉ trả lúc tạo (gửi lại cùng Idempotency-Key trong 24 giờ nhận lại đúng mã) */
         post: operations["AccessPassController_create"];
         delete?: never;
         options?: never;
@@ -5164,7 +5164,7 @@ export interface components {
             /** Format: date-time */
             revoked_at: string | null;
             revoke_reason: string | null;
-            /** @description Mã để dựng QR. Chỉ trả MỘT LẦN ở lúc tạo (máy chủ chỉ lưu SHA-256); không có cách lấy lại. */
+            /** @description Mã để dựng QR. Chỉ trả ở lúc tạo (máy chủ chỉ lưu SHA-256); không có cách lấy lại, trừ khi gửi lại cùng Idempotency-Key trong 24 giờ (nhận lại đúng mã đó). */
             token: string;
         };
         RevokeAccessPassDto: {

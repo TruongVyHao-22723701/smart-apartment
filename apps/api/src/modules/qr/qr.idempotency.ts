@@ -22,6 +22,11 @@ export async function idempotent<T>(
   status: number,
   run: () => Promise<T>,
   required = false,
+  /**
+   * For a response that carries a secret (a pass code): `strip` makes the copy kept for 24 h, `restore` rebuilds the
+   * secret from it on a replay, so the table never holds the secret itself.
+   */
+  secret?: { strip: (result: T) => unknown; restore: (stored: unknown) => T },
 ): Promise<T> {
   if (req.idempotencyKey === undefined) {
     if (required) {
@@ -37,8 +42,13 @@ export async function idempotent<T>(
     endpoint: normalizeEndpoint(req.method, req.url),
     requestHash: requestHash(body),
   });
-  if (claim.kind === 'replay') return claim.body as T;
+  if (claim.kind === 'replay') return secret ? secret.restore(claim.body) : (claim.body as T);
   const result = await run();
-  await idempotency.complete(tx, req.idempotencyKey, status, result);
+  await idempotency.complete(
+    tx,
+    req.idempotencyKey,
+    status,
+    secret ? secret.strip(result) : result,
+  );
   return result;
 }

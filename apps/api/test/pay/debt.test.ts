@@ -408,6 +408,36 @@ describe.skipIf(!hasDb)(
       expect(p2.body.next_cursor).toBeNull();
     });
 
+    it('receivable.read_own follows the live residency: two units both show, a moved-out unit disappears (review RV-08)', async () => {
+      const u1 = await newUnit();
+      const u2 = await newUnit();
+      const r1 = await owe(u1, 'management', 100_000, '2026-10-10');
+      const r2 = await owe(u2, 'water', 70_000, '2026-10-10');
+      const res = await resident(u1, bldA);
+      // The same person also lives in u2 (a second approved relation; role assignments come with the residency).
+      const person = (await owner.query(`SELECT person_id FROM residency WHERE unit_id = $1`, [u1]))
+        .rows[0].person_id;
+      await owner.query(
+        `INSERT INTO residency (person_id, unit_id, building_id, type, status, valid_from, approved_by, approved_at, created_by)
+         VALUES ($1, $2, $3, 'tenant', 'active', '2026-01-01', $4, now(), $5)`,
+        [person, u2, bldA, treasA.userId, user],
+      );
+      const both = await get(res, '/receivables?limit=100').expect(200);
+      expect((both.body.items as { id: string }[]).map((i) => i.id).sort()).toEqual(
+        [r1.receivableId, r2.receivableId].sort(),
+      );
+      // The relation on u1 ends: u1's debt, credit and receipts are no longer the person's to read.
+      await owner.query(
+        `UPDATE residency SET status = 'ended', valid_to = '2026-01-02' WHERE unit_id = $1`,
+        [u1],
+      );
+      const after = await get(res, '/receivables?limit=100').expect(200);
+      expect((after.body.items as { id: string }[]).map((i) => i.id)).toEqual([r2.receivableId]);
+      await get(res, `/units/${u1}/credit`).expect(404);
+      await get(res, `/units/${u1}/receipts`).expect(404);
+      await get(res, `/units/${u2}/credit`).expect(200);
+    });
+
     it('shows Dư có and a unit’s receipts to its resident, without payer or staff names (AF-022)', async () => {
       const u = await newUnit();
       const stranger = await newUnit();

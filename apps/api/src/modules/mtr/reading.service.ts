@@ -3,6 +3,7 @@ import { sql } from 'kysely';
 import { type Actor, PolicyEnforcer, type Resource } from '../../auth';
 import { FileAttachPort } from '../../files';
 import {
+  AppError,
   ApprovalPort,
   ApprovalSettingsPort,
   AuditService,
@@ -383,12 +384,47 @@ export class ReadingService {
       });
       return readingView(row);
     } catch (err) {
+      if (err instanceof AppError && err.code === 'READING_DECREASE') {
+        await this.noteBlockedDecrease(actor, meter, input, req);
+      }
       if (pgCode(err) === '23505') {
         const c = pgConstraint(err);
         if (c === 'meter_reading_photo_uq') throw conflict('PHOTO_IN_USE', 'Ảnh đã được dùng');
         throw conflict('READING_EXISTS', 'Đồng hồ đã có chỉ số tại điểm này');
       }
       throw err;
+    }
+  }
+
+  /**
+   * A refused lower reading rolled its transaction back and left no trace, so the AS-08 report could not count it.
+   * The attempt is logged in its own transaction (ids and the entered figure, no photo, no person data). A failure
+   * here must never hide the 422 the caller is about to get.
+   */
+  private async noteBlockedDecrease(
+    actor: Actor,
+    meter: { id?: string; buildingId?: string },
+    input: RecordReadingDto,
+    req: RequestInfo,
+  ): Promise<void> {
+    try {
+      await this.tx.run((tx) =>
+        this.audit.record(tx, {
+          actorUserId: actor.userId,
+          action: 'meter_reading.decrease_blocked',
+          objectType: 'meter',
+          objectId: meter.id,
+          buildingId: meter.buildingId,
+          after: {
+            meter_id: input.meter_id,
+            period_id: input.period_id,
+            value_m3_x1000: input.value_m3_x1000,
+          },
+          correlationId: req.requestId,
+        }),
+      );
+    } catch {
+      // best effort: the report is a count, the refusal is what matters
     }
   }
 
