@@ -1,5 +1,6 @@
 import { Global, Module } from '@nestjs/common';
 import { ApprovalModule } from './approval/approval.module';
+import { AuditReader } from './audit/audit.reader';
 import { AuditService } from './audit/audit.service';
 import { Clock, SystemClock } from './clock/clock';
 import { EventBus } from './events/event-bus';
@@ -16,6 +17,7 @@ import { TxRunner } from './tx/tx-context';
   providers: [
     TxRunner,
     AuditService,
+    AuditReader,
     EventBus,
     IdempotencyService,
     MasterDataChangeService,
@@ -27,6 +29,7 @@ import { TxRunner } from './tx/tx-context';
     RateLimitModule,
     TxRunner,
     AuditService,
+    AuditReader,
     EventBus,
     IdempotencyService,
     MasterDataChangeService,

@@ -2690,6 +2690,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/audit-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Nhật ký thao tác, chỉ đọc; BQT chỉ thấy tổng hợp (FR-AUD-01, BR-784) */
+        get: operations["OpsController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/audit-logs/{id}/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Thêm bản đính chính liên kết bản ghi sai; không sửa/xóa bản gốc (FR-AUD-07) */
+        post: operations["OpsController_correct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Báo cáo tổng hợp theo vai trò: debt-aging-summary, overdue-tickets, overdue-maintenance, meter-anomalies (FR-AUD-03/04) */
+        get: operations["OpsController_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/{name}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Xuất báo cáo ra CSV (mở được bằng Excel), chỉ cột tổng hợp (FR-AUD-05) */
+        post: operations["OpsController_exportReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/jobs/{id}": {
         parameters: {
             query?: never;
@@ -5056,6 +5124,69 @@ export interface components {
         };
         GateListDto: {
             items: components["schemas"]["GateDto"][];
+        };
+        AuditEntryDto: {
+            id: string;
+            occurred_at: string;
+            /** @description null = hệ thống (job) */
+            actor_user_id: string | null;
+            action: string;
+            object_type: string;
+            object_id: string | null;
+            building_id: string | null;
+            before: {
+                [key: string]: unknown;
+            } | null;
+            after: {
+                [key: string]: unknown;
+            } | null;
+            reason: string | null;
+            /** @description Bản ghi bị đính chính */
+            corrects_audit_id: string | null;
+            /** @description Các bản đính chính của bản ghi này */
+            corrected_by: string[];
+        };
+        AuditSummaryRowDto: {
+            action: string;
+            object_type: string;
+            count: number;
+        };
+        AuditLogListDto: {
+            /** @description Rỗng với vai chỉ được xem tổng hợp (BQT) */
+            items: components["schemas"]["AuditEntryDto"][];
+            next_cursor: string | null;
+            /** @description Có khi vai chỉ được xem tổng hợp: số bản ghi theo hành động và loại đối tượng */
+            summary: components["schemas"]["AuditSummaryRowDto"][] | null;
+        };
+        CorrectAuditLogDto: {
+            /** @description Lý do đính chính */
+            reason: string;
+            /** @description Nội dung đúng, dạng văn bản (không dữ liệu cá nhân) */
+            note?: string;
+        };
+        AuditCorrectionDto: {
+            id: string;
+            /** @description Bản ghi gốc được đính chính */
+            corrects_audit_id: string;
+        };
+        ReportDto: {
+            /** @enum {string} */
+            name: "debt-aging-summary" | "overdue-tickets" | "overdue-maintenance" | "meter-anomalies";
+            /** @description Ngày nghiệp vụ (giờ Việt Nam) của số liệu, YYYY-MM-DD */
+            as_of: string;
+            /**
+             * @description summary: vai chỉ được xem tổng hợp (BQT), không chia theo kỳ/nhóm chi tiết
+             * @enum {string}
+             */
+            detail: "full" | "summary";
+            columns: string[];
+            /** @description Mỗi dòng: khóa theo columns; giá trị là số hoặc chuỗi (mã, không dữ liệu cá nhân) */
+            rows: {
+                [key: string]: unknown;
+            }[];
+            totals: {
+                [key: string]: number;
+            };
         };
         JobChildrenDto: {
             total: number;
@@ -16788,6 +16919,258 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GateListDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    OpsController_list: {
+        parameters: {
+            query?: {
+                building_id?: string;
+                actor_user_id?: string;
+                action?: string;
+                object_type?: string;
+                object_id?: string;
+                /** @description YYYY-MM-DD (giờ Việt Nam), từ ngày */
+                from?: string;
+                /** @description YYYY-MM-DD (giờ Việt Nam), đến hết ngày */
+                to?: string;
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditLogListDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    OpsController_correct: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrectAuditLogDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditCorrectionDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    OpsController_report: {
+        parameters: {
+            query?: {
+                /** @description Chỉ một tòa trong phạm vi được xem */
+                building_id?: string;
+            };
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    OpsController_exportReport: {
+        parameters: {
+            query?: {
+                /** @description Chỉ một tòa trong phạm vi được xem */
+                building_id?: string;
+            };
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tệp CSV UTF-8 (BOM) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
                 };
             };
             /** @description Lỗi (application/problem+json, api-contract §3) */

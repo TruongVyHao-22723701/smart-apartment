@@ -14,6 +14,7 @@ import { PayModule } from './modules/pay';
 import { AmnModule } from './modules/amn';
 import { QrModule } from './modules/qr';
 import { MntModule } from './modules/mnt';
+import { OpsModule } from './modules/ops';
 import { TktModule } from './modules/tkt';
 import { NtfModule } from './modules/ntf';
 import { HistoryModule } from './modules/res/history/history.module';
@@ -83,6 +84,7 @@ export class AppModule {
         MntModule.register(auth, files, tkt, ntf),
         AmnModule.register(auth, space, ntf, pay),
         QrModule.register(auth, space, cfg, authConfig.hashKey),
+        OpsModule.register(auth),
       ],
       controllers: [HealthController, RetentionController],
     };

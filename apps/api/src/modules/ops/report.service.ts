@@ -1,0 +1,205 @@
+import { Injectable } from '@nestjs/common';
+import { sql, type RawBuilder } from 'kysely';
+import { type Actor, PolicyEnforcer } from '../../auth';
+import { AuditService, Clock, TxRunner, type TxContext } from '../../platform';
+import { buildingFilter, notFound, visibleFor, type RequestInfo, type Visible } from './ops.common';
+import { REPORT_NAMES, type ReportDto, type ReportName, type ReportQuery } from './report.dto';
+
+const READ = 'report.read';
+const SUMMARY = 'report.read_summary';
+const TECHNICAL = 'report.read_technical';
+
+/**
+ * Who may open which report (FR-AUD-04, BR-784). `report.read` (BQL, accountant, cashier, project head) sees
+ * every report in detail; `report.read_summary` (BQT) sees totals per building only; `report.read_technical`
+ * (technician) sees only the operational reports, which hold counts and no money.
+ */
+const ACTIONS: Record<ReportName, string[]> = {
+  'debt-aging-summary': [READ, SUMMARY],
+  'overdue-tickets': [READ, SUMMARY, TECHNICAL],
+  'overdue-maintenance': [READ, SUMMARY, TECHNICAL],
+  'meter-anomalies': [READ, SUMMARY],
+};
+
+interface Ctx {
+  tx: TxContext;
+  where: RawBuilder<boolean>;
+  today: string;
+  now: Date;
+  /** false: group by building only (summary role). */
+  detailed: boolean;
+}
+interface Built {
+  columns: string[];
+  rows: Record<string, string | number>[];
+}
+const BUCKETS = ['current', 'd1_30', 'd31_60', 'd61_90', 'd90_plus'];
+const KINDS = ['missing_reading', 'rejected_reading', 'corrected_reading', 'meter_replaced'];
+
+const num = (v: unknown) => Number(v ?? 0);
+const groupSql = (cols: string[]) => sql.join(cols.map((c) => sql.ref(c)));
+function shape(
+  keys: string[],
+  counters: string[],
+  rows: Record<string, unknown>[],
+): Record<string, string | number>[] {
+  return rows.map((r) => {
+    const out: Record<string, string | number> = {};
+    for (const k of keys) out[k] = String(r[k]);
+    for (const c of counters) out[c] = num(r[c]);
+    return out;
+  });
+}
+
+const BUILDERS: Record<ReportName, (c: Ctx) => Promise<Built>> = {
+  /** Open receivables by age past the due date, from `v_report_debt_aging`. */
+  async 'debt-aging-summary'({ tx, where, today, detailed }) {
+    const keys = detailed ? ['building_id', 'period_code'] : ['building_id'];
+    const days = sql`(${today}::date - due_date)`;
+    const { rows } = await sql<Record<string, unknown>>`
+      SELECT ${sql.join(keys.map((k) => (k === 'building_id' ? sql`building_id::text AS building_id` : sql.ref(k))))},
+             COALESCE(SUM(balance_vnd) FILTER (WHERE due_date >= ${today}::date), 0) AS current,
+             COALESCE(SUM(balance_vnd) FILTER (WHERE ${days} BETWEEN 1 AND 30), 0) AS d1_30,
+             COALESCE(SUM(balance_vnd) FILTER (WHERE ${days} BETWEEN 31 AND 60), 0) AS d31_60,
+             COALESCE(SUM(balance_vnd) FILTER (WHERE ${days} BETWEEN 61 AND 90), 0) AS d61_90,
+             COALESCE(SUM(balance_vnd) FILTER (WHERE ${days} > 90), 0) AS d90_plus,
+             COALESCE(SUM(balance_vnd), 0) AS total
+        FROM v_report_debt_aging WHERE ${where}
+       GROUP BY ${groupSql(keys)} ORDER BY ${groupSql(keys)}`.execute(tx.db);
+    return {
+      columns: [...keys, ...BUCKETS, 'total'],
+      rows: shape(keys, [...BUCKETS, 'total'], rows),
+    };
+  },
+
+  /** Open tickets and how many are past their due time, from `v_report_ticket_open`. */
+  async 'overdue-tickets'({ tx, where, now, detailed }) {
+    const keys = detailed ? ['building_id', 'scope'] : ['building_id'];
+    const { rows } = await sql<Record<string, unknown>>`
+      SELECT ${sql.join(keys.map((k) => (k === 'building_id' ? sql`building_id::text AS building_id` : sql.ref(k))))},
+             count(*) AS open, count(*) FILTER (WHERE due_at < ${now}) AS overdue
+        FROM v_report_ticket_open WHERE ${where}
+       GROUP BY ${groupSql(keys)} ORDER BY ${groupSql(keys)}`.execute(tx.db);
+    return { columns: [...keys, 'open', 'overdue'], rows: shape(keys, ['open', 'overdue'], rows) };
+  },
+
+  /** Open maintenance tasks and how many are past their due date, from `v_report_maintenance_open`. */
+  async 'overdue-maintenance'({ tx, where, today }) {
+    const { rows } = await sql<Record<string, unknown>>`
+      SELECT building_id::text AS building_id, count(*) AS open,
+             count(*) FILTER (WHERE status = 'overdue' OR due_date < ${today}::date) AS overdue
+        FROM v_report_maintenance_open WHERE ${where}
+       GROUP BY building_id ORDER BY building_id`.execute(tx.db);
+    return {
+      columns: ['building_id', 'open', 'overdue'],
+      rows: shape(['building_id'], ['open', 'overdue'], rows),
+    };
+  },
+
+  /** AS-08: MTR exceptions (missing, rejected, corrected readings, replaced meters), from `v_report_meter_anomaly`. */
+  async 'meter-anomalies'({ tx, where, detailed }) {
+    const keys = detailed ? ['building_id', 'period_code'] : ['building_id'];
+    const { rows } = await sql<Record<string, unknown>>`
+      SELECT ${sql.join(keys.map((k) => (k === 'building_id' ? sql`building_id::text AS building_id` : sql.ref(k))))},
+             ${sql.join(KINDS.map((k) => sql`COALESCE(SUM(n) FILTER (WHERE kind = ${k}), 0) AS ${sql.ref(k)}`))}
+        FROM v_report_meter_anomaly WHERE ${where}
+       GROUP BY ${groupSql(keys)} ORDER BY ${groupSql(keys)}`.execute(tx.db);
+    return { columns: [...keys, ...KINDS], rows: shape(keys, KINDS, rows) };
+  },
+};
+
+const isName = (name: string): name is ReportName =>
+  (REPORT_NAMES as readonly string[]).includes(name);
+
+/** `GET /reports/{name}` and its export (FR-AUD-03/04/05): aggregates only, read through report views. */
+@Injectable()
+export class ReportService {
+  constructor(
+    private readonly tx: TxRunner,
+    private readonly policy: PolicyEnforcer,
+    private readonly clock: Clock,
+    private readonly audit: AuditService,
+  ) {}
+
+  async get(
+    actor: Actor,
+    name: string,
+    query: ReportQuery,
+    requestId?: string,
+  ): Promise<ReportDto> {
+    if (!isName(name)) throw notFound();
+    const visible = await visibleFor(this.policy, actor, ACTIONS[name], requestId);
+    const detailed = await this.hasDetail(actor, name);
+    return this.tx.run((tx) => this.build(tx, name, visible, detailed, query.building_id));
+  }
+
+  /** Export is for `report.read` only (api §8.12) and is itself audited; the file holds the same aggregates. */
+  async exportCsv(
+    actor: Actor,
+    name: string,
+    query: ReportQuery,
+    req: RequestInfo,
+  ): Promise<{ filename: string; csv: string }> {
+    if (!isName(name)) throw notFound();
+    await this.policy.authorizeAction(actor, READ, req.requestId);
+    const visible = await visibleFor(this.policy, actor, [READ], req.requestId);
+    return this.tx.run(async (tx) => {
+      const report = await this.build(tx, name, visible, true, query.building_id);
+      await this.audit.record(tx, {
+        actorUserId: actor.userId,
+        action: 'report.export',
+        objectType: 'report',
+        after: { name, rows: report.rows.length, building_id: query.building_id ?? null },
+        correlationId: req.requestId,
+      });
+      return { filename: `${name}-${report.as_of}.csv`, csv: toCsv(report) };
+    });
+  }
+
+  /** Summary-only roles (BQT) never get the per-period / per-category split. */
+  private async hasDetail(actor: Actor, name: ReportName): Promise<boolean> {
+    const detail = ACTIONS[name].filter((a) => a !== SUMMARY);
+    for (const action of detail) {
+      const s = await this.policy.scopeFor(actor, action);
+      if (s.kind === 'all' || (s.kind === 'buildings' && s.ids.length > 0)) return true;
+    }
+    return false;
+  }
+
+  private async build(
+    tx: TxContext,
+    name: ReportName,
+    visible: Visible,
+    detailed: boolean,
+    buildingId?: string,
+  ): Promise<ReportDto> {
+    const today = this.clock.today();
+    const { columns, rows } = await BUILDERS[name]({
+      tx,
+      where: buildingFilter('building_id', visible, buildingId),
+      today,
+      now: this.clock.now(),
+      detailed,
+    });
+    const totals: Record<string, number> = {};
+    for (const c of columns)
+      if (rows.some((r) => typeof r[c] === 'number'))
+        totals[c] = rows.reduce(
+          (sum, r) => sum + (typeof r[c] === 'number' ? (r[c] as number) : 0),
+          0,
+        );
+    return { name, as_of: today, detail: detailed ? 'full' : 'summary', columns, rows, totals };
+  }
+}
+
+/** UTF-8 with BOM so Excel reads Vietnamese text; a leading `= + - @` is escaped against formula injection. */
+export function toCsv(report: Pick<ReportDto, 'columns' | 'rows'>): string {
+  const cell = (v: string | number | undefined) => {
+    let t = v === undefined ? '' : String(v);
+    if (/^[=+\-@\t\r]/.test(t) && typeof v === 'string') t = `'${t}`;
+    return /[",\r\n]/.test(t) ? `"${t.replaceAll('"', '""')}"` : t;
+  };
+  const lines = [report.columns.join(',')];
+  for (const row of report.rows) lines.push(report.columns.map((c) => cell(row[c])).join(','));
+  return `﻿${lines.join('\r\n')}\r\n`;
+}

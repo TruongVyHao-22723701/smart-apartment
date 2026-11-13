@@ -74,6 +74,11 @@ const TABLE_GROUPS = {
 };
 
 /** Report views that `sa_report` reads across modules; each one is listed (data-model §6A). */
-const CROSS_MODULE_VIEWS = [];
+const CROSS_MODULE_VIEWS = [
+  'v_report_debt_aging',
+  'v_report_ticket_open',
+  'v_report_maintenance_open',
+  'v_report_meter_anomaly',
+];
 
 module.exports = { MODULE_DIRS, LAYER, allowed, TABLE_GROUPS, CROSS_MODULE_VIEWS };
