@@ -868,6 +868,7 @@ describe.skipIf(!hasDb)('PAY: reversal, move, refund (T08-S08-3)', { timeout: 12
     const ok = await approve(bqlA, r.body.id);
     expect(ok.status, JSON.stringify(ok.body)).toBe(200);
     expect(await balances(u)).toEqual({ receivable: 0, credit: 0 });
+    expect((await notices(u)).at(-1)!.body).toContain('đã được bù vào nợ');
     const lines = (
       await owner.query(
         `SELECT entry_type::text AS t, amount_vnd::int AS a FROM ledger_entry

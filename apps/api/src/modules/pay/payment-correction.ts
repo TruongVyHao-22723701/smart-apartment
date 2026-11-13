@@ -391,7 +391,7 @@ export class PaymentCorrection {
       kind: KIND_ADJUSTMENT,
       scope: noticeScope.unit(adj.unit_id),
       title: 'Hoàn tiền từ Dư có',
-      body: `Ban quản lý đã hoàn ${vnd(amount)} từ Dư có của căn (chứng từ ${refundNo}). Dư có còn ${vnd(posted.creditVnd)}.`,
+      body: `Ban quản lý đã hoàn ${vnd(amount)} từ Dư có của căn (chứng từ ${refundNo}).${offset.appliedVnd > 0 ? ` Trước đó ${vnd(offset.appliedVnd)} Dư có đã được bù vào nợ của căn.` : ''} Dư có còn ${vnd(posted.creditVnd)}.`,
       createdBy: approverId,
     });
     return {

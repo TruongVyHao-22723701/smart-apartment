@@ -43,7 +43,7 @@ export class PayFileReferences implements OnModuleInit {
     });
     // Evidence of an adjustment / refund / reversal and of the assignment of an unidentified receipt (#164): bank
     // slips and statements can carry personal data, so only the roles that decide on the object read it, inside its
-    // building, and every read of someone else's file is audited (D-022, FR-AUD-01).
+    // building, and every read is audited (requester included) (D-022, FR-AUD-01).
     this.access.register(['evidence'], async ({ tx, caller, file }) => {
       const actor = caller.actor as Actor | undefined;
       if (!actor) return false;
@@ -154,7 +154,7 @@ export class PayFileReferences implements OnModuleInit {
     await this.audit.record(tx, {
       actorUserId: actor.userId,
       action: 'payment.evidence_read',
-      objectType: 'file_object',
+      objectType: 'evidence_file',
       objectId: fileId,
       buildingId,
       after: { source, source_id: sourceId },
