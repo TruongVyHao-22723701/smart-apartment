@@ -6,6 +6,7 @@ import { PgReadingCorrections, ReadingCorrections } from './correction.gate';
 import { CorrectionService } from './correction.service';
 import { MeterController } from './mtr.controller';
 import { MeterFileReferences } from './mtr.files';
+import { BillingPeriodCloser, PgBillingPeriodCloser } from './period.closer';
 import { BillingPeriodReader, PgBillingPeriodReader } from './period.reader';
 import { PeriodService } from './period.service';
 import { ReadingService } from './reading.service';
@@ -39,8 +40,9 @@ export class MtrModule {
         MeterFileReferences,
         { provide: ConsumptionReader, useClass: PgConsumptionReader },
         { provide: BillingPeriodReader, useClass: PgBillingPeriodReader },
+        { provide: BillingPeriodCloser, useClass: PgBillingPeriodCloser },
       ],
-      exports: [ConsumptionReader, BillingPeriodReader, ReadingCorrections],
+      exports: [ConsumptionReader, BillingPeriodReader, BillingPeriodCloser, ReadingCorrections],
     };
   }
 }

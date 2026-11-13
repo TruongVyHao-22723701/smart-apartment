@@ -8203,6 +8203,194 @@
         ]
       }
     },
+    "/billing-periods/{id}/reconciliation": {
+      "post": {
+        "operationId": "PeriodCloseController_reconciliation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrepareReconciliationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeriodFinanceDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Lập báo cáo đối soát kỳ: đính kèm tệp báo cáo khi sổ cái không lệch bất biến (FR-PAY-18)",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
+    "/billing-periods/{id}/close": {
+      "post": {
+        "operationId": "PeriodCloseController_close",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeriodFinanceDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Đóng sổ tài chính kỳ (checklist 4 điều kiện; nợ chưa thu không chặn, vẫn thu ở kỳ chưa đóng sớm nhất)",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
     "/fee-notices/draft-batch": {
       "post": {
         "operationId": "FeeController_draft",
@@ -19990,6 +20178,119 @@
         },
         "required": [
           "amount_vnd"
+        ]
+      },
+      "PrepareReconciliationDto": {
+        "type": "object",
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "description": "Tệp báo cáo đối soát đã tải lên (POST /files, purpose=evidence, không gắn tòa)"
+          }
+        },
+        "required": [
+          "file_id"
+        ]
+      },
+      "CloseChecklistDto": {
+        "type": "object",
+        "properties": {
+          "notices_issued": {
+            "type": "boolean",
+            "description": "Mọi thông báo của kỳ đã phát hành (không còn nháp/chờ duyệt/lô đang phát hành)"
+          },
+          "no_pending_adjustments": {
+            "type": "boolean",
+            "description": "Không còn điều chỉnh chờ duyệt sẽ ghi vào kỳ"
+          },
+          "unidentified_reviewed": {
+            "type": "boolean",
+            "description": "Hàng chờ chưa định danh đến ngày chốt đã xử lý hết"
+          },
+          "reconciliation_attached": {
+            "type": "boolean",
+            "description": "Đã đính kèm báo cáo đối soát"
+          }
+        },
+        "required": [
+          "notices_issued",
+          "no_pending_adjustments",
+          "unidentified_reviewed",
+          "reconciliation_attached"
+        ]
+      },
+      "PeriodLedgerTotalDto": {
+        "type": "object",
+        "properties": {
+          "entry_type": {
+            "type": "string"
+          },
+          "account": {
+            "type": "string",
+            "enum": [
+              "receivable",
+              "unit_credit"
+            ]
+          },
+          "amount_vnd": {
+            "type": "number"
+          },
+          "lines": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "entry_type",
+          "account",
+          "amount_vnd",
+          "lines"
+        ]
+      },
+      "PeriodFinanceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "description": "YYYY-MM"
+          },
+          "financial_closed_at": {
+            "type": "string",
+            "nullable": true
+          },
+          "financial_closed_by": {
+            "type": "string",
+            "nullable": true
+          },
+          "reconciliation_file_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "checklist": {
+            "$ref": "#/components/schemas/CloseChecklistDto"
+          },
+          "totals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PeriodLedgerTotalDto"
+            }
+          },
+          "open_receivable_vnd": {
+            "type": "number",
+            "description": "Nợ còn mở của các khoản phải thu thuộc kỳ (không chặn đóng sổ, vẫn thu ở kỳ chưa đóng sớm nhất)"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "financial_closed_at",
+          "financial_closed_by",
+          "reconciliation_file_id",
+          "checklist",
+          "totals",
+          "open_receivable_vnd"
         ]
       },
       "DraftBatchDto": {
