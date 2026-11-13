@@ -24,8 +24,7 @@ CREATE TABLE kb_document_version (
   UNIQUE (document_id, version_no),
   CHECK (effective_to IS NULL OR effective_to >= effective_from),
   CHECK ((status = 'draft' AND approved_by IS NULL AND approved_at IS NULL)
-    OR (status IN ('approved', 'expired') AND approved_by IS NOT NULL AND approved_at IS NOT NULL)),
-  CHECK (approved_by IS NULL OR approved_by <> created_by)
+    OR (status IN ('approved', 'expired') AND approved_by IS NOT NULL AND approved_at IS NOT NULL))
 );
 CREATE INDEX kb_version_fts_idx ON kb_document_version USING gin(body_tsv);
 CREATE INDEX kb_version_effective_idx ON kb_document_version(status, effective_from);

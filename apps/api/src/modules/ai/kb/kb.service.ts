@@ -9,7 +9,6 @@ import {
   IdempotencyService,
   normalizeEndpoint,
   requestHash,
-  SeparationOfDutiesError,
   TxRunner,
   type TxContext,
 } from '../../../platform';
@@ -201,7 +200,6 @@ export class KbService {
         .executeTakeFirst();
       if (!version) throw notFound();
       if (version.status !== 'draft') throw conflict();
-      if (version.created_by === actor.userId) throw new SeparationOfDutiesError();
       const pending = (
         await this.approval.listForSubject(tx, { subjectType: SUBJECT, subjectId: version.id })
       ).find((r) => r.status === 'pending');
@@ -371,7 +369,7 @@ export class KbService {
     req: KbRequest,
     input: unknown,
   ): Promise<KbVersionDto | undefined> {
-    if (!req.key) return undefined;
+    if (req.key === undefined) return undefined;
     const claim = await this.idem.claim(tx, {
       key: req.key,
       userId: actor.userId,
@@ -386,6 +384,6 @@ export class KbService {
     status: number,
     out: KbVersionDto,
   ): Promise<void> {
-    if (req.key) await this.idem.complete(tx, req.key, status, out);
+    if (req.key !== undefined) await this.idem.complete(tx, req.key, status, out);
   }
 }

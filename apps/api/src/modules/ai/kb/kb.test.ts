@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { configureApp } from '../../../app.setup';
 import { AppModule } from '../../../app.module';
 import { type Actor, AuthModule, hashPassword } from '../../../auth';
-import { Clock, FixedClock } from '../../../platform';
+import { ApprovalSettingsPort, Clock, FixedClock } from '../../../platform';
 import { DbModule } from '../../../platform/db/db.module';
 import { PlatformModule } from '../../../platform/platform.module';
 import { PgResidencyReader } from '../../res/people';
@@ -277,8 +277,11 @@ describe('S17 KB / A2 PostgreSQL + HTTP', { timeout: 180000 }, () => {
 
   it('idempotency replay/mismatch and concurrent version allocation', async () => {
     const i = input('Nội quy vườn hoa mở cửa ban ngày.');
+    await post(hc, '/kb/documents').set('Idempotency-Key', '').send(i).expect(400);
     const idem = key();
-    const first = (await post(hc, '/kb/documents', idem).send(i).expect(201)).body as KbVersionDto;
+    const firstResponse = await post(hc, '/kb/documents', idem).send(i);
+    expect(firstResponse.status, JSON.stringify(firstResponse.body)).toBe(201);
+    const first = firstResponse.body as KbVersionDto;
     expect((await post(hc, '/kb/documents', idem).send(i).expect(201)).body).toEqual(first);
     await post(hc, '/kb/documents', idem)
       .send({ ...i, body: 'changed' })
@@ -457,6 +460,23 @@ describe('S17 KB / A2 PostgreSQL + HTTP', { timeout: 180000 }, () => {
       expect((await ask('sân patin').expect(200)).body.reason).toBe('ai_unavailable');
     } finally {
       failing.mockRestore();
+    }
+  });
+
+  it('honors the shared separation setting and audits the waiver (security §3 step 7)', async () => {
+    const v = await create('Sân bi sắt mở cửa ban ngày.', {}, dual);
+    const spy = vi
+      .spyOn(app.get(ApprovalSettingsPort), 'separationOfDuties')
+      .mockResolvedValue(false);
+    try {
+      await approve(v, dual);
+      const audit = await owner.query(
+        "select id from audit_log where action='separation_disabled' and actor_user_id=$1",
+        [dual.actor.userId],
+      );
+      expect(audit.rows.length).toBeGreaterThan(0);
+    } finally {
+      spy.mockRestore();
     }
   });
 
