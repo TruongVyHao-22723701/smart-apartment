@@ -62,7 +62,8 @@ PR's "Constraint delta". Do not copy this list into other files; point here.
   High/Medium finding; ASK items still stop for the user. No force push, no repo-setting changes. Closing a slice and
   real-device acceptance stay with the user.
 - **Still NOT approved** (do not implement as if decided): detailed MVP cut list (D-079 orders waves; only S20 is cut, D-117), MFA/TOTP, LLM budget cap (provider and optional external LLM approved by D-122: Gemini, default OFF, synthetic data only, masked), Payload Approval Policy, requirement changes outside the SRS (including a FR for the kill
-  switch), Web Push, and every PROPOSAL / TASK-007 detail inside an ADR.
+  switch), and every PROPOSAL / TASK-007 detail inside an ADR.
+- **Web Push APPROVED (D-135, 13/11/2026):** minimal opt-in push as the external channel of FR-NTF-05 (ticket updates, debt reminders, urgent alerts; generic text, no PII, D-022); do after the main slices and the FE round.
 - **RPO/RTO (D-098):** RPO 24h, RTO 4h: daily `pg_dump` + file folder backup, one restore
   drill before the demo. Built in L0B-4/L0B-10/S13-3; no HA, replica or second machine.
 - **D-022:** never send resident PII or images to an external AI service. Synthetic data only.
