@@ -33,5 +33,7 @@ chỉ tìm trong `apps/api/test/`.
 
 ## Checkpoint
 
-Đã làm: brief trước triển khai. Quyết định: tái sử dụng hạ tầng, không gói mới.
-Còn mở: chất lượng FTS tiếng Việt cần đo. Tiếp: migration, KB, A2 và kiểm thử.
+Đã làm: S17-1/2, migration, KB/A2, 24 ca kiểm module đạt, báo cáo DS-7
+trong `evaluation.md`. Quyết định: tái sử dụng hạ tầng, không gói mới.
+Còn mở: chất lượng câu không dấu và bộ câu hỏi nghiệm thu lớn hơn; UI ngoài
+phạm vi backend này. Tiếp: review PR, chạy suite riêng và người dùng nghiệm thu.
