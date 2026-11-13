@@ -58,7 +58,8 @@ export class AccessPassController {
   @Post('access-passes')
   @HttpCode(201)
   @ApiOperation({
-    summary: 'Tạo QR khách/shipper (giới hạn QR hiệu lực mỗi căn); mã chỉ trả một lần',
+    summary:
+      'Tạo QR khách/shipper (giới hạn QR hiệu lực mỗi căn); mã chỉ trả lúc tạo (gửi lại cùng Idempotency-Key trong 24 giờ nhận lại đúng mã)',
   })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   @ApiCreatedResponse({ type: CreateAccessPassResultDto })

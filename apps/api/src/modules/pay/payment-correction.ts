@@ -325,6 +325,20 @@ export class PaymentCorrection {
     const booking = await this.bookingPeriod(tx, current.id);
     await this.ledger.lockUnits(tx, [adj.unit_id]);
     const amount = Number(adj.amount_vnd);
+    // D-134 (4): a unit with open debt is offset by its Dư có first; the refund only takes what is left, and only
+    // when no debt remains (a 409 rolls the offset back with the rest of the approval).
+    const offset = await this.ledger.applyCredit(tx, {
+      unitId: adj.unit_id,
+      buildingId: adj.building_id,
+      periodId: booking.id,
+      postedBy: approverId,
+    });
+    if ((await this.ledger.unitBalance(tx, adj.unit_id)).receivableVnd > 0) {
+      throw conflict(
+        'REFUND_UNIT_HAS_DEBT',
+        'Căn còn nợ mở sau khi bù Dư có vào nợ, chưa hoàn tiền được',
+      );
+    }
     const refundNo = await this.number(tx, 'HT');
     const reference = `HT-${adj.id}`;
     const txn = await tx.db
@@ -367,6 +381,7 @@ export class PaymentCorrection {
         adjustment_id: adj.id,
         evidence_file_id: adj.evidence_file_id,
         credit_after_vnd: posted.creditVnd,
+        credit_offset_vnd: offset.appliedVnd,
         booking_period_id: booking.id,
       },
       reason: adj.reason,
@@ -376,7 +391,7 @@ export class PaymentCorrection {
       kind: KIND_ADJUSTMENT,
       scope: noticeScope.unit(adj.unit_id),
       title: 'Hoàn tiền từ Dư có',
-      body: `Ban quản lý đã hoàn ${vnd(amount)} từ Dư có của căn (chứng từ ${refundNo}). Dư có còn ${vnd(posted.creditVnd)}.`,
+      body: `Ban quản lý đã hoàn ${vnd(amount)} từ Dư có của căn (chứng từ ${refundNo}).${offset.appliedVnd > 0 ? ` Trước đó ${vnd(offset.appliedVnd)} Dư có đã được bù vào nợ của căn.` : ''} Dư có còn ${vnd(posted.creditVnd)}.`,
       createdBy: approverId,
     });
     return {

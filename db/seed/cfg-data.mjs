@@ -18,6 +18,12 @@ export const APPROVED_VALUES = [
 /** Technical keys: no request, no approval (QT only, audited at runtime changes). */
 export const TECHNICAL_VALUES = [
   { key: 'ai.a3.zscore', text: '3.0', type: 'decimal' },
+  // A3 (S18-1) defaults are PROPOSAL (SR-05, BR-775): history needed, window, zero streak, jump factor, loss %.
+  { key: 'ai.a3.min_periods', text: '6', type: 'int' },
+  { key: 'ai.a3.window_periods', text: '12', type: 'int' },
+  { key: 'ai.a3.zero_periods', text: '2', type: 'int' },
+  { key: 'ai.a3.jump_factor', text: '3.0', type: 'decimal' },
+  { key: 'ai.a3.loss_pct', text: '20.0', type: 'decimal' },
   { key: 'max_delivery_attempts', text: '3', type: 'int' },
   { key: 'qr.enabled', text: 'true', type: 'bool' },
 ];

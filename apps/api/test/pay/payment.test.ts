@@ -574,4 +574,36 @@ describe.skipIf(!hasDb)('PAY: recording receipts (T08-S07-1)', { timeout: 90_000
       client.release();
     }
   });
+
+  it("D-134 (1): a new occupant paying this month's notice settles the unit's oldest debt first, and cannot pick a debt", async () => {
+    const u = await newUnit();
+    const previous = await owe(u, 'management', 400_000, '2026-09-10'); // left by the previous occupant
+    const current = await owe(u, 'management', 150_000, '2026-11-10'); // the new occupant's notice
+    const res = await pay(acctA, {
+      unit_id: u,
+      amount_vnd: 150_000,
+      payer_name: 'Người ở mới',
+    }).expect(201);
+    expect(res.body.allocations).toEqual([
+      { receivable_id: previous.receivableId, amount_vnd: 150_000 },
+    ]);
+    expect(await balances(u)).toEqual({ receivable: 400_000, credit: 0 });
+    expect(current.receivableId).toBeDefined();
+    // No way to designate a debt (the DTO is a whitelist): the body is refused, nothing is booked.
+    const before = await txnCount(`PT-${tag}-pick`);
+    for (const extra of [
+      { receivable_id: current.receivableId },
+      { allocations: [{ receivable_id: current.receivableId, amount_vnd: 150_000 }] },
+    ]) {
+      const refused = await pay(acctA, {
+        unit_id: u,
+        amount_vnd: 150_000,
+        reference_no: `PT-${tag}-pick`,
+        ...extra,
+      });
+      expect(refused.status).toBe(400);
+    }
+    expect(await txnCount(`PT-${tag}-pick`)).toBe(before);
+    expect(await balances(u)).toEqual({ receivable: 400_000, credit: 0 });
+  });
 });

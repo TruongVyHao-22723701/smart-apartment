@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { type Selectable, sql } from 'kysely';
 import { type Actor, PolicyEnforcer, ResidencyReader } from '../../auth';
 import {
@@ -18,10 +18,11 @@ import {
   hashToken,
   invalid,
   lockUnitPasses,
-  newToken,
   notFound,
+  passToken,
   resolveResidency,
 } from './qr.common';
+import { QR_HASH_KEY } from './qr.module-tokens';
 import {
   type AccessPassDto,
   type AccessPassListDto,
@@ -71,7 +72,8 @@ export function effectiveStatus(
  * QR / access passes (FR-QR-04, FR-QR-06, BR-741/744/745/748). One transaction per request, READ COMMITTED. The
  * per-unit limit is counted under a per-unit advisory lock, so two parallel creates cannot both see "one left"
  * (AF-025: pass counts while `valid_until > Clock.now() AND remaining_uses > 0 AND status = active`). The code is 128
- * random bits, shown once; only its SHA-256 is stored. No door or device is called (D-010).
+ * bits (an HMAC, see `passToken`); only its SHA-256 is stored, and the Idempotency-Key table keeps the response without it: a replay of the
+ * same key rebuilds the same code from the app hash key (`passToken`). No door or device is called (D-010).
  */
 @Injectable()
 export class AccessPassService {
@@ -84,6 +86,7 @@ export class AccessPassService {
     private readonly units: UnitAreaReader,
     private readonly settings: QrSettings,
     private readonly clock: Clock,
+    @Inject(QR_HASH_KEY) private readonly key: Buffer,
   ) {}
 
   // ---------------------------------------------------------------- create
@@ -112,6 +115,21 @@ export class AccessPassService {
         201,
         () => this.createIn(tx, actor, input, unit, req),
         true,
+        {
+          // The kept response has no code (a leaked table must not hold live codes); a replay rebuilds it.
+          strip: (result) => {
+            const kept: Partial<CreateAccessPassResultDto> = { ...result };
+            delete kept.token;
+            return kept;
+          },
+          restore: (stored) => {
+            const pass = stored as Omit<CreateAccessPassResultDto, 'token'>;
+            return {
+              ...pass,
+              token: passToken(this.key, actor.userId, req.idempotencyKey ?? '', pass.valid_from),
+            };
+          },
+        },
       ),
     );
   }
@@ -168,7 +186,7 @@ export class AccessPassService {
       );
     }
 
-    const token = newToken();
+    const token = passToken(this.key, actor.userId, req.idempotencyKey ?? '', now.toISOString());
     const row = await tx.db
       .insertInto('access_pass')
       .values({

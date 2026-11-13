@@ -380,6 +380,29 @@ describe.skipIf(!hasDb)(
       expect(item).toMatchObject({ status: 'assigned', unit_id: u });
     });
 
+    it('the evidence of an assignment is read only by who may assign in that building, and the read is audited (#164)', async () => {
+      const u = await newUnit();
+      const q = await unidentified(acctA, 10_000);
+      await assign(acctA, q.id, u).expect(200);
+      const file = String(
+        (
+          await owner.query(
+            `SELECT evidence_file_id AS f FROM payment_assignment WHERE txn_id = $1`,
+            [q.id],
+          )
+        ).rows[0].f,
+      );
+      // Allowed: the file is not served here (no content on disk), but it is not hidden either.
+      expect((await get(acctA, `/files/${file}`)).status).not.toBe(404);
+      await get(acctB, `/files/${file}`).expect(404);
+      await get(techA, `/files/${file}`).expect(404);
+      const reads = await owner.query(
+        `SELECT count(*)::int AS n FROM audit_log WHERE action = 'payment.evidence_read' AND object_id = $1`,
+        [file],
+      );
+      expect(reads.rows[0].n).toBe(1);
+    });
+
     it('an assignment surplus becomes Dư có and the audit row is written', async () => {
       const u = await newUnit();
       await owe(u, 'management', 10_000, '2026-11-10');
