@@ -293,10 +293,21 @@ describe.skipIf(!hasDb)('QR access passes (T08-S14-1)', { timeout: 120_000 }, ()
       const again = await create(r, {}, key).expect(201);
       expect(again.body.token).toBe(first.body.token);
       expect(again.body.id).toBe(first.body.id);
+      // The 24 h replay record must not hold the live code (a leaked table would hand out working passes).
+      const kept = await owner.query(
+        `SELECT response_body::text AS body FROM idempotency_key WHERE key = $1`,
+        [key],
+      );
+      expect(kept.rows).toHaveLength(1);
+      expect(kept.rows[0].body).not.toContain(first.body.token);
+      expect(kept.rows[0].body).not.toContain('token');
       const n = await owner.query(`SELECT count(*)::int AS n FROM access_pass WHERE unit_id = $1`, [
         r.unit,
       ]);
       expect(n.rows[0].n).toBe(1);
+      // A different key gives a different code.
+      const other = await create(r, {}, `qr-${randomUUID()}`).expect(201);
+      expect(other.body.token).not.toBe(first.body.token);
     });
 
     it('only a resident of the unit creates a pass (staff, guard, other units are refused)', async () => {

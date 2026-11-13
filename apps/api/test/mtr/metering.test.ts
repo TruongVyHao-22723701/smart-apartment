@@ -275,6 +275,18 @@ describe.skipIf(!hasDb)('MTR: readings, replacement, lock (T08-S05)', { timeout:
     await reading(techA, meters.U2!, p1, 150000, '2026-10-25').expect(201);
     const down = await reading(techA, meters.U2!, p2, 140000, '2026-11-25').expect(422);
     expect(down.body.code).toBe('READING_DECREASE');
+    // The refused entry leaves no reading, but one audit row the AS-08 report counts (ids and figure only).
+    const noted = await owner.query(
+      `SELECT after_data::text AS after, building_id::text AS building FROM audit_log
+        WHERE action = 'meter_reading.decrease_blocked' AND object_id = $1`,
+      [meters.U2],
+    );
+    expect(noted.rows).toHaveLength(1);
+    expect(JSON.parse(noted.rows[0].after)).toEqual({
+      meter_id: meters.U2,
+      period_id: p2,
+      value_m3_x1000: 140000,
+    });
     // equal is allowed (no consumption), a repeated closing point is not
     await reading(techA, meters.U2!, p2, 150000, '2026-11-25').expect(201);
     const dup = await reading(techA, meters.U2!, p2, 160000, '2026-11-24').expect(409);

@@ -24,10 +24,19 @@ https://{$DEMO_HOST}:443 {
 		respond 404
 	}
 
+	# Same SPA document headers as ops/deploy/Caddyfile.app (asvs-wave1 H1), so device acceptance on the demo
+	# runs under the CSP that staging and prod enforce. Keep the two policies identical.
 	handle {
 		root * /srv
 		try_files {path} /index.html
-		header Cache-Control no-cache
+		header {
+			Cache-Control no-cache
+			Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob: mediastream:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+			X-Content-Type-Options nosniff
+			X-Frame-Options DENY
+			Referrer-Policy strict-origin-when-cross-origin
+			Permissions-Policy "camera=(self), microphone=(), geolocation=()"
+		}
 		file_server
 	}
 }

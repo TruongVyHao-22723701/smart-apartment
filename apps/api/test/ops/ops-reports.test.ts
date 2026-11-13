@@ -11,6 +11,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/app.setup';
 import { type AuthConfig, hashPassword } from '../../src/auth';
+import { MASKED, maskAuditData } from '../../src/modules/ops/ops.common';
 import { toCsv } from '../../src/modules/ops/report.service';
 import { ApprovalSettingsPort, Clock, FixedClock } from '../../src/platform';
 import { appUrl, hasDb, ownerUrl } from '../db/db-urls';
@@ -46,6 +47,34 @@ describe('toCsv (FR-AUD-05)', () => {
     expect(csv.startsWith('﻿building_id,category\r\n')).toBe(true);
     expect(csv).toContain("1,'=SUM(A1)");
     expect(csv).toContain('2,"a,""b"""');
+  });
+
+  it('also neutralises the full-width formula characters (review L5)', () => {
+    const csv = toCsv({
+      columns: ['a', 'b', 'c'],
+      rows: [{ a: '＝1+1', b: '＠x', c: '－2' }],
+    });
+    expect(csv).toContain("'＝1+1,'＠x,'－2");
+  });
+});
+
+describe('maskAuditData (review L4)', () => {
+  it('hides values under personal-data keys at any depth and keeps ids and statuses', () => {
+    expect(
+      maskAuditData({
+        status: 'ok',
+        unit_id: 7,
+        guest_phone: '0900000000',
+        nested: [{ Email: 'a@b.test', plate_no: '59A-12345', amount: 5 }],
+        owner: { full_name: 'X' },
+      }),
+    ).toEqual({
+      status: 'ok',
+      unit_id: 7,
+      guest_phone: MASKED,
+      nested: [{ Email: MASKED, plate_no: MASKED, amount: 5 }],
+      owner: { full_name: MASKED },
+    });
   });
 });
 
@@ -245,6 +274,61 @@ describe.skipIf(!hasDb || !adminUrl)(
         expect(other.body.rows).toEqual([]);
         await get(accountant, '/reports/meter-anomalies?building_id=abc').expect(400);
       });
+
+      it('a person who is BQT everywhere and accountant in one building gets detail there only (review L1)', async () => {
+        const periodId = String(
+          (await owner.query('select id from billing_period limit 1')).rows[0].id,
+        );
+        const meterB = (
+          await owner.query(
+            "insert into meter(building_id,kind,serial_no) values ($1,'master','ops-2') returning id",
+            [buildingB],
+          )
+        ).rows[0].id;
+        await owner.query(
+          "insert into meter_reading(meter_id,period_id,building_id,status,reading_kind,measured_on,source,recorded_by) values ($1,$2,$3,'missing','period_close','2026-11-25','simulated',$4)",
+          [meterB, periodId, buildingB, accountant.userId],
+        );
+        const mixed = await session([
+          { role: 'BQT_REP' },
+          { role: 'ACCOUNTANT', building: buildingA },
+        ]);
+        const res = await get(mixed, '/reports/meter-anomalies').expect(200);
+        expect(res.body.columns).toContain('period_code');
+        expect(res.body.rows).toEqual([
+          expect.objectContaining({
+            building_id: buildingA,
+            period_code: '2026-11',
+            missing_reading: 1,
+          }),
+          expect.objectContaining({ building_id: buildingB, period_code: '*', missing_reading: 1 }),
+        ]);
+        expect(res.body.totals.missing_reading).toBe(2);
+        // Asking for the other building by id does not unlock its split either.
+        const only = await get(mixed, `/reports/meter-anomalies?building_id=${buildingB}`).expect(
+          200,
+        );
+        expect(only.body.rows).toEqual([expect.objectContaining({ period_code: '*' })]);
+      });
+
+      it('counts refused lower readings as an anomaly (AS-08)', async () => {
+        const periodId = String(
+          (await owner.query('select id from billing_period limit 1')).rows[0].id,
+        );
+        await owner.query(
+          "insert into audit_log(action, object_type, object_id, building_id, after_data) values ('meter_reading.decrease_blocked','meter',1,$1,$2::jsonb)",
+          [buildingA, JSON.stringify({ period_id: periodId, value_m3_x1000: 1 })],
+        );
+        const res = await get(accountant, '/reports/meter-anomalies').expect(200);
+        expect(res.body.columns).toContain('blocked_decrease');
+        expect(res.body.rows).toEqual([
+          expect.objectContaining({
+            building_id: buildingA,
+            blocked_decrease: 1,
+            missing_reading: 1,
+          }),
+        ]);
+      });
     });
 
     describe('export (FR-AUD-05)', () => {
@@ -336,6 +420,29 @@ describe.skipIf(!hasDb || !adminUrl)(
         // A correction cannot itself be corrected; correct the original again instead.
         await post(head, `/audit-logs/${res.body.id}/corrections`, { reason: 'x' }).expect(422);
         await post(head, `/audit-logs/${rowA}/corrections`, { reason: 'lần hai' }).expect(201);
+        // The database holds the same rule (review L3): even a direct insert cannot correct a correction.
+        await expect(
+          owner.query(
+            "insert into audit_log(action, object_type, corrects_audit_id) values ('x','y',$1)",
+            [res.body.id],
+          ),
+        ).rejects.toThrow(/cannot be corrected/);
+      });
+
+      it('shows values under personal-data keys as masked (review L4)', async () => {
+        const id = String(
+          (
+            await owner.query(
+              `insert into audit_log(action, object_type, object_id, building_id, after_data)
+               values ('ops.sample_pii','sample',2,$1,'{"guest_phone":"0900000000","status":"ok"}'::jsonb) returning id`,
+              [buildingA],
+            )
+          ).rows[0].id,
+        );
+        const res = await get(head, '/audit-logs?action=ops.sample_pii').expect(200);
+        expect(res.body.items.map((i: { id: string }) => i.id)).toEqual([id]);
+        expect(res.body.items[0].after).toEqual({ guest_phone: '[ẩn]', status: 'ok' });
+        expect(JSON.stringify(res.body)).not.toContain('0900000000');
       });
 
       it('scope, validation and immutability', async () => {

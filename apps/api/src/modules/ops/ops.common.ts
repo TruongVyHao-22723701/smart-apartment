@@ -35,6 +35,25 @@ export function decodeCursor(cursor: string): string {
   return id;
 }
 
+/**
+ * The audit log is meant to hold ids and statuses, with PII reduced to `{changed:true}` when it is written. This is the
+ * second line (review L4): a key that names personal data is shown as `[ẩn]` whatever its value, at any depth, so
+ * a caller that forgot to redact does not expose it to `audit.read` holders (BQL head, system admin).
+ */
+const PII_KEY =
+  /(^|_)(phone|mobile|email|plate|cccd|passport|address|fullname|full_name|guest_label|national|id_number|dob|birth|contact)/i;
+export const MASKED = '[ẩn]';
+export function maskAuditData(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(maskAuditData);
+  if (value !== null && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value))
+      out[k] = PII_KEY.test(k) ? MASKED : maskAuditData(v);
+    return out;
+  }
+  return value;
+}
+
 /** Buildings an actor may see for a set of actions: `all`, a list, or nothing. Other scope kinds grant none. */
 export type Visible = { kind: 'all' } | { kind: 'buildings'; ids: string[] };
 

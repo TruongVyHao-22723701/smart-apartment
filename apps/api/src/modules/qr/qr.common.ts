@@ -80,6 +80,24 @@ export async function resolveResidency(
 export const localInstant = (date: string, hour: number): Date =>
   new Date(`${date}T${String(hour).padStart(2, '0')}:00:00+07:00`);
 
+/**
+ * Code of a guest/shipper pass (BR-741): 128 bits of HMAC (domain-separated, key = the app hash key) over the caller,
+ * the Idempotency-Key and the creation instant. It is unguessable without the key and different for every pass, and it can
+ * be rebuilt for a replay of the same key, so the idempotency table never has to hold the raw code (only the pass's SHA-256
+ * is stored). The instant keeps a key that is reused after its 24 h window from producing the same code again.
+ */
+export const passToken = (
+  key: Buffer,
+  userId: string,
+  idempotencyKey: string,
+  createdAt: string,
+): string =>
+  createHmac('sha256', key)
+    .update(`qr.pass:${userId}:${createdAt}:${idempotencyKey}`)
+    .digest()
+    .subarray(0, 16)
+    .toString('base64url');
+
 /** Token of an approved move/construction pass: HMAC of the request id, so the resident can be shown it again. */
 export const moveToken = (key: Buffer, requestId: string): string =>
   createHmac('sha256', key)
