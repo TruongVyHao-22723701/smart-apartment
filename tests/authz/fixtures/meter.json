@@ -1137,5 +1137,61 @@
     "expected": "deny",
     "status": 403,
     "note": "SRS §3 hàng 42; SRS §3 CR-001: danh mục đồng hồ; security §5.2"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "meter.request",
+    "scope": "project",
+    "expected": "allow",
+    "note": "D-077; api §8.4 meter-changes; vai toàn dự án bao phủ các tòa, không thêm quyền cư dân"
+  },
+  {
+    "role": "TREASURER",
+    "action": "meter.request",
+    "scope": "project",
+    "expected": "allow",
+    "note": "D-077; api §8.4 meter-changes; vai toàn dự án bao phủ các tòa, không thêm quyền cư dân"
+  },
+  {
+    "role": "TECH",
+    "action": "meter.request",
+    "scope": "project",
+    "expected": "allow",
+    "note": "D-077; api §8.4 meter-changes; vai toàn dự án bao phủ các tòa, không thêm quyền cư dân"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "meter.change_read",
+    "scope": "project",
+    "expected": "allow",
+    "note": "D-077; api §8.4 meter-changes; vai toàn dự án bao phủ các tòa, không thêm quyền cư dân"
+  },
+  {
+    "role": "TREASURER",
+    "action": "meter.change_read",
+    "scope": "project",
+    "expected": "allow",
+    "note": "D-077; api §8.4 meter-changes; vai toàn dự án bao phủ các tòa, không thêm quyền cư dân"
+  },
+  {
+    "role": "TECH",
+    "action": "meter.change_read",
+    "scope": "project",
+    "expected": "allow",
+    "note": "D-077; api §8.4 meter-changes; vai toàn dự án bao phủ các tòa, không thêm quyền cư dân"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "meter.change_read",
+    "scope": "project",
+    "expected": "allow",
+    "note": "D-077; api §8.4 meter-changes; vai toàn dự án bao phủ các tòa, không thêm quyền cư dân"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "meter.approve",
+    "scope": "project",
+    "expected": "allow",
+    "note": "D-077; api §8.4 meter-changes; vai toàn dự án bao phủ các tòa, không thêm quyền cư dân"
   }
 ]
