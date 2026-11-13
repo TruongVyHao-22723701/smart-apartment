@@ -47,3 +47,18 @@ export const WO_LABEL: Record<string, string> = {
 };
 
 export const MAX_PHOTO = 5 * 1024 * 1024;
+
+export type TicketAiSuggestions = components['schemas']['TicketAiSuggestionsDto'];
+
+/** A1 category placeholders (DS-6 list, PROPOSAL until BQL fixes the real one); an unknown code shows as is. */
+export const CATEGORY_LABEL: Record<string, string> = {
+  electric: 'Điện',
+  water: 'Nước',
+  elevator: 'Thang máy',
+  security: 'An ninh',
+  cleaning: 'Vệ sinh',
+  noise: 'Tiếng ồn',
+  parking: 'Bãi xe',
+  facility: 'Tiện ích chung',
+  other: 'Khác',
+};

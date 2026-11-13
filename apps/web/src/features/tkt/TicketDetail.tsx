@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { ProblemNotice, problemOf, type UiProblem } from '../../app/problems';
+import { ApiProblem, ProblemNotice, problemOf, type UiProblem } from '../../app/problems';
 import {
   Button,
   DataRegion,
@@ -14,6 +14,7 @@ import {
 } from '../../ui';
 import type { createSessionApi } from '../auth/session-api';
 import {
+  CATEGORY_LABEL,
   MAX_PHOTO,
   PRIORITY_LABEL,
   SCOPE_LABEL,
@@ -21,6 +22,7 @@ import {
   STATUS_TONE,
   WO_LABEL,
   type Ticket,
+  type TicketAiSuggestions,
   type TicketDetailData,
 } from './labels';
 import { uploadPhoto } from './upload';
@@ -284,6 +286,110 @@ interface PanelProps {
   act: Act;
 }
 
+type A1Load =
+  | { kind: 'loading' }
+  | { kind: 'ready'; data: TicketAiSuggestions }
+  | { kind: 'stopped' }
+  | { kind: 'failed' }
+  | { kind: 'hidden' };
+
+/** FR-AI-01…05: the A1 suggestion is advice only; the coordinator decides and the PATCH stays the only write. */
+function useA1(api: Api, ticketId: string): A1Load {
+  const [load, setLoad] = useState<A1Load>({ kind: 'loading' });
+  useEffect(() => {
+    const abort = new AbortController();
+    api.client
+      .GET('/tickets/{id}/ai-suggestions', {
+        params: { path: { id: ticketId } },
+        signal: abort.signal,
+      })
+      .then(({ data }) => {
+        if (abort.signal.aborted) return;
+        setLoad(
+          data && data.state !== 'not_applicable' ? { kind: 'ready', data } : { kind: 'hidden' },
+        );
+      })
+      .catch((error: unknown) => {
+        if (abort.signal.aborted) return;
+        setLoad(
+          error instanceof ApiProblem && error.code === 'AI_STOPPED'
+            ? { kind: 'stopped' }
+            : { kind: 'failed' },
+        );
+      });
+    return () => abort.abort();
+  }, [api, ticketId]);
+  return load;
+}
+
+function A1Box({ load, onUse }: { load: A1Load; onUse: (s: TicketAiSuggestions) => void }) {
+  if (load.kind === 'hidden') return null;
+  if (load.kind === 'loading')
+    return (
+      <p role="status" className="text-sm text-slate-700">
+        Đang lấy gợi ý AI…
+      </p>
+    );
+  if (load.kind === 'stopped' || load.kind === 'failed')
+    return (
+      <p role="status" className="rounded-control border border-slate-300 bg-slate-50 p-3 text-sm">
+        {load.kind === 'stopped'
+          ? 'Trợ lý AI đang tạm dừng. Hãy phân loại thủ công.'
+          : 'Chưa lấy được gợi ý AI. Hãy phân loại thủ công.'}
+      </p>
+    );
+  const { data } = load;
+  const s = data.suggestion;
+  const pct = s?.confidence == null ? null : Math.round(s.confidence * 100);
+  const keyword = s?.engine === 'baseline_rules';
+  return (
+    <div className="space-y-2">
+      {data.urgent_hint && (
+        <p
+          role="alert"
+          className="rounded-control border border-red-300 bg-red-100 p-3 font-medium text-red-900"
+        >
+          Nội dung có dấu hiệu khẩn cấp. Hãy xem xét ưu tiên &quot;Khẩn cấp&quot;; hệ thống không tự
+          đổi mức ưu tiên.
+        </p>
+      )}
+      <div
+        role="group"
+        aria-label="Gợi ý AI"
+        className="space-y-2 rounded-control border border-slate-300 bg-slate-50 p-3 text-sm"
+      >
+        <p className="font-medium">
+          {keyword ? 'Gợi ý theo từ khóa (AI đang tắt)' : 'Gợi ý AI (mô hình cục bộ)'}
+        </p>
+        {data.state === 'emergency' && <p>Ca khẩn cấp: không qua AI, xử lý theo quy trình khẩn.</p>}
+        {data.state === 'below_threshold' && (
+          <p>
+            AI chưa đủ chắc chắn
+            {data.threshold == null ? '' : ` (dưới ngưỡng ${Math.round(data.threshold * 100)}%)`},
+            không đưa ra gợi ý. Hãy phân loại thủ công.
+          </p>
+        )}
+        {data.state === 'manual' && <p>Chưa có gợi ý. Hãy phân loại thủ công.</p>}
+        {s && (data.state === 'suggested' || data.state === 'baseline') && (
+          <>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+              <dt className="font-medium">Nhóm</dt>
+              <dd>{s.category ? (CATEGORY_LABEL[s.category] ?? s.category) : '—'}</dd>
+              <dt className="font-medium">Ưu tiên</dt>
+              <dd>{s.priority ? PRIORITY_LABEL[s.priority] : '—'}</dd>
+              <dt className="font-medium">Độ tin cậy</dt>
+              <dd>{pct == null ? 'Không có (theo từ khóa)' : `${pct}%`}</dd>
+            </dl>
+            <Button type="button" variant="secondary" onClick={() => onUse(data)}>
+              Dùng gợi ý
+            </Button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function TriagePanel({ api, ticket, busy, act }: PanelProps) {
   const [scope, setScope] = useState<string>(ticket.scope ?? '');
   const [priority, setPriority] = useState<string>(ticket.priority ?? '');
@@ -291,7 +397,30 @@ function TriagePanel({ api, ticket, busy, act }: PanelProps) {
   const [guidance, setGuidance] = useState('');
   const [spam, setSpam] = useState(false);
   const [missing, setMissing] = useState(false);
+  const a1 = useA1(api, ticket.id);
   const needsGuidance = scope === 'outside' || spam;
+  function applySuggestion(data: TicketAiSuggestions) {
+    const s = data.suggestion;
+    if (!s) return;
+    if (s.category) setCategory(s.category);
+    if (s.priority) setPriority(s.priority);
+  }
+  async function recordDecision() {
+    // The pair (suggestion, human choice) feeds the A1 evaluation; an AI failure never blocks the manual flow.
+    if (a1.kind !== 'ready' || !a1.data.decision_id) return;
+    try {
+      await api.client.POST('/ai-suggestions/{id}/decision', {
+        params: { path: { id: a1.data.decision_id } },
+        body: {
+          human_category: category.trim() || null,
+          human_priority: priority ? (priority as 'normal') : null,
+        },
+        headers: idem(),
+      });
+    } catch {
+      /* ignored on purpose */
+    }
+  }
   function submit(e: FormEvent) {
     e.preventDefault();
     if (!scope || (needsGuidance && !guidance.trim())) {
@@ -299,8 +428,8 @@ function TriagePanel({ api, ticket, busy, act }: PanelProps) {
       return;
     }
     setMissing(false);
-    void act(needsGuidance ? 'Đã đóng kèm hướng dẫn' : 'Đã tiếp nhận', () =>
-      api.client.PATCH('/tickets/{id}', {
+    void act(needsGuidance ? 'Đã đóng kèm hướng dẫn' : 'Đã tiếp nhận', async () => {
+      await api.client.PATCH('/tickets/{id}', {
         params: { path: { id: ticket.id } },
         body: {
           scope: scope as 'internal',
@@ -310,12 +439,14 @@ function TriagePanel({ api, ticket, busy, act }: PanelProps) {
           ...(spam ? { spam: true } : {}),
         },
         headers: { 'If-Match': String(ticket.row_version), ...idem() },
-      }),
-    );
+      });
+      await recordDecision();
+    });
   }
   return (
     <form onSubmit={submit} className="space-y-3 rounded-control border border-slate-300 p-4">
       <h3 className="font-semibold">Tiếp nhận và phân loại</h3>
+      <A1Box load={a1} onUse={applySuggestion} />
       <SelectField label="Phạm vi" value={scope} onChange={(e) => setScope(e.target.value)}>
         <option value="">Chọn phạm vi</option>
         {Object.entries(SCOPE_LABEL).map(([k, v]) => (
