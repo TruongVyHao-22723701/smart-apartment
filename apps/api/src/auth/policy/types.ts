@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { BqtSwitch, TxRunner } from '../../platform';
 import type { RoleCode } from './roles';
 
 /** Dates are business dates `YYYY-MM-DD` (Asia/Ho_Chi_Minh); they compare as text. */
@@ -116,20 +115,16 @@ export class ClosedBqtStepFlag extends BqtStepFlag {
 }
 
 /**
- * The real flag (D-134 (5)): follows the configuration switch that the app binds into `BqtSwitch`, read in its own
- * transaction at the business date. Fails closed (no switch bound, no value in force, any error ⇒ off).
+ * Production flag (D-134 (5), review M1): Policy never closes a `*_bqt` decision. The configuration switch only gates
+ * CREATING a BQT step (`ApprovalSettingsPort.bqtStepEnabled`, read by the approval service when step 1 is approved),
+ * so turning it off cannot strand a request whose step 2 already exists. Deciding still needs a pending step 2
+ * (the approval service and the object state machines refuse anything else), and the role and building checks of
+ * Policy apply as usual. `ClosedBqtStepFlag` stays for tests that want the old fail-closed Policy.
  */
 @Injectable()
-export class SwitchBqtStepFlag extends BqtStepFlag {
-  constructor(
-    private readonly bqt: BqtSwitch,
-    private readonly tx: TxRunner,
-  ) {
-    super();
-  }
-
-  enabled(): Promise<boolean> {
-    return this.tx.run((t) => this.bqt.isOn(t)).catch(() => false);
+export class OpenBqtStepFlag extends BqtStepFlag {
+  enabled(): boolean {
+    return true;
   }
 }
 

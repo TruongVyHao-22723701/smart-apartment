@@ -14,7 +14,7 @@ import {
   BqtStepFlag,
   InMemoryResidencyReader,
   PolicyService,
-  SwitchBqtStepFlag,
+  OpenBqtStepFlag,
 } from '../../src/auth/policy';
 import { ConfigMissingError } from '../../src/modules/cfg';
 import {
@@ -25,6 +25,7 @@ import {
   TxRunner,
   type TxContext,
 } from '../../src/platform';
+import { DefaultApprovalSettings } from '../../src/platform/approval/default-approval-settings';
 import { appUrl, hasDb, ownerUrl } from '../db/db-urls';
 import { insertPerson } from '../fixtures/person';
 
@@ -43,8 +44,7 @@ const TX = {} as TxContext;
 
 describe('BqtSwitch / SwitchBqtStepFlag / Policy (no database)', () => {
   const clock = new FixedClock(new Date('2026-11-13T03:00:00Z'));
-  const runner = { run: <T>(fn: (t: TxContext) => Promise<T>) => fn(TX) } as unknown as TxRunner;
-  const bqtRep: Actor = {
+    const bqtRep: Actor = {
     userId: '7',
     personId: '70',
     assignments: [{ role: 'BQT_REP', scope: 'global', validFrom: '2026-01-01', validTo: null }],
@@ -79,39 +79,32 @@ describe('BqtSwitch / SwitchBqtStepFlag / Policy (no database)', () => {
     expect(reads).toBe(2);
   });
 
-  it('Policy: *_bqt actions are allowed to BQT_REP only while the switch is on', async () => {
+  it('M1: Policy leaves BQT decisions open whatever the switch says; only creating step 2 is gated', async () => {
     const s = new BqtSwitch(clock);
-    const policy = new PolicyService(
-      clock,
-      new InMemoryResidencyReader(),
-      new SwitchBqtStepFlag(s, runner),
-    );
+    const policy = new PolicyService(clock, new InMemoryResidencyReader(), new OpenBqtStepFlag());
     const asked = () => policy.decide(bqtRep, 'adjustment.approve_bqt', { buildingId: '1' });
-    expect(await asked()).toMatchObject({ effect: 'deny', reason: 'bqt_step_disabled' }); // not bound
-    s.bind(() => Promise.resolve(true));
+    // Switch not bound / off: step 2 would not be created, but one that exists can still be decided.
+    expect((await asked()).effect).toBe('allow');
+    s.bind(() => Promise.resolve(false));
     expect((await asked()).effect).toBe('allow');
     expect((await policy.scopeFor(bqtRep, 'adjustment.approve_bqt')).kind).not.toBe('none');
-  });
-
-  it('Policy: a switch that reads off keeps every *_bqt action refused', async () => {
-    const s = new BqtSwitch(clock);
-    s.bind(() => Promise.resolve(false));
-    const policy = new PolicyService(
-      clock,
-      new InMemoryResidencyReader(),
-      new SwitchBqtStepFlag(s, runner),
+    // Role and building checks still apply: a BQL head does not hold the BQT action.
+    const bql: Actor = {
+      userId: '8',
+      personId: '80',
+      assignments: [{ role: 'BQL_HEAD', scope: 'global', validFrom: '2026-01-01', validTo: null }],
+    };
+    expect((await policy.decide(bql, 'adjustment.approve_bqt', { buildingId: '1' })).effect).toBe(
+      'deny',
     );
-    expect(
-      await policy.decide(bqtRep, 'fee_notice.approve_bqt', { buildingId: '1' }),
-    ).toMatchObject({ effect: 'deny', reason: 'bqt_step_disabled' });
-    expect(await policy.scopeFor(bqtRep, 'fee_notice.approve_bqt')).toEqual({ kind: 'none' });
   });
 
-  it('the flag fails closed when its own transaction fails', async () => {
+  it('the approval settings (creating step 2) follow the switch: off when unbound or reading off', async () => {
     const s = new BqtSwitch(clock);
+    const settings = new DefaultApprovalSettings(s);
+    expect(await settings.bqtStepEnabled(TX)).toBe(false);
     s.bind(() => Promise.resolve(true));
-    const broken = { run: () => Promise.reject(new Error('pool')) } as unknown as TxRunner;
-    expect(await new SwitchBqtStepFlag(s, broken).enabled()).toBe(false);
+    expect(await settings.bqtStepEnabled(TX)).toBe(true);
   });
 
   it('readBqtStep reads the project-level key at the business date; no value in force means off', async () => {
@@ -215,13 +208,13 @@ describe.skipIf(!hasDb)(
       expect(rows).toEqual([{ requires_approval: true, scope_level: 'project' }]);
     });
 
-    it('with no project-level value the settings and the Policy flag agree: off, whatever the building', async () => {
+    it('with no project-level value the settings are off whatever the building; the Policy flag stays open (M1)', async () => {
       const read = (b: string | null) => tx.run((t) => settings.bqtStepEnabled(t, b));
       expect(await read(plain)).toBe(false);
       expect(await read(null)).toBe(false);
       // A stray building-level row cannot open the step in the approval service while Policy stays closed.
       expect(await read(stray)).toBe(false);
-      expect(await flag.enabled()).toBe(false);
+      expect(await flag.enabled()).toBe(true); // Policy flag: open (M1)
     });
   },
 );

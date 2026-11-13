@@ -10,7 +10,7 @@ import { DbPasswordChangeFlag, PasswordChangeFlag } from './password-change-flag
 import {
   ActorLoader,
   BqtStepFlag,
-  SwitchBqtStepFlag,
+  OpenBqtStepFlag,
   NoResidencyReader,
   PolicyEnforcer,
   PolicyGuard,
@@ -49,8 +49,8 @@ export class AuthModule {
         PolicyEnforcer,
         { provide: StaffDirectoryPort, useClass: PgStaffDirectory },
         { provide: PolicyPort, useClass: PolicyService },
-        // Follows the configuration switch the app binds into BqtSwitch; off until then (D-018, D-134 (5)).
-        { provide: BqtStepFlag, useClass: SwitchBqtStepFlag },
+        // Policy leaves BQT decisions open; the config switch only gates creating step 2 (D-018, D-134 (5), review M1).
+        { provide: BqtStepFlag, useClass: OpenBqtStepFlag },
         // The RES module's reader (S01-2) is passed in by the app; without it residents are denied.
         { provide: ResidencyReader, useClass: options.residencyReader ?? NoResidencyReader },
       ],
