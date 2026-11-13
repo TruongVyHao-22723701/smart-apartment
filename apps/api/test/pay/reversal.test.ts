@@ -852,4 +852,81 @@ describe.skipIf(!hasDb)('PAY: reversal, move, refund (T08-S08-3)', { timeout: 12
     expect(n.map((x) => x.title)).toEqual(['Hoàn tiền từ Dư có']);
     expect(n[0]!.body).not.toContain(await fullName(bqlA.userId));
   });
+
+  it('D-134 (4): open debt is offset by the Dư có first; only the rest is refunded, and never while debt remains', async () => {
+    // Dư có 50.000 and a debt of 30.000 side by side (a notice booked without the offset).
+    const u = await newUnit();
+    await payCash(u, 50_000);
+    await issuedNotice(u, [30_000]);
+    expect(await balances(u)).toEqual({ receivable: 30_000, credit: 50_000 });
+    // Only 20.000 is refundable: the debt takes 30.000 of the Dư có first.
+    const tooMuch = await requestRefund(acctA, u, 30_000);
+    expect(tooMuch.status).toBe(422);
+    expect(tooMuch.body.code).toBe('REFUND_UNIT_HAS_DEBT');
+    const r = await requestRefund(acctA, u, 20_000);
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    const ok = await approve(bqlA, r.body.id);
+    expect(ok.status, JSON.stringify(ok.body)).toBe(200);
+    expect(await balances(u)).toEqual({ receivable: 0, credit: 0 });
+    expect((await notices(u)).at(-1)!.body).toContain('đã được bù vào nợ');
+    const lines = (
+      await owner.query(
+        `SELECT entry_type::text AS t, amount_vnd::int AS a FROM ledger_entry
+          WHERE unit_id = $1 AND entry_type IN ('credit_apply', 'refund') ORDER BY id`,
+        [u],
+      )
+    ).rows.map((x) => [x.t, x.a]);
+    expect(lines).toEqual([
+      ['credit_apply', -30_000],
+      ['credit_apply', -30_000],
+      ['refund', -20_000],
+    ]);
+
+    // Debt larger than the Dư có: nothing is refundable at all.
+    const v = await newUnit();
+    await payCash(v, 10_000);
+    await issuedNotice(v, [30_000]);
+    const none = await requestRefund(acctA, v, 5_000);
+    expect(none.status).toBe(422);
+    expect(none.body.code).toBe('REFUND_UNIT_HAS_DEBT');
+
+    // A debt that appears while the refund waits: the approval offsets first, then refuses and rolls back.
+    const w = await newUnit();
+    await payCash(w, 50_000);
+    const late = await requestRefund(acctA, w, 30_000);
+    expect(late.status).toBe(201);
+    await issuedNotice(w, [80_000]);
+    const refused = await approve(bqlA, late.body.id);
+    expect(refused.status).toBe(409);
+    expect(refused.body.code).toBe('REFUND_UNIT_HAS_DEBT');
+    expect(await balances(w)).toEqual({ receivable: 80_000, credit: 50_000 });
+    expect((await txnsOf(w)).map((x) => x.kind)).toEqual(['receipt']);
+  });
+
+  it('#164: refund evidence is read by its requester and by the approvers of the building only, and the read is audited', async () => {
+    const u = await newUnit();
+    await payCash(u, 20_000);
+    const r = await requestRefund(acctA, u, 5_000);
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    const file = String(
+      (await owner.query(`SELECT evidence_file_id AS f FROM adjustment WHERE id = $1`, [r.body.id]))
+        .rows[0].f,
+    );
+    const read = (s: Session) => http().get(`/api/v1/files/${file}`).set('Cookie', s.cookie);
+    const other = await newSession(['ACCOUNTANT'], bldA);
+    // Allowed (the file has no content on disk, so not a 200, but never a 404): requester, BQL head, both roles.
+    expect((await read(acctA)).status).not.toBe(404);
+    expect((await read(bqlA)).status).not.toBe(404);
+    expect((await read(both)).status).not.toBe(404);
+    // Hidden: another accountant who is not the requester, a technician, an accountant of another building.
+    await read(other).expect(404);
+    await read(techA).expect(404);
+    await read(acctB).expect(404);
+    const reads = await owner.query(
+      `SELECT actor_user_id::text AS actor FROM audit_log
+        WHERE action = 'payment.evidence_read' AND object_id = $1 ORDER BY id`,
+      [file],
+    );
+    expect(reads.rows.map((x) => x.actor)).toEqual([acctA.userId, bqlA.userId, both.userId]);
+  });
 });
