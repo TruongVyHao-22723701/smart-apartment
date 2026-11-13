@@ -8,6 +8,7 @@ export { type SessionInfo } from './session.service';
 export { StaffDirectoryPort } from './staff-directory';
 export {
   type Actor,
+  type ScopeFilter,
   CurrentActor,
   type Decision,
   type DenyReason,

@@ -1121,6 +1121,36 @@ export interface VReceivableBalance {
   unit_id: Int8 | null;
 }
 
+export interface VReportDebtAging {
+  balance_vnd: Int8 | null;
+  building_id: Int8 | null;
+  due_date: Timestamp | null;
+  period_code: string | null;
+  period_id: Int8 | null;
+}
+
+export interface VReportMaintenanceOpen {
+  building_id: Int8 | null;
+  due_date: Timestamp | null;
+  overdue_at: Timestamp | null;
+  status: string | null;
+}
+
+export interface VReportMeterAnomaly {
+  building_id: Int8 | null;
+  kind: string | null;
+  n: Int8 | null;
+  period_code: string | null;
+  period_id: Int8 | null;
+}
+
+export interface VReportTicketOpen {
+  building_id: Int8 | null;
+  due_at: Timestamp | null;
+  scope: string | null;
+  status: string | null;
+}
+
 export interface VUnitBalance {
   credit_vnd: Int8 | null;
   receivable_vnd: Int8 | null;
@@ -1232,6 +1262,10 @@ export interface DB {
   user_account: UserAccount;
   v_ai_control_state: VAiControlState;
   v_receivable_balance: VReceivableBalance;
+  v_report_debt_aging: VReportDebtAging;
+  v_report_maintenance_open: VReportMaintenanceOpen;
+  v_report_meter_anomaly: VReportMeterAnomaly;
+  v_report_ticket_open: VReportTicketOpen;
   v_unit_balance: VUnitBalance;
   vehicle: Vehicle;
   water_tier: WaterTier;

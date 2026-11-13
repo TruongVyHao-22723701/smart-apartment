@@ -11,6 +11,12 @@ export {
   type DecideRequest,
   type DecideResult,
 } from './approval/approval.port';
+export {
+  AuditReader,
+  type AuditRow,
+  type AuditSearch,
+  type AuditVisibility,
+} from './audit/audit.reader';
 export { AuditService, type AuditEntry, type AuditLatest } from './audit/audit.service';
 export { BUSINESS_TZ, Clock, FixedClock, SystemClock, businessDate } from './clock/clock';
 export { AppError, type FieldError } from './errors/app-error';
