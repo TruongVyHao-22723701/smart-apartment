@@ -3,6 +3,7 @@ import { SpaceController } from './space.controller';
 import { PgProjectReader, ProjectReader } from './project.reader';
 import { PgUnitAreaReader, UnitAreaReader } from './unit.reader';
 import { PgUnitCodeReader, UnitCodeReader } from './unit-code.reader';
+import { PgResidencyHistoryReader, ResidencyHistoryReader } from './residency-history.reader';
 import { SpaceService } from './space.service';
 
 /** RES / space (layer L2, data-model §6A): projects and buildings (read), units. */
@@ -19,8 +20,9 @@ export class SpaceModule {
         { provide: ProjectReader, useClass: PgProjectReader },
         { provide: UnitAreaReader, useClass: PgUnitAreaReader },
         { provide: UnitCodeReader, useClass: PgUnitCodeReader },
+        { provide: ResidencyHistoryReader, useClass: PgResidencyHistoryReader },
       ],
-      exports: [ProjectReader, UnitAreaReader, UnitCodeReader],
+      exports: [ProjectReader, UnitAreaReader, UnitCodeReader, ResidencyHistoryReader],
     };
   }
 }

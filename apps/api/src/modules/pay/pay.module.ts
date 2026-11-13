@@ -9,6 +9,8 @@ import { CorrectionPosting } from './correction-posting';
 import { LedgerReconciler } from './ledger.reconciler';
 import { LedgerService } from './ledger.service';
 import { NoticeFactsRegistry } from './notice-facts';
+import { PayerLinkController } from './payer-link.controller';
+import { PayerLinkService } from './payer-link.service';
 import { PayFileReferences } from './pay.files';
 import { PaymentController } from './payment.controller';
 import { PeriodCloseController } from './period-close.controller';
@@ -45,6 +47,7 @@ export class PayModule {
         DebtController,
         AdjustmentController,
         RefundController,
+        PayerLinkController,
         PeriodCloseController,
       ],
       providers: [
@@ -56,6 +59,7 @@ export class PayModule {
         DebtService,
         ReminderService,
         AdjustmentService,
+        PayerLinkService,
         PaymentCorrection,
         CorrectionPosting,
         NoticeFactsRegistry,

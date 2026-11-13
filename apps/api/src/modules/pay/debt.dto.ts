@@ -176,3 +176,31 @@ export class DebtReminderRunDto {
   @ApiProperty({ description: 'Số căn quá hạn nhưng chưa tới mốc nhắc mới' }) skipped!: number;
   @ApiProperty({ type: [Number], description: 'Các mốc ngày đang áp dụng' }) stages!: number[];
 }
+
+// ------------------------------------------------------------------ debt history of a unit (FR-RES-07)
+export class UnitDebtResidencyDto {
+  @ApiProperty() id!: string;
+  @ApiProperty() type!: string;
+  @ApiProperty() status!: string;
+  @ApiProperty() valid_from!: string;
+  @ApiProperty({ nullable: true, type: String }) valid_to!: string | null;
+}
+
+export class UnitDebtPeriodDto {
+  @ApiProperty() period_id!: string;
+  @ApiProperty({ description: 'Hạn nộp sớm nhất trong các khoản của kỳ' }) first_due_date!: string;
+  @ApiProperty() original_vnd!: number;
+  @ApiProperty({ description: 'Số còn nợ của kỳ = tổng các dòng sổ cái (INV-4)' })
+  balance_vnd!: number;
+  @ApiProperty({
+    type: [String],
+    description: 'Quan hệ cư trú có hiệu lực vào ngày first_due_date (PROPOSAL); nợ vẫn thuộc căn',
+  })
+  residency_ids!: string[];
+}
+
+export class UnitDebtHistoryDto {
+  @ApiProperty() unit_id!: string;
+  @ApiProperty({ type: [UnitDebtResidencyDto] }) residencies!: UnitDebtResidencyDto[];
+  @ApiProperty({ type: [UnitDebtPeriodDto] }) periods!: UnitDebtPeriodDto[];
+}

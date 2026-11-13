@@ -11,6 +11,7 @@ import {
   ReceivableListDto,
   RunDebtRemindersDto,
   UnitCreditDto,
+  UnitDebtHistoryDto,
   UnitReceiptListDto,
 } from './debt.dto';
 import { DebtService } from './debt.service';
@@ -66,6 +67,19 @@ export class DebtController {
     @Req() req: PayRequest,
   ): Promise<UnitCreditDto> {
     return this.debt.credit(actor, id, requestId(req));
+  }
+
+  @SessionOnly()
+  @Get('units/:id/debt-history')
+  @ApiOperation({ summary: 'Nợ gắn căn qua các quan hệ cư trú (FR-RES-07)' })
+  @ApiOkResponse({ type: UnitDebtHistoryDto })
+  @ApiProblemResponses(401, 403, 404)
+  debtHistory(
+    @CurrentActor() actor: Actor,
+    @Param('id') id: string,
+    @Req() req: PayRequest,
+  ): Promise<UnitDebtHistoryDto> {
+    return this.debt.debtHistory(actor, id, requestId(req));
   }
 
   @SessionOnly()
