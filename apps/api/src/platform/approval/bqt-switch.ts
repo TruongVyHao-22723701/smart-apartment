@@ -11,9 +11,9 @@ const TTL_MS = 5_000;
 /**
  * Is the optional BQT approval step switched on (D-018, D-134 (5))? `platform` (L0) cannot read configuration (CFG,
  * L2), so the app binds a reader once at start-up (`apps/api/src/approval-config.ts`). Until one is bound, or when the
- * reader throws, the answer is no: fail closed, every `*_bqt` action stays refused (an error is logged, not cached).
- * One source for the approval service settings and for the Policy flag, so the two can never disagree. A good answer
- * is reused for a few seconds so a decision does not open extra transactions on every call (review M3).
+ * reader throws, the answer is no: fail closed, no new BQT step is created (an error is logged, not cached).
+ * The switch only gates CREATING step 2 (approval service settings); Policy keeps `*_bqt` open and a step that
+ * already exists can always be decided (review M1). A good answer is reused for a few seconds so a decision does not open extra transactions on every call (review M3).
  */
 @Injectable()
 export class BqtSwitch {

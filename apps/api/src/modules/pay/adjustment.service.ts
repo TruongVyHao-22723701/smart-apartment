@@ -247,6 +247,7 @@ export class AdjustmentService {
         buildingId: facts.buildingId,
         stepRole: ADJUSTMENT_APPROVER_ROLE,
         requestedBy: actor.userId,
+        bqtEligible: true,
       });
       await this.audit.record(tx, {
         actorUserId: actor.userId,
@@ -495,6 +496,7 @@ export class AdjustmentService {
       buildingId: v.building_id,
       stepRole: ADJUSTMENT_APPROVER_ROLE,
       requestedBy: actor.userId,
+      bqtEligible: true,
     });
     await this.audit.record(tx, {
       actorUserId: actor.userId,

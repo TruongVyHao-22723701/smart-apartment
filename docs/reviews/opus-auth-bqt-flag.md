@@ -114,3 +114,13 @@ Done: re-check M1. Quyết định: không. Next: tác giả xử lý L-R1, L-R2
 ## Author response — re-check M1
 - L-R2: sửa (tên `describe`). L-R1: giữ; `tests/authz/harness/policy.test.ts` kiểm cờ mặc định đóng của harness (lớp `ClosedBqtStepFlag` còn tồn tại), không phải cấu hình production.
 - L-R3: chấp nhận; lỗi đọc công tắc ⇒ chuỗi một bước, có log (ghi nhận).
+
+## Re-check 2 (opus, 13/11/2026, head 5382e58)
+- Phạm vi: đọc mã, không chạy test. `mnt` plan và đề nghị cấu hình: BQT_REP không quyết định được khi chưa có bước 2 (hành động theo bước đang chờ, chốt `pending` + `step_role`). Xác minh OK. `BqtSwitch`: tắt khi chưa gắn/lỗi, gắn một lần, một thể hiện, cache chỉ đáp án tốt, tầng sạch.
+- **H1 (High):** `PgApprovalService.create` thêm bước 2 BQT_REP cho MỌI loại đối tượng khi công tắc bật. Residency, vehicle, khóa kỳ đồng hồ chỉ xong khi `chainApproved`, BQT_REP không có action cho các luồng đó ⇒ kẹt vĩnh viễn (khóa kỳ chặn lập hóa đơn); mtr correction/replacement, thông báo, đính chính phí để lại bước 2 mồ côi ⇒ tạo mới 409 `APPROVAL_PENDING`. Trước PR này không lộ vì công tắc luôn tắt.
+- Low: lời văn cũ trong `bqt-switch.ts`, `approval-config.ts`, migration, `security-design` §5.2, `ui-flows` UF-T2; `policy.test.ts:143-151` giữ (harness).
+
+## Author response — re-check 2
+- H1: sửa. `CreateApprovalRequest.bqtEligible?` (mặc định false); `PgApprovalService.create` chỉ thêm bước 2 khi `bqtEligible === true` và công tắc bật. Đặt `bqtEligible: true` ở đúng 5 luồng có action `*_bqt`: đề nghị cấu hình, lô phí, thay thế thông báo phí, điều chỉnh (2 chỗ tạo), kế hoạch bảo trì. Test mới `test/platform/approval/approval.test.ts` (bật công tắc, `bqtEligible:false` ⇒ một bước, chuỗi hoàn tất); các test hiện có của 5 luồng vẫn qua.
+- Low: sửa lời văn ở 5 nơi trên; giữ `policy.test.ts` (L-R1).
+- Kiểm cục bộ (DB riêng, tuần tự): `typecheck`, `lint`, `format:check`, `deps:check`, `test:authz` (58) PASS; vitest `platform/approval` 20, `auth/bqt-step` 7, `mnt/maintenance` 17, `cfg` 18, `fee/batch` 7, `fee/replacement` 9, `fee/correction` 13, `pay/adjustment` 14, `pay/payer-link` 12 PASS. Chưa chạy lại cục bộ: `npm test` toàn bộ, `build` (CI là cổng).
