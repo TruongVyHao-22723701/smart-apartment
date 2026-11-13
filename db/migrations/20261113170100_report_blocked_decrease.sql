@@ -31,6 +31,7 @@ UNION ALL
 SELECT a.building_id, bp.id, bp.code, 'blocked_decrease', count(*)
   FROM audit_log a
   JOIN billing_period bp ON bp.id = CASE WHEN a.action = 'meter_reading.decrease_blocked'
+                                          AND a.after_data ->> 'period_id' ~ '^[0-9]{1,18}$'
                                          THEN (a.after_data ->> 'period_id')::bigint END
  WHERE a.action = 'meter_reading.decrease_blocked' AND a.building_id IS NOT NULL
  GROUP BY a.building_id, bp.id, bp.code;

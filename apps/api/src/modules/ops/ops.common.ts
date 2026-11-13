@@ -41,7 +41,7 @@ export function decodeCursor(cursor: string): string {
  * a caller that forgot to redact does not expose it to `audit.read` holders (BQL head, system admin).
  */
 const PII_KEY =
-  /(^|_)(phone|mobile|email|plate|cccd|passport|address|fullname|full_name|guest_label|national|id_number|dob|birth|contact)/i;
+  /(^|_)(phone|mobile|email|plate|cccd|passport|address|fullname|full_name|guest_label|national|id_number|dob|birth|contact)|_name$|(?<=[a-z])(Phone|Email|Plate|Address|Name)$/i;
 export const MASKED = '[ẩn]';
 export function maskAuditData(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(maskAuditData);

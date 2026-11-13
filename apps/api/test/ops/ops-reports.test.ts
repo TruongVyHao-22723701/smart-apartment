@@ -67,6 +67,8 @@ describe('maskAuditData (review L4)', () => {
         guest_phone: '0900000000',
         nested: [{ Email: 'a@b.test', plate_no: '59A-12345', amount: 5 }],
         owner: { full_name: 'X' },
+        payer_name: 'Y',
+        guestPhone: '0911',
       }),
     ).toEqual({
       status: 'ok',
@@ -74,6 +76,8 @@ describe('maskAuditData (review L4)', () => {
       guest_phone: MASKED,
       nested: [{ Email: MASKED, plate_no: MASKED, amount: 5 }],
       owner: { full_name: MASKED },
+      payer_name: MASKED,
+      guestPhone: MASKED,
     });
   });
 });

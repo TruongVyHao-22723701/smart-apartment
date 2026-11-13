@@ -72,7 +72,7 @@ export function effectiveStatus(
  * QR / access passes (FR-QR-04, FR-QR-06, BR-741/744/745/748). One transaction per request, READ COMMITTED. The
  * per-unit limit is counted under a per-unit advisory lock, so two parallel creates cannot both see "one left"
  * (AF-025: pass counts while `valid_until > Clock.now() AND remaining_uses > 0 AND status = active`). The code is 128
- * random bits; only its SHA-256 is stored, and the Idempotency-Key table keeps the response without it: a replay of the
+ * bits (an HMAC, see `passToken`); only its SHA-256 is stored, and the Idempotency-Key table keeps the response without it: a replay of the
  * same key rebuilds the same code from the app hash key (`passToken`). No door or device is called (D-010).
  */
 @Injectable()

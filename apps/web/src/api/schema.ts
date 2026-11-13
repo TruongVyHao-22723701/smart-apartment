@@ -2613,7 +2613,7 @@ export interface paths {
         /** QR của căn (cư dân) hoặc của tòa (BQL, Hành chính) */
         get: operations["AccessPassController_list"];
         put?: never;
-        /** Tạo QR khách/shipper (giới hạn QR hiệu lực mỗi căn); mã chỉ trả một lần */
+        /** Tạo QR khách/shipper (giới hạn QR hiệu lực mỗi căn); mã chỉ trả lúc tạo (gửi lại cùng Idempotency-Key trong 24 giờ nhận lại đúng mã) */
         post: operations["AccessPassController_create"];
         delete?: never;
         options?: never;
