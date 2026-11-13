@@ -51,3 +51,6 @@ Cập nhật bằng skill `session-retro`. Định dạng: `[tag] điều xảy 
 - [token] Subagent opus review dừng ở giới hạn 25 lượt chưa viết báo cáo → giao kèm "viết tệp review trước lượt ~20", và gửi re-check với giới hạn số tool call.
 - [lỗi] Module L5 (ops) không được gọi tên bảng của platform/module khác trong chuỗi (kể cả `'audit_log'`, `'meter_replacement'` làm nhãn) → đặt SQL bảng platform vào cổng platform (`AuditReader`), đặt tên nhãn khác tên bảng; chỉ đọc view `v_report_*`.
 - [thiết kế] Báo cáo/xuất không được nhóm theo cột văn bản tự do (`ticket.category`) và bộ lọc theo người/đối tượng/ngày trên đường "chỉ tổng hợp" của BQT dựng lại được hành vi cá nhân (opus M1/M2) → nhóm theo enum, từ chối các bộ lọc đó khi vai chỉ có quyền tổng hợp.
+- [lỗi] Hook `worktree_guard` timeout/`$CLAUDE_PROJECT_DIR` sai chặn mọi lệnh PowerShell đầu session → báo coordinator, dùng Bash khi có; không sửa hook.
+- [quy-trình] Backlog quét từ mô tả PR có thể cũ (`receivable.read_own`, review #120/#142 đã có) → grep `docs/reviews/` và `grants.ts` trước khi nhận việc.
+- [thiết kế] Bí mật trong phản hồi idempotency (mã QR) → lưu body đã lược bí mật (`strip`), replay dựng lại bằng HMAC (`passToken`); không lưu thô, không mã hóa phục hồi được.
