@@ -3,8 +3,8 @@
 Giữ tệp này ≤ ~30 dòng: chỉ trạng thái hiện tại, bước tiếp và chỗ tìm tài liệu. Khi xong task:
 thêm **một dòng** vào đầu `docs/plan/state-history.md` §1 và sửa dòng Phase/Next ở dưới; không thêm nhật ký vào đây.
 
-**Updated:** 10/11/2026 · **Phase:** chạy song song (D-116, D-118): L0B + DEP + S02…S19 theo kế hoạch 4 tuần `docs/plan/kickoff-review-v0.1.md` §C.9; bảo vệ ≈ 05/12/2026; S20 cắt (D-117).
-**Next (T2, 10/11):** đã merge: S01–S07, S09–S12, S08-1/2, S14-1 (#151, D-129 chạy sớm), L0B-6 Kill Switch (#135), L0B-9 (#149), L0B-12 ASVS (#150), L0B-5 retention (#142). Đang làm: S08-4 (#152) → S08-3 → S08-5 (đường găng); S14-2 xong, chờ merge (chuyển đồ + chọn cổng, D-130, CR-008). Kế tiếp: bù đợt 1 (`meter-changes`; `payer-links` + `debt-history` xong ở PR claude/pay-payer-debt), S16-1 xong chờ merge (Gateway + baseline; S16-2 chờ chọn mô hình cục bộ), S13 khi S08 xong; S14-3 chờ PoC-6 trên điện thoại. Làn D-127 (sa_app ghi `retention_until` khi claim) mang R2/R3/R5 của `docs/reviews/opus-l0b-5-retention.md`. Chi tiết: `docs/plan/handoff-coordinator.md`.
+**Updated:** 13/11/2026 · **Phase:** chạy song song (D-116, D-118): L0B + DEP + S02…S19 theo kế hoạch 4 tuần `docs/plan/kickoff-review-v0.1.md` §C.9; bảo vệ ≈ 05/12/2026; S20 cắt (D-117).
+**Next (T2, 13/11):** đã merge: S01–S12 (S08 xong: S08-3 #159, S08-5 #165), S14-1/2, S16-1 (#161), bù đợt 1 (`meter-changes` #158, `payer-links` + `debt-history` #164), L0B-5/6/9/12, D-133 (tự cài gói có ích). Kế tiếp: S13-1/2 (báo cáo + nhật ký) và S16-2 (A1) do Claude; S17-1/S18-1 cho Codex; S13-3 nghiệm thu khi S13-2 xong; S14-3/4 chờ PoC-6 trên điện thoại; DEP-02 chờ VPS/domain; CR-A. Chi tiết: `docs/plan/handoff-coordinator.md`.
 Mốc: M0 online staging (cần VPS/domain của người dùng) · checkpoint cuối T2 (~18/11): S08 merge, nếu không thì người dùng chọn trễ hay cắt. Claude merge theo D-110.
 
 ## Chờ người dùng
