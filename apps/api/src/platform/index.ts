@@ -11,6 +11,7 @@ export {
   type DecideRequest,
   type DecideResult,
 } from './approval/approval.port';
+export { BqtSwitch, type BqtSwitchReader } from './approval/bqt-switch';
 export {
   AuditReader,
   type AuditRow,

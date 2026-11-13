@@ -1,3 +1,5 @@
+import { Injectable } from '@nestjs/common';
+import { BqtSwitch, TxRunner } from '../../platform';
 import type { RoleCode } from './roles';
 
 /** Dates are business dates `YYYY-MM-DD` (Asia/Ho_Chi_Minh); they compare as text. */
@@ -110,6 +112,24 @@ export abstract class BqtStepFlag {
 export class ClosedBqtStepFlag extends BqtStepFlag {
   enabled(): boolean {
     return false;
+  }
+}
+
+/**
+ * The real flag (D-134 (5)): follows the configuration switch that the app binds into `BqtSwitch`, read in its own
+ * transaction at the business date. Fails closed (no switch bound, no value in force, any error ⇒ off).
+ */
+@Injectable()
+export class SwitchBqtStepFlag extends BqtStepFlag {
+  constructor(
+    private readonly bqt: BqtSwitch,
+    private readonly tx: TxRunner,
+  ) {
+    super();
+  }
+
+  enabled(): Promise<boolean> {
+    return this.tx.run((t) => this.bqt.isOn(t)).catch(() => false);
   }
 }
 
