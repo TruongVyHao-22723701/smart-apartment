@@ -53,3 +53,5 @@ Cập nhật bằng skill `session-retro`. Định dạng: `[tag] điều xảy 
 - [thiết kế] Báo cáo/xuất không được nhóm theo cột văn bản tự do (`ticket.category`) và bộ lọc theo người/đối tượng/ngày trên đường "chỉ tổng hợp" của BQT dựng lại được hành vi cá nhân (opus M1/M2) → nhóm theo enum, từ chối các bộ lọc đó khi vai chỉ có quyền tổng hợp.
 - [quy-trình] S18-1: chạy `npm test` đầy đủ khi máy có ≥3 session/DB khác thì fee/mnt timeout hàng loạt và vitest treo; chạy theo thư mục liên quan, để CI chạy toàn bộ, và kill node theo đường dẫn worktree.
 - [lỗi] Bash heredoc dài nhiều tệp lỗi 'unexpected EOF'; dùng Write cho từng tệp.
+- [quy-trình] Backlog quét từ PR có mục đã xong trên `main` (khóa kỳ #136 đã có từ S08-5) → grep mã trên `main` trước khi nhận mục, ghi "đã có" thay vì viết lại; PowerShell tool có thể bị hook chặn khi thiếu Git Bash → dùng Bash tool.
+- [lỗi] Chạy vitest chồng với lint/typecheck/test:authz trên cùng máy → 503, Hook timed out, worker crash giả (5 fail, chạy lại từng tệp thì PASS) → chạy tuần tự, một tiến trình nặng tại một thời điểm.
