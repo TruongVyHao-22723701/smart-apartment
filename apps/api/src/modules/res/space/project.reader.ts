@@ -10,6 +10,8 @@ export abstract class ProjectReader {
   abstract projectOfBuilding(tx: TxContext, buildingId: string): Promise<string | undefined>;
   /** The project of the deployment (one project, two buildings): the one with the lowest id; `undefined` when none. */
   abstract onlyProject(tx: TxContext): Promise<string | undefined>;
+  /** Ids of the buildings of a project (FR-PAY-18: the financial close checks the project's queues). */
+  abstract buildingsOf(tx: TxContext, projectId: string): Promise<string[]>;
 }
 
 @Injectable()
@@ -26,5 +28,15 @@ export class PgProjectReader extends ProjectReader {
   async onlyProject(tx: TxContext): Promise<string | undefined> {
     const rows = await tx.db.selectFrom('project').select('id').orderBy('id').limit(1).execute();
     return rows[0]?.id;
+  }
+
+  async buildingsOf(tx: TxContext, projectId: string): Promise<string[]> {
+    const rows = await tx.db
+      .selectFrom('building')
+      .select('id')
+      .where('project_id', '=', projectId)
+      .orderBy('id')
+      .execute();
+    return rows.map((r) => String(r.id));
   }
 }

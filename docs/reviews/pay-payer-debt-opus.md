@@ -1,6 +1,6 @@
 # Review — PAY payer links (FR-RES-16) + debt history (FR-RES-07) (Claude opus-architect, 13/11/2026)
 
-**Scope:** `db/migrations/20261113090000_pay_payer_link.sql`; `apps/api/src/modules/pay/payer-link.{service,controller,dto}.ts`;
+**Scope:** `db/migrations/20261113110000_pay_payer_link.sql`; `apps/api/src/modules/pay/payer-link.{service,controller,dto}.ts`;
 `debt.service.ts` (`debtHistory`), `debt.controller.ts`, `debt.dto.ts`, `pay.files.ts`, `pay.module.ts`;
 `res/space/residency-history.reader.ts`; `apps/api/test/pay/payer-link.test.ts` (đọc, không chạy lại).
 So với: api-contract §8 (dòng `payer-links`, `debt-history`), security-design §3 bước 5–7 và bảng quyền "Xác minh người nộp tiền",

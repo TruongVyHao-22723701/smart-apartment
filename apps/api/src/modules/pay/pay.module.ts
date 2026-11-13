@@ -13,6 +13,9 @@ import { PayerLinkController } from './payer-link.controller';
 import { PayerLinkService } from './payer-link.service';
 import { PayFileReferences } from './pay.files';
 import { PaymentController } from './payment.controller';
+import { PeriodCloseController } from './period-close.controller';
+import { PeriodCloseService } from './period-close.service';
+import { BookingLock } from './booking-lock';
 import { PaymentCorrection } from './payment-correction';
 import { RefundController } from './refund.controller';
 import { PaymentService } from './payment.service';
@@ -25,8 +28,8 @@ import { StatementService } from './statement.service';
 export class PayModule {
   /**
    * `auth`/`files`/`cfg`/`space`/`ntf` are the app's module instances: `PolicyEnforcer`, `FileAttachPort`, `ConfigReader` (fee-type allocation
-   * order, reminder stages), `UnitAreaReader`/`UnitCodeReader` (unit → building, codes), `NotificationPort` (reminders). `period` provides `BookingPeriodSource` (the app wires an adapter
-   * over MTR, because PAY and MTR are the same layer).
+   * order, reminder stages), `UnitAreaReader`/`UnitCodeReader` (unit → building, codes), `NotificationPort` (reminders). `period` provides `BookingPeriodSource` and `PeriodCloseStore` (the app
+   * wires adapters over MTR, because PAY and MTR are the same layer).
    */
   static register(
     auth: DynamicModule,
@@ -34,7 +37,7 @@ export class PayModule {
     cfg: DynamicModule,
     space: DynamicModule,
     ntf: DynamicModule,
-    period: { imports: DynamicModule[]; provider: Provider },
+    period: { imports: DynamicModule[]; providers: Provider[] },
   ): DynamicModule {
     return {
       module: PayModule,
@@ -45,9 +48,12 @@ export class PayModule {
         AdjustmentController,
         RefundController,
         PayerLinkController,
+        PeriodCloseController,
       ],
       providers: [
         PaymentService,
+        BookingLock,
+        PeriodCloseService,
         QueueService,
         StatementService,
         DebtService,
@@ -58,7 +64,7 @@ export class PayModule {
         CorrectionPosting,
         NoticeFactsRegistry,
         PayFileReferences,
-        period.provider,
+        ...period.providers,
         LedgerService,
         LedgerReconciler,
         { provide: DebtSummaryReader, useClass: PgDebtSummaryReader },

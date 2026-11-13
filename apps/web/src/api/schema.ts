@@ -1404,6 +1404,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/billing-periods/{id}/reconciliation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lập báo cáo đối soát kỳ: đính kèm tệp báo cáo khi sổ cái không lệch bất biến (FR-PAY-18) */
+        post: operations["PeriodCloseController_reconciliation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing-periods/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đóng sổ tài chính kỳ (checklist 4 điều kiện; nợ chưa thu không chặn, vẫn thu ở kỳ chưa đóng sớm nhất) */
+        post: operations["PeriodCloseController_close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/fee-notices/draft-batch": {
         parameters: {
             query?: never;
@@ -3947,6 +3981,39 @@ export interface components {
             decision: "approved" | "rejected";
             /** @description Bắt buộc khi từ chối; không chứa dữ liệu cá nhân (D-022) */
             reason?: string;
+        };
+        PrepareReconciliationDto: {
+            /** @description Tệp báo cáo đối soát đã tải lên (POST /files, purpose=evidence, không gắn tòa) */
+            file_id: string;
+        };
+        CloseChecklistDto: {
+            /** @description Mọi thông báo của kỳ đã phát hành (không còn nháp/chờ duyệt/lô đang phát hành) */
+            notices_issued: boolean;
+            /** @description Không còn điều chỉnh chờ duyệt sẽ ghi vào kỳ */
+            no_pending_adjustments: boolean;
+            /** @description Hàng chờ chưa định danh đến ngày chốt đã xử lý hết */
+            unidentified_reviewed: boolean;
+            /** @description Đã đính kèm báo cáo đối soát */
+            reconciliation_attached: boolean;
+        };
+        PeriodLedgerTotalDto: {
+            entry_type: string;
+            /** @enum {string} */
+            account: "receivable" | "unit_credit";
+            amount_vnd: number;
+            lines: number;
+        };
+        PeriodFinanceDto: {
+            id: string;
+            /** @description YYYY-MM */
+            code: string;
+            financial_closed_at: string | null;
+            financial_closed_by: string | null;
+            reconciliation_file_id: string | null;
+            checklist: components["schemas"]["CloseChecklistDto"];
+            totals: components["schemas"]["PeriodLedgerTotalDto"][];
+            /** @description Nợ còn mở của các khoản phải thu thuộc kỳ (không chặn đóng sổ, vẫn thu ở kỳ chưa đóng sớm nhất) */
+            open_receivable_vnd: number;
         };
         DraftBatchDto: {
             /** @example 12 */
@@ -10986,6 +11053,146 @@ export interface operations {
             };
             /** @description Lỗi (application/problem+json, api-contract §3) */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    PeriodCloseController_reconciliation: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrepareReconciliationDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PeriodFinanceDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    PeriodCloseController_close: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PeriodFinanceDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

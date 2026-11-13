@@ -12,7 +12,7 @@ import {
   requestHash,
 } from '../../platform';
 import { UnitAreaReader } from '../res';
-import { BookingPeriodSource } from './booking-period.source';
+import { BookingLock } from './booking-lock';
 import { LedgerService } from './ledger.service';
 import {
   type RequestInfo,
@@ -100,7 +100,7 @@ export class PaymentService {
     private readonly idempotency: IdempotencyService,
     private readonly ledger: LedgerService,
     private readonly units: UnitAreaReader,
-    private readonly periods: BookingPeriodSource,
+    private readonly booking: BookingLock,
     private readonly clock: Clock,
   ) {}
 
@@ -175,6 +175,12 @@ export class PaymentService {
         if (claim.kind === 'replay') return claim.body as PaymentDto;
         await link?.before?.(tx);
 
+        // The booking period first (FR-PAY-14/18: earliest open period from today's, locked shared, order period →
+        // unit); an unidentified receipt books nothing yet.
+        let periodId: string | null = null;
+        if (unitId !== null) {
+          periodId = (await this.booking.forToday(tx, scope.buildingId, this.clock.today())).id;
+        }
         // Business duplicate (FR-PAY-06), read again under the lock (SQ-RV-03): unit lock when the unit is known,
         // a building-wide lock for the unidentified set.
         if (unitId !== null) await this.ledger.lockUnits(tx, [unitId]);
@@ -220,17 +226,6 @@ export class PaymentService {
             );
           }
           confirmedBy = String(actor.userId);
-        }
-
-        // The booking period is today's (FR-PAY-14); an unidentified receipt books nothing yet.
-        let periodId: string | null = null;
-        if (unitId !== null) {
-          const period = await this.periods.currentFor(tx, scope.buildingId, this.clock.today());
-          if (!period) throw conflict('NO_BILLING_PERIOD', 'Chưa có kỳ thanh toán để ghi sổ');
-          if (period.financialClosed) {
-            throw conflict('PERIOD_CLOSED', 'Kỳ hiện tại đã đóng sổ tài chính');
-          }
-          periodId = period.id;
         }
 
         const seq = await sql<{
