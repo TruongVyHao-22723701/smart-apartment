@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiProblem } from '../../app/problems';
 import { TicketPage } from './TicketPage';
 
 const mocked = vi.hoisted(() => ({
@@ -189,5 +190,148 @@ describe('UF-H3 / UF-Y1 / UF-B8 theo vai trò', () => {
     as(role('GUARD'));
     renderAt('/tickets');
     expect(screen.getByText('Không có quyền xem phản ánh')).toBeTruthy();
+  });
+});
+
+describe('A1 gợi ý trong TriagePanel (FR-AI-01…05)', () => {
+  const ai = (over: Record<string, unknown> = {}) => ({
+    ticket_id: '5',
+    state: 'suggested',
+    threshold: 0.5,
+    urgent_hint: false,
+    suggestion: {
+      id: '30',
+      engine: 'ml_local',
+      model_name: 'a1-tfidf-logreg',
+      model_version: '1',
+      category: 'water',
+      priority: 'high',
+      confidence: 0.82,
+      created_at: '2026-11-02T03:00:00Z',
+    },
+    decision_id: '30',
+    decision: null,
+    ...over,
+  });
+  function serveAi(result: () => Promise<unknown>) {
+    mocked.get.mockImplementation((url: string) =>
+      url === '/tickets/{id}/ai-suggestions'
+        ? result()
+        : Promise.resolve(
+            url === '/tickets/{id}'
+              ? { data: detail({ priority: 'normal' }) }
+              : { data: { items: [base], next_cursor: null } },
+          ),
+    );
+  }
+
+  it('shows the suggestion with a Vietnamese label and fills the form only on "Dùng gợi ý"', async () => {
+    as(role('ADMIN_CSKH'));
+    serveAi(() => Promise.resolve({ data: ai() }));
+    renderAt('/tickets/5');
+    const box = await screen.findByRole('group', { name: 'Gợi ý AI' });
+    expect(box.textContent).toContain('Nước');
+    expect(box.textContent).toContain('82%');
+    expect((screen.getByLabelText('Nhóm sự cố') as HTMLInputElement).value).toBe('');
+    fireEvent.click(screen.getByRole('button', { name: 'Dùng gợi ý' }));
+    expect((screen.getByLabelText('Nhóm sự cố') as HTMLInputElement).value).toBe('water');
+    expect((screen.getByLabelText('Ưu tiên') as HTMLSelectElement).value).toBe('high');
+  });
+
+  it('records the human decision after the PATCH succeeds', async () => {
+    as(role('ADMIN_CSKH'));
+    serveAi(() => Promise.resolve({ data: ai() }));
+    mocked.patch.mockResolvedValue({ data: base });
+    mocked.post.mockResolvedValue({ data: ai() });
+    renderAt('/tickets/5');
+    fireEvent.click(await screen.findByRole('button', { name: 'Dùng gợi ý' }));
+    fireEvent.change(screen.getByLabelText('Nhóm sự cố'), { target: { value: 'electric' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu phân loại' }));
+    await waitFor(() =>
+      expect(mocked.post).toHaveBeenCalledWith(
+        '/ai-suggestions/{id}/decision',
+        expect.objectContaining({
+          params: { path: { id: '30' } },
+          body: { human_category: 'electric', human_priority: 'high' },
+        }),
+      ),
+    );
+    expect(mocked.patch).toHaveBeenCalledTimes(1);
+    expect((await screen.findAllByText('Đã tiếp nhận')).length).toBeGreaterThan(0);
+  });
+
+  it('does not record a decision when the PATCH fails', async () => {
+    as(role('ADMIN_CSKH'));
+    serveAi(() => Promise.resolve({ data: ai() }));
+    mocked.patch.mockRejectedValue(new Error('boom'));
+    renderAt('/tickets/5');
+    fireEvent.click(await screen.findByRole('button', { name: 'Lưu phân loại' }));
+    await waitFor(() => expect(mocked.patch).toHaveBeenCalled());
+    await screen.findByRole('alert');
+    expect(mocked.post).not.toHaveBeenCalled();
+  });
+
+  it('keeps the manual flow when saving the decision fails', async () => {
+    as(role('ADMIN_CSKH'));
+    serveAi(() => Promise.resolve({ data: ai() }));
+    mocked.patch.mockResolvedValue({ data: base });
+    mocked.post.mockRejectedValue(new Error('ai down'));
+    renderAt('/tickets/5');
+    fireEvent.click(await screen.findByRole('button', { name: 'Lưu phân loại' }));
+    expect(await screen.findByText('Đã tiếp nhận')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('warns about an urgent sign without changing the priority', async () => {
+    as(role('ADMIN_CSKH'));
+    serveAi(() => Promise.resolve({ data: ai({ urgent_hint: true }) }));
+    renderAt('/tickets/5');
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('dấu hiệu khẩn cấp');
+    expect((screen.getByLabelText('Ưu tiên') as HTMLSelectElement).value).toBe('normal');
+  });
+
+  it('shows manual-triage notices for below-threshold, emergency, and a stopped AI', async () => {
+    as(role('ADMIN_CSKH'));
+    serveAi(() =>
+      Promise.resolve({ data: ai({ state: 'below_threshold', suggestion: null, threshold: 0.5 }) }),
+    );
+    renderAt('/tickets/5');
+    expect(await screen.findByText(/dưới ngưỡng 50%/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Dùng gợi ý' })).toBeNull();
+    cleanup();
+
+    serveAi(() => Promise.resolve({ data: ai({ state: 'emergency', suggestion: null }) }));
+    renderAt('/tickets/5');
+    expect(await screen.findByText(/không qua AI/)).toBeTruthy();
+    cleanup();
+
+    serveAi(() =>
+      Promise.reject(new ApiProblem(403, 'AI_STOPPED', { message: 'Trợ lý AI đang tạm dừng' })),
+    );
+    renderAt('/tickets/5');
+    expect(await screen.findByText(/AI đang tạm dừng/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Lưu phân loại' })).toBeTruthy();
+  });
+
+  it('labels a keyword baseline without a confidence value', async () => {
+    as(role('ADMIN_CSKH'));
+    serveAi(() =>
+      Promise.resolve({
+        data: ai({
+          state: 'baseline',
+          suggestion: {
+            ...ai().suggestion,
+            engine: 'baseline_rules',
+            confidence: null,
+            category: 'electric',
+          },
+        }),
+      }),
+    );
+    renderAt('/tickets/5');
+    const box = await screen.findByRole('group', { name: 'Gợi ý AI' });
+    expect(box.textContent).toContain('theo từ khóa');
+    expect(box.textContent).toContain('Điện');
   });
 });
