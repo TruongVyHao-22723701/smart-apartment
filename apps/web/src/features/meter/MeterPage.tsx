@@ -13,6 +13,9 @@ type Replacement = components['schemas']['MeterReplacementDto'];
 type Api = ReturnType<typeof createSessionApi>;
 
 const ENTRY_ROLES = ['TECH', 'ACCOUNTANT', 'TREASURER'];
+// QA-01/QA-07: only call what the role is granted (a refused call also writes authz.denied). The API decides.
+const PERIOD_ROLES = [...ENTRY_ROLES, 'BQL_HEAD', 'ADMIN_CSKH'];
+const REPLACEMENT_ROLES = [...ENTRY_ROLES, 'BQL_HEAD'];
 const MAX_PHOTO = 5 * 1024 * 1024;
 const STATE_LABEL: Record<string, string> = {
   open: 'Đang nhập',
@@ -32,6 +35,8 @@ const REPLACEMENT_LABEL: Record<string, string> = {
   rejected: 'Từ chối',
   cancelled: 'Đã hủy',
 };
+const meterName = (kind: string, serial: string | null, id: string) =>
+  `${kind === 'master' ? 'Tổng' : 'Căn'} · ${serial ?? id}`;
 const m3 = (v: number | null) => (v === null ? '—' : (v / 1000).toLocaleString('vi-VN'));
 
 /** Follows `next_cursor`: the project has more meters (and readings) than one API page. */
@@ -102,13 +107,17 @@ function Meters({ roles }: { roles: string[] }) {
     (async () => {
       try {
         const [p, m, rp] = await Promise.all([
-          api.client.GET('/billing-periods', { signal }),
+          can(...PERIOD_ROLES)
+            ? api.client.GET('/billing-periods', { signal })
+            : Promise.resolve({ data: undefined }),
           can(...ENTRY_ROLES)
             ? allPages<Meter>((cursor) =>
                 api.client.GET('/meters', { params: { query: { limit: 100, cursor } }, signal }),
               )
             : Promise.resolve<Meter[]>([]),
-          api.client.GET('/meter-replacements', { signal }).catch(() => ({ data: undefined })),
+          can(...REPLACEMENT_ROLES)
+            ? api.client.GET('/meter-replacements', { signal }).catch(() => ({ data: undefined }))
+            : Promise.resolve({ data: undefined }),
         ]);
         if (signal.aborted) return;
         setPeriods(p.data?.items ?? []);
@@ -123,7 +132,7 @@ function Meters({ roles }: { roles: string[] }) {
   }, [api, revision]);
 
   useEffect(() => {
-    if (!periodId) return;
+    if (!periodId || !can(...ENTRY_ROLES)) return;
     const abort = new AbortController();
     allPages<Reading>((cursor) =>
       api.client.GET('/meter-readings', {
@@ -140,7 +149,7 @@ function Meters({ roles }: { roles: string[] }) {
 
   const meterLabel = (id: string) => {
     const m = meters.find((x) => x.id === id);
-    return m ? `${m.kind === 'master' ? 'Tổng' : 'Căn'} · ${m.serial_no ?? m.id}` : `#${id}`;
+    return m ? meterName(m.kind, m.serial_no, m.id) : `#${id}`;
   };
 
   return (
@@ -161,17 +170,24 @@ function Meters({ roles }: { roles: string[] }) {
         <h2 id="period-h" className="text-xl font-semibold">
           Kỳ
         </h2>
-        <SelectField
-          label="Kỳ thanh toán"
-          value={periodId}
-          onChange={(e) => setPeriodId(e.target.value)}
-        >
-          {periods.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.code} (chốt {p.cutoff_date})
-            </option>
-          ))}
-        </SelectField>
+        {can(...PERIOD_ROLES) ? (
+          <SelectField
+            label="Kỳ thanh toán"
+            value={periodId}
+            onChange={(e) => setPeriodId(e.target.value)}
+          >
+            {periods.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.code} (chốt {p.cutoff_date})
+              </option>
+            ))}
+          </SelectField>
+        ) : (
+          <p className="text-slate-600">
+            Vai trò của bạn không có quyền xem danh sách kỳ, chỉ số và hồ sơ thay đồng hồ.
+            {can('SYSADMIN') && ' Bạn vẫn mở được kỳ mới.'}
+          </p>
+        )}
         {period && (
           <p>
             Trạng thái chỉ số: <StatusBadge>{STATE_LABEL[period.readings_state] ?? ''}</StatusBadge>
@@ -214,58 +230,65 @@ function Meters({ roles }: { roles: string[] }) {
         <ReadingForm api={api} meters={meters} period={period} busy={busy} run={run} />
       )}
 
-      <section aria-labelledby="readings-h" className="space-y-3">
-        <h2 id="readings-h" className="text-xl font-semibold">
-          Chỉ số đã ghi
-        </h2>
-        {readings.length === 0 ? (
-          <p className="text-slate-600">Chưa có chỉ số trong kỳ này.</p>
-        ) : (
-          <ul className="divide-y divide-slate-200 rounded-lg border border-slate-300">
-            {readings.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
-                <div>
-                  <p className="font-medium">{meterLabel(r.meter_id)}</p>
-                  <p className="text-sm text-slate-600">
-                    {r.measured_on} · số đọc {m3(r.value_m3_x1000)} m³ · tiêu thụ{' '}
-                    {m3(r.consumption_m3_x1000)} m³
-                    {r.reading_kind === 'mid_period' ? ' · giữa kỳ' : ''}
-                  </p>
-                </div>
-                <div className="flex items-center gap-3">
-                  <StatusBadge>{READING_LABEL[r.status] ?? r.status}</StatusBadge>
-                  {r.status === 'recorded' && can('TECH') && (
-                    <Button
-                      variant="secondary"
-                      disabled={busy}
-                      onClick={() =>
-                        run('Đã kiểm lần hai', () =>
-                          api.client.POST('/meter-readings/{id}/verify', {
-                            params: { path: { id: r.id } },
-                          }),
-                        )
-                      }
-                    >
-                      Kiểm lần hai
-                    </Button>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      {can(...ENTRY_ROLES) ? (
+        <section aria-labelledby="readings-h" className="space-y-3">
+          <h2 id="readings-h" className="text-xl font-semibold">
+            Chỉ số đã ghi
+          </h2>
+          {readings.length === 0 ? (
+            <p className="text-slate-600">Chưa có chỉ số trong kỳ này.</p>
+          ) : (
+            <ul className="divide-y divide-slate-200 rounded-lg border border-slate-300">
+              {readings.map((r) => (
+                <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
+                  <div>
+                    <p className="font-medium">{meterLabel(r.meter_id)}</p>
+                    <p className="text-sm text-slate-600">
+                      {r.measured_on} · số đọc {m3(r.value_m3_x1000)} m³ · tiêu thụ{' '}
+                      {m3(r.consumption_m3_x1000)} m³
+                      {r.reading_kind === 'mid_period' ? ' · giữa kỳ' : ''}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <StatusBadge>{READING_LABEL[r.status] ?? r.status}</StatusBadge>
+                    {r.status === 'recorded' && can('TECH') && (
+                      <Button
+                        variant="secondary"
+                        disabled={busy}
+                        onClick={() =>
+                          run('Đã kiểm lần hai', () =>
+                            api.client.POST('/meter-readings/{id}/verify', {
+                              params: { path: { id: r.id } },
+                            }),
+                          )
+                        }
+                      >
+                        Kiểm lần hai
+                      </Button>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ) : (
+        can(...PERIOD_ROLES) && (
+          <p className="text-slate-600">Vai trò của bạn không có quyền xem danh sách chỉ số.</p>
+        )
+      )}
 
-      <Replacements
-        api={api}
-        meters={meters}
-        period={period}
-        rows={replacements}
-        can={can}
-        busy={busy}
-        run={run}
-        meterLabel={meterLabel}
-      />
+      {can(...REPLACEMENT_ROLES) && (
+        <Replacements
+          api={api}
+          meters={meters}
+          period={period}
+          rows={replacements}
+          can={can}
+          busy={busy}
+          run={run}
+        />
+      )}
     </main>
   );
 }
@@ -537,7 +560,6 @@ function Replacements({
   can,
   busy,
   run,
-  meterLabel,
 }: {
   api: Api;
   meters: Meter[];
@@ -546,7 +568,6 @@ function Replacements({
   can: (...r: string[]) => boolean;
   busy: boolean;
   run: Run;
-  meterLabel: (id: string) => string;
 }) {
   const [meterId, setMeterId] = useState('');
   const [oldFinal, setOldFinal] = useState('');
@@ -581,7 +602,9 @@ function Replacements({
         {rows.map((r) => (
           <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
             <div>
-              <p className="font-medium">{meterLabel(r.meter_id)}</p>
+              <p className="font-medium">
+                {meterName(r.meter_kind, r.meter_serial_no, r.meter_id)}
+              </p>
               <p className="text-sm text-slate-600">
                 Số cuối cũ {m3(r.old_final_value_x1000)} m³ · số đầu mới{' '}
                 {m3(r.new_initial_value_x1000)} m³ · {r.reason}

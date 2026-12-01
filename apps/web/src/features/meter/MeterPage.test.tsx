@@ -91,6 +91,46 @@ describe('KY-05 meter readings', () => {
     expect(mocked.post).not.toHaveBeenCalled();
   });
 
+  it('shows a BQL head the meter code of a replacement without ungranted lists (QA-07)', async () => {
+    mocked.user = { id: '3', roles: [{ role_code: 'BQL_HEAD', scope: 'building' }] };
+    const replacement = {
+      id: '4',
+      meter_id: '3',
+      meter_serial_no: 'WM-A-0101',
+      meter_kind: 'unit',
+      old_final_value_x1000: 1000,
+      new_initial_value_x1000: 0,
+      reason: 'Hỏng đồng hồ',
+      status: 'pending',
+    };
+    mocked.get.mockImplementation(async (path: string) => ({
+      data: {
+        items:
+          path === '/billing-periods'
+            ? [period]
+            : path === '/meter-replacements'
+              ? [replacement]
+              : [],
+        next_cursor: null,
+      },
+    }));
+    show();
+    expect(await screen.findByText('Căn · WM-A-0101')).toBeTruthy();
+    expect(screen.getByText('Vai trò của bạn không có quyền xem danh sách chỉ số.')).toBeTruthy();
+    const paths = mocked.get.mock.calls.map((c) => c[0]);
+    expect(paths).not.toContain('/meters');
+    expect(paths).not.toContain('/meter-readings');
+  });
+
+  it('calls no list for a system admin and still offers to open a period (QA-01)', () => {
+    mocked.user = { id: '4', roles: [{ role_code: 'SYSADMIN', scope: 'global' }] };
+    show();
+    expect(screen.getByText(/không có quyền xem danh sách kỳ/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Mở kỳ' })).toBeTruthy();
+    expect(screen.queryByLabelText('Kỳ thanh toán')).toBeNull();
+    expect(mocked.get).not.toHaveBeenCalled();
+  });
+
   it('shows the lock approval only to a BQL head', async () => {
     mocked.user = { id: '3', roles: [{ role_code: 'BQL_HEAD', scope: 'building' }] };
     mocked.get.mockImplementation(async (path: string) => ({

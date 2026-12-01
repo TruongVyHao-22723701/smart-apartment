@@ -374,6 +374,13 @@ describe.skipIf(!hasDb)('MTR: readings, replacement, lock (T08-S05)', { timeout:
     await post(bqlB, `/meter-replacements/${req.body.id}/approve`).expect(404);
     const pendingList = await get(bqlA, '/meter-replacements?status=pending').expect(200);
     expect(pendingList.body.items.map((r: { id: string }) => r.id)).toContain(req.body.id);
+    // QA-07: the approver sees the meter code with the record, inside the building scope only.
+    expect(pendingList.body.items.find((r: { id: string }) => r.id === req.body.id)).toMatchObject({
+      meter_serial_no: expect.any(String),
+      meter_kind: 'unit',
+    });
+    const foreign = await get(bqlB, '/meter-replacements?status=pending').expect(200);
+    expect(foreign.body.items.map((r: { id: string }) => r.id)).not.toContain(req.body.id);
     const own = await get(techA, '/meter-replacements').expect(200);
     expect(own.body.items.map((r: { id: string }) => r.id)).toContain(req.body.id);
     const ok = await post(bqlA, `/meter-replacements/${req.body.id}/approve`).expect(200);

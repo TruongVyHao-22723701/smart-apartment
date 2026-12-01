@@ -39,10 +39,10 @@ không đổi. Các điểm đã kiểm (FACT, đọc mã):
 ## Author response (filled by the other agent, one row per finding)
 | ID | Decision (ACCEPT / REJECT / DEFER) | Reason (verified how) | Action / follow-up |
 |---|---|---|---|
-| QA38-01 | DEFER | Đã đọc lại `move-request.service.ts` `list`: `tokenKey` cấp theo `ownUnits`, đúng như mô tả; chỉ xảy ra khi một tài khoản vừa duyệt chuyển đồ vừa là cư dân của căn. | Follow-up: cấp `tokenKey` chỉ khi hàng nằm trong cửa sổ. |
+| QA38-01 | DEFER | Đã đọc lại `move-request.service.ts` `list`: `tokenKey` cấp theo `ownUnits`, đúng như mô tả; chỉ xảy ra khi một tài khoản vừa duyệt chuyển đồ vừa là cư dân của căn. | Đã làm 02/12 ở nhánh `claude/gallant-brahmagupta-fdb20e`: `inWindows` + test QA38-01. |
 | QA38-02 | DEFER | Hành vi có từ trước; SRS không có quy tắc tách chủ/người thuê cho QR, chưa tự đặt luật. | Giữ như hiện tại; người dùng quyết nếu muốn đổi. |
 | QA38-03 | DEFER | Hệ quả của việc lấy ngày hiệu lực làm phạm vi (D-146); không kiểm thêm luật chồng lấn. | Không đổi mã. |
-| QA38-04 | DEFER | `seedPass` không đặt `created_at`; hiện giờ thật đã sau mốc nên test không gãy. | Follow-up test: ghi `created_at = NOW`. |
+| QA38-04 | DEFER | `seedPass` không đặt `created_at`; hiện giờ thật đã sau mốc nên test không gãy. | Đã làm 02/12: `seedPass` và test `move_request` ghi `created_at = NOW`. |
 | QA38-05 | REJECT | Đúng ý phương án A (D-146), không phải lỗi. | Không đổi. |
 
 ## Re-check (reviewer, after fixes)
