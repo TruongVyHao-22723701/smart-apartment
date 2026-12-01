@@ -79,7 +79,11 @@ export class PwaRuntime {
     if (request.signal.aborted) throw new DOMException('Already aborted', 'AbortError');
     const write = isWrite(request.method);
     if (write && this.state.offline) throw new TypeError('Mất mạng — dữ liệu không được ghi');
-    const businessWrite = write && !url.pathname.startsWith('/api/v1/auth/');
+    // The push check is a read sent as POST (the endpoint must not be in a URL): it changes nothing.
+    const businessWrite =
+      write &&
+      !url.pathname.startsWith('/api/v1/auth/') &&
+      url.pathname !== '/api/v1/me/push-subscriptions/check';
     const idempotency = request.headers.get('Idempotency-Key');
     const key = idempotency ? `${request.method} ${url.pathname} ${idempotency}` : Symbol();
     const epoch = this.epoch;

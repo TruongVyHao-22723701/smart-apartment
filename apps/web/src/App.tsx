@@ -171,6 +171,11 @@ function SessionRoutes() {
         path="/anomalies"
         element={user ? <AnomalyPage key={user.id} /> : <Navigate to="/login" replace />}
       />
+      {/* The path a push notification opens (D-135): the resident's notice list. */}
+      <Route
+        path="/notifications"
+        element={user ? <ResidentInboxPage key={user.id} /> : <Navigate to="/login" replace />}
+      />
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <LoginPage />} />
       <Route
         path="/"

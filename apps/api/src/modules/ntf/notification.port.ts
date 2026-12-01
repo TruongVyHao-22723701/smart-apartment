@@ -4,6 +4,7 @@ import type { TxContext } from '../../platform';
 import { AlertService } from './alert.service';
 import { AnnouncementService, type NoticeScope } from './announcement.service';
 import type { AlertKind } from './ntf.dto';
+import { PushService } from './push.service';
 
 export { noticeScope, type NoticeScope } from './announcement.service';
 
@@ -19,6 +20,16 @@ export interface AnnounceRequest {
   validFrom?: Date;
   validUntil?: Date | null;
   feeNoticeId?: string;
+  /** Web Push topic of a notice whose kind does not say it: the debt reminder of PAY (D-135). */
+  pushTopic?: 'debt';
+}
+
+export interface TicketUpdateRequest {
+  ticketId: string;
+  /** The residency the ticket was reported under. */
+  residencyId: string;
+  /** Who made the change; `null` = the system. Nobody is told about their own action. */
+  actorUserId: string | null;
 }
 
 export interface RaiseAlertRequest {
@@ -36,7 +47,7 @@ export interface RaiseAlertRequest {
 /**
  * The one door other modules use to tell people something (T08-S04-1/3). Both methods run in the
  * caller's transaction, so the notice or alert commits or rolls back with the business change.
- * Nothing here sends mail or push; the external channel is a simulation (FR-NTF-05).
+ * Nothing is sent inside these calls: a job sends the external channel later (FR-NTF-05, D-135).
  */
 export abstract class NotificationPort {
   /**
@@ -55,6 +66,12 @@ export abstract class NotificationPort {
    * (kind, object, slot, user). Returns the number of new alerts.
    */
   abstract raiseStaffAlert(tx: TxContext, request: RaiseAlertRequest): Promise<number>;
+
+  /**
+   * Tells the reporter of a ticket that it changed, by Web Push only and only if they turned it on
+   * (D-135). The message holds no ticket text.
+   */
+  abstract pushTicketUpdate(tx: TxContext, request: TicketUpdateRequest): Promise<void>;
 }
 
 @Injectable()
@@ -62,6 +79,7 @@ export class NotificationService extends NotificationPort {
   constructor(
     private readonly announcements: AnnouncementService,
     private readonly alerts: AlertService,
+    private readonly push: PushService,
   ) {
     super();
   }
@@ -72,5 +90,9 @@ export class NotificationService extends NotificationPort {
 
   raiseStaffAlert(tx: TxContext, request: RaiseAlertRequest): Promise<number> {
     return this.alerts.raise(tx, request);
+  }
+
+  pushTicketUpdate(tx: TxContext, request: TicketUpdateRequest): Promise<void> {
+    return this.push.queueTicketUpdate(tx, request);
   }
 }
