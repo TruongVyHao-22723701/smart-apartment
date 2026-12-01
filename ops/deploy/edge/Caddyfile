@@ -1,5 +1,5 @@
 # Edge proxy on the VPS (DEP-01, D-116): the only container with a host port (443).
-# Cloudflare (proxied DNS, SSL mode "Full (strict)") -> this Caddy -> app stacks on network sa-edge.
+# Cloudflare (proxied DNS, SSL mode "Full (strict)") -> this Caddy -> app stacks on sa-edge-<env>.
 # TLS: Cloudflare Origin Certificate stored on the VPS (never in git), mounted at /certs.
 # {$CF_RANGES} = Cloudflare IP ranges (compose.yaml default; re-check https://www.cloudflare.com/ips/).
 {
@@ -11,7 +11,8 @@
 }
 
 (app) {
-	tls /certs/origin.pem /certs/origin.key
+	# TLS settings: tls-off.caddy, or tls-on.caddy (Authenticated Origin Pulls) when AOP_MODE=on.
+	import /etc/caddy/tls-{$AOP_MODE:off}.caddy
 	# Defence in depth; the VPS firewall is the primary rule (only Cloudflare reaches 443).
 	@direct not remote_ip {$CF_RANGES}
 	respond @direct 403
