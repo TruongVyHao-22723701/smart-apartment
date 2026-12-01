@@ -53,7 +53,15 @@ test('HC creates a residency and a different BQL user approves it (DEMO-07)', as
     const checker = await context.newPage();
     await login(checker, 'bql');
     await checker.getByRole('link', { name: 'Hồ sơ căn và cư trú' }).click();
-    await checker.getByRole('button', { name: `Duyệt #${relation.id}`, exact: true }).click();
+    // The pending list is paged (25, oldest first): page on until the new relation shows.
+    const approve = checker.getByRole('button', { name: `Duyệt #${relation.id}`, exact: true });
+    const more = checker.getByRole('button', { name: 'Tải thêm', exact: true });
+    await expect(approve.or(more)).toBeVisible();
+    while (!(await approve.isVisible())) {
+      await more.click();
+      await expect(approve.or(more)).toBeVisible();
+    }
+    await approve.click();
     // This step failed once without a cause on record (run 46639197626): say what the server answered.
     const decided = checker.waitForResponse((r) =>
       r.url().endsWith(`/residencies/${relation.id}/approve`),
