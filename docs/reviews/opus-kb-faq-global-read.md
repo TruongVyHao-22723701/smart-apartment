@@ -30,12 +30,12 @@
 ## Re-check (reviewer, after fixes)
 | ID | Verified fixed? (YES / NO) | Note |
 |---|---|---|
-| RV-01 | | |
-| RV-02 | | |
-| RV-03 | | |
+| RV-01 | YES | `claude/kb-faq-global-read@cd9a993`: `globalSession` dùng `update role_assignment set scope='global', building_id=null` (sa_app có `UPDATE`, `auth_iam.sql:97`); fixture để `unit_id` NULL nên thỏa CHECK phạm vi global; không đổi quyền DB. Đọc mã, chưa thấy CI xanh: CI của head mới đang chạy. |
+| RV-02 | YES (một phần) | `cd9a993`: `kb/README.md` ghi quy tắc (chỉ đọc, bản đã duyệt/hết hiệu lực, nháp toàn dự án chỉ global). Mục declog vẫn còn mở, coordinator làm; không chặn merge. |
+| RV-03 | YES | `cd9a993`: comment `kb.service.ts:271-272` nêu rõ `kb.manage` cũng tính. |
 
 ## Needs the user
 - Không có mục mới. Quyết định RV-07(a) đã được người dùng ủy quyền cho coordinator (02/12); chỉ cần ghi lại (RV-02). Mặc định: giữ hành vi của PR (chỉ đọc, không nháp).
 
 ## Checkpoint
-Done: review ở SHA trên, 1 High, 0 Medium, 2 Low. Decisions: không. Open: RV-01 phải sửa trước merge; RV-02 ghi declog. Next: tác giả sửa `globalSession`, chạy `sync:main`, chờ CI `checks` xanh; reviewer re-check RV-01.
+Done: review ở `74133ac` (1 High, 0 Medium, 2 Low); re-check ở `cd9a993`: RV-01 và RV-03 đã sửa, RV-02 sửa một phần (README). Decisions: không. Open: coordinator ghi mục declog cho RV-07(a). Next: merge khi CI `checks` của `cd9a993` xanh.
