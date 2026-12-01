@@ -3,6 +3,7 @@ import { type Selectable, sql } from 'kysely';
 import { type Actor, PolicyEnforcer } from '../../auth';
 import {
   AppError,
+  AuditService,
   Clock,
   IdempotencyService,
   TxRunner,
@@ -87,6 +88,7 @@ export class GateScanService {
     private readonly tx: TxRunner,
     private readonly enforcer: PolicyEnforcer,
     private readonly idempotency: IdempotencyService,
+    private readonly audit: AuditService,
     private readonly residencies: ResidencyHistoryReader,
     private readonly unitCodes: UnitCodeReader,
     private readonly settings: QrSettings,
@@ -303,6 +305,21 @@ export class GateScanService {
             occurredAt: occurred,
             recordedAt: now,
             backfill: true,
+          });
+          // No code and no free text (it may name a person) in the audit row.
+          await this.audit.record(tx, {
+            actorUserId: actor.userId,
+            action: 'qr.backfill',
+            objectType: 'gate',
+            objectId: gate.id,
+            buildingId: gate.building_id,
+            after: {
+              log_id: logId,
+              direction: input.direction,
+              result,
+              occurred_at: occurred.toISOString(),
+            },
+            correlationId: req.requestId,
           });
           return {
             log_id: logId,

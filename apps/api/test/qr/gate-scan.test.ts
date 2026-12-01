@@ -620,7 +620,11 @@ describe.skipIf(!hasDb)('QR guard scan (T08-S14-3)', { timeout: 120_000 }, () =>
       const p = await issue(r, { guest_label: 'Khach bu', uses: 2 });
       const key = `bf-${randomUUID()}`;
       const first = await backfill(guard, body({ token: p.token }), key).expect(200);
-      expect(first.body).toMatchObject({ result: 'allowed', is_backfill: true, pass_matched: true });
+      expect(first.body).toMatchObject({
+        result: 'allowed',
+        is_backfill: true,
+        pass_matched: true,
+      });
       const again = await backfill(guard, body({ token: p.token }), key).expect(200);
       expect(again.body.log_id).toBe(first.body.log_id);
       const rows = await logs('pass_id = $1', [p.id]);
@@ -628,7 +632,9 @@ describe.skipIf(!hasDb)('QR guard scan (T08-S14-3)', { timeout: 120_000 }, () =>
       expect(rows[0]!.is_backfill).toBe(true);
       expect(new Date(rows[0]!.occurred_at).toISOString()).toBe(at(2));
       expect(new Date(rows[0]!.recorded_at).toISOString()).toBe(NOW.toISOString());
-      const left = await owner.query(`SELECT remaining_uses FROM access_pass WHERE id = $1`, [p.id]);
+      const left = await owner.query(`SELECT remaining_uses FROM access_pass WHERE id = $1`, [
+        p.id,
+      ]);
       expect(left.rows[0]!.remaining_uses).toBe(2);
     });
 
@@ -638,10 +644,9 @@ describe.skipIf(!hasDb)('QR guard scan (T08-S14-3)', { timeout: 120_000 }, () =>
       await backfill(guard, body({ occurred_at: '2026-11-02T08:00:00' })).expect(400);
       await backfill(guard, body(), null).expect(400);
       await backfill(guard, body({ decision: 'deny' })).expect(422);
-      await backfill(
-        guard,
-        body({ decision: 'deny', direction: 'out', deny_reason: 'x' }),
-      ).expect(422);
+      await backfill(guard, body({ decision: 'deny', direction: 'out', deny_reason: 'x' })).expect(
+        422,
+      );
       await backfill(guard, body({ decision: 'deny', deny_reason: 'Khong ro' })).expect(200);
     });
 

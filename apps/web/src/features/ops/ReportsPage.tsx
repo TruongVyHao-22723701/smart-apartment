@@ -10,6 +10,7 @@ const NAMES: Record<ReportName, string> = {
   'overdue-maintenance': 'Bảo trì quá hạn',
   'meter-anomalies': 'Chỉ số nước bất thường',
   'water-loss': 'Thất thoát nước',
+  'qr-scans': 'Lượt quét QR tại chốt',
 };
 const LABELS: Record<string, string> = {
   building_id: 'Mã tòa',
@@ -33,7 +34,15 @@ const LABELS: Record<string, string> = {
   loss_m3_x1000: 'Thất thoát (m³)',
   missing_units: 'Căn thiếu chỉ số',
   loss_pct: 'Tỷ lệ thất thoát',
+  month: 'Tháng',
+  allowed: 'Cho vào',
+  denied: 'Từ chối',
+  recorded_out: 'Ghi nhận ra',
+  backfill: 'Trong đó nhập bù',
 };
+/** `total` is money in the debt report and a count of scans in the gate report. */
+const labelOf = (name: string, column: string) =>
+  name === 'qr-scans' && column === 'total' ? 'Tổng lượt' : (LABELS[column] ?? column);
 /** `*` is the server's padding for a split column on a totals-only row. */
 const SCOPES: Record<string, string> = {
   '*': 'Tất cả',
@@ -180,7 +189,7 @@ function Reports({ access }: { access: OpsAccess }) {
               caption={NAMES[data.name]}
               columns={data.columns.map((column) => ({
                 key: column,
-                header: LABELS[column] ?? column,
+                header: labelOf(data.name, column),
                 render: (row: Report['rows'][number]) => value(column, row[column]),
               }))}
               rows={data.rows}
@@ -192,7 +201,7 @@ function Reports({ access }: { access: OpsAccess }) {
                 .filter(([column]) => column !== 'loss_pct')
                 .map(([column, total]) => (
                   <div key={column}>
-                    <dt className="text-muted">{LABELS[column] ?? column}</dt>
+                    <dt className="text-muted">{labelOf(data.name, column)}</dt>
                     <dd className="font-semibold">{value(column, total)}</dd>
                   </div>
                 ))}

@@ -15347,6 +15347,268 @@
         ]
       }
     },
+    "/assets/{id}/qr": {
+      "post": {
+        "operationId": "AssetQrController_issue",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetQrDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sinh hoặc thay QR thiết bị; mã cũ mất hiệu lực (FR-QR-01)",
+        "tags": [
+          "mnt"
+        ]
+      }
+    },
+    "/asset-scans": {
+      "post": {
+        "operationId": "AssetQrController_scan",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssetScanDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetScanResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Quét QR thiết bị: đúng người, đúng thiết bị, đúng ca (FR-QR-02)",
+        "tags": [
+          "mnt"
+        ]
+      }
+    },
+    "/asset-scans/manual": {
+      "post": {
+        "operationId": "AssetQrController_manual",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssetManualScanDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetScanResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "QR hỏng: nhập mã thiết bị và ảnh, chờ BQL xác nhận (FR-QR-03)",
+        "tags": [
+          "mnt"
+        ]
+      }
+    },
     "/amenities": {
       "get": {
         "operationId": "AmnController_list",
@@ -17210,6 +17472,264 @@
         ]
       }
     },
+    "/gate/backfill": {
+      "post": {
+        "operationId": "GateLogController_backfill",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GateBackfillDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GateBackfillOutcomeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Nhập bù một sự kiện lúc mất mạng: ghi một dòng nhật ký đánh dấu nhập bù, không trừ lượt",
+        "tags": [
+          "qr"
+        ]
+      }
+    },
+    "/gate/scan-logs": {
+      "get": {
+        "operationId": "GateLogController_list",
+        "parameters": [
+          {
+            "name": "building_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "gate_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Từ thời điểm (gồm)",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Đến thời điểm (gồm)",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "direction",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "in",
+                "out"
+              ]
+            }
+          },
+          {
+            "name": "result",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "allowed",
+                "denied_expired",
+                "denied_no_uses",
+                "denied_gate",
+                "denied_revoked",
+                "denied_unknown",
+                "denied_by_guard",
+                "recorded_out"
+              ]
+            }
+          },
+          {
+            "name": "is_backfill",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanLogListDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Nhật ký ra vào của các tòa trong phạm vi; dữ liệu khách chỉ cho vai xem QR hoặc tại chốt",
+        "tags": [
+          "qr"
+        ]
+      }
+    },
     "/audit-logs": {
       "get": {
         "operationId": "OpsController_list",
@@ -17519,7 +18039,7 @@
             }
           }
         },
-        "summary": "Báo cáo tổng hợp theo vai trò: debt-aging-summary, overdue-tickets, overdue-maintenance, meter-anomalies (FR-AUD-03/04)",
+        "summary": "Báo cáo tổng hợp theo vai trò: debt-aging-summary, overdue-tickets, overdue-maintenance, meter-anomalies, water-loss, qr-scans (FR-AUD-03/04)",
         "tags": [
           "ops"
         ]
@@ -25043,6 +25563,20 @@
             "type": "string",
             "nullable": true
           },
+          "qr_exception": {
+            "type": "boolean",
+            "description": "Mở bằng nhập mã tay vì QR hỏng (FR-QR-03)"
+          },
+          "qr_exception_confirmed_by": {
+            "type": "string",
+            "nullable": true,
+            "description": "Người xác nhận ngoại lệ QR"
+          },
+          "qr_photo_file_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "Ảnh chụp thay cho quét QR"
+          },
           "task": {
             "$ref": "#/components/schemas/TaskDto"
           },
@@ -25067,6 +25601,9 @@
           "assignee_id",
           "result",
           "confirmed_by",
+          "qr_exception",
+          "qr_exception_confirmed_by",
+          "qr_photo_file_id",
           "task",
           "checklist",
           "contractor_records"
@@ -25164,6 +25701,101 @@
           "overdue",
           "overdue_rate",
           "by_status"
+        ]
+      },
+      "AssetQrDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id bản ghi QR"
+          },
+          "asset_id": {
+            "type": "string"
+          },
+          "asset_code": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string",
+            "description": "Mã gốc để in QR; chỉ trả ở đây, máy chủ chỉ lưu băm"
+          },
+          "created_at": {
+            "type": "string",
+            "example": "2026-11-07T03:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "asset_id",
+          "asset_code",
+          "token",
+          "created_at"
+        ]
+      },
+      "AssetScanDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "Nội dung đọc được từ QR thiết bị"
+          },
+          "work_order_id": {
+            "type": "string",
+            "description": "Work order đang mở; QR phải đúng thiết bị của nó"
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "AssetScanResultDto": {
+        "type": "object",
+        "properties": {
+          "work_order_id": {
+            "type": "string"
+          },
+          "task_id": {
+            "type": "string"
+          },
+          "asset_id": {
+            "type": "string"
+          },
+          "asset_code": {
+            "type": "string"
+          },
+          "qr_exception": {
+            "type": "boolean",
+            "description": "Mở bằng nhập tay, chờ BQL xác nhận ngoại lệ"
+          }
+        },
+        "required": [
+          "work_order_id",
+          "task_id",
+          "asset_id",
+          "asset_code",
+          "qr_exception"
+        ]
+      },
+      "AssetManualScanDto": {
+        "type": "object",
+        "properties": {
+          "work_order_id": {
+            "type": "string"
+          },
+          "asset_code": {
+            "type": "string",
+            "description": "Mã thiết bị gõ tay (FR-QR-03)"
+          },
+          "photo_file_id": {
+            "type": "string",
+            "description": "Ảnh tại thiết bị đã tải lên (purpose checklist_photo)"
+          }
+        },
+        "required": [
+          "work_order_id",
+          "asset_code",
+          "photo_file_id"
         ]
       },
       "AmenityRuleDto": {
@@ -26266,6 +26898,198 @@
           "kind"
         ]
       },
+      "GateBackfillDto": {
+        "type": "object",
+        "properties": {
+          "gate_id": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "in",
+              "out"
+            ]
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Thời điểm thực tế (kèm múi giờ), không ở tương lai và không quá cũ theo cấu hình"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "admit",
+              "deny"
+            ],
+            "description": "Quyết định bảo vệ đã đưa ra lúc đó"
+          },
+          "deny_reason": {
+            "type": "string",
+            "description": "Bắt buộc khi decision = deny"
+          },
+          "token": {
+            "type": "string",
+            "description": "Mã QR nếu còn đọc được; chỉ lưu bản băm"
+          }
+        },
+        "required": [
+          "gate_id",
+          "direction",
+          "occurred_at",
+          "decision"
+        ]
+      },
+      "GateBackfillOutcomeDto": {
+        "type": "object",
+        "properties": {
+          "log_id": {
+            "type": "string"
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "allowed",
+              "denied_expired",
+              "denied_no_uses",
+              "denied_gate",
+              "denied_revoked",
+              "denied_unknown",
+              "denied_by_guard",
+              "recorded_out"
+            ]
+          },
+          "is_backfill": {
+            "type": "boolean"
+          },
+          "pass_matched": {
+            "type": "boolean",
+            "description": "Mã gửi lên khớp một QR của tòa này"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "log_id",
+          "result",
+          "is_backfill",
+          "pass_matched",
+          "occurred_at",
+          "recorded_at"
+        ]
+      },
+      "ScanLogDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "building_id": {
+            "type": "string"
+          },
+          "gate_id": {
+            "type": "string"
+          },
+          "gate_name": {
+            "type": "string"
+          },
+          "guard_user_id": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "in",
+              "out"
+            ]
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "allowed",
+              "denied_expired",
+              "denied_no_uses",
+              "denied_gate",
+              "denied_revoked",
+              "denied_unknown",
+              "denied_by_guard",
+              "recorded_out"
+            ]
+          },
+          "deny_reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "pass_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "guest_label": {
+            "type": "string",
+            "nullable": true,
+            "description": "Dữ liệu cá nhân: chỉ cho vai xem QR hoặc quét tại chốt của tòa đó"
+          },
+          "unit_label": {
+            "type": "string",
+            "nullable": true,
+            "description": "Như guest_label"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Thời điểm xảy ra"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Thời điểm ghi"
+          },
+          "is_backfill": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "building_id",
+          "gate_id",
+          "gate_name",
+          "guard_user_id",
+          "direction",
+          "result",
+          "deny_reason",
+          "pass_id",
+          "guest_label",
+          "unit_label",
+          "occurred_at",
+          "recorded_at",
+          "is_backfill"
+        ]
+      },
+      "ScanLogListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScanLogDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
+      },
       "AuditEntryDto": {
         "type": "object",
         "properties": {
@@ -26426,7 +27250,8 @@
               "overdue-tickets",
               "overdue-maintenance",
               "meter-anomalies",
-              "water-loss"
+              "water-loss",
+              "qr-scans"
             ]
           },
           "as_of": {

@@ -48,6 +48,7 @@ function Logs({ guard }: { guard: boolean }) {
   const [items, setItems] = useState<Log[] | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
   const [onlyBackfill, setOnlyBackfill] = useState(false);
+  const [day, setDay] = useState('');
   const [problem, setProblem] = useState<UiProblem | null>(null);
   const [revision, setRevision] = useState(0);
 
@@ -57,6 +58,7 @@ function Logs({ guard }: { guard: boolean }) {
         params: {
           query: {
             ...(onlyBackfill ? { is_backfill: 'true' as const } : {}),
+            ...(day ? { from: `${day}T00:00:00+07:00`, to: `${day}T23:59:59.999+07:00` } : {}),
             ...(after ? { cursor: after } : {}),
           },
         },
@@ -72,7 +74,7 @@ function Logs({ guard }: { guard: boolean }) {
     setItems(null);
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [api, onlyBackfill, revision]);
+  }, [api, onlyBackfill, day, revision]);
 
   return (
     <main className="mx-auto max-w-2xl space-y-6 p-4">
@@ -84,6 +86,12 @@ function Logs({ guard }: { guard: boolean }) {
       </header>
       {guard && <Backfill api={api} onSaved={() => setRevision((n) => n + 1)} />}
       <section aria-label="Nhật ký ra vào" className="space-y-3">
+        <TextField
+          label="Xem theo ngày"
+          type="date"
+          value={day}
+          onChange={(e) => setDay(e.target.value)}
+        />
         <label className="flex min-h-11 items-center gap-2">
           <input
             type="checkbox"
@@ -120,7 +128,9 @@ function LogList({ items }: { items: Log[] }) {
             <p className="text-muted">Ghi lúc {formatVietnamDate(l.recorded_at, true)}</p>
           )}
           {(l.guest_label || l.unit_label) && (
-            <p>{[l.guest_label, l.unit_label && `Căn ${l.unit_label}`].filter(Boolean).join(' · ')}</p>
+            <p>
+              {[l.guest_label, l.unit_label && `Căn ${l.unit_label}`].filter(Boolean).join(' · ')}
+            </p>
           )}
           {l.deny_reason && <p>Lý do: {l.deny_reason}</p>}
         </li>
@@ -230,7 +240,10 @@ function Backfill({ api, onSaved }: { api: Api; onSaved: () => void }) {
   };
 
   return (
-    <form onSubmit={(e) => void submit(e)} className="space-y-3 rounded-xl border border-slate-300 p-4">
+    <form
+      onSubmit={(e) => void submit(e)}
+      className="space-y-3 rounded-xl border border-slate-300 p-4"
+    >
       <h2 className="text-lg font-semibold">Nhập bù (lúc mất mạng)</h2>
       <p className="text-muted">Chỉ ghi lại sự việc đã xảy ra, không trừ lượt của mã QR.</p>
       <SelectField label="Cổng" value={gateId} onChange={(e) => setGateId(e.target.value)}>
@@ -266,7 +279,11 @@ function Backfill({ api, onSaved }: { api: Api; onSaved: () => void }) {
         </SelectField>
       )}
       {chosen === 'deny' && (
-        <TextField label="Lý do từ chối" value={reason} onChange={(e) => setReason(e.target.value)} />
+        <TextField
+          label="Lý do từ chối"
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+        />
       )}
       <TextField
         label="Mã QR (nếu còn đọc được)"

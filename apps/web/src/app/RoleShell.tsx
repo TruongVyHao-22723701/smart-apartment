@@ -160,6 +160,11 @@ export function RoleShell() {
               Quét QR tại chốt
             </Link>
           )}
+          {role && ['GUARD', 'BQL_HEAD', 'ADMIN_CSKH', 'SYSADMIN'].includes(role.code) && (
+            <Link className="block min-h-12 py-3 text-teal-800 underline" to="/gate/logs">
+              {role.code === 'GUARD' ? 'Nhật ký chốt và nhập bù' : 'Nhật ký ra vào'}
+            </Link>
+          )}
           {role?.code === 'RESIDENT' && (
             <Link className="block min-h-12 py-3 text-teal-800 underline" to="/my-fees">
               Thông báo phí của tôi

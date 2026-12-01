@@ -176,7 +176,7 @@ export class AssetQrService {
     });
   }
 
-  /** `POST /asset-scans` (FR-QR-02): reads only; answers the reference of the work order to open. */
+  /** `POST /asset-scans` (FR-QR-02): changes no business data (audited); answers the reference of the work order to open. */
   async scan(actor: Actor, input: AssetScanDto, req: RequestInfo): Promise<AssetScanResultDto> {
     await this.enforcer.authorizeAction(actor, SCAN, req.requestId);
     return this.guarded(actor, req, false, async (tx) => {
@@ -202,7 +202,18 @@ export class AssetQrService {
         if (!wo) continue;
         const task = await this.taskOf(tx, wo);
         const why = await this.check(tx, actor, wo, task, task.asset_id === code.asset_id);
-        if (why === undefined) return result(wo, task, wo.qr_exception);
+        if (why === undefined) {
+          await this.audit.record(tx, {
+            actorUserId: actor.userId,
+            action: 'qr.asset_scan',
+            objectType: WO_TYPE,
+            objectId: wo.id,
+            buildingId: wo.building_id,
+            after: { manual: false, asset_id: task.asset_id },
+            correlationId: req.requestId,
+          });
+          return result(wo, task, wo.qr_exception);
+        }
         // "Mine, but not now" says more than "somebody else's".
         if (refusal !== 'outside_shift') refusal = why;
       }
@@ -249,11 +260,11 @@ export class AssetQrService {
       await this.workOrders.flagQrException(tx, wo);
       await this.audit.record(tx, {
         actorUserId: actor.userId,
-        action: 'asset_qr.manual',
+        action: 'qr.asset_scan',
         objectType: WO_TYPE,
         objectId: wo.id,
         buildingId: wo.building_id,
-        after: { asset_id: task.asset_id, photo_file_id: input.photo_file_id },
+        after: { manual: true, asset_id: task.asset_id, photo_file_id: input.photo_file_id },
         correlationId: req.requestId,
       });
       await finish(this.idempotency, tx, req, 200, wo.id);

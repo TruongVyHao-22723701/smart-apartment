@@ -307,6 +307,15 @@ export interface Asset {
   name: string;
 }
 
+export interface AssetQr {
+  active: Generated<boolean>;
+  asset_id: Int8;
+  created_at: Generated<Timestamp>;
+  deactivated_at: Timestamp | null;
+  id: Generated<Int8>;
+  token_hash: string;
+}
+
 export interface Attachment {
   file_id: Int8;
   id: Generated<Int8>;
@@ -1190,6 +1199,14 @@ export interface VReportMeterAnomaly {
   period_id: Int8 | null;
 }
 
+export interface VReportQrScan {
+  building_id: Int8 | null;
+  is_backfill: boolean | null;
+  month: string | null;
+  n: Int8 | null;
+  result: string | null;
+}
+
 export interface VReportTicketOpen {
   building_id: Int8 | null;
   due_at: Timestamp | null;
@@ -1266,6 +1283,7 @@ export interface DB {
   anomaly_flag: AnomalyFlag;
   approval_request: ApprovalRequest;
   asset: Asset;
+  asset_qr: AssetQr;
   attachment: Attachment;
   audit_log: AuditLog;
   auth_session: AuthSession;
@@ -1326,6 +1344,7 @@ export interface DB {
   v_report_debt_aging: VReportDebtAging;
   v_report_maintenance_open: VReportMaintenanceOpen;
   v_report_meter_anomaly: VReportMeterAnomaly;
+  v_report_qr_scan: VReportQrScan;
   v_report_ticket_open: VReportTicketOpen;
   v_report_water_loss: VReportWaterLoss;
   v_unit_balance: VUnitBalance;

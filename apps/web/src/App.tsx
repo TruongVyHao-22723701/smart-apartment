@@ -22,6 +22,7 @@ import { MaintenancePage } from './features/mnt/MaintenancePage';
 import { VehiclePage } from './features/vehicle/VehiclePage';
 import { QrPocPage } from './features/qr-poc/QrPocPage';
 import { AccessPassPage } from './features/qr/AccessPassPage';
+import { GateLogPage } from './features/qr/GateLogPage';
 import { GateScanPage } from './features/qr/GateScanPage';
 import { opsRoutes } from './features/ops/routes';
 
@@ -98,6 +99,10 @@ function SessionRoutes() {
       <Route
         path="/gate"
         element={user ? <GateScanPage key={user.id} /> : <Navigate to="/login" replace />}
+      />
+      <Route
+        path="/gate/logs"
+        element={user ? <GateLogPage key={user.id} /> : <Navigate to="/login" replace />}
       />
       <Route
         path="/fee-batches"
