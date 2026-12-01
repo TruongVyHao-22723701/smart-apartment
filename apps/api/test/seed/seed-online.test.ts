@@ -2,7 +2,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { join, resolve } from 'node:path';
 import { Pool } from 'pg';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { verifyPassword } from '../../src/auth/password';
 import { appUrl, hasDb, ownerUrl } from '../db/db-urls';
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
@@ -189,10 +189,16 @@ describe.skipIf(!hasDb || !adminUrl)('online seed on its own database', () => {
 
   afterAll(async () => {
     await owner?.end();
-    await admin?.query(`drop database if exists ${database} with (force)`);
-    await admin?.query(`drop role if exists ${role}`);
-    await admin?.end();
-  });
+    if (!admin) return;
+    try {
+      // Pool.end resolves before PostgreSQL has seen the connections close. Never FORCE: it kills a
+      // closing client, whose 57P01 is then unhandled. A plain drop is retried until it succeeds.
+      await vi.waitFor(() => admin.query(`drop database if exists ${database}`), { timeout: 5000 });
+      await admin.query(`drop role if exists ${role}`);
+    } finally {
+      await admin.end();
+    }
+  }, 60_000);
 
   it('refuses a database that already holds data and changes nothing', async () => {
     await owner.query("insert into project(name) values ('already here')");
