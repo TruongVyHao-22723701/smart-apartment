@@ -407,10 +407,10 @@ describe('S17 KB / A2 PostgreSQL + HTTP', { timeout: 180000 }, () => {
   it('RV-07(a): building staff read project-wide versions past draft, nothing else', async () => {
     const globalSession = async (role: 'ADMIN_CSKH' | 'BQL_HEAD'): Promise<Session> => {
       const s = await fixture(role, tower);
-      await pool.query('delete from role_assignment where user_id=$1', [s.actor.userId]);
+      // sa_app may not delete assignments: widen the fixture's own one instead.
       await pool.query(
-        "insert into role_assignment(user_id,role_code,scope,valid_from,granted_by) values ($1,$2,'global','2026-01-01',$1)",
-        [s.actor.userId, role],
+        "update role_assignment set scope='global', building_id=null where user_id=$1",
+        [s.actor.userId],
       );
       const assignments: Actor['assignments'] = [
         { role, scope: 'global', validFrom: '2026-01-01', validTo: null },

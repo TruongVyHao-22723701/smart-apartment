@@ -14,6 +14,8 @@ các tệp sinh tự động và import/đăng ký `KbModule` trong `app.module.
   ApprovalPort. Phiên bản đã duyệt bất biến; sửa bằng phiên bản mới.
 - Mọi thao tác dùng Policy, Clock, giao dịch, audit và idempotency chung.
   Danh sách/truy xuất lọc phạm vi trước xếp hạng/phân trang.
+- Danh sách (RV-07(a), quyết 02/12): người có quyền `kb.*` phạm vi tòa xem thêm tài
+  liệu toàn dự án đã duyệt hoặc hết hiệu lực, chỉ đọc; nháp toàn dự án chỉ phạm vi global.
 - A2 qua Gateway và Kill Switch. Truy xuất PostgreSQL FTS `simple` + GIN,
   chỉ bản được duyệt còn hiệu lực, bản mới nhất đang hiệu lực của mỗi tài liệu.
   Trả đoạn nguyên văn cùng tài liệu/mục/phiên bản, không gọi dịch vụ ngoài.

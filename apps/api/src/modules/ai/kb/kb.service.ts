@@ -268,8 +268,8 @@ export class KbService {
       this.policy.scopeFor(actor, READ),
     ]);
     // Per building, by the rights held there: writing or approving shows every version,
-    // reading alone shows no draft. RV-07(a): a building-scoped right also reads the
-    // project-wide versions past draft; project drafts stay with global assignments.
+    // reading alone shows no draft. RV-07(a): any building-scoped kb right (manage included)
+    // also reads the project-wide versions past draft; project drafts stay with global ones.
     const inBuilding = [managed, approvable, readable].some(
       (s) => s.kind === 'buildings' && s.ids.length > 0,
     );
