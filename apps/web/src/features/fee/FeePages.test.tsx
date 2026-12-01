@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiProblem } from '../../app/problems';
 import { FeeBatchPage } from './FeeBatchPage';
 import { ResidentFeePage } from './ResidentFeePage';
 
@@ -112,6 +113,32 @@ describe('UF-K1 accountant', () => {
     show();
     expect(screen.getByText('Không có quyền xem thông báo phí')).toBeTruthy();
     expect(mocked.get).not.toHaveBeenCalled();
+  });
+
+  it('shows a failed list read as an error with a retry, not as loading (RV-05)', async () => {
+    const ok = mocked.get.getMockImplementation()!;
+    let fail = true;
+    mocked.get.mockImplementation(async (path: string) => {
+      if (path === '/fee-batches' && fail)
+        throw new ApiProblem(403, 'FORBIDDEN', { message: 'Bước duyệt đang tắt' });
+      return ok(path);
+    });
+    show();
+    await screen.findByText('Bước duyệt đang tắt');
+    expect(screen.queryByText('Đang tải dữ liệu…')).toBeNull();
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    fail = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+    expect(await screen.findByRole('button', { name: 'Xem lô #5' })).toBeTruthy();
+    expect(screen.queryByText('Bước duyệt đang tắt')).toBeNull();
+  });
+
+  it('does not keep loading when the periods and buildings cannot be read', async () => {
+    mocked.get.mockRejectedValue(new ApiProblem(503, 'INTERNAL', { message: 'Tạm gián đoạn' }));
+    show();
+    await screen.findByText('Tạm gián đoạn');
+    expect(screen.queryByText('Đang tải dữ liệu…')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Thử lại' })).toBeNull();
   });
 
   it('starts a draft with an idempotency key and shows the job result', async () => {
