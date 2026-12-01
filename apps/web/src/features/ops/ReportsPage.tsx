@@ -9,6 +9,7 @@ const NAMES: Record<ReportName, string> = {
   'overdue-tickets': 'Phản ánh quá hạn',
   'overdue-maintenance': 'Bảo trì quá hạn',
   'meter-anomalies': 'Chỉ số nước bất thường',
+  'water-loss': 'Thất thoát nước',
 };
 const LABELS: Record<string, string> = {
   building_id: 'Mã tòa',
@@ -26,8 +27,16 @@ const LABELS: Record<string, string> = {
   rejected_reading: 'Chỉ số bị từ chối',
   corrected_reading: 'Chỉ số đính chính',
   meter_replaced: 'Thay đồng hồ',
+  blocked_decrease: 'Chỉ số giảm bị chặn',
+  master_m3_x1000: 'Đồng hồ tổng (m³)',
+  units_m3_x1000: 'Tổng các căn (m³)',
+  loss_m3_x1000: 'Thất thoát (m³)',
+  missing_units: 'Căn thiếu chỉ số',
+  loss_pct: 'Tỷ lệ thất thoát',
 };
+/** `*` is the server's padding for a split column on a totals-only row. */
 const SCOPES: Record<string, string> = {
+  '*': 'Tất cả',
   private: 'Riêng',
   common: 'Chung',
   out_of_scope: 'Ngoài phạm vi',
@@ -95,10 +104,14 @@ function Reports({ access }: { access: OpsAccess }) {
     setProblem(null);
     setRevision((n) => n + 1);
   }
-  const value = (item: unknown) => {
-    if (typeof item === 'number')
-      return filter.name === 'debt-aging-summary' ? formatVnd(item) : item.toLocaleString('vi-VN');
-    return typeof item === 'string' ? (SCOPES[item] ?? item) : '—';
+  const value = (column: string, item: unknown) => {
+    if (typeof item === 'number') {
+      if (data?.name === 'debt-aging-summary') return formatVnd(item);
+      if (column.endsWith('_m3_x1000')) return (item / 1000).toLocaleString('vi-VN');
+      return `${item.toLocaleString('vi-VN')}${column === 'loss_pct' ? '%' : ''}`;
+    }
+    // The server sends '' where a figure does not exist (no master or unit reading).
+    return typeof item === 'string' && item !== '' ? (SCOPES[item] ?? item) : '—';
   };
   return (
     <OpsLayout title="Báo cáo vận hành" access={access}>
@@ -168,18 +181,21 @@ function Reports({ access }: { access: OpsAccess }) {
               columns={data.columns.map((column) => ({
                 key: column,
                 header: LABELS[column] ?? column,
-                render: (row: Report['rows'][number]) => value(row[column]),
+                render: (row: Report['rows'][number]) => value(column, row[column]),
               }))}
               rows={data.rows}
               rowKey={(row) => data.columns.map((c) => String(row[c])).join('|')}
             />
             <dl className="flex flex-wrap gap-6" aria-label="Tổng số liệu">
-              {Object.entries(data.totals).map(([column, total]) => (
-                <div key={column}>
-                  <dt className="text-muted">{LABELS[column] ?? column}</dt>
-                  <dd className="font-semibold">{value(total)}</dd>
-                </div>
-              ))}
+              {Object.entries(data.totals)
+                // The server adds up every numeric column; a sum of percentages means nothing.
+                .filter(([column]) => column !== 'loss_pct')
+                .map(([column, total]) => (
+                  <div key={column}>
+                    <dt className="text-muted">{LABELS[column] ?? column}</dt>
+                    <dd className="font-semibold">{value(column, total)}</dd>
+                  </div>
+                ))}
             </dl>
           </>
         )}

@@ -32,6 +32,22 @@ const report: Report = {
   rows: [{ building_id: '101', period_code: '2026-11', total: 1500000 }],
   totals: { total: 1500000 },
 };
+const waterLoss: Report = {
+  name: 'water-loss',
+  as_of: '2026-11-13',
+  detail: 'full',
+  columns: ['building_id', 'period_code', 'master_m3_x1000', 'loss_m3_x1000', 'loss_pct'],
+  rows: [
+    {
+      building_id: '101',
+      period_code: '*',
+      master_m3_x1000: 120500,
+      loss_m3_x1000: '',
+      loss_pct: 4.5,
+    },
+  ],
+  totals: { master_m3_x1000: 120500, loss_pct: 4.5 },
+};
 const entry: AuditEntry = {
   id: '30',
   occurred_at: '2026-11-12T18:30:00Z',
@@ -131,6 +147,15 @@ describe('Báo cáo theo vai (UF-B10, UF-T1)', () => {
         }),
       ),
     );
+  });
+  it('shows water loss in m³ and percent, blanks as a dash, and never totals a percentage', async () => {
+    mock.get.mockResolvedValue({ data: waterLoss });
+    show();
+    const cells = within(await screen.findByRole('table')).getAllByRole('cell');
+    expect(cells.map((c) => c.textContent)).toEqual(['101', 'Tất cả', '120,5', '—', '4,5%']);
+    const totals = screen.getByLabelText('Tổng số liệu');
+    expect(totals.textContent).toContain('120,5');
+    expect(totals.textContent).not.toContain('Tỷ lệ');
   });
   it('restricts technicians to technical reports with no export', async () => {
     mock.user.roles = [{ role_code: 'TECH', scope: 'building' }];

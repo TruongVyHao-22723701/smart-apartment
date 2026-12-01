@@ -3,26 +3,22 @@
 ## Brief và phạm vi
 
 UI của UF-B10 / UF-T1, FR-AUD-01…05, FR-AUD-07; SC-114, SC-411, SC-413.
-Phụ thuộc: API PR #171 đã merge. Chỉ thêm tệp trong thư mục này; không sửa
-backend, Policy, dữ liệu sinh, router/menu chung, STATE hoặc history. Không gói mới.
+Phụ thuộc: API PR #171, #175, #176 đã merge. Không sửa backend, Policy hay dữ liệu
+sinh. Không gói mới.
 Hướng UI: `docs/design/ui-flows-v0.1.md` §1, §4.3–4.6;
 `docs/design/ui-motion-direction-v0.1.md` §8 và `apps/web/src/ui/README.md`.
 
-## Cách tích hợp và xem thử
+## Tích hợp
 
 - `ReportsPage` và `AuditLogsPage` dùng `SessionProvider` hiện có, tự chặn trạng thái
   chưa đăng nhập / phải đổi mật khẩu / không có vai phù hợp. Policy ở API quyết định quyền thật.
-- `routes.tsx` xuất `opsRoutes`: `/reports` và `/audit-logs`. Bước tích hợp cần nối
-  vào router bên trong guard session/đổi mật khẩu của `App.tsx`, rồi thêm menu
-  vào `RoleShell.tsx`. Hai tệp chung này được giữ nguyên theo yêu cầu chỉ thêm tệp.
-- Xem thử: chạy `npm run dev -w apps/web`, đăng nhập qua trang chính rồi mở
-  `http://127.0.0.1:5173/src/features/ops/preview.html`. Entry dev dùng API/session
-  thật; dùng tài khoản dữ liệu tổng hợp của dự án. Không có fixture trong giao diện.
-  Nó không được nhập vào ứng dụng hoặc entry build production.
+- `routes.tsx` xuất `opsRoutes` (`/reports`, `/audit-logs`), được `App.tsx` nối sau guard
+  session/đổi mật khẩu. `RoleShell.tsx` có menu theo vai đang chọn.
 
 ## Hành vi cần nghiệm thu
 
-- Báo cáo: công nợ theo tuổi nợ, phản ánh quá hạn, bảo trì quá hạn, chỉ số bất thường.
+- Báo cáo: công nợ theo tuổi nợ, phản ánh quá hạn, bảo trì quá hạn, chỉ số bất thường,
+  thất thoát nước (đổi sang m³, ô thiếu số hiện “—”, không cộng tỷ lệ).
   Hiển thị đúng `columns`, `rows`, `totals`, ngày nghiệp vụ và chế độ `detail` từ API;
   lọc mã tòa được gửi cùng báo cáo và lần xuất. BQL/KT/TQ/QT có CSV; BQT chỉ tổng hợp;
   kỹ thuật chỉ ticket/bảo trì, cỡ chữ 18 px. Menu chỉ giúp tránh nhầm, không cấp quyền.
@@ -57,8 +53,8 @@ path/query/CSRF/idempotency/BOM; không thay thế kiểm tích hợp backend v�
 
 ## Checkpoint
 
-- Đã làm: hai trang, client API, route objects, entry dev và test RTL/wire.
-- Quyết định: không quyết định mới; giữ phạm vi chỉ thêm tệp theo yêu cầu.
-- Mở: tích hợp route/menu, API thật, iPhone/Android và đo hiệu năng chưa được nghiệm thu.
-  Báo cáo thất thoát nước và lượt QR chưa có trong API #171 nên chưa có màn hình.
-- Tiếp: reviewer kiểm PR và nối route/menu ở bước tích hợp; không merge PR trong task này.
+- Đã làm: hai trang, client API, route, menu, báo cáo thất thoát nước, test RTL/wire.
+- Quyết định: không quyết định mới.
+- Mở: kiểm với API thật, iPhone/Android và đo hiệu năng chưa được nghiệm thu. Lượt QR chưa có
+  báo cáo trong API. `totals` của API vẫn cộng `loss_pct` (UI ẩn dòng này).
+- Tiếp: CI và review PR.
