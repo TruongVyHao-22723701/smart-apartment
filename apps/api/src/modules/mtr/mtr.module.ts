@@ -1,4 +1,4 @@
-import { type DynamicModule, Module } from '@nestjs/common';
+import { type DynamicModule, Module, type Provider } from '@nestjs/common';
 import { ConsumptionReader, PgConsumptionReader } from './consumption.reader';
 import { MeterChangeController } from './change.controller';
 import { MeterChangeService } from './change.service';
@@ -18,20 +18,22 @@ import { ReplacementService } from './replacement.service';
 export class MtrModule {
   /**
    * `auth`/`files`/`cfg`/`space` are the app's module instances (PolicyEnforcer, file claims,
-   * `ConfigReader`, `ProjectReader`).
+   * `ConfigReader`, `ProjectReader`); `ocr` binds `OcrGate`.
    */
   static register(
     auth: DynamicModule,
     files: DynamicModule,
     cfg: DynamicModule,
     space: DynamicModule,
+    ocr: { imports: DynamicModule[]; provider: Provider },
   ): DynamicModule {
     return {
       module: MtrModule,
-      imports: [auth, files, cfg, space],
+      imports: [auth, files, cfg, space, ...ocr.imports],
       controllers: [MeterController, MeterChangeController],
       providers: [
         PeriodService,
+        ocr.provider,
         MeterChangeService,
         ReadingService,
         ReplacementService,

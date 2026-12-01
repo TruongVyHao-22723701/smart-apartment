@@ -89,6 +89,8 @@ export class ListMetersQuery {
 }
 
 // ------------------------------------------------------------------ readings
+const ENTRY_SOURCES = ['manual', 'ocr'] as const;
+
 export class RecordReadingDto {
   @ApiProperty() @Matches(ID) meter_id!: string;
   @ApiProperty() @Matches(ID) period_id!: string;
@@ -115,6 +117,22 @@ export class RecordReadingDto {
   @ApiProperty({ example: '2026-11-25', description: 'Ngày đo thực tế; mid_period = ngày chuyển' })
   @Matches(DATE)
   measured_on!: string;
+
+  @ApiProperty({
+    required: false,
+    enum: ENTRY_SOURCES,
+    default: 'manual',
+    description:
+      'ocr: số do OCR trên thiết bị gợi ý và người nhập đã xác nhận (FR-OCR-01); bị từ chối 403 khi OCR tắt',
+  })
+  @IsOptional()
+  @IsIn(ENTRY_SOURCES)
+  source?: (typeof ENTRY_SOURCES)[number];
+}
+
+export class OcrStatusDto {
+  @ApiProperty({ description: 'false khi cờ OCR tắt, AI cục bộ tắt hoặc kill switch bật' })
+  enabled!: boolean;
 }
 
 export class MeterReadingDto {

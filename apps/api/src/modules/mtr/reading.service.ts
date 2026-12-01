@@ -38,8 +38,10 @@ import type {
   MeterListDto,
   MeterReadingDto,
   MeterReadingListDto,
+  OcrStatusDto,
   RecordReadingDto,
 } from './mtr.dto';
+import { OcrGate } from './ocr.gate';
 import { loadPeriod } from './period.service';
 
 export const REPLACEMENT_SUBJECT = 'meter_replacement';
@@ -145,7 +147,22 @@ export class ReadingService {
     private readonly idempotency: IdempotencyService,
     private readonly files: FileAttachPort,
     private readonly clock: Clock,
+    private readonly ocr: OcrGate,
   ) {}
+
+  async ocrStatus(): Promise<OcrStatusDto> {
+    return { enabled: (await this.ocrRefusal()) === undefined };
+  }
+
+  private async ocrRefusal(): Promise<AppError | undefined> {
+    try {
+      await this.ocr.assertEnabled();
+      return undefined;
+    } catch (err) {
+      if (err instanceof AppError && ['AI_STOPPED', 'AI_DISABLED'].includes(err.code)) return err;
+      throw err;
+    }
+  }
 
   /** Buildings whose meters the caller may see for any of these actions; 403 when there is none. */
   async scope(actor: Actor, actions: readonly string[], requestId?: string): Promise<Scope> {
@@ -266,7 +283,12 @@ export class ReadingService {
     if (input.photo_file_id === undefined) {
       throw unprocessable('PHOTO_REQUIRED', 'Cần ảnh đồng hồ kèm chỉ số', 'photo_file_id');
     }
+    const source = input.source ?? 'manual';
+    // FR-AI-09 order: Policy first (above), then kill switch and flag. Thrown after the replay check, so a
+    // retry of a reading that was already saved still gets its answer.
+    const refusal = source === 'ocr' ? await this.ocrRefusal() : undefined;
     const values = {
+      ...(source === 'ocr' ? { source } : {}),
       meter_id: input.meter_id,
       period_id: input.period_id,
       value: input.value_m3_x1000,
@@ -287,6 +309,7 @@ export class ReadingService {
             return (await loadReading(tx, (claim.body as { id: string }).id)) as ReadingRow;
           }
         }
+        if (refusal) throw refusal;
         // One writer per meter: lock its row so two entries are checked one after the other.
         const locked = await tx.db
           .selectFrom('meter')
@@ -355,7 +378,7 @@ export class ReadingService {
             photo_file_id: input.photo_file_id as string,
             reading_kind: kind,
             measured_on: input.measured_on,
-            source: 'manual',
+            source,
             status: 'recorded',
             recorded_by: actor.userId,
           })
@@ -371,6 +394,7 @@ export class ReadingService {
           after: {
             meter_id: created.meter_id,
             period_id: created.period_id,
+            source: created.source,
             reading_kind: created.reading_kind,
             value_m3_x1000: num(created.value_m3_x1000),
             consumption_m3_x1000: num(created.consumption_m3_x1000),

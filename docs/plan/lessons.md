@@ -55,7 +55,6 @@ Cập nhật bằng skill `session-retro`. Định dạng: `[tag] điều xảy 
 - [quy-trình] Backlog quét từ mô tả PR có thể cũ (`receivable.read_own`, review #120/#142 đã có) → grep `docs/reviews/` và `grants.ts` trước khi nhận việc.
 - [thiết kế] Bí mật trong phản hồi idempotency (mã QR) → lưu body đã lược bí mật (`strip`), replay dựng lại bằng HMAC (`passToken`); không lưu thô, không mã hóa phục hồi được.
 - [quy-trình] S18-1: chạy `npm test` đầy đủ khi máy có ≥3 session/DB khác thì fee/mnt timeout hàng loạt và vitest treo; chạy theo thư mục liên quan, để CI chạy toàn bộ, và kill node theo đường dẫn worktree.
-- [lỗi] Bash heredoc dài nhiều tệp lỗi 'unexpected EOF'; dùng Write cho từng tệp.
 - [lỗi] `deps:check` bắt chuỗi `'ticket'`/`'ticket.triage'` trong module khác (khớp tên bảng) → lấy từ hằng export của module chủ (`TICKET_OBJECT_TYPE`), chạy `deps:check` ngay sau khi viết dịch vụ chéo module.
 - [quy-trình] Rebase nhánh đã push cần force → bị chặn (AGENTS cấm): rebase xong push sang nhánh `-v2` rồi mở PR; DB test dùng lại nhiều lần có dữ liệu thừa làm ca "ít tải nhất"/đồng thời fail → `db:reset` trước khi kết luận lỗi.
 - [token] Nhận nhánh bàn giao: `ls docs/reviews` trước khi gọi opus (handoff có thể cũ, review vòng trước đã có) và đọc code rate limit theo bucket (hai bước chung `extra` là chung hạn mức, S14-3 RV-01).
@@ -69,3 +68,5 @@ Cập nhật bằng skill `session-retro`. Định dạng: `[tag] điều xảy 
 - [token] Task API + web + test chạm 250k trước phần web → giao web và test cho subagent ngay sau khi xong API (session con không tự mở session bàn giao được).
 - [quy-trình] Nhận bàn giao chỉ còn chờ CI: PR mở ở phiên khác nên `bind_pr` có thể bị auto mode từ chối → không thử lại, đọc CI bằng `gh pr checks`; gộp xóa tệp handoff + bài học + ledger vào một commit (mỗi push hủy run đang chạy, CI ~6 phút).
 - [lỗi] `sa_app` không được DELETE ngoài allowlist `SA_APP_MAY_DELETE` (`test/db/roles.test.ts`) → bảng mới dùng thu hồi mềm; thêm migration thì chạy `roles.test.ts` cùng test của module.
+- [lỗi] Web: hàm hỏi trạng thái trả `false` khi lỗi mạng bị hiểu là "đã tắt" → xóa ô nhập sau lần lưu chưa rõ kết quả, gửi lại cùng Idempotency-Key với body khác → trả `undefined`, chỉ hành động khi máy chủ nói rõ `false`.
+- [quy-trình] Kết thúc PR: `sync:main` (không `--push`) → retro + xóa handoff → push một lần; nhánh không có migration thì thêm `--no-db`, không cần DB cục bộ.

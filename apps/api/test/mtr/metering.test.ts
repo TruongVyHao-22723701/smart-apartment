@@ -10,9 +10,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/app.setup';
 import { type AuthConfig, hashPassword } from '../../src/auth';
-import { ConsumptionReader } from '../../src/modules/mtr';
+import { ConsumptionReader, OcrGate } from '../../src/modules/mtr';
 import { ProjectReader } from '../../src/modules/res';
-import { Clock, FixedClock, TxRunner } from '../../src/platform';
+import { AppError, Clock, FixedClock, TxRunner } from '../../src/platform';
 import type { DB } from '../../src/platform/db/schema';
 import { appUrl, hasDb, ownerUrl, sqlState } from '../db/db-urls';
 import { insertPerson } from '../fixtures/person';
@@ -39,6 +39,8 @@ interface Session {
 describe.skipIf(!hasDb)('MTR: readings, replacement, lock (T08-S05)', { timeout: 60_000 }, () => {
   const clock = new FixedClock(new Date('2026-11-05T03:00:00Z'));
   const tag = randomUUID().slice(0, 6);
+  // The real gate is covered by the AI control tests; here the test decides what it answers.
+  let ocrRefusal: AppError | undefined = new AppError(403, 'AI_DISABLED', 'Tính năng AI đang tắt');
   let pool: Pool;
   let owner: Pool;
   let db: Kysely<DB>;
@@ -209,6 +211,12 @@ describe.skipIf(!hasDb)('MTR: readings, replacement, lock (T08-S05)', { timeout:
     })
       .overrideProvider(Clock)
       .useValue(clock)
+      .overrideProvider(OcrGate)
+      .useValue({
+        assertEnabled: async () => {
+          if (ocrRefusal) throw ocrRefusal;
+        },
+      })
       .overrideProvider(ProjectReader)
       .useValue({
         onlyProject: async () => project,
@@ -460,6 +468,31 @@ describe.skipIf(!hasDb)('MTR: readings, replacement, lock (T08-S05)', { timeout:
     expect(locked.rows[0].n).toBeGreaterThan(0);
     await post(bqlA, `/billing-periods/${p2}/lock-readings/approve`).expect(409);
     await post(techA, `/billing-periods/${p2}/lock-readings`).expect(409);
+  });
+
+  it('FR-OCR-01/02: source ocr is refused while OCR is off or stopped; manual entry always works', async () => {
+    const meterId = await meter(bldA, units.U5!, 'unit');
+    const send = (source: string, on: string) =>
+      reading(techA, meterId, p1, 1000, on, { source, reading_kind: 'mid_period' });
+    const status = async () =>
+      (await get(techA, '/meter-readings/ocr-status').expect(200)).body as { enabled: boolean };
+    expect(await status()).toEqual({ enabled: false });
+    await get(cskhA, '/meter-readings/ocr-status').expect(403);
+    for (const code of ['AI_DISABLED', 'AI_STOPPED']) {
+      ocrRefusal = new AppError(403, code, 'OCR đang tắt');
+      expect((await send('ocr', '2026-10-18').expect(403)).body.code).toBe(code);
+    }
+    const saved = await owner.query(
+      `SELECT count(*)::int AS n FROM meter_reading WHERE meter_id = $1`,
+      [meterId],
+    );
+    expect(saved.rows[0].n).toBe(0);
+    expect((await send('manual', '2026-10-18').expect(201)).body.source).toBe('manual');
+
+    ocrRefusal = undefined;
+    expect(await status()).toEqual({ enabled: true });
+    expect((await send('ocr', '2026-10-19').expect(201)).body.source).toBe('ocr');
+    await send('device', '2026-10-20').expect(400);
   });
 
   it('idempotency: the same key replays the same reading', async () => {
