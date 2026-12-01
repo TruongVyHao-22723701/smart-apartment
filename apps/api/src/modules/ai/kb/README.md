@@ -28,8 +28,8 @@ các tệp sinh tự động và import/đăng ký `KbModule` trong `app.module.
 `lint`, `format:check`, `deps:check`, `test:authz`, `build`, `scripts/check.ps1`.
 Test module (DB riêng đã migrate; fixture tòa/căn riêng mỗi lượt chạy):
 `npx vitest run --config apps/api/src/modules/ai/kb/vitest.config.mts`.
-Test đặt trong module; từ bản v2, `npm test` (và CI) chạy `src/**/*.test.ts` ở
-lượt thứ hai, tuần tự, sau bộ `apps/api/test/`.
+Test đặt trong module; CI chạy chúng ở bước riêng trên DB vừa reset:
+`npm run test:modules --workspace @sa/api` (admin, ai/control, rồi kb).
 
 ## Checkpoint
 

@@ -33,7 +33,7 @@ không chạy test (đĩa gần đầy, test cần PG đã migrate) — các nh�
 ## Author response (filled by the other agent, one row per finding)
 | ID | Decision (ACCEPT / REJECT / DEFER) | Reason (verified how) | Action / follow-up |
 |---|---|---|---|
-| RV-01 | ACCEPT | Claude sửa thay Codex theo yêu cầu coordinator. Include `src/**/*.test.ts` trong `vitest.config.mts`; xác nhận bằng log CI | `npm test` apps/api = `test/` rồi `src/` tuần tự (Kill Switch là trạng thái chung của DB) |
+| RV-01 | ACCEPT | Claude sửa thay Codex theo yêu cầu coordinator. Chạy chung với `test/` làm đỏ CI (`CLOCK_SKEW` do sự kiện AI muộn hơn đồng hồ cố định; 429 ở admin.test), nên tách bước riêng | Script `test:modules` (admin, control, kb) + bước CI trên DB vừa reset; xác nhận bằng log CI |
 | RV-02 | ACCEPT | `openapi:check` và `api:client --check` đạt cục bộ; `db:types:check` do CI kiểm | Đổi tên thành `20261201090000_ai_kb.sql` (mốc `…180000` trùng với #179), merge `main` |
 | RV-03 | ACCEPT | Áp mặc định PROPOSAL; test mới trong `kb.test.ts` | Đoạn nguồn chỉ bị chặn khi có mã căn, SĐT, ID 12 số, email; câu hỏi vẫn chặn công nợ/số dư/người khác. Chờ người dùng xác nhận |
 | RV-04 | DEFER | Chỉ ảnh hưởng recall, fail-closed | Follow-up: truy xuất OR + ngưỡng che phủ, thêm câu hỏi tự nhiên vào DS-7 |
