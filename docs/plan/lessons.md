@@ -59,3 +59,6 @@ Cập nhật bằng skill `session-retro`. Định dạng: `[tag] điều xảy 
 - [token] Nhận nhánh bàn giao: `ls docs/reviews` trước khi gọi opus (handoff có thể cũ, review vòng trước đã có) và đọc code rate limit theo bucket (hai bước chung `extra` là chung hạn mức, S14-3 RV-01).
 - [quy-trình] Backlog quét từ PR có mục đã xong trên `main` (khóa kỳ #136 đã có từ S08-5) → grep mã trên `main` trước khi nhận mục, ghi "đã có" thay vì viết lại; PowerShell tool có thể bị hook chặn khi thiếu Git Bash → dùng Bash tool.
 - [lỗi] Chạy vitest chồng với lint/typecheck/test:authz trên cùng máy → 503, Hook timed out, worker crash giả (5 fail, chạy lại từng tệp thì PASS) → chạy tuần tự, một tiến trình nặng tại một thời điểm.
+- [thiết kế] Màn FE đúng theo vai trên giấy nhưng tài khoản seed gán vai toàn cục không đọc được `/buildings`, `/units` (thủ quỹ, BQT) → tra `grants.ts` + `db/seed/data.mjs` trước khi viết màn; chỉ rơi về danh sách khác khi 403.
+- [lỗi] Web: `headers: {Idempotency-Key}` không qua typecheck khi route khai header bắt buộc → luôn đặt ở `params.header`; không có plugin react-hooks nên đừng viết chú thích tắt luật đó.
+- [quy-trình] Auto-mode chặn `git commit --no-verify` → không bao giờ bỏ hook; ghi script ra tệp rồi chạy, commit riêng.
