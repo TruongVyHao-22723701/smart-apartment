@@ -8,3 +8,4 @@
 - 01/12/2026 · ae203ebf | sonnet-5-5 | calls 91 | ctx đầu 80k / TB 123k / max 166k | cache-read 10.9M | out 75k | lỗi 2 | start_session 1 | 19m | main
 - 01/12/2026 · ecf317a8 | sonnet-5-5 | calls 26 | ctx đầu 82k / TB 123k / max 145k | cache-read 3.0M | out 19k | lỗi 0 | start_session 0 | 4m | claude/lucid-bassi-8ee29e
 - 01/12/2026 · ecf317a8 | sonnet-5-5 | calls 107 | ctx đầu 82k / TB 177k / max 243k | cache-read 18.5M | out 106k | lỗi 1 | start_session 0 | 26m | claude/lucid-bassi-8ee29e
+- 01/12/2026 · ca5634f2 | sonnet-5-5 | calls 90 | ctx đầu 80k / TB 150k / max 222k | cache-read 13.1M | out 83k | lỗi 1 | start_session 0 | 9m | claude/lucid-noyce-3f97ec

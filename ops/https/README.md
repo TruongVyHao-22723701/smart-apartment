@@ -24,9 +24,18 @@ D-101, D-106; chỉ dữ liệu seed tổng hợp. Không dùng tên miền th�
    project/cổng/DB thử riêng. `APP_ORIGINS` của API được đổi toàn bộ sang origin demo:
    Vite ở `http://localhost:5173` sẽ bị 403 CSRF trong lúc này. Sau demo, dừng proxy và
    khởi động lại API dev với `APP_ORIGINS` dev để dùng Vite trở lại.
-   Chưa seed thì chạy `docker compose run --rm migrate npm run seed` trên DB demo tổng hợp.
+   **Seed trước lần khởi động đầu** trên DB demo tổng hợp còn trống: `docker compose run --rm migrate`, rồi
+   `docker compose run --rm migrate npm run seed`, rồi mới chạy `start.ps1`. API vừa chạy là đã ghi `audit_log`
+   (job hằng ngày), nên `seed` sau đó bị từ chối ("Bảng audit_log đã có dữ liệu"). Khi ấy: dừng `demo-caddy` và `api`,
+   chạy `docker compose run --rm migrate npm run db:reset` (**xóa toàn bộ DB đó**), rồi `start.ps1` lại.
    Không reset DB đang được người khác dùng. Tài khoản seed in mật khẩu một lần ở dev;
    không đưa đầu ra đó vào PR, ảnh hay log chia sẻ.
+
+   Nếu Docker báo `all predefined address pools have been fully subnetted` (nhiều network cũ), thêm
+   `-Subnet 10.231.57.0/24` (dải riêng không trùng card mạng nào) vào lệnh `start.ps1`; script chồng
+   `ops/https/compose.subnet.yaml`. Với lệnh seed chạy **trước** `start.ps1`, đặt `DEMO_SUBNET` rồi dùng
+   `docker compose -f compose.yaml -f ops/https/compose.subnet.yaml run --rm migrate …`.
+   Thời gian khởi động đo trên máy dev ngày 01/12/2026: 252 giây (volume trống), 410 giây (chạy lại).
 4. Windows Firewall chỉ cho TCP 8443 trên profile Private, remote scope LocalSubnet,
    local address đúng IP đã chọn; không tạo rule Public/Any. Script không sửa firewall.
    Kiểm cả các rule Docker Desktop đã có (rule cho phép theo chương trình có thể rộng hơn rule cổng):
