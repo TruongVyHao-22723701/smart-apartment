@@ -26,6 +26,7 @@ import { PeopleModule, PgResidencyReader } from './modules/res/people';
 import { SpaceModule } from './modules/res/space';
 import { VehicleModule } from './modules/res/vehicle';
 import { DbModule } from './platform/db/db.module';
+import { ocrGate } from './ocr-gate';
 import { payPeriod } from './pay-period';
 import { vehicleLimit } from './vehicle-limit';
 import { loggerParams } from './platform/logging/logger.params';
@@ -59,11 +60,11 @@ export class AppModule {
     const space = SpaceModule.register(auth);
     const cfg = CfgModule.register(auth, files);
     const vehicle = VehicleModule.register(auth, vehicleLimit(cfg));
-    const mtr = MtrModule.register(auth, files, cfg, space);
+    const aiControl = AiControlModule.register(auth);
+    const mtr = MtrModule.register(auth, files, cfg, space, ocrGate(aiControl));
     const ntf = NtfModule.register(auth, files);
     const pay = PayModule.register(auth, files, cfg, space, ntf, payPeriod(mtr));
     const tkt = TktModule.register(auth, files, cfg, space, ntf);
-    const aiControl = AiControlModule.register(auth);
     const aiGateway = AiGatewayModule.register(auth, aiControl, A1LocalAi);
     return {
       module: AppModule,
