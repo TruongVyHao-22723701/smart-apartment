@@ -10,6 +10,7 @@ import { CfgModule } from './modules/cfg';
 import { AnomalyModule } from './modules/ai/anomaly';
 import { AiControlModule } from './modules/ai/control';
 import { AiGatewayModule } from './modules/ai/gateway';
+import { KbModule } from './modules/ai/kb';
 import { FeeModule } from './modules/fee';
 import { MtrModule } from './modules/mtr';
 import { PayModule } from './modules/pay';
@@ -74,6 +75,7 @@ export class AppModule {
         aiControl,
         aiGateway,
         AnomalyModule.register(auth, aiControl, aiGateway, cfg, mtr),
+        KbModule.register(auth, aiControl),
         files,
         space,
         PeopleModule.register(auth),
