@@ -189,6 +189,30 @@ describe('UF-B2 reviewer', () => {
     );
   });
 
+  it('lists batches for the BQT without the period and building lookups (QA-02)', async () => {
+    batchStatus = 'pending_bqt';
+    mocked.user = { id: '4', roles: [{ role_code: 'BQT_REP', scope: 'global' }] };
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Xem lô #5' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ban quản trị duyệt' }));
+    await waitFor(() =>
+      expect(mocked.post).toHaveBeenCalledWith(
+        '/fee-batches/{id}/approve-bqt',
+        expect.objectContaining({
+          params: expect.objectContaining({ path: { id: '5' } }),
+        }),
+      ),
+    );
+    expect(mocked.get).toHaveBeenCalledWith(
+      '/fee-batches',
+      expect.objectContaining({ params: { query: { limit: 50 } } }),
+    );
+    const paths = mocked.get.mock.calls.map(([path]) => path as string);
+    expect(paths).not.toContain('/billing-periods');
+    expect(paths).not.toContain('/buildings');
+    expect(screen.queryByLabelText('Kỳ thanh toán')).toBeNull();
+  });
+
   it('offers issue on an approved batch to the BQL head (S06-4)', async () => {
     batchStatus = 'approved';
     mocked.user = { id: '3', roles: [{ role_code: 'BQL_HEAD', scope: 'building' }] };

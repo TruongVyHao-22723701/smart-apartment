@@ -55,6 +55,9 @@ export function FeeBatchPage() {
 function Batches({ roles }: { roles: string[] }) {
   const api = useMemo(() => createSessionApi(() => window.location.assign('/login')), []);
   const can = (...wanted: string[]) => roles.some((r) => wanted.includes(r));
+  // The BQT may not read billing periods or buildings: it gets its batches without that filter.
+  const scoped = can('ACCOUNTANT', 'BQL_HEAD');
+  const [hasMore, setHasMore] = useState(false);
   const [periods, setPeriods] = useState<Period[]>([]);
   const [buildings, setBuildings] = useState<Building[]>([]);
   const [periodId, setPeriodId] = useState('');
@@ -86,6 +89,7 @@ function Batches({ roles }: { roles: string[] }) {
   const refresh = useCallback(() => setRevision((n) => n + 1), []);
 
   useEffect(() => {
+    if (!scoped) return;
     const abort = new AbortController();
     (async () => {
       try {
@@ -103,26 +107,32 @@ function Batches({ roles }: { roles: string[] }) {
       }
     })();
     return () => abort.abort();
-  }, [api]);
+  }, [api, scoped]);
 
   useEffect(() => {
-    if (!periodId || !buildingId) return;
+    if (scoped && (!periodId || !buildingId)) return;
     const abort = new AbortController();
     api.client
       .GET('/fee-batches', {
-        params: { query: { period_id: periodId, building_id: buildingId, limit: 50 } },
+        params: {
+          query: {
+            ...(scoped ? { period_id: periodId, building_id: buildingId } : {}),
+            limit: 50,
+          },
+        },
         signal: abort.signal,
       })
       .then(({ data }) => {
         if (abort.signal.aborted) return;
         setBatches(data?.items ?? []);
+        setHasMore(Boolean(data?.next_cursor));
         setLoaded(true);
       })
       .catch((error: unknown) => {
         if (!abort.signal.aborted) setProblem(problemOf(error, 'GET'));
       });
     return () => abort.abort();
-  }, [api, periodId, buildingId, revision]);
+  }, [api, scoped, periodId, buildingId, revision]);
 
   function startDraft() {
     void run('Đã bắt đầu lập dự thảo. Theo dõi tiến độ bên dưới.', async () => {
@@ -153,60 +163,73 @@ function Batches({ roles }: { roles: string[] }) {
           {message}
         </p>
       )}
-      <section aria-labelledby="scope-h" className="space-y-3">
-        <h2 id="scope-h" className="text-xl font-semibold">
-          Kỳ và tòa
-        </h2>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <SelectField
-            label="Kỳ thanh toán"
-            value={periodId}
-            onChange={(e) => {
-              setPeriodId(e.target.value);
-              setSelected('');
-              setLoaded(false);
-            }}
-          >
-            {periods.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.code}
-              </option>
-            ))}
-          </SelectField>
-          <SelectField
-            label="Tòa nhà"
-            value={buildingId}
-            onChange={(e) => {
-              setBuildingId(e.target.value);
-              setSelected('');
-              setLoaded(false);
-            }}
-          >
-            {buildings.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </SelectField>
-        </div>
-        {can('ACCOUNTANT') && (
-          <Button disabled={busy || !periodId || !buildingId} onClick={startDraft}>
-            Lập dự thảo thông báo phí
-          </Button>
-        )}
-        {jobId && <JobProgress api={api} jobId={jobId} onDone={refresh} />}
-      </section>
+      {scoped && (
+        <section aria-labelledby="scope-h" className="space-y-3">
+          <h2 id="scope-h" className="text-xl font-semibold">
+            Kỳ và tòa
+          </h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <SelectField
+              label="Kỳ thanh toán"
+              value={periodId}
+              onChange={(e) => {
+                setPeriodId(e.target.value);
+                setSelected('');
+                setLoaded(false);
+              }}
+            >
+              {periods.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.code}
+                </option>
+              ))}
+            </SelectField>
+            <SelectField
+              label="Tòa nhà"
+              value={buildingId}
+              onChange={(e) => {
+                setBuildingId(e.target.value);
+                setSelected('');
+                setLoaded(false);
+              }}
+            >
+              {buildings.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </SelectField>
+          </div>
+          {can('ACCOUNTANT') && (
+            <Button disabled={busy || !periodId || !buildingId} onClick={startDraft}>
+              Lập dự thảo thông báo phí
+            </Button>
+          )}
+          {jobId && <JobProgress api={api} jobId={jobId} onDone={refresh} />}
+        </section>
+      )}
 
       <section aria-labelledby="list-h" className="space-y-3">
         <h2 id="list-h" className="text-xl font-semibold">
           Lô thông báo
         </h2>
+        {!scoped && (
+          <p className="text-slate-600">
+            Gồm các lô đang chờ Ban quản trị duyệt, đã duyệt hoặc đã phát hành.
+            {hasMore ? ' Chỉ hiện 50 lô mới nhất.' : ''}
+          </p>
+        )}
         <DataRegion
           state={
             !loaded
               ? { kind: 'loading' }
               : batches.length === 0
-                ? { kind: 'empty', message: 'Chưa có lô thông báo cho kỳ và tòa này.' }
+                ? {
+                    kind: 'empty',
+                    message: scoped
+                      ? 'Chưa có lô thông báo cho kỳ và tòa này.'
+                      : 'Chưa có lô thông báo nào cho Ban quản trị.',
+                  }
                 : { kind: 'ready' }
           }
         >
@@ -216,6 +239,7 @@ function Batches({ roles }: { roles: string[] }) {
                 <div>
                   <p className="font-medium">
                     Lô #{b.id} · phiên bản {b.version}
+                    {scoped ? '' : ` · mã kỳ ${b.period_id} · mã tòa ${b.building_id}`}
                   </p>
                   <p className="text-sm text-slate-600">
                     {b.notice_count} thông báo · tổng {formatVnd(b.total_vnd)}

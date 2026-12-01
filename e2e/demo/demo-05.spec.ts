@@ -13,7 +13,7 @@ const tomorrow = () =>
 
 /**
  * A second household with its own account (background). It signs in with the temporary password and
- * replaces it, as a person would. It gets no resident menu (finding QA-11), so it acts over the API.
+ * replaces it, as a person would. It acts over the API (background data, not a demo step).
  */
 async function newResident(browser: Browser, c: Cast, unitCode: string, run: string) {
   const cskh = await c.as('cskh');
