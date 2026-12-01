@@ -5,6 +5,7 @@ export type Plan = components['schemas']['PlanDto'];
 export type AssetChange = components['schemas']['AssetChangeDto'];
 export type WorkOrder = components['schemas']['WorkOrderDetailDto'];
 export type Asset = components['schemas']['AssetDto'];
+export type AssetQr = components['schemas']['AssetQrDto'];
 
 export const TASK_LABEL: Record<Task['status'], string> = {
   due: 'Đến hạn',

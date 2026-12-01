@@ -27,6 +27,7 @@ const ACTIONS: Record<ReportName, string[]> = {
   'overdue-maintenance': [READ, SUMMARY, TECHNICAL],
   'meter-anomalies': [READ, SUMMARY],
   'water-loss': [READ, SUMMARY],
+  'qr-scans': [READ, SUMMARY],
 };
 
 interface Ctx {
@@ -49,6 +50,8 @@ const KINDS = [
   'meter_replaced',
   'blocked_decrease',
 ];
+
+const SCAN_COUNTERS = ['allowed', 'denied', 'recorded_out', 'backfill', 'total'];
 
 const num = (v: unknown) => Number(v ?? 0);
 const groupSql = (cols: string[]) => sql.join(cols.map((c) => sql.ref(c)));
@@ -119,6 +122,21 @@ const BUILDERS: Record<ReportName, (c: Ctx) => Promise<Built>> = {
         FROM v_report_meter_anomaly WHERE ${where}
        GROUP BY ${groupSql(keys)} ORDER BY ${groupSql(keys)}`.execute(tx.db);
     return { columns: [...keys, ...KINDS], rows: shape(keys, KINDS, rows) };
+  },
+
+  /** FR-AUD-03: gate scans per Vietnam month, from `v_report_qr_scan`. `backfill` counts rows typed in later. */
+  async 'qr-scans'({ tx, where, detailed }) {
+    const keys = detailed ? ['building_id', 'month'] : ['building_id'];
+    const { rows } = await sql<Record<string, unknown>>`
+      SELECT ${sql.join(keys.map((k) => (k === 'building_id' ? sql`building_id::text AS building_id` : sql.ref(k))))},
+             COALESCE(SUM(n) FILTER (WHERE result = 'allowed'), 0) AS allowed,
+             COALESCE(SUM(n) FILTER (WHERE result LIKE 'denied%'), 0) AS denied,
+             COALESCE(SUM(n) FILTER (WHERE result = 'recorded_out'), 0) AS recorded_out,
+             COALESCE(SUM(n) FILTER (WHERE is_backfill), 0) AS backfill,
+             COALESCE(SUM(n), 0) AS total
+        FROM v_report_qr_scan WHERE ${where}
+       GROUP BY ${groupSql(keys)} ORDER BY ${groupSql(keys)}`.execute(tx.db);
+    return { columns: [...keys, ...SCAN_COUNTERS], rows: shape(keys, SCAN_COUNTERS, rows) };
   },
 
   /** FR-AI-14, BR-774: master meter against the sum of the units, locked periods, from `v_report_water_loss`. */

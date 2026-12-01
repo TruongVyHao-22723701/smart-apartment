@@ -6,8 +6,8 @@ giao diện. Dữ liệu tổng hợp (D-022). Cập nhật 01/12/2026, trên `m
 ## Lỗi chặn demo
 
 - **Chặn, chưa ai sửa:** QA-11 (cư dân mới không có menu), QA-02 (bước tùy chọn "BQT duyệt").
-- **Chặn, chờ PR #195:** QA-16 (quét QR thiết bị, DEMO-03), QA-28 (nhập bù tại chốt, DEMO-04). #195 bắt buộc quét QR
-  trước checklist nên `demo-03.spec.ts` phải thêm bước quét khi #195 vào `main`.
+- **Đã xử lý ở PR #195:** QA-16 (quét QR thiết bị; `demo-03.spec.ts` đã thêm bước quét, mã do BQL cấp), QA-28
+  (nhập bù tại chốt).
 - **Chuẩn bị trước buổi demo:** QA-17 (duyệt kế hoạch bảo trì trước 1 ngày), QA-19 (tài khoản `doimatkhau` có thể nhận
   việc bảo trì), QA-30 (nạp tài liệu FAQ), QA-31 (tạo tiện ích), QA-12 (tra mã tài khoản Kỹ thuật).
 
@@ -30,9 +30,9 @@ giao diện. Dữ liệu tổng hợp (D-022). Cập nhật 01/12/2026, trên `m
 | QA-13 | 02 | Vừa | Mở hồ sơ sự cố phải gõ mã số tòa; chỉ định người xác nhận phục hồi phải gõ mã số tài khoản. | `features/tkt/IncidentPage.tsx` | Chưa sửa |
 | QA-14 | 02 | Thấp | Web không có thao tác liên kết ticket khẩn với hồ sơ sự cố hay thêm người ứng cứu, dù API có `/incidents/{id}/links` và `/responders`. | `features/tkt/IncidentPage.tsx` | Chưa sửa |
 | QA-15 | 02 | Thấp | CSKH mặc định lọc "Mới" nên ticket "Mở lại" không hiện; ô căn của cư dân hiện "Căn #id" (thấy khi đọc mã). | `features/tkt/TicketPage.tsx` | Chưa sửa |
-| QA-16 | 03 | Chặn (chờ #195) | Không có bước quét QR thiết bị (không màn, không API) nên SC-201 chưa kiểm được. | `features/mnt`, `modules/mnt` | Chờ #195 |
+| QA-16 | 03 | Chặn (chờ #195) | Không có bước quét QR thiết bị (không màn, không API) nên SC-201 chưa kiểm được. | `features/mnt`, `modules/mnt` | Đã xử lý ở #195 (demo-03 thêm bước quét; chưa chạy e2e) |
 | QA-17 | 03 | Cao (phải chuẩn bị trước) | Duyệt kế hoạch hiệu lực hôm nay sau lần chạy 00:05 thì cả ngày không sinh việc; không nút/API chạy lại. Theo mã (chưa chạy thử): hôm sau việc sinh với hạn hôm qua rồi bị gắn quá hạn lúc 00:15. Cách né: lập và duyệt trước một ngày, hiệu lực ngày mai. | `modules/mnt/mnt-jobs.service.ts` | Chuẩn bị demo: lập và duyệt kế hoạch trước ngày diễn, hiệu lực ngày diễn; chưa sửa mã |
-| QA-18 | 03 | Cao | Không từ chối "sai ca": `shift` chỉ là nhãn, nộp checklist không kiểm ca. #195 đề xuất "đúng ca" = giờ ca. | `modules/mnt/task.service.ts` | Chờ #195 |
+| QA-18 | 03 | Cao | Không từ chối "sai ca": `shift` chỉ là nhãn, nộp checklist không kiểm ca. #195 đề xuất "đúng ca" = giờ ca. | `modules/mnt/task.service.ts` | Đã xử lý ở #195 (quét kiểm giờ ca; mã ca giới hạn sáng/chiều/đêm) |
 | QA-19 | 03 | Cao | Việc bảo trì tự giao cho Kỹ thuật tòa A ít việc nhất, có thể là seed `doimatkhau` (bắt đổi mật khẩu): `kythuat.toa-a` không thấy việc, không có màn/API giao lại. Dễ gặp nếu diễn DEMO-02 trước. | `db/seed/data.mjs`, `modules/mnt/mnt-jobs.service.ts` | Chưa sửa (chờ người dùng đồng ý đổi seed: `doimatkhau` thôi là Kỹ thuật tòa A) |
 | QA-20 | 03 | Thấp | Kỹ thuật bấm "Phản ánh liên kết #id" sau checklist: "Không tìm thấy" (404). | `features/mnt/WorkOrderDetail.tsx` | Chưa sửa |
 | QA-21 | 03 | Vừa | Gửi kế hoạch hoặc đề nghị thiết bị: form đóng, không báo gì. Kỹ thuật cũng không có danh sách trạng thái đề nghị của mình. | `features/mnt/MaintenancePage.tsx` | Đã sửa phần thông báo |
@@ -42,7 +42,7 @@ giao diện. Dữ liệu tổng hợp (D-022). Cập nhật 01/12/2026, trên `m
 | QA-25 | 04 | Vừa | CSKH thấy nút "Thu hồi" nhưng chỉ `BQL_HEAD` có `access_pass.revoke` (kết luận từ mã, chưa bấm); tiêu đề trang vẫn là "QR khách và shipper". | `features/qr/AccessPassPage.tsx`, `auth/policy/grants.ts` | Chưa sửa (QR) |
 | QA-26 | 04 | Vừa | Yêu cầu chuyển đồ chỉ duyệt được, không có nút hay endpoint từ chối. | `features/qr/MoveRequests.tsx`, `modules/qr` | Chưa sửa (nghiệp vụ) |
 | QA-27 | 04 | Thấp | "Ghi nhận không cho vào" để ô lý do trống, ui-flows UI-03 nói điền sẵn lý do hệ thống. | `features/qr/GateScanPage.tsx` | Chưa sửa (QR) |
-| QA-28 | 04 | Chặn (chờ #195) | Không có màn hay endpoint nhập bù tại chốt (`POST /gate/backfill`, FR-QR-10). | `modules/qr` | Chờ #195 |
+| QA-28 | 04 | Chặn (chờ #195) | Không có màn hay endpoint nhập bù tại chốt (`POST /gate/backfill`, FR-QR-10). | `modules/qr` | Đã xử lý ở #195 (`/gate/logs`; spec chưa phủ) |
 | QA-29 | 04 | Thấp (lưu ý demo) | QR chuyển đồ "Cả ngày" chỉ quét được 07:00–18:00; quét giới hạn 30 lần/phút theo bảo vệ + cổng (D-109), tập nhiều lần liên tiếp sẽ gặp 429. | `modules/qr` | Theo thiết kế |
 | QA-30 | 08 | Cao | Không có màn soạn/duyệt tài liệu FAQ và seed không có tài liệu: môi trường mới trợ lý không có gì để trích. Spec tạo và duyệt qua API. | `apps/web/src/features`, `db/seed`, `ai/kb/kb.controller.ts` | Đã nạp dữ liệu seed dev/CI (3 tài liệu đã duyệt, tòa A; câu hỏi mẫu ở `db/seed/demo-data.mjs`); staging/prod vẫn tạo qua API; chưa có màn soạn |
 | QA-31 | 05 | Cao | Không có màn tạo tiện ích/quy định và seed không có: môi trường mới không đặt được gì. Spec tạo qua API bằng `sysadmin`. | `features/amn`, `db/seed` | Đã nạp dữ liệu seed dev/CI (3 tiện ích + quy định, tòa A); staging/prod vẫn tạo qua API; chưa có màn tạo |
@@ -59,7 +59,7 @@ giao diện. Dữ liệu tổng hợp (D-022). Cập nhật 01/12/2026, trên `m
   (S19) không nằm trong spec.
 - DEMO-02: cảnh báo quá hạn (SC-110), "Duyệt phân công", chờ vật tư, tự đóng và mở lại sau khi đóng, tắt AI cục bộ,
   cảnh báo khẩn từ AI.
-- DEMO-03: quét QR, sai ca, sai thiết bị, người khác cùng tòa, bước BQT, cảnh báo quá hạn, biên bản nhà thầu, xem log từ
+- DEMO-03: quét bằng camera, sai ca, sai thiết bị, người khác cùng tòa, bước BQT, cảnh báo quá hạn, biên bản nhà thầu, xem log từ
   chối trên UI. Spec sửa DB của chính lượt chạy hai chỗ (chạy lại job `mnt.generate`, giao lại việc) vì QA-17, QA-19.
 - DEMO-04: QR hết hạn (SC-202), loại shipper và thi công, camera, hai tài khoản bảo vệ (dùng hai tab), duyệt chuyển đồ
   bằng trưởng BQL qua UI, SC-207.

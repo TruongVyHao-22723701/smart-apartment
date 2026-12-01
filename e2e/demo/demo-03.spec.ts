@@ -1,10 +1,10 @@
 // DEMO-03 (success-criteria §3): scheduled maintenance. Plan approved → falls due and becomes a work
-// order → the assigned technician hands in the checklist with a photo → a failed item opens a linked
+// order → the assigned technician scans the equipment code and hands in the checklist with a photo →
+// a failed item opens a linked
 // ticket → the BQL head confirms; another technician is refused and the refusal is logged. SC-112, 201.
 //
-// Not covered, because it does not exist on this branch (open PR #195): scanning the equipment QR
-// (no screen, no API), so the technician opens the work from the task list. No shift is enforced
-// either: `shift` is a free label, so "wrong shift" cannot be refused.
+// The code is typed instead of read by a camera. The plan has no shift (scannable all day, whenever the
+// run happens), so "wrong shift" is not covered here (API test NT-H7).
 import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
@@ -35,6 +35,7 @@ async function createdBy(page: Page, path: string, press: () => Promise<void>): 
 }
 
 interface Task {
+  asset_id: string;
   asset_code: string;
   work_order_id: string | null;
   due_date: string;
@@ -81,7 +82,6 @@ test('DEMO-03 scheduled maintenance from plan to linked ticket, wrong person ref
     await plan.getByLabel('Thiết bị').selectOption({ label: `${code} · ${name}` });
     await plan.getByLabel('Chu kỳ (ngày)').fill('30');
     await plan.getByLabel('Ngày hiệu lực').fill(today);
-    await plan.getByLabel('Mã ca giao việc (tùy chọn)').fill('CA_SANG');
     await plan.getByLabel('Mục 1', { exact: true }).fill('Đo áp suất đầu đẩy');
     await plan.getByLabel('Bắt buộc chụp ảnh').check();
     await plan.getByRole('button', { name: 'Thêm mục checklist', exact: true }).click();
@@ -173,7 +173,13 @@ test('DEMO-03 scheduled maintenance from plan to linked ticket, wrong person ref
     await expect(
       tech.getByRole('heading', { name: `Công việc bảo trì #${wo}`, exact: true }),
     ).toBeVisible();
-    await expect(tech.getByText('Ca CA_SANG', { exact: false })).toBeVisible();
+    // The equipment code comes from the BQL: the assignee may not issue it (FR-QR-02).
+    const own = await call(tech, 'POST', `/assets/${task.asset_id}/qr`);
+    expect(own.status).toBe(403);
+    const label = await api<{ token: string }>(bql, 'POST', `/assets/${task.asset_id}/qr`);
+    await tech.getByRole('link', { name: 'Quét QR để mở checklist', exact: true }).click();
+    await tech.getByLabel('Nhập chuỗi mã QR').fill(label.token);
+    await tech.getByRole('button', { name: 'Dùng mã đã nhập', exact: true }).click();
     const checklist = tech.getByRole('form', { name: 'Checklist bảo trì', exact: true });
     const first = checklist.getByRole('group', { name: /^1\. Đo áp suất/ });
     const second = checklist.getByRole('group', { name: /^2\. Kiểm tra rò rỉ/ });
