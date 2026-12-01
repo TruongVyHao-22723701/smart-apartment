@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { nativeDetector, scanQr, stopStream } from './native';
+import { nativeDetector, scanQr, stopStream } from '../qr-scan/native';
 import { resultsCsv, summary, type Result } from './results';
 afterEach(() => {
   vi.unstubAllGlobals();
