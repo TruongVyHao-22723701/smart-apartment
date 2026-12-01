@@ -294,7 +294,7 @@ Các mục đã APPROVED không hỏi lại. "Blocker" = chặn workstream nêu 
 | Mục DR-14 | Giám sát tối giản | D-158 |
 | Mục DR-15 | Một VPS, hai Compose project (đã nằm trong quyết định host) | D-116 |
 | Mục DR-16 | **Chờ người dùng** (chi phí kho backup); D-136 Q8 đã nêu sao lưu kéo về máy nhóm có mã hóa | D-136, D-158 |
-| Mục DR-17 | CR-L: CR-009. CR-C, U1, DN-1…DN-3, SEC-10: mã khớp, đã ghi (chữ 422 và data-model §6A chưa sửa). DN-4 không phát sinh; AQ-08 chốt ở D-124/D-134; AQ-12 ở D-127. **Còn mở: DM-09/SEC-09** (mã cho Kế toán/Thủ quỹ phạm vi tòa thấy hàng chờ của tòa, khác mặc định "chỉ global") | D-159, D-160 |
+| Mục DR-17 | CR-L: CR-009. CR-C, U1, DN-1…DN-3, SEC-10: mã khớp, đã ghi (chữ 422 và data-model §6A chưa sửa). DN-4 không phát sinh; AQ-08 chốt ở D-124/D-134; AQ-12 ở D-127. DM-09/SEC-09: giữ mã, sửa tài liệu (Kế toán/Thủ quỹ phạm vi tòa thấy và gán hàng chờ của tòa mình; `global` thấy mọi tòa) | D-159, D-160, D-161 |
 | Mục DR-18 | Được lịch nước rút thay | D-137, D-158 |
 
 **Bạn cần cung cấp (ngoài chat, không gửi khóa qua chat):** tài khoản nhà cung cấp VPS, domain, Cloudflare, SePay do bạn tạo và giữ;
