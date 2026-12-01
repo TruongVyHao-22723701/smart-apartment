@@ -73,7 +73,6 @@ function Logs({ guard }: { guard: boolean }) {
   useEffect(() => {
     setItems(null);
     void load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api, onlyBackfill, day, revision]);
 
   return (
