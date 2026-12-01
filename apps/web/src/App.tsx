@@ -64,10 +64,6 @@ function SessionRoutes() {
         element={user ? <AccountAdminPage key={user.id} /> : <Navigate to="/login" replace />}
       />
       <Route
-        path="/admin/staff"
-        element={user ? <StaffListPage key={user.id} /> : <Navigate to="/login" replace />}
-      />
-      <Route
         path="/admin/ai"
         element={user ? <AiControlPage key={user.id} /> : <Navigate to="/login" replace />}
       />
@@ -148,6 +144,10 @@ function SessionRoutes() {
           }
         />
       ))}
+      <Route
+        path="/admin/staff"
+        element={user ? <StaffListPage key={user.id} /> : <Navigate to="/login" replace />}
+      />
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <LoginPage />} />
       <Route
         path="/"

@@ -101,12 +101,6 @@ export function RoleShell() {
               Tài khoản và vai trò
             </Link>
           )}
-          {role?.code === 'SYSADMIN' &&
-            user?.roles.some((r) => r.role_code === 'SYSADMIN' && r.scope === 'global') && (
-              <Link className="block min-h-12 py-3 text-teal-800 underline" to="/admin/staff">
-                Danh sách nhân viên
-              </Link>
-            )}
           {role?.code === 'SYSADMIN' && (
             <Link className="block min-h-12 py-3 text-teal-800 underline" to="/dev/qr-poc">
               Trang thử QR (PoC-6)
@@ -191,6 +185,12 @@ export function RoleShell() {
               Nhật ký thao tác
             </Link>
           )}
+          {role?.code === 'SYSADMIN' &&
+            user?.roles.some((r) => r.role_code === 'SYSADMIN' && r.scope === 'global') && (
+              <Link className="block min-h-12 py-3 text-teal-800 underline" to="/admin/staff">
+                Danh sách nhân viên
+              </Link>
+            )}
           <Link className="block min-h-12 py-3 text-teal-800 underline" to="/change-password">
             Đổi mật khẩu
           </Link>
