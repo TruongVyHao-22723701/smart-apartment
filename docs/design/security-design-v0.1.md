@@ -77,7 +77,7 @@ SRS §3 là ma trận theo **nhóm chức năng** (X/D/V). Policy cần quyền 
 1. **Bảng 5.1** — ô chữ cái gốc từ SRS §3 (sinh tự động, không chép tay).
 2. **Bảng 5.2** — danh sách action **tường minh** của từng vai trò trong mỗi hàng. Action không được liệt kê cho một vai trò là **từ chối**, kể cả khi cùng hàng có action khác được cấp. Quy ước ô: `X` cấp action ghi/thực hiện, `D` cấp action duyệt, `V` cấp action đọc (hậu tố `_own` = chỉ căn của mình; `_summary` = chỉ số tổng hợp, không PII; `_min` = trường tối thiểu). Ô `D (nếu bật)` của BQT = action `*_bqt`, chỉ dùng được trên bước BQT đã được tạo khi cấu hình bật (công tắc chỉ chặn việc tạo bước 2; bước đã tạo vẫn quyết định được khi công tắc tắt lại).
 
-Dữ liệu máy đọc được: [permission-matrix.json](permission-matrix.json) (do `python scripts/perm_build.py` sinh; nguồn sinh kiểm tự động rằng ô "–" trong SRS ⇔ vai trò không có action nào trong hàng, và ngược lại).
+Dữ liệu máy đọc được: [permission-matrix.json](permission-matrix.json). Đây là nguồn để sinh `grants.ts` (`node tests/authz/harness/gen-grants.mjs`; `grants.drift.test.ts` kiểm lệch). Khi đổi quyền, sửa tay tệp JSON cùng bảng 5.1/5.2 và dòng "Quy mô"; quy tắc cần giữ: ô "–" trong SRS ⇔ vai trò không có action nào trong hàng (không còn kiểm tự động).
 
 ### 5.1. Ô gốc SRS §3
 

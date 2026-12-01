@@ -4,6 +4,7 @@ Nhật ký theo ngày, mới nhất ở trên. Tệp này **không** tự nạp;
 Thêm dòng mới ở đầu mục 1 khi kết thúc task; `STATE.md` chỉ giữ trạng thái hiện tại.
 
 ## 1. Nhật ký
+- 01/12/2026: xóa `scripts/perm_build.py` (`claude/perm-build`): danh sách quyền nhúng trong script lạc hậu (145/216 so với ma trận 148/219), chạy lại sẽ làm mất 3 action; nguồn quyền là `permission-matrix.json` sửa tay + `gen-grants.mjs`; không đổi quyền.
 - 01/12/2026: DEP-02/DEP-03 (D-141, D-142): workflow `deploy` chạy tay qua SSH, cổng D-098, bật được Authenticated Origin Pulls, image `seed` chạy một lần, hướng dẫn `ops/deploy/README.md`; chỉ chạy thử bằng smoke trên runner CI, chưa có VPS.
 - 01/12/2026: diễn tập khôi phục trên máy dev (`claude/restore-drill-lan`, không phải VPS/staging): §5 đạt sau khi sửa `restore.sh` (ảnh 502 do chủ sở hữu tệp), khôi phục §6 82 s; demo loopback đạt, thêm `start.ps1 -Subnet`; LAN/điện thoại chưa thử (firewall tắt). `docs/reports/restore-drill-0112.md`, `docs/plan/demo-checklist.md`.
 - 01/12/2026: tài liệu RC (`claude/rc-docs-d1825c`): `docs/reports/fr-test-matrix-v0.1.md` (146 FR: 82 có test, 57 một phần, 3 chưa có, 4 cắt; soát tay 14 dòng) + `rc-docs-inventory-v0.1.md` (phụ lục pháp lý, quyển, bằng chứng thiếu, 7 câu chờ người dùng); bản nháp, chưa viết quyển.
