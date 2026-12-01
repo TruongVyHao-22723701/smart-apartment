@@ -228,6 +228,7 @@ describe.skipIf(!hasDb)('QR move requests and gates (T08-S14-2)', { timeout: 120
         planned_date: PLAN,
         shift: 'morning',
         gate_id: gateA,
+        gate_name: expect.any(String),
         status: 'pending',
         pass: null,
         token: null,
@@ -237,6 +238,7 @@ describe.skipIf(!hasDb)('QR move requests and gates (T08-S14-2)', { timeout: 120
       expect(defaults.body).toMatchObject({
         shift: 'all_day',
         gate_id: null,
+        gate_name: null,
         kind: 'construction',
       });
     });
@@ -302,7 +304,12 @@ describe.skipIf(!hasDb)('QR move requests and gates (T08-S14-2)', { timeout: 120
       const r = await newResident();
       const made = await ask(r, { shift: 'morning', gate_id: gateA }).expect(201);
       const done = await approve(hcA, made.body.id, {}, `ap-${randomUUID()}`).expect(200);
-      expect(done.body).toMatchObject({ status: 'approved', gate_id: gateA, token: null });
+      expect(done.body).toMatchObject({
+        status: 'approved',
+        gate_id: gateA,
+        gate_name: made.body.gate_name,
+        token: null,
+      });
       expect(done.body.pass).toMatchObject({
         kind: 'move',
         status: 'active',

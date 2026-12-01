@@ -4,6 +4,8 @@ import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ROLE_CODES } from '../../src/auth/policy/roles';
 import { ARGON2_OPTIONS, needsRehash, verifyPassword } from '../../src/auth/password';
+import type { KbVersionDto } from '../../src/modules/ai/kb/kb.dto';
+import { extract } from '../../src/modules/ai/kb/retrieval';
 import { ownerUrl, hasDb } from '../db/db-urls';
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore -- plain JS tool scripts without type declarations
@@ -11,6 +13,9 @@ import * as seedData from '../../../../db/seed/data.mjs';
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore -- plain JS tool scripts without type declarations
 import * as seedTool from '../../../../db/seed/seed.mjs';
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore -- plain JS tool scripts without type declarations
+import * as demoData from '../../../../db/seed/demo-data.mjs';
 
 // T08-L0A-11: base seed (DS-1, partial). Data checks read the rows db:reset seeded; other tests add
 // their own `Test.*` rows beside them, so every query here targets the seed's example.test logins.
@@ -22,6 +27,9 @@ interface Account {
   mustChangePassword?: boolean;
 }
 const ACCOUNTS: Account[] = seedData.ACCOUNTS;
+const KB_DOCUMENTS: { code: string; title: string; body: string; questions: string[] }[] =
+  demoData.KB_DOCUMENTS;
+const AMENITIES: { name: string; rule: { mode: string } }[] = demoData.AMENITIES;
 
 describe('seed guards', () => {
   const run = (script: string, env: Record<string, string>) =>
@@ -81,6 +89,42 @@ describe('seed definition', () => {
     expect(needsRehash(hash)).toBe(false);
     expect(await verifyPassword(hash, password)).toBe(true);
     expect(seedTool.newPassword()).not.toBe(password);
+  });
+});
+
+describe('demo content (QA-30, QA-31)', () => {
+  const corpus: KbVersionDto[] = KB_DOCUMENTS.map((d, i) => ({
+    document_id: String(i + 1),
+    version_id: String(i + 1),
+    code: d.code,
+    title: d.title,
+    owner_user_id: '1',
+    scope_building_id: '1',
+    version_no: 1,
+    body: d.body,
+    status: 'approved',
+    effective_from: seedData.SEED_DATE,
+    effective_to: null,
+    approved_by: '2',
+  }));
+
+  it('answers every listed question from its own document', () => {
+    for (const d of KB_DOCUMENTS) {
+      for (const question of d.questions) {
+        const out = extract({ question, candidates: corpus });
+        expect([question, out.status, out.citations[0]?.code]).toEqual([
+          question,
+          'answered',
+          d.code,
+        ]);
+      }
+    }
+  });
+
+  it('labels every amenity and document as synthetic', () => {
+    for (const name of [...AMENITIES.map((a) => a.name), ...KB_DOCUMENTS.map((d) => d.title)]) {
+      expect(name).toContain('tổng hợp');
+    }
   });
 });
 
@@ -190,5 +234,30 @@ describe.skipIf(!hasDb)('seeded database', () => {
     expect(rel.rows.every((r) => r.status === 'active' && r.checked)).toBe(true);
     const resident = rel.rows.filter((r) => r.code === seedData.RESIDENT_UNIT);
     expect(resident).toHaveLength(1); // the demo resident, owner of A-0101
+  });
+
+  it('has demo amenities with a rule and approved FAQ documents in one building', async () => {
+    const amenities = await pool.query(
+      `SELECT a.name, r.mode::text AS mode, b.code
+         FROM amenity a
+         JOIN amenity_rule r ON r.amenity_id = a.id
+         JOIN building b ON b.id = a.building_id
+        WHERE a.name = ANY($1)
+          AND a.project_id IN (SELECT id FROM project WHERE name = $2)
+        ORDER BY a.id`,
+      [AMENITIES.map((a) => a.name), seedData.PROJECT.name],
+    );
+    expect(amenities.rows).toEqual(
+      AMENITIES.map((a) => ({ name: a.name, mode: a.rule.mode, code: demoData.DEMO_BUILDING })),
+    );
+    const documents = await pool.query(
+      `SELECT d.code, v.status::text AS status, v.approved_by <> v.created_by AS checked
+         FROM kb_document d JOIN kb_document_version v ON v.document_id = d.id
+        WHERE d.code = ANY($1) ORDER BY d.id`,
+      [KB_DOCUMENTS.map((d) => d.code)],
+    );
+    expect(documents.rows).toEqual(
+      KB_DOCUMENTS.map((d) => ({ code: d.code, status: 'approved', checked: true })),
+    );
   });
 });

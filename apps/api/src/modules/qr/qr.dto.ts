@@ -247,6 +247,8 @@ export class MoveRequestDto {
   @ApiProperty({ example: '2026-11-20' }) planned_date!: string;
   @ApiProperty({ enum: MOVE_SHIFTS }) shift!: MoveShift;
   @ApiProperty({ type: String, nullable: true }) gate_id!: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'Tên cổng; null = mọi cổng của tòa' })
+  gate_name!: string | null;
   @ApiProperty({ enum: MOVE_STATUSES }) status!: MoveStatus;
   @ApiProperty({ type: String, nullable: true }) note!: string | null;
   @ApiProperty({ type: String, format: 'date-time' }) created_at!: string;

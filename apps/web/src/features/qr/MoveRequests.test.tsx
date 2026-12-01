@@ -25,6 +25,7 @@ const base = {
   planned_date: '2026-11-20',
   shift: 'morning',
   gate_id: null,
+  gate_name: null,
   note: null,
   created_at: '2026-11-02T03:00:00Z',
   decided_at: null,
@@ -58,9 +59,11 @@ const serve = (moves: unknown[]) =>
       data:
         path === '/gates'
           ? { items: [{ id: '3', building_id: '1', code: 'G1', name: 'Cổng chính' }] }
-          : path === '/move-requests'
-            ? { enabled: true, items: moves, next_cursor: null }
-            : { enabled: true, items: [], next_cursor: null },
+          : path === '/units'
+            ? { items: [{ id: '11', building_id: '1', code: 'A-0101' }], next_cursor: null }
+            : path === '/move-requests'
+              ? { enabled: true, items: moves, next_cursor: null }
+              : { enabled: true, items: [], next_cursor: null },
     }),
   );
 const renderPage = () =>
@@ -123,6 +126,20 @@ describe('UF-R6 resident', () => {
 });
 
 describe('UF-H5 staff', () => {
+  it('shows which flat, gate and content a request is for', async () => {
+    as('ADMIN_CSKH');
+    serve([
+      { ...base, status: 'pending', gate_id: '3', gate_name: 'Cổng hầm xe', note: 'Chuyển tủ' },
+      { ...base, id: '22', unit_id: '99', status: 'pending' },
+    ]);
+    renderPage();
+    expect(await screen.findByText('A-0101')).toBeTruthy();
+    expect(screen.getByText('Cổng hầm xe')).toBeTruthy();
+    expect(screen.getByText('Chuyển tủ')).toBeTruthy();
+    expect(screen.getByText('mã 99')).toBeTruthy();
+    expect(screen.getByText('Mọi cổng của tòa')).toBeTruthy();
+  });
+
   it('approves a pending request and gets no form to create one', async () => {
     as('ADMIN_CSKH');
     serve([{ ...base, status: 'pending' }]);

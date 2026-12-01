@@ -77,5 +77,6 @@ Cập nhật bằng skill `session-retro`. Định dạng: `[tag] điều xảy 
 - [lỗi] DEMO-01 đạt cục bộ nhưng đỏ trên CI ở bước mở lại lô đã phát hành (`Xem lô #1` không hiện, run e2e 46583269756) → spec mới phải chạy workflow `e2e` trước khi coi là xong.
 - [thiết kế] Đổi nguồn của vai trò (RESIDENT suy từ cư trú) → grep mọi chỗ service rẽ nhánh theo `actor.assignments` (ticket làm hộ bị 403, QA-11 RV-01); tài khoản seed có cả dòng vai lẫn cư trú nên che lỗi.
 - [thiết kế] #195 bắt quét QR mà chính vai bị kiểm được cấp mã, và mã ca nhập tự do không quét được (spec demo trên `main` dùng `CA_SANG`) → thêm một cổng nghiệp vụ thì soát ai tạo được "bằng chứng", mọi giá trị đầu vào cổng đó đọc, và spec e2e (chỉ chạy trên `main`).
+- [lỗi] Seed chèn thẳng `approval_request` đã duyệt làm đỏ CI ở bước `schema` (trigger bắt `pending`) → chèn pending rồi UPDATE; đổi seed thì chạy `db:reset` + `test/seed` trên DB cục bộ trước khi push.
 - [lỗi] Ca test thêm vội dùng mô tả 'Hộ' ngắn hơn MinLength(5) → CI đỏ thêm một vòng; dữ liệu test phải thỏa DTO, kiểm trước khi push khi không chạy test cục bộ.
 - [quy-trình] Hai PR cùng xanh, một cần e2e: merge PR đã đạt CI + e2e trước, `sync:main` PR còn lại rồi chạy e2e một lần trên bản gộp.

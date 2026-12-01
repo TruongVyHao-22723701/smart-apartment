@@ -127,15 +127,6 @@ test('DEMO-03 scheduled maintenance from plan to linked ticket, wrong person ref
     await expect
       .poll(async () => (await generated())?.work_order_id ?? null, { timeout: 60_000 })
       .not.toBeNull();
-    // finding DEMO-03: the work goes to the least loaded Kỹ thuật of the building, which may be the
-    // seeded `doimatkhau` account (still told to change its password), and no screen or API moves a
-    // maintenance work order. Test-only fix-up, a no-op when kythuat.toa-a was picked.
-    const me = (await api<{ id: string }>(tech, 'GET', '/auth/me')).id;
-    await sql(
-      `WITH w AS (UPDATE work_order SET assignee_id = $1 WHERE id = $2 RETURNING maintenance_task_id)
-       UPDATE maintenance_task t SET assignee_id = $1 FROM w WHERE t.id = w.maintenance_task_id`,
-      [me, (await generated())!.work_order_id],
-    );
     const task = (await myTask())!;
     expect(task).toMatchObject({ due_date: today, status: 'assigned' });
     const wo = task.work_order_id!;

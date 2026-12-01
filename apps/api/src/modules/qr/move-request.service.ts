@@ -40,7 +40,10 @@ import { QR_HASH_KEY } from './qr.module-tokens';
 import { QrSettings } from './qr.settings';
 
 /** `planned_date` is read as text (YYYY-MM-DD, no time zone shift), like the other date columns of the app. */
-type MoveRow = Selectable<DB['move_request']> & { planned_text: string };
+type MoveRow = Selectable<DB['move_request']> & {
+  planned_text: string;
+  gate_name: string | null;
+};
 const plannedText = (alias: string) =>
   sql<string>`to_char(${sql.ref(`${alias}.planned_date`)}, 'YYYY-MM-DD')`.as('planned_text');
 type PassRow = Selectable<DB['access_pass']>;
@@ -338,8 +341,9 @@ export class MoveRequestService {
     return this.tx.run(async (tx) => {
       let q = tx.db
         .selectFrom('move_request as m')
+        .leftJoin('gate as g', 'g.id', 'm.gate_id')
         .selectAll('m')
-        .select(plannedText('m'))
+        .select([plannedText('m'), 'g.name as gate_name'])
         .orderBy('m.id', 'desc')
         .limit(limit + 1);
       q = q.where((eb) =>
@@ -402,8 +406,9 @@ export class MoveRequestService {
   private async load(tx: TxContext, id: string): Promise<MoveRow> {
     const row = await tx.db
       .selectFrom('move_request as m')
+      .leftJoin('gate as g', 'g.id', 'm.gate_id')
       .selectAll('m')
-      .select(plannedText('m'))
+      .select([plannedText('m'), 'g.name as gate_name'])
       .where('m.id', '=', id)
       .executeTakeFirst();
     if (!row) throw notFound();
@@ -443,6 +448,7 @@ export class MoveRequestService {
       planned_date: m.planned_text,
       shift: m.shift as MoveShift,
       gate_id: m.gate_id,
+      gate_name: m.gate_name,
       status: m.status as MoveRequestDto['status'],
       note: m.note,
       created_at: m.created_at.toISOString(),
