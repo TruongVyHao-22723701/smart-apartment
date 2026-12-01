@@ -55,10 +55,12 @@ export function ApprovalQueue({
   api,
   roles,
   reloadKey,
+  buildingId,
 }: {
   api: Api;
   roles: string[];
   reloadKey: number;
+  buildingId: string;
 }) {
   const head = roles.includes('BQL_HEAD');
   const rep = roles.includes('BQT_REP');
@@ -74,7 +76,15 @@ export function ApprovalQueue({
     let active = true;
     setState({ kind: 'loading' });
     Promise.all([
-      api.client.GET('/maintenance-plans', { params: { query: { status: 'pending', limit: 50 } } }),
+      api.client.GET('/maintenance-plans', {
+        params: {
+          query: {
+            status: 'pending',
+            limit: 50,
+            ...(buildingId ? { building_id: buildingId } : {}),
+          },
+        },
+      }),
       head
         ? api.client.GET('/asset-changes', { params: { query: { status: 'pending', limit: 50 } } })
         : Promise.resolve({ data: undefined }),
@@ -99,7 +109,7 @@ export function ApprovalQueue({
     return () => {
       active = false;
     };
-  }, [api, head, revision, reloadKey, reload]);
+  }, [api, head, revision, reloadKey, reload, buildingId]);
 
   const canDecide = (p: Plan) => (head && p.pending_step === 1) || (rep && p.pending_step === 2);
   return (
@@ -227,7 +237,7 @@ export function ApprovalQueue({
 }
 
 /** UF-B10: overdue maintenance report for a date range (FR-MNT-07). */
-export function MaintenanceReport({ api }: { api: Api }) {
+export function MaintenanceReport({ api, buildingId }: { api: Api; buildingId: string }) {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [error, setError] = useState('');
@@ -247,7 +257,7 @@ export function MaintenanceReport({ api }: { api: Api }) {
     setProblem(null);
     try {
       const { data } = await api.client.GET('/reports/maintenance', {
-        params: { query: { from, to } },
+        params: { query: { from, to, ...(buildingId ? { building_id: buildingId } : {}) } },
       });
       setReport(data ?? null);
     } catch (err) {

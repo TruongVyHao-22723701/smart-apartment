@@ -8,7 +8,7 @@ import { idem, type Asset, type AssetQr } from './labels';
 type Api = ReturnType<typeof createSessionApi>;
 
 /** UF-Y5 (FR-QR-01): BQL/Kỹ thuật make or replace the code of an asset. It is shown once, here only. */
-export function AssetQrPanel({ api }: { api: Api }) {
+export function AssetQrPanel({ api, buildingId }: { api: Api; buildingId: string }) {
   const [assets, setAssets] = useState<Asset[]>([]);
   const [assetId, setAssetId] = useState('');
   const [asking, setAsking] = useState(false);
@@ -19,7 +19,11 @@ export function AssetQrPanel({ api }: { api: Api }) {
   useEffect(() => {
     let active = true;
     api.client
-      .GET('/assets', { params: { query: { active: true, limit: 100 } } })
+      .GET('/assets', {
+        params: {
+          query: { active: true, limit: 100, ...(buildingId ? { building_id: buildingId } : {}) },
+        },
+      })
       .then(({ data }) => {
         if (active) setAssets(data?.items ?? []);
       })
@@ -29,7 +33,7 @@ export function AssetQrPanel({ api }: { api: Api }) {
     return () => {
       active = false;
     };
-  }, [api]);
+  }, [api, buildingId]);
 
   async function issue() {
     if (busy || !assetId) return;

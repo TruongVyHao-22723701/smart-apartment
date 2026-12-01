@@ -195,6 +195,7 @@ export function AssetChangeForm({
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (busy) return;
+    if (action === 'create' && !buildingId) return setError('Vui lòng chọn tòa ở đầu trang.');
     if (action === 'create' && (!code.trim() || !name.trim()))
       return setError('Vui lòng nhập mã và tên thiết bị.');
     if (action !== 'create' && !assetId) return setError('Vui lòng chọn thiết bị.');

@@ -6,6 +6,7 @@ import { LoginPage } from './features/auth/LoginPage';
 import { SessionProvider, useSession } from './features/auth/session';
 import { AccountAdminPage } from './features/admin/AccountAdminPage';
 import { AiControlPage } from './features/admin/AiControlPage';
+import { StaffListPage } from './features/admin/StaffListPage';
 import { ResidencyPage } from './features/res/ResidencyPage';
 import { HistoryPage } from './features/res/HistoryPage';
 import { ConfigPage } from './features/config/ConfigPage';
@@ -153,6 +154,10 @@ function SessionRoutes() {
           }
         />
       ))}
+      <Route
+        path="/admin/staff"
+        element={user ? <StaffListPage key={user.id} /> : <Navigate to="/login" replace />}
+      />
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <LoginPage />} />
       <Route
         path="/"

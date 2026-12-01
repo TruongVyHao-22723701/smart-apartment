@@ -8,6 +8,7 @@ import { HealthController } from './health/health.controller';
 import { ApprovalConfigModule } from './approval-config';
 import { CfgModule } from './modules/cfg';
 import { AnomalyModule } from './modules/ai/anomaly';
+import { AiA1Module, A1LocalAi } from './modules/ai/a1';
 import { AiControlModule } from './modules/ai/control';
 import { AiGatewayModule } from './modules/ai/gateway';
 import { KbModule } from './modules/ai/kb';
@@ -63,7 +64,7 @@ export class AppModule {
     const pay = PayModule.register(auth, files, cfg, space, ntf, payPeriod(mtr));
     const tkt = TktModule.register(auth, files, cfg, space, ntf);
     const aiControl = AiControlModule.register(auth);
-    const aiGateway = AiGatewayModule.register(auth, aiControl);
+    const aiGateway = AiGatewayModule.register(auth, aiControl, A1LocalAi);
     return {
       module: AppModule,
       imports: [
@@ -76,6 +77,7 @@ export class AppModule {
         aiGateway,
         AnomalyModule.register(auth, aiControl, aiGateway, cfg, mtr),
         KbModule.register(auth, aiControl),
+        AiA1Module.register(auth, aiGateway, tkt, cfg, ntf),
         files,
         space,
         PeopleModule.register(auth),

@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
-import { PolicyEnforcer } from '../../../auth';
+import { type Actor, PolicyEnforcer } from '../../../auth';
 import { AppError } from '../../../platform';
 import { AiRunGate } from '../control';
 import { PayloadGuard } from './payload-guard';
@@ -48,6 +48,29 @@ export class AiGateway {
     @Optional() @Inject(AI_GATEWAY_OPTIONS) options?: AiGatewayOptions,
   ) {
     this.options = options ?? DEFAULT_GATEWAY_OPTIONS;
+  }
+
+  /**
+   * Kill Switch check for serving a result already stored (no AI run): AI_STOPPED => 403 and a `refused_kill_switch`
+   * usage row; a feature flag off or unreadable state does not block reading what is stored.
+   */
+  async assertNotStopped(
+    feature: AiRunRequest<unknown, unknown>['feature'],
+    actor: Actor,
+  ): Promise<void> {
+    try {
+      await this.gate.assertCanRun(feature);
+    } catch (e) {
+      if (e instanceof AppError && e.code === 'AI_STOPPED') {
+        await this.usage.record({
+          feature,
+          branch: 'local',
+          status: 'refused_kill_switch',
+          requestedBy: String(actor.userId),
+        });
+        throw e;
+      }
+    }
   }
 
   async run<I, O>(req: AiRunRequest<I, O>): Promise<AiRunResult<O>> {
