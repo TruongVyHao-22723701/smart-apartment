@@ -25,6 +25,7 @@ import {
   MeterReadingListDto,
   MeterReplacementDto,
   MeterReplacementListDto,
+  OcrStatusDto,
   OpenPeriodDto,
   RecordReadingDto,
   RequestReplacementDto,
@@ -49,7 +50,7 @@ const info = (req: MtrRequest, idempotencyKey?: string): RequestInfo => ({
 
 /**
  * api-contract §8.4 (FR-MTR-01…09). The approval of a correction moves money, so FEE serves it (data-model §6A);
- * the OCR routes belong to a later slice.
+ * OCR runs on the device (S19): a reading only says its source.
  */
 @ApiTags('mtr')
 @Controller()
@@ -146,6 +147,15 @@ export class MeterController {
     @Req() req: MtrRequest,
   ): Promise<MeterReadingListDto> {
     return this.readings.list(actor, query, info(req).requestId);
+  }
+
+  @RequireAction('meter_reading.record')
+  @Get('meter-readings/ocr-status')
+  @ApiOperation({ summary: 'OCR đọc số có được dùng lúc này không (FR-OCR-01, FR-AI-02)' })
+  @ApiOkResponse({ type: OcrStatusDto })
+  @ApiProblemResponses(401, 403)
+  ocrStatus(): Promise<OcrStatusDto> {
+    return this.readings.ocrStatus();
   }
 
   @RequireAction('meter_reading.record')
