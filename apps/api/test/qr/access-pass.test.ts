@@ -155,9 +155,9 @@ describe.skipIf(!hasDb)('QR access passes (T08-S14-1)', { timeout: 120_000 }, ()
   ): Promise<string> {
     const made = await owner.query(
       `INSERT INTO access_pass (unit_id, building_id, creator_residency_id, kind, token_hash, valid_from, valid_until,
-                                max_uses, remaining_uses, status, revoked_at)
+                                max_uses, remaining_uses, status, revoked_at, created_at)
        SELECT u.id, u.building_id, $2, 'guest', $3, $4, $5, 2, $6, $7::pass_status,
-              CASE WHEN $7 = 'revoked' THEN $4::timestamptz END
+              CASE WHEN $7 = 'revoked' THEN $4::timestamptz END, $8
          FROM unit u WHERE u.id = $1 RETURNING id`,
       [
         r.unit,
@@ -167,6 +167,7 @@ describe.skipIf(!hasDb)('QR access passes (T08-S14-1)', { timeout: 120_000 }, ()
         over.validUntil ?? new Date(NOW.getTime() + 24 * HOUR),
         over.remaining ?? 2,
         over.status ?? 'active',
+        NOW, // the test clock, not the database clock: the resident list filters on it (QA38-04)
       ],
     );
     return String(made.rows[0].id);

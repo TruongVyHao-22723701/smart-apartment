@@ -23,6 +23,7 @@ import {
   moveToken,
   notFound,
   residentWindows,
+  inWindows,
   resolveResidency,
 } from './qr.common';
 import {
@@ -468,12 +469,13 @@ export class MoveRequestService {
               )
               .execute();
       const byRequest = new Map(passes.map((p) => [String(p.move_request_id), p]));
-      const ownUnits = new Set(unitIds);
       return {
         enabled,
-        items: page.map((r) =>
-          this.dto(r, byRequest.get(r.id) ?? null, ownUnits.has(r.unit_id) ? this.key : null, now),
-        ),
+        // QA38-01: the code follows the caller's own window, also for rows seen through a staff role.
+        items: page.map((r) => {
+          const mine = inWindows(windows, r.unit_id, r.created_at);
+          return this.dto(r, byRequest.get(r.id) ?? null, mine ? this.key : null, now);
+        }),
         next_cursor:
           rows.length > limit ? encodeCursor((page[page.length - 1] as MoveRow).id) : null,
       };
@@ -494,7 +496,7 @@ export class MoveRequestService {
     return row;
   }
 
-  /** `tokenKey` is set only for a resident of the unit: the code is shown while the pass is active. */
+  /** `tokenKey` is set only for a row of the caller's own residency window: the code is shown while the pass is active. */
   private dto(
     m: MoveRow,
     pass: PassRow | null,
