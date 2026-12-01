@@ -168,6 +168,101 @@ describe.skipIf(!hasDb)('authentication and sessions (NT-F1…F7)', { timeout: 6
     });
   });
 
+  it('QA-11: /me takes the resident role from effective residencies, not from role_assignment', async () => {
+    const insert = async (sql: string, values: unknown[]) =>
+      String((await pool.query(sql, values)).rows[0].id);
+    const tag = randomUUID().slice(0, 8);
+    const project = await insert(`INSERT INTO project (name) VALUES ($1) RETURNING id`, [
+      `Dự án thử ${tag}`,
+    ]);
+    const building = await insert(
+      `INSERT INTO building (project_id, code, name) VALUES ($1, $2, 'Tòa thử') RETURNING id`,
+      [project, `Q${tag}`],
+    );
+    const newUnit = (n: number) =>
+      insert(`INSERT INTO unit (building_id, floor, code) VALUES ($1, 1, $2) RETURNING id`, [
+        building,
+        `Q${tag}-${n}`,
+      ]);
+    const approver = await createUser();
+    const person = await insertPerson(pool);
+    const loginId = `Test.${randomUUID().slice(0, 12)}`;
+    const account = await db
+      .insertInto('user_account')
+      .values({
+        person_id: person,
+        login_id: loginId,
+        password_hash: await hashPassword(PASSWORD),
+        password_changed_at: new Date('2026-01-01T00:00:00Z'),
+      })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    const relate = (unit: string, status: string, from: string, to: string | null) =>
+      insert(
+        `INSERT INTO residency (person_id, unit_id, building_id, type, status, valid_from, valid_to,
+           reject_reason, approved_by, approved_at, created_by)
+         VALUES ($1, $2, $3, 'tenant', $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
+        [
+          person,
+          unit,
+          building,
+          status,
+          from,
+          to,
+          status === 'rejected' ? 'thử' : null,
+          status === 'active' || status === 'ended' ? approver.id : null,
+          status === 'active' || status === 'ended' ? clock.now() : null,
+          account.id,
+        ],
+      );
+    const units = await Promise.all([1, 2, 3, 4, 5, 6].map(newUnit));
+    const [open, lastDay, expired, future, pending, rejected] = units as [
+      string,
+      string,
+      string,
+      string,
+      string,
+      string,
+    ];
+    const openRelation = await relate(open, 'active', '2026-01-01', null);
+    const lastRelation = await relate(lastDay, 'active', '2026-01-01', '2026-11-02');
+    await relate(expired, 'active', '2026-01-01', '2026-11-01');
+    await relate(future, 'active', '2026-11-03', null);
+    await relate(pending, 'pending', '2026-01-01', null);
+    await relate(rejected, 'rejected', '2026-01-01', null);
+    // A leftover RESIDENT row grants nothing to Policy, so /me must not report it either.
+    await db
+      .insertInto('role_assignment')
+      .values({
+        user_id: account.id,
+        role_code: 'RESIDENT',
+        scope: 'unit',
+        building_id: building,
+        unit_id: expired,
+        valid_from: new Date('2026-01-01T00:00:00Z'),
+        granted_by: approver.id,
+      })
+      .execute();
+
+    const { cookie } = cookiesOf(await login(loginId).expect(200));
+    const roles = async () =>
+      (await http().get('/api/v1/auth/me').set('Cookie', cookie).expect(200)).body.roles;
+    const resident = (unit_id: string) => ({
+      role_code: 'RESIDENT',
+      scope: 'unit',
+      building_id: building,
+      unit_id,
+    });
+    expect(await roles()).toEqual([resident(open), resident(lastDay)]);
+
+    // The relations end: the resident role is gone on the same session.
+    await pool.query(
+      `UPDATE residency SET status = 'ended', valid_to = '2026-11-01' WHERE id = ANY($1::bigint[])`,
+      [[openRelation, lastRelation]],
+    );
+    expect(await roles()).toEqual([]);
+  });
+
   it('without a session every protected route is 401 (deny by default)', async () => {
     const res = await http().get('/api/v1/auth/me').expect(401);
     expect(res.body).toMatchObject({ status: 401, code: 'UNAUTHENTICATED' });
