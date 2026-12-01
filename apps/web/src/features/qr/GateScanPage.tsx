@@ -309,6 +309,12 @@ function Scan() {
         open={denying}
         title="Từ chối: nhập lý do (bắt buộc)"
         pending={step.kind === 'deciding'}
+        // UI-03: a refusal after the system already said no starts with the system's reason.
+        initialReason={
+          step.kind === 'checked' && !step.result.would_allow
+            ? (REASON_LABEL[step.result.reason] ?? 'Mã không hợp lệ')
+            : ''
+        }
         onClose={() => setDenying(false)}
         onConfirm={(reason) => void send({ decision: 'deny', reason })}
       />

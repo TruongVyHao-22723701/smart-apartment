@@ -137,7 +137,7 @@ describe('two-step scan (ui-flows §7)', () => {
     expect(JSON.stringify(init.body)).not.toContain('deny_reason');
   });
 
-  it('a refused check offers only "ghi nhận không cho vào", which needs a reason', async () => {
+  it('a refused check offers only "ghi nhận không cho vào", with a reason the guard may change', async () => {
     mocked.post.mockResolvedValueOnce({
       data: { ...OK_CHECK, would_allow: false, reason: 'no_uses' },
     });
@@ -149,7 +149,12 @@ describe('two-step scan (ui-flows §7)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ghi nhận không cho vào' }));
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toBeTruthy();
-    expect(mocked.post).toHaveBeenCalledTimes(1); // nothing is sent before a reason
+    expect(mocked.post).toHaveBeenCalledTimes(1); // nothing is sent before the guard confirms
+    // An emptied field is still refused.
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: ' ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận' }));
+    expect(await screen.findByText('Vui lòng nhập lý do.')).toBeTruthy();
+    expect(mocked.post).toHaveBeenCalledTimes(1);
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Hết lượt' } });
     mocked.post.mockResolvedValueOnce({
       data: outcome({ decision: 'denied', result: 'denied_by_guard', reason: 'guard' }),
@@ -161,6 +166,34 @@ describe('two-step scan (ui-flows §7)', () => {
     expect(mocked.post.mock.calls[1]?.[1]).toMatchObject({
       body: { decision: 'deny', deny_reason: 'Hết lượt' },
     });
+  });
+
+  it('prefills the system reason when the check refused, and nothing when the guard refuses a good pass (QA-27, UI-03)', async () => {
+    mocked.post.mockResolvedValueOnce({
+      data: { ...OK_CHECK, would_allow: false, reason: 'no_uses' },
+    });
+    renderPage();
+    await pickGate();
+    await scanCode();
+    await screen.findByTestId('check-headline');
+    fireEvent.click(screen.getByRole('button', { name: 'Ghi nhận không cho vào' }));
+    expect(((await screen.findByRole('textbox')) as HTMLTextAreaElement).value).toBe(
+      'Mã đã hết lượt',
+    );
+    mocked.post.mockResolvedValueOnce({
+      data: outcome({ decision: 'denied', result: 'denied_by_guard', reason: 'guard' }),
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận' }));
+    await screen.findByTestId('final-headline');
+    expect(mocked.post.mock.calls[1]?.[1]).toMatchObject({
+      body: { decision: 'deny', deny_reason: 'Mã đã hết lượt' },
+    });
+    // The next scan is accepted by the check: the earlier reason does not carry over.
+    fireEvent.click(screen.getByRole('button', { name: 'Quét tiếp' }));
+    mocked.post.mockResolvedValueOnce({ data: OK_CHECK });
+    await scanCode();
+    fireEvent.click(await screen.findByRole('button', { name: 'Từ chối' }));
+    expect(((await screen.findByRole('textbox')) as HTMLTextAreaElement).value).toBe('');
   });
 
   it('the final result is the system answer of step 2, even when step 1 said yes (SC-203)', async () => {
