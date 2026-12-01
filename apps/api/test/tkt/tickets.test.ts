@@ -633,4 +633,28 @@ describe.skipIf(!hasDb)('TKT tickets and work orders (T08-S09)', { timeout: 120_
     await get(res1, '/reports/tickets?period=week').expect(403);
     await get(bql, '/reports/tickets?period=year').expect(400);
   });
+
+  it('QA-11: residency alone makes a resident reporter; staff file their own flat as residents', async () => {
+    const home = await newUnit(buildingA, 'QA11');
+    const other = await newUnit(buildingA, 'QA11B');
+    // A newly created resident account has an approved residency and no role_assignment row.
+    const fresh = await newSession('RESIDENT', { unit: home, building: buildingA });
+    await owner.query(`DELETE FROM role_assignment WHERE user_id = $1`, [fresh.userId]);
+    await activate(fresh.personId, home);
+    const mine = await post(fresh, '/tickets', { unit_id: home, description: 'Cư dân mới' }).expect(
+      201,
+    );
+    expect((await trow(mine.body.id)).entered_by).toBeNull();
+    expect((await trow(mine.body.id)).reporter_residency_id).not.toBeNull();
+    await post(fresh, '/tickets', { unit_id: other, description: 'Không phải căn' }).expect(404);
+
+    const staff = await newSession('ADMIN_CSKH', { building: buildingA });
+    await activate(staff.personId, home);
+    const own = await post(staff, '/tickets', { unit_id: home, description: 'Nhà tôi' }).expect(
+      201,
+    );
+    expect((await trow(own.body.id)).entered_by).toBeNull();
+    const behalf = await post(staff, '/tickets', { unit_id: other, description: 'Hộ' }).expect(201);
+    expect((await trow(behalf.body.id)).entered_by).toBe(staff.userId);
+  });
 });
