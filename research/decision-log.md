@@ -153,6 +153,7 @@
 | D-145 | QA-34: thêm quyền chỉ đọc amenity.read cho Trưởng BQL trong tòa của mình để xem danh sách tiện ích (tên, trạng thái) và mã căn trên danh sách lượt đặt; không thêm dữ liệu cư dân nào khác, không thêm quyền ghi. | USER DECISION | Người dùng trả lời 01/12/2026 (qua session điều phối); QA-34, D-022 (PR #211) |  |
 | D-146 | QA2526-01 (PII, Medium có từ trước): chọn phương án A, merge PR #211 trước rồi sửa ngay sau thành mục QA riêng: cư dân chỉ thấy yêu cầu chuyển đồ và QR khách tạo trong thời gian cư trú của mình trên căn đó. | USER DECISION | Người dùng trả lời 01/12/2026 (qua session điều phối); docs/reviews/qa-25-26-34-opus.md QA2526-01 |  |
 | D-147 | QA-17: lượt duyệt cuối của kế hoạch bảo trì đang hiệu lực trong ngày sinh việc của ngày đó và giao Kỹ thuật ngay, không đợi job 00:05; chạy lại không tạo trùng (UNIQUE kế hoạch + ngày hạn); không bù việc của ngày cũ (PR #218). | USER DECISION | Người dùng trả lời 'Sửa mã' ngày 01/12/2026 (qua session điều phối); FR-MNT-03, QA-17 |  |
+| D-148 | QA38-02: giữ như hiện tại, chủ hộ không ở vẫn xem được tên khách và ghi chú QR của hộ đang thuê trong thời gian quan hệ của mình; không đổi mã. | USER DECISION | Người dùng trả lời 01/12/2026 trong session QA-38, chuyển lời tới coordinator 15; docs/reviews/qa-38-opus.md QA38-02 |  |
 
 ## B. Quyết định đang mở
 
