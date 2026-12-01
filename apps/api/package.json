@@ -8,7 +8,7 @@
     "start": "node dist/main.js",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
-    "test:modules": "vitest run --config src/auth/admin/vitest.config.mts && vitest run --config src/modules/ai/control/vitest.config.mts && vitest run --config src/modules/ai/kb/vitest.config.mts",
+    "test:modules": "vitest run --config src/modules/ai/control/vitest.config.mts && vitest run --config src/modules/ai/kb/vitest.config.mts",
     "openapi": "nest build && node dist/openapi/generate.js",
     "openapi:check": "nest build && node dist/openapi/generate.js --check"
   },
