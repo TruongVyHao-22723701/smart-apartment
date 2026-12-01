@@ -34,6 +34,9 @@
 ## Re-check (reviewer, after fixes)
 | ID | Verified fixed? (YES / NO) | Note |
 |---|---|---|
+| RV-01 | YES | Reviewed at `claude/optimistic-villani-ca6f69` 32f0ea2. `forTicket` gọi `AiGateway.assertNotStopped('a1')` khi đã có dòng `ml_local`/quyết định ⇒ 403 `AI_STOPPED` + ghi `refused_kill_switch`; cờ tắt/trạng thái lỗi không chặn đọc dòng đã lưu. Có ca test mới. Dòng baseline của ticket đã đóng vẫn trả khi Kill Switch bật: chấp nhận được vì đó là luật từ khóa, không phải AI. |
+| RV-02 | YES | 32f0ea2. Ô "Nhóm sự cố" giờ là `SelectField` theo `CATEGORY_LABEL` (9 mã, trùng `CATEGORIES` của DS-6), giữ giá trị cũ ngoài danh sách; "Dùng gợi ý" chọn đúng mã. Đồng thời khép RV-09 với dữ liệu mới. |
+| RV-04 | YES | 32f0ea2. `decide` gọi `authorizeAction` trước khi kiểm id và tra DB ⇒ người không có quyền luôn nhận 403, không dò được id. |
 
 ## Needs the user
 Mặc định: 9 nhóm ticket giữ chỗ (giữ, PROPOSAL); ngưỡng 0,5 (giữ); Kill Switch với gợi ý đã lưu ⇒ 403 (đã làm); gợi ý đội của FR-AI-01 (hoãn).
