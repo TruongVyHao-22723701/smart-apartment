@@ -21,12 +21,15 @@ export const requiredMatches = (words: number): number =>
   words <= 4 ? words : Math.ceil(words * 0.75);
 export const fold = (s: string): string =>
   s.normalize('NFKD').replace(/\p{M}/gu, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+// Phrases found all over house rules; counted, they would lift an off-topic question over the bar.
+const GENERIC = /(?<!\p{L})(?:cư dân|ban quản lý)(?!\p{L})/gu;
 export function terms(s: string): string[] {
   return [
     ...new Set(
       s
         .toLowerCase()
         .normalize('NFC')
+        .replace(GENERIC, ' ')
         .match(/[\p{L}\p{N}]+/gu) ?? [],
     ),
   ].filter((t) => t.length > 1 && !STOP.has(t));

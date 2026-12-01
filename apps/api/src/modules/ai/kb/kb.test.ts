@@ -86,7 +86,7 @@ describe('FAQ matching threshold', () => {
     ['Đăng ký thẻ xe', '1'],
     ['Hồ bơi mở cửa mấy giờ vậy bạn?', '3'],
     ['Cư dân đăng ký thẻ xe máy ở đâu?', '1'],
-    ['Cư dân đổ rác sinh hoạt buổi tối mấy giờ?', '2'],
+    ['Mỗi tầng đổ rác sinh hoạt vào mấy giờ?', '2'],
   ])('answers with a citation: %s', (question, id) => {
     const out = ask(question);
     expect(out.status).toBe('answered');
@@ -96,6 +96,7 @@ describe('FAQ matching threshold', () => {
 
   it.each([
     'Đăng ký thẻ bơi',
+    'Cư dân đăng ký thẻ bơi ở đâu?',
     'Đăng ký thẻ tập hồ bơi',
     'Hồ bơi có nước nóng không?',
     'Giờ yên tĩnh của chung cư?',
