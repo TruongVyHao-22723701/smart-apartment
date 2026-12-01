@@ -7,7 +7,8 @@ Tài liệu này là bảng truy vết, không phải kết quả nghiệm thu v
 
 - 7 lượt `haiku-scout` (mỗi nhóm module một lượt) mở thân ca test, đối chiếu tiêu chí chấp nhận (AC) và trả về `tệp:dòng` kèm đoạn khẳng định.
 - Script đối chiếu lại **mọi trích dẫn**: tệp tồn tại và đúng dòng chứa đoạn được trích (2 dòng lệch 1 đã sửa).
-- **Chưa làm:** soát tay mức phủ AC của các dòng «Có test». Script chỉ chứng minh khẳng định tồn tại, không chứng minh nó đủ mọi vế Given/When/Then. Coi cột trạng thái là đánh giá sơ bộ.
+- **Soát tay (01/12/2026)** 14 dòng «Có test» có trích dẫn mỏng, đối chiếu AC ở SRS §4 với thân ca test: FR-TKT-02, TKT-06, EMG-02, FEE-03, FEE-04, FEE-06, AMN-02, QR-04, QR-06, AI-09, AI-11, AI-13, PAY-03, MTR-07. Hạ một dòng (FR-TKT-02 → Một phần); 13 dòng giữ «Có test», một số được bổ sung bằng chứng hoặc ghi chú giới hạn.
+- **Chưa soát tay:** mọi dòng «Có test» còn lại. Script chỉ chứng minh khẳng định tồn tại, không chứng minh nó đủ mọi vế Given/When/Then; trạng thái các dòng đó là đánh giá sơ bộ.
 - Không chạy test cục bộ (D-137). Trạng thái chạy lấy từ GitHub Actions trên `534d109`: `ci` (run 46609820929) và `e2e` (run 46609820687) đều `success`.
 - Không liệt kê mọi test liên quan, chỉ 1–3 bằng chứng mạnh nhất. «Chưa thấy» nghĩa là chưa tìm ra trong các tệp đã đọc.
 
@@ -36,7 +37,7 @@ Tài liệu này là bảng truy vết, không phải kết quả nghiệm thu v
 | FEE | 11 | 6 | 4 | 1 | 0 |
 | MTR | 9 | 6 | 3 | 0 | 0 |
 | PAY | 18 | 10 | 8 | 0 | 0 |
-| TKT | 10 | 4 | 6 | 0 | 0 |
+| TKT | 10 | 3 | 7 | 0 | 0 |
 | EMG | 5 | 4 | 1 | 0 | 0 |
 | MNT | 9 | 7 | 2 | 0 | 0 |
 | QR | 12 | 9 | 2 | 1 | 0 |
@@ -46,7 +47,7 @@ Tài liệu này là bảng truy vết, không phải kết quả nghiệm thu v
 | AI | 16 | 14 | 2 | 0 | 0 |
 | OCR | 3 | 2 | 0 | 1 | 0 |
 | SIM | 4 | 0 | 0 | 0 | 4 |
-| **Cộng** | **146** | **83** | **56** | **3** | **4** |
+| **Cộng** | **146** | **82** | **57** | **3** | **4** |
 
 ## 4. Việc nên xử lý trước
 
@@ -55,6 +56,7 @@ Tài liệu này là bảng truy vết, không phải kết quả nghiệm thu v
 3. Yêu cầu FR-QR-12 và FR-OCR-03: AC là rà soát; FR-QR-12 chờ mục hạn chế trong quyển báo cáo.
 4. Retention 12 tháng cho nhật ký QR và ảnh đồng hồ (FR-AUD-06, FR-QR-11): chưa thấy test xóa đúng mốc; `docs/evaluation/demo-03-04-qr-v0.1.md` ghi nhật ký chốt chưa có tác vụ xóa.
 5. Yêu cầu FR-TKT-04: AC ghi mở lại thì về «Đã phân công», test thấy trạng thái `reopened`; cần người dùng/nhóm đối chiếu.
+6. Yêu cầu FR-QR-04: SRS ghi số lượt ((2)) và mã dùng 2 khi thiếu cấu hình (`QR_FALLBACK`), nhưng `db/seed/cfg-data.mjs` đặt `qr.default_uses` = 1 (brief `docs/handoff/codex/slice-15-s14.md` có ghi). Đây là tham số cấu hình được; cần người dùng chốt giá trị dùng khi demo.
 
 ## 5. Bảng chi tiết
 
@@ -107,10 +109,10 @@ Dấu † = tệp không chạy trong CI; dấu ‡ = e2e, chỉ chạy trên `m
 |---|---|---|---|
 | Yêu cầu: FR-FEE-01 | Chưa có | — | Chưa thấy khẳng định loại điện căn hộ tắt mặc định, không hiện trên thông báo, bật được bằng cấu hình |
 | Yêu cầu: FR-FEE-02 | Có test | `A/fee/fee.calc.test.ts:22`<br>`A/fee/fee.calc.test.ts:29` | — |
-| Yêu cầu: FR-FEE-03 | Có test | `A/fee/fee.calc.test.ts:44` | — |
+| Yêu cầu: FR-FEE-03 | Có test | `A/fee/fee.calc.test.ts:44`<br>`A/fee/fee.calculator.test.ts:103` | — |
 | Yêu cầu: FR-FEE-04 | Có test | `A/fee/fee.calc.test.ts:54`<br>`A/fee/fee.calculator.test.ts:117` | — |
 | Yêu cầu: FR-FEE-05 | Có test | `A/fee/batch.test.ts:292`<br>`A/fee/batch.test.ts:276` | — |
-| Yêu cầu: FR-FEE-06 | Có test | `A/fee/batch.test.ts:248`<br>`A/fee/fee.calculator.test.ts:112` | — |
+| Yêu cầu: FR-FEE-06 | Có test | `A/fee/batch.test.ts:248`<br>`A/fee/fee.calculator.test.ts:112`<br>`A/fee/batch.test.ts:298` | — |
 | Yêu cầu: FR-FEE-07 | Một phần | `A/fee/batch.test.ts:345`<br>`A/fee/batch.test.ts:337` | Chưa kiểm BQT từ chối trả về; sửa lô đã trình chỉ kiểm bị 409, chưa kiểm bắt buộc trình lại |
 | Yêu cầu: FR-FEE-08 | Một phần | `A/fee/batch.test.ts:439`<br>`A/fee/batch.test.ts:421` | Chặn sửa sau phát hành kiểm ở tầng DB, chưa qua API; chưa kiểm nhánh chưa đóng sổ |
 | Yêu cầu: FR-FEE-09 | Một phần | `A/fee/issue-policy.test.ts:78`<br>`A/fee/fee.calculator.test.ts:127` | Chưa kiểm dòng bổ sung tham chiếu kỳ gốc và chia theo by_days khi có chỉ số bổ sung |
@@ -137,7 +139,7 @@ Dấu † = tệp không chạy trong CI; dấu ‡ = e2e, chỉ chạy trên `m
 |---|---|---|---|
 | Yêu cầu: FR-PAY-01 | Có test | `A/pay/payment.test.ts:274`<br>`A/pay/payment.test.ts:332` | — |
 | Yêu cầu: FR-PAY-02 | Có test | `A/pay/payment.test.ts:276`<br>`A/pay/payment.test.ts:281` | — |
-| Yêu cầu: FR-PAY-03 | Có test | `A/pay/payment.test.ts:295`<br>`A/fee/replacement.test.ts:436`<br>`A/pay/reversal.test.ts:842` | — |
+| Yêu cầu: FR-PAY-03 | Có test | `A/fee/batch.test.ts:403`<br>`A/pay/payment.test.ts:295`<br>`A/fee/replacement.test.ts:436`<br>`A/pay/reversal.test.ts:842` | — |
 | Yêu cầu: FR-PAY-04 | Có test | `A/pay/queue.test.ts:360`<br>`A/pay/queue.test.ts:362` | — |
 | Yêu cầu: FR-PAY-05 | Một phần | `A/pay/payment.test.ts:550`<br>`E/demo/demo-01.spec.ts:173`‡ | Chặn sửa/xóa kiểm bằng quyền DB và giao diện; không gọi PATCH/DELETE qua HTTP |
 | Yêu cầu: FR-PAY-06 | Có test | `A/pay/payment.test.ts:394`<br>`A/pay/payment.test.ts:398` | — |
@@ -159,11 +161,11 @@ Dấu † = tệp không chạy trong CI; dấu ‡ = e2e, chỉ chạy trên `m
 | Yêu cầu | Trạng thái | Bằng chứng (tệp:dòng) | Phần còn thiếu |
 |---|---|---|---|
 | Yêu cầu: FR-TKT-01 | Có test | `A/tkt/tickets.test.ts:270`<br>`A/tkt/tickets.test.ts:273` | — |
-| Yêu cầu: FR-TKT-02 | Có test | `A/tkt/tickets.test.ts:577` | — |
+| Yêu cầu: FR-TKT-02 | Một phần | `A/tkt/tickets.test.ts:577`<br>`A/tkt/tickets.test.ts:570` | Chỉ kiểm bắt buộc nhập hướng dẫn và ticket đóng `out_of_scope`; chưa khẳng định nội dung hướng dẫn được lưu hay cư dân thấy; chưa thấy ca phân loại «công cộng» |
 | Yêu cầu: FR-TKT-03 | Một phần | `A/tkt/tickets.test.ts:598` | Chưa khẳng định thời gian dự kiến; chưa kiểm nhà thầu không đăng nhập được |
 | Yêu cầu: FR-TKT-04 | Một phần | `A/tkt/tickets.test.ts:488`<br>`W/tkt/TicketPage.test.tsx:133` | AC ghi mở lại thì về Đã phân công; test thấy trạng thái reopened, cần đối chiếu AC |
 | Yêu cầu: FR-TKT-05 | Có test | `A/tkt/tickets.test.ts:555`<br>`A/tkt/tickets.test.ts:551` | — |
-| Yêu cầu: FR-TKT-06 | Có test | `A/tkt/tickets.test.ts:515` | Nhãn hiển thị không kiểm, chỉ mã lý do đóng |
+| Yêu cầu: FR-TKT-06 | Có test | `A/tkt/tickets.test.ts:515`<br>`A/tkt/tickets.test.ts:523`<br>`A/tkt/tickets.test.ts:375`<br>`A/tkt/tickets.test.ts:398` | Nhãn hiển thị không kiểm, chỉ mã lý do đóng |
 | Yêu cầu: FR-TKT-07 | Một phần | `A/tkt/tickets.test.ts:390` | Chưa đọc bản ghi xác nhận của BQL (ai, lúc nào) |
 | Yêu cầu: FR-TKT-08 | Một phần | `A/tkt/tickets.test.ts:629`<br>`A/tkt/tickets.test.ts:635` | AC nêu 5 ticket, test gắn 2; số thông báo chỉ kiểm tối thiểu |
 | Yêu cầu: FR-TKT-09 | Một phần | `A/tkt/tickets.test.ts:577` | Không khẳng định hệ thống không tự tạo khoản thu |
@@ -174,7 +176,7 @@ Dấu † = tệp không chạy trong CI; dấu ‡ = e2e, chỉ chạy trên `m
 | Yêu cầu | Trạng thái | Bằng chứng (tệp:dòng) | Phần còn thiếu |
 |---|---|---|---|
 | Yêu cầu: FR-EMG-01 | Một phần | `A/tkt/incidents.test.ts:240`<br>`A/tkt/incidents.test.ts:835` | Chưa bật AI tắt/lỗi trong cùng test; chỉ Bảo vệ được kiểm mở hồ sơ |
-| Yêu cầu: FR-EMG-02 | Có test | `A/tkt/incidents.test.ts:503` | — |
+| Yêu cầu: FR-EMG-02 | Có test | `A/tkt/incidents.test.ts:503`<br>`A/tkt/incidents.test.ts:516`<br>`A/tkt/incidents.test.ts:478` | — |
 | Yêu cầu: FR-EMG-03 | Có test | `A/tkt/incidents.test.ts:397`<br>`W/tkt/IncidentPage.test.tsx:114` | — |
 | Yêu cầu: FR-EMG-04 | Có test | `W/tkt/IncidentPage.test.tsx:89`<br>`A/tkt/incidents.test.ts:828` | — |
 | Yêu cầu: FR-EMG-05 | Có test | `A/tkt/incidents.test.ts:706`<br>`A/tkt/incidents.test.ts:794` | — |
@@ -200,9 +202,9 @@ Dấu † = tệp không chạy trong CI; dấu ‡ = e2e, chỉ chạy trên `m
 | Yêu cầu: FR-QR-01 | Có test | `A/mnt/asset-qr.test.ts:320`<br>`A/mnt/asset-qr.test.ts:322` | — |
 | Yêu cầu: FR-QR-02 | Có test | `A/mnt/asset-qr.test.ts:447`<br>`A/mnt/asset-qr.test.ts:442`<br>`A/mnt/asset-qr.test.ts:470` | — |
 | Yêu cầu: FR-QR-03 | Có test | `A/mnt/asset-qr.test.ts:593`<br>`A/mnt/asset-qr.test.ts:613` | — |
-| Yêu cầu: FR-QR-04 | Có test | `A/qr/access-pass.test.ts:332`<br>`A/qr/access-pass.test.ts:334` | — |
+| Yêu cầu: FR-QR-04 | Có test | `A/qr/access-pass.test.ts:332`<br>`A/qr/access-pass.test.ts:334`<br>`A/qr/access-pass.test.ts:244`<br>`A/qr/access-pass.test.ts:283` | Chưa khẳng định số lượt mặc định; seed đặt `qr.default_uses` = 1, SRS ghi ((2)) (xem §4) |
 | Yêu cầu: FR-QR-05 | Có test | `A/qr/move-request.test.ts:236`<br>`A/qr/move-request.test.ts:317`<br>`W/qr/MoveRequests.test.tsx:121` | — |
-| Yêu cầu: FR-QR-06 | Có test | `A/qr/gate-scan.test.ts:358`<br>`A/qr/access-pass.test.ts:393` | — |
+| Yêu cầu: FR-QR-06 | Có test | `A/qr/gate-scan.test.ts:358`<br>`A/qr/access-pass.test.ts:372`<br>`A/qr/access-pass.test.ts:393` | — |
 | Yêu cầu: FR-QR-07 | Có test | `A/qr/gate-scan.test.ts:450`<br>`A/qr/gate-scan.test.ts:369` | — |
 | Yêu cầu: FR-QR-08 | Có test | `A/qr/gate-scan.test.ts:422`<br>`A/qr/gate-scan.test.ts:435` | — |
 | Yêu cầu: FR-QR-09 | Một phần | `A/qr/gate-scan.test.ts:393`<br>`A/qr/gate-scan.test.ts:401`<br>`E/demo/demo-04.spec.ts:164`‡ | Không có test khẳng định hệ thống không điều khiển barrier, khóa, thang máy |
@@ -228,7 +230,7 @@ Dấu † = tệp không chạy trong CI; dấu ‡ = e2e, chỉ chạy trên `m
 | Yêu cầu | Trạng thái | Bằng chứng (tệp:dòng) | Phần còn thiếu |
 |---|---|---|---|
 | Yêu cầu: FR-AMN-01 | Có test | `A/amn/amenity.test.ts:284`<br>`A/amn/amenity.test.ts:303` | — |
-| Yêu cầu: FR-AMN-02 | Có test | `A/amn/amenity.test.ts:458`<br>`A/amn/amenity.test.ts:462` | — |
+| Yêu cầu: FR-AMN-02 | Có test | `A/amn/amenity.test.ts:458`<br>`A/amn/amenity.test.ts:462`<br>`A/amn/amenity.test.ts:367`<br>`A/amn/amenity.test.ts:487` | — |
 | Yêu cầu: FR-AMN-03 | Có test | `A/amn/amenity.test.ts:364`<br>`A/amn/amenity.test.ts:513` | — |
 | Yêu cầu: FR-AMN-04 | Có test | `A/amn/amenity.test.ts:382`<br>`A/amn/amenity.test.ts:383` | — |
 | Yêu cầu: FR-AMN-05 | Có test | `A/amn/amenity.test.ts:739`<br>`A/amn/amenity.test.ts:642`<br>`A/amn/amenity.test.ts:650` | — |
@@ -261,7 +263,7 @@ Dấu † = tệp không chạy trong CI; dấu ‡ = e2e, chỉ chạy trên `m
 | Yêu cầu: FR-AI-06 | Có test | `A/ai/a1-suggest.test.ts:392`<br>`A/ai/a1-suggest.test.ts:254` | — |
 | Yêu cầu: FR-AI-07 | Có test | `AS/modules/ai/kb/kb.test.ts:340`<br>`AS/modules/ai/kb/kb.test.ts:219` | — |
 | Yêu cầu: FR-AI-08 | Có test | `AS/modules/ai/kb/kb.test.ts:369`<br>`AS/modules/ai/kb/kb.test.ts:235` | — |
-| Yêu cầu: FR-AI-09 | Có test | `AS/modules/ai/kb/kb.test.ts:362`<br>`AS/modules/ai/kb/kb.test.ts:369` | — |
+| Yêu cầu: FR-AI-09 | Có test | `AS/modules/ai/kb/kb.test.ts:362`<br>`AS/modules/ai/kb/kb.test.ts:369` | Hỏi bằng phiên cư dân (`ask` dùng `resident`); chặn bằng mẫu câu (`blockedQuestion`), cách hỏi ngoài mẫu không được ca này chứng minh |
 | Yêu cầu: FR-AI-10 | Có test | `AS/modules/ai/kb/kb.test.ts:222`<br>`AS/modules/ai/kb/kb.test.ts:263` | — |
 | Yêu cầu: FR-AI-11 | Có test | `AS/modules/ai/kb/kb.test.ts:42`<br>`AS/modules/ai/kb/kb.test.ts:370` | — |
 | Yêu cầu: FR-AI-12 | Có test | `A/ai/anomaly-rules.test.ts:30`<br>`A/ai/anomaly.test.ts:289` | — |
@@ -289,7 +291,7 @@ Dấu † = tệp không chạy trong CI; dấu ‡ = e2e, chỉ chạy trên `m
 
 ## Checkpoint
 
-- **Đã xong:** ánh xạ đủ 146 FR; kiểm tự động vị trí trích dẫn.
-- **Chưa xong:** soát tay các dòng «Có test» (ưu tiên danh sách trong `docs/plan/handoff-rc-docs.md`).
+- **Đã xong:** ánh xạ đủ 146 FR; kiểm tự động vị trí trích dẫn; soát tay 14 dòng nêu ở §1.
+- **Chưa xong:** soát tay các dòng «Có test» còn lại.
 - **Quyết định:** không có; mọi đề xuất là PROPOSAL.
-- **Bước tiếp:** soát tay, rồi người dùng duyệt.
+- **Bước tiếp:** người dùng duyệt; soát thêm trước đóng băng mã nếu còn thời gian.

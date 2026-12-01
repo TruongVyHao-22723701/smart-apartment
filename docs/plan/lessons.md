@@ -81,3 +81,5 @@ Cập nhật bằng skill `session-retro`. Định dạng: `[tag] điều xảy 
 - [lỗi] Ca test thêm vội dùng mô tả 'Hộ' ngắn hơn MinLength(5) → CI đỏ thêm một vòng; dữ liệu test phải thỏa DTO, kiểm trước khi push khi không chạy test cục bộ.
 - [quy-trình] Hai PR cùng xanh, một cần e2e: merge PR đã đạt CI + e2e trước, `sync:main` PR còn lại rồi chạy e2e một lần trên bản gộp.
 - [lỗi] Đề bài ghi 'API trả thêm họ tên' nhưng endpoint chưa tồn tại → grep route trước khi ước lượng. Nhánh tạo từ `origin/main` có upstream là main: `git branch --unset-upstream` rồi `git push -u origin <nhánh>` trước `sync:main --push`.
+- [quy-trình] Bảng truy vết do scout lập: script khớp `tệp:dòng` không chứng minh đủ AC → soát thân ca ở dòng trích dẫn mỏng trước khi ghi «Có test».
+- [lỗi] Kết luận «chưa thấy số đo NFR-08» sai vì chỉ grep `docs/`: số đo bench nằm trong mô tả PR #121 → tìm cả `gh pr view` trước khi ghi thiếu bằng chứng.
