@@ -208,6 +208,8 @@ function Scan() {
         if (i < RETRIES - 1) await pause(1000);
       }
     }
+    // Close the reason dialog: an edited reason would take a new key and could write a second log row.
+    setDenying(false);
     setStep({ kind: 'unresolved' });
   };
   if (step.kind === 'checked') lastCheck.current = step.result;

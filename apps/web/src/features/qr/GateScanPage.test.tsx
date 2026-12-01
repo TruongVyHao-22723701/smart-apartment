@@ -284,6 +284,35 @@ describe('unresolved outcome (ui-flows §3.9, §7.2)', () => {
     expect(last.params.header['Idempotency-Key']).toBe(keys[0]);
   });
 
+  it('a refusal ending in CHƯA RÕ closes the reason dialog and retries the same reason and key (QA-36)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    mocked.post.mockResolvedValueOnce({ data: OK_CHECK });
+    renderPage();
+    await pickGate();
+    await scanCode();
+    await screen.findByTestId('check-headline');
+    mocked.post.mockRejectedValue(new TypeError('network'));
+    fireEvent.click(screen.getByRole('button', { name: 'Từ chối' }));
+    fireEvent.change(await screen.findByRole('textbox'), { target: { value: 'Sai người' } });
+    const dialog = document.querySelector('dialog') as HTMLDialogElement;
+    expect(dialog.open).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận' }));
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(await screen.findByText('CHƯA RÕ')).toBeTruthy();
+    expect(dialog.open).toBe(false);
+    type Sent = { body: object; params: { header: Record<string, string> } };
+    const first = mocked.post.mock.calls[1]?.[1] as Sent;
+    mocked.post.mockReset();
+    mocked.post.mockResolvedValueOnce({
+      data: outcome({ decision: 'denied', result: 'denied_by_guard', reason: 'guard' }),
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+    await screen.findByTestId('final-headline');
+    const retried = mocked.post.mock.calls[0]?.[1] as Sent;
+    expect(retried.body).toMatchObject({ decision: 'deny', deny_reason: 'Sai người' });
+    expect(retried.params.header['Idempotency-Key']).toBe(first.params.header['Idempotency-Key']);
+  });
+
   it('a 4xx on step 2 is definite: back to the check card and a new key next time', async () => {
     mocked.post.mockResolvedValueOnce({ data: OK_CHECK });
     renderPage();

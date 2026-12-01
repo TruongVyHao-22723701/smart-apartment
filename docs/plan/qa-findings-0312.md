@@ -50,6 +50,7 @@ giao diện. Dữ liệu tổng hợp (D-022). Cập nhật 01/12/2026, trên `m
 | QA-33 | 08 | Vừa | (Đọc mã, chưa chạy) FAQ đòi mọi từ của câu hỏi nằm trong cùng một đoạn: hỏi khác chữ tài liệu sẽ bị từ chối. Khi demo hỏi sát chữ. | `ai/kb/retrieval.ts` | Đã sửa (ngưỡng PROPOSAL: tới 4 từ khóa cần đủ, dài hơn cần ≥ 3/4 trong một đoạn; bỏ thêm từ hỏi/đệm và hai cụm chung "cư dân", "ban quản lý"; chọn đoạn khớp nhiều nhất; câu trả lời vẫn là trích nguyên văn có nguồn; không đổi bộ chặn riêng tư RV-03). Hỏi không dấu hoặc đồng nghĩa vẫn bị từ chối |
 | QA-34 | 05 | Vừa | BQL thấy "Tiện ích {id}", "Căn {id}"; đóng/mở chỉ liệt kê tiện ích đã có lượt đặt và không có trạng thái. `GET /amenities` chỉ cho cư dân. | `features/amn/MaintenanceSection.tsx`, `BookingList.tsx` | Chưa sửa (quyền/API) |
 | QA-35 | 05 | Thấp | Đặt trùng slot chỉ báo "Chọn khung giờ khác", không nói đã có người đặt; lượt đặt của cư dân hiện "Căn {id}". | `app/problems.tsx`, `modules/amn/booking.service.ts`, `BookingList.tsx` | Chưa sửa |
+| QA-36 | 04 | Vừa | (Đọc mã) Lệnh "Từ chối" ở chốt rơi vào "CHƯA RÕ" thì hộp lý do vẫn mở; sửa lý do rồi xác nhận sẽ gửi khóa Idempotency mới, trong khi lượt đầu có thể đã được ghi. | `features/qr/GateScanPage.tsx` (`send`) | Đã sửa (người dùng yêu cầu 01/12): hộp lý do đóng khi "CHƯA RÕ", chỉ còn "Thử lại" với đúng lý do và khóa cũ; có test web |
 
 ## Phạm vi chưa phủ
 
