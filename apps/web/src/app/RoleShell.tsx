@@ -172,7 +172,6 @@ export function RoleShell() {
                 Chỉ số nước
               </Link>
             )}
-          <PayMenu role={role?.code} />
           {role &&
             ['BQL_HEAD', 'BQT_REP', 'ACCOUNTANT', 'TREASURER', 'TECH', 'SYSADMIN'].includes(
               role.code,
@@ -186,6 +185,7 @@ export function RoleShell() {
               Nhật ký thao tác
             </Link>
           )}
+          <PayMenu role={role?.code} />
           <Link className="block min-h-12 py-3 text-teal-800 underline" to="/change-password">
             Đổi mật khẩu
           </Link>
