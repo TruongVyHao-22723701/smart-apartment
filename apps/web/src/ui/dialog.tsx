@@ -16,15 +16,19 @@ export function Dialog({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  useEffect(() => {
+  const opener = useRef<HTMLElement | null>(null);
+  // Opens and closes with the commit: a closed dialog is never left on screen with its content gone.
+  useLayoutEffect(() => {
     const dialog = ref.current;
     if (!open || !dialog) return;
-    const previous = document.activeElement as HTMLElement | null;
+    opener.current = document.activeElement as HTMLElement | null;
     dialog.showModal();
-    return () => {
-      dialog.close();
-      previous?.focus();
-    };
+    return () => dialog.close();
+  }, [open]);
+  // Focus goes back afterwards, once the whole screen is updated (the opener may be enabled again).
+  useEffect(() => {
+    if (!open) return;
+    return () => opener.current?.focus();
   }, [open]);
   return (
     <dialog

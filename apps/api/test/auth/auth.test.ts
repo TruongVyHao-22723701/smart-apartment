@@ -395,7 +395,8 @@ describe.skipIf(!hasDb)('authentication and sessions (NT-F1…F7)', { timeout: 6
   });
 
   it('NT-F3: unknown name and wrong password give the same answer in similar time', async () => {
-    const user = await createUser();
+    // Three accounts, three tries each: every account stays below the temporary lock (5 failures).
+    const users = [await createUser(), await createUser(), await createUser()];
     const time = async (loginId: string) => {
       const start = process.hrtime.bigint();
       const res = await login(loginId, 'sai-mat-khau');
@@ -409,15 +410,17 @@ describe.skipIf(!hasDb)('authentication and sessions (NT-F1…F7)', { timeout: 6
     await time(`khong-ton-tai-${randomUUID()}`);
     const unknown = [];
     const wrong = [];
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 9; i++) {
       unknown.push(await time(`khong-ton-tai-${randomUUID()}`));
-      wrong.push(await time(user.loginId));
+      wrong.push(await time(users[i % users.length]!.loginId));
     }
     const strip = (b: Record<string, unknown>) => ({ ...b, request_id: undefined });
     expect(strip(unknown[0]!.body)).toEqual(strip(wrong[0]!.body));
     expect(new Set([...unknown, ...wrong].map((r) => r.status))).toEqual(new Set([401]));
-    const mean = (rs: { ms: number }[]) => rs.reduce((s, r) => s + r.ms, 0) / rs.length;
-    const ratio = mean(unknown) / mean(wrong);
+    // The median: one request stalled by a busy machine must not decide the result.
+    const median = (rs: { ms: number }[]) =>
+      rs.map((r) => r.ms).sort((a, b) => a - b)[Math.floor(rs.length / 2)]!;
+    const ratio = median(unknown) / median(wrong);
     expect(ratio).toBeGreaterThan(0.5);
     expect(ratio).toBeLessThan(2);
   });
