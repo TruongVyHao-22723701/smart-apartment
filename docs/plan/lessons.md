@@ -84,3 +84,4 @@ Cập nhật bằng skill `session-retro`. Định dạng: `[tag] điều xảy 
 - [lỗi] Đề bài ghi 'API trả thêm họ tên' nhưng endpoint chưa tồn tại → grep route trước khi ước lượng. Nhánh tạo từ `origin/main` có upstream là main: `git branch --unset-upstream` rồi `git push -u origin <nhánh>` trước `sync:main --push`.
 - [quy-trình] Bảng truy vết do scout lập: script khớp `tệp:dòng` không chứng minh đủ AC → soát thân ca ở dòng trích dẫn mỏng trước khi ghi «Có test».
 - [lỗi] Kết luận «chưa thấy số đo NFR-08» sai vì chỉ grep `docs/`: số đo bench nằm trong mô tả PR #121 → tìm cả `gh pr view` trước khi ghi thiếu bằng chứng.
+- [lỗi] Suite dùng `FixedClock` và đăng nhập nhiều lần bị 429 (cửa sổ rate limit không trôi) → override `RATE_LIMIT_CONFIG` như `test/auth/auth.test.ts`; thêm suite `src/**` vào `test:modules` của `apps/api`, không cần sửa workflow.
