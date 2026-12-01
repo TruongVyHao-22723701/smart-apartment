@@ -21,7 +21,7 @@ import {
   type KbListDto,
   type KbVersionDto,
 } from './kb.dto';
-import { blockedQuestion, extract, refuse, terms } from './retrieval';
+import { blockedQuestion, extract, refuse, terms, requiredMatches } from './retrieval';
 
 // One block avoids the table scanner treating action names as table.column accesses.
 const [MANAGE, READ, APPROVE, ASK] = 'kb.manage kb.read kb.approve ai.faq.ask'.split(' ') as [
@@ -323,6 +323,11 @@ export class KbService {
     return this.tx.run(async (tx) => {
       const filter: Expression<SqlBool> = sql<SqlBool>`(d.scope_building_id is null or d.scope_building_id in (${sql.join(buildings)}))`;
       const query = words.join(' ');
+      // QA-33: a source qualifies when it holds enough of the words, not necessarily all of them.
+      const matched = sql<number>`(${sql.join(
+        words.map((w) => sql`(v.body_tsv @@ plainto_tsquery('simple', ${w}))::int`),
+        sql` + `,
+      )})`;
       const rows = await tx.db
         .selectFrom('kb_document as d')
         .innerJoin('kb_document_version as v', 'v.document_id', 'd.id')
@@ -334,7 +339,8 @@ export class KbService {
         .where(
           sql<SqlBool>`not exists (select 1 from kb_document_version newer where newer.document_id=v.document_id and newer.version_no>v.version_no and newer.status='approved' and newer.effective_from<=${today}::date and (newer.effective_to is null or newer.effective_to>=${today}::date))`,
         )
-        .where(sql<SqlBool>`v.body_tsv @@ plainto_tsquery('simple', ${query})`)
+        .where(sql<SqlBool>`${matched} >= ${requiredMatches(words.length)}`)
+        .orderBy(matched, 'desc')
         .orderBy(sql`ts_rank_cd(v.body_tsv, plainto_tsquery('simple', ${query}))`, 'desc')
         .orderBy('v.id', 'desc')
         .limit(5)
