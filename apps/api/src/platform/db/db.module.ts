@@ -1,6 +1,7 @@
 import { type DynamicModule, Global, Inject, Module, type OnModuleDestroy } from '@nestjs/common';
 import { Kysely } from 'kysely';
 import { Pool } from 'pg';
+import { guardPool } from './guard-pool';
 import { LockTimeoutDialect } from './lock-timeout-dialect';
 import type { DB } from './schema';
 
@@ -19,16 +20,15 @@ export class DbModule implements OnModuleDestroy {
       providers: [
         {
           provide: PG_POOL,
-          useFactory: () => {
-            const pool = new Pool({
-              connectionString,
-              connectionTimeoutMillis: 2000,
-              query_timeout: 2000,
-            });
-            // An idle client dropped by the server must not crash the process.
-            pool.on('error', () => undefined);
-            return pool;
-          },
+          // A connection dropped by the server must not crash the process.
+          useFactory: () =>
+            guardPool(
+              new Pool({
+                connectionString,
+                connectionTimeoutMillis: 2000,
+                query_timeout: 2000,
+              }),
+            ),
         },
         {
           provide: KYSELY,

@@ -19,7 +19,7 @@ import { KbModule } from './index';
 import { KbService } from './kb.service';
 import type { CreateKbDto, KbVersionDto } from './kb.dto';
 import { baselineAnswer, evaluate, keywordBaseline, type EvaluationCase } from './evaluation';
-import { blockedQuestion, LocalFaq } from './retrieval';
+import { blockedQuestion, extract, LocalFaq, requiredMatches } from './retrieval';
 
 const ORIGIN = 'https://smart-apartment.local';
 const password = randomUUID();
@@ -53,6 +53,73 @@ describe('FAQ refusal guard', () => {
   });
   it('allows public FAQ questions', () =>
     expect(blockedQuestion('Tôi cần đăng ký thẻ xe thế nào')).toBeUndefined());
+});
+
+// QA-33: a question need not repeat the document word for word, but must stay on its subject.
+describe('FAQ matching threshold', () => {
+  const source = (id: string, body: string) =>
+    ({
+      document_id: id,
+      version_id: id,
+      version_no: 1,
+      code: `NQ-${id}`,
+      title: 'Nội quy tổng hợp',
+      body,
+    }) as KbVersionDto;
+  const candidates = [
+    source(
+      '1',
+      '## Đăng ký thẻ xe\nCư dân đăng ký thẻ xe tại quầy Hành chính, mang theo giấy đăng ký xe.',
+    ),
+    source(
+      '2',
+      '## Giờ đổ rác\nCư dân đổ rác sinh hoạt từ 6 giờ đến 8 giờ, tại phòng rác của mỗi tầng.',
+    ),
+    source('3', '## Hồ bơi\nHồ bơi mở cửa từ sáu giờ sáng.'),
+  ];
+  const ask = (question: string) => extract({ question, candidates });
+
+  it('needs every word of a short question and three quarters of a longer one', () =>
+    expect([1, 2, 3, 4, 5, 6, 7, 8].map(requiredMatches)).toEqual([1, 2, 3, 4, 4, 5, 6, 6]));
+
+  it.each([
+    ['Đăng ký thẻ xe', '1'],
+    ['Hồ bơi mở cửa mấy giờ vậy bạn?', '3'],
+    ['Cư dân đăng ký thẻ xe máy ở đâu?', '1'],
+    ['Mỗi tầng đổ rác sinh hoạt vào mấy giờ?', '2'],
+  ])('answers with a citation: %s', (question, id) => {
+    const out = ask(question);
+    expect(out.status).toBe('answered');
+    expect(out.citations).toHaveLength(1);
+    expect(out.citations[0]).toMatchObject({ document_id: id, quote: out.answer });
+  });
+
+  it.each([
+    'Đăng ký thẻ bơi',
+    'Cư dân đăng ký thẻ bơi ở đâu?',
+    'Đăng ký thẻ tập hồ bơi',
+    'Hồ bơi có nước nóng không?',
+    'Giờ yên tĩnh của chung cư?',
+    'Chung cư có phòng tập thể hình không?',
+    'Mặt trăng có tàu vũ trụ không',
+  ])('refuses what the documents do not say: %s', (question) =>
+    expect(ask(question)).toMatchObject({
+      status: 'refused',
+      reason: 'insufficient_evidence',
+      citations: [],
+    }),
+  );
+
+  it('prefers the paragraph holding more of the question over the better ranked one', () => {
+    const out = extract({
+      question: 'Cư dân đăng ký thẻ xe đạp điện',
+      candidates: [
+        source('4', 'Cư dân đăng ký thẻ xe tại quầy, xe đạp để riêng.'),
+        source('5', 'Cư dân đăng ký thẻ xe đạp điện tại quầy.'),
+      ],
+    });
+    expect(out.citations[0]?.document_id).toBe('5');
+  });
 });
 
 // Deliberately fail without a DB: this suite must not be reported as passed after skipping all integration tests.
@@ -547,6 +614,20 @@ describe('S17 KB / A2 PostgreSQL + HTTP', { timeout: 180000 }, () => {
       'công nợ của tôi',
     ])
       expect((await kb.ask(resident.actor, q)).reason, q).toBe('private_data');
+  });
+
+  it('QA-33: a differently worded question finds its source; another subject is refused', async () => {
+    const v = await approve(
+      await create('# Xông hơi\nPhòng xông hơi mở cửa buổi chiều cho cư dân.'),
+    );
+    const near = await kb.ask(resident.actor, 'phòng xông hơi mở cửa buổi chiều thứ bảy');
+    expect(near.status).toBe('answered');
+    expect(near.citations[0]?.version_id).toBe(v.version_id);
+    expect(await kb.ask(resident.actor, 'phòng tập quyền anh mở cửa')).toMatchObject({
+      status: 'refused',
+      reason: 'insufficient_evidence',
+      citations: [],
+    });
   });
 
   it('DS-7 synthetic evaluation: real FTS, baseline, citations/refusals/leakage (§5.2)', async () => {

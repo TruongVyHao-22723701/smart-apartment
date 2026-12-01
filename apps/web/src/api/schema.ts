@@ -2396,6 +2396,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/incidents/{id}/confirmers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** BQL/Kỹ thuật chỉ định xác nhận phục hồi được: mã tài khoản và họ tên */
+        get: operations["IncidentController_confirmers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/incidents/{id}/recovery-confirmer": {
         parameters: {
             query?: never;
@@ -5200,6 +5217,14 @@ export interface components {
             user_id: string;
             /** @description Bắt buộc khi người mở phân công lúc BQL vắng (D-066) */
             reason?: string;
+        };
+        ConfirmerDto: {
+            /** @description Mã tài khoản BQL hoặc Kỹ thuật */
+            user_id: string;
+            full_name: string | null;
+        };
+        ConfirmerListDto: {
+            items: components["schemas"]["ConfirmerDto"][];
         };
         DesignateConfirmerDto: {
             user_id: string;
@@ -16186,6 +16211,63 @@ export interface operations {
             };
             /** @description Lỗi (application/problem+json, api-contract §3) */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    IncidentController_confirmers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfirmerListDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

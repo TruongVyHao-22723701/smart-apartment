@@ -46,16 +46,14 @@ npx --no-install vitest run --config apps/api/src/auth/admin/vitest.config.mts
 
 Suite yêu cầu PostgreSQL thật và thất bại nếu thiếu `DATABASE_URL`; kiểm NT-I1/I2,
 AUTH-RV-01, rollback của port, idempotency không credential và log/audit không PII.
-File test/config nằm trong `auth/admin/**` đúng phạm vi queue. Cấu hình test API dùng
-chung (`test/**/*.test.ts`) và workflow CI không thuộc phạm vi tệp được sửa, nên
-`npm test` mặc định **không tự chạy suite admin này**; người review cần chạy thêm lệnh
-trên trước merge. Test giao diện trong `features/admin` được suite web mặc định chạy.
+CI `checks` chạy suite này trong bước "Module test suites on a clean database"
+(`npm run test:modules --workspace @sa/api`, sau `db:reset`); `npm test` mặc định không chạy nó.
+Test giao diện trong `features/admin` được suite web mặc định chạy.
 
 ## Checkpoint
 
 - Đã làm: endpoint tài khoản/vai trò, port CR-004, QT-01/02 và test tích hợp/giao diện.
 - Quyết định mới: không có; giữ hiệu lực ngày D-093 và phân công CR-004.
-- Còn mở: Claude + opus review/re-check; nối cờ buộc đổi ở code CR-004 của làn A;
-  tích hợp suite admin vào cấu hình CI dùng chung khi phạm vi được mở.
+- Còn mở: Claude + opus review/re-check; nối cờ buộc đổi ở code CR-004 của làn A.
 - Review opus L1-01…05 đã xử lý (xem trên); L1-03 hoãn, L1-06/07 không đổi.
 - Bước tiếp: chạy các gate của brief, mở PR; không tự merge.
