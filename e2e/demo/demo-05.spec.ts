@@ -135,7 +135,7 @@ test('DEMO-05 amenity booking, quota and maintenance closing', async ({ browser 
 
     // ---- 2. the same slot cannot be booked twice ---------------------------------------------------
     await stale.getByRole('button', { name: 'Xác nhận đặt', exact: true }).click();
-    await expect(stale.getByRole('alert')).toContainText('Chọn khung giờ khác');
+    await expect(stale.getByRole('alert')).toContainText('Khung giờ vừa được đặt, chọn khung khác');
     await expect(booked(stale)).toHaveCount(0);
     await expect(slot(stale, '09:00–10:00')).toBeDisabled();
     await expect(slot(resident, '09:00–10:00')).toBeDisabled();

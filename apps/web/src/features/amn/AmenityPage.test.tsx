@@ -168,6 +168,73 @@ describe('QA-34 shared amenity', () => {
   });
 });
 
+describe('QA-35 flat codes', () => {
+  it('names the flats to choose from by their printed code', async () => {
+    mocked.user = {
+      id: '9',
+      login_id: 'x',
+      roles: ['11', '12'].map((unit_id) => ({
+        role_code: 'RESIDENT',
+        scope: 'unit',
+        building_id: '1',
+        unit_id,
+      })),
+    };
+    serve([]);
+    const base = mocked.get.getMockImplementation()!;
+    mocked.get.mockImplementation((path: string) =>
+      path === '/units'
+        ? Promise.resolve({ data: { items: [{ id: '11', code: 'A-0101' }], next_cursor: null } })
+        : (base(path) as Promise<unknown>),
+    );
+    renderPage();
+    expect(await screen.findByRole('option', { name: 'Căn A-0101' })).toBeTruthy();
+    // A flat the server does not name keeps its number.
+    expect(screen.getByRole('option', { name: 'Căn 12' })).toBeTruthy();
+  });
+});
+
+describe('QA-31 configurer', () => {
+  it('adds an amenity and a rule without asking for bookings', async () => {
+    as('SYSADMIN');
+    mocked.get.mockImplementation((path: string) =>
+      Promise.resolve({ data: { items: path === '/amenities' ? [court] : [] } }),
+    );
+    mocked.post.mockResolvedValue({ data: { ...court, id: '5' } });
+    renderPage();
+    fireEvent.change(await screen.findByLabelText('Tên tiện ích'), {
+      target: { value: 'Phòng gym' },
+    });
+    fireEvent.change(screen.getByLabelText('Mã tòa'), { target: { value: '1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Thêm tiện ích' }));
+    await screen.findByText(/Đã thêm tiện ích Phòng gym/);
+    expect(mocked.post.mock.calls[0]![1]).toMatchObject({
+      body: { name: 'Phòng gym', building_id: '1' },
+      params: { header: { 'Idempotency-Key': expect.any(String) } },
+    });
+
+    fireEvent.change(await screen.findByLabelText('Cách đặt'), { target: { value: 'capacity' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu quy định' }));
+    await screen.findByText('Vui lòng nhập sức chứa.');
+    fireEvent.change(screen.getByLabelText('Sức chứa mỗi khung'), { target: { value: '10' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu quy định' }));
+    await screen.findByText('Đã lưu quy định mới.');
+    const [path, init] = mocked.post.mock.calls[1] as [string, { body: unknown }];
+    expect(path).toBe('/amenities/{id}/rules');
+    expect(init.body).toEqual({
+      effective_from: expect.any(String),
+      mode: 'capacity',
+      open_time: '06:00',
+      close_time: '22:00',
+      requires_approval: false,
+      slot_minutes: 60,
+      capacity: 10,
+      buffer_minutes: 0,
+    });
+    expect(mocked.get.mock.calls.some(([p]) => p === '/amenity-bookings')).toBe(false);
+  });
+});
+
 describe('UF-H5 clerk', () => {
   it('approves a requested booking', async () => {
     as('ADMIN_CSKH');

@@ -205,9 +205,13 @@ export function RoleShell() {
               </Link>
             )}
           <PayMenu role={role?.code} />
-          {role && ['RESIDENT', 'ADMIN_CSKH', 'BQL_HEAD'].includes(role.code) && (
+          {role && ['RESIDENT', 'ADMIN_CSKH', 'BQL_HEAD', 'SYSADMIN'].includes(role.code) && (
             <Link className="block min-h-12 py-3 text-teal-800 underline" to="/amenities">
-              {role.code === 'RESIDENT' ? 'Đặt tiện ích' : 'Quản lý đặt tiện ích'}
+              {role.code === 'RESIDENT'
+                ? 'Đặt tiện ích'
+                : role.code === 'SYSADMIN'
+                  ? 'Cấu hình tiện ích'
+                  : 'Quản lý đặt tiện ích'}
             </Link>
           )}
           {role?.code === 'RESIDENT' && (
