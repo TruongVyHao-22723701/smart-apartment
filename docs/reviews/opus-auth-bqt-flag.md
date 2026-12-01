@@ -124,3 +124,12 @@ Done: re-check M1. Quyết định: không. Next: tác giả xử lý L-R1, L-R2
 - H1: sửa. `CreateApprovalRequest.bqtEligible?` (mặc định false); `PgApprovalService.create` chỉ thêm bước 2 khi `bqtEligible === true` và công tắc bật. Đặt `bqtEligible: true` ở đúng 5 luồng có action `*_bqt`: đề nghị cấu hình, lô phí, thay thế thông báo phí, điều chỉnh (2 chỗ tạo), kế hoạch bảo trì. Test mới `test/platform/approval/approval.test.ts` (bật công tắc, `bqtEligible:false` ⇒ một bước, chuỗi hoàn tất); các test hiện có của 5 luồng vẫn qua.
 - Low: sửa lời văn ở 5 nơi trên; giữ `policy.test.ts` (L-R1).
 - Kiểm cục bộ (DB riêng, tuần tự): `typecheck`, `lint`, `format:check`, `deps:check`, `test:authz` (58) PASS; vitest `platform/approval` 20, `auth/bqt-step` 7, `mnt/maintenance` 17, `cfg` 18, `fee/batch` 7, `fee/replacement` 9, `fee/correction` 13, `pay/adjustment` 14, `pay/payer-link` 12 PASS. Chưa chạy lại cục bộ: `npm test` toàn bộ, `build` (CI là cổng).
+
+## Re-check H1 (opus, head 025e8d2)
+- Chỉ đọc mã. **H1 đã giải quyết; không có High/Medium mới.**
+- Bước 2 chỉ tạo khi `bqtEligible === true` và công tắc bật. 16 chỗ gọi `approvals.create`: 6 chỗ (5 luồng) đặt cờ, đều có đường quyết định bước 2; 10 chỗ còn lại không đặt. `cancelPending` còn lại ở `mnt/asset`, `mtr/change`, `pay/payer-link` không còn chạy tới, vô hại.
+- Sau adbcdcc: `test/mtr/meter-changes.test.ts` sửa kỳ vọng còn một dòng duyệt (D-077: BQL tự duyệt danh mục đồng hồ, không có bước BQT).
+- Low: chưa có test chốt tập 6 chỗ đặt cờ; chú thích cũ ở `policy.service.ts` bước 7.
+
+## Author response — re-check H1
+- Chú thích `policy.service.ts`: sửa. Test chốt tập chỗ đặt cờ: không thêm (cận ngày bảo vệ; mỗi luồng có test riêng), ghi nhận.
