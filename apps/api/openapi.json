@@ -12443,6 +12443,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
           }
         },
         "summary": "Kỹ thuật phân công được cho ticket: mã tài khoản và họ tên",

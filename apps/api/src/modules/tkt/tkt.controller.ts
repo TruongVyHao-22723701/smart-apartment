@@ -129,7 +129,7 @@ export class TicketController {
   @Get('tickets/:id/assignees')
   @ApiOperation({ summary: 'Kỹ thuật phân công được cho ticket: mã tài khoản và họ tên' })
   @ApiOkResponse({ type: AssigneeListDto })
-  @ApiProblemResponses(401, 403, 404)
+  @ApiProblemResponses(401, 403, 404, 409)
   assignees(
     @CurrentActor() actor: Actor,
     @Param('id') id: string,

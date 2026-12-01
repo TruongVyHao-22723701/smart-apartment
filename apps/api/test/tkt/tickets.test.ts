@@ -434,7 +434,13 @@ describe.skipIf(!hasDb)('TKT tickets and work orders (T08-S09)', { timeout: 120_
       tech.personId,
       `Kỹ thuật ${tag}`,
     ]);
+    // `assign` accepts a project-wide Kỹ thuật too, so the list holds them.
+    const roaming = await newSession('TECH', 'global');
     const res = await get(hcA, `/tickets/${id}/assignees`).expect(200);
+    // Disabled again at once: a project-wide account would take work in other suites.
+    await owner.query(`UPDATE user_account SET status = 'disabled' WHERE id = $1`, [
+      roaming.userId,
+    ]);
     const items = res.body.items as { id: string; full_name: string | null }[];
     // Minimal fields only: no contact, no person id.
     expect(items.find((t) => t.id === tech.userId)).toStrictEqual({
@@ -442,10 +448,12 @@ describe.skipIf(!hasDb)('TKT tickets and work orders (T08-S09)', { timeout: 120_
       full_name: `Kỹ thuật ${tag}`,
     });
     const ids = items.map((t) => t.id);
+    expect(ids).toContain(roaming.userId);
     expect(ids).toContain(tech2.userId);
     for (const other of [away, gone, res1, guard, hcA]) expect(ids).not.toContain(other.userId);
     for (const s of [tech, bql, res1, guard]) await get(s, `/tickets/${id}/assignees`).expect(403);
     await get(hcB, `/tickets/${id}/assignees`).expect(404);
+    await get(hcA, `/tickets/${await fileTicket()}/assignees`).expect(409); // not received yet
   });
 
   it('FR-TKT-04: invalid ST-07 moves are 409; BQL can send finished work back', async () => {

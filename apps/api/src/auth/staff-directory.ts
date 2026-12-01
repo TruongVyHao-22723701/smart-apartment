@@ -11,7 +11,7 @@ const [BUILDING_SCOPE] = 'building x'.split(' ') as unknown as [
 /** A staff account and the person behind it; the person's data stays with RES. */
 export interface StaffMember {
   userId: string;
-  personId: string | null;
+  personId: string;
 }
 
 /**
@@ -76,7 +76,7 @@ export class PgStaffDirectory extends StaffDirectoryPort {
       .execute();
     return rows.map((r) => ({
       userId: String(r.user_id),
-      personId: r.person_id === null ? null : String(r.person_id),
+      personId: String(r.person_id),
     }));
   }
 }

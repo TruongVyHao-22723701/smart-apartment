@@ -80,6 +80,12 @@ export interface TriageFacts {
 }
 const iso = (d: Date | null) => (d === null ? null : d.toISOString());
 
+/** FR-TKT-03: only a received or reopened ticket takes an assignment (and lists who may take it). */
+function assertAssignable(status: string): void {
+  if (status === 'triaged' || status === 'reopened') return;
+  throw conflict('Chỉ ticket đã tiếp nhận hoặc mở lại mới phân công được', `trạng thái ${status}`);
+}
+
 /**
  * TKT / tickets and work orders (FR-TKT-01…09; T08-S09-1…3). A resident files a ticket on a unit
  * where they hold an effective relation (derived on the server); the Hành chính desk can file for
@@ -490,19 +496,16 @@ export class TicketService {
     );
     const roles = [...new Set(actor.assignments.map((a) => a.role))];
     return this.tx.run(async (tx) => {
+      assertAssignable((await this.load(tx, id)).status);
       const techs = await this.staff.membersWithRole(tx, ['TECH'], ref.buildingId as string);
       const names = await this.names.namesOf(
         tx,
-        techs.flatMap((m) => m.personId ?? []),
+        techs.map((m) => m.personId),
       );
       return {
         items: techs.map((m) => ({
           id: m.userId,
-          full_name: presentPii(
-            roles,
-            'full_name',
-            m.personId === null ? null : names.get(m.personId),
-          ),
+          full_name: presentPii(roles, 'full_name', names.get(m.personId)),
         })),
       };
     });
@@ -529,12 +532,7 @@ export class TicketService {
       const replay = await this.claim(tx, actor, req, { id, ...input });
       if (replay !== undefined) return;
       const t = await this.load(tx, id, true);
-      if (t.status !== 'triaged' && t.status !== 'reopened') {
-        throw conflict(
-          'Chỉ ticket đã tiếp nhận hoặc mở lại mới phân công được',
-          `trạng thái ${t.status}`,
-        );
-      }
+      assertAssignable(t.status);
       const now = this.clock.now();
       const patch: Partial<Selectable<DB['ticket']>> = {};
       if (input.assignee_id !== undefined) {
