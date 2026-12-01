@@ -1,5 +1,20 @@
 # Handoff: e2e DEMO-01…08 (QA 03/12)
 
+## Trạng thái bàn giao (01/12, session đầu dừng vì ngữ cảnh 250k)
+- Xong và đã commit trên nhánh `claude/sleepy-diffie-7660e2` (đã merge main đến #197): helpers, spec DEMO-01/06/07
+  (đạt khi chạy riêng và chạy chung **trước** khi merge #197), sửa FE QA-03/04/05, `docs/plan/qa-findings-0312.md`
+  (QA-01…11). Sau merge: web typecheck và `MeterPage` test PASS (9/9); **chưa chạy lại e2e** (S19 OCR đổi `MeterPage`).
+- Đã kiểm lại trong mã: QA-11 đúng (`auth/admin/admin.service.ts` ~371 từ chối cấp `RESIDENT`; `auth.service.ts` `me`
+  chỉ đọc `role_assignment`) ⇒ cư dân tạo mới không có menu. Auth: cần session riêng + opus review (D-137), không sửa ở đây.
+- Chưa viết: DEMO-08, 05, 02, 03, 04. Giao `sonnet-engineer`, mỗi agent 2 spec (giới hạn 30 lượt/đợt, tiếp một lần bằng
+  SendMessage; 3 spec mất ~40 phút). Chạy song song thì mỗi agent cần cổng DB/tên container/tệp env riêng.
+- Runner tạm: chép `_dev.mjs`, `_one.mjs` từ thư mục ghi chú chung `...\side-session-notes\local_3663ec27-...\qa-demo-runner`
+  vào `e2e/` (đã loại trong `.git/info/exclude`; xong việc thì xóa 3 dòng `_dev*`/`_one` đó). `_dev.mjs` dùng `docker run`
+  container `sa-qa-e2e` vì Compose hết dải mạng; chạy: `npm exec --offline -c "node e2e/_dev.mjs"` (nền). API chết khi reset
+  DB lúc đang chạy (QA-09): khởi động lại stack. `npm ci` lỗi EPERM argon2 = còn tiến trình node của worktree.
+- Worktree mới: `npm ci` trước (ổ C còn ~1,5 GB).
+- Cuối task: báo coordinator ≤ 400 ký tự mở đầu bằng link PR + số lỗi chặn (hiện 2: QA-11, QA-02).
+
 ## Mục tiêu
 Một spec Playwright cho mỗi DEMO trong `e2e/demo/demo-0N.spec.ts` (định nghĩa: `docs/analysis/success-criteria-v0.1.md` §3
 dòng 101–110; tiêu chí SC ở §2). Mục tiêu chính: **phát hiện lỗi chặn demo** trên màn FE vừa merge (#189, #191, #192).
