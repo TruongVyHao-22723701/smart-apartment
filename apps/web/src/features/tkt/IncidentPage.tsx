@@ -472,6 +472,81 @@ function OpenForm({
   );
 }
 
+/**
+ * The accounts the board may designate to confirm recovery, by name (QA-13, D-141). Only mounted for
+ * BQL: other roles have no grant, and a refusal is audited.
+ */
+function ConfirmerPicker({
+  api,
+  incidentId,
+  busy,
+  onPick,
+}: {
+  api: Api;
+  incidentId: string;
+  busy: boolean;
+  onPick: (userId: string) => void;
+}) {
+  const [people, setPeople] = useState<components['schemas']['ConfirmerDto'][] | null>(null);
+  const [chosen, setChosen] = useState('');
+  const [loadProblem, setLoadProblem] = useState<UiProblem | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    const abort = new AbortController();
+    setPeople(null);
+    setChosen('');
+    setLoadProblem(null);
+    api.client
+      .GET('/incidents/{id}/confirmers', {
+        params: { path: { id: incidentId } },
+        signal: abort.signal,
+      })
+      .then(({ data }) => {
+        if (!abort.signal.aborted) setPeople(data?.items ?? []);
+      })
+      .catch((error: unknown) => {
+        if (!abort.signal.aborted) setLoadProblem(problemOf(error, 'GET'));
+      });
+    return () => abort.abort();
+  }, [api, incidentId, attempt]);
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-end gap-3">
+        <SelectField
+          label="Người xác nhận phục hồi"
+          hint={
+            people?.length === 0
+              ? 'Tòa này chưa có tài khoản BQL hoặc Kỹ thuật đang hoạt động.'
+              : people === null && !loadProblem
+                ? 'Đang tải danh sách…'
+                : undefined
+          }
+          value={chosen}
+          onChange={(e) => setChosen(e.target.value)}
+        >
+          <option value="">— Chọn —</option>
+          {people?.map((p) => (
+            <option key={p.user_id} value={p.user_id}>
+              {p.full_name ?? 'Chưa có họ tên'} (mã {p.user_id})
+            </option>
+          ))}
+        </SelectField>
+        <Button variant="secondary" disabled={busy || !chosen} onClick={() => onPick(chosen)}>
+          Chỉ định
+        </Button>
+      </div>
+      {loadProblem && (
+        <>
+          <ProblemNotice problem={loadProblem} />
+          <Button type="button" onClick={() => setAttempt((n) => n + 1)}>
+            Tải lại danh sách
+          </Button>
+        </>
+      )}
+    </div>
+  );
+}
+
 function IncidentDetail({
   api,
   id,
@@ -495,7 +570,6 @@ function IncidentDetail({
   const [text, setText] = useState('');
   const [backfill, setBackfill] = useState(false);
   const [when, setWhen] = useState('');
-  const [confirmer, setConfirmer] = useState('');
   const [reason, setReason] = useState('');
   const [reopenReason, setReopenReason] = useState('');
   const [evidence, setEvidence] = useState<File | null>(null);
@@ -688,28 +762,20 @@ function IncidentDetail({
               </form>
             )}
             {board && working && (
-              <div className="flex flex-wrap items-end gap-3">
-                <TextField
-                  label="Mã người xác nhận phục hồi"
-                  value={confirmer}
-                  onChange={(e) => setConfirmer(e.target.value)}
-                />
-                <Button
-                  variant="secondary"
-                  disabled={busy || !/^\d+$/.test(confirmer)}
-                  onClick={() =>
-                    void act('Đã chỉ định người xác nhận.', () =>
-                      api.client.POST('/incidents/{id}/recovery-confirmer', {
-                        params: path,
-                        body: { user_id: confirmer },
-                        headers: idem(),
-                      }),
-                    )
-                  }
-                >
-                  Chỉ định
-                </Button>
-              </div>
+              <ConfirmerPicker
+                api={api}
+                incidentId={id}
+                busy={busy}
+                onPick={(userId) =>
+                  void act('Đã chỉ định người xác nhận.', () =>
+                    api.client.POST('/incidents/{id}/recovery-confirmer', {
+                      params: path,
+                      body: { user_id: userId },
+                      headers: idem(),
+                    }),
+                  )
+                }
+              />
             )}
             {working && i.recovery_confirmer_id === userId && (
               <Button

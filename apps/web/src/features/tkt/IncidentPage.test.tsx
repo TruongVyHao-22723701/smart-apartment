@@ -170,6 +170,28 @@ describe('IncidentPage (UF-X1…X3, UF-R4)', () => {
     expect(screen.queryByRole('button', { name: 'Đóng hồ sơ' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Chỉ định' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Đề nghị hạ mức' })).toBeNull();
+    expect(mocked.get.mock.calls.map((c) => c[0])).not.toContain('/incidents/{id}/confirmers');
+  });
+
+  it('the board picks the recovery confirmer by name and sends the account id (QA-13)', async () => {
+    as('BQL_HEAD');
+    mocked.get.mockImplementation(async (path: string) => {
+      if (path === '/emergency-contact') return { data: { phone: null, notice: 'n' } };
+      if (path === '/incidents') return { data: { items: [incident], next_cursor: null } };
+      if (path === '/incidents/{id}/confirmers')
+        return { data: { items: [{ user_id: '12', full_name: 'Kỹ thuật Thử' }] } };
+      return { data: detail };
+    });
+    renderAt('/incidents/5');
+    await screen.findByRole('option', { name: 'Kỹ thuật Thử (mã 12)' });
+    const button = screen.getByRole('button', { name: 'Chỉ định' }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText('Người xác nhận phục hồi'), { target: { value: '12' } });
+    fireEvent.click(button);
+    await waitFor(() => expect(mocked.post).toHaveBeenCalled());
+    const [path, init] = mocked.post.mock.calls[0] as [string, { body: Record<string, unknown> }];
+    expect(path).toBe('/incidents/{id}/recovery-confirmer');
+    expect(init.body).toEqual({ user_id: '12' });
   });
   it('the board closes with the clearance file it looked at, and can reopen with a reason (RV-01, RV-02)', async () => {
     as('BQL_HEAD');

@@ -198,8 +198,8 @@ test('DEMO-02 ticket to closed with reopening, AI off and an emergency', async (
     await log.getByLabel('Bước vừa làm').fill(`Khóa van tổng tầng 1 ${run}`);
     await log.getByRole('button', { name: 'Ghi diễn biến', exact: true }).click();
     await done(bql, 'Đã ghi diễn biến.');
-    // finding: the confirmer is also chosen by typing a numeric account id.
-    await bql.getByLabel('Mã người xác nhận phục hồi').fill(techId);
+    // The confirmer is picked by name (QA-13); the option value is the account id.
+    await bql.getByLabel('Người xác nhận phục hồi', { exact: true }).selectOption(techId);
     await bql.getByRole('button', { name: 'Chỉ định', exact: true }).click();
     await done(bql, 'Đã chỉ định người xác nhận.');
 
