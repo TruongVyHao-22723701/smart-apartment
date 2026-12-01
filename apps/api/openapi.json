@@ -16146,7 +16146,7 @@
             }
           }
         },
-        "summary": "Danh mục tiện ích (cư dân: theo tòa của mình)",
+        "summary": "Danh mục tiện ích (cư dân và Trưởng BQL: theo tòa của mình)",
         "tags": [
           "amn"
         ]
@@ -17693,6 +17693,105 @@
           }
         },
         "summary": "Hành chính/BQL duyệt: cấp QR theo ngày, ca và cổng trong cùng giao dịch",
+        "tags": [
+          "qr"
+        ]
+      }
+    },
+    "/move-requests/{id}/reject": {
+      "post": {
+        "operationId": "MoveRequestController_reject",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectMoveRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoveRequestDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Hành chính/BQL từ chối yêu cầu đang chờ (bắt buộc lý do, không cấp QR)",
         "tags": [
           "qr"
         ]
@@ -27026,6 +27125,10 @@
           "unit_id": {
             "type": "string"
           },
+          "unit_code": {
+            "type": "string",
+            "description": "Mã căn (chỉ ở danh sách lượt đặt)"
+          },
           "building_id": {
             "type": "string"
           },
@@ -27383,6 +27486,11 @@
             "type": "string",
             "nullable": true
           },
+          "reject_reason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Lý do từ chối (chỉ khi `rejected`)"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time"
@@ -27419,6 +27527,7 @@
           "gate_name",
           "status",
           "note",
+          "reject_reason",
           "created_at",
           "decided_at",
           "pass",
@@ -27508,6 +27617,20 @@
             "description": "Số lượt vào; bỏ trống = mặc định cấu hình"
           }
         }
+      },
+      "RejectMoveRequestDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "description": "Lý do từ chối (bắt buộc), cư dân của căn đọc được"
+          }
+        },
+        "required": [
+          "reason"
+        ]
       },
       "GateDto": {
         "type": "object",
