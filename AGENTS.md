@@ -55,11 +55,12 @@ PR's "Constraint delta". Do not copy this list into other files; point here.
   sessions may run in parallel with Codex: own worktree, one owner per module; before merge rebase on `main`, rename new
   migrations to a timestamp after the newest on `main`, regenerate `db:types`, `openapi`, `api:client`. ASK items
   (unclear SRS business rules, security/PII, packages, cost, APPROVED changes) still stop for the user. opus reviews
-  S06, S07, S08, S12-2, S14-3, S16 and every auth/Policy change. **S20 (IoT simulation, FR-SIM-01…04) is cut (D-117).**
+  only auth/Policy and money (PAY/FEE) changes since D-137; other PRs get the session's own code-review. **S20 (IoT simulation, FR-SIM-01…04) is cut (D-117).**
 - **L0A autonomy expired (D-106):** D-092 (Claude merges L0A PRs) and D-094 (unattended L0A run) applied to L0A
   only and ended when L0A closed. **Merge authority (D-110, 31/10/2026):** Claude merges every PR (its own and
   Codex's, L0B and S-slices) without asking, only when CI is green on the head and review/re-check leave no open
-  High/Medium finding; ASK items still stop for the user. No force push, no repo-setting changes. Closing a slice and
+  High/Medium finding (D-137 final sprint: no open High; a Medium outside security/PII/money may become a follow-up;
+  sessions run no local test suites, CI `checks` is the test gate; e2e runs on `main` only); ASK items still stop for the user. No force push, no repo-setting changes. Closing a slice and
   real-device acceptance stay with the user.
 - **Still NOT approved** (do not implement as if decided): detailed MVP cut list (D-079 orders waves; only S20 is cut, D-117), MFA/TOTP, LLM budget cap (provider and optional external LLM approved by D-122: Gemini, default OFF, synthetic data only, masked), Payload Approval Policy, requirement changes outside the SRS (including a FR for the kill
   switch), and every PROPOSAL / TASK-007 detail inside an ADR.

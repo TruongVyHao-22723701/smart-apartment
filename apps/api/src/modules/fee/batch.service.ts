@@ -606,6 +606,7 @@ export class BatchService {
         buildingId: batch.building_id,
         stepRole: BATCH_APPROVER_ROLE,
         requestedBy: actor.userId,
+        bqtEligible: true,
       });
       await tx.db
         .updateTable('fee_batch')

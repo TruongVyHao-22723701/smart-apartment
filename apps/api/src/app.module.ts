@@ -5,6 +5,7 @@ import { type AuthConfig, AuthModule, authConfigFromEnv } from './auth';
 import { FilesModule, type FileConfig, fileConfigFromEnv } from './files';
 import { filesScope } from './files-scope';
 import { HealthController } from './health/health.controller';
+import { ApprovalConfigModule } from './approval-config';
 import { CfgModule } from './modules/cfg';
 import { AnomalyModule } from './modules/ai/anomaly';
 import { AiA1Module, A1LocalAi } from './modules/ai/a1';
@@ -80,6 +81,7 @@ export class AppModule {
         PeopleModule.register(auth),
         HistoryModule.register(auth),
         cfg,
+        ApprovalConfigModule.register(cfg),
         vehicle,
         mtr,
         ntf,

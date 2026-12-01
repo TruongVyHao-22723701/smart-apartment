@@ -75,7 +75,7 @@ Staff: lọc theo `building_id` của `role_assignment`. Truy vấn danh sách l
 SRS §3 là ma trận theo **nhóm chức năng** (X/D/V). Policy cần quyền theo **action**, nên tài liệu này tách hai lớp (sửa theo RV-01):
 
 1. **Bảng 5.1** — ô chữ cái gốc từ SRS §3 (sinh tự động, không chép tay).
-2. **Bảng 5.2** — danh sách action **tường minh** của từng vai trò trong mỗi hàng. Action không được liệt kê cho một vai trò là **từ chối**, kể cả khi cùng hàng có action khác được cấp. Quy ước ô: `X` cấp action ghi/thực hiện, `D` cấp action duyệt, `V` cấp action đọc (hậu tố `_own` = chỉ căn của mình; `_summary` = chỉ số tổng hợp, không PII; `_min` = trường tối thiểu). Ô `D (nếu bật)` của BQT = action `*_bqt`, chỉ hoạt động khi cấu hình bật bước BQT.
+2. **Bảng 5.2** — danh sách action **tường minh** của từng vai trò trong mỗi hàng. Action không được liệt kê cho một vai trò là **từ chối**, kể cả khi cùng hàng có action khác được cấp. Quy ước ô: `X` cấp action ghi/thực hiện, `D` cấp action duyệt, `V` cấp action đọc (hậu tố `_own` = chỉ căn của mình; `_summary` = chỉ số tổng hợp, không PII; `_min` = trường tối thiểu). Ô `D (nếu bật)` của BQT = action `*_bqt`, chỉ dùng được trên bước BQT đã được tạo khi cấu hình bật (công tắc chỉ chặn việc tạo bước 2; bước đã tạo vẫn quyết định được khi công tắc tắt lại).
 
 Dữ liệu máy đọc được: [permission-matrix.json](permission-matrix.json) (do `python scripts/perm_build.py` sinh; nguồn sinh kiểm tự động rằng ô "–" trong SRS ⇔ vai trò không có action nào trong hàng, và ngược lại).
 
