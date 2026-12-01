@@ -4,6 +4,7 @@ Nhật ký theo ngày, mới nhất ở trên. Tệp này **không** tự nạp;
 Thêm dòng mới ở đầu mục 1 khi kết thúc task; `STATE.md` chỉ giữ trạng thái hiện tại.
 
 ## 1. Nhật ký
+- 01/12/2026: sửa 2 lỗi chặn demo (`claude/fix-demo-blockers`): QA-11 `/auth/me` suy vai RESIDENT từ cư trú còn hiệu lực (bỏ dòng RESIDENT trong `role_assignment`), QA-02 màn lô phí cho BQT_REP không cần danh sách kỳ/tòa; không đổi quyền, không migration.
 - 01/12/2026: Web Push D-135 (`claude/agitated-shannon-294cde`): đăng ký opt-in, kênh ngoài FR-NTF-05 qua `web-push` 3.6.7, cập nhật ticket/nhắc phí/cảnh báo khẩn, thu hồi khi hết cư trú, nút bật/tắt + service worker; mặc định tắt (`WEB_PUSH_ENABLED`), chưa thử điện thoại thật.
 - 01/12/2026: S19 OCR bản tối thiểu (D-139, FR-OCR-01…03): OCR trên thiết bị (`tesseract.js` tự host `/ocr/`), gợi ý + người tick xác nhận, `source=ocr`, cờ `feature_ocr` mặc định tắt; ảnh tổng hợp 97/100 khớp đúng (`docs/evaluation/ocr-synthetic-v0.1.md`), chưa thử ảnh thực địa/thiết bị thật; không làm bảng `ocr_attempt` (đề nghị CR).
 - 01/12/2026: nước rút D-137 (#183), merge hygiene D-138 (#188); merge #179, #184, #185, #186; STATE trỏ sang `final-sprint-01-12.md`.
