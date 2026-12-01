@@ -46,7 +46,11 @@ describe.skipIf(!hasDb)('database connection loss', { timeout: 30_000 }, () => {
     runner = app.get(TxRunner);
   });
 
-  beforeEach(() => warn.mockClear());
+  // Braces matter: `mockClear()` returns the spy, and Vitest runs a function returned by a hook as
+  // its teardown, calling `Logger.warn` with no `this`.
+  beforeEach(() => {
+    warn.mockClear();
+  });
 
   afterAll(async () => {
     warn.mockRestore();
