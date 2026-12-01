@@ -587,7 +587,7 @@ describe.skipIf(!hasDb)('EMG incidents (T08-S10)', { timeout: 120_000 }, () => {
 
   // -------------------------------------------------------- outside clearance
 
-  describe('QA-13/D-141: choosing the recovery confirmer by name', () => {
+  describe('QA-13: choosing the recovery confirmer by name', () => {
     type Item = { user_id: string; full_name: string | null };
 
     it('BQL thấy đúng tài khoản BQL/Kỹ thuật đang hoạt động của tòa, chỉ mã và họ tên', async () => {

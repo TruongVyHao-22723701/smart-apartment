@@ -473,7 +473,7 @@ function OpenForm({
 }
 
 /**
- * The accounts the board may designate to confirm recovery, by name (QA-13, D-141). Only mounted for
+ * The accounts the board may designate to confirm recovery, by name (QA-13). Only mounted for
  * BQL: other roles have no grant, and a refusal is audited.
  */
 function ConfirmerPicker({

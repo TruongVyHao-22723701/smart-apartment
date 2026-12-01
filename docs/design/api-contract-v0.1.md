@@ -268,7 +268,7 @@ Route duyệt do FEE phục vụ (data-model §6A cơ chế A: FEE điều phố
 | `POST /incidents/{id}/close` | Đóng (BQL; chặn nếu chưa xác nhận phục hồi hoặc thiếu bằng chứng xác nhận ngoài) | `incident.close` | I | FR-EMG-02 |
 | `POST /incident-reports` | Cư dân/nhân viên báo khẩn (tạo ticket khẩn + cảnh báo nhân viên), không mở hồ sơ | `incident.report` | I | FR-EMG-01 |
 | `POST /incidents/{id}/responders` | Phân công người xử lý (BQL; người mở khi BQL vắng: cùng tòa, lý do bắt buộc) | `incident.assign`, `incident.assign_when_bql_absent` | I | FR-EMG-02 |
-| `GET /incidents/{id}/confirmers` | BQL/Kỹ thuật chỉ định xác nhận được: mã tài khoản, họ tên (D-141) | `incident.designate_confirmer` | - | FR-EMG-02 |
+| `GET /incidents/{id}/confirmers` | BQL/Kỹ thuật chỉ định xác nhận được: mã tài khoản, họ tên (QA-13, theo mẫu D-140) | `incident.designate_confirmer` | - | FR-EMG-02 |
 | `POST /incidents/{id}/recovery-confirmer` | BQL chỉ định người xác nhận phục hồi (có thể từ xa) | `incident.designate_confirmer` | I | FR-EMG-02 |
 | `POST /incidents/{id}/links` | Liên kết ticket/báo cáo vào hồ sơ | `incident.log` | I | FR-EMG-05 |
 | `POST /incidents/{id}/downgrade-request` | Đề nghị hạ mức kèm lý do | `incident.downgrade_request` | I | FR-EMG-05 |

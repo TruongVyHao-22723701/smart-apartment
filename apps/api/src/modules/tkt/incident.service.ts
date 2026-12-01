@@ -415,7 +415,7 @@ export class IncidentService {
   }
 
   /**
-   * `GET /incidents/{id}/confirmers` (QA-13, D-141): the accounts `designateConfirmer` would accept,
+   * `GET /incidents/{id}/confirmers` (QA-13): the accounts `designateConfirmer` would accept,
    * with the full name only (D-022: it stays inside the system and is never written to audit or logs).
    */
   async confirmers(actor: Actor, id: string, requestId?: string): Promise<ConfirmerListDto> {
