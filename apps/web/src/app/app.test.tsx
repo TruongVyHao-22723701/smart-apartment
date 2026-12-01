@@ -150,6 +150,21 @@ describe('login and role shells (T08-L0A-10)', () => {
     expect(screen.queryByRole('link', { name: 'Nhật ký thao tác' }) !== null).toBe(logs);
   });
 
+  it.each([
+    ['ADMIN_CSKH', true],
+    ['BQL_HEAD', true],
+    ['SYSADMIN', false],
+    ['RESIDENT', false],
+  ])('shows the FAQ document menu entry for %s', async (code, visible) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json(me([code]))),
+    );
+    render(<App />);
+    await screen.findByRole('navigation', { name: 'Menu khu vực' });
+    expect(screen.queryByRole('link', { name: 'Tài liệu hỏi đáp' }) !== null).toBe(visible);
+  });
+
   it('does not invent a resident or admin role for an account without supported roles', async () => {
     vi.stubGlobal(
       'fetch',
