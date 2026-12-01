@@ -23,6 +23,7 @@
     "db:reset": "node db/tools/reset.mjs",
     "db:types": "node db/tools/types.mjs",
     "db:types:check": "node db/tools/types.mjs --verify",
+    "sync:main": "node scripts/sync-main.mjs",
     "seed": "node db/seed/seed.mjs",
     "backup": "node ops/backup/run.mjs backup",
     "restore:check": "node ops/backup/run.mjs restore-check",
