@@ -261,10 +261,8 @@ describe.skipIf(!hasDb || !adminUrl)(
         "select status,decided_by from approval_request where subject_type='meter_change' and subject_id=$1 order by step",
         [first.body.id],
       );
-      expect(steps.rows).toEqual([
-        { status: 'approved', decided_by: head.userId },
-        { status: 'cancelled', decided_by: head.userId },
-      ]);
+      // D-077: the BQL decides catalogues alone, so no BQT step is created even with the switch on.
+      expect(steps.rows).toEqual([{ status: 'approved', decided_by: head.userId }]);
       const audit = await owner.query(
         "select action from audit_log where object_type='meter_change' and object_id=$1 order by id",
         [first.body.id],

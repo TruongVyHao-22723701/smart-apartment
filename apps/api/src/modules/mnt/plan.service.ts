@@ -145,6 +145,7 @@ export class PlanService {
         buildingId: asset.building_id,
         stepRole: BQL_STEP_ROLE,
         requestedBy: actor.userId,
+        bqtEligible: true,
       });
       await this.audit.record(tx, {
         actorUserId: actor.userId,
