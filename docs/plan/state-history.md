@@ -4,6 +4,7 @@ Nhật ký theo ngày, mới nhất ở trên. Tệp này **không** tự nạp;
 Thêm dòng mới ở đầu mục 1 khi kết thúc task; `STATE.md` chỉ giữ trạng thái hiện tại.
 
 ## 1. Nhật ký
+- 01/12/2026: nước rút D-137 (#183), merge hygiene D-138 (#188); merge #179, #184, #185, #186; STATE trỏ sang `final-sprint-01-12.md`.
 
 - 01/12/2026: UI S13 báo cáo + nhật ký (`claude/s13-reports-ui-v2`, thay #177 của Codex): thêm báo cáo thất thoát nước và cột `blocked_decrease`, nối route `/reports`, `/audit-logs` và menu theo vai; bỏ entry xem thử. Chưa kiểm với API/thiết bị thật; `totals` API còn cộng `loss_pct` (UI ẩn).
 - 13/11/2026: S14-3 chốt bảo vệ quét QR hai bước (`claude/s14-3-gate-scan`, FR-QR-07/08/09, UF-G1/G2): `POST /gate/scans/check` + `/gate/scans` (admit kiểm lại + UPDATE nguyên tử + log cùng giao dịch, deny cần lý do, chiều ra chỉ ghi nhận), `GET /gates` cho bảo vệ, thành phần quét dùng chung `QrScanner`, trang `/gate`; không migration; opus review không High/Medium (8 Low, sửa RV-01/03; `docs/reviews/s14-3-gate-scan-opus-review.md`); qr 52 PASS, authz 58 PASS. Để S14-4: backfill, scan-logs, retention `gate_scan_log`.
