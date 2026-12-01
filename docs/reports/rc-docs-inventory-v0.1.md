@@ -119,19 +119,19 @@ Bảo vệ ≈ 05/12 nên quyển là đường găng. Nếu khoa nộp quyển 
 
 ## 6. Câu hỏi cần người dùng chốt (kèm mặc định)
 
-| Câu | Nội dung | Mặc định đề xuất |
-|---|---|---|
-| 1 | Khoa hoặc GVHD có mẫu quyển, số trang, hạn nộp? Phân công D-136 Q9 còn đúng? | Dàn ý §4.2, giữ Q9 |
-| 2 | Phụ lục pháp lý chỉ liệt kê và nêu phạm vi, không tuyên bố tuân thủ, gồm cả văn bản «Mới»? | Có |
-| 3 | Duyệt CR sửa NFR-04, C-6, SR-06 của SRS theo D-136? | Có, CR nhỏ |
-| 4 | Đưa `admin.test.ts` vào CI trước tối 03/12? | Có |
-| 5 | Buổi thử SUS và đo baseline đã làm chưa? | Chưa, ghi vào hạn chế |
-| 6 | Ai chạy diễn tập khôi phục, trên VPS hay máy LAN? | LAN nếu chưa có VPS, ghi hạn chế |
-| 7 | Số lượt QR mặc định khi demo: 1 (seed) hay 2 (placeholder SRS)? | Giữ seed, ghi rõ là tham số cấu hình |
+| Câu | Nội dung | Mặc định đề xuất | Trạng thái 02/12 |
+|---|---|---|---|
+| 1 | Khoa hoặc GVHD có mẫu quyển, số trang, hạn nộp? Phân công D-136 Q9 còn đúng? | Dàn ý §4.2, giữ Q9 | Còn mở |
+| 2 | Phụ lục pháp lý chỉ liệt kê và nêu phạm vi, không tuyên bố tuân thủ, gồm cả văn bản «Mới»? | Có | **Chốt: có** (D-156) |
+| 3 | Duyệt CR sửa NFR-04, C-6, SR-06 của SRS theo D-136? | Có, CR nhỏ | **Chốt: có** (D-156); đã áp: [CR-010](../requirements/change-request-cr-010-v0.1.md) |
+| 4 | Đưa `admin.test.ts` vào CI trước tối 03/12? | Có | Đã có trong mã: `test:modules` chạy cấu hình `src/auth/admin` và CI gọi lệnh này |
+| 5 | Buổi thử SUS và đo baseline đã làm chưa? | Chưa, ghi vào hạn chế | **Chốt: chưa làm, ghi hạn chế** (D-156, DR-13); đo baseline chưa thấy kết quả |
+| 6 | Ai chạy diễn tập khôi phục, trên VPS hay máy LAN? | LAN nếu chưa có VPS, ghi hạn chế | Đã diễn tập trên máy dev 01/12 ([biên bản](restore-drill-0112.md)); chưa đo trên VPS |
+| 7 | Số lượt QR mặc định khi demo: 1 (seed) hay 2 (placeholder SRS)? | Giữ seed, ghi rõ là tham số cấu hình | **Chốt: giữ seed**, ghi rõ là tham số cấu hình (D-156) |
 
 ## Checkpoint
 
 - **Đã xong:** kiểm kê ba sản phẩm; soát tay 14 dòng của bảng FR → test.
 - **Chưa làm:** viết phụ lục pháp lý, quyển, slide; đọc toàn văn văn bản luật; đo hay diễn tập bất kỳ mục nào.
-- **Quyết định:** không có.
-- **Bước tiếp:** người dùng trả lời §6.
+- **Quyết định (02/12):** D-156 (câu 2, 3, 5, 7).
+- **Bước tiếp:** câu 1 còn mở; soạn phụ lục pháp lý theo câu 2. Dòng NFR-04, C-6, SR-06 ở §2.2 đã sửa (CR-010); mục security-design và H-04 chưa sửa.

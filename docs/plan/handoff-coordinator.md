@@ -14,15 +14,15 @@ Bàn giao khi ngữ cảnh ≥ 200k. Việc ASK thì hỏi người dùng.
    chạy lại đạt, chưa rõ gốc; QA-10 theo dõi.
 
 ## Câu cần hỏi người dùng
-- RV-07(a): cán bộ phạm vi một tòa có thấy tài liệu FAQ toàn dự án không (đề xuất: có, chỉ đọc).
-- QA-01, QA-07: quyết định quyền đọc.
-- `security-design-v0.1.md` §5.1 dòng "Tạo QR khách/shipper" (BQL) khác SRS §3.
-- Retention `gate_scan_log`, bảng `ocr_attempt` (S19): cần CR.
-- `docs/reports/rc-docs-inventory-v0.1.md` §6: câu 2, 3, 5, 7.
+- DR-09 (gói QR thanh toán, SePay hoãn) và DR-16 (kho/chi phí backup).
+- DM-09/SEC-09: giữ như mã (Kế toán/Thủ quỹ thấy hàng chờ chưa định danh của tòa mình) hay chỉ vai trò global (đề xuất: giữ như mã, sửa tài liệu).
+- `rc-docs-inventory-v0.1.md` §6 câu 1: mẫu quyển, hạn nộp.
+- Đã chốt 02/12 (D-149…D-160): RV-07(a), RV-03, QA-01/QA-07, ô QR của BQL, dọn log theo FR-AUD-06, `ocr_attempt`, UI-07, QR việc quá hạn, §6 câu 2/3/5/7, deploy digest, DR-10…18 còn lại, CR-L.
+- Việc mã/tài liệu theo quyết định: RV-07(a) và job dọn FR-AUD-06 (kiểm PR); chữ 422 (CR-C), security-design §9 và H-04 theo D-136, data-model §6A (DN-1).
 
 ## Chờ người dùng
 VPS/domain/Cloudflare/secret; điện thoại thật (PoC-6); `docs/plan/demo-checklist.md` §0 (firewall, Wi-Fi, ổ C);
-RV-03 (#185), UI-07, quy tắc quét QR việc quá hạn, CR-L, DR-06…18.
+DR-09, DR-16.
 
 ## Cách merge
 Chờ `checks` xanh đúng head; PR sửa `e2e/` thì cần e2e xanh trên nhánh. PR đụng auth/Policy hoặc tiền cần opus review.

@@ -100,7 +100,7 @@ Dữ liệu máy đọc được: [permission-matrix.json](permission-matrix.jso
 | Xử lý work order, checklist | – | – | V | – | – | X | – | – | – |
 | Lập/duyệt kế hoạch bảo trì | – | – | X+D | – | – | X (lập) | – | – | D (nếu bật) |
 | Quét QR thiết bị | – | – | – | – | – | X | – | – | – |
-| Tạo QR khách/shipper | X (căn mình) | V | V | – | – | – | V | – | – |
+| Tạo QR khách/shipper | X (căn mình) | V | V + thu hồi | – | – | – | V | – | – |
 | Duyệt chuyển đồ/thi công | X (yêu cầu) | D | D | – | – | – | V | – | – |
 | Quét/xác nhận tại chốt | – | – | – | – | – | – | X | – | – |
 | Soạn/phát thông báo | V (nhận) | X | D (thông báo chung) | – | – | – | – | – | – |
@@ -337,7 +337,7 @@ Cổng CI: **mọi ca dưới đây phải đạt** trước khi gộp.
 
 ### 14.1. Nhóm A — ma trận action × vai trò (sinh từ dữ liệu, kỳ vọng độc lập)
 
-NT-A1: với **mỗi cặp (vai trò, action)** của §5.2 (1.332 cặp, 148 action × 9 vai trò; số sinh tự động ở dòng Quy mô) sinh một ca: cặp được cấp ⇒ cho phép trong phạm vi hợp lệ; cặp không được cấp ⇒ 403/404 và có `authz.denied`. Cổng này kiểm cả ô có giá trị (không chỉ ô "–"), ví dụ BQT `ticket.close` bị chặn dù BQT có `ticket_summary.read`; Bảo vệ `vehicle.approve` bị chặn dù có `vehicle.lookup`; Kế toán `fee_notice.approve` bị chặn dù có `fee_notice.review`.
+NT-A1: với **mỗi cặp (vai trò, action)** của §5.2 (1.332 cặp, 148 action × 9 vai trò; số sinh tự động ở dòng Quy mô) sinh một ca: cặp được cấp ⇒ cho phép trong phạm vi hợp lệ; cặp không được cấp ⇒ 403/404 và có `authz.denied`. Cổng này kiểm cả ô có giá trị (không chỉ ô "–"), ví dụ BQT `ticket.update` bị chặn dù BQT có `ticket_summary.read`; Bảo vệ `vehicle.approve` bị chặn dù có `vehicle.lookup`; Kế toán `fee_notice.approve` bị chặn dù có `fee_notice.review`.
 NT-A2: **kỳ vọng độc lập với Policy:** bảng kỳ vọng nằm trong tệp fixture kiểm thử riêng, tạo từ SRS §3 và được người rà soát đối chiếu từng hàng; test **không** import dữ liệu Policy để tự xác nhận. Một kiểm tự động phụ: ô "–" trong SRS ⇒ vai trò không có action nào trong hàng.
 NT-A3: ca riêng cho phân biệt đọc / tạo / thu hồi / duyệt: người tạo QR và BQL thu hồi được, Hành chính chỉ đọc; V không tự thành quyền revoke (FR-QR-06).
 
