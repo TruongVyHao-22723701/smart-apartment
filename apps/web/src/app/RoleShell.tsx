@@ -193,6 +193,27 @@ export function RoleShell() {
               </Link>
             )}
           <PayMenu role={role?.code} />
+          {role && ['RESIDENT', 'ADMIN_CSKH', 'BQL_HEAD'].includes(role.code) && (
+            <Link className="block min-h-12 py-3 text-teal-800 underline" to="/amenities">
+              {role.code === 'RESIDENT' ? 'Đặt tiện ích' : 'Quản lý đặt tiện ích'}
+            </Link>
+          )}
+          {role?.code === 'RESIDENT' && (
+            <Link className="block min-h-12 py-3 text-teal-800 underline" to="/faq">
+              Hỏi đáp nội quy
+            </Link>
+          )}
+          {role?.code === 'ADMIN_CSKH' && (
+            <Link className="block min-h-12 py-3 text-teal-800 underline" to="/access-passes">
+              Duyệt chuyển đồ, thi công
+            </Link>
+          )}
+          {role &&
+            ['BQL_HEAD', 'BQT_REP', 'ACCOUNTANT', 'TECH', 'SYSADMIN'].includes(role.code) && (
+              <Link className="block min-h-12 py-3 text-teal-800 underline" to="/anomalies">
+                Cảnh báo bất thường nước
+              </Link>
+            )}
           <Link className="block min-h-12 py-3 text-teal-800 underline" to="/change-password">
             Đổi mật khẩu
           </Link>
