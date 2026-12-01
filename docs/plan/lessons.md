@@ -68,3 +68,4 @@ Cập nhật bằng skill `session-retro`. Định dạng: `[tag] điều xảy 
 - [lỗi] `check.ps1` từ chối migration cũ hơn migration mới nhất của main dù đặt theo giờ UTC thật (main còn tên làm tròn tương lai) → xem `ls db/migrations | tail -1`, chọn giờ lẻ sau nó.
 - [token] Task API + web + test chạm 250k trước phần web → giao web và test cho subagent ngay sau khi xong API (session con không tự mở session bàn giao được).
 - [quy-trình] Nhận bàn giao chỉ còn chờ CI: PR mở ở phiên khác nên `bind_pr` có thể bị auto mode từ chối → không thử lại, đọc CI bằng `gh pr checks`; gộp xóa tệp handoff + bài học + ledger vào một commit (mỗi push hủy run đang chạy, CI ~6 phút).
+- [lỗi] `sa_app` không được DELETE ngoài allowlist `SA_APP_MAY_DELETE` (`test/db/roles.test.ts`) → bảng mới dùng thu hồi mềm; thêm migration thì chạy `roles.test.ts` cùng test của module.

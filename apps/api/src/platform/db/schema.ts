@@ -987,6 +987,7 @@ export interface PushSubscription {
   id: Generated<Int8>;
   p256dh: string;
   person_id: Int8;
+  revoked_at: Timestamp | null;
   user_id: Int8;
 }
 

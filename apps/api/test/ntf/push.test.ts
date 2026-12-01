@@ -230,7 +230,11 @@ describe.skipIf(!hasDb)('NTF: Web Push (D-135, FR-NTF-05)', { timeout: 120_000 }
 
   const devicesOf = (personId: string) =>
     owner
-      .query('SELECT endpoint FROM push_subscription WHERE person_id = $1 ORDER BY id', [personId])
+      .query(
+        `SELECT endpoint FROM push_subscription
+          WHERE person_id = $1 AND revoked_at IS NULL ORDER BY id`,
+        [personId],
+      )
       .then((r) => r.rows.map((row) => String(row.endpoint)));
   const callsTo = (endpoint: string) =>
     web.sendNotification.mock.calls.filter(
@@ -385,6 +389,11 @@ describe.skipIf(!hasDb)('NTF: Web Push (D-135, FR-NTF-05)', { timeout: 120_000 }
       'push_subscription.create',
       'push_subscription.delete',
     ]);
+    // The row is kept, revoked; the same device can be turned on again.
+    await subscribe(res, 'own');
+    expect(await devicesOf(res.personId)).toEqual([endpoint]);
+    await post(res, '/me/push-subscriptions/remove', { endpoint }).expect(200);
+    expect(await devicesOf(res.personId)).toEqual([]);
   });
 
   it('D-135: only a push service of a browser is accepted; staff without residency get 403', async () => {

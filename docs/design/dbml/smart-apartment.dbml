@@ -1239,11 +1239,12 @@ Table push_subscription {
   p256dh varchar(100) [not null]
   auth varchar(50) [not null]
   created_at timestamptz [not null, default: `now()`]
+  revoked_at timestamptz [note: 'thu hồi mềm; null = còn nhận']
   indexes {
     (person_id)
     (user_id)
   }
-  Note: 'D-135 (bổ sung): cư dân tự bật Web Push; xóa khi tắt, khi dịch vụ push báo hết hạn hoặc khi hết quan hệ cư trú.'
+  Note: 'D-135 (bổ sung): cư dân tự bật Web Push; thu hồi (không xóa dòng) khi tắt, khi dịch vụ push báo hết hạn hoặc khi hết quan hệ cư trú.'
 }
 
 Table push_message {

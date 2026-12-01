@@ -67,7 +67,7 @@ export async function releaseDevicePush(api: Api): Promise<void> {
   try {
     await Promise.race([release(), expired]);
   } catch {
-    // Sign-out goes on; a subscription left on the server is deleted when a send finds it gone.
+    // Sign-out goes on; a subscription left on the server is revoked when a send finds it gone.
   } finally {
     clearTimeout(timer);
   }

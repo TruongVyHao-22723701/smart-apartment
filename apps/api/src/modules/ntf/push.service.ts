@@ -135,6 +135,7 @@ export class PushService implements OnModuleInit {
         p256dh: input.keys.p256dh,
         auth: input.keys.auth,
         created_at: this.clock.now(),
+        revoked_at: null,
       };
       // One row per device: a browser that signs in as someone else moves to that account.
       const row = await tx.db
@@ -147,11 +148,12 @@ export class PushService implements OnModuleInit {
         .selectFrom('push_subscription')
         .select('id')
         .where('user_id', '=', actor.userId)
+        .where('revoked_at', 'is', null)
         .orderBy('created_at', 'desc')
         .orderBy('id', 'desc')
         .offset(MAX_SUBSCRIPTIONS)
         .execute();
-      await this.remove(
+      await this.revoke(
         tx,
         old.map((r) => String(r.id)),
       );
@@ -174,18 +176,21 @@ export class PushService implements OnModuleInit {
         .select('id')
         .where('endpoint', '=', endpoint)
         .where('user_id', '=', actor.userId)
+        .where('revoked_at', 'is', null)
         .executeTakeFirst(),
     );
     return { subscribed: this.enabled && row !== undefined };
   }
 
-  /** Removes this device of the caller; someone else's or an unknown one changes nothing. */
+  /** Turns this device of the caller off; someone else's or an unknown one changes nothing. */
   async unsubscribe(actor: Actor, endpoint: string, req: RequestInfo): Promise<PushStateDto> {
     await this.tx.run(async (tx) => {
       const row = await tx.db
-        .deleteFrom('push_subscription')
+        .updateTable('push_subscription')
+        .set({ revoked_at: this.clock.now() })
         .where('endpoint', '=', endpoint)
         .where('user_id', '=', actor.userId)
+        .where('revoked_at', 'is', null)
         .returning('id')
         .executeTakeFirst();
       if (!row) return;
@@ -211,6 +216,7 @@ export class PushService implements OnModuleInit {
       .selectFrom('push_subscription')
       .select(['id', 'user_id', 'endpoint', 'p256dh', 'auth'])
       .where('person_id', '=', personId)
+      .where('revoked_at', 'is', null)
       .orderBy('id')
       .execute();
     return rows.map((r) => ({
@@ -224,7 +230,7 @@ export class PushService implements OnModuleInit {
 
   /**
    * Sends one message to each device. It counts as sent when at least one push service accepted it.
-   * Subscriptions the service reports as gone are deleted.
+   * Subscriptions the service reports as gone are revoked.
    */
   async deliver(
     tx: TxContext,
@@ -239,7 +245,7 @@ export class PushService implements OnModuleInit {
         outcome: await this.sender.send(settings, s, payload),
       })),
     );
-    await this.remove(
+    await this.revoke(
       tx,
       outcomes.filter((o) => !o.outcome.ok && o.outcome.gone).map((o) => o.id),
     );
@@ -248,10 +254,12 @@ export class PushService implements OnModuleInit {
     return { ok: false, error: first && !first.ok ? first.error : 'PUSH_NO_SUBSCRIPTION' };
   }
 
-  private async remove(tx: TxContext, ids: readonly string[]): Promise<void> {
+  /** Soft revoke: the row stays (no DELETE, data-model §7) and receives nothing. */
+  private async revoke(tx: TxContext, ids: readonly string[]): Promise<void> {
     if (ids.length === 0) return;
     await tx.db
-      .deleteFrom('push_subscription')
+      .updateTable('push_subscription')
+      .set({ revoked_at: this.clock.now() })
       .where('id', 'in', [...ids])
       .execute();
   }
@@ -335,12 +343,14 @@ export class PushService implements OnModuleInit {
 
   // ------------------------------------------------------------- revocation
 
-  /** `ResidencyEnded`: a person with no residency left in force loses every registered device. */
+  /** `ResidencyEnded`: a person with no residency left in force has every device revoked. */
   async revokeIfLeft(tx: TxContext, ended: ResidencyEndedPayload): Promise<void> {
     if (await this.audience.hasEffectiveResidency(tx, ended.personId)) return;
     const rows = await tx.db
-      .deleteFrom('push_subscription')
+      .updateTable('push_subscription')
+      .set({ revoked_at: this.clock.now() })
       .where('person_id', '=', ended.personId)
+      .where('revoked_at', 'is', null)
       .returning('id')
       .execute();
     for (const row of rows) {

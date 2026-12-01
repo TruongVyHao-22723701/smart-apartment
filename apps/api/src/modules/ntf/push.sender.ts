@@ -86,7 +86,7 @@ export interface PushPayload {
   urgent: boolean;
 }
 
-/** `gone`: the subscription no longer exists and must be deleted. */
+/** `gone`: the subscription no longer exists and must be revoked. */
 export type SendOutcome = { ok: true } | { ok: false; gone: boolean; error: string };
 
 export abstract class PushSender {

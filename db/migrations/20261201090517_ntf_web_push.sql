@@ -18,9 +18,10 @@ CREATE TABLE push_subscription (
   p256dh varchar(100) NOT NULL,
   auth varchar(50) NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
+  revoked_at timestamptz,
   CONSTRAINT push_subscription_endpoint_key UNIQUE (endpoint)
 );
-COMMENT ON TABLE push_subscription IS 'D-135: đăng ký Web Push do người dùng tự bật; xóa khi tắt, khi dịch vụ push báo hết hạn hoặc khi hết quan hệ cư trú.';
+COMMENT ON TABLE push_subscription IS 'D-135: đăng ký Web Push do người dùng tự bật; thu hồi (revoked_at, không xóa dòng) khi tắt, khi dịch vụ push báo hết hạn hoặc khi hết quan hệ cư trú.';
 COMMENT ON COLUMN push_subscription.endpoint IS 'SECRET: URL năng lực của dịch vụ push; không ghi log';
 CREATE INDEX push_subscription_person_idx ON push_subscription (person_id);
 CREATE INDEX push_subscription_user_idx ON push_subscription (user_id);
@@ -41,7 +42,8 @@ CREATE TABLE push_message (
 COMMENT ON TABLE push_message IS 'D-135, FR-NTF-05: bản gửi Web Push cho cập nhật ticket của người báo; chỉ id và trạng thái.';
 COMMENT ON COLUMN push_message.last_error IS 'Mã lỗi ngắn của kênh, không chứa PII hay endpoint';
 
-GRANT SELECT, INSERT, DELETE ON push_subscription TO sa_app;
-GRANT UPDATE (user_id, person_id, p256dh, auth, created_at) ON push_subscription TO sa_app;
+-- No DELETE (data-model §7): a revoked row stays and may be turned on again by its device.
+GRANT SELECT, INSERT ON push_subscription TO sa_app;
+GRANT UPDATE (user_id, person_id, p256dh, auth, created_at, revoked_at) ON push_subscription TO sa_app;
 GRANT SELECT, INSERT ON push_message TO sa_app;
 GRANT UPDATE (status, attempts, last_error, sent_at) ON push_message TO sa_app;
