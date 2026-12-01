@@ -7,6 +7,7 @@ import {
   type Resource,
   ResidencyReader,
   StaffDirectoryPort,
+  presentPii,
 } from '../../auth';
 import { AttachmentPort } from '../../files';
 import {
@@ -22,7 +23,7 @@ import {
 } from '../../platform';
 import { ConfigReader } from '../cfg';
 import { NotificationPort, noticeScope } from '../ntf';
-import { UnitAreaReader } from '../res';
+import { PersonNameReader, UnitAreaReader } from '../res';
 import {
   AUTOCLOSE_KEY,
   FALLBACK_SECONDS,
@@ -40,6 +41,7 @@ import {
 } from './tkt.common';
 import {
   type AssignTicketDto,
+  type AssigneeListDto,
   type ContractorRecordDto,
   type ContractorRecordViewDto,
   type CreateTicketDto,
@@ -100,6 +102,7 @@ export class TicketService {
     private readonly notify: NotificationPort,
     private readonly units: UnitAreaReader,
     private readonly clock: Clock,
+    private readonly names: PersonNameReader,
   ) {}
 
   // ---------------------------------------------------------------- create
@@ -473,6 +476,37 @@ export class TicketService {
   }
 
   // ------------------------------------------------------------ assignment
+
+  /**
+   * `GET /tickets/{id}/assignees` (QA-12): the accounts `assign` would accept for this ticket, with
+   * the full name only (D-022: it stays inside the system and is never written to audit or logs).
+   */
+  async assignees(actor: Actor, id: string, requestId?: string): Promise<AssigneeListDto> {
+    const ref = await this.enforcer.authorizeObject(
+      actor,
+      'ticket.assign',
+      () => this.ticketRef(id),
+      requestId,
+    );
+    const roles = [...new Set(actor.assignments.map((a) => a.role))];
+    return this.tx.run(async (tx) => {
+      const techs = await this.staff.membersWithRole(tx, ['TECH'], ref.buildingId as string);
+      const names = await this.names.namesOf(
+        tx,
+        techs.flatMap((m) => m.personId ?? []),
+      );
+      return {
+        items: techs.map((m) => ({
+          id: m.userId,
+          full_name: presentPii(
+            roles,
+            'full_name',
+            m.personId === null ? null : names.get(m.personId),
+          ),
+        })),
+      };
+    });
+  }
 
   /** `POST /tickets/{id}/assign` (FR-TKT-03): a Kỹ thuật gets a work order, or an outside party is recorded. */
   async assign(

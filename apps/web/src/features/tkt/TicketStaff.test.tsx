@@ -87,6 +87,24 @@ describe('staff ticket screens', () => {
     expect(mocked.post.mock.calls[0]?.[1]).toMatchObject({ body: { unit_id: '11' } });
   });
 
+  it('lets Hành chính assign a Kỹ thuật picked by name', async () => {
+    as('ADMIN_CSKH');
+    serve('triaged');
+    const base = mocked.get.getMockImplementation()!;
+    mocked.get.mockImplementation(async (path: string) =>
+      path === '/tickets/{id}/assignees'
+        ? { data: { items: [{ id: '7', full_name: 'Nguyễn Văn Demo-07' }] } }
+        : base(path),
+    );
+    mocked.post.mockResolvedValue({ data: {} });
+    renderAt('/tickets/5');
+    await screen.findByRole('option', { name: 'Nguyễn Văn Demo-07 (mã 7)' });
+    fireEvent.change(screen.getByLabelText('Chọn Kỹ thuật'), { target: { value: '7' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Phân công' }));
+    await waitFor(() => expect(mocked.post).toHaveBeenCalled());
+    expect(mocked.post.mock.calls[0]?.[1]).toMatchObject({ body: { assignee_id: '7' } });
+  });
+
   it('uploads the contractor report, then records it once per attempt', async () => {
     as('BQL_HEAD');
     serve('assigned');

@@ -425,6 +425,29 @@ describe.skipIf(!hasDb)('TKT tickets and work orders (T08-S09)', { timeout: 120_
     ).rejects.toThrow();
   });
 
+  it('QA-12: the desk sees the Kỹ thuật of the ticket building by name; nobody else does', async () => {
+    const id = await triaged();
+    const away = await newSession('TECH', { building: buildingB });
+    const gone = await newSession('TECH', { building: buildingA });
+    await owner.query(`UPDATE user_account SET status = 'disabled' WHERE id = $1`, [gone.userId]);
+    await owner.query(`UPDATE person SET full_name = $2 WHERE id = $1`, [
+      tech.personId,
+      `Kỹ thuật ${tag}`,
+    ]);
+    const res = await get(hcA, `/tickets/${id}/assignees`).expect(200);
+    const items = res.body.items as { id: string; full_name: string | null }[];
+    // Minimal fields only: no contact, no person id.
+    expect(items.find((t) => t.id === tech.userId)).toStrictEqual({
+      id: tech.userId,
+      full_name: `Kỹ thuật ${tag}`,
+    });
+    const ids = items.map((t) => t.id);
+    expect(ids).toContain(tech2.userId);
+    for (const other of [away, gone, res1, guard, hcA]) expect(ids).not.toContain(other.userId);
+    for (const s of [tech, bql, res1, guard]) await get(s, `/tickets/${id}/assignees`).expect(403);
+    await get(hcB, `/tickets/${id}/assignees`).expect(404);
+  });
+
   it('FR-TKT-04: invalid ST-07 moves are 409; BQL can send finished work back', async () => {
     const id = await fileTicket();
     await post(hcA, `/tickets/${id}/assign`, { assignee_id: tech.userId }).expect(409); // new → assigned

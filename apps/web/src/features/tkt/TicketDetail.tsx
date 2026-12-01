@@ -511,11 +511,34 @@ function TriagePanel({ api, ticket, busy, act }: PanelProps) {
   );
 }
 
+type Assignee = { id: string; full_name: string | null };
+
 function AssignPanel({ api, ticket, busy, act }: PanelProps) {
   const [mode, setMode] = useState<'tech' | 'external'>('tech');
   const [assignee, setAssignee] = useState('');
   const [external, setExternal] = useState('');
   const [empty, setEmpty] = useState(false);
+  const [techs, setTechs] = useState<Assignee[] | null>(null);
+  const [loadProblem, setLoadProblem] = useState<UiProblem | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    const abort = new AbortController();
+    setTechs(null);
+    setAssignee('');
+    setLoadProblem(null);
+    api.client
+      .GET('/tickets/{id}/assignees', {
+        params: { path: { id: ticket.id } },
+        signal: abort.signal,
+      })
+      .then(({ data }) => {
+        if (!abort.signal.aborted) setTechs(data?.items ?? []);
+      })
+      .catch((error: unknown) => {
+        if (!abort.signal.aborted) setLoadProblem(problemOf(error, 'GET'));
+      });
+    return () => abort.abort();
+  }, [api, ticket.id, attempt]);
   function submit(e: FormEvent) {
     e.preventDefault();
     const value = (mode === 'tech' ? assignee : external).trim();
@@ -544,14 +567,36 @@ function AssignPanel({ api, ticket, busy, act }: PanelProps) {
         <option value="external">Bên ngoài (nhà thầu, đội chủ đầu tư)</option>
       </SelectField>
       {mode === 'tech' ? (
-        <TextField
-          label="Mã tài khoản Kỹ thuật"
-          hint="Chưa có danh sách nhân viên: nhập mã số tài khoản."
-          inputMode="numeric"
-          value={assignee}
-          onChange={(e) => setAssignee(e.target.value)}
-          error={empty ? 'Vui lòng nhập mã tài khoản' : undefined}
-        />
+        <>
+          <SelectField
+            label="Chọn Kỹ thuật"
+            hint={
+              techs?.length === 0
+                ? 'Tòa này chưa có tài khoản Kỹ thuật đang hoạt động.'
+                : techs === null && !loadProblem
+                  ? 'Đang tải danh sách…'
+                  : undefined
+            }
+            value={assignee}
+            onChange={(e) => setAssignee(e.target.value)}
+            error={empty ? 'Vui lòng chọn nhân viên Kỹ thuật' : undefined}
+          >
+            <option value="">— Chọn —</option>
+            {techs?.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.full_name ?? 'Chưa có họ tên'} (mã {t.id})
+              </option>
+            ))}
+          </SelectField>
+          {loadProblem && (
+            <>
+              <ProblemNotice problem={loadProblem} />
+              <Button type="button" onClick={() => setAttempt((n) => n + 1)}>
+                Tải lại danh sách
+              </Button>
+            </>
+          )}
+        </>
       ) : (
         <TextField
           label="Người hoặc đơn vị phụ trách"
