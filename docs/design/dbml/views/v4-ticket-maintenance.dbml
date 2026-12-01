@@ -203,6 +203,7 @@ Table asset_qr {
   id bigint [pk, increment]
   asset_id bigint [not null]
   token_hash char(64) [not null, unique, note: 'SHA-256 của mã ngẫu nhiên >= 128 bit; tra cứu phía máy chủ']
+  created_by bigint [not null, note: 'người cấp mã; không quét được mã do chính mình cấp']
   active boolean [not null, default: true]
   created_at timestamptz [not null, default: `now()`]
   deactivated_at timestamptz
@@ -302,6 +303,7 @@ Ref: incident.ticket_id > ticket.id
 Ref: incident_log.incident_id > incident.id
 Ref: asset.building_id > building.id
 Ref: asset_qr.asset_id > asset.id
+Ref: asset_qr.created_by > user_account.id
 Ref: checklist_template.asset_id > asset.id
 Ref: checklist_item.template_id > checklist_template.id
 Ref: maintenance_plan.asset_id > asset.id

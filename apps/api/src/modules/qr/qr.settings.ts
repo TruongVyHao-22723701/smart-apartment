@@ -18,6 +18,7 @@ export const QR_KEYS = {
   dayStartHour: 'qr.day_start_hour',
   noonHour: 'qr.noon_hour',
   dayEndHour: 'qr.day_end_hour',
+  backfillMaxAgeHours: 'qr.backfill_max_age_hours',
 } as const;
 
 /** SRS placeholders "((1 ngày))", "((2))", "((5))" (FR-QR-04, BR-744/745); the two maxima are an ASSUMPTION. */
@@ -32,6 +33,7 @@ export const QR_FALLBACK = {
   dayStartHour: 7,
   noonHour: 12,
   dayEndHour: 18,
+  backfillMaxAgeHours: 72,
 } as const;
 
 export interface PassSettings {
@@ -59,6 +61,16 @@ export class QrSettings {
       return await this.config.bool(tx, QR_KEYS.enabled, today, buildingId);
     } catch (err) {
       if (err instanceof ConfigMissingError) return QR_FALLBACK.enabled;
+      throw err;
+    }
+  }
+
+  /** How old a paper record may be when typed in (UF-G3, FR-QR-10); the 72 h fallback is an ASSUMPTION. */
+  async backfillMaxAgeHours(tx: TxContext, today: string, buildingId: string): Promise<number> {
+    try {
+      return await this.config.int(tx, QR_KEYS.backfillMaxAgeHours, today, buildingId);
+    } catch (err) {
+      if (err instanceof ConfigMissingError) return QR_FALLBACK.backfillMaxAgeHours;
       throw err;
     }
   }

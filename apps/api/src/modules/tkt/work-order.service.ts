@@ -23,7 +23,7 @@ export interface NewContractorRecord {
  * Work orders of scheduled maintenance, for MNT (S11; MNT → TKT is the one sideways edge of data-model
  * §6A). `work_order` and `contractor_record` stay TKT tables: MNT decides when, TKT writes the rows.
  * Every method runs in the caller's transaction. Statuses stay inside the approved set
- * (`assigned → submitted → confirmed`; `on_hold`/`cancelled` wait for CR-002).
+ * (`assigned → in_progress → submitted → confirmed`; `on_hold`/`cancelled` wait for CR-002).
  */
 @Injectable()
 export class WorkOrderService {
@@ -77,6 +77,20 @@ export class WorkOrderService {
     return new Map(rows.map((r) => [r.maintenance_task_id as string, r.id]));
   }
 
+  /** Whether the user is the assignee of a work order of one of these tasks that is not handed in yet. */
+  async holdsOpen(tx: TxContext, taskIds: readonly string[], userId: string): Promise<boolean> {
+    if (taskIds.length === 0) return false;
+    const row = await tx.db
+      .selectFrom('work_order')
+      .select('id')
+      .where('maintenance_task_id', 'in', [...taskIds])
+      .where('assignee_id', '=', userId)
+      .where('status', 'in', ['assigned', 'in_progress'])
+      .limit(1)
+      .executeTakeFirst();
+    return row !== undefined;
+  }
+
   /** Work orders still open per assignee in a building, for the least-loaded pick (all kinds count). */
   async openCounts(
     tx: TxContext,
@@ -97,7 +111,23 @@ export class WorkOrderService {
     return counts;
   }
 
-  /** The assignee hands in the checklist: `assigned`/`in_progress → submitted`. */
+  /**
+   * SD-08: the assignee proved presence at the equipment: `assigned → in_progress`; any later status stays.
+   * The caller holds the row lock (`get(tx, id, true)`).
+   */
+  async start(tx: TxContext, wo: MaintenanceWorkOrder): Promise<void> {
+    if (wo.status !== 'assigned') return;
+    await tx.db
+      .updateTable('work_order')
+      .set({ status: 'in_progress' })
+      .where('id', '=', wo.id)
+      .execute();
+  }
+
+  /**
+   * The assignee hands in the checklist: `assigned`/`in_progress → submitted`. Whether a scan had to come first
+   * is MNT's rule (D-081), checked there.
+   */
   async submit(tx: TxContext, wo: MaintenanceWorkOrder, result: string | null): Promise<void> {
     if (wo.status !== 'assigned' && wo.status !== 'in_progress') {
       throw conflict('Work order đã nộp hoặc đã xác nhận', `trạng thái ${wo.status}`);
@@ -109,14 +139,27 @@ export class WorkOrderService {
       .execute();
   }
 
-  /** BQL confirms the submitted result: `submitted → confirmed`. */
+  /** FR-QR-03: the checklist was opened by typed code and photo; waits for the BQL confirmation. */
+  async flagQrException(tx: TxContext, wo: MaintenanceWorkOrder): Promise<void> {
+    await tx.db
+      .updateTable('work_order')
+      .set({ qr_exception: true })
+      .where('id', '=', wo.id)
+      .execute();
+  }
+
+  /** BQL confirms the submitted result: `submitted → confirmed` (and accepts a QR exception, FR-QR-03). */
   async confirm(tx: TxContext, wo: MaintenanceWorkOrder, actorId: string): Promise<void> {
     if (wo.status !== 'submitted') {
       throw conflict('Work order chưa được nộp để xác nhận', `trạng thái ${wo.status}`);
     }
     await tx.db
       .updateTable('work_order')
-      .set({ status: 'confirmed', confirmed_by: actorId })
+      .set({
+        status: 'confirmed',
+        confirmed_by: actorId,
+        ...(wo.qr_exception ? { qr_exception_confirmed_by: actorId } : {}),
+      })
       .where('id', '=', wo.id)
       .execute();
   }

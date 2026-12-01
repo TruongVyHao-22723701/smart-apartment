@@ -2670,6 +2670,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/assets/{id}/qr": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sinh hoặc thay QR thiết bị; mã cũ mất hiệu lực (FR-QR-01) */
+        post: operations["AssetQrController_issue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/asset-scans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Quét QR thiết bị: đúng người, đúng thiết bị, đúng ca (FR-QR-02) */
+        post: operations["AssetQrController_scan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/asset-scans/manual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** QR hỏng: nhập mã thiết bị và ảnh, chờ BQL xác nhận (FR-QR-03) */
+        post: operations["AssetQrController_manual"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/amenities": {
         parameters: {
             query?: never;
@@ -2946,6 +2997,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/gate/backfill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Nhập bù một sự kiện lúc mất mạng: ghi một dòng nhật ký đánh dấu nhập bù, không trừ lượt */
+        post: operations["GateLogController_backfill"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/gate/scan-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Nhật ký ra vào của các tòa trong phạm vi; dữ liệu khách chỉ cho vai xem QR hoặc tại chốt */
+        get: operations["GateLogController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/audit-logs": {
         parameters: {
             query?: never;
@@ -2987,7 +3072,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Báo cáo tổng hợp theo vai trò: debt-aging-summary, overdue-tickets, overdue-maintenance, meter-anomalies (FR-AUD-03/04) */
+        /** Báo cáo tổng hợp theo vai trò: debt-aging-summary, overdue-tickets, overdue-maintenance, meter-anomalies, water-loss, qr-scans (FR-AUD-03/04) */
         get: operations["OpsController_report"];
         put?: never;
         post?: never;
@@ -5221,8 +5306,11 @@ export interface components {
              * @example 2026-11-10
              */
             effective_from: string;
-            /** @description Mã ca giao việc (shift.<mã>) */
-            shift?: string;
+            /**
+             * @description Mã ca giao việc (shift.<mã>); bỏ trống = cả ngày
+             * @enum {string}
+             */
+            shift?: "morning" | "afternoon" | "night";
             /** @description Tên checklist; mặc định theo thiết bị */
             checklist_name?: string;
             items: components["schemas"]["ChecklistItemInputDto"][];
@@ -5268,6 +5356,12 @@ export interface components {
             assignee_id: string;
             result: string | null;
             confirmed_by: string | null;
+            /** @description Mở bằng nhập mã tay vì QR hỏng (FR-QR-03) */
+            qr_exception: boolean;
+            /** @description Người xác nhận ngoại lệ QR */
+            qr_exception_confirmed_by: string | null;
+            /** @description Ảnh chụp thay cho quét QR */
+            qr_photo_file_id: string | null;
             task: components["schemas"]["TaskDto"];
             checklist: components["schemas"]["ChecklistResultDto"][];
             contractor_records: components["schemas"]["ContractorRecordViewDto"][];
@@ -5302,6 +5396,37 @@ export interface components {
             by_status: {
                 [key: string]: number;
             };
+        };
+        AssetQrDto: {
+            /** @description Id bản ghi QR */
+            id: string;
+            asset_id: string;
+            asset_code: string;
+            /** @description Mã gốc để in QR; chỉ trả ở đây, máy chủ chỉ lưu băm */
+            token: string;
+            /** @example 2026-11-07T03:00:00.000Z */
+            created_at: string;
+        };
+        AssetScanDto: {
+            /** @description Nội dung đọc được từ QR thiết bị */
+            token: string;
+            /** @description Work order đang mở; QR phải đúng thiết bị của nó */
+            work_order_id?: string;
+        };
+        AssetScanResultDto: {
+            work_order_id: string;
+            task_id: string;
+            asset_id: string;
+            asset_code: string;
+            /** @description Mở bằng nhập tay, chờ BQL xác nhận ngoại lệ */
+            qr_exception: boolean;
+        };
+        AssetManualScanDto: {
+            work_order_id: string;
+            /** @description Mã thiết bị gõ tay (FR-QR-03) */
+            asset_code: string;
+            /** @description Ảnh tại thiết bị đã tải lên (purpose checklist_photo) */
+            photo_file_id: string;
         };
         AmenityRuleDto: {
             id: string;
@@ -5646,6 +5771,69 @@ export interface components {
             unit_label: string | null;
             kind: string | null;
         };
+        GateBackfillDto: {
+            gate_id: string;
+            /** @enum {string} */
+            direction: "in" | "out";
+            /**
+             * Format: date-time
+             * @description Thời điểm thực tế (kèm múi giờ), không ở tương lai và không quá cũ theo cấu hình
+             */
+            occurred_at: string;
+            /**
+             * @description Quyết định bảo vệ đã đưa ra lúc đó
+             * @enum {string}
+             */
+            decision: "admit" | "deny";
+            /** @description Bắt buộc khi decision = deny */
+            deny_reason?: string;
+            /** @description Mã QR nếu còn đọc được; chỉ lưu bản băm */
+            token?: string;
+        };
+        GateBackfillOutcomeDto: {
+            log_id: string;
+            /** @enum {string} */
+            result: "allowed" | "denied_expired" | "denied_no_uses" | "denied_gate" | "denied_revoked" | "denied_unknown" | "denied_by_guard" | "recorded_out";
+            is_backfill: boolean;
+            /** @description Mã gửi lên khớp một QR của tòa này */
+            pass_matched: boolean;
+            /** Format: date-time */
+            occurred_at: string;
+            /** Format: date-time */
+            recorded_at: string;
+        };
+        ScanLogDto: {
+            id: string;
+            building_id: string;
+            gate_id: string;
+            gate_name: string;
+            guard_user_id: string;
+            /** @enum {string} */
+            direction: "in" | "out";
+            /** @enum {string} */
+            result: "allowed" | "denied_expired" | "denied_no_uses" | "denied_gate" | "denied_revoked" | "denied_unknown" | "denied_by_guard" | "recorded_out";
+            deny_reason: string | null;
+            pass_id: string | null;
+            /** @description Dữ liệu cá nhân: chỉ cho vai xem QR hoặc quét tại chốt của tòa đó */
+            guest_label: string | null;
+            /** @description Như guest_label */
+            unit_label: string | null;
+            /**
+             * Format: date-time
+             * @description Thời điểm xảy ra
+             */
+            occurred_at: string;
+            /**
+             * Format: date-time
+             * @description Thời điểm ghi
+             */
+            recorded_at: string;
+            is_backfill: boolean;
+        };
+        ScanLogListDto: {
+            items: components["schemas"]["ScanLogDto"][];
+            next_cursor: string | null;
+        };
         AuditEntryDto: {
             id: string;
             occurred_at: string;
@@ -5692,7 +5880,7 @@ export interface components {
         };
         ReportDto: {
             /** @enum {string} */
-            name: "debt-aging-summary" | "overdue-tickets" | "overdue-maintenance" | "meter-anomalies" | "water-loss";
+            name: "debt-aging-summary" | "overdue-tickets" | "overdue-maintenance" | "meter-anomalies" | "water-loss" | "qr-scans";
             /** @description Ngày nghiệp vụ (giờ Việt Nam) của số liệu, YYYY-MM-DD */
             as_of: string;
             /**
@@ -17176,6 +17364,212 @@ export interface operations {
             };
         };
     };
+    AssetQrController_issue: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetQrDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    AssetQrController_scan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssetScanDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetScanResultDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    AssetQrController_manual: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssetManualScanDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetScanResultDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
     AmnController_list: {
         parameters: {
             query?: never;
@@ -18514,6 +18908,152 @@ export interface operations {
             };
             /** @description Lỗi (application/problem+json, api-contract §3) */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    GateLogController_backfill: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GateBackfillDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GateBackfillOutcomeDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    GateLogController_list: {
+        parameters: {
+            query?: {
+                building_id?: string;
+                gate_id?: string;
+                /** @description Từ thời điểm (gồm) */
+                from?: string;
+                /** @description Đến thời điểm (gồm) */
+                to?: string;
+                direction?: "in" | "out";
+                result?: "allowed" | "denied_expired" | "denied_no_uses" | "denied_gate" | "denied_revoked" | "denied_unknown" | "denied_by_guard" | "recorded_out";
+                is_backfill?: "true" | "false";
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScanLogListDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

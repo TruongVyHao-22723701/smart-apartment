@@ -89,7 +89,9 @@ export function WorkOrderDetail({
   }
 
   const submitted = wo?.status === 'submitted';
-  const editable = wo && (wo.status === 'assigned' || wo.status === 'in_progress');
+  // D-081: the checklist opens only once the equipment code was scanned (`assigned → in_progress`).
+  const toScan = tech && wo?.status === 'assigned';
+  const filling = tech && wo?.status === 'in_progress';
   return (
     <section
       aria-labelledby="wo-h"
@@ -120,7 +122,31 @@ export function WorkOrderDetail({
               {wo.shift ? ` · Ca ${wo.shift}` : ''}
             </p>
             {wo.result && <p>Ghi chú: {wo.result}</p>}
-            {editable && tech ? (
+            {wo.qr_exception && (
+              <p className="flex flex-wrap items-center gap-2">
+                <StatusBadge tone={wo.qr_exception_confirmed_by ? 'success' : 'warning'}>
+                  {wo.qr_exception_confirmed_by
+                    ? 'Ngoại lệ QR: BQL đã xác nhận'
+                    : 'Ngoại lệ QR: chờ BQL xác nhận'}
+                </StatusBadge>
+                {wo.qr_photo_file_id && (
+                  <a
+                    className="inline-block min-h-12 py-3 text-teal-800 underline"
+                    href={`/api/v1/files/${wo.qr_photo_file_id}`}
+                  >
+                    Xem ảnh tại thiết bị
+                  </a>
+                )}
+              </p>
+            )}
+            {toScan ? (
+              <Link
+                className="inline-block min-h-12 py-3 font-medium text-teal-800 underline"
+                to={`/maintenance/scan?work_order=${wo.id}`}
+              >
+                Quét QR để mở checklist
+              </Link>
+            ) : filling ? (
               <ChecklistForm
                 key={wo.id}
                 api={api}

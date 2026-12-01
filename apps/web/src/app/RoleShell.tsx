@@ -141,6 +141,11 @@ export function RoleShell() {
               {role.code === 'TECH' ? 'Việc bảo trì của tôi' : 'Bảo trì định kỳ'}
             </Link>
           )}
+          {role?.code === 'TECH' && (
+            <Link className="block min-h-12 py-3 text-teal-800 underline" to="/maintenance/scan">
+              Quét QR thiết bị
+            </Link>
+          )}
           {role &&
             ['RESIDENT', 'ADMIN_CSKH', 'BQL_HEAD', 'ACCOUNTANT', 'GUARD'].includes(role.code) && (
               <Link className="block min-h-12 py-3 text-teal-800 underline" to="/vehicles">
@@ -155,6 +160,11 @@ export function RoleShell() {
           {role?.code === 'GUARD' && (
             <Link className="block min-h-12 py-3 text-teal-800 underline" to="/gate">
               Quét QR tại chốt
+            </Link>
+          )}
+          {role && ['GUARD', 'BQL_HEAD', 'ADMIN_CSKH', 'SYSADMIN'].includes(role.code) && (
+            <Link className="block min-h-12 py-3 text-teal-800 underline" to="/gate/logs">
+              {role.code === 'GUARD' ? 'Nhật ký chốt và nhập bù' : 'Nhật ký ra vào'}
             </Link>
           )}
           {role?.code === 'RESIDENT' && (
