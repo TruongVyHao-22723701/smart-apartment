@@ -311,6 +311,7 @@ export class TicketService {
         ]),
       );
       if (query.status !== undefined) q = q.where('t.status', '=', query.status);
+      if (query.intake === true) q = q.where('t.status', 'in', ['new', 'reopened']);
       if (query.unit_id !== undefined) q = q.where('t.unit_id', '=', query.unit_id);
       if (query.building_id !== undefined) q = q.where('t.building_id', '=', query.building_id);
       if (query.overdue === true) {

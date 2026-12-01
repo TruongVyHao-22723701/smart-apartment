@@ -12,6 +12,7 @@ import {
   requestHash,
 } from '../../platform';
 import { ConfigReader } from '../cfg';
+import { BillingPeriodReader } from '../mtr';
 import {
   DEFAULT_LIMIT,
   ID,
@@ -86,11 +87,12 @@ const NOTICE_COLUMNS = [
   'n.reviewed_by',
 ] as const;
 
-export const noticeSummary = (r: NoticeRow) => ({
+export const noticeSummary = (r: NoticeRow, periodMonth: string) => ({
   id: r.id,
   unit_id: r.unit_id,
   building_id: r.building_id,
   period_id: r.period_id,
+  period_month: periodMonth,
   batch_id: r.batch_id,
   status: r.status,
   missing_reading: r.missing_reading,
@@ -164,7 +166,20 @@ export class NoticeService {
     private readonly config: ConfigReader,
     private readonly queue: JobQueuePort,
     private readonly approvals: ApprovalPort,
+    private readonly periods: BillingPeriodReader,
   ) {}
+
+  /**
+   * Period id → month (`YYYY-MM`, QA-06). Called only for notices the caller may already read, so a
+   * resident learns the month of their own notice without any right to read billing periods.
+   */
+  private async monthsOf(tx: TxContext, periodIds: string[]): Promise<Map<string, string>> {
+    const months = new Map<string, string>();
+    for (const id of new Set(periodIds)) {
+      months.set(id, (await this.periods.get(tx, id))?.code ?? '');
+    }
+    return months;
+  }
 
   /**
    * One SQL condition for what the caller may read (security §4: filtered in the query, never after).
@@ -204,8 +219,8 @@ export class NoticeService {
     const visible = await this.visibility(actor, requestId);
     const limit = query.limit ?? DEFAULT_LIMIT;
     const after = query.cursor === undefined ? undefined : decodeCursor(query.cursor);
-    const rows = await this.tx.run(async ({ db }) => {
-      let q = db
+    const { rows, months } = await this.tx.run(async (tx) => {
+      let q = tx.db
         .selectFrom('fee_notice as n')
         .select([...NOTICE_COLUMNS, dateText('n.due_date').as('due_date')])
         .orderBy('n.id')
@@ -217,11 +232,13 @@ export class NoticeService {
       if (query.batch_id !== undefined) q = q.where('n.batch_id', '=', query.batch_id);
       if (query.status !== undefined) q = q.where('n.status', '=', query.status);
       if (after !== undefined) q = q.where('n.id', '>', after);
-      return (await q.execute()) as unknown as NoticeRow[];
+      const found = (await q.execute()) as unknown as NoticeRow[];
+      const ids = found.map((r) => r.period_id);
+      return { rows: found, months: await this.monthsOf(tx, ids) };
     });
     const page = rows.slice(0, limit);
     return {
-      items: page.map(noticeSummary),
+      items: page.map((r) => noticeSummary(r, months.get(r.period_id) ?? '')),
       next_cursor: rows.length > limit ? encodeCursor(page[page.length - 1]!.id) : null,
     };
   }
@@ -243,6 +260,7 @@ export class NoticeService {
     if (!row) throw notFound();
     const lines = await loadLines(tx, [id]);
     const types = new Map((await this.config.feeTypes(tx)).map((t) => [t.id, t]));
+    const months = await this.monthsOf(tx, [row.period_id]);
     // A notice approved on its own (a replacement, D-075) has its own chain; a batch notice has none.
     const chain = await this.approvals.listForSubject(tx, { subjectType: FN, subjectId: id });
     const round = chain.reduce((m, a) => Math.max(m, a.round), 0);
@@ -256,7 +274,7 @@ export class NoticeService {
           b.step - a.step,
       )[0];
     return {
-      ...noticeSummary(row),
+      ...noticeSummary(row, months.get(row.period_id) ?? ''),
       version: row.version,
       replaces_notice_id: row.replaces_notice_id,
       submitted_by: row.submitted_by,

@@ -174,6 +174,116 @@ describe('S01-4 RES screens', () => {
       ),
     );
   });
+  it('QA-08: the approval queue names the person and the unit', async () => {
+    mock.user = { id: '1', roles: [{ role_code: 'BQL_HEAD' }] };
+    const list = mock.get.getMockImplementation()!;
+    mock.get.mockImplementation(async (path: string) =>
+      path === '/persons/{id}'
+        ? { data: { id: '21', full_name: 'Nguyễn Văn Demo-21' } }
+        : list(path),
+    );
+    show();
+    expect(await screen.findByText('Nguyễn Văn Demo-21 (#21) / A-101')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Duyệt #31' }));
+    expect(screen.getByText(/cá nhân Nguyễn Văn Demo-21 \(#21\), căn A-101/)).toBeTruthy();
+  });
+  it('QA-08: a name the server refuses leaves the number', async () => {
+    mock.user = { id: '1', roles: [{ role_code: 'BQL_HEAD' }] };
+    const list = mock.get.getMockImplementation()!;
+    mock.get.mockImplementation(async (path: string) => {
+      if (path === '/persons/{id}') throw new ApiProblem(404, 'NOT_FOUND', { message: 'Không có' });
+      return list(path);
+    });
+    show();
+    expect(await screen.findByText('#21 / A-101')).toBeTruthy();
+  });
+  it('QA-08: HC finds the person by name; Enter searches without saving', async () => {
+    const list = mock.get.getMockImplementation()!;
+    mock.get.mockImplementation(async (path: string) =>
+      path === '/persons'
+        ? { data: { items: [{ id: '21', full_name: 'Nguyễn Văn Demo-21' }], next_cursor: null } }
+        : list(path),
+    );
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'A-101' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo quan hệ cư trú' }));
+    const code = screen.getByLabelText('Mã cá nhân') as HTMLInputElement;
+    fireEvent.change(code, { target: { value: '99' } });
+    const search = screen.getByLabelText('Tìm cá nhân theo họ tên');
+    fireEvent.change(search, { target: { value: 'Demo' } });
+    expect(fireEvent.keyDown(search, { key: 'Enter' })).toBe(false);
+    const choice = await screen.findByLabelText('Chọn cá nhân');
+    expect(mock.get).toHaveBeenCalledWith('/persons', { params: { query: { q: 'Demo' } } });
+    // The code typed before the search is cleared, so it cannot be sent by mistake.
+    expect(code.value).toBe('');
+    fireEvent.change(choice, { target: { value: '21' } });
+    expect(code.value).toBe('21');
+    expect(mock.post).not.toHaveBeenCalled();
+  });
+  it('QA-08: changing the searched name drops the picked code, not a typed one', async () => {
+    const list = mock.get.getMockImplementation()!;
+    mock.get.mockImplementation(async (path: string) =>
+      path === '/persons'
+        ? { data: { items: [{ id: '21', full_name: 'Nguyễn Văn Demo-21' }], next_cursor: null } }
+        : list(path),
+    );
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'A-101' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo quan hệ cư trú' }));
+    const code = screen.getByLabelText('Mã cá nhân') as HTMLInputElement;
+    const search = screen.getByLabelText('Tìm cá nhân theo họ tên');
+    fireEvent.change(search, { target: { value: 'Demo' } });
+    fireEvent.keyDown(search, { key: 'Enter' });
+    fireEvent.change(await screen.findByLabelText('Chọn cá nhân'), { target: { value: '21' } });
+    expect(code.value).toBe('21');
+    fireEvent.change(search, { target: { value: 'Người khác' } });
+    expect(code.value).toBe('');
+    expect(screen.queryByLabelText('Chọn cá nhân')).toBeNull();
+    fireEvent.change(code, { target: { value: '99' } });
+    fireEvent.change(search, { target: { value: 'Người khác nữa' } });
+    expect(code.value).toBe('99');
+  });
+  it('QA-08: "load more" reads only new names; another account reads them again', async () => {
+    mock.user = { id: '1', roles: [{ role_code: 'BQL_HEAD' }] };
+    const list = mock.get.getMockImplementation()!;
+    mock.get.mockImplementation(
+      async (
+        path: string,
+        init?: { params?: { path?: { id: string }; query?: { cursor?: string } } },
+      ) => {
+        if (path === '/persons/{id}') {
+          const id = init!.params!.path!.id;
+          return { data: { id, full_name: `Người Demo-${id}` } };
+        }
+        if (path === '/residencies')
+          return init?.params?.query?.cursor
+            ? {
+                data: {
+                  items: [{ ...relation, id: '32', person_id: '22' }],
+                  next_cursor: null,
+                },
+              }
+            : { data: { items: [relation], next_cursor: 'p2' } };
+        return list(path);
+      },
+    );
+    const reads = () =>
+      mock.get.mock.calls
+        .filter(([path]) => path === '/persons/{id}')
+        .map(([, init]) => init.params.path.id as string);
+    const view = show();
+    await screen.findByText('Người Demo-21 (#21) / A-101');
+    fireEvent.click(screen.getByRole('button', { name: 'Tải thêm' }));
+    await screen.findByText('Người Demo-22 (#22) / A-101');
+    expect(reads()).toEqual(['21', '22']);
+    mock.user = { id: '2', roles: [{ role_code: 'BQL_HEAD' }] };
+    view.rerender(
+      <MemoryRouter>
+        <ResidencyPage />
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(reads()).toEqual(['21', '22', '21', '22']));
+  });
   it('does not claim success or automatically replay an uncertain write', async () => {
     mock.post.mockRejectedValue(new TypeError('network'));
     show();

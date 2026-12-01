@@ -248,7 +248,7 @@ Route duyệt do FEE phục vụ (data-model §6A cơ chế A: FEE điều phố
 | Endpoint | Mô tả | Quyền (action) | Idem | FR |
 |---|---|---|---|---|
 | `POST /tickets` | Tạo phản ánh (cư dân hoặc nhập hộ) | `ticket.create`, `ticket.create_on_behalf` | I | FR-TKT-01 |
-| `GET /tickets` | Danh sách (lọc theo phạm vi) | `ticket.read`, `ticket.read_own`, `ticket.read_assigned`, `ticket_summary.read` | - | FR-TKT-01, FR-TKT-05 |
+| `GET /tickets` | Danh sách (lọc theo phạm vi; `intake=true`: chỉ Mới và Mở lại, QA-15) | `ticket.read`, `ticket.read_own`, `ticket.read_assigned`, `ticket_summary.read` | - | FR-TKT-01, FR-TKT-05 |
 | `GET /tickets/{id}` | Chi tiết + lịch sử + gợi ý AI | `ticket.read`, `ticket.read_own`, `ticket.read_assigned` | - | FR-TKT-04, FR-AI-01 |
 | `PATCH /tickets/{id}` | Phân loại phạm vi xử lý, cập nhật | `ticket.update`, `ticket.triage` | - | FR-TKT-02, FR-TKT-09 |
 | `GET /tickets/{id}/assignees` | Kỹ thuật phân công được: mã tài khoản, họ tên (D-140) | `ticket.assign` | - | FR-TKT-03 |

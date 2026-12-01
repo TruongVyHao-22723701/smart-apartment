@@ -496,6 +496,14 @@ describe.skipIf(!hasDb)('TKT tickets and work orders (T08-S09)', { timeout: 120_
     const refused = await post(res1, `/tickets/${late}/reopen`, { reason: 'Quá muộn' }).expect(409);
     expect(refused.body.code).toBe('REOPEN_WINDOW_PASSED');
     expect((await trow(late)).status).toBe('closed');
+    // QA-15: the desk queue holds new and reopened tickets, nothing else, inside the caller's scope.
+    const queue = await get(hcA, '/tickets?intake=true&limit=100').expect(200);
+    const rows = queue.body.items as { id: string; status: string }[];
+    expect(rows.map((t) => t.id)).toContain(id);
+    expect(rows.map((t) => t.id)).not.toContain(late);
+    expect(rows.every((t) => t.status === 'new' || t.status === 'reopened')).toBe(true);
+    const other = await get(hcB, '/tickets?intake=true&limit=100').expect(200);
+    expect((other.body.items as { id: string }[]).map((t) => t.id)).not.toContain(id);
   });
 
   it('FR-TKT-06: an unconfirmed ticket closes by itself, once, and can be reopened (idempotent job)', async () => {

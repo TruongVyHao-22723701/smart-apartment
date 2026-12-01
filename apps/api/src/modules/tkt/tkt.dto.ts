@@ -235,6 +235,11 @@ export class ListTicketsQuery {
   @IsOptional()
   @IsIn(TICKET_STATUSES)
   status?: TicketStatus;
+  @ApiProperty({ required: false, description: 'Chỉ ticket chờ tiếp nhận: Mới và Mở lại' })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) => value === 'true' || value === true)
+  @IsBoolean()
+  intake?: boolean;
   @ApiProperty({ required: false })
   @IsOptional()
   @Matches(ID)
