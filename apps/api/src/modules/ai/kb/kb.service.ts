@@ -268,8 +268,13 @@ export class KbService {
       this.policy.scopeFor(actor, READ),
     ]);
     // Per building, by the rights held there: writing or approving shows every version,
-    // reading alone shows no draft.
-    const filter = sql<SqlBool>`(${within(managed)} or ${within(approvable)} or (${within(readable)} and v.status <> 'draft'))`;
+    // reading alone shows no draft. RV-07(a): any building-scoped kb right (manage included)
+    // also reads the project-wide versions past draft; project drafts stay with global ones.
+    const inBuilding = [managed, approvable, readable].some(
+      (s) => s.kind === 'buildings' && s.ids.length > 0,
+    );
+    const shared = inBuilding ? sql<SqlBool>`d.scope_building_id is null` : sql<SqlBool>`false`;
+    const filter = sql<SqlBool>`(${within(managed)} or ${within(approvable)} or ((${within(readable)} or ${shared}) and v.status <> 'draft'))`;
     return this.tx.run(async (tx) => {
       const rows = await tx.db
         .selectFrom('kb_document as d')
