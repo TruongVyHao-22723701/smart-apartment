@@ -512,6 +512,48 @@ describe.skipIf(!hasDb)('MNT scheduled maintenance (T08-S11)', { timeout: 120_00
       clock.set(NOW);
     });
 
+    it('approving a version in force today makes its task at once, and the job adds no second one (QA-17)', async () => {
+      clock.set(NOW);
+      const asset = await makeAsset();
+      const plan = await approvedPlan(asset);
+      const made = await tasksOf(asset);
+      expect(made).toHaveLength(1);
+      expect(made[0]).toMatchObject({ plan_id: plan, due: TODAY, status: 'assigned' });
+      expect(await woOf(made[0]!.id)).toMatchObject({
+        status: 'assigned',
+        shift: 'morning',
+        assignee_id: made[0]!.assignee_id,
+      });
+      await generate();
+      await generate();
+      expect((await tasksOf(asset)).map((t) => t.id)).toEqual([made[0]!.id]);
+    });
+
+    it('a version that starts tomorrow makes nothing when approved; the job does on its day (QA-17)', async () => {
+      clock.set(NOW);
+      const asset = await makeAsset();
+      await approvedPlan(asset, { effective_from: day(1) });
+      expect(await tasksOf(asset)).toEqual([]);
+      await generate(1);
+      expect((await tasksOf(asset)).map((t) => t.due)).toEqual([day(1)]);
+      clock.set(NOW);
+    });
+
+    it('with the BQT step the task appears only when the last step approves (QA-17)', async () => {
+      clock.set(NOW);
+      const asset = await makeAsset();
+      bqt.on = true;
+      try {
+        const made = await post(techA1, '/maintenance-plans', planBody(asset)).expect(201);
+        await post(bqlA, `/maintenance-plans/${made.body.id}/approve`).expect(200);
+        expect(await tasksOf(asset)).toEqual([]);
+        await post(bqtRep, `/maintenance-plans/${made.body.id}/approve`).expect(200);
+        expect((await tasksOf(asset)).map((t) => t.due)).toEqual([TODAY]);
+      } finally {
+        bqt.on = false;
+      }
+    });
+
     it('only the version in force generates; a pending or future version does not', async () => {
       clock.set(NOW);
       const asset = await makeAsset();
@@ -540,12 +582,12 @@ describe.skipIf(!hasDb)('MNT scheduled maintenance (T08-S11)', { timeout: 120_00
     it('an ended asset generates nothing; with no Kỹ thuật in the building the task waits unassigned', async () => {
       clock.set(NOW);
       const ended = await makeAsset();
-      await approvedPlan(ended);
+      await approvedPlan(ended, { effective_from: day(1) });
       const end = await post(techA1, '/asset-changes', { action: 'end', asset_id: ended }).expect(
         201,
       );
       await post(bqlA, `/asset-changes/${end.body.id}/approve`).expect(200);
-      await generate();
+      await generate(1);
       expect(await tasksOf(ended)).toEqual([]);
       const lonely = (
         await owner.query(

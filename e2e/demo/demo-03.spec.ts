@@ -112,10 +112,7 @@ test('DEMO-03 scheduled maintenance from plan to linked ticket, wrong person ref
     await expect.poll(planStatus).toBe('approved');
 
     // 3. Falls due → work order (FR-MNT-03).
-    // finding DEMO-03: `mnt.generate` runs once per Vietnam day (00:05) and neither approval nor any
-    // screen or API starts it again, so a plan approved during the demo yields no work that day.
-    // Test-only trigger: forget today's run, the scheduler (15 s tick) enqueues it again.
-    await sql(`DELETE FROM job_queue WHERE kind = 'mnt.generate' AND status <> 'running'`);
+    // The plan is in force today, so the approval itself made today's task (QA-17).
     const myTask = async () =>
       (await api<{ items: Task[] }>(tech, 'GET', '/maintenance-tasks?limit=100')).items.find(
         (t) => t.asset_code === code,
@@ -124,9 +121,7 @@ test('DEMO-03 scheduled maintenance from plan to linked ticket, wrong person ref
       (await api<{ items: Task[] }>(bql, 'GET', '/maintenance-tasks?limit=100')).items.find(
         (t) => t.asset_code === code,
       );
-    await expect
-      .poll(async () => (await generated())?.work_order_id ?? null, { timeout: 60_000 })
-      .not.toBeNull();
+    expect((await generated())?.work_order_id ?? null).not.toBeNull();
     const task = (await myTask())!;
     expect(task).toMatchObject({ due_date: today, status: 'assigned' });
     const wo = task.work_order_id!;

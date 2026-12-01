@@ -6,7 +6,7 @@ thêm **một dòng** vào đầu `docs/plan/state-history.md` §1 và sửa dò
 **Updated:** 01/12/2026 (coordinator 10) · **Phase:** NƯỚC RÚT CUỐI 01–04/12, bảo vệ ≈ 05/12. Lịch và quy tắc: **`docs/plan/final-sprint-01-12.md`** (đọc trước khi làm task). Không chạy bộ test cục bộ, CI `checks` là cổng (D-137); đồng bộ main bằng `npm run sync:main -- --push` (D-138). S20 cắt (D-117).
 **Đã trên `main` (01/12):** đến #203: S14-3, S14-4 + S15-1 QR, S16-2 (A1 + gợi ý đội), S17 FAQ, S19 OCR (D-139, ảnh tổng hợp 97/100, mặc định tắt), Web Push (D-135, mặc định tắt), FE BQT/thu–công nợ/quản trị/cư dân, spec DEMO-01…08, sửa menu cư dân + lô phí BQT (#199), cột duyệt chuyển đồ + seed tiện ích/hỏi đáp (#202), CSKH chọn Kỹ thuật theo họ tên (#203, D-140). `ci` và `e2e` xanh tại `457cd67`; `e2e` tại `534d109` đỏ ở DEMO-01 (lỗi chập chờn, đang chạy lại); spec không có `fixme`/`skip`.
 **Đang mở:** không có PR mã; không còn session con đang làm.
-**QA (`docs/plan/qa-findings-0312.md`):** không còn lỗi chặn; mức Cao còn QA-17 (lập và duyệt kế hoạch bảo trì trước ngày diễn). Vừa chưa sửa: QA-09, 13, 25, 26, 33, 34. Follow-up: RV-02…06 của #199, 4 nit #195.
+**QA (`docs/plan/qa-findings-0312.md`):** không còn lỗi chặn; mức Cao còn QA-17 (lập và duyệt kế hoạch bảo trì trước ngày diễn). Vừa chưa sửa: QA-09, 13, 25, 26, 33, 34. Follow-up: RV-02…06 của #199, 4 nit #195. QA-17 đang sửa ở `claude/qa-17-generate` (`docs/plan/handoff-qa-17.md`).
 **Next:** (nếu người dùng đồng ý) sửa lỗi mức Vừa → DEP-02/03 (chờ VPS; chưa có thì demo LAN, `ops/https/README.md`) · code freeze tối 03/12 · RC 04/12 (sao lưu + diễn tập khôi phục, tài liệu).
 Coordinator merge theo D-110 nới bởi D-137; bàn giao: `docs/plan/handoff-coordinator.md`.
 
