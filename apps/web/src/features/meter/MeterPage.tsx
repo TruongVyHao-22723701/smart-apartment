@@ -319,16 +319,17 @@ function ReadingForm({
   typed.current = value;
   const fromOcr = suggestion !== null && Number(value.replace(',', '.')) === suggestion;
 
+  // `undefined` = no answer (offline, server error): not the same as switched off.
   const ocrEnabled = useCallback(
     () =>
       api.client
         .GET('/meter-readings/ocr-status')
-        .then(({ data }) => data?.enabled === true)
-        .catch(() => false),
+        .then(({ data }) => data?.enabled)
+        .catch(() => undefined),
     [api],
   );
   useEffect(() => {
-    void ocrEnabled().then(setOcrOn);
+    void ocrEnabled().then((enabled) => setOcrOn(enabled === true));
   }, [ocrEnabled]);
 
   function dropSuggestion() {
@@ -407,7 +408,7 @@ function ReadingForm({
         await saving;
       } catch (error) {
         // Switched off while the form was open (kill switch): back to typing the number.
-        if (source === 'ocr' && !(await ocrEnabled())) {
+        if (source === 'ocr' && (await ocrEnabled()) === false) {
           setOcrOn(false);
           setValue('');
           dropSuggestion();
@@ -430,7 +431,11 @@ function ReadingForm({
         <SelectField
           label="Đồng hồ"
           value={meterId}
-          onChange={(e) => setMeterId(e.target.value)}
+          onChange={(e) => {
+            setMeterId(e.target.value);
+            // The confirmation was given for the meter chosen then.
+            setConfirmed(false);
+          }}
           required
         >
           <option value="">Chọn đồng hồ</option>

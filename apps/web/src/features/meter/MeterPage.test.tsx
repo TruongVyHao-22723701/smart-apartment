@@ -160,6 +160,22 @@ describe('S19 OCR suggestion (FR-OCR-01/02)', () => {
     expect(saved()[0]![1].body).toMatchObject({ source: 'manual', value_m3_x1000: 128000 });
   });
 
+  it('keeps the confirmed number when a save fails and the OCR status cannot be read', async () => {
+    enable(true);
+    await attach('Chụp/Tải ảnh đồng hồ (bắt buộc)');
+    await waitFor(() => expect(value().value).toBe('123'));
+    mocked.get.mockRejectedValue(new Error('offline'));
+    mocked.post.mockImplementation(async (path: string) => {
+      if (path === '/files') return { data: { id: '55' } };
+      throw new Error('offline');
+    });
+    fireEvent.click(screen.getByLabelText('Tôi đã đối chiếu số này với ảnh'));
+    save();
+    expect(await screen.findByText(/Chưa biết kết quả thao tác/)).toBeTruthy();
+    expect(value().value).toBe('123');
+    expect(screen.getByLabelText('Tôi đã đối chiếu số này với ảnh')).toBeTruthy();
+  });
+
   it('falls back to typing when the engine fails', async () => {
     enable(true);
     mocked.ocr.mockRejectedValue(new Error('wasm'));
