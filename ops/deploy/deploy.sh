@@ -163,7 +163,8 @@ if [ "$ACTION" = prepare ]; then
   exit 0
 fi
 
-[ "$ENVNAME" != prod ] || prod_gate
+# A plain `if`: inside `a || f` the shell would ignore set -e for the whole function.
+if [ "$ENVNAME" = prod ]; then prod_gate; fi
 
 if [ "$ACTION" = deploy ]; then
   # Migrate first: a failure stops here and the running containers stay untouched.

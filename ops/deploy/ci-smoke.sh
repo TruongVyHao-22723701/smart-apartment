@@ -127,12 +127,14 @@ edge() {
     AOP_MODE="$1" docker compose -p sa-edge -f "$HERE/edge/compose.yaml" up -d --force-recreate
 }
 call() {
-  curl -sS --max-time 10 --retry 10 --retry-delay 2 --retry-connrefused --cacert "$SA_ROOT/origin-trust.pem" \
+  curl -sS --fail --max-time 10 --cacert "$SA_ROOT/origin-trust.pem" \
     --resolve app.example.test:443:127.0.0.1 "$@" https://app.example.test/api/v1/ready
 }
+# Retries only while the proxy is starting.
+wait_ready() { call --retry 15 --retry-delay 2 --retry-all-errors "$@" | grep -q '"status":"ready"'; }
 edge off
-call | grep -q ready || fail "edge AOP=off không trả ready"
+wait_ready || fail "edge AOP=off không trả ready"
 edge on
-call --cert "$C/client.pem" --key "$C/client.key" | grep -q ready || fail "edge AOP=on từ chối chứng chỉ client hợp lệ"
+wait_ready --cert "$C/client.pem" --key "$C/client.key" || fail "edge AOP=on từ chối chứng chỉ client hợp lệ"
 if call > /dev/null 2>&1; then fail "edge AOP=on nhận kết nối không có chứng chỉ client"; fi
 ok "edge: AOP off nhận, AOP on chỉ nhận chứng chỉ client do CA của mình ký"

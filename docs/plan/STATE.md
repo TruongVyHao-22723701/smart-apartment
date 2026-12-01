@@ -10,6 +10,8 @@ thêm **một dòng** vào đầu `docs/plan/state-history.md` §1 và sửa dò
 **Next:** (nếu người dùng đồng ý) sửa lỗi mức Vừa → DEP-02/03 (chờ VPS; chưa có thì demo LAN, `ops/https/README.md`) · code freeze tối 03/12 · RC 04/12 (sao lưu + diễn tập khôi phục, tài liệu).
 Coordinator merge theo D-110 nới bởi D-137; bàn giao: `docs/plan/handoff-coordinator.md`.
 
+DEP-02/03 đang làm trên `claude/dep-02-03-9b7057` (chưa PR): `docs/plan/handoff-dep-02-03.md`.
+
 ## Chờ người dùng
 - VPS + domain + Cloudflare + secret trên VPS (gồm khóa VAPID), cho DEP-02/03 (`ops/deploy/README.md`); cách nạp dữ liệu tổng hợp lên môi trường online (DEP-03);
 - Thiết bị thật (`L0B-11`, PoC-6): HTTPS demo, cài PWA, camera/QR trên Android và iPhone, Web Push;
