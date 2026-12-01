@@ -308,6 +308,69 @@ function ReadingForm({
   useEffect(() => setOn(period.cutoff_date), [period.cutoff_date]);
   const chosen = meters.find((m) => m.id === meterId);
 
+  // FR-OCR-01/02: OCR only suggests. The number is sent as `ocr` only while it is unchanged and the person
+  // has ticked that they checked it; anything typed or edited is a manual entry.
+  const [ocrOn, setOcrOn] = useState(false);
+  const [suggestion, setSuggestion] = useState<number | null>(null);
+  const [confirmed, setConfirmed] = useState(false);
+  const [ocrNote, setOcrNote] = useState('');
+  const photoTurn = useRef(0);
+  const typed = useRef(value);
+  typed.current = value;
+  const fromOcr = suggestion !== null && Number(value.replace(',', '.')) === suggestion;
+
+  const ocrEnabled = useCallback(
+    () =>
+      api.client
+        .GET('/meter-readings/ocr-status')
+        .then(({ data }) => data?.enabled === true)
+        .catch(() => false),
+    [api],
+  );
+  useEffect(() => {
+    void ocrEnabled().then(setOcrOn);
+  }, [ocrEnabled]);
+
+  function dropSuggestion() {
+    photoTurn.current += 1;
+    setSuggestion(null);
+    setConfirmed(false);
+    setOcrNote('');
+  }
+
+  async function choosePhoto(file: File | null) {
+    setPhoto(file);
+    setMissingPhoto(false);
+    // A suggestion belongs to its photo.
+    if (fromOcr) {
+      setValue('');
+      typed.current = '';
+    }
+    dropSuggestion();
+    if (!file || !ocrOn) return;
+    const turn = photoTurn.current;
+    setOcrNote('Đang đọc số từ ảnh trên thiết bị…');
+    let note: string;
+    try {
+      const { readMeterPhoto } = await import('./ocr/engine');
+      const found = await readMeterPhoto(file);
+      if (turn !== photoTurn.current) return;
+      if (!found) {
+        note = 'Không đọc được số từ ảnh. Vui lòng nhập tay.';
+      } else if (typed.current !== '') {
+        note = `Đọc từ ảnh: ${Number(found.digits)} m³. Ô số đọc đã có giá trị nên không ghi đè.`;
+      } else {
+        setValue(String(Number(found.digits)));
+        setSuggestion(Number(found.digits));
+        note = 'Gợi ý — kiểm tra lại. Chỉ đọc phần m³ nguyên, không đọc số đỏ.';
+      }
+    } catch {
+      if (turn !== photoTurn.current) return;
+      note = 'Không chạy được OCR trên thiết bị này. Vui lòng nhập tay.';
+    }
+    setOcrNote(note);
+  }
+
   function submit(e: FormEvent) {
     e.preventDefault();
     if (!photo) {
@@ -316,6 +379,8 @@ function ReadingForm({
     }
     const number = Number(value.replace(',', '.'));
     if (!chosen || !Number.isFinite(number) || number < 0) return;
+    if (fromOcr && !confirmed) return;
+    const source = fromOcr ? 'ocr' : 'manual';
     void run('Đã lưu chỉ số', async () => {
       const form = new FormData();
       form.set('file', photo);
@@ -326,8 +391,9 @@ function ReadingForm({
         bodySerializer: (b) => b as unknown as FormData,
       });
       if (!file) throw new Error('upload failed');
-      await api.client.POST('/meter-readings', {
+      const saving = api.client.POST('/meter-readings', {
         body: {
+          source,
           meter_id: chosen.id,
           period_id: period.id,
           value_m3_x1000: Math.round(number * 1000),
@@ -337,9 +403,21 @@ function ReadingForm({
         },
         headers: { 'Idempotency-Key': key.current },
       });
+      try {
+        await saving;
+      } catch (error) {
+        // Switched off while the form was open (kill switch): back to typing the number.
+        if (source === 'ocr' && !(await ocrEnabled())) {
+          setOcrOn(false);
+          setValue('');
+          dropSuggestion();
+        }
+        throw error;
+      }
       key.current = crypto.randomUUID();
       setValue('');
       setPhoto(null);
+      dropSuggestion();
     });
   }
 
@@ -362,13 +440,44 @@ function ReadingForm({
             </option>
           ))}
         </SelectField>
+        <ImagePicker
+          label={ocrOn ? 'Chụp/Tải ảnh đồng hồ (bắt buộc)' : 'Ảnh đồng hồ (bắt buộc)'}
+          maxBytes={MAX_PHOTO}
+          onChange={(f) => void choosePhoto(f)}
+          disabled={busy}
+        />
+        {missingPhoto && (
+          <p role="alert" className="text-red-800">
+            Vui lòng bổ sung ảnh trước khi gửi.
+          </p>
+        )}
+        {ocrNote && (
+          <p role="status" className="rounded-lg bg-amber-50 p-3 text-amber-900">
+            {ocrNote}
+          </p>
+        )}
         <TextField
           label="Số đọc (m³)"
           inputMode="decimal"
           value={value}
-          onChange={(e) => setValue(e.target.value)}
+          onChange={(e) => {
+            setValue(e.target.value);
+            setConfirmed(false);
+          }}
           required
         />
+        {fromOcr && (
+          <label className="flex items-center gap-3">
+            <input
+              type="checkbox"
+              className="size-5"
+              checked={confirmed}
+              onChange={(e) => setConfirmed(e.target.checked)}
+              required
+            />
+            Tôi đã đối chiếu số này với ảnh
+          </label>
+        )}
         <TextField
           label="Ngày đo"
           type="date"
@@ -386,20 +495,6 @@ function ReadingForm({
           <option value="period_close">Chốt kỳ</option>
           <option value="mid_period">Giữa kỳ (chuyển nhà)</option>
         </SelectField>
-        <ImagePicker
-          label="Ảnh đồng hồ (bắt buộc)"
-          maxBytes={MAX_PHOTO}
-          onChange={(f) => {
-            setPhoto(f);
-            setMissingPhoto(false);
-          }}
-          disabled={busy}
-        />
-        {missingPhoto && (
-          <p role="alert" className="text-red-800">
-            Vui lòng bổ sung ảnh trước khi gửi.
-          </p>
-        )}
         <Button type="submit" disabled={busy}>
           Lưu chỉ số
         </Button>

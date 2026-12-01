@@ -18,3 +18,4 @@ export {
   type UnitSeriesPoint,
   type WaterSeriesPeriod,
 } from './water-series.reader';
+export { OcrGate } from './ocr.gate';

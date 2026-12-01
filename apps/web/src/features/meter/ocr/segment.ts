@@ -141,7 +141,13 @@ function glyphCandidates(image: Raster, mask: Uint8Array): Glyph[] {
     let ownRed = 0;
     for (let k = 0; k < tail; k++) if (isRed(data, queue[k]!)) ownRed++;
     if (red / area > 0.3 || ownRed / tail > 0.4) continue;
-    found.push({ pixels: queue.slice(0, tail), cx: (minX + maxX) / 2, cy: (minY + maxY) / 2, w, h });
+    found.push({
+      pixels: queue.slice(0, tail),
+      cx: (minX + maxX) / 2,
+      cy: (minY + maxY) / 2,
+      w,
+      h,
+    });
   }
   return found;
 }
@@ -250,8 +256,7 @@ function holds(outer: Glyph[], inner: Glyph[]): boolean {
   if (inner.length < 3) return false;
   const inside = inner.filter((g) =>
     outer.some(
-      (o) =>
-        g.h < o.h * 0.85 && Math.abs(g.cx - o.cx) < o.w / 2 && Math.abs(g.cy - o.cy) < o.h / 2,
+      (o) => g.h < o.h * 0.85 && Math.abs(g.cx - o.cx) < o.w / 2 && Math.abs(g.cy - o.cy) < o.h / 2,
     ),
   );
   return inside.length >= Math.max(3, Math.ceil(inner.length * 0.6));
