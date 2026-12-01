@@ -15,9 +15,8 @@ Lý do: ngữ cảnh ≈ 271k (D-119). Xóa tệp này trên nhánh trước khi
 - Xong: QA-01, QA-07, QA38-01, QA38-04; `qa-findings-0312.md` và `qa-38-opus.md` đã cập nhật.
 - Đạt ở máy: typecheck, lint, format:check, deps:check, openapi:check, `MeterPage.test.tsx` 11/11. Test API chưa chạy
   cục bộ (CI `checks` là cổng). e2e chưa chạy.
-- Chờ: (a) CI; (b) review opus đang chạy ở session cũ, agent ghi
-  `E:/SmartApartment/.claude/worktrees/gallant-brahmagupta-fdb20e/docs/reviews/qa-0312-meter-qr-opus.md`
-  (session cũ sẽ nhắn khi xong; chép tệp vào nhánh, điền Author response, sửa High/Medium, re-check).
+- Review opus xong: 0 High, 0 Medium, 3 Low (`docs/reviews/qa-0312-meter-qr-opus.md`, đã điền Author response).
+- Còn: xóa tệp bàn giao này khỏi nhánh, đợi CI xanh trên head, báo coordinator.
 
 ## Phần 2: retention (nhánh mới từ `origin/main`, PR riêng)
 - Gói thay đổi của sonnet-engineer, **chưa áp vào repo**, ở thư mục
