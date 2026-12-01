@@ -56,3 +56,4 @@ Cập nhật bằng skill `session-retro`. Định dạng: `[tag] điều xảy 
 - [thiết kế] Bí mật trong phản hồi idempotency (mã QR) → lưu body đã lược bí mật (`strip`), replay dựng lại bằng HMAC (`passToken`); không lưu thô, không mã hóa phục hồi được.
 - [quy-trình] S18-1: chạy `npm test` đầy đủ khi máy có ≥3 session/DB khác thì fee/mnt timeout hàng loạt và vitest treo; chạy theo thư mục liên quan, để CI chạy toàn bộ, và kill node theo đường dẫn worktree.
 - [lỗi] Bash heredoc dài nhiều tệp lỗi 'unexpected EOF'; dùng Write cho từng tệp.
+- [token] Nhận nhánh bàn giao: `ls docs/reviews` trước khi gọi opus (handoff có thể cũ, review vòng trước đã có) và đọc code rate limit theo bucket (hai bước chung `extra` là chung hạn mức, S14-3 RV-01).
