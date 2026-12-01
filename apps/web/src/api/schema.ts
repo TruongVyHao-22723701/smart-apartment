@@ -5306,8 +5306,11 @@ export interface components {
              * @example 2026-11-10
              */
             effective_from: string;
-            /** @description Mã ca giao việc (shift.<mã>) */
-            shift?: string;
+            /**
+             * @description Mã ca giao việc (shift.<mã>); bỏ trống = cả ngày
+             * @enum {string}
+             */
+            shift?: "morning" | "afternoon" | "night";
             /** @description Tên checklist; mặc định theo thiết bị */
             checklist_name?: string;
             items: components["schemas"]["ChecklistItemInputDto"][];

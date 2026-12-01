@@ -16,6 +16,7 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
+import { SHIFT_FALLBACK } from './asset-qr.settings';
 import { ID, MAX_LIMIT } from './mnt.common';
 
 export const TASK_STATUSES = ['due', 'assigned', 'submitted', 'done', 'overdue'] as const;
@@ -174,9 +175,14 @@ export class CreatePlanDto {
   @ApiProperty({ example: '2026-11-10', description: 'Ngày hiệu lực, không trước hôm nay' })
   @Matches(DATE)
   effective_from!: string;
-  @ApiProperty({ required: false, description: 'Mã ca giao việc (shift.<mã>)' })
+  // Only codes that can open a scan: any other one would leave the work order closed for good (FR-QR-02).
+  @ApiProperty({
+    required: false,
+    enum: Object.keys(SHIFT_FALLBACK),
+    description: 'Mã ca giao việc (shift.<mã>); bỏ trống = cả ngày',
+  })
   @IsOptional()
-  @Matches(/^[A-Za-z0-9_]{1,20}$/)
+  @IsIn(Object.keys(SHIFT_FALLBACK))
   shift?: string;
   @ApiProperty({ required: false, description: 'Tên checklist; mặc định theo thiết bị' })
   @IsOptional()

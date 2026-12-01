@@ -402,6 +402,17 @@ describe.skipIf(!hasDb)('MNT equipment QR (T08-S15-1)', { timeout: 120_000 }, ()
       expect(rows[0].after_data).toMatchObject({ manual: false, asset_id: wo.asset });
     });
 
+    it('a plan takes only a shift code that can open a scan', async () => {
+      const { asset } = await freshWorkOrder();
+      await post(techA1, '/maintenance-plans', {
+        asset_id: asset,
+        interval_days: 7,
+        effective_from: TODAY,
+        shift: 'CA_SANG',
+        items: [{ text: 'Kiểm tra bơm', photo_required: false }],
+      }).expect(400);
+    });
+
     it('a scan that names no work order opens the oldest due task first', async () => {
       const wo = await freshWorkOrder();
       const older = (

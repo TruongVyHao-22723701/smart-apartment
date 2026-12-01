@@ -26093,7 +26093,12 @@
           },
           "shift": {
             "type": "string",
-            "description": "Mã ca giao việc (shift.<mã>)"
+            "enum": [
+              "morning",
+              "afternoon",
+              "night"
+            ],
+            "description": "Mã ca giao việc (shift.<mã>); bỏ trống = cả ngày"
           },
           "checklist_name": {
             "type": "string",
