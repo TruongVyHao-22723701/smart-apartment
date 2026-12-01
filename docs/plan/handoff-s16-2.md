@@ -3,7 +3,7 @@
 Nhánh `claude/s16-2-ticket-suggest` (cắt từ origin/main 13/11). Brief S16: `docs/handoff/codex/slice-17-s16.md` §2. Plan §7 `T08-S16-2`.
 
 ## Đã làm (13/11, chưa PR)
-- Migration `db/migrations/20261113180000_ai_suggestion.sql` (bảng `ai_suggestion` + khóa `ai.a1.confidence_threshold`); `db:types` đã sinh.
+- Migration `db/migrations/20261201090000_ai_suggestion.sql` (bảng `ai_suggestion` + khóa `ai.a1.confidence_threshold`); `db:types` đã sinh.
 - Mô hình cục bộ (không gói mới): `apps/api/src/modules/ai/a1/` — `text.ts`, `model.ts` (TF-IDF + logistic, 3 đầu: nhóm/ưu tiên/khẩn), `ds6.ts` (DS-6 tổng hợp 216 học + 90 thử), `eval.ts` (macro-F1, recall khẩn, ngưỡng), `a1-local-ai.ts` (LocalAiProvider), `suggestion.service.ts` (GET + decision), `suggestion.controller.ts`, `a1.dto.ts`, `a1.module.ts`; nối ở `app.module.ts`; `TicketService.triageFacts` (tkt, chỉ đọc).
 - Kết quả đánh giá (test: `test/ai/a1-eval.test.ts` ghi báo cáo khi có `A1_EVAL_OUT`): macro-F1 A1 0,839 so baseline 0,407; recall khẩn 80% so 73%. Siêu tham số chọn bằng CV chỉ trên tập học.
 
