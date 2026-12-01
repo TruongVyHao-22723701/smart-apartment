@@ -243,15 +243,15 @@ function Passes({ roles, units }: { roles: string[]; units: string[] }) {
         </DataRegion>
       </section>
       <MoveRequests api={api} resident={resident} staff={staff} units={units} enabled={enabled} />
-      <ReasonDialog
-        open={revoking !== null}
-        title="Thu hồi QR của cư dân"
-        pending={busy}
-        onClose={() => setRevoking(null)}
-        onConfirm={(reason) => {
-          if (revoking) void revoke(revoking, reason);
-        }}
-      />
+      {revoking && (
+        <ReasonDialog
+          open
+          title="Thu hồi QR của cư dân"
+          pending={busy}
+          onClose={() => setRevoking(null)}
+          onConfirm={(reason) => void revoke(revoking, reason)}
+        />
+      )}
     </main>
   );
 }

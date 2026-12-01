@@ -303,15 +303,18 @@ export function MoveRequests({
         />
         <LoadMore nextCursor={next} onLoad={loadMore} />
       </DataRegion>
-      <ReasonDialog
-        open={rejecting !== null}
-        title="Từ chối yêu cầu chuyển đồ, thi công"
-        pending={busy}
-        error={rejectError}
-        maxLength={300}
-        onClose={() => setRejecting(null)}
-        onConfirm={(reason) => void reject(reason)}
-      />
+      {/* Mounted only while open: a closed dialog stays in the DOM and would repeat the reason field. */}
+      {rejecting && (
+        <ReasonDialog
+          open
+          title="Từ chối yêu cầu chuyển đồ, thi công"
+          pending={busy}
+          error={rejectError}
+          maxLength={300}
+          onClose={() => setRejecting(null)}
+          onConfirm={(reason) => void reject(reason)}
+        />
+      )}
     </section>
   );
 }
