@@ -12,7 +12,8 @@ Không mở lại D-141/A32 (prod = chạy tay + `prod <tag>` từ `main`; Envir
 
 ## Kết luận
 
-**REQUEST CHANGES:** sửa RV-01 (Medium, bảo mật) trước khi merge. RV-02 rẻ, nên sửa cùng PR. RV-03 có thể để follow-up.
+**REQUEST CHANGES** (tại `5d924b7b07a2`): sửa RV-01 (Medium, bảo mật) trước khi merge. RV-02 rẻ, nên sửa cùng PR. RV-03 có thể để follow-up.
+**Re-check tại `46eb788077aa`: APPROVE**, cả ba đã sửa (xem mục Re-check).
 Không có High.
 
 ## Các thuộc tính bắt buộc đã kiểm (FACT, đọc mã tại SHA trên)
@@ -40,16 +41,21 @@ Không có High.
 ## Author response (filled by the other agent, one row per finding)
 | ID | Decision (ACCEPT / REJECT / DEFER) | Reason (verified how) | Action / follow-up |
 |---|---|---|---|
-| RV-01 | | | |
-| RV-02 | | | |
-| RV-03 | | | |
+| RV-01 | ACCEPT | Đúng như mô tả: publish theo tag `v*` không kiểm nhánh | `d3858ee`: job `validate` của `deploy.yml` checkout `fetch-depth: 0`, giải `sha-<12>` hoặc `refs/tags/v*` ra commit, đòi `git merge-base --is-ancestor <commit> origin/main`; job `publish` của `images.yml` từ chối commit không nằm trên `main`; README §8 ghi giới hạn (đường tay không kiểm, chưa ghim digest). Phần dư (ghi đè tag GHCR, deploy theo digest) để follow-up theo mặc định của reviewer. |
+| RV-02 | ACCEPT | Parser env của Compose in lại dòng bị từ chối | `d3858ee`: `check_env` từ chối mọi dòng không phải trống, `#…` hoặc `KHÓA=giá_trị` không có `" ' $ \`, chỉ in số dòng, trước mọi lệnh `compose`; `ci-smoke.sh` thêm ca `VAPID_PRIVATE_KEY="…` thiếu nháy đóng và kiểm giá trị không lọt ra log. |
+| RV-03 | ACCEPT | Cache chỉ ghi lần ĐẠT đầu | `d3858ee`: mọi biên bản `restore-check-*.txt` của `sa-prod` được chép vào `state/prod.restore-drills/`; biên bản mới nhất (theo tên dấu thời gian UTC) phải ĐẠT; `ci-smoke.sh` thêm ca biên bản KHÔNG ĐẠT mới hơn chặn deploy. |
 
 ## Re-check (reviewer, after fixes)
+**Re-checked at:** `claude/dep-02-03-9b7057@46eb788077aa` (gồm `d3858ee` và `0ad1892`/D-142: README §5 nay yêu cầu GitHub Pro trở lên).
+Chỉ đọc mã và thử regex cục bộ; không chạy `ci-smoke.sh`, CI là cổng kiểm (D-137).
+
 | ID | Verified fixed? (YES / NO) | Note |
 |---|---|---|
-| RV-01 | | |
-| RV-02 | | |
-| RV-03 | | |
+| RV-01 | YES | `rev-parse --verify --quiet "$ref^{commit}"` nhận SHA rút gọn 12 ký tự; prefix mơ hồ hoặc không tồn tại thì dừng (fail closed). `fetch-depth: 0` lấy đủ nhánh và tag nên có `origin/main` cả khi publish theo tag. Job `validate` luôn chạy định nghĩa của `main` (đã kiểm `GITHUB_REF`), nên đây là chốt thật; kiểm trong `images.yml` chỉ là lớp phụ vì workflow chạy theo tag dùng tệp của chính commit đó. Phần dư (tag `v*` dời sau khi build, ghi đè tag GHCR) là follow-up "deploy theo digest", đã ghi trong README §8. |
+| RV-02 | YES | Chuỗi sau khi ghép nháy là `^(#.*\|[A-Za-z_][A-Za-z0-9_]*=[^"'$\]*)?$`; trong ngoặc vuông ERE, `\` là ký tự thường: thử với GNU grep 3.0, `D=a\b` bị bắt, `"`, `'`, `$`, `export` bị bắt, dòng trống/chú thích qua. `set -e`: gán từ pipeline lấy mã của `cut` (0), thêm `\|\| true`, nên không thoát ngầm khi không có dòng sai; `grep -n` chỉ đi vào biến, `die` chỉ in số dòng. Chạy sau kiểm quyền 600 và trước lệnh `compose` đầu tiên. |
+| RV-03 | YES | Tên biên bản là `restore-check-%Y%m%dT%H%M%SZ.txt` (`restore-check.sh:133`, UTC) nên `sort \| tail -n 1` đúng thứ tự thời gian. `a && b \|\| die` trong `prod_gate` không bị `set -e` bỏ qua vì hàm được gọi bằng `if` thường. `cp` lỗi (quyền) làm script thoát do `set -e`, không deploy (fail closed, chỉ thiếu thông báo rõ). Ghi chú, không phải finding: khi bản sao lưu hỏng sha256, `restore-check.sh:40-43` thoát sớm mà không để lại biên bản, nên lần thử đó không chặn; nhưng `prod_gate` đã tự kiểm sha256 bản hằng ngày mới nhất. |
+
+**Kết luận re-check:** cả ba finding đã sửa; không còn finding mở. Có thể merge khi CI `checks` + `images` (gồm `ci-smoke.sh`) xanh trên `46eb788` hoặc head mới hơn.
 
 ## Needs the user
 - **Ghi đè tag GHCR (phần dư của RV-01).** Kiểm "commit thuộc `main`" không ngăn một workflow khác trong repo đẩy đè
@@ -62,4 +68,5 @@ Không có High.
 - **Done:** review bảo mật PR #210 tại `5d924b7b07a2`; 3 finding (1 Medium bảo mật, 1 Low bảo mật, 1 Low).
 - **Decisions:** không có quyết định mới; mọi thuộc tính bắt buộc của brief đạt, trừ ràng buộc nguồn gốc image (RV-01).
 - **Open questions:** phần dư ghi đè tag GHCR (mục trên, có mặc định).
-- **Next step:** tác giả sửa RV-01 (và nên cả RV-02), điền "Author response", chạy `sync:main`; reviewer re-check trên SHA mới; CI `checks` + `images` (gồm `ci-smoke.sh`) xanh rồi mới merge.
+- **Re-check (01/12/2026, `46eb788077aa`):** RV-01…RV-03 đã sửa; không còn finding mở. Phần dư của RV-01 (deploy theo digest) là follow-up.
+- **Next step:** merge khi CI `checks` + `images` (gồm `ci-smoke.sh`) xanh trên head.
