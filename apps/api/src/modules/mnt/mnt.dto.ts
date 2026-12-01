@@ -351,6 +351,11 @@ export class WorkOrderDetailDto {
   @ApiProperty() assignee_id!: string;
   @ApiProperty({ nullable: true, type: String }) result!: string | null;
   @ApiProperty({ nullable: true, type: String }) confirmed_by!: string | null;
+  @ApiProperty({ description: 'Mở bằng nhập mã tay vì QR hỏng (FR-QR-03)' }) qr_exception!: boolean;
+  @ApiProperty({ nullable: true, type: String, description: 'Người xác nhận ngoại lệ QR' })
+  qr_exception_confirmed_by!: string | null;
+  @ApiProperty({ nullable: true, type: String, description: 'Ảnh chụp thay cho quét QR' })
+  qr_photo_file_id!: string | null;
   @ApiProperty({ type: TaskDto }) task!: TaskDto;
   @ApiProperty({ type: [ChecklistResultDto] }) checklist!: ChecklistResultDto[];
   @ApiProperty({ type: [ContractorRecordViewDto] }) contractor_records!: ContractorRecordViewDto[];

@@ -600,4 +600,89 @@ describe.skipIf(!hasDb)('QR guard scan (T08-S14-3)', { timeout: 120_000 }, () =>
       await check(prober, entry('doan-ma-khac', gateA2)).expect(200);
     });
   });
+
+  // ------------------------------------------------------------------ S14-4: backfill and the log
+
+  describe('backfill and gate log (FR-QR-10/11, SC-207)', () => {
+    const at = (hoursAgo: number) => new Date(NOW.getTime() - hoursAgo * HOUR).toISOString();
+    const body = (over: object = {}) => ({
+      gate_id: gateA,
+      direction: 'in',
+      decision: 'admit',
+      occurred_at: at(2),
+      ...over,
+    });
+    const backfill = (s: Session, b: object, key: string | null = `bf-${randomUUID()}`) =>
+      post(s, '/gate/backfill', b, key ?? undefined);
+
+    it('writes one marked row with the real time, takes no use and replays the same key', async () => {
+      const r = await newResident();
+      const p = await issue(r, { guest_label: 'Khach bu', uses: 2 });
+      const key = `bf-${randomUUID()}`;
+      const first = await backfill(guard, body({ token: p.token }), key).expect(200);
+      expect(first.body).toMatchObject({ result: 'allowed', is_backfill: true, pass_matched: true });
+      const again = await backfill(guard, body({ token: p.token }), key).expect(200);
+      expect(again.body.log_id).toBe(first.body.log_id);
+      const rows = await logs('pass_id = $1', [p.id]);
+      expect(rows).toHaveLength(1);
+      expect(rows[0]!.is_backfill).toBe(true);
+      expect(new Date(rows[0]!.occurred_at).toISOString()).toBe(at(2));
+      expect(new Date(rows[0]!.recorded_at).toISOString()).toBe(NOW.toISOString());
+      const left = await owner.query(`SELECT remaining_uses FROM access_pass WHERE id = $1`, [p.id]);
+      expect(left.rows[0]!.remaining_uses).toBe(2);
+    });
+
+    it('refuses a future or too old time, a missing key, a deny without reason or on exit', async () => {
+      await backfill(guard, body({ occurred_at: at(-1) })).expect(422);
+      await backfill(guard, body({ occurred_at: at(73) })).expect(422);
+      await backfill(guard, body({ occurred_at: '2026-11-02T08:00:00' })).expect(400);
+      await backfill(guard, body(), null).expect(400);
+      await backfill(guard, body({ decision: 'deny' })).expect(422);
+      await backfill(
+        guard,
+        body({ decision: 'deny', direction: 'out', deny_reason: 'x' }),
+      ).expect(422);
+      await backfill(guard, body({ decision: 'deny', deny_reason: 'Khong ro' })).expect(200);
+    });
+
+    it('is only for a guard of that building', async () => {
+      await backfill(guard, body({ gate_id: gateB })).expect(404);
+      await backfill(bql, body()).expect(403);
+      const r = await newResident();
+      await backfill(r.session, body()).expect(403);
+    });
+
+    it('lists the log by building, filters backfill rows and hides guest data from audit-only roles', async () => {
+      const r = await newResident();
+      const p = await issue(r, { guest_label: 'Khach nhat ky' });
+      const made = await backfill(guard, body({ token: p.token, occurred_at: at(1) })).expect(200);
+      const url = `/gate/scan-logs?gate_id=${gateA}&is_backfill=true&limit=100`;
+      type Item = { id: string; building_id: string; guest_label: string | null };
+      const mine = await get(guard, url).expect(200);
+      const row = (mine.body.items as Item[]).find((i) => i.id === made.body.log_id);
+      expect(row?.guest_label).toBe('Khach nhat ky');
+      expect(JSON.stringify(mine.body)).not.toContain(p.token);
+
+      const guardB = await newSession('GUARD', { building: buildingB });
+      const other = await get(guardB, url).expect(200);
+      expect(other.body.items).toEqual([]);
+
+      const admin = await newSession('SYSADMIN', 'global');
+      const seen = await get(admin, url).expect(200);
+      const hidden = (seen.body.items as Item[]).find((i) => i.id === made.body.log_id);
+      expect(hidden).toBeDefined();
+      expect(hidden?.guest_label).toBeNull();
+
+      await get(r.session, url).expect(403);
+      const page = await get(guard, `/gate/scan-logs?limit=1`).expect(200);
+      expect(page.body.items).toHaveLength(1);
+      if (page.body.next_cursor) {
+        const next = await get(
+          guard,
+          `/gate/scan-logs?limit=1&cursor=${page.body.next_cursor as string}`,
+        ).expect(200);
+        expect(next.body.items[0]?.id).not.toBe(page.body.items[0].id);
+      }
+    });
+  });
 });

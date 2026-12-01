@@ -12,12 +12,15 @@ import {
 import { ResidencyHistoryReader, UnitCodeReader } from '../res';
 import {
   type RequestInfo,
+  addHours,
   conflict,
   featureOff,
   hashToken,
+  invalid,
   isEffectiveResidency,
   notFound,
 } from './qr.common';
+import type { GateBackfillDto, GateBackfillOutcomeDto } from './gate-log.dto';
 import {
   ID,
   type ScanCheckDto,
@@ -168,7 +171,9 @@ export class GateScanService {
         result,
         denyReason,
         presented,
-        now,
+        occurredAt: now,
+        recordedAt: now,
+        backfill: false,
       });
     const known = seen.pass !== undefined && seen.sameBuilding;
     const passId = known ? (seen.pass as PassRow).id : null;
@@ -222,6 +227,95 @@ export class GateScanService {
     const result = DENIED[reason as Exclude<ScanReason, 'ok' | 'guard'>];
     const logId = await log(result, passId, presented);
     return this.outcome('denied', result, reason, logId, labels, labels.remaining_uses);
+  }
+
+  // ---------------------------------------------------------------- backfill (FR-QR-10, ui-flows §8)
+
+  /**
+   * Types in an event that happened while the gate was offline. It writes one marked log row with the real time and
+   * nothing else: no use is taken and the pass is not re-judged, because the guard already decided at the time. The
+   * server cannot link it to a lost scan request (UI-16), so the screen makes the guard reconcile first.
+   */
+  async backfill(
+    actor: Actor,
+    input: GateBackfillDto,
+    req: RequestInfo,
+  ): Promise<GateBackfillOutcomeDto> {
+    const deny = input.decision === 'deny';
+    const gate = await this.authorizeAtGate(actor, 'gate.scan', input.gate_id, req.requestId);
+    if (deny) {
+      await this.enforcer.authorize(
+        actor,
+        'gate.deny',
+        { type: 'gate', id: gate.id, buildingId: gate.building_id },
+        req.requestId,
+      );
+    }
+    const reason = input.deny_reason?.trim() ?? '';
+    if (deny && reason === '') {
+      throw new AppError(422, 'REASON_REQUIRED', 'Cần ghi lý do từ chối', undefined, [
+        { field: 'deny_reason', code: 'required' },
+      ]);
+    }
+    if (deny && input.direction === 'out') {
+      throw invalid('direction', 'out_not_deniable', 'Chiều ra chỉ ghi nhận, không từ chối');
+    }
+    const hash = input.token === undefined ? null : hashToken(input.token);
+    // The fingerprint carries the hash, never the code.
+    const bound = { ...input, token: hash };
+    return this.tx.run((tx) =>
+      idempotent(
+        this.idempotency,
+        tx,
+        actor,
+        req,
+        bound,
+        200,
+        async () => {
+          await this.requireEnabled(tx, gate);
+          const now = this.clock.now();
+          const occurred = new Date(input.occurred_at);
+          if (Number.isNaN(occurred.getTime())) throw invalid('occurred_at', 'invalid');
+          if (occurred.getTime() > now.getTime()) throw invalid('occurred_at', 'in_future');
+          const maxHours = await this.settings.backfillMaxAgeHours(
+            tx,
+            this.clock.today(),
+            gate.building_id,
+          );
+          if (occurred.getTime() < addHours(now, -maxHours).getTime()) {
+            throw invalid('occurred_at', 'too_old');
+          }
+          const seen = hash === null ? undefined : await this.find(tx, gate, hash);
+          const known = seen?.pass !== undefined && seen.sameBuilding;
+          const result: ScanResultValue = deny
+            ? 'denied_by_guard'
+            : input.direction === 'out'
+              ? 'recorded_out'
+              : 'allowed';
+          const logId = await this.writeLog(tx, {
+            passId: known ? (seen.pass as PassRow).id : null,
+            gate,
+            guard: actor.userId,
+            direction: input.direction,
+            result,
+            denyReason: deny ? reason : null,
+            presented: known ? null : hash,
+            occurredAt: occurred,
+            recordedAt: now,
+            backfill: true,
+          });
+          return {
+            log_id: logId,
+            result,
+            is_backfill: true,
+            pass_matched: known,
+            occurred_at: occurred.toISOString(),
+            recorded_at: now.toISOString(),
+          };
+        },
+        true,
+      ),
+    );
   }
 
   // ---------------------------------------------------------------- helpers
@@ -336,7 +430,9 @@ export class GateScanService {
       result: ScanResultValue;
       denyReason: string | null;
       presented: string | null;
-      now: Date;
+      occurredAt: Date;
+      recordedAt: Date;
+      backfill: boolean;
     },
   ): Promise<string> {
     const inserted = await tx.db
@@ -350,8 +446,9 @@ export class GateScanService {
         result: row.result,
         deny_reason: row.denyReason,
         presented_hash: row.presented,
-        occurred_at: row.now,
-        is_backfill: false,
+        occurred_at: row.occurredAt,
+        recorded_at: row.recordedAt,
+        is_backfill: row.backfill,
       })
       .returning('id')
       .executeTakeFirstOrThrow();

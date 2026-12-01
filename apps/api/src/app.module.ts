@@ -86,7 +86,7 @@ export class AppModule {
         pay,
         FeeModule.register(auth, cfg, mtr, vehicle, space, pay, ntf),
         tkt,
-        MntModule.register(auth, files, tkt, ntf),
+        MntModule.register(auth, files, tkt, ntf, cfg, authConfig.hashKey),
         AmnModule.register(auth, space, ntf, pay),
         QrModule.register(auth, space, cfg, authConfig.hashKey),
         OpsModule.register(auth),

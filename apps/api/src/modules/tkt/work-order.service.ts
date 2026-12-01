@@ -109,14 +109,27 @@ export class WorkOrderService {
       .execute();
   }
 
-  /** BQL confirms the submitted result: `submitted → confirmed`. */
+  /** FR-QR-03: the checklist was opened by typed code and photo; waits for the BQL confirmation. */
+  async flagQrException(tx: TxContext, wo: MaintenanceWorkOrder): Promise<void> {
+    await tx.db
+      .updateTable('work_order')
+      .set({ qr_exception: true })
+      .where('id', '=', wo.id)
+      .execute();
+  }
+
+  /** BQL confirms the submitted result: `submitted → confirmed` (and accepts a QR exception, FR-QR-03). */
   async confirm(tx: TxContext, wo: MaintenanceWorkOrder, actorId: string): Promise<void> {
     if (wo.status !== 'submitted') {
       throw conflict('Work order chưa được nộp để xác nhận', `trạng thái ${wo.status}`);
     }
     await tx.db
       .updateTable('work_order')
-      .set({ status: 'confirmed', confirmed_by: actorId })
+      .set({
+        status: 'confirmed',
+        confirmed_by: actorId,
+        ...(wo.qr_exception ? { qr_exception_confirmed_by: actorId } : {}),
+      })
       .where('id', '=', wo.id)
       .execute();
   }
