@@ -1,6 +1,6 @@
-# Release images (DEP-01, D-116). Pull requests that touch the image inputs only build (no push,
-# no package permission). A version tag (v*) or a manual run on main builds and pushes api, migrate
-# and web to GHCR with the 12-char commit SHA tag (+ the version for tag pushes); digests are written
+# Release images (DEP-01, D-116). Pull requests that touch the image or deploy inputs build and run the
+# deploy smoke test on the runner (no push, no package permission). A version tag (v*) or a manual run on main builds and pushes api, migrate
+# web and seed to GHCR with the 12-char commit SHA tag (+ the version for tag pushes); digests are written
 # to the run summary for audit. Deploy with the immutable `sha-…` tag. Deploying is a separate manual step.
 name: images
 
@@ -10,6 +10,11 @@ on:
       - Dockerfile
       - .dockerignore
       - ops/deploy/**
+      - ops/backup/**
+      - db/seed/**
+      - db/tools/**
+      - db/migrations/**
+      - .github/workflows/deploy.yml
       - package-lock.json
       - .github/workflows/images.yml
   push:
@@ -36,9 +41,13 @@ jobs:
           persist-credentials: false
       - name: Build (no push)
         run: |
-          for target in api migrate web; do
-            docker build --target "$target" -t "smart-apartment-${target}:pr" .
+          for target in api migrate web seed; do
+            docker build --target "$target" -t "ghcr.io/ci-smoke/smart-apartment-${target}:sha-000000000000" .
           done
+      # The VPS scripts (DEP-02/03) against local images on this throwaway runner: prepare, seed,
+      # deploy, rollback, the D-098 prod gate and Authenticated Origin Pulls. No VPS, no secrets.
+      - name: Deploy smoke test
+        run: sh ops/deploy/ci-smoke.sh
 
   publish:
     if: >-
@@ -59,7 +68,7 @@ jobs:
           sha="$(git rev-parse --short=12 HEAD)"
           echo "OWNER=${owner}" >> "$GITHUB_ENV"
           echo "SHA_TAG=sha-${sha}" >> "$GITHUB_ENV"
-          for target in api migrate web; do
+          for target in api migrate web seed; do
             docker build --target "$target" \
               --label "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
               --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
@@ -72,7 +81,7 @@ jobs:
           echo "$GHCR_TOKEN" | docker login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
           echo "| image | tag | digest |" >> "$GITHUB_STEP_SUMMARY"
           echo "|---|---|---|" >> "$GITHUB_STEP_SUMMARY"
-          for target in api migrate web; do
+          for target in api migrate web seed; do
             image="ghcr.io/${OWNER}/smart-apartment-${target}"
             docker push "${image}:${SHA_TAG}"
             if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
