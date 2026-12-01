@@ -153,6 +153,11 @@ export function WorkOrderDetail({
                 wo={wo}
                 onDone={(next) => {
                   setWo(next);
+                  setNotice(
+                    next.checklist.some((c) => c.passed === false)
+                      ? 'Đã gửi checklist. Mỗi mục không đạt đã tạo một phản ánh liên kết.'
+                      : 'Đã gửi checklist.',
+                  );
                   onChanged?.();
                 }}
               />
@@ -254,7 +259,6 @@ function ChecklistForm({
   const [error, setError] = useState('');
   const [problem, setProblem] = useState<UiProblem | null>(null);
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<WorkOrder | null>(null);
   const get = (id: string): Answer => answers[id] ?? { passed: null, photo: null, note: '' };
   const patch = (id: string, p: Partial<Answer>) =>
     setAnswers((old) => ({ ...old, [id]: { ...get(id), ...p } }));
@@ -292,10 +296,7 @@ function ChecklistForm({
         body: { results, ...(general.trim() ? { result: general.trim() } : {}) },
         headers: idem(),
       });
-      if (data) {
-        setResult(data);
-        onDone(data);
-      }
+      if (data) onDone(data);
     } catch (err) {
       setProblem(problemOf(err, 'POST'));
     } finally {
@@ -303,20 +304,6 @@ function ChecklistForm({
     }
   }
 
-  if (result) {
-    const failed = result.checklist.filter((c) => c.passed === false);
-    return (
-      <div role="status" className="space-y-2">
-        <p>Đã gửi checklist.</p>
-        {failed.length > 0 && (
-          <>
-            <p>Phản ánh được tạo cho các mục không đạt:</p>
-            <ChecklistView wo={{ ...result, checklist: failed }} />
-          </>
-        )}
-      </div>
-    );
-  }
   return (
     <form
       onSubmit={(e) => void submit(e)}

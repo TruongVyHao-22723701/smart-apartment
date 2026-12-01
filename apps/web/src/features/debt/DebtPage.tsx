@@ -15,6 +15,7 @@ import {
   useUnits,
   type Api,
 } from '../pay/pay-common';
+import { TYPES } from '../res/shared';
 import { ReceivableTable, UnitSummary } from './debt-common';
 
 type S = components['schemas'];
@@ -113,7 +114,7 @@ function UnitDebt({ api, unitId }: { api: Api; unitId: string }) {
                   .filter((r) => p.residency_ids.includes(r.id))
                   .map(
                     (r) =>
-                      `${r.type} từ ${day(r.valid_from)}${r.valid_to ? ` đến ${day(r.valid_to)}` : ''}`,
+                      `${TYPES[r.type as keyof typeof TYPES] ?? r.type} từ ${day(r.valid_from)}${r.valid_to ? ` đến ${day(r.valid_to)}` : ''}`,
                   )
                   .join('; ') || '—',
             },

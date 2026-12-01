@@ -11,7 +11,15 @@ import {
   type DataState,
 } from '../../ui';
 import type { createSessionApi } from '../auth/session-api';
-import { ACTION_LABEL, APPROVAL_LABEL, idem, type AssetChange, type Plan } from './labels';
+import {
+  ACTION_LABEL,
+  APPROVAL_LABEL,
+  TASK_LABEL,
+  idem,
+  type AssetChange,
+  type Plan,
+  type Task,
+} from './labels';
 
 type Api = ReturnType<typeof createSessionApi>;
 type Target = { kind: 'plan' | 'change'; id: string };
@@ -303,7 +311,7 @@ export function MaintenanceReport({ api, buildingId }: { api: Api; buildingId: s
             },
             ...Object.entries(report.by_status).map(([k, v]) => ({
               k: `s-${k}`,
-              label: `Trạng thái: ${k}`,
+              label: `Trạng thái: ${TASK_LABEL[k as Task['status']] ?? k}`,
               v: String(v),
             })),
           ]}

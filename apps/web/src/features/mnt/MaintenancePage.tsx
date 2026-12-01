@@ -64,6 +64,11 @@ function Maintenance({ roles, assigned }: { roles: string[]; assigned: (string |
   const [loadingMore, setLoadingMore] = useState(false);
   const [revision, setRevision] = useState(0);
   const [form, setForm] = useState<'plan' | 'change' | null>(null);
+  const [notice, setNotice] = useState('');
+  const toggle = (kind: 'plan' | 'change') => {
+    setNotice('');
+    setForm(form === kind ? null : kind);
+  };
   const reload = useCallback(() => setRevision((n) => n + 1), []);
   const showTasks = tech || head;
 
@@ -143,6 +148,7 @@ function Maintenance({ roles, assigned }: { roles: string[]; assigned: (string |
         {tech && !head ? 'Việc bảo trì của tôi' : 'Bảo trì định kỳ'}
       </h1>
       <ProblemNotice problem={problem} />
+      {notice && <p role="status">{notice}</p>}
       {buildings.failed && (
         <p role="alert" className="text-red-800">
           Không tải được danh sách tòa. Đang hiển thị mọi tòa trong phạm vi của bạn.
@@ -164,10 +170,10 @@ function Maintenance({ roles, assigned }: { roles: string[]; assigned: (string |
       )}
       {tech && (
         <div className="flex flex-wrap gap-3">
-          <Button variant="secondary" onClick={() => setForm(form === 'plan' ? null : 'plan')}>
+          <Button variant="secondary" onClick={() => toggle('plan')}>
             {form === 'plan' ? 'Đóng biểu mẫu' : 'Lập kế hoạch bảo trì'}
           </Button>
-          <Button variant="secondary" onClick={() => setForm(form === 'change' ? null : 'change')}>
+          <Button variant="secondary" onClick={() => toggle('change')}>
             {form === 'change' ? 'Đóng biểu mẫu' : 'Đề nghị thay đổi thiết bị'}
           </Button>
         </div>
@@ -179,6 +185,7 @@ function Maintenance({ roles, assigned }: { roles: string[]; assigned: (string |
           buildingId={buildingId}
           onDone={() => {
             setForm(null);
+            setNotice('Đã gửi kế hoạch, đang chờ duyệt.');
             reload();
           }}
         />
@@ -188,7 +195,10 @@ function Maintenance({ roles, assigned }: { roles: string[]; assigned: (string |
           key={buildingId}
           api={api}
           buildingId={buildingId}
-          onDone={() => setForm(null)}
+          onDone={() => {
+            setForm(null);
+            setNotice('Đã gửi đề nghị thay đổi thiết bị, đang chờ duyệt.');
+          }}
         />
       )}
       {tech && (

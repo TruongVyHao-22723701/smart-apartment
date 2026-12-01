@@ -73,3 +73,5 @@ Cập nhật bằng skill `session-retro`. Định dạng: `[tag] điều xảy 
 - [lỗi] `sa_app` không được DELETE ngoài allowlist `SA_APP_MAY_DELETE` (`test/db/roles.test.ts`) → bảng mới dùng thu hồi mềm; thêm migration thì chạy `roles.test.ts` cùng test của module.
 - [lỗi] Web: hàm hỏi trạng thái trả `false` khi lỗi mạng bị hiểu là "đã tắt" → xóa ô nhập sau lần lưu chưa rõ kết quả, gửi lại cùng Idempotency-Key với body khác → trả `undefined`, chỉ hành động khi máy chủ nói rõ `false`.
 - [quy-trình] Kết thúc PR: `sync:main` (không `--push`) → retro + xóa handoff → push một lần; nhánh không có migration thì thêm `--no-db`, không cần DB cục bộ.
+- [quy-trình] Viết nhiều spec e2e: hai `sonnet-engineer` song song, mỗi agent một stack riêng (cổng, container, tệp env) chạy ổn; ~13 phút cho 2 spec, mỗi agent cần tiếp một lần hoặc chỉ giao 1–2 spec trong 30 lượt.
+- [lỗi] DEMO-01 đạt cục bộ nhưng đỏ trên CI ở bước mở lại lô đã phát hành (`Xem lô #1` không hiện, run e2e 46583269756) → spec mới phải chạy workflow `e2e` trước khi coi là xong.
