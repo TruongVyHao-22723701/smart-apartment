@@ -53,6 +53,8 @@ export type JsonPrimitive = boolean | number | string | null;
 
 export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
 
+export type KbStatus = "approved" | "draft" | "expired";
+
 export type LedgerAccount = "receivable" | "unit_credit";
 
 export type LedgerEntryType = "adjustment" | "allocation" | "charge" | "credit_apply" | "credit_in" | "refund" | "reversal";
@@ -688,6 +690,29 @@ export interface JobQueue {
   updated_at: Generated<Timestamp>;
 }
 
+export interface KbDocument {
+  code: string;
+  created_at: Timestamp;
+  id: Generated<Int8>;
+  owner_user_id: Int8;
+  scope_building_id: Int8 | null;
+  title: string;
+}
+
+export interface KbDocumentVersion {
+  approved_at: Timestamp | null;
+  approved_by: Int8 | null;
+  body: string;
+  body_tsv: Generated<string | null>;
+  created_by: Int8;
+  document_id: Int8;
+  effective_from: Timestamp;
+  effective_to: Timestamp | null;
+  id: Generated<Int8>;
+  status: Generated<KbStatus>;
+  version_no: number;
+}
+
 export interface LedgerEntry {
   account: LedgerAccount;
   adjustment_id: Int8 | null;
@@ -1267,6 +1292,8 @@ export interface DB {
   incident_log: IncidentLog;
   incident_responder: IncidentResponder;
   job_queue: JobQueue;
+  kb_document: KbDocument;
+  kb_document_version: KbDocumentVersion;
   ledger_entry: LedgerEntry;
   login_attempt: LoginAttempt;
   maintenance_plan: MaintenancePlan;
