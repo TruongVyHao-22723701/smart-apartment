@@ -309,6 +309,12 @@ export class FileService extends FileAttachPort {
     // this transaction or sees NULL afterwards; a rollback restores the old deadline.
     // Claimed documents are retained unless the owner asks for a finite period. retention_until is
     // the first day cleanup is allowed (D-127).
+    if (
+      request.retainMonths !== undefined &&
+      (!Number.isInteger(request.retainMonths) || request.retainMonths < 1)
+    ) {
+      throw new Error('retainMonths must be a positive whole number');
+    }
     const retentionUntil =
       request.retainMonths === undefined
         ? null

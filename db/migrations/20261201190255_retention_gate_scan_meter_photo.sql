@@ -35,4 +35,5 @@ UPDATE file_object f
        ((f.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh' + interval '12 months' - interval '1 microsecond')::date + 1)
  WHERE f.retention_until IS NULL
    AND f.deleted_at IS NULL
+   AND f.purpose = 'meter_photo'
    AND EXISTS (SELECT 1 FROM meter_reading r WHERE r.photo_file_id = f.id);
