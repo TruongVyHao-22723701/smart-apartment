@@ -116,6 +116,8 @@ interface ScopeFields {
 }
 
 export interface NewNotice {
+  /** Web Push topic of a notice whose kind does not say it (D-135). */
+  pushTopic?: 'debt';
   /** One of `NOTICE_KINDS` (fee, adjustment, urgent, general). */
   kind: string;
   scope: NoticeScope;

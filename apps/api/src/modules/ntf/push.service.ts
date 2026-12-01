@@ -14,7 +14,12 @@ import {
   type TxContext,
 } from '../../platform';
 import { AudiencePort } from '../res';
-import { MAX_DELIVERY_ATTEMPTS, RETRY_BACKOFF_MINUTES, badField, type RequestInfo } from './ntf.common';
+import {
+  MAX_DELIVERY_ATTEMPTS,
+  RETRY_BACKOFF_MINUTES,
+  badField,
+  type RequestInfo,
+} from './ntf.common';
 import type { CreatePushSubscriptionDto, PushConfigDto, PushStateDto } from './push.dto';
 import {
   PUSH_CONFIG,
@@ -31,7 +36,7 @@ export const PUSH_JOB = 'ntf.push';
 export const MAX_SUBSCRIPTIONS = 5;
 const SUBSCRIPTION_OBJECT = 'push_subscription';
 
-export type PushTopic = 'ticket' | 'debt' | 'urgent';
+export type PushTopic = 'report' | 'debt' | 'urgent';
 
 /**
  * Fixed texts (D-022, D-135): no name, unit, amount or notice text leaves the system. The detail is read
@@ -39,7 +44,7 @@ export type PushTopic = 'ticket' | 'debt' | 'urgent';
  */
 export function pushPayload(topic: PushTopic, objectId: string): PushPayload {
   const text: Record<PushTopic, [string, string]> = {
-    ticket: ['Cập nhật phản ánh', 'Phản ánh của bạn có cập nhật mới. Mở ứng dụng để xem.'],
+    report: ['Cập nhật phản ánh', 'Phản ánh của bạn có cập nhật mới. Mở ứng dụng để xem.'],
     debt: ['Nhắc phí', 'Bạn có thông báo về phí. Mở ứng dụng để xem chi tiết.'],
     urgent: ['Cảnh báo khẩn', 'Ban quản lý vừa gửi cảnh báo khẩn. Mở ứng dụng để xem ngay.'],
   };
@@ -47,7 +52,7 @@ export function pushPayload(topic: PushTopic, objectId: string): PushPayload {
   return {
     title,
     body,
-    url: topic === 'ticket' ? `/tickets/${objectId}` : '/notifications',
+    url: topic === 'report' ? `/tickets/${objectId}` : '/notifications',
     tag: `${topic}-${objectId}`,
     urgent: topic === 'urgent',
   };
@@ -308,7 +313,7 @@ export class PushService implements OnModuleInit {
     const outcome =
       subscriptions.length === 0
         ? { ok: false as const, error: 'PUSH_NO_SUBSCRIPTION' }
-        : await this.deliver(tx, subscriptions, pushPayload('ticket', String(message.ticket_id)));
+        : await this.deliver(tx, subscriptions, pushPayload('report', String(message.ticket_id)));
     const attempts = message.attempts + 1;
     await tx.db
       .updateTable('push_message')

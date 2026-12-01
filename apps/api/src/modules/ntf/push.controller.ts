@@ -3,7 +3,12 @@ import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { type Actor, CurrentActor, SessionOnly } from '../../auth';
 import { ApiProblemResponses } from '../../platform';
 import type { RequestInfo } from './ntf.common';
-import { CreatePushSubscriptionDto, PushConfigDto, PushEndpointDto, PushStateDto } from './push.dto';
+import {
+  CreatePushSubscriptionDto,
+  PushConfigDto,
+  PushEndpointDto,
+  PushStateDto,
+} from './push.dto';
 import { PushService } from './push.service';
 
 interface PushRequest {

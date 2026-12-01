@@ -273,6 +273,10 @@ export interface Announcement {
   paper_posted_at: Timestamp | null;
   paper_posted_by: Int8 | null;
   published_at: Timestamp | null;
+  /**
+   * D-135: đánh dấu thông báo nhắc nợ (kind general) được gửi Web Push; phí/khẩn xác định theo kind.
+   */
+  push_topic: string | null;
   scope: AnnouncementScope;
   status: Generated<string>;
   title: string;
@@ -959,6 +963,33 @@ export interface Project {
   name: string;
 }
 
+export interface PushMessage {
+  attempts: Generated<number>;
+  created_at: Generated<Timestamp>;
+  id: Generated<Int8>;
+  /**
+   * Mã lỗi ngắn của kênh, không chứa PII hay endpoint
+   */
+  last_error: string | null;
+  person_id: Int8;
+  sent_at: Timestamp | null;
+  status: Generated<DeliveryStatus>;
+  ticket_id: Int8;
+}
+
+export interface PushSubscription {
+  auth: string;
+  created_at: Generated<Timestamp>;
+  /**
+   * SECRET: URL năng lực của dịch vụ push; không ghi log
+   */
+  endpoint: string;
+  id: Generated<Int8>;
+  p256dh: string;
+  person_id: Int8;
+  user_id: Int8;
+}
+
 export interface Receivable {
   amount_vnd: Int8;
   building_id: Int8;
@@ -1335,6 +1366,8 @@ export interface DB {
   payment_txn: PaymentTxn;
   person: Person;
   project: Project;
+  push_message: PushMessage;
+  push_subscription: PushSubscription;
   receivable: Receivable;
   residency: Residency;
   role: Role;
