@@ -35,6 +35,8 @@ export const REPLACEMENT_APPROVER_ROLE = 'BQL_HEAD';
 interface ReplacementRow {
   id: string;
   meter_id: string;
+  meter_serial_no: string | null;
+  meter_kind: string;
   building_id: string;
   period_id: string;
   old_final_value_x1000: string;
@@ -76,6 +78,8 @@ export class ReplacementService {
       .select([
         'r.id',
         'r.meter_id',
+        'm.serial_no as meter_serial_no',
+        'm.kind as meter_kind',
         'm.building_id',
         'r.period_id',
         'r.old_final_value_x1000',
@@ -97,6 +101,8 @@ export class ReplacementService {
       out.push({
         id: r.id,
         meter_id: r.meter_id,
+        meter_serial_no: r.meter_serial_no,
+        meter_kind: r.meter_kind,
         building_id: r.building_id,
         period_id: r.period_id,
         old_final_value_x1000: Number(r.old_final_value_x1000),

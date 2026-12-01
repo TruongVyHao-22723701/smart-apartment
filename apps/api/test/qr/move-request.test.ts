@@ -419,14 +419,46 @@ describe.skipIf(!hasDb)('QR move requests and gates (T08-S14-2)', { timeout: 120
       ]);
     });
 
+    it('gives a staff member who also lives in the unit no code of an earlier household (QA38-01)', async () => {
+      const r = await newResident();
+      const old = await ask(r).expect(201);
+      await approve(hcA, old.body.id).expect(200);
+      const mine = await ask(r).expect(201);
+      await approve(hcA, mine.body.id).expect(200);
+      // The relation starts on 2026-11-01 in Vietnam: this request belongs to the household before.
+      await owner.query(`UPDATE move_request SET created_at = $2 WHERE id = $1`, [
+        old.body.id,
+        '2026-10-31T16:59:59Z',
+      ]);
+      await db
+        .insertInto('role_assignment')
+        .values({
+          user_id: r.session.userId,
+          role_code: 'ADMIN_CSKH',
+          scope: 'building',
+          building_id: buildingA,
+          unit_id: null,
+          valid_from: new Date('2026-01-01T00:00:00Z'),
+          granted_by: r.session.userId,
+        })
+        .execute();
+      const seen = await get(r.session, `/move-requests?unit_id=${r.unit}`).expect(200);
+      const byId = new Map<string, { token: string | null; pass: { status: string } }>(
+        seen.body.items.map((m: { id: string }) => [m.id, m]),
+      );
+      expect(byId.get(old.body.id)?.pass.status).toBe('active');
+      expect(byId.get(old.body.id)?.token).toBeNull();
+      expect(byId.get(mine.body.id)?.token).toEqual(expect.any(String));
+    });
+
     it('does not approve a window that is already over (WINDOW_PASSED)', async () => {
       const r = await newResident();
       const made = await ask(r, { planned_date: '2026-11-02', shift: 'morning' }).expect(201);
       // At 10:00 the morning is still open (ends 12:00); a request left over from yesterday is not.
       const old = await owner.query(
-        `INSERT INTO move_request (residency_id, unit_id, building_id, kind, planned_date, shift)
-         VALUES ($1, $2, $3, 'move', '2026-11-01', 'all_day') RETURNING id`,
-        [r.residency, r.unit, buildingA],
+        `INSERT INTO move_request (residency_id, unit_id, building_id, kind, planned_date, shift, created_at)
+         VALUES ($1, $2, $3, 'move', '2026-11-01', 'all_day', $4) RETURNING id`,
+        [r.residency, r.unit, buildingA, NOW],
       );
       const res = await approve(hcA, String(old.rows[0].id)).expect(422);
       expect(res.body.code).toBe('WINDOW_PASSED');

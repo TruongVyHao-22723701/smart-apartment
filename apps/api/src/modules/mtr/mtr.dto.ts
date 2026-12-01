@@ -209,6 +209,9 @@ export class RequestReplacementDto {
 export class MeterReplacementDto {
   @ApiProperty() id!: string;
   @ApiProperty() meter_id!: string;
+  @ApiProperty({ type: String, nullable: true, description: 'Số seri đồng hồ của hồ sơ' })
+  meter_serial_no!: string | null;
+  @ApiProperty({ enum: METER_KINDS }) meter_kind!: string;
   @ApiProperty() building_id!: string;
   @ApiProperty() period_id!: string;
   @ApiProperty() old_final_value_x1000!: number;

@@ -4060,6 +4060,10 @@ export interface components {
         MeterReplacementDto: {
             id: string;
             meter_id: string;
+            /** @description Số seri đồng hồ của hồ sơ */
+            meter_serial_no: string | null;
+            /** @enum {string} */
+            meter_kind: "master" | "unit";
             building_id: string;
             period_id: string;
             old_final_value_x1000: number;

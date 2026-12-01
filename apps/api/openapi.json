@@ -21792,6 +21792,18 @@
           "meter_id": {
             "type": "string"
           },
+          "meter_serial_no": {
+            "type": "string",
+            "nullable": true,
+            "description": "Số seri đồng hồ của hồ sơ"
+          },
+          "meter_kind": {
+            "type": "string",
+            "enum": [
+              "master",
+              "unit"
+            ]
+          },
           "building_id": {
             "type": "string"
           },
@@ -21830,6 +21842,8 @@
         "required": [
           "id",
           "meter_id",
+          "meter_serial_no",
+          "meter_kind",
           "building_id",
           "period_id",
           "old_final_value_x1000",

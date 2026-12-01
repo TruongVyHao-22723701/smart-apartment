@@ -114,6 +114,17 @@ export async function residentWindows(
     }));
 }
 
+/** A record created inside one of the caller's windows: the same test as the resident branch of the lists. */
+export const inWindows = (
+  windows: readonly ResidentWindow[],
+  unitId: string,
+  createdAt: Date,
+): boolean =>
+  windows.some(
+    (w) =>
+      w.unitId === unitId && createdAt >= w.from && (w.before === null || createdAt < w.before),
+  );
+
 /**
  * Code of a guest/shipper pass (BR-741): 128 bits of HMAC (domain-separated, key = the app hash key) over the caller,
  * the Idempotency-Key and the creation instant. It is unguessable without the key and different for every pass, and it can
