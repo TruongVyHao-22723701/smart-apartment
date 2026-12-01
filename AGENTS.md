@@ -87,6 +87,9 @@ PR's "Constraint delta". Do not copy this list into other files; point here.
 Do not bulk-read `research/` (it holds sources and proposals, not decisions).
 Steps 2–4 only for the section a task needs, never whole files. Past progress lives in `docs/plan/state-history.md`
 (not loaded by default).
+**Tool output (shell output is capped, `BASH_MAX_OUTPUT_LENGTH`).** Find with Grep first, then Read only the needed line
+range; do not `cat`/`sed` several files in one shell command. Diffs: `--stat` first, then one file at a time, skipping generated
+files (`openapi.json`, `api/schema.ts`, `db/schema.ts`). Long test/CI logs go to a scratch file, then `grep`/`tail`.
 
 **Context budget (prompts and handoffs).** `AGENTS.md`/`CLAUDE.md` load automatically: a task prompt does not tell the
 agent to re-read them. A prompt or handoff names files **with section numbers** (e.g. "brief §6 T08-L0B-2"), not
