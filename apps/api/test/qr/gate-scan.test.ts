@@ -594,6 +594,8 @@ describe.skipIf(!hasDb)('QR guard scan (T08-S14-3)', { timeout: 120_000 }, () =>
         last = (await check(prober, entry(`doan-ma-${String(i).padStart(14, '0')}`))).status;
       }
       expect(last).toBe(429);
+      // The decide step has its own bucket: an exhausted check allowance does not block the confirm (RV-01).
+      expect((await admit(prober, 'doan-ma-quyet-dinh')).status).not.toBe(429);
       // Another gate has its own allowance.
       await check(prober, entry('doan-ma-khac', gateA2)).expect(200);
     });

@@ -28,6 +28,12 @@ const byGate = (req: { body?: unknown }): string | undefined => {
   return typeof id === 'string' && /^\d{1,18}$/.test(id) ? BigInt(id).toString() : undefined;
 };
 
+/** Step 2 has its own bucket, so a full scan (check + decide) does not spend two hits of one allowance (review RV-01). */
+const byGateDecide = (req: { body?: unknown }): string | undefined => {
+  const id = byGate(req);
+  return id === undefined ? undefined : `decide:${id}`;
+};
+
 /**
  * `GET /gates` (api-contract §8.9) and the guard scan (§9.2, FR-QR-07/08/09). D-130 / CR-008: a resident reads the
  * active gates of the building of their own unit; a guard (`gate.scan`) the active gates of their buildings.
@@ -75,7 +81,7 @@ export class GateController {
   }
 
   @SessionOnly()
-  @RateLimit('qr_scan', byGate)
+  @RateLimit('qr_scan', byGateDecide)
   @Post('gate/scans')
   @HttpCode(200)
   @ApiOperation({
