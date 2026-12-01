@@ -66,7 +66,15 @@ export function IncidentPage() {
     );
   }
   return (
-    <Incidents key={user?.id} roles={roles} userId={user?.id ?? ''} buildings={buildingsOf(user)} />
+    <Incidents
+      key={user?.id}
+      roles={roles}
+      userId={user?.id ?? ''}
+      buildings={buildingsOf(user)}
+      projectWide={
+        user?.roles.some((r) => STAFF.includes(r.role_code) && r.building_id === null) ?? false
+      }
+    />
   );
 }
 
@@ -171,10 +179,12 @@ function Incidents({
   roles,
   userId,
   buildings,
+  projectWide,
 }: {
   roles: string[];
   userId: string;
   buildings: string[];
+  projectWide: boolean;
 }) {
   const api = useMemo(() => createSessionApi(() => window.location.assign('/login')), []);
   const { id: selected } = useParams();
@@ -227,6 +237,7 @@ function Incidents({
               api={api}
               userId={userId}
               buildings={buildings}
+              projectWide={projectWide}
               board={can('BQL_HEAD')}
               onDone={() => {
                 setCreating(false);
@@ -305,20 +316,49 @@ function Incidents({
   );
 }
 
+/**
+ * The buildings an incident may be opened in, by name (QA-13). `/buildings` names them for the roles
+ * that may read it; for the others (Kỹ thuật, Bảo vệ) the assigned ids are listed as they are.
+ * `undefined` while the names are loading.
+ */
+function useBuildingOptions(api: Api, assigned: string[], projectWide: boolean) {
+  const [named, setNamed] = useState<components['schemas']['BuildingDto'][]>();
+  useEffect(() => {
+    let live = true;
+    api.client
+      .GET('/buildings')
+      .then(({ data }) => live && setNamed(data?.items ?? []))
+      .catch(() => live && setNamed([]));
+    return () => {
+      live = false;
+    };
+  }, [api]);
+  if (!named) return undefined;
+  const names = new Map(named.map((b) => [b.id, b.name]));
+  const ids = new Set(projectWide ? [...assigned, ...names.keys()] : assigned);
+  return [...ids].map((id) => ({ id, label: names.get(id) ?? `Tòa #${id}` }));
+}
+
 function OpenForm({
   api,
   userId,
   buildings,
+  projectWide,
   board,
   onDone,
 }: {
   api: Api;
   userId: string;
   buildings: string[];
+  projectWide: boolean;
   board: boolean;
   onDone: () => void;
 }) {
-  const [building, setBuilding] = useState(buildings[0] ?? '');
+  const options = useBuildingOptions(api, buildings, projectWide);
+  const [chosen, setBuilding] = useState<string>();
+  // An account with no building of its own must choose when there is more than one.
+  const only = options?.length === 1 ? options[0]?.id : undefined;
+  const building = chosen ?? buildings[0] ?? only ?? '';
   const [type, setType] = useState<IncidentType>('power_outage');
   const [location, setLocation] = useState('');
   const [lead, setLead] = useState(userId);
@@ -368,20 +408,27 @@ function OpenForm({
       className="mt-3 space-y-4 rounded-control border border-slate-300 bg-white p-4"
     >
       <ProblemNotice problem={problem} />
-      {buildings.length > 1 ? (
-        <SelectField label="Tòa nhà" value={building} onChange={(e) => setBuilding(e.target.value)}>
-          {buildings.map((b) => (
-            <option key={b} value={b}>
-              Tòa #{b}
-            </option>
-          ))}
-        </SelectField>
-      ) : (
+      {options?.length === 0 ? (
+        // No list to choose from (names not readable and no assigned building): type the id.
         <TextField
           label="Mã tòa nhà"
           value={building}
           onChange={(e) => setBuilding(e.target.value)}
         />
+      ) : (
+        <SelectField
+          label="Tòa nhà"
+          value={building}
+          disabled={!options}
+          onChange={(e) => setBuilding(e.target.value)}
+        >
+          <option value="">{options ? 'Chọn tòa nhà' : 'Đang tải…'}</option>
+          {options?.map((b) => (
+            <option key={b.id} value={b.id}>
+              {b.label}
+            </option>
+          ))}
+        </SelectField>
       )}
       <SelectField
         label="Loại sự cố"

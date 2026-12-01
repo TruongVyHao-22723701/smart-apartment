@@ -91,6 +91,54 @@ describe('IncidentPage (UF-X1…X3, UF-R4)', () => {
     expect(screen.getByRole('button', { name: 'Mở hồ sơ sự cố' })).toBeTruthy();
   });
 
+  it('lets a project-wide head pick the building by name and sends its id (QA-13)', async () => {
+    mocked.user = {
+      id: '9',
+      login_id: 'x',
+      roles: [{ role_code: 'BQL_HEAD', scope: 'global', building_id: null, unit_id: null }],
+    };
+    mocked.get.mockImplementation(async (path: string) => {
+      if (path === '/emergency-contact') return { data: { phone: null, notice: 'n' } };
+      if (path === '/incidents') return { data: { items: [incident], next_cursor: null } };
+      return {
+        data: {
+          items: [
+            { id: '1', name: 'Tòa A' },
+            { id: '2', name: 'Tòa B' },
+          ],
+        },
+      };
+    });
+    renderAt('/incidents');
+    fireEvent.click(await screen.findByRole('button', { name: 'Mở hồ sơ sự cố' }));
+    await screen.findByRole('option', { name: 'Tòa B' });
+    const select = screen.getByLabelText('Tòa nhà') as HTMLSelectElement;
+    // Nothing is chosen for them, and nothing is sent until they choose.
+    expect(select.value).toBe('');
+    fireEvent.click(screen.getByRole('button', { name: 'Mở hồ sơ' }));
+    expect(mocked.post).not.toHaveBeenCalled();
+    fireEvent.change(select, { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Mở hồ sơ' }));
+    await waitFor(() => expect(mocked.post).toHaveBeenCalled());
+    const [path, init] = mocked.post.mock.calls[0] as [string, { body: Record<string, unknown> }];
+    expect(path).toBe('/incidents');
+    expect(init.body.building_id).toBe('2');
+  });
+
+  it('offers the assigned building when the building names cannot be read (QA-13)', async () => {
+    as('GUARD');
+    mocked.get.mockImplementation(async (path: string) => {
+      if (path === '/buildings') throw new Error('403');
+      if (path === '/emergency-contact') return { data: { phone: null, notice: 'n' } };
+      return { data: { items: [incident], next_cursor: null } };
+    });
+    renderAt('/incidents');
+    fireEvent.click(await screen.findByRole('button', { name: 'Mở hồ sơ sự cố' }));
+    await screen.findByRole('option', { name: 'Tòa #1' });
+    expect((screen.getByLabelText('Tòa nhà') as HTMLSelectElement).value).toBe('1');
+    expect(screen.queryByLabelText('Mã tòa nhà')).toBeNull();
+  });
+
   it('keeps the open form away from the board of residents (BQT: summary only)', async () => {
     as('BQT_REP');
     renderAt('/incidents');

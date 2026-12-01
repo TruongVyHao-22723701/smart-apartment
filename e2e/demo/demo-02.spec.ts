@@ -44,7 +44,6 @@ async function sendTicket(page: Page, description: string): Promise<string> {
 }
 
 async function assign(page: Page, techId: string) {
-  // finding: no screen gives Hành chính the technicians; the numeric account id has to be typed.
   await page.getByLabel('Chọn Kỹ thuật').selectOption(techId);
   await page.getByRole('button', { name: 'Phân công', exact: true }).click();
   await done(page, 'Đã phân công');
@@ -184,8 +183,8 @@ test('DEMO-02 ticket to closed with reopening, AI off and an emergency', async (
     await openMenu(bql, 'Sự cố khẩn');
     await bql.getByRole('button', { name: 'Mở hồ sơ sự cố', exact: true }).click();
     const open = bql.getByRole('form', { name: 'Mở hồ sơ sự cố', exact: true });
-    // finding: a project-wide head has to type the numeric building id.
-    await open.getByLabel(/^(Mã tòa nhà|Tòa nhà)$/).fill(building);
+    // A project-wide head picks the building by name; the option value is its id.
+    await open.getByLabel('Tòa nhà', { exact: true }).selectOption(building);
     await open.getByLabel('Loại sự cố').selectOption('flood');
     await open.getByLabel('Vị trí').fill(`Hành lang tầng 1 ${run}`);
     const opened = bql.waitForResponse(
