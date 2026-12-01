@@ -171,6 +171,19 @@ export function RoleShell() {
                 Chỉ số nước
               </Link>
             )}
+          {role &&
+            ['BQL_HEAD', 'BQT_REP', 'ACCOUNTANT', 'TREASURER', 'TECH', 'SYSADMIN'].includes(
+              role.code,
+            ) && (
+              <Link className="block min-h-12 py-3 text-teal-800 underline" to="/reports">
+                Báo cáo vận hành
+              </Link>
+            )}
+          {role && ['BQL_HEAD', 'BQT_REP', 'SYSADMIN'].includes(role.code) && (
+            <Link className="block min-h-12 py-3 text-teal-800 underline" to="/audit-logs">
+              Nhật ký thao tác
+            </Link>
+          )}
           <Link className="block min-h-12 py-3 text-teal-800 underline" to="/change-password">
             Đổi mật khẩu
           </Link>
