@@ -654,7 +654,10 @@ describe.skipIf(!hasDb)('TKT tickets and work orders (T08-S09)', { timeout: 120_
       201,
     );
     expect((await trow(own.body.id)).entered_by).toBeNull();
-    const behalf = await post(staff, '/tickets', { unit_id: other, description: 'Hộ' }).expect(201);
+    const behalf = await post(staff, '/tickets', {
+      unit_id: other,
+      description: 'Nhập hộ cư dân',
+    }).expect(201);
     expect((await trow(behalf.body.id)).entered_by).toBe(staff.userId);
   });
 });
