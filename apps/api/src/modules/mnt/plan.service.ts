@@ -29,6 +29,7 @@ import {
   unprocessable,
   visibleBuildings,
 } from './mnt.common';
+import { MntJobsService } from './mnt-jobs.service';
 import type {
   ChecklistItemDto,
   CreatePlanDto,
@@ -76,6 +77,7 @@ export class PlanService {
     private readonly audit: AuditService,
     private readonly idempotency: IdempotencyService,
     private readonly clock: Clock,
+    private readonly jobs: MntJobsService,
   ) {}
 
   // ---------------------------------------------------------------- create
@@ -217,7 +219,8 @@ export class PlanService {
   /**
    * `POST /maintenance-plans/{id}/approve`: the next pending step is decided by whoever holds its action
    * (step 1 `maintenance_plan.approve`, step 2 `maintenance_plan.approve_bqt`). The maker cannot approve
-   * (FR-AUTH-04). A rejection (with a reason) ends the version.
+   * (FR-AUTH-04). A rejection (with a reason) ends the version. The approval that completes the chain
+   * also makes today's task when the version is in force today (FR-MNT-03).
    */
   async decide(actor: Actor, id: string, input: DecisionDto, req: RequestInfo): Promise<PlanDto> {
     if (!ID.test(id)) throw notFound();
@@ -273,6 +276,7 @@ export class PlanService {
         actor: { userId: actor.userId, roles: rolesIn(actor, buildingId) },
         reason: input.reason,
       });
+      let tasksCreated = 0;
       if (decision === 'rejected') {
         await tx.db
           .updateTable('maintenance_plan')
@@ -285,6 +289,7 @@ export class PlanService {
           .set({ status: 'approved' })
           .where('id', '=', id)
           .execute();
+        tasksCreated = await this.jobs.generateOnApproval(tx, plan.asset_id);
       }
       await this.audit.record(tx, {
         actorUserId: actor.userId,
@@ -296,6 +301,7 @@ export class PlanService {
           step: pending.step,
           completed: result.chainApproved,
           separation_waived: result.separationWaived,
+          tasks_created: tasksCreated,
         },
         correlationId: req.requestId,
       });

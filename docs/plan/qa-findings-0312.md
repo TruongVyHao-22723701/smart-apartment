@@ -8,7 +8,7 @@ giao diện. Dữ liệu tổng hợp (D-022). Cập nhật 01/12/2026, trên `m
 - **Đã sửa ở #199:** QA-11 (cư dân mới không có menu), QA-02 (bước tùy chọn "BQT duyệt").
 - **Đã xử lý ở #195:** QA-16 (quét QR thiết bị; `demo-03.spec.ts` đã thêm bước quét, mã do BQL cấp), QA-28
   (nhập bù tại chốt).
-- **Chuẩn bị trước buổi demo:** QA-17 (duyệt kế hoạch bảo trì trước 1 ngày), QA-19 (đã sửa seed; trước đó tài khoản `doimatkhau` có thể nhận
+- **Chuẩn bị trước buổi demo:** QA-19 (đã sửa seed; trước đó tài khoản `doimatkhau` có thể nhận
   việc bảo trì), QA-30 (nạp tài liệu FAQ), QA-31 (tạo tiện ích), QA-12 (tra mã tài khoản Kỹ thuật).
 
 ## Bảng phát hiện
@@ -31,7 +31,7 @@ giao diện. Dữ liệu tổng hợp (D-022). Cập nhật 01/12/2026, trên `m
 | QA-14 | 02 | Thấp | Web không có thao tác liên kết ticket khẩn với hồ sơ sự cố hay thêm người ứng cứu, dù API có `/incidents/{id}/links` và `/responders`. | `features/tkt/IncidentPage.tsx` | Đã sửa: hồ sơ hiện người ứng cứu và ticket liên kết; thêm người ứng cứu (BQL; người mở hồ sơ kèm lý do) và liên kết ticket cùng tòa (BQL; người ứng cứu được phân công) bằng mã số. Còn lại: chưa chọn theo tên/danh sách (cần API mới, chưa được duyệt) |
 | QA-15 | 02 | Thấp | CSKH mặc định lọc "Mới" nên ticket "Mở lại" không hiện; ô căn của cư dân hiện "Căn #id" (thấy khi đọc mã). | `features/tkt/TicketPage.tsx` | Đã sửa: CSKH mặc định "Chờ tiếp nhận" (Mới + Mở lại, `GET /tickets?intake=true`); ô căn của cư dân hiện mã căn |
 | QA-16 | 03 | Chặn (chờ #195) | Không có bước quét QR thiết bị (không màn, không API) nên SC-201 chưa kiểm được. | `features/mnt`, `modules/mnt` | Đã xử lý ở #195 (demo-03 thêm bước quét; e2e đạt ở run 46588521564) |
-| QA-17 | 03 | Cao (phải chuẩn bị trước) | Duyệt kế hoạch hiệu lực hôm nay sau lần chạy 00:05 thì cả ngày không sinh việc; không nút/API chạy lại. Theo mã (chưa chạy thử): hôm sau việc sinh với hạn hôm qua rồi bị gắn quá hạn lúc 00:15. Cách né: lập và duyệt trước một ngày, hiệu lực ngày mai. | `modules/mnt/mnt-jobs.service.ts` | Chưa sửa |
+| QA-17 | 03 | Cao (phải chuẩn bị trước) | Duyệt kế hoạch hiệu lực hôm nay sau lần chạy 00:05 thì cả ngày không sinh việc; không nút/API chạy lại. Theo mã (chưa chạy thử): hôm sau việc sinh với hạn hôm qua rồi bị gắn quá hạn lúc 00:15. Cách né: lập và duyệt trước một ngày, hiệu lực ngày mai. | `modules/mnt/mnt-jobs.service.ts` | Đã sửa (người dùng chọn "Sửa mã" 01/12, D-147): lượt duyệt cuối của bản hiệu lực hôm nay sinh việc và giao Kỹ thuật ngay, không bù ngày cũ, job chạy sau không tạo trùng |
 | QA-18 | 03 | Cao | Không từ chối "sai ca": `shift` chỉ là nhãn, nộp checklist không kiểm ca. #195 đề xuất "đúng ca" = giờ ca. | `modules/mnt/task.service.ts` | Đã xử lý ở #195 (quét kiểm giờ ca; mã ca giới hạn sáng/chiều/đêm) |
 | QA-19 | 03 | Cao | Việc bảo trì tự giao cho Kỹ thuật tòa A ít việc nhất, có thể là seed `doimatkhau` (bắt đổi mật khẩu): `kythuat.toa-a` không thấy việc, không có màn/API giao lại. Dễ gặp nếu diễn DEMO-02 trước. | `db/seed/data.mjs`, `modules/mnt/mnt-jobs.service.ts` | Đã sửa (người dùng đồng ý 01/12): seed `doimatkhau` thành Bảo vệ tòa B; bỏ bước giao lại việc trong `demo-03` (e2e chưa chạy) |
 | QA-20 | 03 | Thấp | Kỹ thuật bấm "Phản ánh liên kết #id" sau checklist: "Không tìm thấy" (404). | `features/mnt/WorkOrderDetail.tsx` | Đã sửa (không đổi quyền): chỉ BQL trưởng và CSKH có liên kết, Kỹ thuật thấy số phản ánh dạng chữ; phản ánh đã giao mở từ danh sách phản ánh |
@@ -51,6 +51,7 @@ giao diện. Dữ liệu tổng hợp (D-022). Cập nhật 01/12/2026, trên `m
 | QA-34 | 05 | Vừa | BQL thấy "Tiện ích {id}", "Căn {id}"; đóng/mở chỉ liệt kê tiện ích đã có lượt đặt và không có trạng thái. `GET /amenities` chỉ cho cư dân. | `features/amn/MaintenanceSection.tsx`, `BookingList.tsx` | Đã sửa (người dùng chốt 01/12): quyền chỉ đọc `amenity.read` cho Trưởng BQL theo tòa; hiện tên, trạng thái, mã căn; CSKH vẫn thấy "Tiện ích {id}"; e2e chưa chạy |
 | QA-35 | 05 | Thấp | Đặt trùng slot chỉ báo "Chọn khung giờ khác", không nói đã có người đặt; lượt đặt của cư dân hiện "Căn {id}". | `app/problems.tsx`, `modules/amn/booking.service.ts`, `BookingList.tsx` | Chưa sửa |
 | QA-36 | 04 | Vừa | (Đọc mã) Lệnh "Từ chối" ở chốt rơi vào "CHƯA RÕ" thì hộp lý do vẫn mở; sửa lý do rồi xác nhận sẽ gửi khóa Idempotency mới, trong khi lượt đầu có thể đã được ghi. | `features/qr/GateScanPage.tsx` (`send`) | Đã sửa (người dùng yêu cầu 01/12): hộp lý do đóng khi "CHƯA RÕ", chỉ còn "Thử lại" với đúng lý do và khóa cũ; có test web |
+| QA-37 | 03 | Thấp | (Nit #195) `GET /work-orders/{id}` trả checklist trước khi quét QR thiết bị. | `modules/mnt` | Không sửa: người dùng quyết 01/12 giữ nguyên hiển thị checklist trước khi quét, không đổi mã |
 | QA-38 | review #211 | Vừa | Cư dân đến sau của căn đọc được `note`, `reject_reason` của yêu cầu chuyển đồ và `guest_label` của QR khách thuộc hộ trước (QA2526-01). | `modules/qr` | Đã sửa (người dùng chọn A, 01/12): nhánh cư dân chỉ trả bản ghi tạo trong thời gian quan hệ của người gọi trên căn đó |
 
 ## Phạm vi chưa phủ
@@ -62,7 +63,7 @@ giao diện. Dữ liệu tổng hợp (D-022). Cập nhật 01/12/2026, trên `m
 - DEMO-02: cảnh báo quá hạn (SC-110), "Duyệt phân công", chờ vật tư, tự đóng và mở lại sau khi đóng, tắt AI cục bộ,
   cảnh báo khẩn từ AI.
 - DEMO-03: quét bằng camera, sai ca, sai thiết bị, người khác cùng tòa, bước BQT, cảnh báo quá hạn, biên bản nhà thầu, xem log từ
-  chối trên UI. Spec sửa DB của chính lượt chạy một chỗ (chạy lại job `mnt.generate`) vì QA-17.
+  chối trên UI.
 - DEMO-04: QR hết hạn (SC-202), loại shipper và thi công, camera, hai tài khoản bảo vệ (dùng hai tab), duyệt chuyển đồ
   bằng trưởng BQL qua UI, SC-207.
 - DEMO-05: Hành chính duyệt/từ chối, no-show, chế độ sức chứa, buffer, hạn hủy, quota tuần.
