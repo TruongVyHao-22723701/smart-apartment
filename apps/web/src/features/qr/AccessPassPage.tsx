@@ -48,6 +48,7 @@ const STAFF = ['ADMIN_CSKH', 'BQL_HEAD'];
 /**
  * UF-R5 (resident: list, create, show once, revoke) and UF-B13 (BQL head: revoke with a reason). The API is the
  * authority; roles only choose what is shown. The code is shown once, right after creation, and is gone on reload.
+ * FR-QR-06: only the creator or the BQL head revokes, so Hành chính gets no revoke button (QA-25).
  */
 export function AccessPassPage() {
   const { user } = useSession();
@@ -75,7 +76,7 @@ export function AccessPassPage() {
 function Passes({ roles, units }: { roles: string[]; units: string[] }) {
   const api = useMemo(() => createSessionApi(() => window.location.assign('/login')), []);
   const resident = roles.includes('RESIDENT');
-  const head = roles.includes('BQL_HEAD') && !resident;
+  const head = roles.includes('BQL_HEAD');
   const staff = roles.some((r) => STAFF.includes(r));
   const [items, setItems] = useState<Pass[]>([]);
   const [next, setNext] = useState<string | null>(null);
@@ -148,10 +149,15 @@ function Passes({ roles, units }: { roles: string[]; units: string[] }) {
         <Link to="/" className="text-teal-800 underline">
           Về trang chủ
         </Link>
-        <h1 className="mt-2 text-2xl font-semibold">QR khách và shipper</h1>
+        <h1 className="mt-2 text-2xl font-semibold">
+          {resident ? 'QR khách và shipper' : 'QR ra vào trong tòa'}
+        </h1>
         <p className="text-muted">
-          QR có hạn, số lượt và có thể thu hồi. Ảnh chụp lại QR vẫn dùng được trong thời hạn, nên
-          hãy đặt hạn ngắn và thu hồi khi không cần.
+          {resident
+            ? 'QR có hạn, số lượt và có thể thu hồi. Ảnh chụp lại QR vẫn dùng được trong thời hạn, nên hãy đặt hạn ngắn và thu hồi khi không cần.'
+            : head
+              ? 'Xem QR đã cấp, thu hồi khi cần (phải ghi lý do) và xử lý yêu cầu chuyển đồ, thi công.'
+              : 'Xem QR đã cấp và xử lý yêu cầu chuyển đồ, thi công. Chỉ người tạo hoặc Trưởng Ban quản lý được thu hồi QR.'}
         </p>
       </header>
       <ProblemNotice problem={problem} />
@@ -218,16 +224,18 @@ function Passes({ roles, units }: { roles: string[]; units: string[] }) {
               {
                 key: 'act',
                 header: 'Thao tác',
-                render: (p) =>
-                  p.status === 'active' || p.status === 'pending' ? (
+                render: (p) => {
+                  const own = units.includes(p.unit_id);
+                  return (own || head) && (p.status === 'active' || p.status === 'pending') ? (
                     <Button
                       variant="secondary"
                       disabled={busy}
-                      onClick={() => (head ? setRevoking(p) : void revoke(p))}
+                      onClick={() => (own ? void revoke(p) : setRevoking(p))}
                     >
                       Thu hồi
                     </Button>
-                  ) : null,
+                  ) : null;
+                },
               },
             ]}
           />

@@ -150,6 +150,15 @@ describe('UF-B13 BQL head', () => {
     );
   });
 
+  it('gives Hành chính no revoke button and a staff page title (QA-25, FR-QR-06)', async () => {
+    as('ADMIN_CSKH');
+    serve({ enabled: true, items: [pass], next_cursor: null });
+    renderPage();
+    expect(await screen.findByText('Khách thử')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Thu hồi' })).toBeNull();
+    expect(screen.getByRole('heading', { level: 1, name: 'QR ra vào trong tòa' })).toBeTruthy();
+  });
+
   it('refuses a guard', () => {
     as('GUARD');
     renderPage();
