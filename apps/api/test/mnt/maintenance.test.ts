@@ -214,6 +214,11 @@ describe.skipIf(!hasDb)('MNT scheduled maintenance (T08-S11)', { timeout: 120_00
     const wo = await woOf(task!.id);
     return { asset, plan, task: task!, wo };
   }
+  /** The assignee scans the equipment code, which starts the work order (D-081). */
+  async function scanned(s: Session, asset: string, workOrder: string) {
+    const qr = await post(s, `/assets/${asset}/qr`).expect(201);
+    await post(s, '/asset-scans', { token: qr.body.token, work_order_id: workOrder }).expect(200);
+  }
   const answers = (
     detail: { checklist: { item_id: string }[] },
     fileId?: string,
@@ -264,6 +269,7 @@ describe.skipIf(!hasDb)('MNT scheduled maintenance (T08-S11)', { timeout: 120_00
         rateLimitConfigFromEnv({
           RATE_LIMIT_LOGIN_IP_MAX: '100000',
           RATE_LIMIT_LOGIN_ACCOUNT_MAX: '100000',
+          RATE_LIMIT_QR_SCAN_MAX: '100000',
         }),
       )
       .compile();
@@ -628,9 +634,10 @@ describe.skipIf(!hasDb)('MNT scheduled maintenance (T08-S11)', { timeout: 120_00
     });
 
     it('blocks an incomplete checklist or a missing required photo, then accepts it once', async () => {
-      const { wo, task } = await freshWorkOrder();
+      const { asset, wo, task } = await freshWorkOrder();
       const owned = wo.assignee_id === techA1.userId ? techA1 : techA2;
       const other = owned === techA1 ? techA2 : techA1;
+      await scanned(owned, asset, wo.id);
       const detail = (await get(owned, `/work-orders/${wo.id}`).expect(200)).body;
       const photo = await upload(owned, 'checklist_photo', buildingA);
       const first = detail.checklist[0].item_id;
@@ -694,8 +701,9 @@ describe.skipIf(!hasDb)('MNT scheduled maintenance (T08-S11)', { timeout: 120_00
     });
 
     it('a failed item opens a linked ticket; a replay with the same key adds nothing', async () => {
-      const { wo } = await freshWorkOrder();
+      const { asset, wo } = await freshWorkOrder();
       const owned = wo.assignee_id === techA1.userId ? techA1 : techA2;
+      await scanned(owned, asset, wo.id);
       const detail = (await get(owned, `/work-orders/${wo.id}`).expect(200)).body;
       const photo = await upload(owned, 'checklist_photo', buildingA);
       const key = `chk-${randomUUID()}`;
@@ -733,9 +741,11 @@ describe.skipIf(!hasDb)('MNT scheduled maintenance (T08-S11)', { timeout: 120_00
     });
 
     it('only the BQL confirms, and only a submitted result; the task is then done', async () => {
-      const { wo, task } = await freshWorkOrder();
+      const { asset, wo, task } = await freshWorkOrder();
       const owned = wo.assignee_id === techA1.userId ? techA1 : techA2;
       await post(bqlA, `/work-orders/${wo.id}/confirm`).expect(409); // not handed in yet
+      await scanned(owned, asset, wo.id);
+      await post(bqlA, `/work-orders/${wo.id}/confirm`).expect(409); // started, still not handed in
       const detail = (await get(owned, `/work-orders/${wo.id}`).expect(200)).body;
       await post(owned, `/work-orders/${wo.id}/checklist`, {
         results: answers(detail, await upload(owned, 'checklist_photo', buildingA)),
@@ -781,7 +791,7 @@ describe.skipIf(!hasDb)('MNT scheduled maintenance (T08-S11)', { timeout: 120_00
 
   describe('overdue (FR-MNT-07)', () => {
     it('flags once, alerts once, still accepts a late result, and counts it in the report', async () => {
-      const { wo, task } = await freshWorkOrder();
+      const { asset, wo, task } = await freshWorkOrder();
       const owned = wo.assignee_id === techA1.userId ? techA1 : techA2;
       const first = await markOverdue(1);
       expect(first).toMatchObject({ overdue: expect.any(Number) });
@@ -807,6 +817,8 @@ describe.skipIf(!hasDb)('MNT scheduled maintenance (T08-S11)', { timeout: 120_00
       expect((await alerts()).length).toBe(raised.length);
       const listed = await get(owned, '/maintenance-tasks?status=overdue').expect(200);
       expect(listed.body.items.map((t: { id: string }) => t.id)).toContain(task.id);
+      // The clock is back at 10:00 on the due day, inside the shift.
+      await scanned(owned, asset, wo.id);
       const detail = (await get(owned, `/work-orders/${wo.id}`).expect(200)).body;
       await post(owned, `/work-orders/${wo.id}/checklist`, {
         results: answers(detail, await upload(owned, 'checklist_photo', buildingA)),

@@ -158,11 +158,13 @@ describe.skipIf(!hasDb)('MNT equipment QR (T08-S15-1)', { timeout: 120_000 }, ()
     }).expect(201);
     await post(bqlA, `/maintenance-plans/${plan.body.id}/approve`).expect(200);
     await app.get(TxRunner).run((tx) => app.get(MntJobsService).generate(tx));
+    // Other test files run the job on later days against the same database: pick today's task.
     const wo = (
       await owner.query(
         `SELECT w.id, w.assignee_id, t.id AS task_id FROM work_order w
-           JOIN maintenance_task t ON t.id = w.maintenance_task_id WHERE t.asset_id = $1`,
-        [asset],
+           JOIN maintenance_task t ON t.id = w.maintenance_task_id
+          WHERE t.asset_id = $1 AND t.due_date = $2`,
+        [asset, TODAY],
       )
     ).rows[0] as { id: string; assignee_id: string; task_id: string };
     const mine = String(wo.assignee_id) === techA1.userId ? techA1 : techA2;
@@ -189,6 +191,22 @@ describe.skipIf(!hasDb)('MNT equipment QR (T08-S15-1)', { timeout: 120_000 }, ()
         [action, actor.userId],
       )
     ).rows;
+  const statusOf = async (workOrder: string) =>
+    (await owner.query(`SELECT status FROM work_order WHERE id = $1`, [workOrder])).rows[0]
+      .status as string;
+  /** The assignee hands in the one-item checklist, with its photo. */
+  async function handIn(wo: { id: string; mine: Session }) {
+    const detail = await get(wo.mine, `/work-orders/${wo.id}`).expect(200);
+    return post(wo.mine, `/work-orders/${wo.id}/checklist`, {
+      results: [
+        {
+          item_id: detail.body.checklist[0].item_id,
+          passed: true,
+          photo_file_id: await upload(wo.mine),
+        },
+      ],
+    });
+  }
   /** The call answers 403 QR_SCAN_DENIED and leaves one new `qr.asset_denied` row of that actor. */
   async function refused(s: Session, call: () => PromiseLike<request.Response>, after: object) {
     const before = (await auditOf('qr.asset_denied', s)).length;
@@ -381,15 +399,77 @@ describe.skipIf(!hasDb)('MNT equipment QR (T08-S15-1)', { timeout: 120_000 }, ()
         await outside();
       }
       await refused(wo.mine, () => scan(wo.mine, token), { reason: 'outside_shift' });
-      // Inside the hours again, but the task is due another day (yesterday, then tomorrow).
+      // Inside the hours again, but the task is not due before tomorrow.
       clock.set(NOW);
-      for (const days of [-1, 2]) {
-        await owner.query(
-          `UPDATE maintenance_task SET due_date = due_date + $2::int WHERE id = $1`,
-          [wo.taskId, days],
-        );
-        await outside();
+      await owner.query(`UPDATE maintenance_task SET due_date = due_date + 1 WHERE id = $1`, [
+        wo.taskId,
+      ]);
+      await outside();
+    });
+
+    it('an overdue task scans in the shift hours of a later day and keeps its flag', async () => {
+      const wo = await freshWorkOrder();
+      const { token } = await issue(wo.asset);
+      await owner.query(
+        `UPDATE maintenance_task
+            SET due_date = due_date - 3, status = 'overdue', overdue_at = $2 WHERE id = $1`,
+        [wo.taskId, NOW],
+      );
+      for (const time of ['05:59:59', '14:00:00']) {
+        clock.set(vn(time));
+        await refused(wo.mine, () => scan(wo.mine, token, wo.id), { reason: 'outside_shift' });
       }
+      expect(await statusOf(wo.id)).toBe('assigned');
+      clock.set(NOW);
+      await refused(wo.other, () => scan(wo.other, token, wo.id), { reason: 'not_assigned' });
+      await scan(wo.mine, token).expect(200);
+      expect(await statusOf(wo.id)).toBe('in_progress');
+      const shown = await get(wo.mine, `/work-orders/${wo.id}`).expect(200);
+      expect(shown.body.task).toMatchObject({ status: 'overdue', overdue: true });
+      expect((await handIn(wo)).status).toBe(200);
+    });
+
+    it('a night shift runs over midnight, on the due day and on any later night', async () => {
+      const wo = await freshWorkOrder();
+      const { token } = await issue(wo.asset);
+      await owner.query(`UPDATE work_order SET shift = 'night' WHERE id = $1`, [wo.id]);
+      const at = async (time: string, open: boolean) => {
+        clock.set(vn(time));
+        if (open) await scan(wo.mine, token, wo.id).expect(200);
+        else await refused(wo.mine, () => scan(wo.mine, token, wo.id), { reason: 'outside_shift' });
+      };
+      // A request at NOW keeps the session inside its idle limit for the late evening.
+      await get(wo.mine, '/maintenance-tasks').expect(200);
+      await at('21:59:59', false);
+      await at('22:00:00', true);
+      // Still due today: the early hours belong to yesterday's night, before the due day.
+      await at('05:59:59', false);
+      // Overdue by two days: the night that began yesterday counts until 06:00.
+      await owner.query(`UPDATE maintenance_task SET due_date = due_date - 2 WHERE id = $1`, [
+        wo.taskId,
+      ]);
+      await at('05:59:59', true);
+      await at('06:00:00', false);
+    });
+
+    it('a scan starts the work once; the checklist cannot be handed in before it (SD-08, D-081)', async () => {
+      const wo = await freshWorkOrder();
+      const { token } = await issue(wo.asset);
+      const early = await handIn(wo);
+      expect(early.status).toBe(409);
+      expect(early.body.code).toBe('QR_SCAN_REQUIRED');
+      await refused(wo.other, () => scan(wo.other, token, wo.id), { reason: 'not_assigned' });
+      expect(await statusOf(wo.id)).toBe('assigned');
+      await scan(wo.mine, token, wo.id).expect(200);
+      await scan(wo.mine, token, wo.id).expect(200);
+      expect(await statusOf(wo.id)).toBe('in_progress');
+      // Handing in does not look at the shift window again, only the scan does.
+      clock.set(vn('15:00:00'));
+      expect((await handIn(wo)).status).toBe(200);
+      expect(await statusOf(wo.id)).toBe('submitted');
+      clock.set(NOW);
+      await refused(wo.mine, () => scan(wo.mine, token, wo.id), { reason: 'work_order_closed' });
+      expect(await statusOf(wo.id)).toBe('submitted');
     });
 
     it('only a Kỹ thuật may scan: BQL and residents get 403', async () => {
@@ -427,12 +507,14 @@ describe.skipIf(!hasDb)('MNT equipment QR (T08-S15-1)', { timeout: 120_000 }, ()
       await refused(wo.mine, () => manual(wo.mine), { reason: 'outside_shift', manual: true });
       clock.set(NOW);
       expect(await flagged()).toBe(false);
+      expect((await handIn(wo)).body.code).toBe('QR_SCAN_REQUIRED');
 
       const key = `man-${randomUUID()}`;
       const ok = await manual(wo.mine, { asset_code: wo.code.toLowerCase() }, key).expect(200);
       expect(ok.body).toMatchObject({ work_order_id: wo.id, qr_exception: true });
       const again = await manual(wo.mine, { asset_code: wo.code.toLowerCase() }, key).expect(200);
       expect(again.body).toEqual(ok.body);
+      expect(await statusOf(wo.id)).toBe('in_progress');
       const audit = await auditOf('qr.asset_scan', wo.mine);
       const mine = audit.filter((r) => String(r.object_id) === wo.id);
       expect(mine).toHaveLength(1);
@@ -444,15 +526,7 @@ describe.skipIf(!hasDb)('MNT equipment QR (T08-S15-1)', { timeout: 120_000 }, ()
         qr_exception_confirmed_by: null,
         qr_photo_file_id: photo,
       });
-      await post(wo.mine, `/work-orders/${wo.id}/checklist`, {
-        results: [
-          {
-            item_id: shown.body.checklist[0].item_id,
-            passed: true,
-            photo_file_id: await upload(wo.mine),
-          },
-        ],
-      }).expect(200);
+      expect((await handIn(wo)).status).toBe(200);
       const done = await post(bqlA, `/work-orders/${wo.id}/confirm`).expect(200);
       expect(done.body).toMatchObject({
         status: 'confirmed',

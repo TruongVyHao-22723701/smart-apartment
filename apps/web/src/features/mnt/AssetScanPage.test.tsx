@@ -23,10 +23,13 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('AssetScanPage', () => {
-  it('sends the code to the server and opens the work order it answers', async () => {
+  it.each([
+    ['/maintenance/scan', {}],
+    ['/maintenance/scan?work_order=7', { work_order_id: '7' }],
+  ])('sends the code from %s and opens the work order answered', async (path, asked) => {
     mocked.post.mockResolvedValue({ data: { work_order_id: '7' } });
     render(
-      <MemoryRouter initialEntries={['/maintenance/scan']}>
+      <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path="/maintenance/scan" element={<AssetScanPage />} />
           <Route path="/maintenance/work-orders/:id" element={<p>Đã mở công việc</p>} />
@@ -39,7 +42,7 @@ describe('AssetScanPage', () => {
     fireEvent.submit(screen.getByLabelText('Nhập chuỗi mã QR').closest('form')!);
     await waitFor(() => expect(screen.getByText('Đã mở công việc')).toBeTruthy());
     expect(mocked.post).toHaveBeenCalledWith('/asset-scans', {
-      body: { token: 'ma-thu-nghiem' },
+      body: { token: 'ma-thu-nghiem', ...asked },
     });
   });
 });

@@ -23,7 +23,7 @@ export interface NewContractorRecord {
  * Work orders of scheduled maintenance, for MNT (S11; MNT → TKT is the one sideways edge of data-model
  * §6A). `work_order` and `contractor_record` stay TKT tables: MNT decides when, TKT writes the rows.
  * Every method runs in the caller's transaction. Statuses stay inside the approved set
- * (`assigned → submitted → confirmed`; `on_hold`/`cancelled` wait for CR-002).
+ * (`assigned → in_progress → submitted → confirmed`; `on_hold`/`cancelled` wait for CR-002).
  */
 @Injectable()
 export class WorkOrderService {
@@ -97,7 +97,23 @@ export class WorkOrderService {
     return counts;
   }
 
-  /** The assignee hands in the checklist: `assigned`/`in_progress → submitted`. */
+  /**
+   * SD-08: the assignee proved presence at the equipment: `assigned → in_progress`; any later status stays.
+   * The caller holds the row lock (`get(tx, id, true)`).
+   */
+  async start(tx: TxContext, wo: MaintenanceWorkOrder): Promise<void> {
+    if (wo.status !== 'assigned') return;
+    await tx.db
+      .updateTable('work_order')
+      .set({ status: 'in_progress' })
+      .where('id', '=', wo.id)
+      .execute();
+  }
+
+  /**
+   * The assignee hands in the checklist: `assigned`/`in_progress → submitted`. Whether a scan had to come first
+   * is MNT's rule (D-081), checked there.
+   */
   async submit(tx: TxContext, wo: MaintenanceWorkOrder, result: string | null): Promise<void> {
     if (wo.status !== 'assigned' && wo.status !== 'in_progress') {
       throw conflict('Work order đã nộp hoặc đã xác nhận', `trạng thái ${wo.status}`);

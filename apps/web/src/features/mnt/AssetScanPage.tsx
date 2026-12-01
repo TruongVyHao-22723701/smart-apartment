@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ProblemNotice, problemOf, type UiProblem } from '../../app/problems';
 import { Button, ImagePicker, SelectField, TextField } from '../../ui';
 import { QrScanner } from '../qr-scan/QrScanner';
@@ -29,6 +29,8 @@ export function AssetScanPage() {
 
 function AssetScan({ api }: { api: Api }) {
   const navigate = useNavigate();
+  // Set when coming from a work order, so a code with several open work orders opens that one.
+  const wanted = useSearchParams()[0].get('work_order') ?? undefined;
   const [problem, setProblem] = useState<UiProblem | null>(null);
   const [busy, setBusy] = useState(false);
   const [damaged, setDamaged] = useState(false);
@@ -39,7 +41,9 @@ function AssetScan({ api }: { api: Api }) {
     setBusy(true);
     setProblem(null);
     try {
-      const { data } = await api.client.POST('/asset-scans', { body: { token } });
+      const { data } = await api.client.POST('/asset-scans', {
+        body: { token, ...(wanted ? { work_order_id: wanted } : {}) },
+      });
       if (data) open(data.work_order_id);
     } catch (error) {
       setProblem(problemOf(error, 'POST'));
@@ -64,14 +68,22 @@ function AssetScan({ api }: { api: Api }) {
       <Button variant="secondary" className="w-full" onClick={() => setDamaged(!damaged)}>
         {damaged ? 'Đóng nhập tay' : 'QR hỏng: nhập mã thiết bị và ảnh'}
       </Button>
-      {damaged && <ManualScanForm api={api} onOpen={open} />}
+      {damaged && <ManualScanForm api={api} initial={wanted} onOpen={open} />}
     </main>
   );
 }
 
-function ManualScanForm({ api, onOpen }: { api: Api; onOpen: (workOrderId: string) => void }) {
+function ManualScanForm({
+  api,
+  initial = '',
+  onOpen,
+}: {
+  api: Api;
+  initial?: string;
+  onOpen: (workOrderId: string) => void;
+}) {
   const [tasks, setTasks] = useState<Task[] | null>(null);
-  const [selected, setSelected] = useState('');
+  const [selected, setSelected] = useState(initial);
   const [code, setCode] = useState('');
   const [photo, setPhoto] = useState<File | null>(null);
   const [error, setError] = useState('');

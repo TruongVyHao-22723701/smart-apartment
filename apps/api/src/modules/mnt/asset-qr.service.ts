@@ -77,8 +77,9 @@ type StoredQr = Omit<AssetQrDto, 'token'>;
 
 /**
  * Equipment QR (FR-QR-01…03). A scan opens a checklist only for the assignee of the work order, on the asset of its
- * task, inside the shift window of its due day. Every refusal answers the same error and is audited as
- * `qr.asset_denied` with the real reason.
+ * task, inside the shift hours of its due day (or of a later day once overdue), and starts the work order
+ * (SD-08: `assigned → in_progress`), without which the checklist cannot be handed in. Every refusal answers the
+ * same error and is audited as `qr.asset_denied` with the real reason.
  */
 @Injectable()
 export class AssetQrService {
@@ -176,7 +177,10 @@ export class AssetQrService {
     });
   }
 
-  /** `POST /asset-scans` (FR-QR-02): changes no business data (audited); answers the reference of the work order to open. */
+  /**
+   * `POST /asset-scans` (FR-QR-02): starts the work order (a second scan changes nothing; audited) and answers its
+   * reference.
+   */
   async scan(actor: Actor, input: AssetScanDto, req: RequestInfo): Promise<AssetScanResultDto> {
     await this.enforcer.authorizeAction(actor, SCAN, req.requestId);
     return this.guarded(actor, req, false, async (tx) => {
@@ -201,8 +205,16 @@ export class AssetQrService {
         const wo = ID.test(id) ? await this.workOrders.get(tx, id) : undefined;
         if (!wo) continue;
         const task = await this.taskOf(tx, wo);
-        const why = await this.check(tx, actor, wo, task, task.asset_id === code.asset_id);
+        const same = task.asset_id === code.asset_id;
+        let held = wo;
+        let why = await this.check(tx, actor, held, task, same);
         if (why === undefined) {
+          // Lock before starting and look again: the checklist may have been handed in meanwhile.
+          held = this.workOrders.required(await this.workOrders.get(tx, wo.id, true));
+          why = await this.check(tx, actor, held, task, same);
+        }
+        if (why === undefined) {
+          await this.workOrders.start(tx, held);
           await this.audit.record(tx, {
             actorUserId: actor.userId,
             action: 'qr.asset_scan',
@@ -212,7 +224,7 @@ export class AssetQrService {
             after: { manual: false, asset_id: task.asset_id },
             correlationId: req.requestId,
           });
-          return result(wo, task, wo.qr_exception);
+          return result(held, task, held.qr_exception);
         }
         // "Mine, but not now" says more than "somebody else's".
         if (refusal !== 'outside_shift') refusal = why;
@@ -257,6 +269,7 @@ export class AssetQrService {
         fileIds: [input.photo_file_id],
         role: MANUAL_PHOTO_ROLE,
       });
+      await this.workOrders.start(tx, wo);
       await this.workOrders.flagQrException(tx, wo);
       await this.audit.record(tx, {
         actorUserId: actor.userId,

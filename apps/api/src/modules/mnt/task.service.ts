@@ -137,7 +137,7 @@ export class TaskService {
 
   // -------------------------------------------------------------- checklist
 
-  /** `POST /work-orders/{id}/checklist` (FR-MNT-04, 08). */
+  /** `POST /work-orders/{id}/checklist` (FR-MNT-04, 08); only after the equipment was scanned (D-081, FR-QR-02). */
   async submit(
     actor: Actor,
     id: string,
@@ -151,7 +151,10 @@ export class TaskService {
       const wo = await this.lock(tx, id);
       // Only the assigned Kỹ thuật hands in, whoever else may read the work order.
       if (wo.assignee_id !== actor.userId) throw notFound();
-      if (wo.status !== 'assigned' && wo.status !== 'in_progress')
+      // Every maintenance task has equipment: only the scan (or typed code and photo) leaves `assigned`.
+      if (wo.status === 'assigned')
+        throw conflict('QR_SCAN_REQUIRED', 'Cần quét QR thiết bị trước khi nộp checklist');
+      if (wo.status !== 'in_progress')
         throw conflict('WO_NOT_OPEN', 'Work order đã nộp hoặc đã xác nhận');
       const task = await this.taskOf(tx, wo);
       const items = await tx.db

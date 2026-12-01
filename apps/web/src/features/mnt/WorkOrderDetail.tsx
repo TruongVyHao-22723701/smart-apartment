@@ -89,7 +89,9 @@ export function WorkOrderDetail({
   }
 
   const submitted = wo?.status === 'submitted';
-  const editable = wo && (wo.status === 'assigned' || wo.status === 'in_progress');
+  // D-081: the checklist opens only once the equipment code was scanned (`assigned → in_progress`).
+  const toScan = tech && wo?.status === 'assigned';
+  const filling = tech && wo?.status === 'in_progress';
   return (
     <section
       aria-labelledby="wo-h"
@@ -137,7 +139,14 @@ export function WorkOrderDetail({
                 )}
               </p>
             )}
-            {editable && tech ? (
+            {toScan ? (
+              <Link
+                className="inline-block min-h-12 py-3 font-medium text-teal-800 underline"
+                to={`/maintenance/scan?work_order=${wo.id}`}
+              >
+                Quét QR để mở checklist
+              </Link>
+            ) : filling ? (
               <ChecklistForm
                 key={wo.id}
                 api={api}

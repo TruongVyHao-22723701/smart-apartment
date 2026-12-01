@@ -1,12 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigMissingError, ConfigReader } from '../cfg';
-import type { TxContext } from '../../platform';
+import { type TxContext, businessDate } from '../../platform';
 
 /**
  * Shift windows of "đúng ca" (AF-012, FR-QR-02): `config_value` key `shift.<code>`, text `HH:MM-HH:MM` in Vietnam
  * local time; an end not after the start means the shift ends the next day. When no version is in force the fallback
  * below is used so a fresh database still works (ASSUMPTION: the SRS gives no hours). A task without a shift code may
- * be scanned during its whole due day. A code with neither a value nor a fallback opens nothing.
+ * be scanned during the whole day. A code with neither a value nor a fallback opens nothing.
+ *
+ * PROPOSAL (reading of D-081): "đúng ca" is the hours of the shift, not a date. An overdue task may be scanned in the
+ * shift hours of any day after its due day (it keeps its overdue flag); nothing opens before the due day.
  */
 export const SHIFT_FALLBACK: Readonly<Record<string, string>> = {
   morning: '06:00-14:00',
@@ -32,7 +35,7 @@ export function shiftWindow(date: string, text: string): { from: Date; to: Date 
 export class ShiftSettings {
   constructor(private readonly config: ConfigReader) {}
 
-  /** Is `now` inside the window of shift `code` on `dueDate`? */
+  /** Is `now` inside a window of shift `code` that starts on `dueDate` or later? */
   async isInShift(
     tx: TxContext,
     code: string | null,
@@ -40,9 +43,14 @@ export class ShiftSettings {
     buildingId: string,
     now: Date,
   ): Promise<boolean> {
-    const text = code === null ? WHOLE_DAY : await this.hours(tx, code, dueDate, buildingId);
-    const window = text === undefined ? undefined : shiftWindow(dueDate, text);
-    return window !== undefined && window.from <= now && now < window.to;
+    // A window lasts at most a day, so only one starting on the Vietnam day of `now` or the day before can hold it.
+    for (const date of [businessDate(now), businessDate(new Date(now.getTime() - DAY_MS))]) {
+      if (date < dueDate) continue;
+      const text = code === null ? WHOLE_DAY : await this.hours(tx, code, date, buildingId);
+      const window = text === undefined ? undefined : shiftWindow(date, text);
+      if (window !== undefined && window.from <= now && now < window.to) return true;
+    }
+    return false;
   }
 
   private async hours(
