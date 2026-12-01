@@ -73,7 +73,7 @@ function AssetScan({ api }: { api: Api }) {
   );
 }
 
-async function allTasks(api: Api, status: 'assigned' | 'overdue') {
+async function allTasks(api: Api, status: 'assigned' | 'overdue', wanted: () => boolean) {
   const items: Task[] = [];
   let cursor: string | undefined;
   do {
@@ -82,7 +82,7 @@ async function allTasks(api: Api, status: 'assigned' | 'overdue') {
     });
     items.push(...(data?.items ?? []));
     cursor = data?.next_cursor ?? undefined;
-  } while (cursor);
+  } while (cursor && wanted());
   return items;
 }
 
@@ -106,7 +106,9 @@ function ManualScanForm({
   useEffect(() => {
     let active = true;
     // Asked per status, so finished tasks do not use up the pages; every page, so none is left out.
-    Promise.all((['assigned', 'overdue'] as const).map((status) => allTasks(api, status)))
+    Promise.all(
+      (['assigned', 'overdue'] as const).map((status) => allTasks(api, status, () => active)),
+    )
       .then((lists) => {
         if (!active) return;
         setTasks(lists.flat().filter((t) => t.work_order_id));
