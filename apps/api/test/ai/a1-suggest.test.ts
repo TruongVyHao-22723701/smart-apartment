@@ -326,6 +326,15 @@ describe.skipIf(!hasDb)('S16-2 A1 suggestions (real PostgreSQL)', { timeout: 120
     await patch(hcA, `/tickets/${id}`, { category: 'elevator', priority: 'normal' }).expect(200);
   });
 
+  it('FR-AI-16: Kill Switch bật sau khi đã có gợi ý lưu ⇒ GET cũng 403 AI_STOPPED', async () => {
+    const id = await newTicket(CLEAR);
+    await get(hcA, `/tickets/${id}/ai-suggestions`).expect(200);
+    gate.state = 'stopped';
+    const r = await get(hcA, `/tickets/${id}/ai-suggestions`).expect(403);
+    expect(JSON.stringify(r.body)).toContain('AI_STOPPED');
+    gate.state = 'ok';
+  });
+
   it('FR-AI-03: dấu hiệu khẩn ở ticket thường ⇒ cảnh báo một lần, ưu tiên giữ nguyên', async () => {
     const id = await newTicket('Ổ cắm nhà tắm bị nước bắn vào, sợ điện giật, nhờ kiểm tra ngay');
     const r = await get(hcA, `/tickets/${id}/ai-suggestions`).expect(200);

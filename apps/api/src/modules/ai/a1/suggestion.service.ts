@@ -81,6 +81,7 @@ export class A1SuggestionService {
 
     let rows = await this.rows(id);
     const settled = rows.some((r) => r.engine === 'ml_local' || r.decided_at !== null);
+    if (settled) await this.gateway.assertNotStopped('a1', actor); // stored rows obey the Kill Switch too
     if (!settled && facts.open) {
       await this.generate(actor, facts, threshold);
       rows = await this.rows(id);
@@ -185,6 +186,8 @@ export class A1SuggestionService {
     body: AiDecisionBodyDto,
     req: DecisionRequest,
   ): Promise<TicketAiSuggestionsDto> {
+    // Role check before the lookup: a caller without the action cannot probe which ids exist.
+    await this.enforcer.authorizeAction(actor, ACTION, req.requestId);
     if (!ID.test(suggestionId)) throw notFound();
     const found = await this.tx.run(({ db }) =>
       db

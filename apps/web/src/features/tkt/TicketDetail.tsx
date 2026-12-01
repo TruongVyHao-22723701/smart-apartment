@@ -463,12 +463,21 @@ function TriagePanel({ api, ticket, busy, act }: PanelProps) {
           </option>
         ))}
       </SelectField>
-      <TextField
+      <SelectField
         label="Nhóm sự cố"
         value={category}
-        maxLength={40}
         onChange={(e) => setCategory(e.target.value)}
-      />
+      >
+        <option value="">Chưa phân nhóm</option>
+        {ticket.category && !(ticket.category in CATEGORY_LABEL) && (
+          <option value={ticket.category}>{ticket.category}</option>
+        )}
+        {Object.entries(CATEGORY_LABEL).map(([k, v]) => (
+          <option key={k} value={k}>
+            {v}
+          </option>
+        ))}
+      </SelectField>
       <label className="flex min-h-12 items-center gap-3">
         <input
           type="checkbox"

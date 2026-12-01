@@ -232,9 +232,9 @@ describe('A1 gợi ý trong TriagePanel (FR-AI-01…05)', () => {
     const box = await screen.findByRole('group', { name: 'Gợi ý AI' });
     expect(box.textContent).toContain('Nước');
     expect(box.textContent).toContain('82%');
-    expect((screen.getByLabelText('Nhóm sự cố') as HTMLInputElement).value).toBe('');
+    expect((screen.getByLabelText('Nhóm sự cố') as HTMLSelectElement).value).toBe('');
     fireEvent.click(screen.getByRole('button', { name: 'Dùng gợi ý' }));
-    expect((screen.getByLabelText('Nhóm sự cố') as HTMLInputElement).value).toBe('water');
+    expect((screen.getByLabelText('Nhóm sự cố') as HTMLSelectElement).value).toBe('water');
     expect((screen.getByLabelText('Ưu tiên') as HTMLSelectElement).value).toBe('high');
   });
 
