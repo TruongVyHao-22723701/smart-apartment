@@ -267,11 +267,11 @@ describe.skipIf(!hasDb)('authentication and sessions (NT-F1…F7)', { timeout: 6
     // RV-02 of PR #199: still refused, and logged under the resident's own action.
     await http().get('/api/v1/units').set('Cookie', cookie).expect(403);
     const denied = await pool.query(
-      `SELECT action FROM audit_log
+      `SELECT after_data->>'attempted_action' AS attempted FROM audit_log
         WHERE actor_user_id = $1 AND action = 'authz.denied'`,
       [account.id],
     );
-    expect(JSON.stringify(denied.rows)).toContain('unit.read_own');
+    expect(denied.rows).toEqual([{ attempted: 'unit.read_own' }]);
 
     // Staff who also live here: both kinds of role, staff first.
     await pool.query(`UPDATE residency SET status = 'active', valid_to = NULL WHERE id = $1`, [
