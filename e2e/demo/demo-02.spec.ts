@@ -45,7 +45,7 @@ async function sendTicket(page: Page, description: string): Promise<string> {
 
 async function assign(page: Page, techId: string) {
   // finding: no screen gives Hành chính the technicians; the numeric account id has to be typed.
-  await page.getByLabel('Mã tài khoản Kỹ thuật').fill(techId);
+  await page.getByLabel('Chọn Kỹ thuật').selectOption(techId);
   await page.getByRole('button', { name: 'Phân công', exact: true }).click();
   await done(page, 'Đã phân công');
 }

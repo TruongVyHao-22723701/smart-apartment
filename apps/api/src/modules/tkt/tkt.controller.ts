@@ -24,6 +24,7 @@ import { TicketService } from './ticket.service';
 import { type RequestInfo, badField } from './tkt.common';
 import {
   AssignTicketDto,
+  AssigneeListDto,
   ContractorRecordDto,
   ContractorRecordViewDto,
   CreateTicketDto,
@@ -122,6 +123,19 @@ export class TicketController {
     @Headers('idempotency-key') key: string | undefined,
   ): Promise<TicketDto> {
     return this.tickets.patch(actor, id, body, parseVersion(ifMatch), info(req, key));
+  }
+
+  @RequireAction('ticket.assign')
+  @Get('tickets/:id/assignees')
+  @ApiOperation({ summary: 'Kỹ thuật phân công được cho ticket: mã tài khoản và họ tên' })
+  @ApiOkResponse({ type: AssigneeListDto })
+  @ApiProblemResponses(401, 403, 404, 409)
+  assignees(
+    @CurrentActor() actor: Actor,
+    @Param('id') id: string,
+    @Req() req: TktRequest,
+  ): Promise<AssigneeListDto> {
+    return this.tickets.assignees(actor, id, info(req).requestId);
   }
 
   @RequireAction('ticket.assign')

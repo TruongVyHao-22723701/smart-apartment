@@ -338,6 +338,15 @@ export class TicketListDto {
   @ApiProperty({ type: String, nullable: true }) next_cursor!: string | null;
 }
 
+export class AssigneeDto {
+  @ApiProperty({ description: 'Mã tài khoản Kỹ thuật' }) id!: string;
+  @ApiProperty({ type: String, nullable: true }) full_name!: string | null;
+}
+
+export class AssigneeListDto {
+  @ApiProperty({ type: [AssigneeDto] }) items!: AssigneeDto[];
+}
+
 export class ContractorRecordViewDto {
   @ApiProperty() id!: string;
   @ApiProperty() ticket_id!: string;

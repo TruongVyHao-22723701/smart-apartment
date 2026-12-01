@@ -7,6 +7,7 @@ import {
   type Resource,
   ResidencyReader,
   StaffDirectoryPort,
+  presentPii,
 } from '../../auth';
 import { AttachmentPort } from '../../files';
 import {
@@ -22,7 +23,7 @@ import {
 } from '../../platform';
 import { ConfigReader } from '../cfg';
 import { NotificationPort, noticeScope } from '../ntf';
-import { UnitAreaReader } from '../res';
+import { PersonNameReader, UnitAreaReader } from '../res';
 import {
   AUTOCLOSE_KEY,
   FALLBACK_SECONDS,
@@ -40,6 +41,7 @@ import {
 } from './tkt.common';
 import {
   type AssignTicketDto,
+  type AssigneeListDto,
   type ContractorRecordDto,
   type ContractorRecordViewDto,
   type CreateTicketDto,
@@ -78,6 +80,12 @@ export interface TriageFacts {
 }
 const iso = (d: Date | null) => (d === null ? null : d.toISOString());
 
+/** FR-TKT-03: only a received or reopened ticket takes an assignment (and lists who may take it). */
+function assertAssignable(status: string): void {
+  if (status === 'triaged' || status === 'reopened') return;
+  throw conflict('Chỉ ticket đã tiếp nhận hoặc mở lại mới phân công được', `trạng thái ${status}`);
+}
+
 /**
  * TKT / tickets and work orders (FR-TKT-01…09; T08-S09-1…3). A resident files a ticket on a unit
  * where they hold an effective relation (derived on the server); the Hành chính desk can file for
@@ -100,6 +108,7 @@ export class TicketService {
     private readonly notify: NotificationPort,
     private readonly units: UnitAreaReader,
     private readonly clock: Clock,
+    private readonly names: PersonNameReader,
   ) {}
 
   // ---------------------------------------------------------------- create
@@ -474,6 +483,34 @@ export class TicketService {
 
   // ------------------------------------------------------------ assignment
 
+  /**
+   * `GET /tickets/{id}/assignees` (QA-12): the accounts `assign` would accept for this ticket, with
+   * the full name only (D-022: it stays inside the system and is never written to audit or logs).
+   */
+  async assignees(actor: Actor, id: string, requestId?: string): Promise<AssigneeListDto> {
+    const ref = await this.enforcer.authorizeObject(
+      actor,
+      'ticket.assign',
+      () => this.ticketRef(id),
+      requestId,
+    );
+    const roles = [...new Set(actor.assignments.map((a) => a.role))];
+    return this.tx.run(async (tx) => {
+      assertAssignable((await this.load(tx, id)).status);
+      const techs = await this.staff.membersWithRole(tx, ['TECH'], ref.buildingId as string);
+      const names = await this.names.namesOf(
+        tx,
+        techs.map((m) => m.personId),
+      );
+      return {
+        items: techs.map((m) => ({
+          id: m.userId,
+          full_name: presentPii(roles, 'full_name', names.get(m.personId)),
+        })),
+      };
+    });
+  }
+
   /** `POST /tickets/{id}/assign` (FR-TKT-03): a Kỹ thuật gets a work order, or an outside party is recorded. */
   async assign(
     actor: Actor,
@@ -495,12 +532,7 @@ export class TicketService {
       const replay = await this.claim(tx, actor, req, { id, ...input });
       if (replay !== undefined) return;
       const t = await this.load(tx, id, true);
-      if (t.status !== 'triaged' && t.status !== 'reopened') {
-        throw conflict(
-          'Chỉ ticket đã tiếp nhận hoặc mở lại mới phân công được',
-          `trạng thái ${t.status}`,
-        );
-      }
+      assertAssignable(t.status);
       const now = this.clock.now();
       const patch: Partial<Selectable<DB['ticket']>> = {};
       if (input.assignee_id !== undefined) {

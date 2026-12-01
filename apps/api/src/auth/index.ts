@@ -5,7 +5,7 @@ export { AuthModule } from './auth.module';
 export { AuthService, type Me } from './auth.service';
 export { ARGON2_OPTIONS, hashPassword } from './password';
 export { type SessionInfo } from './session.service';
-export { StaffDirectoryPort } from './staff-directory';
+export { type StaffMember, StaffDirectoryPort } from './staff-directory';
 export {
   type Actor,
   type ScopeFilter,

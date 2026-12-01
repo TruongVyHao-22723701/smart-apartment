@@ -8,9 +8,15 @@ const [BUILDING_SCOPE] = 'building x'.split(' ') as unknown as [
   Selectable<DB['role_assignment']>['scope'],
 ];
 
+/** A staff account and the person behind it; the person's data stays with RES. */
+export interface StaffMember {
+  userId: string;
+  personId: string;
+}
+
 /**
  * Who holds a staff role in a building (AF-011 recipients of `staff_alert`). Read only; it returns
- * user ids, never names or contacts. AUTH owns `role_assignment`, so other modules ask here instead
+ * account and person ids, never names or contacts. AUTH owns `role_assignment`, so other modules ask here instead
  * of reading the table (data-model §6A).
  */
 export abstract class StaffDirectoryPort {
@@ -20,11 +26,20 @@ export abstract class StaffDirectoryPort {
    * `buildingId = null` means project level: only global assignments (AF-013). Unit-scope
    * assignments are not staff and are ignored. Sorted by id.
    */
-  abstract userIdsWithRole(
+  abstract membersWithRole(
     tx: TxContext,
     roles: readonly RoleCode[],
     buildingId: string | null,
-  ): Promise<string[]>;
+  ): Promise<StaffMember[]>;
+
+  /** The account ids of `membersWithRole`. */
+  async userIdsWithRole(
+    tx: TxContext,
+    roles: readonly RoleCode[],
+    buildingId: string | null,
+  ): Promise<string[]> {
+    return (await this.membersWithRole(tx, roles, buildingId)).map((m) => m.userId);
+  }
 }
 
 @Injectable()
@@ -33,17 +48,17 @@ export class PgStaffDirectory extends StaffDirectoryPort {
     super();
   }
 
-  async userIdsWithRole(
+  async membersWithRole(
     tx: TxContext,
     roles: readonly RoleCode[],
     buildingId: string | null,
-  ): Promise<string[]> {
+  ): Promise<StaffMember[]> {
     if (roles.length === 0) return [];
     const today = sql<Date>`${this.clock.today()}::date`;
     const rows = await tx.db
       .selectFrom('role_assignment as r')
       .innerJoin('user_account as u', 'u.id', 'r.user_id')
-      .select('r.user_id')
+      .select(['r.user_id', 'u.person_id'])
       .distinct()
       .where('u.status', '=', 'active')
       .where('r.role_code', 'in', [...roles])
@@ -59,6 +74,9 @@ export class PgStaffDirectory extends StaffDirectoryPort {
       })
       .orderBy('r.user_id')
       .execute();
-    return rows.map((r) => String(r.user_id));
+    return rows.map((r) => ({
+      userId: String(r.user_id),
+      personId: String(r.person_id),
+    }));
   }
 }

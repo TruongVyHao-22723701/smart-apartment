@@ -2106,6 +2106,23 @@ export interface paths {
         patch: operations["TicketController_patch"];
         trace?: never;
     };
+    "/tickets/{id}/assignees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kỹ thuật phân công được cho ticket: mã tài khoản và họ tên */
+        get: operations["TicketController_assignees"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tickets/{id}/assign": {
         parameters: {
             query?: never;
@@ -4995,6 +5012,14 @@ export interface components {
             guidance?: string;
             /** @description Đóng với lý do spam/giả (EX-705); cần guidance */
             spam?: boolean;
+        };
+        AssigneeDto: {
+            /** @description Mã tài khoản Kỹ thuật */
+            id: string;
+            full_name: string | null;
+        };
+        AssigneeListDto: {
+            items: components["schemas"]["AssigneeDto"][];
         };
         AssignTicketDto: {
             /** @description Kỹ thuật (TECH) của tòa; tạo work order */
@@ -14942,6 +14967,63 @@ export interface operations {
             };
             /** @description Lỗi (application/problem+json, api-contract §3) */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    TicketController_assignees: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssigneeListDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

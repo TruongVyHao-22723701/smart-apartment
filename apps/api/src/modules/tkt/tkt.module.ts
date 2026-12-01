@@ -2,6 +2,7 @@ import { type DynamicModule, Module, type OnModuleInit } from '@nestjs/common';
 import { type Actor, PolicyPort } from '../../auth';
 import { AttachmentPort, FileAccessRegistry } from '../../files';
 import { NtfModule } from '../ntf';
+import { PersonNameModule } from '../res';
 import { IncidentController } from './incident.controller';
 import { IncidentService } from './incident.service';
 import { TicketJobsService } from './ticket-jobs.service';
@@ -33,7 +34,7 @@ export class TktModule implements OnModuleInit {
   ): DynamicModule {
     return {
       module: TktModule,
-      imports: [auth, files, cfg, space, ntf],
+      imports: [auth, files, cfg, space, ntf, PersonNameModule],
       controllers: [TicketController, IncidentController],
       providers: [
         TicketService,
