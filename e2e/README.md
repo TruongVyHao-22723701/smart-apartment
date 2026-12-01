@@ -38,9 +38,17 @@ không Dockerfile, không phát hành/deploy. Các action dùng cùng SHA đã c
   Kill tiến trình cưỡng bức có thể bỏ qua finally: chỉ dọn project `sa-e2e-<pid>` của run trong log; không dùng lệnh
   prune hoặc dọn project dev/Claude. Thư mục temp giữ API log/error-context để chẩn đoán; không tự upload.
 
+## Kịch bản DEMO (QA 03/12)
+
+`e2e/demo/demo-0N.spec.ts`: một spec cho mỗi DEMO-01…08 (success-criteria §3). Bước chính làm qua giao diện, dữ liệu
+nền chuẩn bị qua API; mỗi spec phải kết thúc với danh sách lỗi trang/HTTP 5xx rỗng. Dùng chung `demo/helpers.ts`.
+Chạy một spec: `npm run e2e -- demo/demo-02` (D-137: không chạy cả bộ cục bộ). Runner nới giới hạn đăng nhập/ghi
+**chỉ cho e2e** vì nhiều tài khoản seed đăng nhập từ một IP. Không đổi mật khẩu, vai hay quan hệ cư trú của tài khoản
+seed: các spec dùng chung DB khi chạy cả bộ. Lỗi và phạm vi chưa phủ: `docs/plan/qa-findings-0312.md`.
+
 ## Phép kiểm và giới hạn
 
-11 ca hiện tại:
+11 ca nền (đăng nhập/shell/403), ngoài các ca PWA, cư trú và DEMO:
 
 - 10 tài khoản seed bao phủ 9 vai trò (Kỹ thuật có cả tòa A/B): đăng nhập qua UI, shell và mobile/desktop đúng,
   thuộc tính cookie phiên đúng, reload vẫn đăng nhập, logout và reload vẫn ở đăng nhập.

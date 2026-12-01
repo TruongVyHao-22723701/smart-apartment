@@ -38,6 +38,10 @@ const env = {
   CI: 'true',
   NODE_ENV: 'test',
   SEED_QUIET: '1',
+  // Test-only: the DEMO specs sign in many seeded accounts from one IP (defaults: D-109).
+  RATE_LIMIT_LOGIN_IP_MAX: '1000',
+  RATE_LIMIT_LOGIN_ACCOUNT_MAX: '1000',
+  RATE_LIMIT_WRITE_MAX: '1000',
   E2E_POSTGRES_PASSWORD: adminPassword,
   ADMIN_DATABASE_URL: connection('sa_e2e', adminPassword),
   OWNER_DATABASE_URL: connection('sa_owner', ownerPassword),
