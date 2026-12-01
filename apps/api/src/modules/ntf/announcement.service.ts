@@ -651,7 +651,7 @@ export class AnnouncementService {
     const staffWrite = write.kind === 'all' || write.kind === 'buildings';
     const staffPending = pending.kind === 'all' || pending.kind === 'buildings';
     if (!staffWrite && !staffPending && personId === undefined) {
-      const resident = actor.assignments.some((a) => a.role === 'RESIDENT');
+      const resident = await this.enforcer.actsAsResident(actor);
       await this.enforcer.authorizeAction(
         actor,
         resident ? 'announcement.read_own' : 'announcement.write',

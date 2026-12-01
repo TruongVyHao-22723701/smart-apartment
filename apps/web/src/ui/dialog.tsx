@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Button, TextArea } from './controls';
 
 export function Dialog({
@@ -16,15 +16,19 @@ export function Dialog({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  useEffect(() => {
+  const opener = useRef<HTMLElement | null>(null);
+  // Opens and closes with the commit: a closed dialog is never left on screen with its content gone.
+  useLayoutEffect(() => {
     const dialog = ref.current;
     if (!open || !dialog) return;
-    const previous = document.activeElement as HTMLElement | null;
+    opener.current = document.activeElement as HTMLElement | null;
     dialog.showModal();
-    return () => {
-      dialog.close();
-      previous?.focus();
-    };
+    return () => dialog.close();
+  }, [open]);
+  // Focus goes back afterwards, once the whole screen is updated (the opener may be enabled again).
+  useEffect(() => {
+    if (!open) return;
+    return () => opener.current?.focus();
   }, [open]);
   return (
     <dialog
@@ -69,6 +73,8 @@ export function ReasonDialog({
   onConfirm,
   pending = false,
   error,
+  initialReason = '',
+  maxLength,
 }: {
   open: boolean;
   title: string;
@@ -76,19 +82,24 @@ export function ReasonDialog({
   onConfirm: (reason: string) => void;
   pending?: boolean;
   error?: string;
+  /** Text the field holds when the dialog opens; the user may change it. */
+  initialReason?: string;
+  maxLength?: number;
 }) {
-  const [reason, setReason] = useState('');
+  const [reason, setReason] = useState(initialReason);
   const [missing, setMissing] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const submitted = useRef(false);
+  // Only while closed: a change of `initialReason` never overwrites what is being typed or sent.
   useEffect(() => {
     if (!open) {
-      setReason('');
+      setReason(initialReason);
       setMissing(false);
       submitted.current = false;
     }
-  }, [open]);
-  useEffect(() => {
+  }, [open, initialReason]);
+  // With the commit, not after it: a retry can come as soon as the error is on screen.
+  useLayoutEffect(() => {
     if (!pending) submitted.current = false;
   }, [pending, error]);
   return (
@@ -112,6 +123,7 @@ export function ReasonDialog({
         <TextArea
           label="Lý do (bắt buộc)"
           required
+          maxLength={maxLength}
           value={reason}
           disabled={pending}
           error={missing ? 'Vui lòng nhập lý do.' : undefined}

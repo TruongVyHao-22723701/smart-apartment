@@ -4,6 +4,19 @@ Nhật ký theo ngày, mới nhất ở trên. Tệp này **không** tự nạp;
 Thêm dòng mới ở đầu mục 1 khi kết thúc task; `STATE.md` chỉ giữ trạng thái hiện tại.
 
 ## 1. Nhật ký
+- 01/12/2026: coordinator 15: merge #211, #213–#215, #217–#224; ghi D-148; bàn giao cập nhật (#208).
+- 01/12/2026: QA-31 + QA-35 (#224): màn cấu hình tiện ích/quy định, báo rõ trùng hoặc hết chỗ khi đặt.
+- 01/12/2026: Test chập chờn (#223): ReasonDialog mở khóa gửi bằng `useLayoutEffect`, hộp tài liệu FAQ đóng cùng commit (lỗi component), NT-F3 so trung vị 9 mẫu giữ ngưỡng.
+- 01/12/2026: QA-38 / QA2526-01 (#222, D-146): cư dân chỉ thấy yêu cầu chuyển đồ và QR khách tạo trong thời gian cư trú của mình; QA38-02 giữ nguyên (D-148).
+- 01/12/2026: QA-14 + #185 RV-08 (#221): hồ sơ sự cố thêm người ứng cứu và liên kết ticket; từ chối FAQ ghi usage `blocked_by_guard`, không lưu nội dung.
+- 01/12/2026: test(seed) (#220): bỏ DB tạm không dùng `force`, hết lỗi 57P01 làm `checks` đỏ ngẫu nhiên.
+- 01/12/2026: QA-17 (#218, D-147): lượt duyệt cuối của kế hoạch hiệu lực hôm nay sinh việc và giao Kỹ thuật ngay.
+- 01/12/2026: QA-20/27 + QA-36 (#215): Kỹ thuật thấy phản ánh liên kết dạng chữ, lý do từ chối ở chốt điền sẵn, hộp lý do đóng khi “CHƯA RÕ”.
+- 01/12/2026: QA-06/08/15 (#217): tháng kỳ phí, họ tên và mã căn ở màn cư trú, hàng chờ tiếp nhận của CSKH.
+- 01/12/2026: QA-25/26/34 (#211, D-144, D-145): thu hồi QR, từ chối yêu cầu chuyển đồ, Trưởng BQL xem tiện ích (chỉ đọc).
+- 01/12/2026: KB (#219): danh sách tài liệu hợp phạm vi đọc/nháp theo từng tòa.
+- 01/12/2026: Follow-up #199/#195 (#214): nhãn `authz.denied` cho cư dân hết hiệu lực, trang quét QR công việc.
+- 01/12/2026: Xóa `scripts/perm_build.py` đã cũ (#213).
 - 01/12/2026: coordinator 12 merge #206, #209; người dùng chọn A cho QA2526-01; dừng session và bàn giao 12 → 13 (account 2).
 - 01/12/2026: coordinator lần 11: merge #204, #205; mở QA-25/26/34, QA-09/13/33 (#207), DEP-02/03, diễn tập khôi phục, tài liệu RC (#206); bàn giao lần 12.
 - 01/12/2026: QA-30 (`claude/qa-30-faq-docs`, FR-AI-10, UF-H6): màn tài liệu hỏi đáp `/staff/faq-documents` (danh sách, soạn phiên bản, BQL duyệt) trên API sẵn có, không đổi quyền/endpoint; test web, chưa chạy với API thật.

@@ -63,7 +63,7 @@ export class AmenityService {
   // ---------------------------------------------------------------- catalogue
 
   async list(actor: Actor, requestId?: string): Promise<AmenityListDto> {
-    const visible = await this.visibleBuildings(actor);
+    const visible = await this.listedBuildings(actor);
     if (visible === undefined) {
       await this.enforcer.authorizeAction(actor, 'amenity_booking.read_own', requestId);
       return { items: [] };
@@ -395,6 +395,20 @@ export class AmenityService {
   }
 
   // ---------------------------------------------------------------- helpers
+
+  /**
+   * Catalogue listing only: what `visibleBuildings` gives, plus the buildings of a `amenity.read` grant (QA-34,
+   * Trưởng BQL, read only; project-wide amenities included). `availability` does not use this.
+   */
+  private async listedBuildings(actor: Actor): Promise<'all' | string[] | undefined> {
+    const [own, staff] = await Promise.all([
+      this.visibleBuildings(actor),
+      this.enforcer.scopeFor(actor, 'amenity.read'),
+    ]);
+    if (own === 'all' || staff.kind === 'all') return 'all';
+    if (staff.kind !== 'buildings') return own;
+    return [...new Set([...(own ?? []), ...staff.ids])];
+  }
 
   /**
    * Buildings whose amenities the caller may see: `'all'` for the configurer, the buildings of the

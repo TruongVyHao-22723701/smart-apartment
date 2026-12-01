@@ -3,14 +3,14 @@
 Giữ tệp này ≤ ~30 dòng: chỉ trạng thái hiện tại, bước tiếp và chỗ tìm tài liệu. Khi xong task:
 thêm **một dòng** vào đầu `docs/plan/state-history.md` §1 và sửa dòng Phase/Next ở dưới; không thêm nhật ký vào đây.
 
-**Updated:** 01/12/2026 (coordinator 13) · **Phase:** NƯỚC RÚT CUỐI 01–04/12, bảo vệ ≈ 05/12. Lịch và quy tắc: **`docs/plan/final-sprint-01-12.md`** (đọc trước khi làm task). Không chạy bộ test cục bộ, CI `checks` là cổng (D-137); đồng bộ main bằng `npm run sync:main -- --push` (D-138). S20 cắt (D-117).
-**Đã trên `main` (01/12):** đến #203: S14-3, S14-4 + S15-1 QR, S16-2 (A1 + gợi ý đội), S17 FAQ, S19 OCR (D-139, ảnh tổng hợp 97/100, mặc định tắt), Web Push (D-135, mặc định tắt), FE BQT/thu–công nợ/quản trị/cư dân, spec DEMO-01…08, sửa menu cư dân + lô phí BQT (#199), cột duyệt chuyển đồ + seed tiện ích/hỏi đáp (#202), CSKH chọn Kỹ thuật theo họ tên (#203, D-140). `ci` và `e2e` xanh tại `457cd67`; `e2e` tại `534d109` đỏ ở DEMO-01 (lỗi chập chờn, đang chạy lại); spec không có `fixme`/`skip`.
-**Đang mở (01/12, coordinator 13):** #207, #208, #210, #211, #212 và nhánh `claude/qa-resident-window` (QA2526-01); #206, #209 đã merge. Chi tiết, lỗi CI và thứ tự merge: `docs/plan/handoff-coordinator.md`.
-**QA (`docs/plan/qa-findings-0312.md`):** không còn lỗi chặn; mức Cao còn QA-17 (lập và duyệt kế hoạch bảo trì trước ngày diễn). Vừa chưa sửa: QA-09, 13, 25, 26, 33, 34. Follow-up: RV-02…06 của #199, 4 nit #195.
-**Next:** merge #210 → #208 → #212, #207 → #211 → QA2526-01 (người dùng chọn A) và follow-up Thấp · code freeze tối 03/12 · RC 04/12.
+**Updated:** 01/12/2026 (coordinator 15) · **Phase:** NƯỚC RÚT CUỐI 01–04/12, bảo vệ ≈ 05/12. Lịch và quy tắc: **`docs/plan/final-sprint-01-12.md`** (đọc trước khi làm task). Không chạy bộ test cục bộ, CI `checks` là cổng (D-137); đồng bộ main bằng `npm run sync:main -- --push` (D-138). S20 cắt (D-117).
+**Đã trên `main` (01/12):** đến #203: S14-3, S14-4 + S15-1 QR, S16-2 (A1 + gợi ý đội), S17 FAQ, S19 OCR (D-139, ảnh tổng hợp 97/100, mặc định tắt), Web Push (D-135, mặc định tắt), FE BQT/thu–công nợ/quản trị/cư dân, spec DEMO-01…08, sửa menu cư dân + lô phí BQT (#199), cột duyệt chuyển đồ + seed tiện ích/hỏi đáp (#202), CSKH chọn Kỹ thuật theo họ tên (#203, D-140). Spec không có `fixme`/`skip`. Sau đó đến #224: hết QA mức Chặn/Cao/Vừa còn mở trong bảng phát hiện (QA-09…38), DEP-02/03 và tài liệu RC (#206, #210).
+**Đang mở:** không có PR mã.
+**QA (`docs/plan/qa-findings-0312.md`):** còn QA-01, QA-07 (cần quyết định quyền đọc), QA-10 (theo dõi). Follow-up Thấp: `docs/plan/handoff-coordinator.md`.
+**Next:** `ci` + `e2e` xanh trên `main` trước đóng băng mã tối 03/12 · RC 04/12 (sao lưu + diễn tập khôi phục, tài liệu) · DEP chờ VPS (chưa có thì demo LAN, `ops/https/README.md`).
 Coordinator merge theo D-110 nới bởi D-137; bàn giao: `docs/plan/handoff-coordinator.md`.
 
-DEP-02/03 (D-141): workflow `deploy`, seed online và hướng dẫn `ops/deploy/README.md` ở PR từ `claude/dep-02-03-9b7057`; chưa chạy trên VPS thật. Còn: sửa `checks` (typecheck), xem `docs/plan/handoff-dep-02-03.md`.
+DEP-02/03 (D-141): workflow `deploy`, seed online, hướng dẫn `ops/deploy/README.md` đã trên `main`; chưa chạy trên VPS thật.
 
 ## Chờ người dùng
 - VPS + domain + Cloudflare, Environment + secret (gồm khóa VAPID) theo `ops/deploy/README.md`;

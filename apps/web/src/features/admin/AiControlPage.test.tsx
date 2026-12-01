@@ -76,9 +76,14 @@ it('requires a reason, avoids optimistic success and retains the idempotency key
   fireEvent.click(screen.getByRole('button', { name: 'Xác nhận' }));
   await waitFor(() => expect(mock.post).toHaveBeenCalledTimes(1));
   expect(screen.queryByText('Đã ghi nhận thay đổi AI.')).toBeNull();
+  // Retry as soon as the failure is on screen, before React has run any passive effect.
+  const observer = new MutationObserver(() => {
+    if (!screen.queryByRole('alert')) return;
+    observer.disconnect();
+    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận' }));
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
   reject(new TypeError('Synthetic network failure'));
-  await screen.findByRole('alert');
-  fireEvent.click(screen.getByRole('button', { name: 'Xác nhận' }));
   await waitFor(() => expect(mock.post).toHaveBeenCalledTimes(2));
   expect(mock.post.mock.calls[0]![1].params.header['Idempotency-Key']).toBe(
     mock.post.mock.calls[1]![1].params.header['Idempotency-Key'],

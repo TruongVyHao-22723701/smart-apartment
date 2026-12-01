@@ -89,3 +89,5 @@ Cập nhật bằng skill `session-retro`. Định dạng: `[tag] điều xảy 
 - [lỗi] Suite dùng `FixedClock` và đăng nhập nhiều lần bị 429 (cửa sổ rate limit không trôi) → override `RATE_LIMIT_CONFIG` như `test/auth/auth.test.ts`; thêm suite `src/**` vào `test:modules` của `apps/api`, không cần sửa workflow.
 - [lỗi] DEP-02/03: công cụ Bash nuốt một nửa dấu gạch chéo ngược trong heredoc (python biến \r thành CR thật trong deploy.sh) → vá script shell bằng Edit hoặc ghép byte, rồi `sh -n` và xem lại dòng sửa.
 - [tốn token] Máy này `npx` hỏng vì tên người dùng có `&` → cài đúng bản ghim vào scratchpad rồi chạy bằng `node`.
+- [lỗi] Test web chập chờn: `findBy*` trả về sau commit nhưng trước effect thụ động → cờ ref/listener chặn thao tác đặt trong `useEffect` là lỗi component (đặt cùng sự kiện hoặc `useLayoutEffect`, tái hiện bằng `MutationObserver`); assert trạng thái do effect tạo (`dialog.open`) thì `waitFor`.
+- [quy-trình] PR song song cùng ghi decision log và `qa-findings` → trùng mã D-xxx/QA-xx, sync lại nhiều vòng; lấy mã sau khi sync và merge PR có mã trước.

@@ -35,6 +35,7 @@ ai.faq.ask|RESIDENT|
 ai.faq.configure|SYSADMIN|
 amenity.close_for_maintenance|BQL_HEAD|
 amenity.configure|SYSADMIN|
+amenity.read|BQL_HEAD|
 amenity_booking.approve|ADMIN_CSKH|
 amenity_booking.cancel_own|RESIDENT|
 amenity_booking.create|RESIDENT|

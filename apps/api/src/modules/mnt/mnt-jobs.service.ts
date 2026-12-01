@@ -55,7 +55,8 @@ export function dueDates(
  * Daily work of MNT on the slot scheduler (L0B-b): `mnt.generate` makes the tasks that fell due and gives
  * each to a Kỹ thuật with a work order (FR-MNT-03); `mnt.overdue` flags tasks past their day and alerts the
  * BQL and the Kỹ thuật once per task (FR-MNT-07). Both select by state or rely on `UNIQUE(plan_id,
- * due_date)`, so a second run in the same slot changes nothing.
+ * due_date)`, so a second run in the same slot changes nothing. An approval makes the task of its own day
+ * the same way (`generateOnApproval`), so a plan approved after today's run does not wait for tomorrow.
  */
 @Injectable()
 export class MntJobsService implements OnModuleInit {
@@ -83,33 +84,10 @@ export class MntJobsService implements OnModuleInit {
   async generate(tx: TxContext): Promise<JobResult> {
     const today = this.clock.today();
     const from = addDays(today, -CATCH_UP_DAYS);
-    const plans = (
-      await sql<DuePlan>`
-        SELECT DISTINCT ON (p.asset_id)
-          p.id AS plan_id, p.asset_id, a.building_id, to_char(p.effective_from, 'YYYY-MM-DD') AS effective_from,
-          p.interval_days, p.shift
-        FROM maintenance_plan p JOIN asset a ON a.id = p.asset_id
-        WHERE p.status = 'approved' AND a.active AND p.effective_from <= ${today}::date
-        ORDER BY p.asset_id, p.effective_from DESC, p.id DESC
-        LIMIT ${BATCH}`.execute(tx.db)
-    ).rows;
+    const plans = await this.plansInForce(tx, today);
     let created = 0;
     for (const plan of plans) {
-      for (const due of dueDates(plan, from, today)) {
-        const row = await tx.db
-          .insertInto('maintenance_task')
-          .values({
-            asset_id: plan.asset_id,
-            plan_id: plan.plan_id,
-            building_id: plan.building_id,
-            due_date: due,
-            shift: plan.shift,
-          })
-          .onConflict((oc) => oc.columns(['plan_id', 'due_date']).doNothing())
-          .returning('id')
-          .executeTakeFirst();
-        if (row) created += 1;
-      }
+      created += (await this.createTasks(tx, plan, from, today)).length;
     }
     const assigned = await this.assignWaiting(tx, from);
     await this.audit.record(tx, {
@@ -121,19 +99,68 @@ export class MntJobsService implements OnModuleInit {
     return { plans: plans.length, created, assigned };
   }
 
+  /**
+   * Called in the transaction that approves a plan: if the version now in force of its asset falls due
+   * today, that task is made and assigned at once. Earlier days are never made up here.
+   */
+  async generateOnApproval(tx: TxContext, assetId: string): Promise<number> {
+    const today = this.clock.today();
+    const [plan] = await this.plansInForce(tx, today, assetId);
+    if (!plan) return 0;
+    const ids = await this.createTasks(tx, plan, today, today);
+    if (ids.length > 0) await this.assignWaiting(tx, today, ids);
+    return ids.length;
+  }
+
+  private async plansInForce(tx: TxContext, today: string, assetId?: string): Promise<DuePlan[]> {
+    const only = assetId === undefined ? sql`` : sql`AND p.asset_id = ${assetId}`;
+    const result = await sql<DuePlan>`
+      SELECT DISTINCT ON (p.asset_id)
+        p.id AS plan_id, p.asset_id, a.building_id, to_char(p.effective_from, 'YYYY-MM-DD') AS effective_from,
+        p.interval_days, p.shift
+      FROM maintenance_plan p JOIN asset a ON a.id = p.asset_id
+      WHERE p.status = 'approved' AND a.active AND p.effective_from <= ${today}::date ${only}
+      ORDER BY p.asset_id, p.effective_from DESC, p.id DESC
+      LIMIT ${BATCH}`.execute(tx.db);
+    return result.rows;
+  }
+
+  /** The ids of the tasks that did not exist yet for the due dates of `plan` in `[from, to]`. */
+  private async createTasks(
+    tx: TxContext,
+    plan: DuePlan,
+    from: string,
+    to: string,
+  ): Promise<string[]> {
+    const ids: string[] = [];
+    for (const due of dueDates(plan, from, to)) {
+      const row = await tx.db
+        .insertInto('maintenance_task')
+        .values({
+          asset_id: plan.asset_id,
+          plan_id: plan.plan_id,
+          building_id: plan.building_id,
+          due_date: due,
+          shift: plan.shift,
+        })
+        .onConflict((oc) => oc.columns(['plan_id', 'due_date']).doNothing())
+        .returning('id')
+        .executeTakeFirst();
+      if (row) ids.push(row.id);
+    }
+    return ids;
+  }
+
   /** Tasks with no Kỹ thuật yet (none in the building at creation) get one, least loaded first. */
-  private async assignWaiting(tx: TxContext, since: string): Promise<number> {
-    const waiting = await tx.db
+  private async assignWaiting(tx: TxContext, since: string, only?: string[]): Promise<number> {
+    let query = tx.db
       .selectFrom('maintenance_task')
       .select(['id', 'building_id', 'shift', 'status'])
       .where('status', 'in', ['due', 'overdue'])
       .where('assignee_id', 'is', null)
-      .where('due_date', '>=', since as never)
-      .orderBy('id')
-      .limit(BATCH)
-      .forUpdate()
-      .skipLocked()
-      .execute();
+      .where('due_date', '>=', since as never);
+    if (only !== undefined) query = query.where('id', 'in', only);
+    const waiting = await query.orderBy('id').limit(BATCH).forUpdate().skipLocked().execute();
     let assigned = 0;
     const techs = new Map<string, string[]>();
     for (const t of waiting) {

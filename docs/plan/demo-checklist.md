@@ -47,14 +47,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ops/https/start.ps1 -BindIP 
 
 ## 2. "Chuẩn bị trước buổi demo" (qa-findings)
 
-- [ ] **QA-17, bắt buộc làm hôm trước** (duyệt sau lần sinh việc của ngày diễn thì hôm đó không có việc):
+- [ ] **Bảo trì (QA-17 đã sửa: làm được ngay trong ngày diễn, làm trước cũng được):**
       1. `kythuat.toa-a`: "Việc bảo trì của tôi" → "Đề nghị thay đổi thiết bị" (mã, tên, khu vực).
       2. `bql`: "Bảo trì định kỳ" → duyệt đề nghị.
       3. `kythuat.toa-a`: "Lập kế hoạch bảo trì": chu kỳ 30, **Ngày hiệu lực = ngày diễn**, 2 mục checklist, một mục bắt
          buộc ảnh. Không chọn ca, hoặc chọn đúng giờ diễn (sáng 06–14, chiều 14–22; giờ mặc định trong mã).
       4. `bql` duyệt kế hoạch; nếu bật bước BQT thì `bqt` duyệt tiếp; trạng thái phải là đã duyệt.
-      5. Ngày diễn, sau khi khởi động: `kythuat.toa-a` thấy việc hạn hôm nay. Job `mnt.generate` chạy 00:05, máy tắt thì
-         chạy bù khi API khởi động (theo mã; ngày 01/12 chỉ thấy job chạy lúc khởi động, **chưa thử trọn chuỗi**).
+      5. Ngày hiệu lực là hôm nay thì `kythuat.toa-a` thấy việc ngay sau lượt duyệt cuối. Duyệt trước, hiệu lực ngày diễn,
+         thì job `mnt.generate` (00:05, máy tắt thì chạy bù khi API khởi động) sinh việc (theo mã, **chưa thử qua đêm**).
       6. `bql` (không phải người được giao): "QR thiết bị" → "Tạo hoặc thay QR", in/lưu ảnh (chỉ hiện một lần).
          Camera lỗi thì nhập chuỗi mã.
 - [ ] **QA-19:** seed hiện hành đã đúng (`doimatkhau` là Bảo vệ tòa B). DB seed trước #202 phải seed lại.

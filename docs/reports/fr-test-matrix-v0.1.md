@@ -71,7 +71,7 @@ Dấu † = tệp không chạy trong CI; dấu ‡ = e2e, chỉ chạy trên `m
 | Yêu cầu: FR-RES-02 | Có test | `A/res/people.test.ts:210`<br>`A/res/people.test.ts:226` | — |
 | Yêu cầu: FR-RES-03 | Một phần | `A/res/people.test.ts:237`<br>`A/res/people.test.ts:257`<br>`A/res/people.test.ts:281` | Người lập từ chối thiếu lý do chỉ kiểm 403 hoặc 422; ngày hiệu lực chưa khẳng định trực tiếp |
 | Yêu cầu: FR-RES-04 | Có test | `A/res/residency-end.test.ts:282`<br>`A/res/residency-end.test.ts:488` | — |
-| Yêu cầu: FR-RES-05 | Một phần | `A/res/residency-end.test.ts:306`<br>`A/qr/access-pass.test.ts:504`<br>`A/res/vehicle.test.ts:533` | Thu hồi được kiểm riêng từng module qua handler hoặc API lúc kết thúc; chưa có một kịch bản gộp đúng mốc 00:00 của ngày kết thúc |
+| Yêu cầu: FR-RES-05 | Một phần | `A/res/residency-end.test.ts:306`<br>`A/qr/access-pass.test.ts:539`<br>`A/res/vehicle.test.ts:533` | Thu hồi được kiểm riêng từng module qua handler hoặc API lúc kết thúc; chưa có một kịch bản gộp đúng mốc 00:00 của ngày kết thúc |
 | Yêu cầu: FR-RES-06 | Một phần | `A/res/people.test.ts:298`<br>`A/res/people.test.ts:318` | Không kiểm việc chuyển Trưởng/phó BQL xử lý khi thiếu ghi chú đồng sở hữu |
 | Yêu cầu: FR-RES-07 | Một phần | `A/pay/payer-link.test.ts:485`<br>`A/pay/debt.test.ts:369` | Chưa kiểm quan hệ mới (người thuê mới) thấy nợ của căn theo quyền |
 | Yêu cầu: FR-RES-08 | Một phần | `A/ntf/ntf.test.ts:598`<br>`A/ntf/ntf.test.ts:609`<br>`A/ntf/ntf.test.ts:615` | Chưa kiểm nhắc khi danh sách thay đổi, chu kỳ cấu hình được, nhật ký hoàn thành rà soát |
@@ -203,7 +203,7 @@ Dấu † = tệp không chạy trong CI; dấu ‡ = e2e, chỉ chạy trên `m
 | Yêu cầu: FR-QR-02 | Có test | `A/mnt/asset-qr.test.ts:447`<br>`A/mnt/asset-qr.test.ts:442`<br>`A/mnt/asset-qr.test.ts:470` | — |
 | Yêu cầu: FR-QR-03 | Có test | `A/mnt/asset-qr.test.ts:593`<br>`A/mnt/asset-qr.test.ts:613` | — |
 | Yêu cầu: FR-QR-04 | Có test | `A/qr/access-pass.test.ts:332`<br>`A/qr/access-pass.test.ts:334`<br>`A/qr/access-pass.test.ts:244`<br>`A/qr/access-pass.test.ts:283` | Chưa khẳng định số lượt mặc định; seed đặt `qr.default_uses` = 1, SRS ghi ((2)) (xem §4) |
-| Yêu cầu: FR-QR-05 | Có test | `A/qr/move-request.test.ts:236`<br>`A/qr/move-request.test.ts:317`<br>`W/qr/MoveRequests.test.tsx:121` | — |
+| Yêu cầu: FR-QR-05 | Có test | `A/qr/move-request.test.ts:249`<br>`A/qr/move-request.test.ts:330`<br>`W/qr/MoveRequests.test.tsx:137` | — |
 | Yêu cầu: FR-QR-06 | Có test | `A/qr/gate-scan.test.ts:358`<br>`A/qr/access-pass.test.ts:372`<br>`A/qr/access-pass.test.ts:393` | — |
 | Yêu cầu: FR-QR-07 | Có test | `A/qr/gate-scan.test.ts:450`<br>`A/qr/gate-scan.test.ts:369` | — |
 | Yêu cầu: FR-QR-08 | Có test | `A/qr/gate-scan.test.ts:422`<br>`A/qr/gate-scan.test.ts:435` | — |
@@ -230,14 +230,14 @@ Dấu † = tệp không chạy trong CI; dấu ‡ = e2e, chỉ chạy trên `m
 | Yêu cầu | Trạng thái | Bằng chứng (tệp:dòng) | Phần còn thiếu |
 |---|---|---|---|
 | Yêu cầu: FR-AMN-01 | Có test | `A/amn/amenity.test.ts:284`<br>`A/amn/amenity.test.ts:303` | — |
-| Yêu cầu: FR-AMN-02 | Có test | `A/amn/amenity.test.ts:458`<br>`A/amn/amenity.test.ts:462`<br>`A/amn/amenity.test.ts:367`<br>`A/amn/amenity.test.ts:487` | — |
-| Yêu cầu: FR-AMN-03 | Có test | `A/amn/amenity.test.ts:364`<br>`A/amn/amenity.test.ts:513` | — |
-| Yêu cầu: FR-AMN-04 | Có test | `A/amn/amenity.test.ts:382`<br>`A/amn/amenity.test.ts:383` | — |
-| Yêu cầu: FR-AMN-05 | Có test | `A/amn/amenity.test.ts:739`<br>`A/amn/amenity.test.ts:642`<br>`A/amn/amenity.test.ts:650` | — |
-| Yêu cầu: FR-AMN-06 | Một phần | `A/amn/amenity.test.ts:666`<br>`A/amn/amenity.test.ts:354` | Phần không tự tạo khoản thu chỉ kiểm qua tên cột, không kiểm bảng phải thu sau khi đặt |
-| Yêu cầu: FR-AMN-07 | Có test | `A/amn/amenity.test.ts:435`<br>`A/amn/amenity.test.ts:446` | — |
-| Yêu cầu: FR-AMN-08 | Có test | `A/amn/amenity.test.ts:775`<br>`A/amn/amenity.test.ts:789` | — |
-| Yêu cầu: FR-AMN-09 | Một phần | `A/amn/amenity.test.ts:901` | Chỉ kiểm không có route mở cửa/thiết bị trong openapi.json; phần còn lại là rà soát (R) |
+| Yêu cầu: FR-AMN-02 | Có test | `A/amn/amenity.test.ts:538`<br>`A/amn/amenity.test.ts:542`<br>`A/amn/amenity.test.ts:447`<br>`A/amn/amenity.test.ts:567` | — |
+| Yêu cầu: FR-AMN-03 | Có test | `A/amn/amenity.test.ts:444`<br>`A/amn/amenity.test.ts:593` | — |
+| Yêu cầu: FR-AMN-04 | Có test | `A/amn/amenity.test.ts:462`<br>`A/amn/amenity.test.ts:463` | — |
+| Yêu cầu: FR-AMN-05 | Có test | `A/amn/amenity.test.ts:819`<br>`A/amn/amenity.test.ts:722`<br>`A/amn/amenity.test.ts:730` | — |
+| Yêu cầu: FR-AMN-06 | Một phần | `A/amn/amenity.test.ts:746`<br>`A/amn/amenity.test.ts:354` | Phần không tự tạo khoản thu chỉ kiểm qua tên cột, không kiểm bảng phải thu sau khi đặt |
+| Yêu cầu: FR-AMN-07 | Có test | `A/amn/amenity.test.ts:515`<br>`A/amn/amenity.test.ts:526` | — |
+| Yêu cầu: FR-AMN-08 | Có test | `A/amn/amenity.test.ts:855`<br>`A/amn/amenity.test.ts:869` | — |
+| Yêu cầu: FR-AMN-09 | Một phần | `A/amn/amenity.test.ts:981` | Chỉ kiểm không có route mở cửa/thiết bị trong openapi.json; phần còn lại là rà soát (R) |
 
 ### AUD
 

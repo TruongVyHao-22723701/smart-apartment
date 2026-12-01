@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { components } from '../../api/schema';
-import { ProblemNotice, problemOf, type UiProblem } from '../../app/problems';
+import { ApiProblem, ProblemNotice, problemOf, type UiProblem } from '../../app/problems';
 import {
   Button,
   DataRegion,
   DataTable,
   LoadMore,
+  ReasonDialog,
   SelectField,
   StatusBadge,
   TextField,
@@ -73,7 +74,7 @@ function useUnitCodes(api: Api, items: MoveRequest[]) {
 
 /**
  * UF-R6 (resident: ask, then receive the QR once approved) and UF-H5 (Hành chính, BQL: approve a request, which
- * issues the pass). Roles only choose what is shown; the API decides. The QR code comes from the API only for
+ * issues the pass, or reject it with a reason the resident reads). Roles only choose what is shown; the API decides. The QR code comes from the API only for
  * residents of the unit while the pass lives.
  */
 export function MoveRequests({
@@ -98,6 +99,10 @@ export function MoveRequests({
   const [revision, setRevision] = useState(0);
   const reload = () => setRevision((n) => n + 1);
   const unitCode = useUnitCodes(api, items);
+  const [rejecting, setRejecting] = useState<{ request: MoveRequest } | null>(null);
+  const [rejectError, setRejectError] = useState<string | undefined>(undefined);
+  /** The reason sent with the current key: an unchanged retry reuses it, an edited reason gets a new one. */
+  const rejectAttempt = useRef<{ body: string; key: string } | null>(null);
 
   useEffect(() => {
     const abort = new AbortController();
@@ -152,6 +157,45 @@ export function MoveRequests({
     }
   };
 
+  const reject = async (reason: string) => {
+    if (!rejecting) return;
+    const { request } = rejecting;
+    const signature = JSON.stringify([request.id, reason]);
+    if (rejectAttempt.current?.body !== signature) {
+      rejectAttempt.current = { body: signature, key: crypto.randomUUID() };
+    }
+    setBusy(true);
+    setProblem(null);
+    setMessage('');
+    setRejectError(undefined);
+    try {
+      await api.client.POST('/move-requests/{id}/reject', {
+        params: {
+          path: { id: request.id },
+          header: { 'Idempotency-Key': rejectAttempt.current.key },
+        },
+        body: { reason },
+      });
+      rejectAttempt.current = null;
+      setMessage('Đã từ chối yêu cầu. Cư dân xem được lý do.');
+      setRejecting(null);
+      reload();
+    } catch (error) {
+      const p = problemOf(error);
+      // A clear refusal closes the dialog; an unknown result (network, 5xx) keeps it for a retry.
+      if (error instanceof ApiProblem && error.status < 500) {
+        rejectAttempt.current = null;
+        setRejecting(null);
+        setProblem(p);
+        reload();
+      } else {
+        setRejectError(p.message);
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <section aria-labelledby="move-h" className="space-y-4">
       <h2 id="move-h" className="text-xl font-semibold">
@@ -160,7 +204,7 @@ export function MoveRequests({
       <p className="text-muted">
         {resident
           ? 'Gửi yêu cầu theo ngày, ca và cổng. Chỉ khi Ban quản lý duyệt, QR mới được cấp.'
-          : 'Duyệt yêu cầu để cấp QR theo ngày, ca và cổng.'}
+          : 'Duyệt yêu cầu để cấp QR theo ngày, ca và cổng, hoặc từ chối kèm lý do.'}
       </p>
       <ProblemNotice problem={problem} />
       {message && (
@@ -206,9 +250,12 @@ export function MoveRequests({
               key: 'status',
               header: 'Trạng thái',
               render: (m) => (
-                <StatusBadge tone={STATUS_TONE[m.status] ?? 'neutral'}>
-                  {STATUS_LABEL[m.status] ?? m.status}
-                </StatusBadge>
+                <div className="space-y-1">
+                  <StatusBadge tone={STATUS_TONE[m.status] ?? 'neutral'}>
+                    {STATUS_LABEL[m.status] ?? m.status}
+                  </StatusBadge>
+                  {m.reject_reason && <p className="break-words">Lý do: {m.reject_reason}</p>}
+                </div>
               ),
             },
             {
@@ -234,15 +281,40 @@ export function MoveRequests({
               header: 'Thao tác',
               render: (m) =>
                 staff && m.status === 'pending' ? (
-                  <Button disabled={busy} onClick={() => void approve(m)}>
-                    Duyệt và cấp QR
-                  </Button>
+                  <div className="flex flex-wrap gap-2">
+                    <Button disabled={busy} onClick={() => void approve(m)}>
+                      Duyệt và cấp QR
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      disabled={busy}
+                      onClick={() => {
+                        setProblem(null);
+                        setRejectError(undefined);
+                        setRejecting({ request: m });
+                      }}
+                    >
+                      Từ chối
+                    </Button>
+                  </div>
                 ) : null,
             },
           ]}
         />
         <LoadMore nextCursor={next} onLoad={loadMore} />
       </DataRegion>
+      {/* Mounted only while open: a closed dialog stays in the DOM and would repeat the reason field. */}
+      {rejecting && (
+        <ReasonDialog
+          open
+          title="Từ chối yêu cầu chuyển đồ, thi công"
+          pending={busy}
+          error={rejectError}
+          maxLength={300}
+          onClose={() => setRejecting(null)}
+          onConfirm={(reason) => void reject(reason)}
+        />
+      )}
     </section>
   );
 }

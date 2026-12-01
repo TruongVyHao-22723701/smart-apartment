@@ -355,6 +355,86 @@ describe.skipIf(!hasDb)('AMN amenities and bookings (T08-S12)', { timeout: 120_0
     });
   });
 
+  // ------------------------------------------------------------------ QA-34 BQL head, read only
+
+  describe('catalogue for the BQL head and unit codes (QA-34)', () => {
+    /** A project-wide amenity of this file's project (`building_id` null). */
+    async function sharedAmenity() {
+      seq += 1;
+      const made = await owner.query(
+        `INSERT INTO amenity (project_id, building_id, name)
+         SELECT project_id, NULL, $2 FROM building WHERE id = $1 RETURNING id`,
+        [buildingA, `Dung chung ${tag}-${seq}`],
+      );
+      return String(made.rows[0].id);
+    }
+    const listed = async (s: Session): Promise<string[]> =>
+      (await get(s, '/amenities').expect(200)).body.items.map((a: { id: string }) => a.id);
+
+    it('lists the amenities of their building and the shared ones, never another building', async () => {
+      const inA = await makeAmenity(SLOT_RULE, buildingA);
+      const inB = await makeAmenity(SLOT_RULE, buildingB);
+      const shared = await sharedAmenity();
+      const headA = await newSession('BQL_HEAD', { building: buildingA });
+      const headB = await newSession('BQL_HEAD', { building: buildingB });
+
+      const seen = await get(headA, '/amenities').expect(200);
+      expect(seen.body.items.find((a: { id: string }) => a.id === inA)).toMatchObject({
+        name: expect.any(String),
+        open_state: 'open',
+        building_id: buildingA,
+      });
+      const a = await listed(headA);
+      expect(a).toContain(shared);
+      expect(a).not.toContain(inB);
+      const b = await listed(headB);
+      expect(b).toEqual(expect.arrayContaining([inB, shared]));
+      expect(b).not.toContain(inA);
+      expect(await listed(bql)).toEqual(expect.arrayContaining([inA, inB, shared]));
+    });
+
+    it('is read only: no create, no rule, no availability; other staff still get 403', async () => {
+      const inA = await makeAmenity();
+      const head = await newSession('BQL_HEAD', { building: buildingA });
+      await post(head, '/amenities', { name: `Moi ${tag}`, building_id: buildingA }).expect(403);
+      await post(head, `/amenities/${inA}/rules`, SLOT_RULE).expect(403);
+      await get(head, `/amenities/${inA}/availability?date=2026-11-03`).expect(403);
+      await get(hcA, '/amenities').expect(403);
+      await get(guard, '/amenities').expect(403);
+      await get(await newSession('ACCOUNTANT', { building: buildingA }), '/amenities').expect(403);
+      await get(await newSession('TECH', { building: buildingA }), '/amenities').expect(403);
+    });
+
+    it('booking lists carry the flat code and no resident data, within the caller scope', async () => {
+      const id = await makeAmenity();
+      const made = await hour(res1, id, unit1, 3, 9).expect(201);
+      const head = await newSession('BQL_HEAD', { building: buildingA });
+
+      const staff = await get(head, `/amenity-bookings?amenity_id=${id}`).expect(200);
+      expect(staff.body.items).toHaveLength(1);
+      expect(staff.body.items[0]).toMatchObject({
+        id: made.body.id,
+        unit_id: unit1,
+        unit_code: `${tag}-U1`,
+      });
+      const person = (
+        await owner.query(`SELECT full_name, phone, email FROM person WHERE id = $1`, [
+          res1.personId,
+        ])
+      ).rows[0];
+      for (const value of [person.full_name, person.phone, person.email]) {
+        expect(JSON.stringify(staff.body)).not.toContain(value);
+      }
+      const own = await get(res1, `/amenity-bookings?amenity_id=${id}`).expect(200);
+      expect(own.body.items[0].unit_code).toBe(`${tag}-U1`);
+      const neighbour = await get(res2, `/amenity-bookings?amenity_id=${id}`).expect(200);
+      expect(neighbour.body.items).toEqual([]);
+      const foreign = await newSession('BQL_HEAD', { building: buildingB });
+      const other = await get(foreign, `/amenity-bookings?amenity_id=${id}`).expect(200);
+      expect(other.body.items).toEqual([]);
+    });
+  });
+
   // ------------------------------------------------------------------ S12-2 booking
 
   describe('booking: slots (FR-AMN-02, 03, 04)', () => {

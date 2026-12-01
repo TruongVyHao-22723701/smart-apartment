@@ -12,7 +12,7 @@ import {
   type TxContext,
 } from '../../platform';
 import { NotificationPort } from '../ntf';
-import { UnitAreaReader } from '../res';
+import { UnitAreaReader, UnitCodeReader } from '../res';
 import {
   type RequestInfo,
   addDays,
@@ -62,10 +62,10 @@ function decodeCursor(cursor: string): string {
   return id;
 }
 
-const slotTaken = () =>
-  new AppError(409, 'SLOT_TAKEN', 'Khung giờ này đã có người đặt', 'Chọn khung giờ khác');
-const capacityFull = () =>
-  new AppError(409, 'CAPACITY_FULL', 'Khung giờ này đã hết chỗ', 'Chọn khung giờ khác');
+// The detail is what the screen shows, so it says why (ui-flows §6, QA-35).
+const TAKEN = 'Khung giờ vừa được đặt, chọn khung khác';
+const slotTaken = () => new AppError(409, 'SLOT_TAKEN', 'Khung giờ này đã có người đặt', TAKEN);
+const capacityFull = () => new AppError(409, 'CAPACITY_FULL', 'Khung giờ này đã hết chỗ', TAKEN);
 
 /**
  * AMN / bookings (FR-AMN-02…07; seq-02, sequence §2 #02). One transaction per request, READ
@@ -84,6 +84,7 @@ export class BookingService {
     private readonly idempotency: IdempotencyService,
     private readonly residencies: ResidencyReader,
     private readonly units: UnitAreaReader,
+    private readonly unitCodes: UnitCodeReader,
     private readonly debts: DebtSummaryReader,
     private readonly notify: NotificationPort,
     private readonly amenities: AmenityService,
@@ -556,9 +557,10 @@ export class BookingService {
       unitIds.length === 0
     ) {
       const roles = actor.assignments.map((a) => a.role);
+      const resident = await this.enforcer.actsAsResident(actor);
       await this.enforcer.authorizeAction(
         actor,
-        roles.includes('RESIDENT')
+        resident
           ? 'amenity_booking.read_own'
           : roles.includes('ADMIN_CSKH')
             ? 'amenity_booking.read_pending'
@@ -606,9 +608,12 @@ export class BookingService {
         const sums = await this.debts.summary(tx, units, this.clock.today());
         indebted = new Set(units.filter((u) => (sums.get(u)?.outstandingVnd ?? 0) > 0));
       }
+      // The printed code of each flat, for the screen (QA-34); only flats already in the caller's page.
+      const codes = await this.unitCodes.codesOf(tx, [...new Set(page.map((r) => r.unit_id))]);
       return {
         items: page.map((r) => ({
           ...this.dto(r),
+          unit_code: codes.get(r.unit_id),
           ...(showDebt ? { debt_warning: indebted.has(r.unit_id) } : {}),
         })),
         next_cursor:

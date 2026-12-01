@@ -250,6 +250,46 @@ describe('IncidentPage (UF-X1…X3, UF-R4)', () => {
     expect(init.body.step_text).toBe('Cắt điện');
   });
 
+  it('the opener assigns a responder with a reason; only a responder links a ticket (QA-14)', async () => {
+    as('GUARD');
+    renderAt('/incidents/5');
+    await screen.findByText('Chưa phân công ai.');
+    expect(screen.queryByRole('button', { name: 'Liên kết ticket' })).toBeNull();
+    const add = screen.getByRole('button', { name: 'Thêm người ứng cứu' }) as HTMLButtonElement;
+    fireEvent.change(screen.getByLabelText('Mã tài khoản người ứng cứu'), {
+      target: { value: '12' },
+    });
+    expect(add.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText(/Lý do phân công/), {
+      target: { value: 'BQL vắng mặt' },
+    });
+    fireEvent.click(add);
+    await waitFor(() => expect(mocked.post).toHaveBeenCalled());
+    const [path, init] = mocked.post.mock.calls[0] as [string, { body: Record<string, unknown> }];
+    expect(path).toBe('/incidents/{id}/responders');
+    expect(init.body).toEqual({ user_id: '12', reason: 'BQL vắng mặt' });
+  });
+
+  it('the board links a ticket by id and sees the ones already linked (QA-14)', async () => {
+    as('BQL_HEAD');
+    mocked.get.mockImplementation(async (path: string) => {
+      if (path === '/emergency-contact') return { data: { phone: null, notice: 'n' } };
+      if (path === '/incidents') return { data: { items: [incident], next_cursor: null } };
+      if (path === '/incidents/{id}/confirmers') return { data: { items: [] } };
+      return { data: { ...detail, linked_ticket_ids: ['31'] } };
+    });
+    renderAt('/incidents/5');
+    await screen.findByRole('link', { name: 'Ticket #31' });
+    fireEvent.change(screen.getByLabelText('Mã ticket khẩn cùng tòa'), {
+      target: { value: '44' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Liên kết ticket' }));
+    await waitFor(() => expect(mocked.post).toHaveBeenCalled());
+    const [path, init] = mocked.post.mock.calls[0] as [string, { body: Record<string, unknown> }];
+    expect(path).toBe('/incidents/{id}/links');
+    expect(init.body).toEqual({ ticket_id: '44' });
+  });
+
   it('the requester cannot decide their own downgrade request (RV-06)', async () => {
     as('BQL_HEAD');
     mocked.get.mockImplementation(async (path: string) => {

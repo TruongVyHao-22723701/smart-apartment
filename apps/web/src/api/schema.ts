@@ -2762,7 +2762,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Danh mục tiện ích (cư dân: theo tòa của mình) */
+        /** Danh mục tiện ích (cư dân và Trưởng BQL: theo tòa của mình) */
         get: operations["AmnController_list"];
         put?: never;
         /** Thêm tiện ích */
@@ -2974,6 +2974,23 @@ export interface paths {
         put?: never;
         /** Hành chính/BQL duyệt: cấp QR theo ngày, ca và cổng trong cùng giao dịch */
         post: operations["MoveRequestController_approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/move-requests/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hành chính/BQL từ chối yêu cầu đang chờ (bắt buộc lý do, không cấp QR) */
+        post: operations["MoveRequestController_reject"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4810,6 +4827,11 @@ export interface components {
             unit_id: string;
             building_id: string;
             period_id: string;
+            /**
+             * @description Tháng của kỳ (YYYY-MM)
+             * @example 2026-11
+             */
+            period_month: string;
             batch_id: string | null;
             /** @enum {string} */
             status: "draft" | "pending_review" | "pending_bqt" | "approved" | "issued" | "replaced" | "cancelled";
@@ -4843,6 +4865,11 @@ export interface components {
             unit_id: string;
             building_id: string;
             period_id: string;
+            /**
+             * @description Tháng của kỳ (YYYY-MM)
+             * @example 2026-11
+             */
+            period_month: string;
             batch_id: string | null;
             version: number;
             replaces_notice_id: string | null;
@@ -5607,6 +5634,8 @@ export interface components {
             id: string;
             amenity_id: string;
             unit_id: string;
+            /** @description Mã căn (chỉ ở danh sách lượt đặt) */
+            unit_code?: string;
             building_id: string;
             /** Format: date-time */
             start_at: string;
@@ -5714,6 +5743,8 @@ export interface components {
             /** @enum {string} */
             status: "pending" | "approved" | "rejected" | "cancelled";
             note: string | null;
+            /** @description Lý do từ chối (chỉ khi `rejected`) */
+            reject_reason: string | null;
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -5756,6 +5787,10 @@ export interface components {
             gate_id?: string;
             /** @description Số lượt vào; bỏ trống = mặc định cấu hình */
             uses?: number;
+        };
+        RejectMoveRequestDto: {
+            /** @description Lý do từ chối (bắt buộc), cư dân của căn đọc được */
+            reason: string;
         };
         GateDto: {
             id: string;
@@ -14734,6 +14769,8 @@ export interface operations {
         parameters: {
             query?: {
                 status?: "new" | "triaged" | "assigned" | "in_progress" | "waiting_material" | "pending_confirm" | "closed" | "reopened";
+                /** @description Chỉ ticket chờ tiếp nhận: Mới và Mở lại */
+                intake?: boolean;
                 unit_id?: string;
                 building_id?: string;
                 /** @description Chỉ ticket quá hạn */
@@ -18851,6 +18888,78 @@ export interface operations {
             };
             /** @description Lỗi (application/problem+json, api-contract §3) */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    MoveRequestController_reject: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectMoveRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoveRequestDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

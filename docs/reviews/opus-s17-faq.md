@@ -39,8 +39,8 @@ không chạy test (đĩa gần đầy, test cần PG đã migrate) — các nh�
 | RV-04 | DEFER | Chỉ ảnh hưởng recall, fail-closed | Follow-up: truy xuất OR + ngưỡng che phủ, thêm câu hỏi tự nhiên vào DS-7 |
 | RV-05 | ACCEPT | Gateway đã đọc lại gate sau suy luận | Bỏ lời gọi `assertCanRun` dư |
 | RV-06 | DEFER | Đúng hợp đồng Gateway | Follow-up FE: `AI_STOPPED` hiển thị "liên hệ BQL" |
-| RV-07 | DEFER | Không rò dữ liệu | Follow-up: hợp nhất scope trong `list` |
-| RV-08 | DEFER | Không lộ PII | Follow-up: ghi usage cho lần từ chối |
+| RV-07 | ACCEPT một phần (01/12) | (b) đã sửa ở PR #219 (xem `opus-kb-list-scope.md`). (a) cho cán bộ cấp tòa thấy tài liệu toàn dự án: cần BQL/người dùng quyết định, chưa sửa | (a) còn mở (ASK) |
+| RV-08 | ACCEPT (01/12) | Dùng trạng thái sẵn có `blocked_by_guard` (branch `local`), không đổi schema; test trong `kb.test.ts` | Gateway nhận `blocked`, không còn mượn cờ `emergency` |
 | RV-09 | ACCEPT | Test 422 trong `kb.test.ts` | `approve` từ chối bản đã hết hiệu lực |
 | RV-10 | DEFER | FE chưa viết | Follow-up: brief FE S17 render dạng text/Markdown đã sanitize |
 

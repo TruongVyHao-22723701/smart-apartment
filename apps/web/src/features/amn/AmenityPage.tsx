@@ -6,12 +6,13 @@ import { useSession } from '../auth/session';
 import { createSessionApi } from '../auth/session-api';
 import { BookingForm } from './BookingForm';
 import { BookingList } from './BookingList';
+import { ConfigSection } from './ConfigSection';
 import { MaintenanceSection } from './MaintenanceSection';
 import type { Amenity } from './labels';
 
-const ROLES = ['RESIDENT', 'ADMIN_CSKH', 'BQL_HEAD'];
+const ROLES = ['RESIDENT', 'ADMIN_CSKH', 'BQL_HEAD', 'SYSADMIN'];
 
-/** UF-R7, UF-H5, UF-B9 (DEMO-05). Roles only choose what is shown; the API is the authority. */
+/** UF-R7, UF-H5, UF-B9 (DEMO-05), FR-AMN-01 configuration. Roles only choose what is shown; the API is the authority. */
 export function AmenityPage() {
   const { user } = useSession();
   const roles = user?.roles.map((r) => r.role_code) ?? [];
@@ -28,15 +29,30 @@ export function AmenityPage() {
       </main>
     );
   }
-  return <Amenities key={user?.id} roles={roles} units={units} />;
+  const headRoles = (user?.roles ?? []).filter((r) => r.role_code === 'BQL_HEAD');
+  const headBuildings = headRoles.some((r) => r.scope === 'global')
+    ? ('all' as const)
+    : headRoles.flatMap((r) => (r.building_id === null ? [] : [r.building_id]));
+  return <Amenities key={user?.id} roles={roles} units={units} headBuildings={headBuildings} />;
 }
 
-function Amenities({ roles, units }: { roles: string[]; units: string[] }) {
+function Amenities({
+  roles,
+  units,
+  headBuildings,
+}: {
+  roles: string[];
+  units: string[];
+  headBuildings: 'all' | string[];
+}) {
   const api = useMemo(() => createSessionApi(() => window.location.assign('/login')), []);
-  const catalogueAllowed = roles.includes('RESIDENT');
-  const resident = catalogueAllowed && units.length > 0;
   const clerk = roles.includes('ADMIN_CSKH');
   const head = roles.includes('BQL_HEAD');
+  const resident = roles.includes('RESIDENT') && units.length > 0;
+  const configurer = roles.includes('SYSADMIN');
+  const catalogueAllowed = roles.includes('RESIDENT') || head || configurer;
+  // Quản trị hệ thống alone holds no booking read: asking would only record a refusal.
+  const bookings = roles.includes('RESIDENT') || clerk || head;
   const [amenities, setAmenities] = useState<Amenity[]>([]);
   const [state, setState] = useState<DataState>({ kind: 'loading' });
   const [revision, setRevision] = useState(0);
@@ -83,10 +99,10 @@ function Amenities({ roles, units }: { roles: string[]; units: string[] }) {
           nhận.
         </p>
       </header>
-      {/* GET /amenities is for residents only (api-contract §8.11): staff lists never wait for it. */}
+      {/* GET /amenities: residents, BQL head, configurer (api-contract §8.11). Lists never wait. */}
       {catalogueAllowed && (
-        <DataRegion state={state}>
-          {resident && (
+        <DataRegion state={configurer && state.kind === 'empty' ? { kind: 'ready' } : state}>
+          {resident && amenities.length > 0 && (
             <BookingForm
               api={api}
               amenities={amenities}
@@ -100,23 +116,35 @@ function Amenities({ roles, units }: { roles: string[]; units: string[] }) {
       {head && (
         <MaintenanceSection
           api={api}
-          amenities={catalogueAllowed ? amenities : null}
-          revision={revision}
+          amenities={amenities}
+          buildings={headBuildings}
           onChanged={() => {
             setCatalogue((n) => n + 1);
             changed();
           }}
         />
       )}
-      <BookingList
-        api={api}
-        title={clerk || head ? 'Lượt đặt trong phạm vi' : 'Lượt đặt của căn'}
-        names={names}
-        ownUnits={units}
-        clerk={clerk}
-        revision={revision}
-        onChanged={changed}
-      />
+      {configurer && (state.kind === 'ready' || state.kind === 'empty') && (
+        <ConfigSection
+          api={api}
+          amenities={amenities}
+          onChanged={() => {
+            setCatalogue((n) => n + 1);
+            changed();
+          }}
+        />
+      )}
+      {bookings && (
+        <BookingList
+          api={api}
+          title={clerk || head ? 'Lượt đặt trong phạm vi' : 'Lượt đặt của căn'}
+          names={names}
+          ownUnits={units}
+          clerk={clerk}
+          revision={revision}
+          onChanged={changed}
+        />
+      )}
     </main>
   );
 }

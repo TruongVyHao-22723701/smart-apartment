@@ -472,6 +472,54 @@ function OpenForm({
   );
 }
 
+/** Adds something to an incident by its numeric id; the fields are kept when the API refuses. */
+function IdForm({
+  label,
+  submit,
+  reasonLabel,
+  busy,
+  onSubmit,
+}: {
+  label: string;
+  submit: string;
+  /** Present when the API requires a reason from this actor. */
+  reasonLabel?: string;
+  busy: boolean;
+  onSubmit: (id: string, reason: string) => Promise<boolean>;
+}) {
+  const [value, setValue] = useState('');
+  const [reason, setReason] = useState('');
+  const ready = /^\d{1,18}$/.test(value.trim()) && (!reasonLabel || reason.trim().length >= 3);
+  return (
+    <form
+      aria-label={submit}
+      className="space-y-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!ready) return;
+        void onSubmit(value.trim(), reason.trim()).then((done) => {
+          if (!done) return;
+          setValue('');
+          setReason('');
+        });
+      }}
+    >
+      <TextField
+        label={label}
+        inputMode="numeric"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+      />
+      {reasonLabel && (
+        <TextField label={reasonLabel} value={reason} onChange={(e) => setReason(e.target.value)} />
+      )}
+      <Button type="submit" variant="secondary" disabled={busy || !ready}>
+        {submit}
+      </Button>
+    </form>
+  );
+}
+
 /**
  * The accounts the board may designate to confirm recovery, by name (QA-13). Only mounted for
  * BQL: other roles have no grant, and a refusal is audited.
@@ -596,7 +644,7 @@ function IncidentDetail({
   }, [api, id, revision]);
 
   async function act(label: string, work: () => Promise<unknown>) {
-    if (busy) return;
+    if (busy) return false;
     setBusy(true);
     setProblem(null);
     setMessage('');
@@ -605,8 +653,10 @@ function IncidentDetail({
       setMessage(label);
       setRevision((n) => n + 1);
       onChanged();
+      return true;
     } catch (error) {
       setProblem(problemOf(error, 'POST'));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -663,6 +713,69 @@ function IncidentDetail({
             )}
             {i.lead_user_id && <p>Người phụ trách: #{i.lead_user_id}</p>}
             {i.recovery_confirmer_id && <p>Người xác nhận phục hồi: #{i.recovery_confirmer_id}</p>}
+            <h3 className="font-semibold">Người ứng cứu</h3>
+            {i.responders.length === 0 ? (
+              <p className="text-sm text-slate-700">Chưa phân công ai.</p>
+            ) : (
+              <ul className="space-y-1">
+                {i.responders.map((r) => (
+                  <li key={r.user_id}>
+                    #{r.user_id}
+                    {r.assigned_reason ? ` · lý do: ${r.assigned_reason}` : ''}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {open && (board || (staff && i.opened_by === userId)) && (
+              <IdForm
+                label="Mã tài khoản người ứng cứu"
+                submit="Thêm người ứng cứu"
+                busy={busy}
+                reasonLabel={board ? undefined : 'Lý do phân công khi BQL vắng (bắt buộc)'}
+                onSubmit={(responder, why) =>
+                  act('Đã thêm người ứng cứu.', () =>
+                    api.client.POST('/incidents/{id}/responders', {
+                      params: path,
+                      body: { user_id: responder, ...(why ? { reason: why } : {}) },
+                      headers: idem(),
+                    }),
+                  )
+                }
+              />
+            )}
+            <h3 className="font-semibold">Ticket liên kết</h3>
+            {i.linked_ticket_ids.length === 0 ? (
+              <p className="text-sm text-slate-700">Chưa liên kết ticket nào.</p>
+            ) : (
+              <ul className="flex flex-wrap gap-3">
+                {i.linked_ticket_ids.map((t) => (
+                  <li key={t}>
+                    <Link
+                      className="inline-block min-h-12 py-3 text-teal-800 underline"
+                      to={`/tickets/${t}`}
+                    >
+                      Ticket #{t}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {open && (board || i.responders.some((r) => r.user_id === userId)) && (
+              <IdForm
+                label="Mã ticket khẩn cùng tòa"
+                submit="Liên kết ticket"
+                busy={busy}
+                onSubmit={(ticketId) =>
+                  act('Đã liên kết ticket.', () =>
+                    api.client.POST('/incidents/{id}/links', {
+                      params: path,
+                      body: { ticket_id: ticketId },
+                      headers: idem(),
+                    }),
+                  )
+                }
+              />
+            )}
             <h3 className="font-semibold">Diễn biến</h3>
             <ol className="space-y-2">
               {i.log.map((l) => (
