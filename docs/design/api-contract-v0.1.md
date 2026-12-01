@@ -299,13 +299,13 @@ Route duyệt do FEE phục vụ (data-model §6A cơ chế A: FEE điều phố
 
 | Endpoint | Mô tả | Quyền (action) | Idem | FR |
 |---|---|---|---|---|
-| `GET /access-passes` | QR của căn / tại chốt | `access_pass.read`, `access_pass.read_own`, `access_pass.read_at_gate` | - | FR-QR-04 |
+| `GET /access-passes` | QR của căn / tại chốt (cư dân chỉ thấy bản ghi tạo trong thời gian cư trú của mình, QA2526-01) | `access_pass.read`, `access_pass.read_own`, `access_pass.read_at_gate` | - | FR-QR-04 |
 | `POST /access-passes` | Tạo QR khách/shipper (giới hạn QR hiệu lực/căn) | `access_pass.create` | I | FR-QR-04 |
 | `POST /access-passes/{id}/revoke` | Thu hồi, hiệu lực ngay | `access_pass.revoke`, `access_pass.revoke_own` | I | FR-QR-06 |
 | `POST /move-requests` | Yêu cầu chuyển đồ/thi công | `move_request.create` | I | FR-QR-05 |
 | `POST /move-requests/{id}/approve` | Duyệt → cấp QR theo ngày/ca/cổng | `move_request.approve` | I | FR-QR-05 |
 | `POST /move-requests/{id}/reject` | Từ chối yêu cầu `pending` (lý do bắt buộc 1…300 ký tự, không cấp QR, giữ nguyên `note`; cư dân của căn đọc `reject_reason`; trạng thái khác: 409; chạy cả khi tính năng QR tắt; QA-26) | `move_request.approve` | I | FR-QR-05 |
-| `GET /move-requests` | Danh sách yêu cầu | `move_request.read`, `move_request.approve` | - | FR-QR-05 |
+| `GET /move-requests` | Danh sách yêu cầu (cư dân chỉ thấy bản ghi tạo trong thời gian cư trú của mình, QA2526-01) | `move_request.read`, `move_request.approve` | - | FR-QR-05 |
 | `POST /gate/scans/check` | **Kiểm tra không tác dụng phụ**: trả kết quả dự kiến (hạn/lượt/cổng/thu hồi), không giảm lượt, không ghi nhật ký | `gate.scan` | - | FR-QR-07, FR-QR-09 |
 | `POST /gate/scans` | **Quyết định cuối của bảo vệ** (`decision` = admit hoặc deny): admit kiểm lại và giảm lượt nguyên tử + ghi log cùng giao dịch; deny chỉ ghi log kèm lý do, không giảm lượt; chiều ra chỉ ghi | `gate.scan`, `gate.deny` (khi deny) | I (bắt buộc) | FR-QR-07, FR-QR-08, FR-QR-09 |
 | `POST /gate/backfill` | Nhập bù khi mất mạng (đánh dấu) | `gate.scan` | I | FR-QR-10 |

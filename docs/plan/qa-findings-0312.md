@@ -50,6 +50,7 @@ giao diện. Dữ liệu tổng hợp (D-022). Cập nhật 01/12/2026, trên `m
 | QA-33 | 08 | Vừa | (Đọc mã, chưa chạy) FAQ đòi mọi từ của câu hỏi nằm trong cùng một đoạn: hỏi khác chữ tài liệu sẽ bị từ chối. Khi demo hỏi sát chữ. | `ai/kb/retrieval.ts` | Chưa sửa |
 | QA-34 | 05 | Vừa | BQL thấy "Tiện ích {id}", "Căn {id}"; đóng/mở chỉ liệt kê tiện ích đã có lượt đặt và không có trạng thái. `GET /amenities` chỉ cho cư dân. | `features/amn/MaintenanceSection.tsx`, `BookingList.tsx` | Đã sửa (người dùng chốt 01/12): quyền chỉ đọc `amenity.read` cho Trưởng BQL theo tòa; hiện tên, trạng thái, mã căn; CSKH vẫn thấy "Tiện ích {id}"; e2e chưa chạy |
 | QA-35 | 05 | Thấp | Đặt trùng slot chỉ báo "Chọn khung giờ khác", không nói đã có người đặt; lượt đặt của cư dân hiện "Căn {id}". | `app/problems.tsx`, `modules/amn/booking.service.ts`, `BookingList.tsx` | Chưa sửa |
+| QA-36 | review #211 | Vừa | Cư dân đến sau của căn đọc được `note`, `reject_reason` của yêu cầu chuyển đồ và `guest_label` của QR khách thuộc hộ trước (QA2526-01). | `modules/qr` | Đã sửa (người dùng chọn A, 01/12): nhánh cư dân chỉ trả bản ghi tạo trong thời gian quan hệ của người gọi trên căn đó |
 
 ## Phạm vi chưa phủ
 

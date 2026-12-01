@@ -20,6 +20,7 @@ import {
   lockUnitPasses,
   notFound,
   passToken,
+  residentWindows,
   resolveResidency,
 } from './qr.common';
 import { QR_HASH_KEY } from './qr.module-tokens';
@@ -193,6 +194,7 @@ export class AccessPassService {
         unit_id: unit.unitId,
         building_id: unit.buildingId,
         creator_residency_id: residencyId,
+        created_at: now,
         kind: input.kind,
         token_hash: hashToken(token),
         guest_label:
@@ -330,6 +332,7 @@ export class AccessPassService {
     }
     const limit = query.limit ?? DEFAULT_LIMIT;
     const after = query.cursor === undefined ? undefined : decodeCursor(query.cursor);
+    const windows = await residentWindows(this.residencies, actor, unitIds);
     return this.tx.run(async (tx) => {
       let q = tx.db
         .selectFrom('access_pass as p')
@@ -340,7 +343,13 @@ export class AccessPassService {
         eb.or([
           ...(staffAll ? [eb.val(true)] : []),
           ...(staffIds.length > 0 ? [eb('p.building_id', 'in', staffIds)] : []),
-          ...(unitIds.length > 0 ? [eb('p.unit_id', 'in', unitIds)] : []),
+          ...windows.map((w) =>
+            eb.and([
+              eb('p.unit_id', '=', w.unitId),
+              eb('p.created_at', '>=', w.from),
+              ...(w.before === null ? [] : [eb('p.created_at', '<', w.before)]),
+            ]),
+          ),
         ]),
       );
       if (query.unit_id !== undefined) q = q.where('p.unit_id', '=', query.unit_id);
