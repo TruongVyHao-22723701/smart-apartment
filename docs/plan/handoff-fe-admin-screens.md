@@ -43,7 +43,22 @@ PR, thêm 1 dòng `state-history.md` chỉ khi không gây xung đột (nếu b�
 - `GET /tickets/{id}` không trả biên bản nhà thầu. `TECH` gán global không có tên tòa (`/buildings` đòi `unit.read`).
 - Báo sự cố khu chung (backlog TKT) chưa thuộc việc này.
 
+## Phiên 2 (01/12): mã và test xong
+- Mục 1–7 đã viết, commit `feat(web): add the missing admin screens`. `origin/main` (#184) đã merge vào nhánh.
+- Đạt cục bộ: `typecheck`, eslint + prettier trên tệp đổi, test `features/{admin/StaffListPage,res,tkt/TicketStaff,tkt/TicketPage,mnt,ntf}`,
+  `App.test`, `app/app.test`. Một ca `app.test` ("logs in then loads /auth/me") lỗi chờ 1s khi chạy 11 tệp song song,
+  chạy lại cùng `Buildings.test` thì đạt (35/35).
+- Chưa làm: `code-review` medium, mở PR, `bind_pr`/đọc CI. Chưa xem trên trình duyệt thật.
+
+## PR cần ghi
+- Constraint delta: none. Không thêm `state-history.md` (tránh xung đột các nhánh song song).
+- Thử và bỏ: không dùng lại ô "Mã căn hộ" cho Hành chính; không tạo API mới (không sửa Policy/tệp sinh).
+- Điểm reviewer nên xem: `/admin/staff` gọi 1 + 25 request mỗi trang; người gán global chỉ tự chọn tòa khi danh sách tòa chắc đủ
+  (`mnt/buildings.ts`); biên bản nhà thầu của phản ánh dùng lại tệp đã tải và Idempotency-Key khi gửi lại.
+- Chạm chung với #181/#187 (`TicketDetail.tsx`), #186 (`App.tsx`, `RoleShell.tsx`), nhánh fe-pay (`App.tsx`, `RoleShell.tsx`).
+- Follow-up: mục ở trên.
+
 ## Checkpoint
-- Xong: rà router/features/API/quyền; chốt phạm vi.
-- Mở: toàn bộ mục 1–7, test, PR.
-- Tiếp: làm theo thứ tự trên.
+- Xong: mục 1–7, test.
+- Mở: review, PR (không merge).
+- Tiếp: `git fetch -q`, merge `origin/main` nếu đổi (không force push), `code-review medium` trên `git diff origin/main...HEAD`, mở PR.
