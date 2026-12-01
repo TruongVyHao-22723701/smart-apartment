@@ -24,6 +24,7 @@ export {
   type Actor,
   BqtStepFlag,
   ClosedBqtStepFlag,
+  OpenBqtStepFlag,
   type ScopeFilter,
   type DateText,
   type Decision,

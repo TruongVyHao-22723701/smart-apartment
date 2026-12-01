@@ -277,6 +277,7 @@ export class ChangeRequestService {
       buildingId: building ?? undefined,
       stepRole: APPROVER_ROLE,
       requestedBy: actor.userId,
+      bqtEligible: true,
     });
     await this.audit.record(tx, {
       actorUserId: actor.userId,

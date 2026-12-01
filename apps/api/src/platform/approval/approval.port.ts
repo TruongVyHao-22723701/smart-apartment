@@ -35,6 +35,11 @@ export interface CreateApprovalRequest {
   stepRole: string;
   /** The maker. */
   requestedBy: string;
+  /**
+   * Only flows whose BQT_REP has a `*_bqt` action may get a step 2 when the BQT switch is on (D-134).
+   * Default false: any other subject would be left with a step nobody can decide.
+   */
+  bqtEligible?: boolean;
 }
 
 export interface ApprovalView {
