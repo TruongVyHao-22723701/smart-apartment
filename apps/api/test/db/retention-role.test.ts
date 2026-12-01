@@ -6,7 +6,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { insertPerson } from '../fixtures/person';
 import { appUrl, hasDb, ownerUrl, sqlState } from './db-urls';
 
-// T08-L0B-5, FR-AUD-06: sa_retention may only mark expired file_object rows (set deleted_at). Without
+// T08-L0B-5, FR-AUD-06: sa_retention may only mark expired file_object rows (set deleted_at) and delete
+// old gate_scan_log rows (age limit: trigger, tested in test/retention). Without
 // RETENTION_DATABASE_URL the block is skipped locally; CI sets it.
 const retentionUrl = process.env.RETENTION_DATABASE_URL;
 const adminUrl = process.env.ADMIN_DATABASE_URL;
@@ -15,15 +16,7 @@ if (process.env.CI && !retentionUrl) throw new Error('RETENTION_DATABASE_URL mus
 const INSUFFICIENT_PRIVILEGE = '42501';
 const ROLE = 'sa_retention';
 const TODAY_VN = `(now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date`;
-// gate_scan_log arrives with S14 (it will add its own grant); until then it is the only table allowed to be absent.
-const NOT_YET = ['gate_scan_log'];
-const FORBIDDEN_TABLES = [
-  'audit_log',
-  'ledger_entry',
-  'payment_txn',
-  'payment_assignment',
-  'gate_scan_log',
-];
+const FORBIDDEN_TABLES = ['audit_log', 'ledger_entry', 'payment_txn', 'payment_assignment'];
 const FORBIDDEN_CASES = FORBIDDEN_TABLES.flatMap((t) =>
   ['SELECT', 'UPDATE', 'DELETE'].map((op) => [op, t] as const),
 );
@@ -142,11 +135,6 @@ describe.skipIf(!hasDb || !retentionUrl)('sa_retention least privilege (T08-L0B-
   });
 
   it.each(FORBIDDEN_CASES)('%s on %s is refused', async (op, table) => {
-    const { rows } = await owner.query('SELECT to_regclass($1) AS t', [table]);
-    if (!rows[0].t) {
-      expect(NOT_YET, `${table} must exist`).toContain(table);
-      return;
-    }
     const col = await owner.query(
       `SELECT column_name FROM information_schema.columns
         WHERE table_schema = 'public' AND table_name = $1 AND is_identity = 'NO' AND is_generated = 'NEVER'
@@ -163,11 +151,36 @@ describe.skipIf(!hasDb || !retentionUrl)('sa_retention least privilege (T08-L0B-
     expect(await sqlState(() => ret.query(sql))).toBe(INSUFFICIENT_PRIVILEGE);
   });
 
+  it.each([
+    ['UPDATE', 'UPDATE gate_scan_log SET occurred_at = occurred_at WHERE false'],
+    ['INSERT', 'INSERT INTO gate_scan_log (occurred_at) VALUES (now())'],
+    ['SELECT of another column', 'SELECT building_id FROM gate_scan_log'],
+    ['SELECT of all columns', 'SELECT * FROM gate_scan_log'],
+    ['TRUNCATE', 'TRUNCATE gate_scan_log'],
+  ])('gate_scan_log %s is refused', async (_op, sql) => {
+    expect(await sqlState(() => ret.query(sql))).toBe(INSUFFICIENT_PRIVILEGE);
+  });
+
+  it('holds only DELETE and SELECT (id, occurred_at) on gate_scan_log', async () => {
+    const { rows } = await owner.query(
+      `SELECT has_table_privilege($1, 'gate_scan_log', 'DELETE') AS del,
+              has_table_privilege($1, 'gate_scan_log', 'SELECT,INSERT,UPDATE,TRUNCATE,REFERENCES,TRIGGER') AS other_tbl,
+              (SELECT array_agg(attname::text ORDER BY attnum) FROM pg_attribute
+                WHERE attrelid = 'gate_scan_log'::regclass AND attnum > 0 AND NOT attisdropped
+                  AND has_column_privilege($1, 'gate_scan_log', attname, 'SELECT')) AS sel,
+              (SELECT count(*)::int FROM pg_attribute
+                WHERE attrelid = 'gate_scan_log'::regclass AND attnum > 0 AND NOT attisdropped
+                  AND has_column_privilege($1, 'gate_scan_log', attname, 'INSERT,UPDATE,REFERENCES')) AS other`,
+      [ROLE],
+    );
+    expect(rows[0]).toEqual({ del: true, other_tbl: false, sel: ['id', 'occurred_at'], other: 0 });
+  });
+
   // Effective privileges (PUBLIC and inherited ones included), not only grants naming the role.
-  it('holds no effective privilege on any relation other than file_object', async () => {
+  it('holds no effective privilege on any relation other than the two retention tables', async () => {
     const { rows } = await owner.query(
       `SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-        WHERE n.nspname = 'public' AND c.relname <> 'file_object' AND c.relkind IN ('r','p','v','m','f','S')
+        WHERE n.nspname = 'public' AND c.relname NOT IN ('file_object', 'gate_scan_log') AND c.relkind IN ('r','p','v','m','f','S')
           AND (CASE WHEN c.relkind = 'S'
                     THEN has_sequence_privilege($1, c.oid, 'USAGE,SELECT,UPDATE')
                     ELSE has_table_privilege($1, c.oid, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')

@@ -17,6 +17,7 @@ import { configureApp } from '../../src/app.setup';
 import { type AuthConfig, hashPassword } from '../../src/auth';
 import { FileAttachPort, FileRetentionHandler } from '../../src/files';
 import { FileStorage } from '../../src/files/file-storage';
+import { GateScanRetentionHandler } from '../../src/modules/qr/gate-scan-retention';
 import {
   AuditService,
   Clock,
@@ -76,6 +77,9 @@ describe.skipIf(!hasDb || !retentionUrl || !adminUrl)(
     const storageDir = mkdtempSync(join(tmpdir(), 'sa-retention-'));
     let admin: Pool;
     let owner: Pool;
+    let retention: Pool;
+    let appRole: Pool;
+    let superuser: Pool;
     let app: INestApplication;
     let clock: FixedClock;
     let actualNow: Date;
@@ -177,6 +181,9 @@ describe.skipIf(!hasDb || !retentionUrl || !adminUrl)(
       // Same pinned migrations and credentials, separate database; do not reset the shared DB.
       execFileSync(process.execPath, ['db/tools/migrate.mjs'], { cwd: ROOT, env, stdio: 'pipe' });
       owner = new Pool({ connectionString: env.OWNER_DATABASE_URL });
+      retention = new Pool({ connectionString: env.RETENTION_DATABASE_URL, max: 1 });
+      appRole = new Pool({ connectionString: env.DATABASE_URL, max: 1 });
+      superuser = new Pool({ connectionString: env.ADMIN_DATABASE_URL, max: 1 });
       const { rows } = await owner.query(
         "select current_timestamp as instant, (current_timestamp at time zone 'Asia/Ho_Chi_Minh')::date::text as today",
       );
@@ -220,7 +227,7 @@ describe.skipIf(!hasDb || !retentionUrl || !adminUrl)(
     afterAll(async () => {
       vi.restoreAllMocks();
       await app?.close();
-      await owner?.end();
+      await Promise.all([owner?.end(), retention?.end(), appRole?.end(), superuser?.end()]);
       if (admin) {
         try {
           // Pool.end can resolve before the final TCP close reaches PostgreSQL. Never FORCE:
@@ -273,7 +280,7 @@ describe.skipIf(!hasDb || !retentionUrl || !adminUrl)(
       await worker.runOnce();
       expect(await job(first.body.job_id)).toMatchObject({
         status: 'done',
-        result: { marked: 1, removed: 1, handlers: 1 },
+        result: { marked: 1, removed: 1, handlers: 2 },
       });
       const audits = await owner.query(
         "select actor_user_id, after_data from audit_log where action='retention.run' and object_id=$1 order by id",
@@ -283,7 +290,7 @@ describe.skipIf(!hasDb || !retentionUrl || !adminUrl)(
         { actor_user_id: sysadmin.userId, after_data: { phase: 'started' } },
         {
           actor_user_id: sysadmin.userId,
-          after_data: { phase: 'completed', marked: 1, removed: 1, handlers: 1 },
+          after_data: { phase: 'completed', marked: 1, removed: 1, handlers: 2 },
         },
       ]);
       expect(await contentExists(expired.key)).toBe(false);
@@ -579,6 +586,176 @@ describe.skipIf(!hasDb || !retentionUrl || !adminUrl)(
 
     it('never removes a path outside storage', async () => {
       await expect(storage.removeExpired('../escape')).rejects.toThrow('invalid storage key');
+    });
+
+    /** SQL for the instant 12 calendar months (Vietnam time) before `instant`, shifted by `shift`. */
+    const monthsBefore = (instant: string, shift: string) =>
+      `(((${instant} at time zone 'Asia/Ho_Chi_Minh') - interval '12 months') at time zone 'Asia/Ho_Chi_Minh') + ${shift}::interval`;
+    async function gate() {
+      const project = (
+        await owner.query("insert into project(name) values ('Scan retention') returning id")
+      ).rows[0].id;
+      const building = (
+        await owner.query(
+          "insert into building(project_id,code,name) values ($1,$2,'Scan retention') returning id",
+          [project, randomUUID().slice(0, 12)],
+        )
+      ).rows[0].id;
+      const id = (
+        await owner.query(
+          "insert into gate(building_id,code,name) values ($1,$2,'Gate') returning id",
+          [building, randomUUID().slice(0, 12)],
+        )
+      ).rows[0].id;
+      return [id, building, sysadmin.userId];
+    }
+    const insertScan = `insert into gate_scan_log (gate_id,building_id,guard_user_id,direction,result,occurred_at)
+      values ($1,$2,$3,'out','recorded_out',`;
+    const state = (work: Promise<unknown>) =>
+      work.then(
+        () => undefined,
+        (err: { code?: string }) => err.code,
+      );
+    const auditState = async () =>
+      (await owner.query('select count(*)::int n, max(id)::text last from audit_log')).rows[0];
+
+    it('deletes only gate scans older than 12 months, not the audit log (FR-AUD-06, FR-QR-11)', async () => {
+      const ids = await gate();
+      // The app clock runs one hour behind the DB, so the exact boundary is decided by the Clock.
+      const instant = new Date(actualNow.getTime() - 3_600_000);
+      const scan = async (shift: string) =>
+        String(
+          (
+            await owner.query(
+              `${insertScan}${monthsBefore('$4::timestamptz', '$5')}) returning id`,
+              [...ids, instant, shift],
+            )
+          ).rows[0].id,
+        );
+      await scan('-30 days');
+      await scan('-1 second');
+      const exact = await scan('0 seconds');
+      const after = await scan('1 second');
+      const recent = await scan('11 months');
+      const left = async () =>
+        (
+          await owner.query('select id from gate_scan_log where gate_id=$1 order by id', [ids[0]])
+        ).rows.map((r) => String(r.id));
+      const audits = await auditState();
+      clock.set(instant);
+      const scans = app.get(GateScanRetentionHandler);
+      const cutoff = app.get(RetentionDatabase).cutoff();
+      expect(await scans.sweep(cutoff)).toEqual({ marked: 0, removed: 2 });
+      expect(await left()).toEqual([exact, after, recent]);
+      expect(await scans.sweep(cutoff)).toEqual({ marked: 0, removed: 0 });
+      expect(await left()).toEqual([exact, after, recent]);
+      expect(await auditState()).toEqual(audits);
+    });
+
+    it('keeps rows the DB clock still protects when the app clock is slightly ahead', async () => {
+      const ids = await gate();
+      const { rows } = await owner.query(
+        `${insertScan}${monthsBefore('now()', "'30 seconds'")}) returning id`,
+        ids,
+      );
+      clock.set(new Date(actualNow.getTime() + 60_000));
+      const cutoff = app.get(RetentionDatabase).cutoff();
+      // A one-minute shift across Vietnam midnight is refused by the date guard instead.
+      if (cutoff.today !== today) return;
+      await app.get(GateScanRetentionHandler).sweep(cutoff);
+      expect(
+        (await owner.query('select 1 from gate_scan_log where id=$1', [rows[0].id])).rowCount,
+      ).toBe(1);
+    });
+
+    it('guards gate_scan_log in the DB: only sa_retention, only DELETE, only old rows', async () => {
+      const ids = await gate();
+      const scan = async (shift: string) =>
+        String(
+          (
+            await owner.query(`${insertScan}${monthsBefore('now()', '$4')}) returning id`, [
+              ...ids,
+              shift,
+            ])
+          ).rows[0].id,
+        );
+      const old = await scan('-1 day');
+      const young = await scan('1 day');
+      const remove = (pool: Pool, id: string) =>
+        state(pool.query('delete from gate_scan_log where id=$1', [id]));
+      const touch = (pool: Pool) =>
+        state(pool.query('update gate_scan_log set occurred_at=now() where id=$1', [old]));
+      expect(await remove(retention, young)).toBe('23001');
+      expect(await remove(owner, old)).toBe('23001');
+      expect(await remove(appRole, old)).toBe('42501');
+      expect(await touch(retention)).toBe('42501');
+      expect(await touch(owner)).toBe('23001');
+      expect(await state(retention.query('delete from audit_log'))).toBe('42501');
+      expect(await remove(retention, old)).toBeUndefined();
+
+      // Exact boundary of the trigger: one transaction, so insert and delete share now().
+      const client = await superuser.connect();
+      try {
+        for (const [shift, expected] of [
+          ['0 seconds', '23001'],
+          ['-1 microsecond', undefined],
+        ] as const) {
+          await client.query('begin');
+          const { rows } = await client.query(
+            `${insertScan}${monthsBefore('now()', '$4')}) returning id`,
+            [...ids, shift],
+          );
+          await client.query('set local role sa_retention');
+          expect(
+            await state(client.query('delete from gate_scan_log where id=$1', [rows[0].id])),
+          ).toBe(expected);
+          await client.query('rollback');
+        }
+      } finally {
+        client.release();
+      }
+    });
+
+    it('gives a claimed meter photo 12 months, then removes its content (FR-AUD-06, D-127)', async () => {
+      const photo = await file(1);
+      const kept = await file(1, null, false, 'evidence');
+      // 17:30 UTC is already the next day in Vietnam.
+      clock.set(new Date(`${today}T17:30:00Z`));
+      await app.get(TxRunner).run(async (tx) => {
+        const port = app.get(FileAttachPort);
+        const base = { callerId: sysadmin.userId, buildingId: null };
+        await port.claim(tx, {
+          ...base,
+          fileId: photo.id,
+          purpose: 'meter_photo',
+          retainMonths: 12,
+        });
+        await port.claim(tx, { ...base, fileId: kept.id, purpose: 'evidence' });
+      });
+      // Claimed on day today+1 (not at midnight): kept to the same day next year, removable the day after.
+      const expected = (
+        await owner.query("select (($1::date + 1 + interval '12 months')::date + 1)::text d", [
+          today,
+        ])
+      ).rows[0].d;
+      expect((await row(photo.id)).retention_until).toBe(expected);
+      expect((await row(kept.id)).retention_until).toBeNull();
+      // The DB guard compares with its real date, so move the stored deadline instead of the clock.
+      clock.set(actualNow);
+      const sweep = () => handler.sweep(app.get(RetentionDatabase).cutoff());
+      const due = (offset: number) =>
+        owner.query('update file_object set retention_until=$2::date + $3::int where id=$1', [
+          photo.id,
+          today,
+          offset,
+        ]);
+      await due(1);
+      expect(await sweep()).toEqual({ marked: 0, removed: 0 });
+      expect(await contentExists(photo.key)).toBe(true);
+      await due(0);
+      expect(await sweep()).toEqual({ marked: 1, removed: 1 });
+      expect(await contentExists(photo.key)).toBe(false);
+      expect(await contentExists(kept.key)).toBe(true);
     });
 
     it('supports another data owner without importing it into platform', async () => {

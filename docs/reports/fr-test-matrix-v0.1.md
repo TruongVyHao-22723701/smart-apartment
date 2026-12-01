@@ -54,7 +54,7 @@ Tài liệu này là bảng truy vết, không phải kết quả nghiệm thu v
 1. Yêu cầu FR-AUTH-07: bằng chứng duy nhất tìm được nằm ở `admin.test.ts`, không chạy trong CI. Đề xuất đưa tệp vào `test:modules` trước đóng băng mã (PR nhỏ, chưa làm).
 2. Yêu cầu FR-FEE-01 (điện căn hộ tắt mặc định): chưa thấy test.
 3. Yêu cầu FR-QR-12 và FR-OCR-03: AC là rà soát; FR-QR-12 chờ mục hạn chế trong quyển báo cáo.
-4. Retention 12 tháng cho nhật ký QR và ảnh đồng hồ (FR-AUD-06, FR-QR-11): chưa thấy test xóa đúng mốc; `docs/evaluation/demo-03-04-qr-v0.1.md` ghi nhật ký chốt chưa có tác vụ xóa.
+4. Retention (FR-AUD-06, FR-QR-11): đã có test xóa nhật ký chốt và ảnh đồng hồ theo mốc 12 tháng. Còn thiếu: thời hạn cố định, chưa cấu hình được; `access_pass`/`guest_label` chưa được dọn.
 5. Yêu cầu FR-TKT-04: AC ghi mở lại thì về «Đã phân công», test thấy trạng thái `reopened`; cần người dùng/nhóm đối chiếu.
 6. Yêu cầu FR-QR-04: SRS ghi số lượt ((2)) và mã dùng 2 khi thiếu cấu hình (`QR_FALLBACK`), nhưng `db/seed/cfg-data.mjs` đặt `qr.default_uses` = 1 (brief `docs/handoff/codex/slice-15-s14.md` có ghi). Đây là tham số cấu hình được; cần người dùng chốt giá trị dùng khi demo.
 
@@ -209,7 +209,7 @@ Dấu † = tệp không chạy trong CI; dấu ‡ = e2e, chỉ chạy trên `m
 | Yêu cầu: FR-QR-08 | Có test | `A/qr/gate-scan.test.ts:422`<br>`A/qr/gate-scan.test.ts:435` | — |
 | Yêu cầu: FR-QR-09 | Một phần | `A/qr/gate-scan.test.ts:393`<br>`A/qr/gate-scan.test.ts:401`<br>`E/demo/demo-04.spec.ts:164`‡ | Không có test khẳng định hệ thống không điều khiển barrier, khóa, thang máy |
 | Yêu cầu: FR-QR-10 | Có test | `A/qr/gate-scan.test.ts:632`<br>`A/qr/gate-scan.test.ts:633` | — |
-| Yêu cầu: FR-QR-11 | Một phần | `A/qr/gate-scan.test.ts:686`<br>`A/qr/gate-scan.test.ts:724`<br>`A/qr/gate-scan.test.ts:736` | Chưa có test xóa gate_scan_log hoặc access_pass sau 12 tháng |
+| Yêu cầu: FR-QR-11 | Một phần | `A/qr/gate-scan.test.ts:686`<br>`A/qr/gate-scan.test.ts:724`<br>`A/qr/gate-scan.test.ts:736`<br>`A/retention/retention.test.ts:622` | Thời hạn 12 tháng cố định, chưa cấu hình được; chưa dọn `access_pass`/`guest_label` |
 | Yêu cầu: FR-QR-12 | Chưa có (rà soát) | — | AC là rà soát mục hạn chế trong quyển báo cáo; quyển chưa viết |
 
 ### NTF
@@ -248,7 +248,7 @@ Dấu † = tệp không chạy trong CI; dấu ‡ = e2e, chỉ chạy trên `m
 | Yêu cầu: FR-AUD-03 | Một phần | `A/ops/ops-reports.test.ts:253`<br>`A/ops/ops-reports.test.ts:258` | Báo cáo qua module OPS chủ yếu kiểm mã 200; số liệu công nợ và quét QR kiểm ở test của PAY và QR |
 | Yêu cầu: FR-AUD-04 | Một phần | `A/ops/ops-reports.test.ts:265`<br>`A/ops/ops-reports.test.ts:266` | Chưa khẳng định báo cáo của BQT không chứa tên, SĐT, biển số |
 | Yêu cầu: FR-AUD-05 | Một phần | `A/ops/ops-reports.test.ts:344`<br>`A/ops/ops-reports.test.ts:341` | Chưa kiểm xuất công nợ và việc không có chức năng nhập ngược |
-| Yêu cầu: FR-AUD-06 | Một phần | `A/db/roles.test.ts:72`<br>`A/retention/retention.test.ts:289` | Chưa có test xóa nhật ký QR và ảnh đồng hồ đúng mốc 12 tháng; mới kiểm tệp hết hạn nói chung |
+| Yêu cầu: FR-AUD-06 | Một phần | `A/db/roles.test.ts:72`<br>`A/retention/retention.test.ts:622`<br>`A/retention/retention.test.ts:671`<br>`A/retention/retention.test.ts:719` | Thời hạn 12 tháng cố định, chưa cấu hình được |
 | Yêu cầu: FR-AUD-07 | Có test | `A/ops/ops-reports.test.ts:408`<br>`A/ops/ops-reports.test.ts:409` | — |
 
 ### AI

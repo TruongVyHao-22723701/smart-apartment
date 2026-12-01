@@ -45,9 +45,22 @@ Quyền DB và trigger đã có ở migration `20261106190000_retention_role` (P
   Claude giữ chuỗi migration: bổ sung GRANT đã được D-127 duyệt, đặt hạn lúc upload và
   xóa/đổi hạn trong cùng transaction claim theo loại dữ liệu; kiểm race với row lock của sweep.
   Không tự áp hạn 12 tháng cho chứng từ/tệp nghiệp vụ phải giữ toàn bộ.
-- **S14:** module sở hữu `gate_scan_log` đăng ký handler riêng và bổ sung quyền/trigger qua
-  migration của mình; khung hiện tại không xóa log QR chưa có bảng.
 - QT-06 là phần tùy chọn được phép tách theo brief; PR này cung cấp API/job, chưa có màn chạy thủ công.
+
+## Hạn 12 tháng (FR-AUD-06, FR-QR-11)
+
+Thời hạn cố định 12 tháng lịch theo giờ Việt Nam, **chưa cấu hình được** (SRS ghi «retention cấu hình»,
+data-model §5.4 nêu `retention_gate_scan`). Migration `20261201190255_retention_gate_scan_meter_photo`.
+
+- **Nhật ký chốt:** module QR đăng ký handler `gate_scan_log`. `sa_retention` chỉ có `DELETE` và
+  `SELECT (id, occurred_at)`; trigger chỉ cho xóa dòng cũ **hơn hẳn** 12 tháng (đúng 12 tháng thì giữ),
+  chặn `UPDATE` và mọi vai khác. Xóa theo lô, không `FOR UPDATE`; chọn theo `Clock`, thêm điều kiện theo
+  `now()` của DB để đồng hồ ứng dụng đi trước một chút không làm job lỗi.
+- **Ảnh đồng hồ:** ghi chỉ số claim với `retainMonths: 12`, đặt `retention_until` tính từ lúc claim;
+  migration bổ sung hạn (tính từ `created_at`) cho ảnh đã gắn. Handler FILES xóa nội dung khi tới hạn;
+  bản ghi `file_object` và chỉ số vẫn giữ. Claim khác giữ `NULL` (kể cả `evidence` của đính chính).
+- **Còn thiếu:** `access_pass`/`guest_label` chưa được dọn (cần quyền ngoài thiết kế đã duyệt).
+- Không đụng `audit_log`, sổ cái và chứng từ tài chính.
 
 ## Kiểm thử
 
