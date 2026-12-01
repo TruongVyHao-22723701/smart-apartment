@@ -5,6 +5,7 @@ import { useSession } from '../features/auth/session';
 import { createSessionApi } from '../features/auth/session-api';
 import { ResidentArea } from '../features/res/HistoryPage';
 import { EmergencyContact, UrgentReport } from '../features/tkt/IncidentPage';
+import { PayMenu } from '../features/pay/routes';
 
 /** Order matches ui-flows §2 (KT precedes TQ within their shared row). */
 // U1 / D-100: shell selection is UI convenience; the server always decides authorization.
@@ -166,6 +167,7 @@ export function RoleShell() {
                 Chỉ số nước
               </Link>
             )}
+          <PayMenu role={role?.code} />
           <Link className="block min-h-12 py-3 text-teal-800 underline" to="/change-password">
             Đổi mật khẩu
           </Link>
