@@ -5,24 +5,21 @@ import type { createSessionApi } from '../auth/session-api';
 import { vietnamToday, type Amenity } from './labels';
 
 type Api = ReturnType<typeof createSessionApi>;
-/** `open_state: null`: the caller may not read the catalogue, so only bookings tell which amenities exist. */
-type Row = { id: string; name: string; open_state: Amenity['open_state'] | null };
 
 /** BL-15 / FR-AMN-08: BQL closes an amenity (future bookings are cancelled and units told) or reopens it. */
 export function MaintenanceSection({
   api,
   amenities,
-  revision,
+  buildings,
   onChanged,
 }: {
   api: Api;
-  /** `null` when the caller has no right to `GET /amenities`. */
-  amenities: Amenity[] | null;
-  revision: number;
+  amenities: Amenity[];
+  /** Buildings the head manages; `'all'` for a project-wide assignment. */
+  buildings: 'all' | string[];
   onChanged: () => void;
 }) {
-  const [asked, setAsked] = useState<Row | null>(null);
-  const [derived, setDerived] = useState<Row[]>([]);
+  const [asked, setAsked] = useState<Amenity | null>(null);
   const attempt = useRef<{ body: string; key: string } | null>(null);
   const [preview, setPreview] = useState('');
   const [reason, setReason] = useState('');
@@ -30,23 +27,11 @@ export function MaintenanceSection({
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<UiProblem | null>(null);
   const [message, setMessage] = useState('');
-  const rows: Row[] = amenities ?? derived;
-
-  useEffect(() => {
-    if (amenities !== null) return;
-    const abort = new AbortController();
-    api.client
-      .GET('/amenity-bookings', { params: { query: { limit: 100 } }, signal: abort.signal })
-      .then(({ data }) => {
-        if (abort.signal.aborted || !data) return;
-        const ids = [...new Set(data.items.map((b) => b.amenity_id))];
-        setDerived(ids.map((id) => ({ id, name: `Tiện ích ${id}`, open_state: null })));
-      })
-      .catch((error: unknown) => {
-        if (!abort.signal.aborted) setProblem(problemOf(error, 'GET'));
-      });
-    return () => abort.abort();
-  }, [api, amenities, revision]);
+  // An amenity of another building (seen as a resident there) is not listed. A shared one (no building) is
+  // listed, but only a project-wide head may close or reopen it; the API decides either way.
+  const rows = amenities.filter(
+    (a) => buildings === 'all' || a.building_id === null || buildings.includes(a.building_id),
+  );
 
   // Preview of what closing will cancel. The server decides; this only warns before the click.
   useEffect(() => {
@@ -76,7 +61,7 @@ export function MaintenanceSection({
     return () => abort.abort();
   }, [api, asked]);
 
-  const send = async (amenity: Row, closed: boolean, reason?: string) => {
+  const send = async (amenity: Amenity, closed: boolean, reason?: string) => {
     const body = reason ? { closed, reason } : { closed };
     // Same content reuses the key (unknown result); an edited reason is a new request.
     const signature = JSON.stringify([amenity.id, body]);
@@ -121,48 +106,44 @@ export function MaintenanceSection({
           {message}
         </p>
       )}
-      {amenities === null && (
-        <p className="text-muted">
-          Chỉ liệt kê tiện ích đã có lượt đặt (100 lượt mới nhất); vai này chưa được xem danh mục và
-          trạng thái đóng/mở.
-        </p>
-      )}
       <ul className="divide-y divide-slate-200 rounded-control border border-slate-300 bg-surface">
         {rows.map((a) => (
           <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
             <span className="font-medium">{a.name}</span>
-            {a.open_state && (
-              <StatusBadge tone={a.open_state === 'open' ? 'success' : 'warning'}>
-                {a.open_state === 'open' ? 'Đang mở' : 'Đang bảo trì'}
-              </StatusBadge>
+            <StatusBadge tone={a.open_state === 'open' ? 'success' : 'warning'}>
+              {a.open_state === 'open' ? 'Đang mở' : 'Đang bảo trì'}
+            </StatusBadge>
+            {buildings !== 'all' && a.building_id === null ? (
+              <span className="text-muted">Tiện ích chung: chỉ Trưởng BQL toàn dự án đóng, mở</span>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {a.open_state !== 'maintenance' && (
+                  <Button
+                    variant="secondary"
+                    disabled={busy}
+                    aria-label={`Đóng để bảo trì: ${a.name}`}
+                    onClick={() => {
+                      setProblem(null);
+                      setReason('');
+                      setMissing(false);
+                      setAsked(a);
+                    }}
+                  >
+                    Đóng để bảo trì
+                  </Button>
+                )}
+                {a.open_state !== 'open' && (
+                  <Button
+                    variant="secondary"
+                    disabled={busy}
+                    aria-label={`Mở lại: ${a.name}`}
+                    onClick={() => void send(a, false)}
+                  >
+                    Mở lại
+                  </Button>
+                )}
+              </div>
             )}
-            <div className="flex flex-wrap gap-2">
-              {a.open_state !== 'maintenance' && (
-                <Button
-                  variant="secondary"
-                  disabled={busy}
-                  aria-label={`Đóng để bảo trì: ${a.name}`}
-                  onClick={() => {
-                    setProblem(null);
-                    setReason('');
-                    setMissing(false);
-                    setAsked(a);
-                  }}
-                >
-                  Đóng để bảo trì
-                </Button>
-              )}
-              {a.open_state !== 'open' && (
-                <Button
-                  variant="secondary"
-                  disabled={busy}
-                  aria-label={`Mở lại: ${a.name}`}
-                  onClick={() => void send(a, false)}
-                >
-                  Mở lại
-                </Button>
-              )}
-            </div>
           </li>
         ))}
       </ul>

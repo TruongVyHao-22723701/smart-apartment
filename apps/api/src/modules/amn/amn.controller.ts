@@ -54,7 +54,7 @@ export class AmnController {
 
   @SessionOnly()
   @Get('amenities')
-  @ApiOperation({ summary: 'Danh mục tiện ích (cư dân: theo tòa của mình)' })
+  @ApiOperation({ summary: 'Danh mục tiện ích (cư dân và Trưởng BQL: theo tòa của mình)' })
   @ApiOkResponse({ type: AmenityListDto })
   @ApiProblemResponses(401, 403)
   list(@CurrentActor() actor: Actor, @Req() req: AmnRequest): Promise<AmenityListDto> {
