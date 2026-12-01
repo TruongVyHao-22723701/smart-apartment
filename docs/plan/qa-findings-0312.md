@@ -1,7 +1,17 @@
 # QA e2e DEMO 03/12: phát hiện
 
-Truy vết: success-criteria §3 (DEMO-01, 06, 07, 08), spec `e2e/demo/demo-0N.spec.ts`. Mức "Chặn" = bước demo không làm được
-qua giao diện. Dữ liệu tổng hợp (D-022).
+Truy vết: success-criteria §3 (DEMO-01…08), spec `e2e/demo/demo-0N.spec.ts`. Mức "Chặn" = bước demo không làm được qua
+giao diện. Dữ liệu tổng hợp (D-022). Cập nhật 01/12/2026, trên `main` chưa có PR #195 (QR S14-4/S15-1).
+
+## Lỗi chặn demo
+
+- **Chặn, chưa ai sửa:** QA-11 (cư dân mới không có menu), QA-02 (bước tùy chọn "BQT duyệt").
+- **Chặn, chờ PR #195:** QA-16 (quét QR thiết bị, DEMO-03), QA-28 (nhập bù tại chốt, DEMO-04). #195 bắt buộc quét QR
+  trước checklist nên `demo-03.spec.ts` phải thêm bước quét khi #195 vào `main`.
+- **Chuẩn bị trước buổi demo:** QA-17 (duyệt kế hoạch bảo trì trước 1 ngày), QA-19 (tài khoản `doimatkhau` có thể nhận
+  việc bảo trì), QA-30 (nạp tài liệu FAQ), QA-31 (tạo tiện ích), QA-12 (tra mã tài khoản Kỹ thuật).
+
+## Bảng phát hiện
 
 | ID | DEMO | Mức độ | Tái hiện | Tệp liên quan | Trạng thái |
 |---|---|---|---|---|---|
@@ -15,14 +25,47 @@ qua giao diện. Dữ liệu tổng hợp (D-022).
 | QA-08 | 01, 07 | Thấp | Hồ sơ cư trú: tạo quan hệ phải gõ "Mã cá nhân"; danh sách và hộp duyệt chỉ hiện `#người / #căn`. | `apps/web/src/features/res/ResidencyPage.tsx` | Chưa sửa |
 | QA-09 | mọi | Vừa | API thoát hẳn (`Unhandled 'error' event: Connection terminated unexpectedly`) khi kết nối PostgreSQL bị cắt (gặp lúc reset DB khi API đang chạy). Sản xuất: khởi động lại DB làm sập tiến trình API. | `apps/api` (pg client của job/scheduler) | Chưa sửa |
 | QA-10 | 01 | Thấp | "Chạy nhắc nợ" có lần chạy quá 10 giây (lần khác khoảng 2 giây); chưa rõ nguyên nhân. | `apps/api/src/modules/pay` (debt reminders) | Chưa sửa (theo dõi) |
-| QA-11 | 07 (và mọi DEMO dùng cư dân mới) | Chặn | HC tạo cá nhân + quan hệ, BQL duyệt, QT tạo tài khoản và đặt lại mật khẩu; cư dân đăng nhập thấy "Chưa có vai trò được hỗ trợ": không có menu/màn cư dân (phí, xe, QR). API vẫn cho phép (quyền suy từ cư trú) nhưng `/auth/me` chỉ đọc `role_assignment`; QT không cấp được vai `RESIDENT` (422). Chỉ `cudan` của seed dùng được. Chiều ngược lại cần kiểm: `cudan` hết cư trú vẫn còn dòng vai nên vẫn thấy menu. | `apps/api/src/auth/auth.service.ts` (`me`), `apps/web/src/app/RoleShell.tsx` | Chưa sửa (auth: cần phiên chính, ưu tiên 1) |
+| QA-11 | 07 (và mọi DEMO dùng cư dân mới) | Chặn | HC tạo cá nhân + quan hệ, BQL duyệt, QT tạo tài khoản và đặt lại mật khẩu; cư dân đăng nhập thấy "Chưa có vai trò được hỗ trợ": không có menu/màn cư dân (phí, xe, QR). API vẫn cho phép (quyền suy từ cư trú) nhưng `/auth/me` chỉ đọc `role_assignment`; QT không cấp được vai `RESIDENT` (422). Chỉ `cudan` của seed dùng được. Chiều ngược lại cần kiểm: `cudan` hết cư trú vẫn còn dòng vai nên vẫn thấy menu. | `apps/api/src/auth/auth.service.ts` (`me`), `apps/web/src/app/RoleShell.tsx` | Chưa sửa (auth: cần phiên riêng, ưu tiên 1) |
+| QA-12 | 02 | Cao | CSKH phân công phải gõ "Mã tài khoản Kỹ thuật" dạng số và không có màn tra; mã chỉ thấy ở "Tài khoản và vai trò" của QT. | `features/tkt/TicketDetail.tsx`; cần API danh sách kỹ thuật | Chưa sửa (API/quyền) |
+| QA-13 | 02 | Vừa | Mở hồ sơ sự cố phải gõ mã số tòa; chỉ định người xác nhận phục hồi phải gõ mã số tài khoản. | `features/tkt/IncidentPage.tsx` | Chưa sửa |
+| QA-14 | 02 | Thấp | Web không có thao tác liên kết ticket khẩn với hồ sơ sự cố hay thêm người ứng cứu, dù API có `/incidents/{id}/links` và `/responders`. | `features/tkt/IncidentPage.tsx` | Chưa sửa |
+| QA-15 | 02 | Thấp | CSKH mặc định lọc "Mới" nên ticket "Mở lại" không hiện; ô căn của cư dân hiện "Căn #id" (thấy khi đọc mã). | `features/tkt/TicketPage.tsx` | Chưa sửa |
+| QA-16 | 03 | Chặn (chờ #195) | Không có bước quét QR thiết bị (không màn, không API) nên SC-201 chưa kiểm được. | `features/mnt`, `modules/mnt` | Chờ #195 |
+| QA-17 | 03 | Cao (phải chuẩn bị trước) | Duyệt kế hoạch hiệu lực hôm nay sau lần chạy 00:05 thì cả ngày không sinh việc; không nút/API chạy lại. Theo mã (chưa chạy thử): hôm sau việc sinh với hạn hôm qua rồi bị gắn quá hạn lúc 00:15. Cách né: lập và duyệt trước một ngày, hiệu lực ngày mai. | `modules/mnt/mnt-jobs.service.ts` | Chưa sửa |
+| QA-18 | 03 | Cao | Không từ chối "sai ca": `shift` chỉ là nhãn, nộp checklist không kiểm ca. #195 đề xuất "đúng ca" = giờ ca. | `modules/mnt/task.service.ts` | Chờ #195 |
+| QA-19 | 03 | Cao | Việc bảo trì tự giao cho Kỹ thuật tòa A ít việc nhất, có thể là seed `doimatkhau` (bắt đổi mật khẩu): `kythuat.toa-a` không thấy việc, không có màn/API giao lại. Dễ gặp nếu diễn DEMO-02 trước. | `db/seed/data.mjs`, `modules/mnt/mnt-jobs.service.ts` | Chưa sửa (cần quyết định seed) |
+| QA-20 | 03 | Thấp | Kỹ thuật bấm "Phản ánh liên kết #id" sau checklist: "Không tìm thấy" (404). | `features/mnt/WorkOrderDetail.tsx` | Chưa sửa |
+| QA-21 | 03 | Vừa | Gửi kế hoạch hoặc đề nghị thiết bị: form đóng, không báo gì. Kỹ thuật cũng không có danh sách trạng thái đề nghị của mình. | `features/mnt/MaintenancePage.tsx` | Đã sửa phần thông báo |
+| QA-22 | 03 | Thấp | Gửi checklist không có xác nhận; báo cáo quá hạn hiện khóa thô "done". | `features/mnt/WorkOrderDetail.tsx`, `Approvals.tsx` | Đã sửa |
+| QA-23 | 03 | Thấp | `authz.denied` chỉ ghi một dòng cho mỗi (tài khoản, thao tác, loại) trong 5 phút: diễn lại có thể không thấy dòng mới (theo thiết kế). | `apps/api/src/auth/policy` | Không sửa |
+| QA-24 | 04 | Cao | Bảng duyệt chuyển đồ/thi công không hiện căn, cổng, nội dung (API trả `unit_id`, `gate_id`, `note`): người duyệt không biết duyệt cho ai. | `features/qr/MoveRequests.tsx` | Chưa sửa (QR) |
+| QA-25 | 04 | Vừa | CSKH thấy nút "Thu hồi" nhưng chỉ `BQL_HEAD` có `access_pass.revoke` (kết luận từ mã, chưa bấm); tiêu đề trang vẫn là "QR khách và shipper". | `features/qr/AccessPassPage.tsx`, `auth/policy/grants.ts` | Chưa sửa (QR) |
+| QA-26 | 04 | Vừa | Yêu cầu chuyển đồ chỉ duyệt được, không có nút hay endpoint từ chối. | `features/qr/MoveRequests.tsx`, `modules/qr` | Chưa sửa (nghiệp vụ) |
+| QA-27 | 04 | Thấp | "Ghi nhận không cho vào" để ô lý do trống, ui-flows UI-03 nói điền sẵn lý do hệ thống. | `features/qr/GateScanPage.tsx` | Chưa sửa (QR) |
+| QA-28 | 04 | Chặn (chờ #195) | Không có màn hay endpoint nhập bù tại chốt (`POST /gate/backfill`, FR-QR-10). | `modules/qr` | Chờ #195 |
+| QA-29 | 04 | Thấp (lưu ý demo) | QR chuyển đồ "Cả ngày" chỉ quét được 07:00–18:00; quét giới hạn 30 lần/phút theo bảo vệ + cổng (D-109), tập nhiều lần liên tiếp sẽ gặp 429. | `modules/qr` | Theo thiết kế |
+| QA-30 | 08 | Cao | Không có màn soạn/duyệt tài liệu FAQ và seed không có tài liệu: môi trường mới trợ lý không có gì để trích. Spec tạo và duyệt qua API. | `apps/web/src/features`, `db/seed`, `ai/kb/kb.controller.ts` | Chưa sửa (cần nạp dữ liệu demo) |
+| QA-31 | 05 | Cao | Không có màn tạo tiện ích/quy định và seed không có: môi trường mới không đặt được gì. Spec tạo qua API bằng `sysadmin`. | `features/amn`, `db/seed` | Chưa sửa (cần nạp dữ liệu demo) |
+| QA-32 | 08 | Vừa | Cờ A3 hiện mã số tòa/căn; Kỹ thuật không biết phải kiểm căn nào. | `features/anomaly/AnomalyPage.tsx` | Đã sửa (tên tòa, "Đồng hồ WM-…") |
+| QA-33 | 08 | Vừa | (Đọc mã, chưa chạy) FAQ đòi mọi từ của câu hỏi nằm trong cùng một đoạn: hỏi khác chữ tài liệu sẽ bị từ chối. Khi demo hỏi sát chữ. | `ai/kb/retrieval.ts` | Chưa sửa |
+| QA-34 | 05 | Vừa | BQL thấy "Tiện ích {id}", "Căn {id}"; đóng/mở chỉ liệt kê tiện ích đã có lượt đặt và không có trạng thái. `GET /amenities` chỉ cho cư dân. | `features/amn/MaintenanceSection.tsx`, `BookingList.tsx` | Chưa sửa (quyền/API) |
+| QA-35 | 05 | Thấp | Đặt trùng slot chỉ báo "Chọn khung giờ khác", không nói đã có người đặt; lượt đặt của cư dân hiện "Căn {id}". | `app/problems.tsx`, `modules/amn/booking.service.ts`, `BookingList.tsx` | Chưa sửa |
 
 ## Phạm vi chưa phủ
 
-- DEMO-08 (A2/A3, SC-303, SC-304): chưa viết spec; màn FAQ và cảnh báo bất thường chưa được kiểm.
-- Kết quả chạy: demo-01, 06, 07 đạt khi chạy riêng; chạy chung ba spec: đạt. Chạy bằng runner tạm (DB riêng,
-  API mới mỗi lần) vì stack nền chết do QA-09.
-- DEMO-01: BQT duyệt lô (cấu hình đang tắt; xem QA-02); khai báo cư dân mới không kiểm phần cư dân đó đăng nhập.
-- DEMO-07: xe, thẻ (đăng ký), QR của người chuyển đi tạo qua API (QA-11; QR đang có phiên khác sửa); người mới chưa
-  đăng nhập (QA-11). Phí xe vào thông báo (SC-115) chưa kiểm.
-- DEMO-02…05 không thuộc phiên này.
+- Cách chạy: mỗi spec chạy riêng hoặc theo cặp trên runner tạm (DB riêng). Chạy cả bộ đúng thứ tự trên một DB chỉ do
+  workflow `e2e` kiểm (D-137).
+- DEMO-01: BQT duyệt lô (cấu hình đang tắt, xem QA-02); cư dân mới khai báo không đăng nhập (QA-11); ghi chỉ số bằng OCR
+  (S19) không nằm trong spec.
+- DEMO-02: cảnh báo quá hạn (SC-110), "Duyệt phân công", chờ vật tư, tự đóng và mở lại sau khi đóng, tắt AI cục bộ,
+  cảnh báo khẩn từ AI.
+- DEMO-03: quét QR, sai ca, sai thiết bị, người khác cùng tòa, bước BQT, cảnh báo quá hạn, biên bản nhà thầu, xem log từ
+  chối trên UI. Spec sửa DB của chính lượt chạy hai chỗ (chạy lại job `mnt.generate`, giao lại việc) vì QA-17, QA-19.
+- DEMO-04: QR hết hạn (SC-202), loại shipper và thi công, camera, hai tài khoản bảo vệ (dùng hai tab), duyệt chuyển đồ
+  bằng trưởng BQL qua UI, SC-207.
+- DEMO-05: Hành chính duyệt/từ chối, no-show, chế độ sức chứa, buffer, hạn hủy, quota tuần.
+- DEMO-06: theo kịch bản đã viết; không kiểm thêm.
+- DEMO-07: xe, thẻ, QR của người chuyển đi tạo qua API (QA-11); người mới chưa đăng nhập; phí xe vào thông báo (SC-115).
+- DEMO-08: tạo/duyệt tài liệu, ghi chỉ số, khóa kỳ làm qua API; quy tắc `zero_streak`, `zscore`, `master_loss`, Kill
+  Switch, màn tổng hợp BQT. Số đo SC-303/304 thuộc báo cáo đánh giá.
+- Thiết bị thật (camera, PWA) không thuộc e2e.
