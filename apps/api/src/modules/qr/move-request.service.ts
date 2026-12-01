@@ -328,7 +328,7 @@ export class MoveRequestService {
       guardIds.length === 0 &&
       unitIds.length === 0
     ) {
-      const resident = actor.assignments.some((a) => a.role === 'RESIDENT');
+      const resident = await this.enforcer.actsAsResident(actor);
       await this.enforcer.authorizeAction(
         actor,
         resident ? 'move_request.create' : 'move_request.approve',

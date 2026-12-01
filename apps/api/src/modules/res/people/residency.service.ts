@@ -101,7 +101,7 @@ export class ResidencyService {
     const unitIds =
       own.kind === 'units' ? own.ids : own.kind === 'buildings' ? (own.unitIds ?? []) : [];
     if (!all && buildingIds.length === 0 && unitIds.length === 0) {
-      const resident = actor.assignments.some((a) => a.role === 'RESIDENT');
+      const resident = await this.enforcer.actsAsResident(actor);
       await this.enforcer.authorizeAction(
         actor,
         resident ? 'unit.read_own' : 'unit.read',

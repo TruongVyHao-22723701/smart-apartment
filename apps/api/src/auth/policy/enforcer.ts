@@ -1,6 +1,13 @@
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { AppError, AuditService, Clock, TxRunner } from '../../platform';
-import { type Actor, type Decision, PolicyPort, type Resource, type ScopeFilter } from './types';
+import {
+  type Actor,
+  type Decision,
+  PolicyPort,
+  ResidencyReader,
+  type Resource,
+  type ScopeFilter,
+} from './types';
 
 /**
  * Window for `authz.denied` audit rows (AF-024, PROPOSAL; placeholder, not an approved figure).
@@ -32,7 +39,20 @@ export class PolicyEnforcer {
     @Optional()
     @Inject(AUTHZ_DENIED_WINDOW_MS)
     private readonly windowMs: number = DEFAULT_AUTHZ_DENIED_WINDOW_MS,
+    @Optional() @Inject(ResidencyReader) private readonly residencies?: ResidencyReader,
   ) {}
+
+  /**
+   * Only for choosing the action an empty list is refused under (the label of `authz.denied`); it
+   * grants nothing. A RESIDENT row counts, and so does a relation of any status when the caller has
+   * no role at all: a resident whose residency ended is still logged under the `*_own` action.
+   */
+  async actsAsResident(actor: Actor): Promise<boolean> {
+    if (actor.assignments.some((a) => a.role === 'RESIDENT')) return true;
+    if (actor.assignments.length > 0 || !actor.personId || !this.residencies) return false;
+    const relations = await this.residencies.forPerson(actor.personId);
+    return relations.some((r) => r.personId === actor.personId);
+  }
 
   /**
    * Which objects the caller may list for the action. Every list query MUST filter by this in the

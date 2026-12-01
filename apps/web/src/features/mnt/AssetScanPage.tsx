@@ -73,6 +73,19 @@ function AssetScan({ api }: { api: Api }) {
   );
 }
 
+async function allTasks(api: Api, status: 'assigned' | 'overdue') {
+  const items: Task[] = [];
+  let cursor: string | undefined;
+  do {
+    const { data } = await api.client.GET('/maintenance-tasks', {
+      params: { query: { status, limit: 100, ...(cursor ? { cursor } : {}) } },
+    });
+    items.push(...(data?.items ?? []));
+    cursor = data?.next_cursor ?? undefined;
+  } while (cursor);
+  return items;
+}
+
 function ManualScanForm({
   api,
   initial = '',
@@ -92,15 +105,11 @@ function ManualScanForm({
 
   useEffect(() => {
     let active = true;
-    // Asked per status, so finished tasks do not use up the page of 100.
-    Promise.all(
-      (['assigned', 'overdue'] as const).map((status) =>
-        api.client.GET('/maintenance-tasks', { params: { query: { status, limit: 100 } } }),
-      ),
-    )
-      .then((pages) => {
+    // Asked per status, so finished tasks do not use up the pages; every page, so none is left out.
+    Promise.all((['assigned', 'overdue'] as const).map((status) => allTasks(api, status)))
+      .then((lists) => {
         if (!active) return;
-        setTasks(pages.flatMap(({ data }) => data?.items ?? []).filter((t) => t.work_order_id));
+        setTasks(lists.flat().filter((t) => t.work_order_id));
       })
       .catch((e: unknown) => {
         if (active) setProblem(problemOf(e, 'GET'));

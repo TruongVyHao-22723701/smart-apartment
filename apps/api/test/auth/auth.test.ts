@@ -230,6 +230,8 @@ describe.skipIf(!hasDb)('authentication and sessions (NT-F1…F7)', { timeout: 6
     await relate(future, 'active', '2026-11-03', null);
     await relate(pending, 'pending', '2026-01-01', null);
     await relate(rejected, 'rejected', '2026-01-01', null);
+    // A second relation on the same unit: /me lists the unit once.
+    const secondRelation = await relate(open, 'active', '2026-02-01', null);
     // A leftover RESIDENT row grants nothing to Policy, so /me must not report it either.
     await db
       .insertInto('role_assignment')
@@ -258,9 +260,38 @@ describe.skipIf(!hasDb)('authentication and sessions (NT-F1…F7)', { timeout: 6
     // The relations end: the resident role is gone on the same session.
     await pool.query(
       `UPDATE residency SET status = 'ended', valid_to = '2026-11-01' WHERE id = ANY($1::bigint[])`,
-      [[openRelation, lastRelation]],
+      [[openRelation, secondRelation, lastRelation]],
     );
     expect(await roles()).toEqual([]);
+
+    // RV-02 of PR #199: still refused, and logged under the resident's own action.
+    await http().get('/api/v1/units').set('Cookie', cookie).expect(403);
+    const denied = await pool.query(
+      `SELECT action FROM audit_log
+        WHERE actor_user_id = $1 AND action = 'authz.denied'`,
+      [account.id],
+    );
+    expect(JSON.stringify(denied.rows)).toContain('unit.read_own');
+
+    // Staff who also live here: both kinds of role, staff first.
+    await pool.query(`UPDATE residency SET status = 'active', valid_to = NULL WHERE id = $1`, [
+      openRelation,
+    ]);
+    await db
+      .insertInto('role_assignment')
+      .values({
+        user_id: account.id,
+        role_code: 'ADMIN_CSKH',
+        scope: 'building',
+        building_id: building,
+        valid_from: new Date('2026-01-01T00:00:00Z'),
+        granted_by: approver.id,
+      })
+      .execute();
+    expect(await roles()).toEqual([
+      { role_code: 'ADMIN_CSKH', scope: 'building', building_id: building, unit_id: null },
+      resident(open),
+    ]);
   });
 
   it('without a session every protected route is 401 (deny by default)', async () => {
