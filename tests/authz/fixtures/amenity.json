@@ -788,5 +788,84 @@
     "expected": "deny",
     "status": 403,
     "note": "SRS §3 hàng 44; FR-AMN-08; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "amenity.read",
+    "scope": "unit",
+    "expected": "deny",
+    "status": 403,
+    "note": "Người dùng chốt 01/12/2026 (QA-34), chỉ đọc; security §5.2"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "amenity.read",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "Người dùng chốt 01/12/2026 (QA-34), chỉ đọc; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "amenity.read",
+    "scope": "building",
+    "expected": "allow",
+    "note": "Người dùng chốt 01/12/2026 (QA-34), chỉ đọc; security §5.2"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "amenity.read",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "Người dùng chốt 01/12/2026 (QA-34), chỉ đọc; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "amenity.read",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "Người dùng chốt 01/12/2026 (QA-34), chỉ đọc; security §5.2"
+  },
+  {
+    "role": "TREASURER",
+    "action": "amenity.read",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "Người dùng chốt 01/12/2026 (QA-34), chỉ đọc; security §5.2"
+  },
+  {
+    "role": "TECH",
+    "action": "amenity.read",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "Người dùng chốt 01/12/2026 (QA-34), chỉ đọc; security §5.2"
+  },
+  {
+    "role": "GUARD",
+    "action": "amenity.read",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "Người dùng chốt 01/12/2026 (QA-34), chỉ đọc; security §5.2"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "amenity.read",
+    "scope": "project",
+    "expected": "deny",
+    "status": 403,
+    "note": "Người dùng chốt 01/12/2026 (QA-34), chỉ đọc; security §5.2"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "amenity.read",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "Người dùng chốt 01/12/2026 (QA-34), chỉ đọc; security §5.2"
   }
 ]
