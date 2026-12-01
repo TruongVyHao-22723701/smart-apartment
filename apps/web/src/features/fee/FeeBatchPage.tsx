@@ -63,7 +63,11 @@ function Batches({ roles }: { roles: string[] }) {
   const [periodId, setPeriodId] = useState('');
   const [buildingId, setBuildingId] = useState('');
   const [batches, setBatches] = useState<Batch[]>([]);
-  const [loaded, setLoaded] = useState(false);
+  // The period × building the list belongs to. "Loaded" is derived from it, never reset by hand: a
+  // change event that repeats the current value starts no new request, so a reset flag would stick.
+  const scopeKey = `${periodId}:${buildingId}`;
+  const [loadedKey, setLoadedKey] = useState<string>();
+  const loaded = loadedKey === scopeKey;
   const [selected, setSelected] = useState('');
   const [problem, setProblem] = useState<UiProblem | null>(null);
   const [message, setMessage] = useState('');
@@ -126,13 +130,13 @@ function Batches({ roles }: { roles: string[] }) {
         if (abort.signal.aborted) return;
         setBatches(data?.items ?? []);
         setHasMore(Boolean(data?.next_cursor));
-        setLoaded(true);
+        setLoadedKey(scopeKey);
       })
       .catch((error: unknown) => {
         if (!abort.signal.aborted) setProblem(problemOf(error, 'GET'));
       });
     return () => abort.abort();
-  }, [api, scoped, periodId, buildingId, revision]);
+  }, [api, scoped, periodId, buildingId, scopeKey, revision]);
 
   function startDraft() {
     void run('Đã bắt đầu lập dự thảo. Theo dõi tiến độ bên dưới.', async () => {
@@ -175,7 +179,6 @@ function Batches({ roles }: { roles: string[] }) {
               onChange={(e) => {
                 setPeriodId(e.target.value);
                 setSelected('');
-                setLoaded(false);
               }}
             >
               {periods.map((p) => (
@@ -190,7 +193,6 @@ function Batches({ roles }: { roles: string[] }) {
               onChange={(e) => {
                 setBuildingId(e.target.value);
                 setSelected('');
-                setLoaded(false);
               }}
             >
               {buildings.map((b) => (
