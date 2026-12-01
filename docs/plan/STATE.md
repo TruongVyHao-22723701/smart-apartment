@@ -3,9 +3,9 @@
 Giữ tệp này ≤ ~30 dòng: chỉ trạng thái hiện tại, bước tiếp và chỗ tìm tài liệu. Khi xong task:
 thêm **một dòng** vào đầu `docs/plan/state-history.md` §1 và sửa dòng Phase/Next ở dưới; không thêm nhật ký vào đây.
 
-**Updated:** 13/11/2026 (D-136: kế hoạch 3 tuần, G1 18/11, G2 25/11, RC 02/12; handoff mới) · **Phase:** chạy song song (D-116, D-118): L0B + DEP + S02…S19 theo kế hoạch 4 tuần `docs/plan/kickoff-review-v0.1.md` §C.9; bảo vệ ≈ 05/12/2026; S20 cắt (D-117).
-**Next (T2, 13/11):** đã merge: S01–S12 (S08 xong: S08-3 #159, S08-5 #165), S14-1/2, S16-1 (#161), bù đợt 1 (`meter-changes` #158, `payer-links` + `debt-history` #164), L0B-5/6/9/12, D-133 (tự cài gói có ích). Kế tiếp: S14-3 (chốt bảo vệ quét QR) có PR `claude/s14-3-gate-scan` chờ merge, rồi S14-4; S13-1/2 (báo cáo + nhật ký) đã có PR `claude/s13-reports-audit` chờ merge; S16-2 (A1) do Claude; S18-1 (A3) đã có PR `claude/s18-1-anomaly` chờ merge, S17-1 cho Codex; S13-3 nghiệm thu khi S13-2 xong; S14-3/4 chờ PoC-6 trên điện thoại; DEP-02 chờ VPS/domain; CR-A. Chi tiết: `docs/plan/handoff-coordinator.md`.
-Mốc: M0 online staging (cần VPS/domain của người dùng) · checkpoint cuối T2 (~18/11): S08 merge, nếu không thì người dùng chọn trễ hay cắt. Claude merge theo D-110.
+**Updated:** 01/12/2026 (D-137 nước rút, D-138 merge hygiene) · **Phase:** NƯỚC RÚT CUỐI 01–04/12, bảo vệ ≈ 05/12. Lịch và quy tắc: **`docs/plan/final-sprint-01-12.md`** (đọc trước khi làm task). Không chạy bộ test cục bộ, CI `checks` là cổng (D-137); đồng bộ main bằng `npm run sync:main -- --push` (D-138). S20 cắt (D-117).
+**Next (01/12):** đã merge thêm #179 (BQT M1), #184 (S14-3), #185 (S17 FAQ), #186 (S13 UI báo cáo), #183, #188. Đang làm: #181/#187 (S16-2 A1 + gợi ý đội), S14-4 + S15-1, FE ghi thu/công nợ/đóng sổ, FE nhân viên/căn/nhà thầu/thông báo. Kế tiếp: FE tiện ích/chốt bảo vệ/hỏi đáp/bất thường, Web Push, S19 OCR, DEP-02/03 (VPS chiều 01/12), QA Playwright 03/12, RC 04/12.
+Mốc: code freeze tối 03/12 · RC 04/12 · bảo vệ ≈ 05/12. Coordinator merge theo D-110 nới bởi D-137.
 
 ## Chờ người dùng
 - DR-01…05 đã duyệt (D-116: online, VPS + Cloudflare, L0B-10 mở, bảo vệ ≈ 05/12/2026); còn DR-06…18 và gỡ D-002 cho S02…S20 (`docs/plan/kickoff-review-v0.1.md` §C.9, §D);
