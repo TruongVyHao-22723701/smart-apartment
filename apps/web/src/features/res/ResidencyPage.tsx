@@ -47,6 +47,8 @@ export function ResidencyPage() {
   const [problem, setProblem] = useState<UiProblem | null>(null);
   const [notice, setNotice] = useState('');
   const keys = useRef(new Map<string, string>());
+  // A saved change may rename a person: names are then read again.
+  const [saves, setSaves] = useState(0);
   const buildings = usePage<components['schemas']['BuildingDto']>(
     useCallback(
       async (_cursor, signal) => {
@@ -118,6 +120,7 @@ export function ResidencyPage() {
   // `unit.read`); a row the server does not answer for keeps its number.
   const personNames = usePersonNames(
     api,
+    `${user?.id}:${saves}`,
     residencies.rows.map((r) => r.person_id),
   );
   const unitCodes = useUnitCodes(
@@ -222,6 +225,7 @@ export function ResidencyPage() {
       setEditor(undefined);
       keys.current.clear();
       setNotice('Máy chủ đã lưu thay đổi.');
+      setSaves((n) => n + 1);
       units.reload();
       people.reload();
       residencies.reload();

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { components } from '../../api/schema';
-import { problemOf, type UiProblem } from '../../app/problems';
+import { ApiProblem, problemOf, type UiProblem } from '../../app/problems';
 import { createSessionApi } from '../auth/session-api';
 import { DataRegion, LoadMore } from '../../ui';
 import type { ReactNode } from 'react';
@@ -64,29 +64,50 @@ export function useUnitCodes(api: Client, unitIds: string[]) {
 /**
  * Person id → full name as the server presents it to the caller (`GET /persons/{id}`, only the ids
  * on screen). Only for roles that hold `person.read`; a refused or failed read is left out.
+ *
+ * An answer is remembered, so "load more" only reads the new ids. `scope` names the signed-in
+ * account (and anything that makes names stale): a new scope forgets everything, and the memory
+ * goes with the screen.
  */
-export function usePersonNames(api: Client, personIds: string[]) {
+export function usePersonNames(api: Client, scope: string, personIds: string[]) {
   const key = distinct(personIds);
-  const [names, setNames] = useState(NONE);
+  const memory = useRef({ scope, answers: new Map<string, string | null>() });
+  const [shown, setShown] = useState({ scope, names: NONE });
   useEffect(() => {
+    if (memory.current.scope !== scope) memory.current = { scope, answers: new Map() };
     if (!key) return;
+    const { answers } = memory.current;
+    const ids = key.split(',');
     const abort = new AbortController();
     void Promise.allSettled(
-      key.split(',').map(async (id) => {
-        const { data } = await api.GET('/persons/{id}', {
-          params: { path: { id } },
-          signal: abort.signal,
-        });
-        if (!data?.full_name) throw new Error('Missing person');
-        return [id, data.full_name] as const;
-      }),
-    ).then((results) => {
+      ids
+        .filter((id) => !answers.has(id))
+        .map(async (id) => {
+          try {
+            const { data } = await api.GET('/persons/{id}', {
+              params: { path: { id } },
+              signal: abort.signal,
+            });
+            if (data?.full_name) answers.set(id, data.full_name);
+          } catch (error) {
+            // A refusal is an answer; a network or server failure is asked again next time.
+            if (error instanceof ApiProblem && (error.status === 403 || error.status === 404))
+              answers.set(id, null);
+          }
+        }),
+    ).then(() => {
       if (abort.signal.aborted) return;
-      setNames(new Map(results.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []))));
+      const names = new Map<string, string>();
+      for (const id of ids) {
+        const name = answers.get(id);
+        if (name) names.set(id, name);
+      }
+      setShown({ scope, names });
     });
     return () => abort.abort();
-  }, [api, key]);
-  return names;
+  }, [api, scope, key]);
+  // Names read for another account are never shown.
+  return shown.scope === scope ? shown.names : NONE;
 }
 
 /** Requests are cancelled on filter changes; an old response cannot replace the new scope. */

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ProblemNotice, problemOf, type UiProblem } from '../../app/problems';
 import { Button, SelectField, TextField } from '../../ui';
 import type { Person, useResApi } from './shared';
@@ -12,6 +12,9 @@ type Client = ReturnType<typeof useResApi>;
 export function PersonPicker({ api, disabled }: { api: Client; disabled?: boolean }) {
   const [q, setQ] = useState('');
   const [id, setId] = useState('');
+  // True while the code came from a search result, not from the keyboard.
+  const [picked, setPicked] = useState(false);
+  const typed = useRef('');
   const [found, setFound] = useState<{ rows: Person[]; more: boolean }>();
   const [searching, setSearching] = useState(false);
   const [problem, setProblem] = useState<UiProblem | null>(null);
@@ -24,12 +27,15 @@ export function PersonPicker({ api, disabled }: { api: Client; disabled?: boolea
     setFound(undefined);
     // A code picked from an earlier search must not be sent for the person now being looked for.
     setId('');
+    setPicked(false);
+    const asked = typed.current;
     try {
       const { data } = await api.GET('/persons', { params: { query: { q: text } } });
       if (!data) throw new Error('Missing people');
-      setFound({ rows: data.items, more: data.next_cursor !== null });
+      // The text changed while waiting: these results answer another name.
+      if (typed.current === asked) setFound({ rows: data.items, more: data.next_cursor !== null });
     } catch (error) {
-      setProblem(problemOf(error, 'GET'));
+      if (typed.current === asked) setProblem(problemOf(error, 'GET'));
     } finally {
       setSearching(false);
     }
@@ -43,7 +49,17 @@ export function PersonPicker({ api, disabled }: { api: Client; disabled?: boolea
           value={q}
           maxLength={100}
           disabled={disabled}
-          onChange={(e) => setQ(e.target.value)}
+          onChange={(e) => {
+            typed.current = e.target.value;
+            setQ(e.target.value);
+            // Another name: drop the old results and the code picked from them. A typed code stays.
+            setFound(undefined);
+            setProblem(null);
+            if (picked) {
+              setId('');
+              setPicked(false);
+            }
+          }}
           onKeyDown={(e) => {
             // Enter searches; it must not submit the relation form around it.
             if (e.key !== 'Enter') return;
@@ -67,7 +83,10 @@ export function PersonPicker({ api, disabled }: { api: Client; disabled?: boolea
           value={found.rows.some((p) => p.id === id) ? id : ''}
           hint={found.more ? 'Còn kết quả khác: gõ họ tên cụ thể hơn.' : undefined}
           disabled={disabled}
-          onChange={(e) => setId(e.target.value)}
+          onChange={(e) => {
+            setId(e.target.value);
+            setPicked(e.target.value !== '');
+          }}
         >
           <option value="">Chọn trong kết quả</option>
           {found.rows.map((p) => (
@@ -83,7 +102,10 @@ export function PersonPicker({ api, disabled }: { api: Client; disabled?: boolea
         required
         pattern="[0-9]{1,18}"
         value={id}
-        onChange={(e) => setId(e.target.value)}
+        onChange={(e) => {
+          setId(e.target.value);
+          setPicked(false);
+        }}
         disabled={disabled}
       />
     </div>
