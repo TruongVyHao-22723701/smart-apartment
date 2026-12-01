@@ -26,6 +26,8 @@ export function ResidentArea({
   const [knownUnits, setKnownUnits] = useState<Record<string, string>>({});
   const [noRelation, setNoRelation] = useState(false);
   const requestGeneration = useRef(0);
+  // Set with the refusal itself: a focus can arrive before the listener below is removed.
+  const refused = useRef(false);
   const load = useCallback(
     async (cursor?: string, signal?: AbortSignal) => {
       const requestId = ++requestGeneration.current;
@@ -39,7 +41,10 @@ export function ResidentArea({
         // On the history page a refusal means there is no residency to show: not a failure.
         if (!(historyOnly && error instanceof ApiProblem && error.code === 'FORBIDDEN'))
           throw error;
-        if (!signal?.aborted && requestId === requestGeneration.current) setNoRelation(true);
+        if (!signal?.aborted && requestId === requestGeneration.current) {
+          refused.current = true;
+          setNoRelation(true);
+        }
         return { items: [], next_cursor: null };
       }
       if (!data || !Array.isArray(data.items) || !Array.isArray(data.active_unit_ids))
@@ -66,7 +71,9 @@ export function ResidentArea({
   useEffect(() => {
     // Asking again after a refusal would only record another denial.
     if (noRelation) return;
-    const refresh = () => page.reload();
+    const refresh = () => {
+      if (!refused.current) page.reload();
+    };
     window.addEventListener('focus', refresh);
     const timer = window.setInterval(refresh, 60_000);
     return () => {

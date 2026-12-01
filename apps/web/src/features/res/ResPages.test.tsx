@@ -111,6 +111,13 @@ describe('S01-4 RES screens', () => {
   });
   it('says there is no history to an account that never lived here, and stops asking', async () => {
     mock.get.mockRejectedValue(new ApiProblem(403, 'FORBIDDEN', { message: 'Không có quyền' }));
+    // Focus as soon as the refusal is on screen, before React has run any effect cleanup.
+    const observer = new MutationObserver(() => {
+      if (!document.body.textContent?.includes('không có lịch sử cư trú')) return;
+      observer.disconnect();
+      fireEvent.focus(window);
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
     show(<ResidentArea historyOnly />);
     await screen.findByText('Tài khoản của bạn không có lịch sử cư trú để xem.');
     expect(screen.queryByRole('alert')).toBeNull();
