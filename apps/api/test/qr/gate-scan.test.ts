@@ -650,6 +650,61 @@ describe.skipIf(!hasDb)('QR guard scan (T08-S14-3)', { timeout: 120_000 }, () =>
       await backfill(guard, body({ decision: 'deny', deny_reason: 'Khong ro' })).expect(200);
     });
 
+    it('audits a backfill once as qr.backfill, without the code or the deny reason', async () => {
+      const r = await newResident();
+      const p = await issue(r);
+      const key = `bf-${randomUUID()}`;
+      const denied = body({
+        token: p.token,
+        decision: 'deny',
+        deny_reason: 'Khach khong khop ten',
+      });
+      const made = await backfill(guard, denied, key).expect(200);
+      await backfill(guard, denied, key).expect(200);
+      const rows = (
+        await owner.query(
+          `SELECT a.*, a::text AS raw FROM audit_log a
+            WHERE action = 'qr.backfill' AND after_data->>'log_id' = $1`,
+          [String(made.body.log_id)],
+        )
+      ).rows;
+      expect(rows).toHaveLength(1);
+      expect(String(rows[0].actor_user_id)).toBe(guard.userId);
+      expect(rows[0].raw).not.toContain(p.token);
+      expect(rows[0].raw).not.toContain('Khach khong khop ten');
+    });
+
+    it('report qr-scans: counters for the BQL of the building, no personal columns, 403 for a resident', async () => {
+      const head = await newSession('BQL_HEAD', { building: buildingA });
+      const r = await newResident();
+      const p = await issue(r, { guest_label: 'Khach bao cao' });
+      await admit(guard, p.token).expect(200);
+      await scan(guard, { ...entry(p.token), direction: 'out', decision: 'admit' }).expect(200);
+      await backfill(guard, body({ decision: 'deny', deny_reason: 'Khong ro' })).expect(200);
+      const res = await get(head, '/reports/qr-scans').expect(200);
+      const counters = ['allowed', 'denied', 'recorded_out', 'backfill', 'total'] as const;
+      expect(res.body.columns).toEqual(['building_id', 'month', ...counters]);
+      const rows = res.body.rows as Record<string, string | number>[];
+      for (const line of rows) {
+        expect(Object.keys(line).sort()).toEqual([...res.body.columns].sort());
+        expect(line.building_id).toBe(buildingA);
+      }
+      const stored = (
+        await owner.query(
+          `SELECT count(*) FILTER (WHERE result = 'allowed')::int AS allowed,
+                  count(*) FILTER (WHERE result::text LIKE 'denied%')::int AS denied,
+                  count(*) FILTER (WHERE result = 'recorded_out')::int AS recorded_out,
+                  count(*) FILTER (WHERE is_backfill)::int AS backfill,
+                  count(*)::int AS total
+             FROM gate_scan_log WHERE building_id = $1`,
+          [buildingA],
+        )
+      ).rows[0];
+      expect(res.body.totals).toEqual(stored);
+      for (const c of counters) expect(res.body.totals[c]).toBeGreaterThan(0);
+      await get(r.session, '/reports/qr-scans').expect(403);
+    });
+
     it('is only for a guard of that building', async () => {
       await backfill(guard, body({ gate_id: gateB })).expect(404);
       await backfill(bql, body()).expect(403);
