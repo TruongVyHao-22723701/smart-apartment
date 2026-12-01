@@ -13,26 +13,49 @@ interface Found {
   failed: boolean;
 }
 
+/** Buildings that own an active asset, from every page; stops if the server repeats a cursor. */
+async function assetBuildings(api: Api): Promise<string[]> {
+  const ids = new Set<string>();
+  const seen = new Set<string>();
+  let cursor: string | undefined;
+  do {
+    const { data } = await api.client.GET('/assets', {
+      params: { query: { limit: 100, active: true, ...(cursor ? { cursor } : {}) } },
+    });
+    for (const asset of data?.items ?? []) ids.add(asset.building_id);
+    cursor = data?.next_cursor ?? undefined;
+    if (cursor !== undefined && seen.has(cursor)) break;
+    if (cursor !== undefined) seen.add(cursor);
+  } while (cursor !== undefined);
+  return [...ids];
+}
+
 /**
- * A project-wide assignment names no building: `/buildings` gives names to roles that may read them,
- * and the active assets cover Kỹ thuật, who gets an empty building list.
+ * A project-wide assignment names no building. `/buildings` names them for roles that may read them;
+ * Kỹ thuật may not, so the active assets are read instead. That list can miss a building with no
+ * asset, so it is never treated as complete.
  */
 async function discover(api: Api): Promise<Found> {
-  const [buildings, assets] = await Promise.allSettled([
-    api.client.GET('/buildings'),
-    api.client.GET('/assets', { params: { query: { limit: 100, active: true } } }),
-  ]);
-  const named = buildings.status === 'fulfilled' ? (buildings.value.data?.items ?? []) : [];
-  const page = assets.status === 'fulfilled' ? assets.value.data : undefined;
-  const options = new Map(named.map((b) => [b.id, b.name]));
-  for (const asset of page?.items ?? [])
-    if (!options.has(asset.building_id))
-      options.set(asset.building_id, `Tòa #${asset.building_id}`);
-  return {
-    options: [...options].map(([id, label]) => ({ id, label })),
-    complete: named.length > 0 || (page !== undefined && !page.next_cursor),
-    failed: buildings.status === 'rejected' && assets.status === 'rejected',
-  };
+  const named = await api.client
+    .GET('/buildings')
+    .then(({ data }) => data?.items ?? [])
+    .catch(() => []);
+  if (named.length > 0)
+    return {
+      options: named.map((b) => ({ id: b.id, label: b.name })),
+      complete: true,
+      failed: false,
+    };
+  try {
+    const ids = await assetBuildings(api);
+    return {
+      options: ids.map((id) => ({ id, label: `Tòa #${id}` })),
+      complete: false,
+      failed: false,
+    };
+  } catch {
+    return { options: [], complete: false, failed: true };
+  }
 }
 
 /** Buildings the maintenance screens can be narrowed to; `selected` is '' for all of them. */

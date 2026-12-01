@@ -107,8 +107,33 @@ describe('maintenance building filter', () => {
     expect(mocked.post).not.toHaveBeenCalled();
   });
 
-  it('links each contractor record to its report file', async () => {
+  it('never auto-selects a building found only through assets', async () => {
+    as('TECH', null);
+    serve([], [{ id: '4', building_id: '1', code: 'P1', name: 'Bơm' }]);
+    renderAt('/maintenance');
+    expect(await screen.findByRole('option', { name: 'Tòa #1' })).toBeTruthy();
+    expect(queryOf('/maintenance-tasks')).not.toHaveProperty('building_id');
+  });
+
+  it('does not look up buildings for the board representative', async () => {
+    as('BQT_REP', null);
+    serve([], []);
+    renderAt('/maintenance');
+    await waitFor(() => expect(queryOf('/maintenance-plans')).toBeTruthy());
+    expect(mocked.get).not.toHaveBeenCalledWith('/buildings');
+    expect(screen.queryByLabelText('Tòa')).toBeNull();
+  });
+
+  it('hides the report link from Kỹ thuật, who may not download it', async () => {
     as('TECH', '1');
+    serve([], []);
+    renderAt('/maintenance/work-orders/7');
+    expect(await screen.findByText(/Công ty X/)).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /Xem biên bản/ })).toBeNull();
+  });
+
+  it('links each contractor record to its report file', async () => {
+    as('BQL_HEAD', '1');
     serve([], []);
     renderAt('/maintenance/work-orders/7');
     const link = await screen.findByRole('link', { name: 'Xem biên bản của Công ty X' });

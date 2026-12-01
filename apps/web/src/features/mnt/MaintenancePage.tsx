@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { ProblemNotice, problemOf, type UiProblem } from '../../app/problems';
 import {
@@ -19,6 +19,8 @@ import { AssetChangeForm, PlanForm } from './TechForms';
 import { WorkOrderDetail } from './WorkOrderDetail';
 
 const MNT_ROLES = ['TECH', 'BQL_HEAD', 'BQT_REP'];
+// BQT_REP may read neither buildings nor assets, so it gets no building filter.
+const FILTER_ROLES = ['TECH', 'BQL_HEAD'];
 
 /** UF-Y1, UF-Y5, UF-B8, UF-B10, UF-T2: scheduled maintenance (S11). */
 export function MaintenancePage() {
@@ -26,7 +28,9 @@ export function MaintenancePage() {
   const roles = useMemo(() => user?.roles.map((r) => r.role_code) ?? [], [user]);
   const assigned = useMemo(
     () =>
-      (user?.roles ?? []).filter((r) => MNT_ROLES.includes(r.role_code)).map((r) => r.building_id),
+      (user?.roles ?? [])
+        .filter((r) => FILTER_ROLES.includes(r.role_code))
+        .map((r) => r.building_id),
     [user],
   );
   if (!roles.some((r) => MNT_ROLES.includes(r))) {
@@ -78,8 +82,11 @@ function Maintenance({ roles, assigned }: { roles: string[]; assigned: (string |
     [api, status, overdue, buildingId],
   );
 
+  // A "load more" answer for an earlier filter must not be appended to the new list.
+  const generation = useRef(0);
   useEffect(() => {
     if (!showTasks) return;
+    generation.current++;
     let active = true;
     setState({ kind: 'loading' });
     query()
@@ -107,8 +114,10 @@ function Maintenance({ roles, assigned }: { roles: string[]; assigned: (string |
     if (!next || loadingMore) return;
     setLoadingMore(true);
     setProblem(null);
+    const current = generation.current;
     try {
       const { data } = await query(next);
+      if (current !== generation.current) return;
       setTasks((old) => [...old, ...(data?.items ?? [])]);
       setNext(data?.next_cursor ?? null);
     } catch (error) {
