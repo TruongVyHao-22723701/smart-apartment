@@ -16,6 +16,7 @@ import {
 } from '../../ui';
 import { useSession } from '../auth/session';
 import { createSessionApi } from '../auth/session-api';
+import { useUnitCodes } from '../res/shared';
 import { MoveRequests } from './MoveRequests';
 import { QrImage } from './QrImage';
 
@@ -300,6 +301,7 @@ function CreateForm({
   onCreated: (made: Created) => void;
 }) {
   const [unit, setUnit] = useState(units[0] ?? '');
+  const codes = useUnitCodes(api.client, units.length > 1 ? units : []);
   const [kind, setKind] = useState<'guest' | 'shipper'>('guest');
   const [label, setLabel] = useState('');
   const [hours, setHours] = useState('');
@@ -369,7 +371,7 @@ function CreateForm({
           <SelectField label="Căn" value={unit} onChange={(e) => setUnit(e.target.value)}>
             {units.map((u) => (
               <option key={u} value={u}>
-                Căn {u}
+                Căn {codes.get(u) ?? u}
               </option>
             ))}
           </SelectField>
