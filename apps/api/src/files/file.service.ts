@@ -56,6 +56,15 @@ export interface FileDownload {
   stream: ReadStream;
 }
 
+export interface FileClaimRequest {
+  fileId: string;
+  callerId: string;
+  purpose: string;
+  buildingId: string | null;
+  /** Whole months to keep the content; omitted = keep (retention_until NULL). */
+  retainMonths?: number;
+}
+
 /** FILES port for modules that store a `file_id` in their own tables (AF-014, NT-B7). */
 export abstract class FileAttachPort {
   /**
@@ -69,12 +78,11 @@ export abstract class FileAttachPort {
    * Needs READ COMMITTED (the TxRunner default): the reference check must see rows committed while
    * this transaction waited for the lock. Any other isolation level throws.
    * Clears retention_until under that same lock. The consumer must write its reference in this
-   * transaction; rollback restores the upload deadline. Claimed documents are retained (D-127).
+   * transaction; rollback restores the upload deadline. Claimed documents are retained (D-127)
+   * unless the owning module passes `retainMonths` (finite policy, e.g. meter photos, FR-AUD-06):
+   * the file then expires that many calendar months (Vietnam time) after the claim.
    */
-  abstract claim(
-    tx: TxContext,
-    request: { fileId: string; callerId: string; purpose: string; buildingId: string | null },
-  ): Promise<FileRecord>;
+  abstract claim(tx: TxContext, request: FileClaimRequest): Promise<FileRecord>;
 }
 
 const BIGINT_ID = /^\d{1,18}$/;
@@ -269,10 +277,7 @@ export class FileService extends FileAttachPort {
     };
   }
 
-  async claim(
-    tx: TxContext,
-    request: { fileId: string; callerId: string; purpose: string; buildingId: string | null },
-  ): Promise<FileRecord> {
+  async claim(tx: TxContext, request: FileClaimRequest): Promise<FileRecord> {
     if (!BIGINT_ID.test(request.fileId)) throw notFound();
     // Under REPEATABLE READ or stricter the snapshot predates the wait, so the reference check
     // below could miss a just-committed attach (L9-03): refuse instead of attaching twice.
@@ -302,10 +307,15 @@ export class FileService extends FileAttachPort {
     }
     // Keep the row lock through the consuming insert and COMMIT. A sweep either skips
     // this transaction or sees NULL afterwards; a rollback restores the old deadline.
-    // Claimed documents are retained; a finite owner-specific policy needs its own writer.
+    // Claimed documents are retained unless the owner asks for a finite period. retention_until is
+    // the first day cleanup is allowed (D-127).
+    const retentionUntil =
+      request.retainMonths === undefined
+        ? null
+        : sql<Date>`((${this.clock.now()}::timestamptz AT TIME ZONE 'Asia/Ho_Chi_Minh' + make_interval(months => ${request.retainMonths}::int) - interval '1 microsecond')::date + 1)`;
     await tx.db
       .updateTable('file_object')
-      .set({ retention_until: null })
+      .set({ retention_until: retentionUntil })
       .where('id', '=', file.id)
       .execute();
     return file;

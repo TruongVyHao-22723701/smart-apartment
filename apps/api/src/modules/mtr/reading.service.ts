@@ -135,6 +135,9 @@ async function loadReading(
   return q.executeTakeFirst();
 }
 
+/** FR-AUD-06: meter photos are kept 12 months (fixed, not configurable yet). */
+const METER_PHOTO_RETAIN_MONTHS = 12;
+
 /** Meters and readings: entry with photo, the no-decrease rule, second check (FR-MTR-01…06, 08). */
 @Injectable()
 export class ReadingService {
@@ -364,6 +367,7 @@ export class ReadingService {
           callerId: actor.userId,
           purpose: 'meter_photo',
           buildingId: meter.buildingId,
+          retainMonths: METER_PHOTO_RETAIN_MONTHS,
         });
         const inserted = await tx.db
           .insertInto('meter_reading')

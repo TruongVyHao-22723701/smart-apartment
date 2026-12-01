@@ -304,6 +304,16 @@ describe.skipIf(!hasDb)('MTR: readings, replacement, lock (T08-S05)', { timeout:
     expect(out.body.code).toBe('OUT_OF_PERIOD');
   });
 
+  it('a claimed meter photo gets a retention deadline (FR-AUD-06, D-127)', async () => {
+    const { rows } = await owner.query(
+      `SELECT f.retention_until IS NOT NULL AS limited
+         FROM meter_reading r JOIN file_object f ON f.id = r.photo_file_id
+        WHERE r.meter_id = $1 AND r.period_id = $2`,
+      [meters.U1, p1],
+    );
+    expect(rows).toEqual([{ limited: true }]);
+  });
+
   it('one photo cannot be used twice (AF-014)', async () => {
     const used = await owner.query(
       `SELECT photo_file_id FROM meter_reading WHERE meter_id = $1 AND period_id = $2`,
