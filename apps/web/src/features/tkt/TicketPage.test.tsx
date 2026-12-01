@@ -206,6 +206,7 @@ describe('A1 gợi ý trong TriagePanel (FR-AI-01…05)', () => {
       model_version: '1',
       category: 'water',
       priority: 'high',
+      team: 'TECH',
       confidence: 0.82,
       created_at: '2026-11-02T03:00:00Z',
     },
@@ -231,6 +232,7 @@ describe('A1 gợi ý trong TriagePanel (FR-AI-01…05)', () => {
     renderAt('/tickets/5');
     const box = await screen.findByRole('group', { name: 'Gợi ý AI' });
     expect(box.textContent).toContain('Nước');
+    expect(box.textContent).toContain('Đội kỹ thuật');
     expect(box.textContent).toContain('82%');
     expect((screen.getByLabelText('Nhóm sự cố') as HTMLSelectElement).value).toBe('');
     fireEvent.click(screen.getByRole('button', { name: 'Dùng gợi ý' }));

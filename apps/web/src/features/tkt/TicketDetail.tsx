@@ -18,6 +18,7 @@ import {
   MAX_PHOTO,
   PRIORITY_LABEL,
   SCOPE_LABEL,
+  TEAM_LABEL,
   STATUS_LABEL,
   STATUS_TONE,
   WO_LABEL,
@@ -377,6 +378,8 @@ function A1Box({ load, onUse }: { load: A1Load; onUse: (s: TicketAiSuggestions) 
               <dd>{s.category ? (CATEGORY_LABEL[s.category] ?? s.category) : '—'}</dd>
               <dt className="font-medium">Ưu tiên</dt>
               <dd>{s.priority ? PRIORITY_LABEL[s.priority] : '—'}</dd>
+              <dt className="font-medium">Đội xử lý</dt>
+              <dd>{s.team ? (TEAM_LABEL[s.team] ?? s.team) : '—'}</dd>
               <dt className="font-medium">Độ tin cậy</dt>
               <dd>{pct == null ? 'Không có (theo từ khóa)' : `${pct}%`}</dd>
             </dl>

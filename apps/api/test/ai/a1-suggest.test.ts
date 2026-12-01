@@ -254,6 +254,7 @@ describe.skipIf(!hasDb)('S16-2 A1 suggestions (real PostgreSQL)', { timeout: 120
     expect(r.body.suggestion).toMatchObject({
       engine: 'ml_local',
       category: 'elevator',
+      team: 'TECH',
       model_name: 'a1-tfidf-lr',
     });
     expect(r.body.suggestion.confidence).toBeGreaterThanOrEqual(r.body.threshold);
@@ -291,6 +292,7 @@ describe.skipIf(!hasDb)('S16-2 A1 suggestions (real PostgreSQL)', { timeout: 120
     expect(a.body.suggestion).toMatchObject({
       engine: 'baseline_rules',
       category: 'elevator',
+      team: 'TECH',
       confidence: null,
     });
 
