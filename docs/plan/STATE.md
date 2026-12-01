@@ -27,3 +27,5 @@ Single source: `AGENTS.md` § Active constraints. Tra một quyết định: `de
 SRS `docs/requirements/` · design `docs/design/` · plan `docs/plan/implementation-plan-v0.1.md` · PoC `docs/poc/poc-results-v0.1.md` ·
 briefs/queues `docs/handoff/codex/` · reviews `docs/reviews/` · lịch sử tiến độ `docs/plan/state-history.md` ·
 decision log `research/decision-log.md` (chỉ qua `declog.py`).
+
+**S19 (01/12):** mã xong trên `claude/laughing-shannon-9550bd`, chưa có PR; còn báo cáo + PR, xem `docs/plan/handoff-s19.md`.
