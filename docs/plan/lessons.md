@@ -80,6 +80,7 @@ Cập nhật bằng skill `session-retro`. Định dạng: `[tag] điều xảy 
 - [lỗi] Seed chèn thẳng `approval_request` đã duyệt làm đỏ CI ở bước `schema` (trigger bắt `pending`) → chèn pending rồi UPDATE; đổi seed thì chạy `db:reset` + `test/seed` trên DB cục bộ trước khi push.
 - [lỗi] Ca test thêm vội dùng mô tả 'Hộ' ngắn hơn MinLength(5) → CI đỏ thêm một vòng; dữ liệu test phải thỏa DTO, kiểm trước khi push khi không chạy test cục bộ.
 - [quy-trình] Hai PR cùng xanh, một cần e2e: merge PR đã đạt CI + e2e trước, `sync:main` PR còn lại rồi chạy e2e một lần trên bản gộp.
+- [lỗi] DEMO-01 chập chờn "không thấy `Xem lô #n`": Playwright `selectOption` phát `change` cả khi giá trị không đổi (React gọi `onChange`), trang đặt `loaded=false` mà effect không chạy lại → suy trạng thái tải từ khóa dữ liệu đã nhận (`loadedKey === scopeKey`), không reset cờ trong `onChange`.
 - [lỗi] Đề bài ghi 'API trả thêm họ tên' nhưng endpoint chưa tồn tại → grep route trước khi ước lượng. Nhánh tạo từ `origin/main` có upstream là main: `git branch --unset-upstream` rồi `git push -u origin <nhánh>` trước `sync:main --push`.
 - [quy-trình] Bảng truy vết do scout lập: script khớp `tệp:dòng` không chứng minh đủ AC → soát thân ca ở dòng trích dẫn mỏng trước khi ghi «Có test».
 - [lỗi] Kết luận «chưa thấy số đo NFR-08» sai vì chỉ grep `docs/`: số đo bench nằm trong mô tả PR #121 → tìm cả `gh pr view` trước khi ghi thiếu bằng chứng.
