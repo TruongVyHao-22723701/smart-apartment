@@ -34,7 +34,7 @@ không chạy test (đĩa gần đầy, test cần PG đã migrate) — các nh�
 | ID | Decision (ACCEPT / REJECT / DEFER) | Reason (verified how) | Action / follow-up |
 |---|---|---|---|
 | RV-01 | ACCEPT | Claude sửa thay Codex theo yêu cầu coordinator. Include `src/**/*.test.ts` trong `vitest.config.mts`; xác nhận bằng log CI | `npm test` apps/api = `test/` rồi `src/` tuần tự (Kill Switch là trạng thái chung của DB) |
-| RV-02 | ACCEPT | `openapi:check` và `api:client --check` đạt cục bộ; `db:types:check` do CI kiểm | Đổi tên thành `20261113180000_ai_kb.sql`, rebase lên `main` |
+| RV-02 | ACCEPT | `openapi:check` và `api:client --check` đạt cục bộ; `db:types:check` do CI kiểm | Đổi tên thành `20261201090000_ai_kb.sql` (mốc `…180000` trùng với #179), merge `main` |
 | RV-03 | ACCEPT | Áp mặc định PROPOSAL; test mới trong `kb.test.ts` | Đoạn nguồn chỉ bị chặn khi có mã căn, SĐT, ID 12 số, email; câu hỏi vẫn chặn công nợ/số dư/người khác. Chờ người dùng xác nhận |
 | RV-04 | DEFER | Chỉ ảnh hưởng recall, fail-closed | Follow-up: truy xuất OR + ngưỡng che phủ, thêm câu hỏi tự nhiên vào DS-7 |
 | RV-05 | ACCEPT | Gateway đã đọc lại gate sau suy luận | Bỏ lời gọi `assertCanRun` dư |
