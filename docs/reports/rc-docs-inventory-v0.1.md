@@ -60,7 +60,7 @@ thống → mức đã kiểm. (3) Việc chưa làm: xóa/ẩn danh dữ liệu
 ## 3. Bảng FR → kiểm thử
 
 - Mã được ánh xạ: `534d109`; `ci` và `e2e` (lượt chạy lại) đều `success`. Từ đó đến `dce116f` chỉ đổi tài liệu kế hoạch.
-  PR #205 đang mở sửa `FeePages.test.tsx`: sau khi merge cần kiểm lại trích dẫn vào tệp này.
+  PR #205 (`432d920`) thêm một ca vào `FeePages.test.tsx`; trích dẫn vào tệp này đã kiểm lại và dời 238 → 248.
 - Còn lại: soát tay các dòng «Có test» chưa soát; người dùng xem §4 của bảng (6 điểm, gồm `admin.test.ts` không chạy CI,
   FR-FEE-01 chưa có test, FR-TKT-04 lệch trạng thái, số lượt QR mặc định).
 - Bảng chỉ chứng minh truy vết tới test tự động, không thay biên bản nghiệm thu.

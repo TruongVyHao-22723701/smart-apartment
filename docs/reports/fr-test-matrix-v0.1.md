@@ -1,6 +1,6 @@
 # Bảng FR → kiểm thử (RC 04/12) — v0.1, BẢN NHÁP chờ người dùng duyệt
 
-**Ngày:** 01/12/2026 · **Mã được kiểm:** `main` tại `534d109` · **Nguồn FR:** `docs/requirements/srs-v0.1.md` §4 (146 FR).
+**Ngày:** 01/12/2026 · **Mã được kiểm:** `main` tại `534d109` (trích dẫn vào `FeePages.test.tsx` đã dời theo `432d920`) · **Nguồn FR:** `docs/requirements/srs-v0.1.md` §4 (146 FR).
 Tài liệu này là bảng truy vết, không phải kết quả nghiệm thu và không đổi yêu cầu nào.
 
 ## 1. Cách lập và mức tin cậy
@@ -117,7 +117,7 @@ Dấu † = tệp không chạy trong CI; dấu ‡ = e2e, chỉ chạy trên `m
 | Yêu cầu: FR-FEE-08 | Một phần | `A/fee/batch.test.ts:439`<br>`A/fee/batch.test.ts:421` | Chặn sửa sau phát hành kiểm ở tầng DB, chưa qua API; chưa kiểm nhánh chưa đóng sổ |
 | Yêu cầu: FR-FEE-09 | Một phần | `A/fee/issue-policy.test.ts:78`<br>`A/fee/fee.calculator.test.ts:127` | Chưa kiểm dòng bổ sung tham chiếu kỳ gốc và chia theo by_days khi có chỉ số bổ sung |
 | Yêu cầu: FR-FEE-10 | Một phần | `A/fee/fee.calc.test.ts:83`<br>`A/fee/fee.calculator.test.ts:167` | Chưa khẳng định không có phí trễ hạn tự động; mới kiểm VAT và làm tròn mặc định |
-| Yêu cầu: FR-FEE-11 | Có test | `A/fee/batch.test.ts:256`<br>`W/fee/FeePages.test.tsx:238` | — |
+| Yêu cầu: FR-FEE-11 | Có test | `A/fee/batch.test.ts:256`<br>`W/fee/FeePages.test.tsx:248` | — |
 
 ### MTR
 
