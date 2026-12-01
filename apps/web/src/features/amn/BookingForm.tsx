@@ -39,6 +39,16 @@ export function BookingForm({
   const [retry, setRetry] = useState(0);
   const attempt = useRef<{ body: string; key: string } | null>(null);
   const amenity = amenities.find((a) => a.id === amenityId);
+  // The rule shown must be the one in force on the chosen day.
+  const rule =
+    amenity?.next_rule && date >= amenity.next_rule.effective_from
+      ? amenity.next_rule
+      : (amenity?.rule ?? null);
+
+  // After any booking change (a cancel, say) the next confirm is a new request, never a replay.
+  useEffect(() => {
+    attempt.current = null;
+  }, [revision]);
 
   useEffect(() => {
     setSlot(null);
@@ -116,7 +126,11 @@ export function BookingForm({
         onBooked();
       }
     } catch (error) {
-      setProblem(problemOf(error));
+      setProblem(
+        error instanceof ApiProblem && error.status === 404 && units.length > 1
+          ? { message: 'Tiện ích này không thuộc tòa của căn đã chọn. Hãy chọn căn khác.' }
+          : problemOf(error),
+      );
       // A refusal means the picture is out of date (slot taken, closed, quota): read it again.
       if (error instanceof ApiProblem && error.status < 500) {
         attempt.current = null;
@@ -173,7 +187,7 @@ export function BookingForm({
           </SelectField>
         )}
       </div>
-      {ruleNotes(amenity?.rule ?? null).map((note) => (
+      {ruleNotes(rule).map((note) => (
         <p key={note} className="text-muted">
           {note}
         </p>

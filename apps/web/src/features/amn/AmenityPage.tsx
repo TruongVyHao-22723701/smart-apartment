@@ -33,7 +33,8 @@ export function AmenityPage() {
 
 function Amenities({ roles, units }: { roles: string[]; units: string[] }) {
   const api = useMemo(() => createSessionApi(() => window.location.assign('/login')), []);
-  const resident = roles.includes('RESIDENT') && units.length > 0;
+  const catalogueAllowed = roles.includes('RESIDENT');
+  const resident = catalogueAllowed && units.length > 0;
   const clerk = roles.includes('ADMIN_CSKH');
   const head = roles.includes('BQL_HEAD');
   const [amenities, setAmenities] = useState<Amenity[]>([]);
@@ -44,6 +45,7 @@ function Amenities({ roles, units }: { roles: string[]; units: string[] }) {
   const names = useMemo(() => new Map(amenities.map((a) => [a.id, a.name])), [amenities]);
 
   useEffect(() => {
+    if (!catalogueAllowed) return;
     const abort = new AbortController();
     api.client
       .GET('/amenities', { signal: abort.signal })
@@ -67,7 +69,7 @@ function Amenities({ roles, units }: { roles: string[]; units: string[] }) {
         });
       });
     return () => abort.abort();
-  }, [api, catalogue]);
+  }, [api, catalogue, catalogueAllowed]);
 
   return (
     <main className="mx-auto max-w-5xl space-y-8 p-4 lg:p-8">
@@ -81,8 +83,9 @@ function Amenities({ roles, units }: { roles: string[]; units: string[] }) {
           nhận.
         </p>
       </header>
-      <DataRegion state={state}>
-        <div className="space-y-8">
+      {/* GET /amenities is for residents only (api-contract §8.11): staff lists never wait for it. */}
+      {catalogueAllowed && (
+        <DataRegion state={state}>
           {resident && (
             <BookingForm
               api={api}
@@ -92,27 +95,28 @@ function Amenities({ roles, units }: { roles: string[]; units: string[] }) {
               onBooked={changed}
             />
           )}
-          {head && (
-            <MaintenanceSection
-              api={api}
-              amenities={amenities}
-              onChanged={() => {
-                setCatalogue((n) => n + 1);
-                changed();
-              }}
-            />
-          )}
-          <BookingList
-            api={api}
-            title={clerk || head ? 'Lượt đặt trong phạm vi' : 'Lượt đặt của căn'}
-            names={names}
-            ownUnits={units}
-            clerk={clerk}
-            revision={revision}
-            onChanged={changed}
-          />
-        </div>
-      </DataRegion>
+        </DataRegion>
+      )}
+      {head && (
+        <MaintenanceSection
+          api={api}
+          amenities={catalogueAllowed ? amenities : null}
+          revision={revision}
+          onChanged={() => {
+            setCatalogue((n) => n + 1);
+            changed();
+          }}
+        />
+      )}
+      <BookingList
+        api={api}
+        title={clerk || head ? 'Lượt đặt trong phạm vi' : 'Lượt đặt của căn'}
+        names={names}
+        ownUnits={units}
+        clerk={clerk}
+        revision={revision}
+        onChanged={changed}
+      />
     </main>
   );
 }

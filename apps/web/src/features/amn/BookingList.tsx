@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ApiProblem, ProblemNotice, problemOf, type UiProblem } from '../../app/problems';
 import {
   Button,
@@ -74,8 +74,13 @@ export function BookingList({
   );
   const [busy, setBusy] = useState(false);
   const [retry, setRetry] = useState(0);
+  const [more, setMore] = useState(false);
+  /** Bumped on every reload: a late "load more" of an older list is dropped. */
+  const generation = useRef(0);
 
   useEffect(() => {
+    generation.current++;
+    setMore(false);
     const abort = new AbortController();
     setState({ kind: 'loading' });
     api.client
@@ -107,14 +112,19 @@ export function BookingList({
   }, [api, status, revision, retry]);
 
   const loadMore = async (cursor: string) => {
+    const mine = generation.current;
+    setMore(true);
     try {
       const { data } = await api.client.GET('/amenity-bookings', {
         params: { query: { limit: 25, cursor, status: status || undefined } },
       });
+      if (mine !== generation.current) return;
       setItems((cur) => [...cur, ...(data?.items ?? [])]);
       setNext(data?.next_cursor ?? null);
     } catch (error) {
-      setProblem(problemOf(error, 'GET'));
+      if (mine === generation.current) setProblem(problemOf(error, 'GET'));
+    } finally {
+      if (mine === generation.current) setMore(false);
     }
   };
 
@@ -241,7 +251,7 @@ export function BookingList({
             },
           ]}
         />
-        <LoadMore nextCursor={next} onLoad={loadMore} />
+        <LoadMore nextCursor={next} loading={more} onLoad={loadMore} />
       </DataRegion>
       <Dialog
         open={asked !== null}

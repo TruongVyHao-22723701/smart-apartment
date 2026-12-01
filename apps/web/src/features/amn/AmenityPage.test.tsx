@@ -133,13 +133,14 @@ describe('UF-B9 head', () => {
     await screen.findByText('Căn đang nợ phí (không chặn đặt)');
     expect(screen.queryByRole('button', { name: 'Hủy lượt' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Xác nhận đặt' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Đóng để bảo trì: Sân cầu lông' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Đóng để bảo trì: Tiện ích 5' }));
     await screen.findByText(/Đóng sẽ hủy 1 lượt đặt sắp tới/);
     fireEvent.click(screen.getByRole('button', { name: 'Đóng tiện ích' }));
     expect(mocked.post).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText(/Lý do/), { target: { value: 'Sửa sàn' } });
     fireEvent.click(screen.getByRole('button', { name: 'Đóng tiện ích' }));
-    await screen.findByText('Đã đóng Sân cầu lông, hủy 1 lượt đặt.');
+    await screen.findByText('Đã đóng Tiện ích 5, hủy 1 lượt đặt.');
+    expect(mocked.get.mock.calls.some(([path]) => path === '/amenities')).toBe(false);
     expect((mocked.post.mock.calls[0]![1] as { body: unknown }).body).toEqual({
       closed: true,
       reason: 'Sửa sàn',
