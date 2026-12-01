@@ -160,6 +160,15 @@ export class DesignateConfirmerDto {
   user_id!: string;
 }
 
+export class ConfirmerDto {
+  @ApiProperty({ description: 'Mã tài khoản BQL hoặc Kỹ thuật' }) user_id!: string;
+  @ApiProperty({ type: String, nullable: true }) full_name!: string | null;
+}
+
+export class ConfirmerListDto {
+  @ApiProperty({ type: [ConfirmerDto] }) items!: ConfirmerDto[];
+}
+
 export class LinkTicketDto {
   @ApiProperty()
   @Matches(ID)

@@ -10,8 +10,10 @@ thêm **một dòng** vào đầu `docs/plan/state-history.md` §1 và sửa dò
 **Next:** merge #210 → #208 → #212, #207 → #211 → QA2526-01 (người dùng chọn A) và follow-up Thấp · code freeze tối 03/12 · RC 04/12.
 Coordinator merge theo D-110 nới bởi D-137; bàn giao: `docs/plan/handoff-coordinator.md`.
 
+DEP-02/03 (D-141): workflow `deploy`, seed online và hướng dẫn `ops/deploy/README.md` ở PR từ `claude/dep-02-03-9b7057`; chưa chạy trên VPS thật. Còn: sửa `checks` (typecheck), xem `docs/plan/handoff-dep-02-03.md`.
+
 ## Chờ người dùng
-- VPS + domain + Cloudflare + secret trên VPS (gồm khóa VAPID), cho DEP-02/03 (`ops/deploy/README.md`); cách nạp dữ liệu tổng hợp lên môi trường online (DEP-03);
+- VPS + domain + Cloudflare, Environment + secret (gồm khóa VAPID) theo `ops/deploy/README.md`;
 - Thiết bị thật (`L0B-11`, PoC-6): HTTPS demo, cài PWA, camera/QR trên Android và iPhone, Web Push;
 - Xác nhận RV-03 (#185), UI-07, quy tắc quét QR cho việc bảo trì quá hạn (handoff coordinator);
 - CR-L (`ticket.close`) và DR-06…18 chưa xác nhận (`docs/plan/kickoff-review-v0.1.md` §D).

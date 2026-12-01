@@ -12,6 +12,7 @@ import { ApiProblemResponses } from '../../platform';
 import {
   AssignResponderDto,
   CloseIncidentDto,
+  ConfirmerListDto,
   DesignateConfirmerDto,
   DowngradeDecisionDto,
   DowngradeRequestDto,
@@ -183,6 +184,21 @@ export class IncidentController {
     @Headers('idempotency-key') key: string | undefined,
   ): Promise<IncidentDetailDto> {
     return this.incidents.assign(actor, id, body, info(req, key));
+  }
+
+  @RequireAction('incident.designate_confirmer')
+  @Get('incidents/:id/confirmers')
+  @ApiOperation({
+    summary: 'BQL/Kỹ thuật chỉ định xác nhận phục hồi được: mã tài khoản và họ tên',
+  })
+  @ApiOkResponse({ type: ConfirmerListDto })
+  @ApiProblemResponses(401, 403, 404, 409)
+  confirmers(
+    @CurrentActor() actor: Actor,
+    @Param('id') id: string,
+    @Req() req: EmgRequest,
+  ): Promise<ConfirmerListDto> {
+    return this.incidents.confirmers(actor, id, info(req).requestId);
   }
 
   @RequireAction('incident.designate_confirmer')
