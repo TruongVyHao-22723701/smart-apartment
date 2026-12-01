@@ -226,6 +226,11 @@ export function RoleShell() {
                 Cảnh báo bất thường nước
               </Link>
             )}
+          {(role?.code === 'ADMIN_CSKH' || role?.code === 'BQL_HEAD') && (
+            <Link className="block min-h-12 py-3 text-teal-800 underline" to="/staff/faq-documents">
+              Tài liệu hỏi đáp
+            </Link>
+          )}
           <Link className="block min-h-12 py-3 text-teal-800 underline" to="/change-password">
             Đổi mật khẩu
           </Link>
