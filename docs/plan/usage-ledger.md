@@ -6,3 +6,4 @@
 - 01/12/2026 · 82a1324e | sonnet-5-5 | calls 66 | ctx đầu 80k / TB 137k / max 181k | cache-read 8.7M | out 78k | lỗi 0 | start_session 0 | 9m | claude/friendly-gagarin-c43f63
 - 01/12/2026 · cd44d923 | sonnet-5-5 | calls 85 | ctx đầu 80k / TB 168k / max 233k | cache-read 13.8M | out 108k | lỗi 0 | start_session 0 | 24m | claude/suspicious-haslett-39677c
 - 01/12/2026 · ae203ebf | sonnet-5-5 | calls 91 | ctx đầu 80k / TB 123k / max 166k | cache-read 10.9M | out 75k | lỗi 2 | start_session 1 | 19m | main
+- 01/12/2026 · ecf317a8 | sonnet-5-5 | calls 107 | ctx đầu 82k / TB 177k / max 243k | cache-read 18.5M | out 106k | lỗi 1 | start_session 0 | 26m | claude/lucid-bassi-8ee29e

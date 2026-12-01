@@ -79,3 +79,4 @@ Cập nhật bằng skill `session-retro`. Định dạng: `[tag] điều xảy 
 - [thiết kế] #195 bắt quét QR mà chính vai bị kiểm được cấp mã, và mã ca nhập tự do không quét được (spec demo trên `main` dùng `CA_SANG`) → thêm một cổng nghiệp vụ thì soát ai tạo được "bằng chứng", mọi giá trị đầu vào cổng đó đọc, và spec e2e (chỉ chạy trên `main`).
 - [lỗi] Ca test thêm vội dùng mô tả 'Hộ' ngắn hơn MinLength(5) → CI đỏ thêm một vòng; dữ liệu test phải thỏa DTO, kiểm trước khi push khi không chạy test cục bộ.
 - [quy-trình] Hai PR cùng xanh, một cần e2e: merge PR đã đạt CI + e2e trước, `sync:main` PR còn lại rồi chạy e2e một lần trên bản gộp.
+- [lỗi] Đề bài ghi 'API trả thêm họ tên' nhưng endpoint chưa tồn tại → grep route trước khi ước lượng. Nhánh tạo từ `origin/main` có upstream là main: `git branch --unset-upstream` rồi `git push -u origin <nhánh>` trước `sync:main --push`.
