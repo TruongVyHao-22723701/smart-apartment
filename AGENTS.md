@@ -158,6 +158,18 @@ Do not hand-edit `research/decision-log.md`. Run `check` before finishing.
   same sections in `docs/plan/handoff-<task>.md`.
 - Before ending a task, leave a short checkpoint at the end of the output file:
   done, decisions, open questions, next step.
+- **Merge hygiene (D-138), parallel PRs:**
+  - New migration name = real UTC time at creation (`date -u +%Y%m%d%H%M%S`), never a rounded value
+    (`…0000`): rounded stamps collided three times on 01/12/2026.
+  - Never hand-merge generated files (`schema.ts`, `openapi.json`, `api/schema.ts`) and never rebase +
+    force push. Run `npm run sync:main -- --push`: merges `origin/main`, takes main's generated files,
+    renames branch migrations that sort at or before main's newest, regenerates, commits, pushes the PR
+    branch. Only hand-written conflicts stop it (resolve, `git add`, rerun with `--continue`).
+  - Run it before reporting a PR ready and whenever the coordinator says `main` moved.
+  - Coordinator merges one PR at a time; right after each merge it tells every other open PR's owner to
+    run `sync:main`. PRs without migrations or API changes merge first.
+  - Shared registries (router, RoleShell menu, `app.module.ts`, grants): add entries at the end, one per
+    line, no reordering or reformatting of existing lines.
 
 - **Codex (D-096):** không dùng Advisor, không tự động gọi model khác để tham vấn.
   Codex trực tiếp kiểm chứng bằng tài liệu nguồn và kiểm thử; quyền duyệt của người dùng không đổi.
