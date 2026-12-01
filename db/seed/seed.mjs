@@ -18,6 +18,7 @@ import {
   units,
 } from './data.mjs';
 import { APPROVED_VALUES, EFFECTIVE_FROM, TECHNICAL_VALUES, WATER_TIERS } from './cfg-data.mjs';
+import { AMENITIES, DEMO_BUILDING, KB_DOCUMENTS } from './demo-data.mjs';
 
 // Same parameters as apps/api/src/auth/password.ts (ARGON2_OPTIONS); a test checks they agree.
 export const ARGON2_OPTIONS = {
@@ -49,6 +50,63 @@ async function assertEmpty(client) {
         `Bảng ${tablename} đã có dữ liệu: chạy npm run db:reset thay vì seed chồng lên DB cũ.`,
       );
     }
+  }
+}
+
+/**
+ * Amenities and approved FAQ documents of demo-data.mjs (QA-30, QA-31). Documents take the same shape as
+ * in the application: written by Hành chính/CSKH, approved by the BQL head (maker != checker).
+ */
+async function seedDemo(client, { projectId, buildingId, sysadminId, authorId, approverId }) {
+  for (const { name, rule } of AMENITIES) {
+    const { rows } = await client.query(
+      'INSERT INTO amenity (project_id, building_id, name, created_at) VALUES ($1, $2, $3, $4) RETURNING id',
+      [projectId, buildingId, name, SEED_TIME],
+    );
+    await client.query(
+      `INSERT INTO amenity_rule (amenity_id, effective_from, mode, open_time, close_time, slot_minutes, capacity,
+                                 quota_count, quota_period, requires_approval, cancel_before_minutes, rules_text,
+                                 created_by, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
+      [
+        rows[0].id,
+        SEED_DATE,
+        rule.mode,
+        rule.openTime,
+        rule.closeTime,
+        rule.slotMinutes,
+        rule.capacity,
+        rule.quotaCount,
+        rule.quotaPeriod,
+        rule.requiresApproval,
+        rule.cancelBeforeMinutes,
+        rule.rulesText,
+        sysadminId,
+        SEED_TIME,
+      ],
+    );
+  }
+  for (const doc of KB_DOCUMENTS) {
+    const document = await client.query(
+      `INSERT INTO kb_document (code, title, owner_user_id, scope_building_id, created_at)
+       VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+      [doc.code, doc.title, authorId, buildingId, SEED_TIME],
+    );
+    const version = await client.query(
+      `INSERT INTO kb_document_version (document_id, version_no, body, effective_from, created_by)
+       VALUES ($1, 1, $2, $3, $4) RETURNING id`,
+      [document.rows[0].id, doc.body, SEED_DATE, authorId],
+    );
+    await client.query(
+      `INSERT INTO approval_request (subject_type, subject_id, building_id, step, step_role, status,
+                                     requested_by, decided_by, decided_at, created_at)
+       VALUES ('kb_document_version', $1, $2, 1, 'BQL_HEAD', 'approved', $3, $4, $5, $5)`,
+      [version.rows[0].id, buildingId, authorId, approverId, SEED_TIME],
+    );
+    await client.query(
+      `UPDATE kb_document_version SET status = 'approved', approved_by = $2, approved_at = $3 WHERE id = $1`,
+      [version.rows[0].id, approverId, SEED_TIME],
+    );
   }
 }
 
@@ -251,6 +309,13 @@ export async function seed() {
         [EFFECTIVE_FROM, t.tier, t.from, t.to, t.price, tierRequest, bqlId],
       );
     }
+    await seedDemo(client, {
+      projectId: project.rows[0].id,
+      buildingId: buildingId[DEMO_BUILDING],
+      sysadminId,
+      authorId: userIdByLogin[ACCOUNTS.find((a) => a.role === 'ADMIN_CSKH').login],
+      approverId: bqlId,
+    });
     await client.query('COMMIT');
     return result;
   } catch (err) {
@@ -264,7 +329,7 @@ export async function seed() {
 /** Prints the login → password table once; nothing is printed in CI and nothing is written to disk. */
 export function printCredentials(accounts) {
   console.log(
-    `Đã seed dữ liệu tổng hợp: 1 dự án, ${BUILDINGS.length} tòa, ${units().length} căn, ${PEOPLE.length} cá nhân, ${RESIDENCIES.length} quan hệ cư trú, ${accounts.length} tài khoản.`,
+    `Đã seed dữ liệu tổng hợp: 1 dự án, ${BUILDINGS.length} tòa, ${units().length} căn, ${PEOPLE.length} cá nhân, ${RESIDENCIES.length} quan hệ cư trú, ${accounts.length} tài khoản, ${AMENITIES.length} tiện ích, ${KB_DOCUMENTS.length} tài liệu hỏi đáp (tòa ${DEMO_BUILDING}).`,
   );
   if (quiet()) return;
   console.log('Tài khoản dev (mật khẩu ngẫu nhiên, chỉ hiện một lần):');
