@@ -156,16 +156,9 @@ nano /srv/sa/staging.env   # sửa IMAGE_OWNER; làm tương tự với prod.env
 
 ## 5. GitHub: Environments và secret
 
-> **TẠM (01/12/2026): giả định tài khoản có GitHub Pro hoặc Team.** Người dùng chưa chọn gói; kiểm lại ở trang Billing trước khi làm.
-
-Theo tài liệu GitHub (đọc ngày 01/12/2026:
-<https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments>), với repo **private**:
-
-| Tính năng | Free | Pro / Team |
-|---|---|---|
-| Environment, environment secret | không dùng được | được |
-| Giới hạn nhánh được triển khai | không dùng được | được |
-| Required reviewers, wait timer | không | không (chỉ gói Enterprise) |
+**Yêu cầu: gói GitHub Pro trở lên** (repo private cần gói này để có Environment secret và giới hạn nhánh được triển khai). Required reviewers
+cho repo private chỉ có ở Enterprise (tài liệu GitHub, đọc ngày 01/12/2026:
+<https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments>).
 
 Vì không có required reviewers, **"duyệt tay" prod là: tự chạy workflow bằng tay và gõ đúng `prod <tag>`, chỉ từ nhánh `main`**
 (người dùng chốt 01/12/2026). Đây không phải duyệt hai người: ai có quyền ghi repo đều chạy được. Bước kiểm nhánh viết trong workflow
@@ -188,11 +181,6 @@ Thao tác (Settings → Environments), làm cho **cả** `staging` và `prod`, *
 4. Chỉ khi SSH không ở cổng 22: thêm environment **variable** `DEPLOY_PORT`.
 5. Không tạo repository secret trùng tên (workflow của mọi nhánh đọc được). Cất xong thì xóa tệp khóa riêng trên máy, hoặc chỉ giữ trong
    trình quản lý mật khẩu.
-
-**Nếu tài khoản là Free:** không có Environment secret cho repo private. **Đừng** tự chuyển sang repository secret: D-116 quy định secret
-chỉ ở GitHub Environments hoặc trên VPS. Cách mặc định, không cần đổi gì: **triển khai tay trên VPS** (§8), khi đó không secret nào nằm trên
-GitHub. Hai cách còn lại cần bạn quyết: nâng lên Pro (có chi phí), hoặc repository secret (mọi người có quyền ghi đọc được khóa VPS qua một
-nhánh bất kỳ; phải ghi quyết định mới trước).
 
 ## 6. Lần đầu (theo đúng thứ tự)
 
@@ -239,7 +227,7 @@ Tài khoản `doimatkhau` bị buộc đổi mật khẩu ở lần đăng nhậ
 Prod luôn cần ô `confirm` đúng `prod <tag>`. Lịch sử tag: `/srv/sa/state/<env>.history`. Workflow chép script và compose từ `main` hiện tại
 (kể cả khi rollback), image theo tag.
 
-**Triển khai tay trên VPS** (tài khoản Free, hoặc GitHub không dùng được): trên máy của bạn, đóng gói script từ `main`, chép lên VPS:
+**Triển khai tay trên VPS** (khi GitHub Actions không dùng được): trên máy của bạn, đóng gói script từ `main`, chép lên VPS:
 
 ```powershell
 git fetch origin

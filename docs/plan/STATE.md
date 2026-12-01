@@ -13,7 +13,7 @@ Coordinator merge theo D-110 nới bởi D-137; bàn giao: `docs/plan/handoff-co
 DEP-02/03 (D-141): workflow `deploy`, seed online và hướng dẫn `ops/deploy/README.md` ở PR từ `claude/dep-02-03-9b7057`; chưa chạy trên VPS thật.
 
 ## Chờ người dùng
-- VPS + domain + Cloudflare, Environment + secret (gồm khóa VAPID) theo `ops/deploy/README.md`; xác nhận gói GitHub (A32, đang tạm giả định Pro/Team);
+- VPS + domain + Cloudflare, Environment + secret (gồm khóa VAPID) theo `ops/deploy/README.md`;
 - Thiết bị thật (`L0B-11`, PoC-6): HTTPS demo, cài PWA, camera/QR trên Android và iPhone, Web Push;
 - Xác nhận RV-03 (#185), UI-07, quy tắc quét QR cho việc bảo trì quá hạn (handoff coordinator);
 - CR-L (`ticket.close`) và DR-06…18 chưa xác nhận (`docs/plan/kickoff-review-v0.1.md` §D).
