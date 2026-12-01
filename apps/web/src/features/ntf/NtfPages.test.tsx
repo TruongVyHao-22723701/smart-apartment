@@ -3,8 +3,12 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AlertsPage } from './AlertsPage';
 import { ResidentInboxPage } from './ResidentInboxPage';
+import { StaffNoticesPage } from './StaffNoticesPage';
 
 const mocked = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
+vi.mock('../auth/session', () => ({
+  useSession: () => ({ user: { id: '1', roles: [{ role_code: 'ADMIN_CSKH' }] } }),
+}));
 vi.mock('../auth/session-api', () => ({
   createSessionApi: () => ({ client: { GET: mocked.get, POST: mocked.post } }),
 }));
@@ -87,5 +91,41 @@ describe('staff alerts', () => {
     expect(await screen.findByText('Thông báo còn người chưa đọc')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Đánh dấu đã đọc' }));
     await waitFor(() => expect(screen.getByText('Không có cảnh báo.')).toBeTruthy());
+  });
+});
+
+describe('HC-12 staff notices', () => {
+  const show = () =>
+    render(
+      <MemoryRouter>
+        <StaffNoticesPage />
+      </MemoryRouter>,
+    );
+
+  it('does not stay loading when a filter change repeats the current value', async () => {
+    mocked.get.mockResolvedValue({ data: { items: [], next_cursor: null } });
+    show();
+    expect(await screen.findByText('Chưa có thông báo nào.')).toBeTruthy();
+    // jsdom, like Playwright selectOption, can report a change that keeps the value.
+    fireEvent.change(screen.getByLabelText('Lọc theo trạng thái'), { target: { value: '' } });
+    expect(screen.queryByText('Đang tải dữ liệu…')).toBeNull();
+    expect(screen.getByText('Chưa có thông báo nào.')).toBeTruthy();
+    expect(mocked.get).toHaveBeenCalledTimes(1);
+  });
+
+  it('requests a failed next page again', async () => {
+    const row = { ...notice, paper_posted_at: null };
+    mocked.get
+      .mockResolvedValueOnce({ data: { items: [row], next_cursor: 'c1' } })
+      .mockRejectedValueOnce(new TypeError('network'))
+      .mockResolvedValue({
+        data: { items: [{ ...row, id: '8', title: 'Họp cư dân' }], next_cursor: null },
+      });
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Tải thêm' }));
+    await screen.findByRole('alert');
+    fireEvent.click(await screen.findByRole('button', { name: 'Tải thêm' }));
+    expect(await screen.findByText('Họp cư dân')).toBeTruthy();
+    expect(screen.getByText('Cắt nước đột xuất')).toBeTruthy();
   });
 });

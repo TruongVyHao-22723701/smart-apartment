@@ -60,8 +60,12 @@ export function StaffNoticesPage() {
   const [next, setNext] = useState<string | null>(null);
   const [cursor, setCursor] = useState<string>();
   const [status, setStatus] = useState('');
-  const [loading, setLoading] = useState(true);
   const [revision, setRevision] = useState(0);
+  // The request the page last got an answer for. "Loading" is derived from it, never set by hand: a
+  // change event that repeats the current value starts no new request, so a flag would stick.
+  const requestKey = `${status}:${cursor ?? ''}:${revision}`;
+  const [loadedKey, setLoadedKey] = useState<string>();
+  const loading = loadedKey !== requestKey;
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<UiProblem | null>(null);
   const [message, setMessage] = useState('');
@@ -93,14 +97,13 @@ export function StaffNoticesPage() {
         if (!abort.signal.aborted) setProblem(problemOf(error, 'GET'));
       })
       .finally(() => {
-        if (!abort.signal.aborted) setLoading(false);
+        if (!abort.signal.aborted) setLoadedKey(requestKey);
       });
     return () => abort.abort();
-  }, [api, status, cursor, revision]);
+  }, [api, status, cursor, revision, requestKey]);
 
   function refresh() {
     setCursor(undefined);
-    setLoading(true);
     setRevision((n) => n + 1);
   }
   async function act(run: () => Promise<unknown>, done: string) {
@@ -165,7 +168,6 @@ export function StaffNoticesPage() {
               label="Lọc theo trạng thái"
               value={status}
               onChange={(e) => {
-                setLoading(true);
                 setCursor(undefined);
                 setStatus(e.target.value);
               }}
@@ -316,8 +318,9 @@ export function StaffNoticesPage() {
           nextCursor={next}
           loading={loading}
           onLoad={(c) => {
-            setLoading(true);
-            setCursor(c);
+            // The same cursor again is a retry of a failed page: it needs a new request.
+            if (c === cursor) setRevision((n) => n + 1);
+            else setCursor(c);
           }}
         />
       </DataRegion>
