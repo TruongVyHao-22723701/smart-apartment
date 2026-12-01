@@ -257,7 +257,7 @@ lát (ASK nghiệp vụ/bảo mật vẫn dừng); (2) Codex chạy liên tục 
 
 ## D. One-Time Decision Package
 
-**Trạng thái (05/11/2026):** DR-01…DR-05 **đã duyệt** (D-116); DR-06…DR-08 **đã duyệt** (D-123, 05/11/2026); DR-09 (gói QR) chờ; DR-10…DR-18 còn chờ.
+**Trạng thái (02/12/2026):** DR-01…DR-05 duyệt ở D-116; DR-06…DR-08 ở D-123 (SePay sau đó hoãn, D-136 Q4); còn lại theo bảng "Trạng thái 02/12" ngay dưới bảng chính. **Còn chờ người dùng: DR-09, DR-16.**
 
 Các mục đã APPROVED không hỏi lại. "Blocker" = chặn workstream nêu trong cột Impact. Hạn = mốc cần quyết.
 
@@ -281,6 +281,21 @@ Các mục đã APPROVED không hỏi lại. "Blocker" = chặn workstream nêu 
 | DR-16 | Kho backup ngoài máy | R2 / Backblaze / máy nhóm | Kho đối tượng ngoài máy, mã hóa trước khi đẩy (giá chưa kiểm) | NFR-12 | Không | DEP-04 |
 | DR-17 | Các mục đang chờ | CR-C (422), CR-L (`ticket.close`), U1, DN-1…DN-4, AQ-08/AQ-12/SEC-10/DM-09 | Duyệt theo mặc định đã đề xuất trong từng tài liệu | Theo lát | Không (đến lát tương ứng) | Trước lát dùng |
 | DR-18 | Plan rev.2 | Thêm §C vào plan (workstream, mốc, lịch) | Duyệt sau DR-01…05 | | Có (theo dõi tiến độ) | Sau DR-01…05 |
+
+**Trạng thái 02/12 (DR-09…DR-18):**
+
+| Mục | Trạng thái | Nguồn |
+|---|---|---|
+| Mục DR-09 | **Chờ người dùng** (đi cùng SePay đã hoãn) | D-136 Q4, D-158 |
+| Mục DR-10 | Không làm TWA trước bảo vệ | D-158 |
+| Mục DR-11 | Chỉ PWA | D-158 |
+| Mục DR-12 | Đã bị thay: Web Push được duyệt | D-135, D-158 |
+| Mục DR-13 | Buổi thử SUS chưa làm, ghi vào hạn chế | D-136 Q11, D-156 |
+| Mục DR-14 | Giám sát tối giản | D-158 |
+| Mục DR-15 | Một VPS, hai Compose project (đã nằm trong quyết định host) | D-116 |
+| Mục DR-16 | **Chờ người dùng** (chi phí kho backup); D-136 Q8 đã nêu sao lưu kéo về máy nhóm có mã hóa | D-136, D-158 |
+| Mục DR-17 | CR-L: CR-009. CR-C, U1, DN-1…DN-3, SEC-10: mã khớp, đã ghi (chữ 422 và data-model §6A chưa sửa). DN-4 không phát sinh; AQ-08 chốt ở D-124/D-134; AQ-12 ở D-127. **Còn mở: DM-09/SEC-09** (mã cho Kế toán/Thủ quỹ phạm vi tòa thấy hàng chờ của tòa, khác mặc định "chỉ global") | D-159, D-160 |
+| Mục DR-18 | Được lịch nước rút thay | D-137, D-158 |
 
 **Bạn cần cung cấp (ngoài chat, không gửi khóa qua chat):** tài khoản nhà cung cấp VPS, domain, Cloudflare, SePay do bạn tạo và giữ;
 secret nhập trực tiếp vào GitHub Environments/VPS. Claude chỉ viết cấu hình và tài liệu hướng dẫn.

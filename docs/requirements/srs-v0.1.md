@@ -1,7 +1,7 @@
 # Đặc tả yêu cầu hệ thống (SRS gọn) — v0.1 (TASK-005)
 
 **Trạng thái:** APPROVED (Gate 1, 19/10/2026, D-036, D-039 bản PlantUML; mức nghiệp vụ, ASSUMPTION và SR-xx vẫn là mặc định) · **Ngày:** 18/10/2026
-**Sửa đổi:** rev.4 — áp [CR-005](../design/cr-005-online-scope.md) theo D-116/D-117 (05/11/2026): khung "production-grade, online, dữ liệu tổng hợp"; FR-SIM-01…04 đánh dấu CUT. rev.3 — ô BQL hàng "Tạo QR khách/shipper" làm rõ quyền thu hồi theo D-099 (31/10/2026). rev.2 — NFR-12 đặt RPO/RTO theo D-098 (31/10/2026, USER DECISION). rev.1 — áp dụng [CR-001](change-request-cr-001-v0.1.md) ngày 19/10/2026 theo lệnh người dùng (D-061…D-077). Các mục CR-001 là USER DECISION; **không** phải phê duyệt Gate 3. Dòng có "(CR-001)" là nội dung mới/sửa; mục OPEN của CR-001 ghi ở §8 (SR-10…SR-14).
+**Sửa đổi:** rev.5 — áp [CR-010](change-request-cr-010-v0.1.md) theo D-136 và D-156 (02/12/2026): NFR-04, C-6, SR-06 ghi khung bảo vệ dữ liệu cá nhân đã chọn, không tuyên bố tuân thủ. rev.4 — áp [CR-005](../design/cr-005-online-scope.md) theo D-116/D-117 (05/11/2026): khung "production-grade, online, dữ liệu tổng hợp"; FR-SIM-01…04 đánh dấu CUT. rev.3 — ô BQL hàng "Tạo QR khách/shipper" làm rõ quyền thu hồi theo D-099 (31/10/2026). rev.2 — NFR-12 đặt RPO/RTO theo D-098 (31/10/2026, USER DECISION). rev.1 — áp dụng [CR-001](change-request-cr-001-v0.1.md) ngày 19/10/2026 theo lệnh người dùng (D-061…D-077). Các mục CR-001 là USER DECISION; **không** phải phê duyệt Gate 3. Dòng có "(CR-001)" là nội dung mới/sửa; mục OPEN của CR-001 ghi ở §8 (SR-10…SR-14).
 **Cơ sở cho phép:** D-031 (gỡ D-002 chỉ cho SRS + AC). **Chưa** kiến trúc, stack, ERD, API, code.
 **Đầu vào:** [process-catalog](../analysis/process-catalog-v0.1.md) (P, BR, EX, ST) · [success-criteria](../analysis/success-criteria-v0.1.md) (SC, DEMO) · [boundary](../analysis/business-domain-and-boundary-v0.1.md) · [decision-log](../../research/decision-log.md) (D-009…D-032).
 **Cấu trúc tham chiếu (PROPOSAL):** ISO/IEC/IEEE 29148 (mức chọn lọc) và ISO/IEC 25010 cho NFR; chưa đối chiếu văn bản chuẩn.
@@ -334,7 +334,7 @@ Mỗi bảng: **ID · Yêu cầu · Đợt · Ưu tiên · Truy vết · AC (Giv
 | NFR-01 | Bảo mật — xác thực | Đăng nhập bằng danh tính riêng; mật khẩu lưu dạng băm có muối; khóa tạm khi thất bại liên tiếp; phiên hết hạn | 1 | proposal §4.1 (ASVS); SC-109 | **Given** 5 lần sai liên tiếp **When** thử lần thứ 6 **Then** bị khóa tạm (số lần và thời gian cấu hình); mật khẩu không xuất hiện ở nhật ký/DB dạng rõ. **T** |
 | NFR-02 | Bảo mật — phân quyền | Kiểm quyền **phía máy chủ** cho mọi thao tác; không dựa vào ẩn giao diện | 1 | SC-109 | **Given** thao tác không có quyền **When** gọi trực tiếp **Then** từ chối. **T** |
 | NFR-03 | Bảo mật — dữ liệu | Truyền dữ liệu qua kênh mã hóa; dữ liệu nhạy cảm không ghi nhật ký ứng dụng; kiểm tra đầu vào; chống tấn công phổ biến (chọn lọc theo ASVS) | 1 | proposal §4.1 | **Given** danh sách kiểm ASVS chọn lọc **When** rà soát **Then** mỗi mục có kết quả đạt/không áp dụng kèm lý do. **R** |
-| NFR-04 | Riêng tư — PII | Dữ liệu cá nhân gắn nhãn PII; tối thiểu hóa; không PII thật trong repo/dữ liệu demo; chưa chọn luật áp dụng (A09) | 1 | D-022; BA-03; SC-413, 414 | **Given** kho mã nguồn **When** quét **Then** không có dữ liệu cá nhân thật. **R + T** |
+| NFR-04 | Riêng tư — PII | Dữ liệu cá nhân gắn nhãn PII; tối thiểu hóa; không PII thật trong repo/dữ liệu demo; khung bảo vệ dữ liệu cá nhân: Luật 91/2025/QH15 và NĐ 356/2025/NĐ-CP, không tuyên bố tuân thủ *(rev.5, CR-010; D-136)* | 1 | D-022; BA-03; SC-413, 414 | **Given** kho mã nguồn **When** quét **Then** không có dữ liệu cá nhân thật. **R + T** |
 | NFR-05 | Toàn vẹn | Giao dịch tiền và nhật ký không mất khi lỗi giữa chừng; ghi nhận tiền/lượt QR/đặt chỗ theo giao dịch nguyên tử | 1 | SC-203, 407, 422 | **Given** lỗi giữa lúc ghi thu **When** khôi phục **Then** hoặc đã ghi đủ hoặc không ghi. **T** |
 | NFR-06 | Tiền tệ, thời gian, ngôn ngữ | VND (số nguyên đồng, không sai số làm tròn); múi giờ Asia/Ho_Chi_Minh; giao diện tiếng Việt có dấu | 1 | proposal §5.6; SC-412 | **Given** phép tính phí **When** so tính tay **Then** không lệch đồng; ngày giờ hiển thị theo múi giờ. **T** |
 | NFR-07 | Khả dụng demo / online | Chạy online trên VPS staging và prod của nhóm (D-116) với dữ liệu tổng hợp; có thể khôi phục dữ liệu mẫu; sẵn sàng pilot nhưng không cam kết SLA hay vận hành với cư dân thật *(rev.4, CR-005)* | 1 | D-004; SC-431 | **Given** môi trường demo **When** nạp lại dữ liệu mẫu **Then** trạng thái đầu kịch bản được khôi phục. **T** |
@@ -356,7 +356,7 @@ Mỗi bảng: **ID · Yêu cầu · Đợt · Ưu tiên · Truy vết · AC (Giv
 | C-3 | IoT chỉ giả lập; không CCTV/barrier/BMS/thẻ vật lý/ANPR | USER · D-012, D-017 |
 | C-4 | Thanh toán thật và tiền điện sinh hoạt ngoài | USER · D-014; BA-05 |
 | C-5 | BQL chỉ trả lời khảo sát; các mục cần BQL xác nhận (Q05, Q08, Q10, C03) là **ASSUMPTION** chưa kiểm chứng | USER · D-027; BA-16 |
-| C-6 | Luật bảo vệ dữ liệu cá nhân và các điều pháp lý **chưa chọn/đối chiếu** | SOURCE CLAIM · A09, C07–C09, C13 |
+| C-6 | Khung bảo vệ dữ liệu cá nhân: Luật 91/2025/QH15 và NĐ 356/2025/NĐ-CP, **không tuyên bố tuân thủ**, chưa đối chiếu toàn văn; các điều pháp lý khác **chưa chọn/đối chiếu** *(rev.5, CR-010)* | USER DECISION D-136 (khung) · SOURCE CLAIM · C07–C09, C13 |
 | C-7 | Các giá trị giữ chỗ ((…)) là cấu hình, chưa phải số liệu nghiệp vụ | PROPOSAL |
 | C-8 | Chưa chọn kiến trúc/stack; yêu cầu viết **độc lập công nghệ** | USER · D-006 (PROPOSAL), D-031 |
 
@@ -394,7 +394,7 @@ Mỗi bảng: **ID · Yêu cầu · Đợt · Ưu tiên · Truy vết · AC (Giv
 | SR-03 | Số lần/thời gian khóa đăng nhập, độ dài mật khẩu | Cấu hình, chốt ở thiết kế | NFR-01 |
 | SR-04 | Danh sách kiểm ASVS chọn lọc cụ thể | Chốt ở TASK-007 (security design) | NFR-03 |
 | SR-05 | Ngưỡng tối thiểu số kỳ lịch sử cho A3 | Cấu hình; mặc định vài kỳ (giữ chỗ) | FR-AI-12 |
-| SR-06 | Retention và yêu cầu xóa dữ liệu cá nhân theo luật (A09) | Giữ chỗ 12 tháng cho log QR/ảnh; yêu cầu xóa chưa xác định | FR-AUD-06, EX-782 |
+| SR-06 | Retention và yêu cầu xóa dữ liệu cá nhân theo khung Luật 91/2025/QH15 và NĐ 356/2025/NĐ-CP (D-136; chưa đối chiếu điều khoản) *(rev.5, CR-010)* | Giữ chỗ 12 tháng cho log QR/ảnh; yêu cầu xóa chưa xác định | FR-AUD-06, EX-782 |
 | SR-07 | Có cần xuất chứng từ dạng PDF cho biên nhận/thông báo? | Xuất được để in; định dạng chốt ở thiết kế | FR-PAY-08 |
 | SR-08 | Danh mục tiện ích thật | Người dùng cung cấp sau | FR-AMN-01 |
 | SR-09 | Giá trị giữ chỗ (7 ngày, 3 ngày, 5 QR, 12 tháng…) | Cấu hình | nhiều FR |
