@@ -134,6 +134,25 @@ describe('MaintenancePage', () => {
     expect(screen.queryByText(/Kiểm tra áp suất/)).toBeNull();
   });
 
+  it('links the ticket of a failed item only for a role that may read it (QA-20)', async () => {
+    const done = wo('submitted');
+    const failed = {
+      ...done,
+      checklist: done.checklist.map((c) => ({ ...c, passed: false, linked_ticket_id: '42' })),
+    };
+    as('TECH');
+    serve(failed);
+    renderAt('/maintenance/work-orders/7');
+    expect(await screen.findByText('Phản ánh liên kết #42')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Phản ánh liên kết #42' })).toBeNull();
+    cleanup();
+    as('BQL_HEAD');
+    serve(failed);
+    renderAt('/maintenance/work-orders/7');
+    const link = await screen.findByRole('link', { name: 'Phản ánh liên kết #42' });
+    expect(link.getAttribute('href')).toBe('/tickets/42');
+  });
+
   it('blocks checklist submit without the required photo', async () => {
     as('TECH');
     serve(wo('in_progress'));

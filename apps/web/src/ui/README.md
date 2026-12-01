@@ -28,7 +28,8 @@ production. Trang chỉ dùng dữ liệu tổng hợp và state trong RAM, khô
   khi không `busy`, trả focus về control mở. Consumer cung cấp nút đóng.
 - `ReasonDialog`: trim lý do, chặn rỗng và focus lỗi, khóa khi `pending`, xóa
   lý do khi đóng. Consumer truyền `error` khi thất bại và quyết định đóng sau
-  phản hồi thành công; không tự gửi lại yêu cầu ghi.
+  phản hồi thành công; không tự gửi lại yêu cầu ghi. `initialReason` điền sẵn ô
+  khi mở (ví dụ lý do hệ thống ở chốt, UI-03); người dùng vẫn sửa được.
 - `ImagePicker`: consumer truyền `maxBytes` theo purpose đã duyệt; chọn một
   JPEG/PNG/WebP, xem trước bằng URL blob, giải phóng URL khi thay/bỏ/unmount.
   Không tự tải lên, không chuyển ảnh tới AI. Kiểm MIME/cỡ ở đây chỉ giúp nhập

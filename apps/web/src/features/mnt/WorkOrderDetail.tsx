@@ -46,6 +46,9 @@ export function WorkOrderDetail({
   const reload = useCallback(() => setRevision((n) => n + 1), []);
   const tech = roles.includes('TECH');
   const head = roles.includes('BQL_HEAD');
+  // `ticket.read` is for the desk and the BQL head. A Kỹ thuật reads only tickets assigned to them, and the
+  // one a failed item opens is not assigned yet (404), so they get its number as plain text.
+  const readsTickets = head || roles.includes('ADMIN_CSKH');
 
   useEffect(() => {
     let active = true;
@@ -162,7 +165,7 @@ export function WorkOrderDetail({
                 }}
               />
             ) : (
-              <ChecklistView wo={wo} />
+              <ChecklistView wo={wo} readsTickets={readsTickets} />
             )}
             {head && submitted && (
               <Button disabled={busy} onClick={() => void confirm()}>
@@ -212,7 +215,7 @@ export function WorkOrderDetail({
   );
 }
 
-function ChecklistView({ wo }: { wo: WorkOrder }) {
+function ChecklistView({ wo, readsTickets }: { wo: WorkOrder; readsTickets: boolean }) {
   return (
     <ul className="space-y-2" aria-label="Kết quả checklist">
       {wo.checklist.map((c) => (
@@ -225,14 +228,17 @@ function ChecklistView({ wo }: { wo: WorkOrder }) {
             {c.photo_required ? ' · Bắt buộc ảnh' : ''}
           </p>
           {c.note && <p>Ghi chú: {c.note}</p>}
-          {c.linked_ticket_id && (
-            <Link
-              className="inline-block min-h-12 py-3 text-teal-800 underline"
-              to={`/tickets/${c.linked_ticket_id}`}
-            >
-              Phản ánh liên kết #{c.linked_ticket_id}
-            </Link>
-          )}
+          {c.linked_ticket_id &&
+            (readsTickets ? (
+              <Link
+                className="inline-block min-h-12 py-3 text-teal-800 underline"
+                to={`/tickets/${c.linked_ticket_id}`}
+              >
+                Phản ánh liên kết #{c.linked_ticket_id}
+              </Link>
+            ) : (
+              <p>Phản ánh liên kết #{c.linked_ticket_id}</p>
+            ))}
         </li>
       ))}
     </ul>

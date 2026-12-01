@@ -69,6 +69,7 @@ export function ReasonDialog({
   onConfirm,
   pending = false,
   error,
+  initialReason = '',
   maxLength,
 }: {
   open: boolean;
@@ -77,19 +78,22 @@ export function ReasonDialog({
   onConfirm: (reason: string) => void;
   pending?: boolean;
   error?: string;
+  /** Text the field holds when the dialog opens; the user may change it. */
+  initialReason?: string;
   maxLength?: number;
 }) {
-  const [reason, setReason] = useState('');
+  const [reason, setReason] = useState(initialReason);
   const [missing, setMissing] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const submitted = useRef(false);
+  // Only while closed: a change of `initialReason` never overwrites what is being typed or sent.
   useEffect(() => {
     if (!open) {
-      setReason('');
+      setReason(initialReason);
       setMissing(false);
       submitted.current = false;
     }
-  }, [open]);
+  }, [open, initialReason]);
   useEffect(() => {
     if (!pending) submitted.current = false;
   }, [pending, error]);
