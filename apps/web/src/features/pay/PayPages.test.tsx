@@ -179,6 +179,18 @@ describe('payment entry', () => {
   });
 });
 
+describe('server failure', () => {
+  it('shows the error instead of taking the list of a smaller role', async () => {
+    mocked.get.mockImplementation(async (path: string) => {
+      if (path === '/units') throw mapProblem(500, {}, 'GET');
+      return { data: responses[path] };
+    });
+    show(<PaymentPage />);
+    expect(await screen.findByText(/Hệ thống gặp sự cố/)).toBeTruthy();
+    expect(mocked.get).not.toHaveBeenCalledWith('/reports/debt-aging', expect.anything());
+  });
+});
+
 describe('adjustments and refunds', () => {
   it('lets the head approve a pending request', async () => {
     as('BQL_HEAD');

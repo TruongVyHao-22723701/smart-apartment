@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { components } from '../../api/schema';
-import { ProblemNotice, problemOf, type UiProblem } from '../../app/problems';
+import { ApiProblem, ProblemNotice, problemOf, type UiProblem } from '../../app/problems';
 import { SelectField } from '../../ui';
 import { useSession } from '../auth/session';
 import { createSessionApi } from '../auth/session-api';
@@ -17,6 +17,9 @@ export const METHOD: Record<Method, string> = {
   bank_qr: 'QR ngân hàng',
 };
 export const methodLabel = (m: string) => METHOD[m as Method] ?? m;
+
+/** Only a refused role takes a fallback list; every other failure is shown to the user. */
+const forbidden = (error: unknown) => error instanceof ApiProblem && error.status === 403;
 
 export function useApi(): Api {
   return useMemo(() => createSessionApi(() => window.location.assign('/login')), []);
@@ -139,6 +142,7 @@ export function useBuildings(api: Api) {
     [user],
   );
   const [buildingId, setBuildingId] = useState('');
+  const [problem, setProblem] = useState<UiProblem | null>(null);
   useEffect(() => {
     let stop = false;
     const done = (list: Option[]) => {
@@ -155,12 +159,23 @@ export function useBuildings(api: Api) {
     api.client
       .GET('/buildings')
       .then(({ data }) => done(data?.items.map((b) => ({ id: b.id, label: b.name })) ?? []))
-      .catch(async () => done(fallback.length > 0 ? fallback : await owing().catch(() => [])));
+      .catch(async (error: unknown) => {
+        if (!forbidden(error)) throw error;
+        if (fallback.length > 0) return done(fallback);
+        // A role that may read neither list (BQT) ends with no building at all.
+        done(
+          await owing().catch((e: unknown) => {
+            if (!forbidden(e)) throw e;
+            return [];
+          }),
+        );
+      })
+      .catch((e: unknown) => !stop && setProblem(problemOf(e, 'GET')));
     return () => {
       stop = true;
     };
   }, [api, fallback]);
-  return { buildings: items, buildingId, setBuildingId };
+  return { buildings: items, buildingId, setBuildingId, problem };
 }
 
 /**
@@ -204,7 +219,10 @@ export function useUnits(api: Api, buildingId: string) {
       return { units, owingOnly: true };
     };
     all()
-      .catch(owing)
+      .catch((e: unknown) => {
+        if (!forbidden(e)) throw e;
+        return owing();
+      })
       .then((r) => !stop && setState({ ...r, loading: false }))
       .catch((e: unknown) => {
         if (stop) return;
@@ -231,6 +249,7 @@ export function BuildingSelect({
     <SelectField
       label="Tòa nhà"
       value={scope.buildingId}
+      error={scope.problem?.message}
       onChange={(e) => {
         scope.setBuildingId(e.target.value);
         onChange?.();

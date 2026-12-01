@@ -170,13 +170,13 @@ function Aging({ api, buildingId }: { api: Api; buildingId: string }) {
       </SelectField>
       <DataRegion
         state={
-          problem
-            ? { kind: 'error', message: problem.message, onRetry: () => void load() }
-            : !report
-              ? { kind: 'loading' }
-              : report.rows.length === 0
-                ? { kind: 'empty', message: 'Không còn khoản nợ nào.' }
-                : { kind: 'ready' }
+          !report
+            ? problem
+              ? { kind: 'error', message: problem.message, onRetry: () => void load() }
+              : { kind: 'loading' }
+            : report.rows.length === 0
+              ? { kind: 'empty', message: 'Không còn khoản nợ nào.' }
+              : { kind: 'ready' }
         }
       >
         {report && (
@@ -206,6 +206,7 @@ function Aging({ api, buildingId }: { api: Api; buildingId: string }) {
               <LoadMore
                 nextCursor={report.next_cursor}
                 loading={loading}
+                error={problem?.message}
                 onLoad={(c) => void load(c)}
               />
             )}

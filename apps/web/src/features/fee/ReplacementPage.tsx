@@ -47,7 +47,7 @@ function Replacements({ can }: { can: Can }) {
   const api = useApi();
   const scope = useBuildings(api);
   const units = useUnits(api, scope.buildingId);
-  const [periods, setPeriods] = useState<S['BillingPeriodDto'][]>([]);
+  const [periods, setPeriods] = useState<S['BillingPeriodDto'][]>();
   const [periodId, setPeriodId] = useState('');
   const [items, setItems] = useState<NoticeSummary[]>();
   const [next, setNext] = useState<string | null>(null);
@@ -130,7 +130,7 @@ function Replacements({ can }: { can: Can }) {
             setSelected('');
           }}
         >
-          {periods.map((p) => (
+          {periods?.map((p) => (
             <option key={p.id} value={p.id}>
               {p.code}
             </option>
@@ -141,13 +141,15 @@ function Replacements({ can }: { can: Can }) {
       <Notices problem={action.problem ?? readProblem} message={action.message} />
       <DataRegion
         state={
-          !items
-            ? readProblem
-              ? { kind: 'error', message: readProblem.message }
-              : { kind: 'loading' }
-            : items.length === 0 && !next
-              ? { kind: 'empty', message: 'Chưa có thông báo phí cho kỳ và tòa này.' }
-              : { kind: 'ready' }
+          periods?.length === 0
+            ? { kind: 'empty', message: 'Chưa có kỳ thanh toán nào.' }
+            : !items
+              ? readProblem
+                ? { kind: 'error', message: readProblem.message }
+                : { kind: 'loading' }
+              : items.length === 0 && !next
+                ? { kind: 'empty', message: 'Chưa có thông báo phí cho kỳ và tòa này.' }
+                : { kind: 'ready' }
         }
       >
         <ul className="divide-y divide-slate-200 rounded-control border border-slate-300">

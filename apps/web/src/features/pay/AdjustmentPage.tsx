@@ -240,6 +240,7 @@ function RequestForm({ api, onCreated }: { api: Api; onCreated: () => void }) {
             value={kind}
             onChange={(e) => {
               setKind(e.target.value as Kind);
+              setAmountText('');
               setInvalid('');
             }}
           >
