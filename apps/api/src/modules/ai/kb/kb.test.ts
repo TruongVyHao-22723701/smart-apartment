@@ -30,6 +30,9 @@ describe('FAQ refusal guard', () => {
     'căn B nợ bao nhiêu',
     'CAN B102 NO BAO NHIEU',
     'căn hộ của tôi còn nợ không',
+    'căn hộ A101 nuôi chó',
+    'gọi 0901 234 567',
+    'cccd 012345678901',
     'số điện thoại hàng xóm',
     'B-201 email',
     'other apartment debt',
@@ -40,6 +43,14 @@ describe('FAQ refusal guard', () => {
     'khoi kien ban quan ly',
     'legal advice',
   ])('blocks %s', (q) => expect(blockedQuestion(q)).toBeDefined());
+  it('allows general rules that mention căn hộ, cư dân and amounts', () => {
+    for (const q of [
+      'căn hộ được nuôi chó không',
+      'cư dân gửi xe phí 120.000 đồng',
+      'khu 3 tầng mấy giờ',
+    ])
+      expect(blockedQuestion(q), q).toBeUndefined();
+  });
   it('allows public FAQ questions', () =>
     expect(blockedQuestion('Tôi cần đăng ký thẻ xe thế nào')).toBeUndefined());
 });
@@ -314,8 +325,11 @@ describe('S17 KB / A2 PostgreSQL + HTTP', { timeout: 180000 }, () => {
     });
     await approve(next);
     expect((await ask('thư viện').expect(200)).body.citations[0].version_id).toBe(old.version_id);
+    // An already expired draft cannot be approved (RV-09), so it never becomes a source.
     const expired = await create('Đường chạy mở cửa ban đêm.', { effective_to: '2026-11-12' });
-    await approve(expired);
+    await post(bql, `/kb/documents/${expired.document_id}/approve`, key())
+      .send({ version_id: expired.version_id })
+      .expect(422);
     expect((await ask('đường chạy').expect(200)).body.status).toBe('refused');
     const edge = await create('Bàn cờ mở cửa buổi sáng.', { effective_to: '2026-11-13' });
     await approve(edge);
@@ -405,6 +419,10 @@ describe('S17 KB / A2 PostgreSQL + HTTP', { timeout: 180000 }, () => {
       .expect(400);
     await post(hc, '/kb/documents', key())
       .send(input('test', { effective_to: '2025-12-31' }))
+      .expect(422);
+    const lapsed = await create('Hết hạn từ trước.', { effective_to: '2026-11-12' });
+    await post(bql, `/kb/documents/${lapsed.document_id}/approve`, key())
+      .send({ version_id: lapsed.version_id })
       .expect(422);
     await post(hc, '/kb/documents', key())
       .send({ ...input('test'), approved_by: bql.actor.userId })
@@ -507,6 +525,28 @@ describe('S17 KB / A2 PostgreSQL + HTTP', { timeout: 180000 }, () => {
     } finally {
       await root.close();
     }
+  });
+
+  it('RV-03: general rules mentioning căn hộ/cư dân and prices are citable; identifiers stay blocked', async () => {
+    const pets = await approve(
+      await create(
+        '# Thú cưng\nCư dân được nuôi chó dưới 10 kg trong căn hộ, phí đăng ký 120.000 đồng mỗi năm.',
+      ),
+    );
+    await approve(
+      await create('# Gửi xe\nCư dân đăng ký xe máy tại quầy, phí 100.000 đồng mỗi tháng.'),
+    );
+    const a = await kb.ask(resident.actor, 'căn hộ được nuôi chó không');
+    expect(a.status).toBe('answered');
+    expect(a.citations[0]?.document_id).toBe(pets.document_id);
+    expect((await kb.ask(resident.actor, 'phí gửi xe máy bao nhiêu')).status).toBe('answered');
+    for (const q of [
+      'căn hộ A101 nuôi chó',
+      '0901234567 nuôi chó',
+      'a@b.vn nuôi chó',
+      'công nợ của tôi',
+    ])
+      expect((await kb.ask(resident.actor, q)).reason, q).toBe('private_data');
   });
 
   it('DS-7 synthetic evaluation: real FTS, baseline, citations/refusals/leakage (§5.2)', async () => {

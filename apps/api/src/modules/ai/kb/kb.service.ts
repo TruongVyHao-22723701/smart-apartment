@@ -205,6 +205,12 @@ export class KbService {
       ).find((r) => r.status === 'pending');
       if (!pending) throw conflict();
       const today = this.clock.today();
+      const lapsed = await tx.db
+        .selectFrom('kb_document_version')
+        .select(sql<boolean>`effective_to < ${today}::date`.as('lapsed'))
+        .where('id', '=', version.id)
+        .executeTakeFirst();
+      if (lapsed?.lapsed) throw invalid();
       const roles = actor.assignments
         .filter(
           (a) =>
@@ -287,7 +293,6 @@ export class KbService {
         expected && JSON.stringify(raw) === JSON.stringify(expected) ? expected : undefined,
     });
     if (result.kind === 'skipped' && result.reason === 'feature_off') return refuse('ai_disabled');
-    await this.gate.assertCanRun('a2');
     if (result.kind === 'skipped') return expected ?? refuse('insufficient_evidence');
     if (result.kind !== 'ok') return refuse('ai_unavailable');
     if (result.output.status === 'answered') {

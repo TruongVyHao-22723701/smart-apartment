@@ -21,6 +21,17 @@ export function terms(s: string): string[] {
   ].filter((t) => t.length > 1 && !STOP.has(t));
 }
 
+/** Specific identifiers only: unit code, phone, 12-digit ID, email. Generic words ("căn hộ", "cư dân")
+ * and prices are public-rule vocabulary (RV-03, PROPOSAL pending user confirmation). `q` is folded text. */
+export function hasIdentifier(q: string): boolean {
+  const digits = q.replace(/(?<=\d) (?=\d)/g, '');
+  return (
+    /\b[a-z]\s*\d{2,}\b|\bcan ho\s*[a-z]?\s*\d+\b|\bphong\s*\d{3,}\b/.test(q) ||
+    /\b(?:0|84)\d{9}\b|\b\d{12}\b/.test(digits) ||
+    q.includes('@')
+  );
+}
+
 /** Fail closed on apartment-specific/personal questions, including own-flat questions.
  * A2 is a public-regulations assistant; it has no debt/person/unit data source. */
 export function blockedQuestion(s: string): 'legal' | 'private_data' | undefined {
@@ -34,10 +45,11 @@ export function blockedQuestion(s: string): 'legal' | 'private_data' | undefined
   )
     return 'legal';
   if (
-    /\b(can (?:ho|khac|minh|ben|[a-z]|\d+)|canho|apartment|flat|unit|neighbor|neighbour|hang xom|ho khac|nha ben|nguoi khac|cu dan|cong no|du no|no bao|so dien thoai|sdt|cccd|cmnd|email|thu dien tu|ho ten|danh tinh|debt|phone|personal|resident)\b/.test(
+    /\b(can (?:khac|minh|ben|[a-z]|\d+)|neighbor|neighbour|hang xom|ho khac|nha ben|nguoi khac|cong no|du no|so du|con no|dang no|tien no|no bao|no khong|so dien thoai|sdt|cccd|cmnd|email|thu dien tu|ho ten|danh tinh|debt|phone|personal)\b/.test(
       q,
     ) ||
-    /\b[a-z]\s*\d{2,}\b|\b\d{3,}\b|@/.test(q)
+    hasIdentifier(q) ||
+    s.includes('@')
   )
     return 'private_data';
   return undefined;
@@ -51,6 +63,8 @@ export const refuse = (reason: string): FaqAnswerDto => ({
   handoff: 'Vui lòng liên hệ Ban quản lý để được hỗ trợ.',
   method: 'fts-extractive-v1',
 });
+const identifierIn = (text: string): boolean =>
+  hasIdentifier(fold(text).replace(/[^a-z0-9@]+/g, ' '));
 export interface FaqContext {
   question: string;
   candidates: KbVersionDto[];
@@ -69,8 +83,7 @@ export function extract(context: FaqContext): FaqAnswerDto {
       .filter(Boolean);
     for (const [index, part] of parts.entries()) {
       const words = new Set(terms(part));
-      if (!query.every((t) => words.has(t)) || part.length > 3000 || blockedQuestion(part))
-        continue;
+      if (!query.every((t) => words.has(t)) || part.length > 3000 || identifierIn(part)) continue;
       const heading = /^#{1,6}\s+([^\n]+)/.exec(part)?.[1];
       return {
         status: 'answered',
