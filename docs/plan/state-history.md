@@ -4,6 +4,7 @@ Nhật ký theo ngày, mới nhất ở trên. Tệp này **không** tự nạp;
 Thêm dòng mới ở đầu mục 1 khi kết thúc task; `STATE.md` chỉ giữ trạng thái hiện tại.
 
 ## 1. Nhật ký
+- 01/12/2026: coordinator 12 merge #206, #209; người dùng chọn A cho QA2526-01; dừng session và bàn giao 12 → 13 (account 2).
 - 01/12/2026: coordinator lần 11: merge #204, #205; mở QA-25/26/34, QA-09/13/33 (#207), DEP-02/03, diễn tập khôi phục, tài liệu RC (#206); bàn giao lần 12.
 - 01/12/2026: diễn tập khôi phục trên máy dev (`claude/restore-drill-lan`, không phải VPS/staging): §5 đạt sau khi sửa `restore.sh` (ảnh 502 do chủ sở hữu tệp), khôi phục §6 82 s; demo loopback đạt, thêm `start.ps1 -Subnet`; LAN/điện thoại chưa thử (firewall tắt). `docs/reports/restore-drill-0112.md`, `docs/plan/demo-checklist.md`.
 - 01/12/2026: tài liệu RC (`claude/rc-docs-d1825c`): `docs/reports/fr-test-matrix-v0.1.md` (146 FR: 82 có test, 57 một phần, 3 chưa có, 4 cắt; soát tay 14 dòng) + `rc-docs-inventory-v0.1.md` (phụ lục pháp lý, quyển, bằng chứng thiếu, 7 câu chờ người dùng); bản nháp, chưa viết quyển.
