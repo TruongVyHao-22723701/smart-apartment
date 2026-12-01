@@ -238,6 +238,7 @@ function Incidents({
               userId={userId}
               buildings={buildings}
               projectWide={projectWide}
+              readsNames={can('ADMIN_CSKH', 'BQL_HEAD')}
               board={can('BQL_HEAD')}
               onDone={() => {
                 setCreating(false);
@@ -317,13 +318,16 @@ function Incidents({
 }
 
 /**
- * The buildings an incident may be opened in, by name (QA-13). `/buildings` names them for the roles
- * that may read it; for the others (Kỹ thuật, Bảo vệ) the assigned ids are listed as they are.
- * `undefined` while the names are loading.
+ * The buildings an incident may be opened in, by name (QA-13). Only Hành chính and BQL may read
+ * `/buildings`; it is not called for Kỹ thuật and Bảo vệ (a refusal is audited), whose assigned
+ * ids are listed as they are. `undefined` while the names are loading.
  */
-function useBuildingOptions(api: Api, assigned: string[], projectWide: boolean) {
-  const [named, setNamed] = useState<components['schemas']['BuildingDto'][]>();
+function useBuildingOptions(api: Api, assigned: string[], projectWide: boolean, mayRead: boolean) {
+  const [named, setNamed] = useState<components['schemas']['BuildingDto'][] | undefined>(
+    mayRead ? undefined : [],
+  );
   useEffect(() => {
+    if (!mayRead) return;
     let live = true;
     api.client
       .GET('/buildings')
@@ -332,7 +336,7 @@ function useBuildingOptions(api: Api, assigned: string[], projectWide: boolean) 
     return () => {
       live = false;
     };
-  }, [api]);
+  }, [api, mayRead]);
   if (!named) return undefined;
   const names = new Map(named.map((b) => [b.id, b.name]));
   const ids = new Set(projectWide ? [...assigned, ...names.keys()] : assigned);
@@ -344,6 +348,7 @@ function OpenForm({
   userId,
   buildings,
   projectWide,
+  readsNames,
   board,
   onDone,
 }: {
@@ -351,10 +356,11 @@ function OpenForm({
   userId: string;
   buildings: string[];
   projectWide: boolean;
+  readsNames: boolean;
   board: boolean;
   onDone: () => void;
 }) {
-  const options = useBuildingOptions(api, buildings, projectWide);
+  const options = useBuildingOptions(api, buildings, projectWide, readsNames);
   const [chosen, setBuilding] = useState<string>();
   // An account with no building of its own must choose when there is more than one.
   const only = options?.length === 1 ? options[0]?.id : undefined;

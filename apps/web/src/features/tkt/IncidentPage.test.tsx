@@ -125,10 +125,9 @@ describe('IncidentPage (UF-X1…X3, UF-R4)', () => {
     expect(init.body.building_id).toBe('2');
   });
 
-  it('offers the assigned building when the building names cannot be read (QA-13)', async () => {
+  it('offers a guard the assigned building without asking for names (QA-13)', async () => {
     as('GUARD');
     mocked.get.mockImplementation(async (path: string) => {
-      if (path === '/buildings') throw new Error('403');
       if (path === '/emergency-contact') return { data: { phone: null, notice: 'n' } };
       return { data: { items: [incident], next_cursor: null } };
     });
@@ -137,6 +136,7 @@ describe('IncidentPage (UF-X1…X3, UF-R4)', () => {
     await screen.findByRole('option', { name: 'Tòa #1' });
     expect((screen.getByLabelText('Tòa nhà') as HTMLSelectElement).value).toBe('1');
     expect(screen.queryByLabelText('Mã tòa nhà')).toBeNull();
+    expect(mocked.get.mock.calls.map((c) => c[0])).not.toContain('/buildings');
   });
 
   it('keeps the open form away from the board of residents (BQT: summary only)', async () => {
