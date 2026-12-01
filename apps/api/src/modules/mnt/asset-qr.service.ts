@@ -38,7 +38,7 @@ export const MANUAL_PHOTO_ROLE = 'qr_manual';
 
 const SCAN = 'asset_qr.scan';
 const ASSET_TYPE = 'asset';
-/** Open tasks looked at when a scan does not name a work order (newest due date first). */
+/** Open tasks looked at when a scan does not name a work order (oldest due date first). */
 const CANDIDATES = 100;
 
 const hashToken = (token: string) => createHash('sha256').update(token, 'utf8').digest('hex');
@@ -46,6 +46,7 @@ const hashToken = (token: string) => createHash('sha256').update(token, 'utf8').
 type Refusal =
   | 'unknown_code'
   | 'replaced_code'
+  | 'own_code'
   | 'work_order_unknown'
   | 'no_work_order'
   | 'no_scope'
@@ -79,7 +80,8 @@ type StoredQr = Omit<AssetQrDto, 'token'>;
  * Equipment QR (FR-QR-01…03). A scan opens a checklist only for the assignee of the work order, on the asset of its
  * task, inside the shift hours of its due day (or of a later day once overdue), and starts the work order
  * (SD-08: `assigned → in_progress`), without which the checklist cannot be handed in. Every refusal answers the
- * same error and is audited as `qr.asset_denied` with the real reason.
+ * same error and is audited as `qr.asset_denied` with the real reason. A scan stands for presence at the equipment,
+ * so the assignee of open work on an asset gets no code of it, and nobody scans a code they issued.
  */
 @Injectable()
 export class AssetQrService {
@@ -117,6 +119,16 @@ export class AssetQrService {
       req.requestId,
     );
     return this.tx.run(async (tx) => {
+      // Before the replay: an issuer who has been given the work since does not get the code again.
+      const open = await this.openTasks(tx, assetId).execute();
+      const taskIds = open.map((t) => t.id);
+      if (await this.workOrders.holdsOpen(tx, taskIds, actor.userId))
+        throw new AppError(
+          403,
+          'QR_ISSUE_ASSIGNEE',
+          'Bạn đang được giao việc trên thiết bị này nên không được tạo mã',
+          'Nhờ Ban quản lý hoặc Kỹ thuật khác tạo mã.',
+        );
       const key = req.idempotencyKey;
       if (key !== undefined) {
         const c = await this.idempotency.claim(tx, {
@@ -154,7 +166,12 @@ export class AssetQrService {
         .execute();
       const row = await tx.db
         .insertInto('asset_qr')
-        .values({ asset_id: asset.id, token_hash: hashToken(token), created_at: now })
+        .values({
+          asset_id: asset.id,
+          token_hash: hashToken(token),
+          created_by: actor.userId,
+          created_at: now,
+        })
         .returning('id')
         .executeTakeFirstOrThrow();
       await this.audit.record(tx, {
@@ -188,7 +205,7 @@ export class AssetQrService {
       const code = await tx.db
         .selectFrom('asset_qr as q')
         .innerJoin('asset as a', 'a.id', 'q.asset_id')
-        .select(['q.asset_id', 'q.active', 'a.building_id'])
+        .select(['q.asset_id', 'q.active', 'q.created_by', 'a.building_id'])
         .where('q.token_hash', '=', hashToken(input.token))
         .executeTakeFirst();
       if (!code) throw new ScanRefused('unknown_code', { workOrderId: asked });
@@ -198,6 +215,7 @@ export class AssetQrService {
         workOrderId: asked,
       };
       if (!code.active) throw new ScanRefused('replaced_code', context);
+      if (code.created_by === actor.userId) throw new ScanRefused('own_code', context);
 
       const ids = asked === undefined ? await this.openWorkOrders(tx, code.asset_id) : [asked];
       let refusal: Refusal = asked === undefined ? 'no_work_order' : 'work_order_unknown';
@@ -309,16 +327,17 @@ export class AssetQrService {
     return inShift ? undefined : 'outside_shift';
   }
 
-  /** Work orders of the asset's tasks that are not handed in yet. */
-  private async openWorkOrders(tx: TxContext, assetId: string): Promise<string[]> {
-    const tasks = await tx.db
+  /** The asset's tasks that are not handed in yet. */
+  private openTasks(tx: TxContext, assetId: string) {
+    return tx.db
       .selectFrom('maintenance_task')
       .select('id')
       .where('asset_id', '=', assetId)
-      .where('status', 'in', ['due', 'assigned', 'overdue'])
-      .orderBy('due_date', 'desc')
-      .limit(CANDIDATES)
-      .execute();
+      .where('status', 'in', ['due', 'assigned', 'overdue']);
+  }
+
+  private async openWorkOrders(tx: TxContext, assetId: string): Promise<string[]> {
+    const tasks = await this.openTasks(tx, assetId).orderBy('due_date').limit(CANDIDATES).execute();
     const byTask = await this.workOrders.idsByTask(
       tx,
       tasks.map((t) => t.id),

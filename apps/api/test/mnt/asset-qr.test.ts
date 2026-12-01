@@ -181,7 +181,7 @@ describe.skipIf(!hasDb)('MNT equipment QR (T08-S15-1)', { timeout: 120_000 }, ()
     };
   }
   const issue = async (asset: string, key?: string) => {
-    const res = await post(techA1, `/assets/${asset}/qr`, {}, key).expect(201);
+    const res = await post(bqlA, `/assets/${asset}/qr`, {}, key).expect(201);
     codes.push(String(res.body.token));
     return res.body as { id: string; asset_id: string; token: string; created_at: string };
   };
@@ -336,6 +336,50 @@ describe.skipIf(!hasDb)('MNT equipment QR (T08-S15-1)', { timeout: 120_000 }, ()
     });
   });
 
+  describe('the scan proves presence: nobody opens work with a code of their own (FR-QR-02)', () => {
+    const codesOf = async (asset: string) =>
+      (await owner.query(`SELECT active FROM asset_qr WHERE asset_id = $1 ORDER BY id`, [asset]))
+        .rows;
+
+    it('the assignee of open work can neither issue nor replace the code of that asset', async () => {
+      const wo = await freshWorkOrder();
+      const own = () => post(wo.mine, `/assets/${wo.asset}/qr`);
+      expect((await own().expect(403)).body.code).toBe('QR_ISSUE_ASSIGNEE');
+      expect(await codesOf(wo.asset)).toEqual([]);
+      // Another Kỹ thuật of the building may.
+      const made = await post(wo.other, `/assets/${wo.asset}/qr`).expect(201);
+      codes.push(String(made.body.token));
+      await scan(wo.mine, made.body.token, wo.id).expect(200);
+      expect((await own().expect(403)).body.code).toBe('QR_ISSUE_ASSIGNEE');
+      expect(await codesOf(wo.asset)).toEqual([{ active: true }]);
+      // Handed in: nothing is left to prove.
+      expect((await handIn(wo)).status).toBe(200);
+      codes.push(String((await own().expect(201)).body.token));
+    });
+
+    it('a code issued before the work was given to its issuer does not scan for them', async () => {
+      const wo = await freshWorkOrder();
+      const key = `qr-${randomUUID()}`;
+      const early = () => post(wo.other, `/assets/${wo.asset}/qr`, {}, key);
+      const made = await early().expect(201);
+      codes.push(String(made.body.token));
+      await owner.query(`UPDATE work_order SET assignee_id = $2 WHERE id = $1`, [
+        wo.id,
+        wo.other.userId,
+      ]);
+      // Nor does a replay hand it out again.
+      expect((await early().expect(403)).body.code).toBe('QR_ISSUE_ASSIGNEE');
+      for (const asked of [wo.id, undefined]) {
+        await refused(wo.other, () => scan(wo.other, made.body.token, asked), {
+          reason: 'own_code',
+        });
+      }
+      expect(await statusOf(wo.id)).toBe('assigned');
+      const fresh = await issue(wo.asset);
+      await scan(wo.other, fresh.token, wo.id).expect(200);
+    });
+  });
+
   describe('scanning (FR-QR-02)', () => {
     it('assignee, asset and shift match: answers the work order and audits qr.asset_scan', async () => {
       const wo = await freshWorkOrder();
@@ -356,6 +400,27 @@ describe.skipIf(!hasDb)('MNT equipment QR (T08-S15-1)', { timeout: 120_000 }, ()
       expect(rows).toHaveLength(2);
       expect(rows[0]).toMatchObject({ object_type: 'work_order', building_id: buildingA });
       expect(rows[0].after_data).toMatchObject({ manual: false, asset_id: wo.asset });
+    });
+
+    it('a scan that names no work order opens the oldest due task first', async () => {
+      const wo = await freshWorkOrder();
+      const older = (
+        await owner.query(
+          `INSERT INTO maintenance_task (plan_id, asset_id, building_id, due_date, shift, status, assignee_id, overdue_at)
+           SELECT plan_id, asset_id, building_id, due_date - 1, shift, 'overdue', assignee_id, $2::timestamptz
+             FROM maintenance_task WHERE id = $1 RETURNING id`,
+          [wo.taskId, NOW],
+        )
+      ).rows[0] as { id: string };
+      const second = await owner.query(
+        `INSERT INTO work_order (building_id, maintenance_task_id, assignee_id, shift)
+         VALUES ($1, $2, $3, 'morning') RETURNING id`,
+        [buildingA, older.id, wo.mine.userId],
+      );
+      const { token } = await issue(wo.asset);
+      const res = await scan(wo.mine, token).expect(200);
+      expect(res.body.work_order_id).toBe(String(second.rows[0].id));
+      expect(await statusOf(wo.id)).toBe('assigned');
     });
 
     it('NT-H4: a technician who is not assigned is refused and audited', async () => {

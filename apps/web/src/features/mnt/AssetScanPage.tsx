@@ -92,15 +92,15 @@ function ManualScanForm({
 
   useEffect(() => {
     let active = true;
-    api.client
-      .GET('/maintenance-tasks', { params: { query: { limit: 100 } } })
-      .then(({ data }) => {
+    // Asked per status, so finished tasks do not use up the page of 100.
+    Promise.all(
+      (['assigned', 'overdue'] as const).map((status) =>
+        api.client.GET('/maintenance-tasks', { params: { query: { status, limit: 100 } } }),
+      ),
+    )
+      .then((pages) => {
         if (!active) return;
-        setTasks(
-          (data?.items ?? []).filter(
-            (t) => t.work_order_id && (t.status === 'assigned' || t.status === 'overdue'),
-          ),
-        );
+        setTasks(pages.flatMap(({ data }) => data?.items ?? []).filter((t) => t.work_order_id));
       })
       .catch((e: unknown) => {
         if (active) setProblem(problemOf(e, 'GET'));

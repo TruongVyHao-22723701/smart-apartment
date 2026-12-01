@@ -5,6 +5,8 @@ CREATE TABLE asset_qr (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   asset_id bigint NOT NULL REFERENCES asset (id),
   token_hash char(64) NOT NULL,
+  -- Who issued the code: a code never opens work for its own issuer (FR-QR-02).
+  created_by bigint NOT NULL REFERENCES user_account (id),
   active boolean NOT NULL DEFAULT true,
   created_at timestamptz NOT NULL DEFAULT now(),
   deactivated_at timestamptz,

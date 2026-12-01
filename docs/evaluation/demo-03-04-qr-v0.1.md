@@ -20,7 +20,7 @@ tổng hợp (`npm run db:reset`).
 | Bước | Người làm | Thao tác | Kết quả mong đợi |
 |---|---|---|---|
 | 1 | Kỹ thuật, Trưởng BQL | Lập kế hoạch bảo trì, duyệt (kèm bước BQT nếu bật) | Đến hạn sinh việc và work order |
-| 2 | Kỹ thuật hoặc Trưởng BQL | `/maintenance` → QR thiết bị → tạo mã, in/lưu | Mã chỉ hiện một lần; máy chủ chỉ lưu bản băm |
+| 2 | Trưởng BQL (hoặc Kỹ thuật không được giao việc trên thiết bị đó) | `/maintenance` → QR thiết bị → tạo mã, in/lưu | Mã chỉ hiện một lần; máy chủ chỉ lưu bản băm. Người đang được giao việc còn mở trên thiết bị bị từ chối; không ai quét được mã do chính mình cấp |
 | 3 | Kỹ thuật được giao | Trong ca, mở việc (chưa có checklist) → "Quét QR để mở checklist" → quét mã | Work order "Đã giao → Đang làm", checklist mở; nhật ký `qr.asset_scan`. Chưa quét thì không nộp được |
 | 4 | Kỹ thuật khác | Quét cùng mã | Từ chối; nhật ký `qr.asset_denied` (NT-H4) |
 | 5 | Kỹ thuật được giao | Quét ngoài cửa sổ giờ của ca | Từ chối; nhật ký `qr.asset_denied` (NT-H7) |
@@ -56,7 +56,7 @@ loại bỏ được rủi ro này, chỉ thu hẹp:
 | Quét hai bước, bảo vệ quyết định | Bảo vệ thấy nhãn khách, căn và có thể từ chối | Không xác minh danh tính; phụ thuộc con người |
 | Chiều vào, chiều ra đều ghi nhật ký | Truy vết sau sự việc | Không ngăn được tại thời điểm đó |
 | QR thiết bị: kiểm người được giao, thiết bị, ca | Ảnh mã thiết bị không giúp người khác mở việc | Người được giao có ảnh mã vẫn quét được khi vắng mặt tại thiết bị |
-| QR thiết bị: phải quét trước khi nộp checklist | Chặn nộp khi chưa quét | Kỹ thuật có quyền tạo mã mới, nên có thể tạo rồi tự quét từ xa (có nhật ký `asset_qr.generate`, mã in cũ mất hiệu lực); máy chủ vẫn trả nội dung checklist trước khi quét, chỉ giao diện ẩn |
+| QR thiết bị: phải quét trước khi nộp checklist; người được giao không tự cấp mã, không quét mã mình cấp | Chặn nộp khi chưa quét; Kỹ thuật không tự tạo mã rồi quét từ xa | Hai người thông đồng (người khác cấp mã rồi gửi ảnh) vẫn qua được, chỉ còn nhật ký `asset_qr.generate`; máy chủ vẫn trả nội dung checklist trước khi quét, chỉ giao diện ẩn |
 | QR hỏng: ảnh + BQL xác nhận | Có người xem lại ngoại lệ | Máy chủ không kiểm nội dung ảnh |
 
 Hạn chế khác của phiên bản này:

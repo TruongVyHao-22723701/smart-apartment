@@ -83,7 +83,10 @@ export function AssetQrPanel({ api, buildingId }: { api: Api; buildingId: string
       )}
       {asking && (
         <div className="space-y-3">
-          <p role="status">Mã QR cũ của thiết bị (nếu có) sẽ mất hiệu lực ngay.</p>
+          <p role="status">
+            Mã QR cũ của thiết bị (nếu có) sẽ mất hiệu lực ngay. Người tạo mã không tự quét được mã
+            này.
+          </p>
           <div className="flex flex-wrap gap-3">
             <Button disabled={busy} onClick={() => void issue()}>
               {busy ? 'Đang tạo…' : 'Xác nhận tạo mã mới'}

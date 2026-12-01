@@ -339,6 +339,7 @@ export interface AssetQr {
   active: Generated<boolean>;
   asset_id: Int8;
   created_at: Generated<Timestamp>;
+  created_by: Int8;
   deactivated_at: Timestamp | null;
   id: Generated<Int8>;
   token_hash: string;

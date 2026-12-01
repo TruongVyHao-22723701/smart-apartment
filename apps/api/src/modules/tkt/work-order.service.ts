@@ -77,6 +77,20 @@ export class WorkOrderService {
     return new Map(rows.map((r) => [r.maintenance_task_id as string, r.id]));
   }
 
+  /** Whether the user is the assignee of a work order of one of these tasks that is not handed in yet. */
+  async holdsOpen(tx: TxContext, taskIds: readonly string[], userId: string): Promise<boolean> {
+    if (taskIds.length === 0) return false;
+    const row = await tx.db
+      .selectFrom('work_order')
+      .select('id')
+      .where('maintenance_task_id', 'in', [...taskIds])
+      .where('assignee_id', '=', userId)
+      .where('status', 'in', ['assigned', 'in_progress'])
+      .limit(1)
+      .executeTakeFirst();
+    return row !== undefined;
+  }
+
   /** Work orders still open per assignee in a building, for the least-loaded pick (all kinds count). */
   async openCounts(
     tx: TxContext,

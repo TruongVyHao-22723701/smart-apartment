@@ -214,9 +214,9 @@ describe.skipIf(!hasDb)('MNT scheduled maintenance (T08-S11)', { timeout: 120_00
     const wo = await woOf(task!.id);
     return { asset, plan, task: task!, wo };
   }
-  /** The assignee scans the equipment code, which starts the work order (D-081). */
+  /** The assignee scans the equipment code (issued by the BQL), which starts the work order (D-081). */
   async function scanned(s: Session, asset: string, workOrder: string) {
-    const qr = await post(s, `/assets/${asset}/qr`).expect(201);
+    const qr = await post(bqlA, `/assets/${asset}/qr`).expect(201);
     await post(s, '/asset-scans', { token: qr.body.token, work_order_id: workOrder }).expect(200);
   }
   const answers = (

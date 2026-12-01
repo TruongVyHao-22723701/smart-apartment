@@ -52,7 +52,10 @@ function Logs({ guard }: { guard: boolean }) {
   const [problem, setProblem] = useState<UiProblem | null>(null);
   const [revision, setRevision] = useState(0);
 
+  // Only answers for the current filter count: a new first page makes older requests stale.
+  const turn = useRef(0);
   const load = async (after?: string) => {
+    const mine = after ? turn.current : ++turn.current;
     try {
       const { data } = await api.client.GET('/gate/scan-logs', {
         params: {
@@ -63,15 +66,17 @@ function Logs({ guard }: { guard: boolean }) {
           },
         },
       });
+      if (mine !== turn.current) return;
       setProblem(null);
       setItems((current) => [...(after ? (current ?? []) : []), ...(data?.items ?? [])]);
       setCursor(data?.next_cursor ?? null);
     } catch (error) {
-      setProblem(problemOf(error, 'GET'));
+      if (mine === turn.current) setProblem(problemOf(error, 'GET'));
     }
   };
   useEffect(() => {
     setItems(null);
+    setCursor(null);
     void load();
   }, [api, onlyBackfill, day, revision]);
 
