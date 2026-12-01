@@ -13,11 +13,12 @@ Lý do: ngữ cảnh ≈ 200k. Đọc: `docs/plan/STATE.md`, `docs/plan/final-sp
 
 ## Trạng thái
 - Đã merge: #204, #205 (`432d920`, DEMO-01).
-- #207 (QA-09, QA-33, tòa của QA-13): coordinator đã gộp `main` (`f902b3a`), `checks` + `e2e` run 46616419745 đang chạy.
-  Merge khi cả hai xanh. Session chủ đã dừng (ngữ cảnh).
-- #206 (tài liệu RC): xung đột `lessons.md`/`state-history.md` trên GitHub (union chỉ chạy cục bộ). Sau khi #207 merge: tạo
-  worktree tạm, `git merge origin/main`, push, chờ `checks`, merge. §6 của `docs/reports/rc-docs-inventory-v0.1.md` có 7 câu
-  chờ người dùng (hỏi sau khi merge). Kiểm lại trích dẫn bảng FR → test vào `FeePages.test.tsx`.
+- #207: `checks` **đỏ** (run 46616426604, 3 test `connection-loss.test.ts`); `e2e` xanh ở `f902b3a`. Session `fix-207`
+  `local_52e430c4-c629-4d05-b879-29c64f77d357` sửa test và làm luôn API `confirmers` (QA-13) trên cùng PR. Merge khi `checks` xanh,
+  opus không còn High/Medium bảo mật/PII, `e2e` xanh nếu session nói cần.
+- #206 (tài liệu RC): đã gỡ xung đột (`b8fcf06`); merge khi `checks` xanh. §6 của `docs/reports/rc-docs-inventory-v0.1.md` có 7
+  câu chờ người dùng (hỏi sau khi merge). Kiểm lại trích dẫn bảng FR → test vào `FeePages.test.tsx`.
+- Sau khi #206 merge, #208 (handoff) có thể xung đột `state-history.md`: `git merge origin/main` rồi push.
 
 ## Session đang chạy (con của coordinator 11: báo cáo KHÔNG tự về coordinator mới, tự kiểm `gh pr list`)
 | Session | Nhánh | Ghi chú |
@@ -29,9 +30,9 @@ Lý do: ngữ cảnh ≈ 200k. Đọc: `docs/plan/STATE.md`, `docs/plan/final-sp
 Không bấm thẻ `task_2afe9401` trong session DEP cũ (trùng việc với "DEP tiếp").
 
 ## Kế tiếp
-1. Merge #207, rồi #206; mỗi lần merge nhắn session còn PR mở chạy `npm run sync:main -- --push --no-db` (cần `node_modules`;
+1. Merge #206, #208, #207; mỗi lần merge nhắn session còn PR mở chạy `npm run sync:main -- --push --no-db` (cần `node_modules`;
    worktree không có thì gộp bằng `git merge`, CI kiểm tệp sinh).
-2. Sau #207: mở session QA-13 `confirmers` (Sonnet high).
+2. QA-13 `confirmers`: đã nằm trong session `fix-207`, không mở thêm.
 3. Sau PR QA-25/26/34: follow-up RV-02…06 của #199, 4 nit #195, #185 RV-04/06/07/08/10 (RV-04 đã nằm trong #207), `admin.test.ts` vào CI.
    Còn lỗi sẵn: `StaffNoticesPage` đặt `loading` trong `onChange`; `FeeBatchPage` lỗi tải vẫn hiện "Đang tải".
 4. Cần CR/hỏi người dùng trước: retention `gate_scan_log`, bảng `ocr_attempt` (S19).
@@ -48,5 +49,5 @@ Chờ `checks` xanh đúng head; PR sửa `e2e/` thì chạy `gh workflow run e2
 ## Prompt mở coordinator mới
 > Bạn là coordinator lần 12 của Smart Apartment. Bước 0: `git fetch -q`; đọc `git show origin/main:docs/plan/handoff-coordinator.md`
 > (nếu PR handoff 11 chưa merge: `git show origin/claude/handoff-coord-11:docs/plan/handoff-coordinator.md`) và
-> `docs/plan/STATE.md`. Merge #207 rồi #206 khi đủ điều kiện, theo mục "Kế tiếp". Không detach; bàn giao khi ngữ cảnh ≥ 200k.
+> `docs/plan/STATE.md`. Merge #206, #208, #207 khi đủ điều kiện, theo mục "Kế tiếp". Không detach; bàn giao khi ngữ cảnh ≥ 200k.
 > Việc ASK thì hỏi. Trả lời tiếng Việt, ngắn.
