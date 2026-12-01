@@ -62,3 +62,9 @@ export const CATEGORY_LABEL: Record<string, string> = {
   facility: 'Tiện ích chung',
   other: 'Khác',
 };
+
+export const TEAM_LABEL: Record<string, string> = {
+  TECH: 'Đội kỹ thuật',
+  GUARD: 'Đội bảo vệ',
+  ADMIN_CSKH: 'Hành chính - CSKH',
+};
