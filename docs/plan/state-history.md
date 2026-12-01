@@ -4,6 +4,7 @@ Nhật ký theo ngày, mới nhất ở trên. Tệp này **không** tự nạp;
 Thêm dòng mới ở đầu mục 1 khi kết thúc task; `STATE.md` chỉ giữ trạng thái hiện tại.
 
 ## 1. Nhật ký
+- 01/12/2026: Web Push D-135 (`claude/agitated-shannon-294cde`): đăng ký opt-in, kênh ngoài FR-NTF-05 qua `web-push` 3.6.7, cập nhật ticket/nhắc phí/cảnh báo khẩn, thu hồi khi hết cư trú, nút bật/tắt + service worker; mặc định tắt (`WEB_PUSH_ENABLED`), chưa thử điện thoại thật.
 - 01/12/2026: nước rút D-137 (#183), merge hygiene D-138 (#188); merge #179, #184, #185, #186; STATE trỏ sang `final-sprint-01-12.md`.
 
 - 01/12/2026: S16-2 review opus (PR #181, `docs/reviews/opus-s16-2.md`): 0 High, 3 Medium; sửa RV-01 (Kill Switch áp cả gợi ý đã lưu), RV-02 (nhóm sự cố chọn từ danh sách), RV-04 (kiểm vai trước khi tra id); RV-03 (gợi ý đội, FR-AI-01) chờ người dùng.

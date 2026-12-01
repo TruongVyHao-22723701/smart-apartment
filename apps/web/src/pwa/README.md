@@ -56,7 +56,18 @@ Người dùng thực hiện với dữ liệu seed, Android Chrome và iPhone S
 6. Deploy/build bản khác, quay lại tab; thấy "Có bản mới" nhưng trang không tự reload. Chọn tải lại sau khi
    đã lưu/đối soát. Đổi tài khoản/logout phải xóa nháp đang mở và số đếm, không hiện dữ liệu của người trước.
 
-Chưa nghiệm thu camera/QR, cài đặt điện thoại hoặc Web Push; camera/QR thuộc L0B-8, Web Push chưa được duyệt.
+Chưa nghiệm thu camera/QR, cài đặt điện thoại hoặc Web Push; camera/QR thuộc L0B-8.
+
+## Web Push opt-in (D-135, kênh ngoài của FR-NTF-05)
+
+- Cư dân tự bật/tắt ở trang "Thông báo của tôi"; chỉ hỏi quyền khi bấm nút. Nút ẩn khi máy chủ tắt cờ hoặc
+  người dùng không đủ điều kiện. Cần bản build qua HTTPS (có service worker); iPhone cần "Thêm vào Màn hình chính".
+- Chỉ ba loại: cập nhật phản ánh của mình, nhắc phí, cảnh báo khẩn; chữ chung, không số tiền, không PII (D-022).
+- Đăng xuất thì gỡ đăng ký của thiết bị trước (tối đa 3 s, lỗi không chặn đăng xuất).
+- Worker: `push` luôn hiện một thông báo; bấm vào chỉ mở đường dẫn cùng origin (sai thì `/notifications`), focus
+  cửa sổ đang đúng đường dẫn hoặc mở cửa sổ mới, không điều hướng tab đang mở.
+
+Kiểm trên điện thoại thật (Android Chrome, iPhone đã cài PWA; bật, nhận, bấm, tắt, đăng xuất) — NOT RUN.
 
 ## Nguồn kỹ thuật
 

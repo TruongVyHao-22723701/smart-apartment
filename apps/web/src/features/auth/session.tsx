@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { ApiProblem, problemOf, type UiProblem } from '../../app/problems';
+import { releaseDevicePush } from '../ntf/push-device';
 import {
   createSessionApi,
   type ChangePasswordInput,
@@ -87,6 +88,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   };
   const logout = async () => {
     if (!user) return;
+    // While the session is still valid: this device stops receiving push (D-135). Never blocks.
+    await releaseDevicePush(api);
     await api.logout(user.id);
     setUser(null);
     setProblem(null);
