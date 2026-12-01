@@ -264,7 +264,11 @@ describe.skipIf(!hasDb)('authentication and sessions (NT-F1…F7)', { timeout: 6
     );
     expect(await roles()).toEqual([]);
 
-    // RV-02 of PR #199: still refused, and logged under the resident's own action.
+    // RV-02 of PR #199: still refused, and logged under the resident's own action. The leftover
+    // RESIDENT row ends first, so the label can only come from the ended residency.
+    await pool.query(`UPDATE role_assignment SET valid_to = '2026-11-01' WHERE user_id = $1`, [
+      account.id,
+    ]);
     await http().get('/api/v1/units').set('Cookie', cookie).expect(403);
     const denied = await pool.query(
       `SELECT after_data->>'attempted_action' AS attempted FROM audit_log

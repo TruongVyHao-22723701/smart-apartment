@@ -44,8 +44,8 @@ export class PolicyEnforcer {
 
   /**
    * Only for choosing the action an empty list is refused under (the label of `authz.denied`); it
-   * grants nothing. A RESIDENT row counts, and so does a relation of any status when the caller has
-   * no role at all: a resident whose residency ended is still logged under the `*_own` action.
+   * grants nothing. A RESIDENT row counts. So does a relation of any status (ended, pending,
+   * rejected) when the caller has no role at all, so such a caller is logged under the `*_own` action.
    */
   async actsAsResident(actor: Actor): Promise<boolean> {
     if (actor.assignments.some((a) => a.role === 'RESIDENT')) return true;
