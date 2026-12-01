@@ -34,7 +34,12 @@ function harness() {
       handlers[name] = handler;
     },
     skipWaiting: vi.fn(),
-    clients: { claim: vi.fn() },
+    registration: { showNotification: vi.fn(async () => undefined) },
+    clients: {
+      claim: vi.fn(),
+      matchAll: vi.fn(async (): Promise<{ url: string; focus: () => unknown }[]> => []),
+      openWindow: vi.fn(async () => undefined),
+    },
   };
   const source = readFileSync(new URL('./worker.js', import.meta.url), 'utf8')
     .replace('__SHELL_VERSION__', 'test')
@@ -139,5 +144,77 @@ describe('service worker shell boundary', () => {
     await fresh.done;
     expect(h.cache.put).toHaveBeenCalledWith('/assets/app.css', expect.any(Response));
     expect([...h.entries.keys()].every((key) => !/^\/(api|files)/.test(key))).toBe(true);
+  });
+});
+
+describe('service worker web push (D-135)', () => {
+  it('shows the pushed text and keeps its path for the click', async () => {
+    const h = harness();
+    const payload = { title: 'Nhắc phí', body: 'Mở ứng dụng.', url: '/notifications', tag: 'd-1' };
+    await h.dispatch('push', { data: { json: () => payload } }).done;
+    expect(h.self.registration.showNotification).toHaveBeenCalledWith('Nhắc phí', {
+      body: 'Mở ứng dụng.',
+      tag: 'd-1',
+      icon: '/icon-192.png',
+      data: { url: '/notifications' },
+    });
+  });
+
+  const unreadable = () => {
+    throw new SyntaxError('synthetic');
+  };
+
+  it.each([
+    ['unreadable', { json: unreadable }],
+    ['null', { json: () => null }],
+    ['absent', null],
+  ])('still shows a generic notice for a %s payload', async (_name, data) => {
+    const h = harness();
+    await h.dispatch('push', { data }).done;
+    expect(h.self.registration.showNotification).toHaveBeenCalledWith(
+      'Smart Apartment',
+      expect.objectContaining({
+        body: 'Bạn có thông báo mới. Mở ứng dụng để xem.',
+        icon: '/icon-192.png',
+      }),
+    );
+  });
+
+  const click = async (h: ReturnType<typeof harness>, url: unknown) => {
+    const notification = { close: vi.fn(), data: { url } };
+    await h.dispatch('notificationclick', { notification }).done;
+    expect(notification.close).toHaveBeenCalledOnce();
+  };
+
+  it('focuses a window already on the path and opens a new one otherwise, without navigating', async () => {
+    const h = harness();
+    const origin = h.self.location.origin;
+    const other = { url: `${origin}/meters`, focus: vi.fn(), navigate: vi.fn() };
+    const ticket = { url: `${origin}/tickets/7`, focus: vi.fn() };
+    h.self.clients.matchAll.mockResolvedValue([other, ticket]);
+    await click(h, '/tickets/7');
+    expect(ticket.focus).toHaveBeenCalledOnce();
+    expect(h.self.clients.openWindow).not.toHaveBeenCalled();
+    await click(h, '/tickets/8');
+    expect(h.self.clients.openWindow).toHaveBeenCalledExactlyOnceWith(`${origin}/tickets/8`);
+    expect(other.focus).not.toHaveBeenCalled();
+    expect(other.navigate).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    'https://other.invalid/x',
+    '//other.invalid/x',
+    '/\\other.invalid/x',
+    '/\t/other.invalid/x',
+    '/\\[',
+    'tickets/7',
+    undefined,
+    7,
+  ])('opens the notice list for the unsafe or missing url %j', async (url) => {
+    const h = harness();
+    await click(h, url);
+    expect(h.self.clients.openWindow).toHaveBeenCalledExactlyOnceWith(
+      `${h.self.location.origin}/notifications`,
+    );
   });
 });

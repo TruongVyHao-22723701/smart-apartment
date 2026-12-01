@@ -64,9 +64,12 @@ Cập nhật bằng skill `session-retro`. Định dạng: `[tag] điều xảy 
 - [lỗi] Web: `headers: {Idempotency-Key}` không qua typecheck khi route khai header bắt buộc → luôn đặt ở `params.header`; không có plugin react-hooks nên đừng viết chú thích tắt luật đó.
 - [quy-trình] Auto-mode chặn `git commit --no-verify` → không bao giờ bỏ hook; ghi script ra tệp rồi chạy, commit riêng.
 - [quy-trình] PR UI mở trước khi API đổi (S13: thêm báo cáo `water-loss` sau #177) → rebase xong chạy `tsc` web và so enum/cột với service trước khi review; enum mới làm `Record<Union>` lỗi, cột mới hiện khóa thô.
+- [lỗi] `check.ps1` từ chối migration cũ hơn migration mới nhất của main dù đặt theo giờ UTC thật (main còn tên làm tròn tương lai) → xem `ls db/migrations | tail -1`, chọn giờ lẻ sau nó.
+- [token] Task API + web + test chạm 250k trước phần web → giao web và test cho subagent ngay sau khi xong API (session con không tự mở session bàn giao được).
 - [quy-trình] Nhận bàn giao chỉ còn chờ CI: PR mở ở phiên khác nên `bind_pr` có thể bị auto mode từ chối → không thử lại, đọc CI bằng `gh pr checks`; gộp xóa tệp handoff + bài học + ledger vào một commit (mỗi push hủy run đang chạy, CI ~6 phút).
 - [lỗi] Docker Desktop không lên (distro WSL Stopped) → dựng cụm tạm bằng `C:/Program Files/PostgreSQL/17/bin` (`initdb` vào scratchpad, `pg_ctl -o "-p $DB_PORT"`, `createdb`), xong `pg_ctl stop`.
 - [lỗi] Thêm component có `key={buildingId}` cạnh sibling cùng key làm React nhân đôi form (test báo "multiple elements") → key sibling phải có tiền tố riêng; `main` đi nhanh trong nước rút nên `sync:main` ngay trước khi push.
 - [lỗi] Test API chạy song song chung một DB: job toàn cục (`generate`) của tệp này sinh dữ liệu cho tệp kia → CI đỏ chập chờn (cục bộ `--no-file-parallelism` vẫn xanh) → tệp mới tự chèn dữ liệu của mình, không gọi job toàn cục; chạy `test/<module>` song song vài lần trước khi push.
+- [lỗi] `sa_app` không được DELETE ngoài allowlist `SA_APP_MAY_DELETE` (`test/db/roles.test.ts`) → bảng mới dùng thu hồi mềm; thêm migration thì chạy `roles.test.ts` cùng test của module.
 - [lỗi] Web: hàm hỏi trạng thái trả `false` khi lỗi mạng bị hiểu là "đã tắt" → xóa ô nhập sau lần lưu chưa rõ kết quả, gửi lại cùng Idempotency-Key với body khác → trả `undefined`, chỉ hành động khi máy chủ nói rõ `false`.
 - [quy-trình] Kết thúc PR: `sync:main` (không `--push`) → retro + xóa handoff → push một lần; nhánh không có migration thì thêm `--no-db`, không cần DB cục bộ.

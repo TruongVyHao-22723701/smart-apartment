@@ -116,6 +116,8 @@ interface ScopeFields {
 }
 
 export interface NewNotice {
+  /** Web Push topic of a notice whose kind does not say it (D-135). */
+  pushTopic?: 'debt';
   /** One of `NOTICE_KINDS` (fee, adjustment, urgent, general). */
   kind: string;
   scope: NoticeScope;
@@ -422,6 +424,7 @@ export class AnnouncementService {
         valid_from: validFrom,
         valid_until: notice.validUntil ?? null,
         fee_notice_id: notice.feeNoticeId ?? null,
+        push_topic: notice.pushTopic ?? null,
         status: 'draft',
         created_by: notice.createdBy,
       })

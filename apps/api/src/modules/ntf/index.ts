@@ -5,6 +5,7 @@ export {
   noticeScope,
   type NoticeScope,
   type RaiseAlertRequest,
+  type TicketUpdateRequest,
 } from './notification.port';
 export { NtfModule } from './ntf.module';
 export { SimChannel, type ChannelResult } from './delivery.service';

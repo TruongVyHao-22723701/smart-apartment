@@ -29,12 +29,15 @@ export interface Recipient {
 export type ChannelResult = { ok: true } | { ok: false; error: string };
 
 /**
- * The external channel (FR-NTF-05). No real provider is approved (Web Push, email and SMS are not),
- * so the only implementation is a simulation. A real adapter replaces `SimulatedChannel` in
- * `NtfModule` later. `error` is a short code without personal data.
+ * The external channel (FR-NTF-05). `PushChannel` (Web Push, D-135) is bound in `NtfModule` and falls
+ * back to `SimulatedChannel` for what push does not cover; email and SMS are not approved. `error` is a
+ * short code without personal data.
  */
 export abstract class SimChannel {
-  abstract send(delivery: { deliveryId: string; announcementId: string }): Promise<ChannelResult>;
+  abstract send(
+    delivery: { deliveryId: string; announcementId: string },
+    tx: TxContext,
+  ): Promise<ChannelResult>;
 }
 
 /** Fails a share of the sends so the "Gửi lỗi" and retry paths can be shown (`NTF_SIM_FAIL_PERCENT`). */
@@ -56,8 +59,8 @@ function clampPercent(value: string | undefined): number {
 /**
  * Outbox of notices (seq-07, FR-NTF-04/05): `notice_delivery` rows are written in the transaction
  * that publishes, so a notice and its recipients commit together; the job only works through rows.
- * The in-app channel needs no sending (the row is `sent` when published). The simulated external
- * channel is sent by `ntf.deliver`, retried up to `MAX_DELIVERY_ATTEMPTS`, and a row is never
+ * The in-app channel needs no sending (the row is `sent` when published). The external channel
+ * (`sim_external`, Web Push or the simulation) is sent by `ntf.deliver`, retried up to `MAX_DELIVERY_ATTEMPTS`, and a row is never
  * `sent` after a failure.
  */
 @Injectable()
@@ -168,7 +171,7 @@ export class DeliveryService implements OnModuleInit {
       for (const row of rows) {
         const id = String(row.id);
         lastId = id;
-        const outcome = await this.channel.send({ deliveryId: id, announcementId });
+        const outcome = await this.channel.send({ deliveryId: id, announcementId }, tx);
         const now = this.clock.now();
         if (outcome.ok) {
           sent += 1;

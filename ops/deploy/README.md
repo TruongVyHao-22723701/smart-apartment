@@ -31,6 +31,9 @@ và CSRF giữ nguyên như đã duyệt, không cần CORS.
    Vòng đời thông tin đăng nhập `sa_retention`: `migrate` chạy `ALTER ROLE ... PASSWORD '<rõ>'`, nên **không bật `log_statement=ddl|all`**
    trên PostgreSQL của VPS khi chạy migrate (mật khẩu sẽ nằm trong log server). Bỏ biến không thu hồi LOGIN (mật khẩu cũ vẫn dùng được);
    khi xoay vòng hoặc bỏ job, thu hồi thủ công: `docker compose -p sa-<env> exec db psql -U $POSTGRES_USER -c "ALTER ROLE sa_retention NOLOGIN"`.
+   Tùy chọn (D-135, Web Push; mặc định tắt): `WEB_PUSH_ENABLED=true`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`,
+   `VAPID_SUBJECT` (`mailto:` hoặc `https://`). Tạo khóa bằng `npx web-push generate-vapid-keys`, mỗi môi trường một cặp
+   khóa riêng, chỉ lưu trên VPS (không đưa vào repo hay chat). Thiếu hoặc sai một giá trị thì push tắt.
 
 ## Triển khai và rollback (thủ công, D-116)
 ```bash
