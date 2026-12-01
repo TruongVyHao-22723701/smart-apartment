@@ -41,6 +41,37 @@ const STATUS_TONE: Record<string, 'neutral' | 'warning' | 'success' | 'danger'> 
 const day = (d: string) => d.split('-').reverse().join('/');
 
 /**
+ * Unit codes of the buildings that appear in the list (`GET /units`: staff read their buildings, a resident their
+ * own units). A unit that cannot be read keeps its number.
+ */
+function useUnitCodes(api: Api, items: MoveRequest[]) {
+  const [codes, setCodes] = useState<ReadonlyMap<string, string>>(new Map());
+  const buildings = [...new Set(items.map((m) => m.building_id))].sort().join(',');
+  useEffect(() => {
+    if (!buildings) return;
+    const abort = new AbortController();
+    const load = async () => {
+      const found = new Map<string, string>();
+      for (const building of buildings.split(',')) {
+        let cursor: string | undefined;
+        do {
+          const { data } = await api.client.GET('/units', {
+            params: { query: { building_id: building, limit: 100, cursor } },
+            signal: abort.signal,
+          });
+          for (const u of data?.items ?? []) found.set(u.id, u.code);
+          cursor = data?.next_cursor ?? undefined;
+        } while (cursor && !abort.signal.aborted);
+      }
+      if (!abort.signal.aborted) setCodes(found);
+    };
+    load().catch(() => undefined);
+    return () => abort.abort();
+  }, [api, buildings]);
+  return (id: string) => codes.get(id) ?? `mã ${id}`;
+}
+
+/**
  * UF-R6 (resident: ask, then receive the QR once approved) and UF-H5 (Hành chính, BQL: approve a request, which
  * issues the pass). Roles only choose what is shown; the API decides. The QR code comes from the API only for
  * residents of the unit while the pass lives.
@@ -66,6 +97,7 @@ export function MoveRequests({
   const [busy, setBusy] = useState(false);
   const [revision, setRevision] = useState(0);
   const reload = () => setRevision((n) => n + 1);
+  const unitCode = useUnitCodes(api, items);
 
   useEffect(() => {
     const abort = new AbortController();
@@ -155,9 +187,21 @@ export function MoveRequests({
           rows={items}
           rowKey={(m) => m.id}
           columns={[
+            { key: 'unit', header: 'Căn', render: (m) => unitCode(m.unit_id) },
             { key: 'kind', header: 'Loại', render: (m) => KIND_LABEL[m.kind] ?? m.kind },
             { key: 'date', header: 'Ngày', render: (m) => day(m.planned_date) },
             { key: 'shift', header: 'Ca', render: (m) => SHIFT_LABEL[m.shift] ?? m.shift },
+            { key: 'gate', header: 'Cổng', render: (m) => m.gate_name ?? 'Mọi cổng của tòa' },
+            {
+              key: 'note',
+              header: 'Nội dung',
+              render: (m) =>
+                m.note ? (
+                  <span className="break-words">{m.note}</span>
+                ) : (
+                  <span className="text-muted">Không ghi</span>
+                ),
+            },
             {
               key: 'status',
               header: 'Trạng thái',

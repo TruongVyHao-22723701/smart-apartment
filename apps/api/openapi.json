@@ -27365,6 +27365,11 @@
             "type": "string",
             "nullable": true
           },
+          "gate_name": {
+            "type": "string",
+            "nullable": true,
+            "description": "Tên cổng; null = mọi cổng của tòa"
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -27411,6 +27416,7 @@
           "planned_date",
           "shift",
           "gate_id",
+          "gate_name",
           "status",
           "note",
           "created_at",

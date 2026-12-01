@@ -5684,6 +5684,8 @@ export interface components {
             /** @enum {string} */
             shift: "morning" | "afternoon" | "all_day";
             gate_id: string | null;
+            /** @description Tên cổng; null = mọi cổng của tòa */
+            gate_name: string | null;
             /** @enum {string} */
             status: "pending" | "approved" | "rejected" | "cancelled";
             note: string | null;
