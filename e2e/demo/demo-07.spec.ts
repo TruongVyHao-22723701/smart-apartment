@@ -71,10 +71,9 @@ test('DEMO-07 move out and in during a period', async ({ browser }) => {
 
     // The leaver holds a vehicle with a card and a guest QR.
     const plate = `30A-${run.slice(0, 5).toUpperCase()}`;
-    // finding QA-11: /auth/me lists only role_assignment rows, which a residency never creates, so a
-    // resident added through the app gets no resident menu or screen. Register over the API.
+    // A resident added through the app gets the resident shell (QA-11). Register over the API.
     await expect(
-      leaver.getByRole('heading', { name: 'Chưa có vai trò được hỗ trợ' }),
+      leaver.getByRole('heading', { name: 'Trang chủ · Cư dân', exact: true }),
     ).toBeVisible();
     await api(leaver, 'POST', '/vehicles', {
       unit_id: flat.id,

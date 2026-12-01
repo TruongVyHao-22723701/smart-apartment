@@ -5,7 +5,7 @@ giao diện. Dữ liệu tổng hợp (D-022). Cập nhật 01/12/2026, trên `m
 
 ## Lỗi chặn demo
 
-- **Chặn, chưa ai sửa:** QA-11 (cư dân mới không có menu), QA-02 (bước tùy chọn "BQT duyệt").
+- **Đã sửa ở #199:** QA-11 (cư dân mới không có menu), QA-02 (bước tùy chọn "BQT duyệt").
 - **Chặn, chờ PR #195:** QA-16 (quét QR thiết bị, DEMO-03), QA-28 (nhập bù tại chốt, DEMO-04). #195 bắt buộc quét QR
   trước checklist nên `demo-03.spec.ts` phải thêm bước quét khi #195 vào `main`.
 - **Chuẩn bị trước buổi demo:** QA-17 (duyệt kế hoạch bảo trì trước 1 ngày), QA-19 (tài khoản `doimatkhau` có thể nhận
@@ -16,7 +16,7 @@ giao diện. Dữ liệu tổng hợp (D-022). Cập nhật 01/12/2026, trên `m
 | ID | DEMO | Mức độ | Tái hiện | Tệp liên quan | Trạng thái |
 |---|---|---|---|---|---|
 | QA-01 | 01 | Thấp | `sysadmin` mở "Chỉ số nước": `GET /billing-periods` trả 403, ô kỳ trống và báo lỗi, dù vai này là người "Mở kỳ" (QT-03). Chưa đổi quyền. | `apps/api/src/modules/mtr/period.service.ts`, `apps/web/src/features/meter/MeterPage.tsx` | Chưa sửa (quyền: cần quyết định) |
-| QA-02 | 01 | Chặn (bước tùy chọn "BQT duyệt") | `bqt` mở "Thông báo phí": báo không có quyền, ô kỳ và tòa trống, không mở được lô nào dù `GET /fee-batches/{id}` đọc được. Khi bật duyệt BQT, không bấm được "Ban quản trị duyệt". | `apps/web/src/features/fee/FeeBatchPage.tsx`; quyền đọc kỳ/tòa của `BQT_REP` | Chưa sửa (quyền: cần quyết định) |
+| QA-02 | 01 | Chặn (bước tùy chọn "BQT duyệt") | `bqt` mở "Thông báo phí": báo không có quyền, ô kỳ và tòa trống, không mở được lô nào dù `GET /fee-batches/{id}` đọc được. Khi bật duyệt BQT, không bấm được "Ban quản trị duyệt". | `apps/web/src/features/fee/FeeBatchPage.tsx`; quyền đọc kỳ/tòa của `BQT_REP` | Đã sửa ở #199 (FE, không đổi quyền; BQT thấy mã kỳ/tòa dạng số) |
 | QA-03 | 01 | Cao | Vai toàn dự án (`ketoan`) mở "Chỉ số nước": chỉ tải 100/122 đồng hồ và 100 chỉ số mỗi kỳ; không chọn được cuối tòa B, nhãn hiện `#id`. | `apps/web/src/features/meter/MeterPage.tsx` | Đã sửa (đi hết `next_cursor`) |
 | QA-04 | 01 | Vừa | Lưu một chỉ số xong, ảnh cũ vẫn hiện như đã chọn; lần lưu tiếp báo "Vui lòng bổ sung ảnh". | `apps/web/src/features/meter/MeterPage.tsx` | Đã sửa (đặt lại ô ảnh) |
 | QA-05 | 01 | Vừa | Màn lô phí hiện "Căn {mã số}" (ví dụ "Căn 1") thay cho mã căn. | `apps/web/src/features/fee/FeeBatchPage.tsx` | Đã sửa (mã căn, giữ mã số nếu vai không đọc được) |
@@ -25,7 +25,7 @@ giao diện. Dữ liệu tổng hợp (D-022). Cập nhật 01/12/2026, trên `m
 | QA-08 | 01, 07 | Thấp | Hồ sơ cư trú: tạo quan hệ phải gõ "Mã cá nhân"; danh sách và hộp duyệt chỉ hiện `#người / #căn`. | `apps/web/src/features/res/ResidencyPage.tsx` | Chưa sửa |
 | QA-09 | mọi | Vừa | API thoát hẳn (`Unhandled 'error' event: Connection terminated unexpectedly`) khi kết nối PostgreSQL bị cắt (gặp lúc reset DB khi API đang chạy). Sản xuất: khởi động lại DB làm sập tiến trình API. | `apps/api` (pg client của job/scheduler) | Chưa sửa |
 | QA-10 | 01 | Thấp | "Chạy nhắc nợ" có lần chạy quá 10 giây (lần khác khoảng 2 giây); chưa rõ nguyên nhân. | `apps/api/src/modules/pay` (debt reminders) | Chưa sửa (theo dõi) |
-| QA-11 | 07 (và mọi DEMO dùng cư dân mới) | Chặn | HC tạo cá nhân + quan hệ, BQL duyệt, QT tạo tài khoản và đặt lại mật khẩu; cư dân đăng nhập thấy "Chưa có vai trò được hỗ trợ": không có menu/màn cư dân (phí, xe, QR). API vẫn cho phép (quyền suy từ cư trú) nhưng `/auth/me` chỉ đọc `role_assignment`; QT không cấp được vai `RESIDENT` (422). Chỉ `cudan` của seed dùng được. Chiều ngược lại cần kiểm: `cudan` hết cư trú vẫn còn dòng vai nên vẫn thấy menu. | `apps/api/src/auth/auth.service.ts` (`me`), `apps/web/src/app/RoleShell.tsx` | Chưa sửa (auth: cần phiên riêng, ưu tiên 1) |
+| QA-11 | 07 (và mọi DEMO dùng cư dân mới) | Chặn | HC tạo cá nhân + quan hệ, BQL duyệt, QT tạo tài khoản và đặt lại mật khẩu; cư dân đăng nhập thấy "Chưa có vai trò được hỗ trợ": không có menu/màn cư dân (phí, xe, QR). API vẫn cho phép (quyền suy từ cư trú) nhưng `/auth/me` chỉ đọc `role_assignment`; QT không cấp được vai `RESIDENT` (422). Chỉ `cudan` của seed dùng được. Chiều ngược lại cần kiểm: `cudan` hết cư trú vẫn còn dòng vai nên vẫn thấy menu. | `apps/api/src/auth/auth.service.ts` (`me`), `apps/web/src/app/RoleShell.tsx` | Đã sửa ở #199 (`/auth/me` và tạo phản ánh theo cư trú) |
 | QA-12 | 02 | Cao | CSKH phân công phải gõ "Mã tài khoản Kỹ thuật" dạng số và không có màn tra; mã chỉ thấy ở "Tài khoản và vai trò" của QT. | `features/tkt/TicketDetail.tsx`; cần API danh sách kỹ thuật | Chưa sửa (API/quyền) |
 | QA-13 | 02 | Vừa | Mở hồ sơ sự cố phải gõ mã số tòa; chỉ định người xác nhận phục hồi phải gõ mã số tài khoản. | `features/tkt/IncidentPage.tsx` | Chưa sửa |
 | QA-14 | 02 | Thấp | Web không có thao tác liên kết ticket khẩn với hồ sơ sự cố hay thêm người ứng cứu, dù API có `/incidents/{id}/links` và `/responders`. | `features/tkt/IncidentPage.tsx` | Chưa sửa |
