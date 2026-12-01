@@ -68,6 +68,8 @@ function Batches({ roles }: { roles: string[] }) {
   const scopeKey = `${periodId}:${buildingId}`;
   const [loadedKey, setLoadedKey] = useState<string>();
   const loaded = loadedKey === scopeKey;
+  // A failed read replaces the spinner (RV-05); it is cleared when the next list request starts.
+  const [listProblem, setListProblem] = useState<UiProblem | null>(null);
   const [selected, setSelected] = useState('');
   const [problem, setProblem] = useState<UiProblem | null>(null);
   const [message, setMessage] = useState('');
@@ -107,7 +109,7 @@ function Batches({ roles }: { roles: string[] }) {
         setPeriodId((cur) => cur || p.data?.items[0]?.id || '');
         setBuildingId((cur) => cur || b.data?.items[0]?.id || '');
       } catch (error) {
-        if (!abort.signal.aborted) setProblem(problemOf(error, 'GET'));
+        if (!abort.signal.aborted) setListProblem(problemOf(error, 'GET'));
       }
     })();
     return () => abort.abort();
@@ -116,6 +118,7 @@ function Batches({ roles }: { roles: string[] }) {
   useEffect(() => {
     if (scoped && (!periodId || !buildingId)) return;
     const abort = new AbortController();
+    setListProblem(null);
     api.client
       .GET('/fee-batches', {
         params: {
@@ -133,7 +136,7 @@ function Batches({ roles }: { roles: string[] }) {
         setLoadedKey(scopeKey);
       })
       .catch((error: unknown) => {
-        if (!abort.signal.aborted) setProblem(problemOf(error, 'GET'));
+        if (!abort.signal.aborted) setListProblem(problemOf(error, 'GET'));
       });
     return () => abort.abort();
   }, [api, scoped, periodId, buildingId, scopeKey, revision]);
@@ -221,10 +224,19 @@ function Batches({ roles }: { roles: string[] }) {
             {hasMore ? ' Chỉ hiện 50 lô mới nhất.' : ''}
           </p>
         )}
+        {loaded && <ProblemNotice problem={listProblem} />}
         <DataRegion
           state={
             !loaded
-              ? { kind: 'loading' }
+              ? listProblem
+                ? {
+                    kind: 'error',
+                    message: listProblem.message,
+                    requestId: listProblem.requestId,
+                    // Without a period and building there is no list request to repeat.
+                    onRetry: !scoped || (periodId && buildingId) ? refresh : undefined,
+                  }
+                : { kind: 'loading' }
               : batches.length === 0
                 ? {
                     kind: 'empty',

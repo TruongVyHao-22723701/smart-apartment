@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import type { components } from '../../api/schema';
+import { ApiProblem } from '../../app/problems';
 import { Button, DataTable, SelectField, StatusBadge } from '../../ui';
 import { PageData, day, usePage, useResApi } from './shared';
 
@@ -23,14 +24,24 @@ export function ResidentArea({
   const [view, setView] = useState(historyOnly);
   const [selected, setSelected] = useState('');
   const [knownUnits, setKnownUnits] = useState<Record<string, string>>({});
+  const [noRelation, setNoRelation] = useState(false);
   const requestGeneration = useRef(0);
   const load = useCallback(
     async (cursor?: string, signal?: AbortSignal) => {
       const requestId = ++requestGeneration.current;
-      const { data } = await api.GET('/me/history', {
-        params: { query: { unit_id: unit || undefined, cursor } },
-        signal,
-      });
+      let data: History | undefined;
+      try {
+        ({ data } = await api.GET('/me/history', {
+          params: { query: { unit_id: unit || undefined, cursor } },
+          signal,
+        }));
+      } catch (error) {
+        // On the history page a refusal means there is no residency to show: not a failure.
+        if (!(historyOnly && error instanceof ApiProblem && error.code === 'FORBIDDEN'))
+          throw error;
+        if (!signal?.aborted && requestId === requestGeneration.current) setNoRelation(true);
+        return { items: [], next_cursor: null };
+      }
       if (!data || !Array.isArray(data.items) || !Array.isArray(data.active_unit_ids))
         throw new Error('Missing history');
       if (!signal?.aborted && requestId === requestGeneration.current) {
@@ -43,7 +54,7 @@ export function ResidentArea({
       }
       return data;
     },
-    [api, unit, onCurrentRights],
+    [api, unit, historyOnly, onCurrentRights],
   );
   const page = usePage<Item>(load);
   const current = context?.active_unit_ids ?? [];
@@ -53,6 +64,8 @@ export function ResidentArea({
   // Re-check current rights when returning to the page or at the Vietnam day boundary.
   // The API remains authoritative for every request, even before a sweep job runs.
   useEffect(() => {
+    // Asking again after a refusal would only record another denial.
+    if (noRelation) return;
     const refresh = () => page.reload();
     window.addEventListener('focus', refresh);
     const timer = window.setInterval(refresh, 60_000);
@@ -60,7 +73,17 @@ export function ResidentArea({
       window.removeEventListener('focus', refresh);
       window.clearInterval(timer);
     };
-  }, [page.reload]);
+  }, [page.reload, noRelation]);
+  if (noRelation)
+    return (
+      <section className="space-y-6" aria-label="Khu vực cư trú">
+        <Heading className="text-2xl font-semibold">Lịch sử của tôi</Heading>
+        <p role="status">Tài khoản của bạn không có lịch sử cư trú để xem.</p>
+        <Link className="inline-block min-h-12 py-3 text-brand-900 underline" to="/">
+          Trang chủ
+        </Link>
+      </section>
+    );
   return (
     <section className="space-y-6" aria-label="Khu vực cư trú">
       <Heading className="text-2xl font-semibold">

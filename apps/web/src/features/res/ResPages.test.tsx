@@ -96,6 +96,28 @@ describe('S01-4 RES screens', () => {
     expect(screen.getByRole('link', { name: 'Lịch sử của tôi' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Thông báo của tôi' })).toBeNull();
   });
+  it('staff without a current residency keep the history link (RV-06)', () => {
+    mock.user.roles = [{ role_code: 'ADMIN_CSKH' }];
+    show(<RoleShell />);
+    expect(screen.getByRole('link', { name: 'Lịch sử của tôi' })).toBeTruthy();
+  });
+  it('staff who live here now reach history from the resident shell only', () => {
+    mock.user.roles = [{ role_code: 'ADMIN_CSKH' }, { role_code: 'RESIDENT' }];
+    show(<RoleShell />);
+    fireEvent.change(screen.getByLabelText('Vào với tư cách…'), {
+      target: { value: 'ADMIN_CSKH' },
+    });
+    expect(screen.queryByRole('link', { name: 'Lịch sử của tôi' })).toBeNull();
+  });
+  it('says there is no history to an account that never lived here, and stops asking', async () => {
+    mock.get.mockRejectedValue(new ApiProblem(403, 'FORBIDDEN', { message: 'Không có quyền' }));
+    show(<ResidentArea historyOnly />);
+    await screen.findByText('Tài khoản của bạn không có lịch sử cư trú để xem.');
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.focus(window);
+    await Promise.resolve();
+    expect(mock.get).toHaveBeenCalledTimes(1);
+  });
   it('does not load staff data for a resident', () => {
     mock.user.roles = [{ role_code: 'RESIDENT' }];
     show();

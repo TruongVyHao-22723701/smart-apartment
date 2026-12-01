@@ -8,14 +8,28 @@ const STOP = new Set(
     ' ',
   ),
 );
+// Question words and particles, accented only: they carry no topic (QA-33).
+for (const word of 'mấy vậy nhỉ nhé ơi đâu sao nên phải chưa bạn biết giúp với'.split(' '))
+  STOP.add(word);
+
+/**
+ * How many of the question's words one paragraph must hold (QA-33). Up to four words: all of them,
+ * because one other word there usually changes the topic ("thẻ xe" / "thẻ bơi"). Longer questions:
+ * three quarters, rounded up. PROPOSAL heuristic, not a business rule.
+ */
+export const requiredMatches = (words: number): number =>
+  words <= 4 ? words : Math.ceil(words * 0.75);
 export const fold = (s: string): string =>
   s.normalize('NFKD').replace(/\p{M}/gu, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+// Phrases found all over house rules; counted, they would lift an off-topic question over the bar.
+const GENERIC = /(?<!\p{L})(?:cư dân|ban quản lý)(?!\p{L})/gu;
 export function terms(s: string): string[] {
   return [
     ...new Set(
       s
         .toLowerCase()
         .normalize('NFC')
+        .replace(GENERIC, ' ')
         .match(/[\p{L}\p{N}]+/gu) ?? [],
     ),
   ].filter((t) => t.length > 1 && !STOP.has(t));
@@ -75,6 +89,9 @@ export function extract(context: FaqContext): FaqAnswerDto {
   if (blocked) return refuse(blocked);
   const query = terms(context.question);
   if (!query.length) return refuse('insufficient_evidence');
+  const required = requiredMatches(query.length);
+  // The paragraph holding most of the question wins; on a tie the better ranked source stays.
+  let best: { score: number; answer: FaqAnswerDto } | undefined;
   for (const row of context.candidates) {
     // A paragraph/heading forms the citation unit; no concatenated claims across unrelated sections.
     const parts = row.body
@@ -83,29 +100,34 @@ export function extract(context: FaqContext): FaqAnswerDto {
       .filter(Boolean);
     for (const [index, part] of parts.entries()) {
       const words = new Set(terms(part));
-      if (!query.every((t) => words.has(t)) || part.length > 3000 || identifierIn(part)) continue;
+      const score = query.filter((t) => words.has(t)).length;
+      if (score < required || score <= (best?.score ?? 0)) continue;
+      if (part.length > 3000 || identifierIn(part)) continue;
       const heading = /^#{1,6}\s+([^\n]+)/.exec(part)?.[1];
-      return {
-        status: 'answered',
-        answer: part,
-        citations: [
-          {
-            document_id: row.document_id,
-            version_id: row.version_id,
-            code: row.code,
-            title: row.title,
-            version_no: row.version_no,
-            section: `${index + 1}${heading ? ` — ${heading}` : ''}`,
-            quote: part,
-          },
-        ],
-        reason: null,
-        handoff: '',
-        method: 'fts-extractive-v1',
+      best = {
+        score,
+        answer: {
+          status: 'answered',
+          answer: part,
+          citations: [
+            {
+              document_id: row.document_id,
+              version_id: row.version_id,
+              code: row.code,
+              title: row.title,
+              version_no: row.version_no,
+              section: `${index + 1}${heading ? ` — ${heading}` : ''}`,
+              quote: part,
+            },
+          ],
+          reason: null,
+          handoff: '',
+          method: 'fts-extractive-v1',
+        },
       };
     }
   }
-  return refuse('insufficient_evidence');
+  return best?.answer ?? refuse('insufficient_evidence');
 }
 
 /** Bound only in KbModule's private Gateway instance; never replaces A1/A3 providers. */
