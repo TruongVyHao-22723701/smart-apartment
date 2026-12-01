@@ -251,6 +251,7 @@ Route duyệt do FEE phục vụ (data-model §6A cơ chế A: FEE điều phố
 | `GET /tickets` | Danh sách (lọc theo phạm vi) | `ticket.read`, `ticket.read_own`, `ticket.read_assigned`, `ticket_summary.read` | - | FR-TKT-01, FR-TKT-05 |
 | `GET /tickets/{id}` | Chi tiết + lịch sử + gợi ý AI | `ticket.read`, `ticket.read_own`, `ticket.read_assigned` | - | FR-TKT-04, FR-AI-01 |
 | `PATCH /tickets/{id}` | Phân loại phạm vi xử lý, cập nhật | `ticket.update`, `ticket.triage` | - | FR-TKT-02, FR-TKT-09 |
+| `GET /tickets/{id}/assignees` | Kỹ thuật phân công được: mã tài khoản, họ tên (D-140) | `ticket.assign` | - | FR-TKT-03 |
 | `POST /tickets/{id}/assign` | Phân công/tạo work order; nhập hộ nhà thầu | `ticket.assign` | I | FR-TKT-03 |
 | `POST /tickets/{id}/assign-approve` | BQL duyệt phân công | `ticket.assign_approve` | I | FR-TKT-03 |
 | `POST /tickets/{id}/progress` | Kỹ thuật cập nhật tiến độ, chờ vật tư, ảnh trước/sau | `ticket.update_progress` | I | FR-TKT-04, FR-TKT-06 |
