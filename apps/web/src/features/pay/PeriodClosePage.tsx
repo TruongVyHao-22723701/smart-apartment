@@ -73,7 +73,7 @@ function PeriodClose({ can }: { can: (...r: string[]) => boolean }) {
     return () => {
       stop = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- reload after a close
+    // reload after a close
   }, [api, revision]);
 
   const period = periods?.find((p) => p.id === periodId);

@@ -66,7 +66,7 @@ export function ReceivableTable({ api, unitId }: { api: Api; unitId: string }) {
   }
   useEffect(() => {
     void load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the parent remounts per unit
+    // the parent remounts per unit
   }, []);
   return (
     <DataRegion

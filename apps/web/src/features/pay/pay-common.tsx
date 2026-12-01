@@ -291,7 +291,11 @@ export function Screen({
           {allowed ? title : `Không có quyền xem: ${title}`}
         </h1>
       </header>
-      {allowed && <div key={user?.id} className="space-y-8">{children(can)}</div>}
+      {allowed && (
+        <div key={user?.id} className="space-y-8">
+          {children(can)}
+        </div>
+      )}
     </main>
   );
 }

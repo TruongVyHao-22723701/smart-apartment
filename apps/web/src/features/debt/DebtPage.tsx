@@ -138,9 +138,7 @@ function Aging({ api, buildingId }: { api: Api; buildingId: string }) {
         params: { query: { group_by: group, building_id: buildingId, limit: 50, cursor } },
       });
       if (!data || data.group_by !== group) return;
-      setReport((old) =>
-        cursor && old ? { ...data, rows: [...old.rows, ...data.rows] } : data,
-      );
+      setReport((old) => (cursor && old ? { ...data, rows: [...old.rows, ...data.rows] } : data));
     } catch (e) {
       setProblem(problemOf(e, 'GET'));
     } finally {
@@ -150,7 +148,7 @@ function Aging({ api, buildingId }: { api: Api; buildingId: string }) {
   useEffect(() => {
     setReport(undefined);
     void load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- load reads the current grouping
+    // load reads the current grouping
   }, [group]);
 
   return (
@@ -158,7 +156,11 @@ function Aging({ api, buildingId }: { api: Api; buildingId: string }) {
       <h2 id="aging-h" className="text-xl font-semibold">
         Báo cáo tuổi nợ
       </h2>
-      <SelectField label="Nhóm theo" value={group} onChange={(e) => setGroup(e.target.value as Group)}>
+      <SelectField
+        label="Nhóm theo"
+        value={group}
+        onChange={(e) => setGroup(e.target.value as Group)}
+      >
         <option value="apartment">Căn</option>
         <option value="period">Kỳ</option>
         <option value="tower">Tòa</option>
@@ -211,7 +213,15 @@ function Aging({ api, buildingId }: { api: Api; buildingId: string }) {
   );
 }
 
-function Reminders({ api, buildingId, onRun }: { api: Api; buildingId: string; onRun: () => void }) {
+function Reminders({
+  api,
+  buildingId,
+  onRun,
+}: {
+  api: Api;
+  buildingId: string;
+  onRun: () => void;
+}) {
   const action = useAction();
   const idem = useIdemKey();
   function run() {

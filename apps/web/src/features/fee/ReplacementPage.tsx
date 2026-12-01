@@ -37,10 +37,7 @@ const DRAFTERS = ['ACCOUNTANT', 'TREASURER'];
  */
 export function ReplacementPage() {
   return (
-    <Screen
-      title="Thay thế thông báo phí"
-      roles={[...DRAFTERS, 'BQL_HEAD', 'BQT_REP']}
-    >
+    <Screen title="Thay thế thông báo phí" roles={[...DRAFTERS, 'BQL_HEAD', 'BQT_REP']}>
       {(can) => <Replacements can={can} />}
     </Screen>
   );
@@ -96,14 +93,13 @@ function Replacements({ can }: { can: Can }) {
   useEffect(() => {
     setItems(undefined);
     if (periodId && scope.buildingId) void load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- load reads the current scope
+    // load reads the current scope
   }, [api, periodId, scope.buildingId, revision]);
 
   function replace(id: string) {
     void action.run(async () => {
       const { data } = await api.client.POST('/fee-notices/{id}/replacement', {
-        params: { path: { id } },
-        headers: { 'Idempotency-Key': idem.for({ replace: id }) },
+        params: { path: { id }, header: { 'Idempotency-Key': idem.for({ replace: id }) } },
       });
       idem.done();
       if (data) setSelected(data.id);
@@ -219,16 +215,14 @@ function Draft({
     return () => {
       stop = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- reload after every write
+    // reload after every write
   }, [api, id, rev]);
 
   if (!notice)
     return (
       <DataRegion
         state={
-          action.problem
-            ? { kind: 'error', message: action.problem.message }
-            : { kind: 'loading' }
+          action.problem ? { kind: 'error', message: action.problem.message } : { kind: 'loading' }
         }
       />
     );
@@ -248,8 +242,7 @@ function Draft({
   }
 
   const opts = (what: unknown) => ({
-    params: { path: { id } },
-    headers: { 'Idempotency-Key': idem.for({ id, what }) },
+    params: { path: { id }, header: { 'Idempotency-Key': idem.for({ id, what }) } },
   });
 
   const step = (label: string, path: Step) =>
@@ -309,7 +302,11 @@ function Draft({
       <p className="font-semibold">Tổng: {formatVnd(notice.total_vnd)}</p>
       {status === 'draft' && can(...DRAFTERS) && (
         <div className="space-y-3">
-          <SelectField label="Khoản cần sửa" value={lineId} onChange={(e) => setLineId(e.target.value)}>
+          <SelectField
+            label="Khoản cần sửa"
+            value={lineId}
+            onChange={(e) => setLineId(e.target.value)}
+          >
             <option value="">Chọn khoản</option>
             {notice.lines.map((l) => (
               <option key={l.id} value={l.id}>
@@ -341,7 +338,9 @@ function Draft({
       )}
       <div className="flex flex-wrap gap-3">
         {status === 'draft' && can(...DRAFTERS) && button('Trình duyệt', 'submit', 'Đã trình.')}
-        {status === 'pending_review' && !notice.reviewed_by && can('ACCOUNTANT', 'BQL_HEAD') &&
+        {status === 'pending_review' &&
+          !notice.reviewed_by &&
+          can('ACCOUNTANT', 'BQL_HEAD') &&
           button('Xác nhận đã kiểm', 'review', 'Đã kiểm.')}
         {status === 'pending_review' && can('BQL_HEAD') && button('Duyệt', 'approve', 'Đã duyệt.')}
         {status === 'pending_bqt' &&

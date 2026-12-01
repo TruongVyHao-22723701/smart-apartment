@@ -291,8 +291,7 @@ function Receipt({
           <ul className="list-disc pl-6">
             {payment.allocations.map((a) => (
               <li key={a.receivable_id}>
-                {names[a.receivable_id] ?? `Khoản mã ${a.receivable_id}`}:{' '}
-                {formatVnd(a.amount_vnd)}
+                {names[a.receivable_id] ?? `Khoản mã ${a.receivable_id}`}: {formatVnd(a.amount_vnd)}
               </li>
             ))}
             {payment.credit_in_vnd > 0 && <li>Dư có +{formatVnd(payment.credit_in_vnd)}</li>}
@@ -348,7 +347,7 @@ function Recent({
   }
   useEffect(() => {
     void load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the parent remounts per building
+    // the parent remounts per building
   }, []);
 
   async function view(id: string) {

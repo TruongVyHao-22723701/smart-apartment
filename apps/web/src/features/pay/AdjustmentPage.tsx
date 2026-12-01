@@ -137,7 +137,7 @@ function RequestForm({ api, onCreated }: { api: Api; onCreated: () => void }) {
     return () => {
       stop = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- reload only when the target changes
+    // reload only when the target changes
   }, [api, kind, unitId, formKey]);
 
   useEffect(() => {
@@ -152,7 +152,7 @@ function RequestForm({ api, onCreated }: { api: Api; onCreated: () => void }) {
     return () => {
       stop = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- reload only when the notice changes
+    // reload only when the notice changes
   }, [api, noticeId]);
 
   /*
@@ -318,7 +318,12 @@ function RequestForm({ api, onCreated }: { api: Api; onCreated: () => void }) {
             </SelectField>
           )}
           {kind === 'move_payment' && (
-            <UnitSelect units={units} value={targetUnit} label="Căn đúng" onChange={setTargetUnit} />
+            <UnitSelect
+              units={units}
+              value={targetUnit}
+              label="Căn đúng"
+              onChange={setTargetUnit}
+            />
           )}
           {(kind === 'adjust_notice' || kind === 'refund') && (
             <TextField
@@ -402,7 +407,7 @@ function AdjustmentList({
   useEffect(() => {
     setItems(undefined);
     void load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- load reads the current filter
+    // load reads the current filter
   }, [api, status, revision, reload]);
 
   const mayDecide = (a: Adjustment) =>
@@ -496,7 +501,11 @@ function AdjustmentList({
                   <Button disabled={action.busy} onClick={() => decide(a.id)}>
                     Duyệt đề nghị #{a.id}
                   </Button>
-                  <Button variant="danger" disabled={action.busy} onClick={() => setRejecting(a.id)}>
+                  <Button
+                    variant="danger"
+                    disabled={action.busy}
+                    onClick={() => setRejecting(a.id)}
+                  >
                     Từ chối đề nghị #{a.id}
                   </Button>
                 </div>
