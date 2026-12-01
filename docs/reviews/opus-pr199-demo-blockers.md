@@ -30,12 +30,12 @@
 ## Re-check (reviewer, after fixes)
 | ID | Verified fixed? (YES / NO) | Note |
 |---|---|---|
-| RV-01 | | |
-| RV-02 | | |
-| RV-03 | | |
-| RV-04 | | |
-| RV-05 | | |
-| RV-06 | | |
+| RV-01 | YES | Kiểm lại ở `8b94581` (claude/fix-demo-blockers). `ticket.create` chỉ cấp RESIDENT (`grants.ts:148`) nên `scopeFor` bỏ qua grant nhân viên và chỉ trả `units` từ cư trú hiệu lực hoặc `none`: cư dân mới không có dòng vai → `onBehalf=false` → `ticket.create` → 201; nhân viên kiêm cư dân tạo cho căn mình → tự tạo, căn khác → làm hộ. Không thấy hồi quy: `/incident-reports` (opts.action=`incident.report`) giữ action, nhân viên không cư trú hoặc khu vực chung (không `unit_id`) vẫn `onBehalf=true` như trước; cư dân không `unit_id` vẫn `badField`; `scopeFor` không ghi audit, chỉ thêm một lần đọc cư trú. Ca test QA-11 phủ cả ba nhánh. Thay đổi hành vi nhỏ (chấp nhận): nhân viên kiêm cư dân báo sự cố cho chính căn mình nay ghi là tự báo (`entered_by` null). ASSUMPTION: chưa chạy test, CI `checks` quyết định. |
+| RV-02 | — | Hoãn (DEFER), không kiểm lại ở vòng này. |
+| RV-03 | — | Hoãn (DEFER), không kiểm lại ở vòng này. |
+| RV-04 | — | Hoãn (DEFER), không kiểm lại ở vòng này. |
+| RV-05 | — | Hoãn (DEFER), không kiểm lại ở vòng này. |
+| RV-06 | — | Hoãn (DEFER), không kiểm lại ở vòng này. |
 
 ## Needs the user
 - Không có mục chạm APPROVED/bảo mật/chi phí. RV-01 là chọn phạm vi: sửa ngay trong PR #199 hay PR follow-up. **Mặc định:** sửa trong PR #199 (cùng gốc QA-11, một dòng logic + một test), vì demo cư dân mới gửi phản ánh sẽ 403.
