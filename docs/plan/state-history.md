@@ -4,6 +4,8 @@ Nhật ký theo ngày, mới nhất ở trên. Tệp này **không** tự nạp;
 Thêm dòng mới ở đầu mục 1 khi kết thúc task; `STATE.md` chỉ giữ trạng thái hiện tại.
 
 ## 1. Nhật ký
+- 01/12/2026: bàn giao coordinator lần 10 → 11 (`docs/plan/handoff-coordinator.md`); `e2e` `main` `534d109` đỏ DEMO-01, đã chạy lại.
+- 01/12/2026: coordinator lần 10: merge #201, #202 (QA-24/30/31/19), #203 (QA-12, D-140); hết lỗi QA chặn demo.
 - 01/12/2026: coordinator lần 10: merge #200 (handoff lần 9 + `scripts/pr_watch.sh`); STATE viết lại theo `main` sau #198; #195/#199 do session riêng hoàn tất.
 - 01/12/2026: sửa 2 lỗi chặn demo (`claude/fix-demo-blockers`): QA-11 `/auth/me` suy vai RESIDENT từ cư trú còn hiệu lực (bỏ dòng RESIDENT trong `role_assignment`), QA-02 màn lô phí cho BQT_REP không cần danh sách kỳ/tòa; không đổi quyền, không migration.
 - 01/12/2026: S15-1 siết (#195): người được giao việc còn mở không tự cấp mã QR (403 `QR_ISSUE_ASSIGNEE`), không ai quét mã mình cấp (`asset_qr.created_by`); mã ca của kế hoạch chỉ sáng/chiều/đêm; demo-03 thêm bước quét (chưa chạy e2e).

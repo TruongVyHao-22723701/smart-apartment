@@ -1,57 +1,65 @@
-# Handoff — điều phối viên (coordinator), 01/12/2026 (lần 9)
+# Handoff — điều phối viên (coordinator), 01/12/2026 (lần 10 → lần 11)
 
-Lý do bàn giao: người dùng hết giới hạn 5h, chuyển sang account khác. Đọc trước: `docs/plan/STATE.md`,
+Lý do bàn giao: người dùng quay lại account 1. Đọc trước: `docs/plan/STATE.md`,
 `docs/plan/final-sprint-01-12.md` (D-137), `AGENTS.md` § Working together (D-138). Trả lời tiếng Việt, ngắn.
-Người dùng cho coordinator **tự điều phối**: tự merge (D-110/D-137), tự giao việc, chỉ dừng ở ASK. Không detach session con.
-Mỗi session: Sonnet; effort high cho mã nghiệp vụ/FE, medium cho sửa nhỏ/conflict (kiểm bằng `get_session`, session mở
-từ thẻ thường ở medium → `set_session_effort`, người dùng phải bấm Allow). Session nào chạm ngưỡng 250k tự bàn giao.
+Người dùng cho coordinator **tự điều phối**: tự merge (D-110/D-137), tự giao việc, chỉ dừng ở ASK. Không detach
+session con (kể cả khi hook `detach-reminder` nhắc).
 
-## Cách merge
-- `bash scripts/pr_watch.sh <PR...>` chạy nền: merge khi `checks` SUCCESS + MERGEABLE, **bỏ qua PR đang conflict**
-  (khác `pr_automerge.sh` thoát ngay khi gặp conflict); thoát sau mỗi merge hoặc khi CI đỏ. Chạy lại sau mỗi lần thoát.
-- Sau mỗi merge: nhắn session còn PR mở chạy `npm run sync:main -- --push` (nhánh có upstream khác tên thì
-  `npm run sync:main` rồi `git push origin HEAD:<nhánh PR>`).
-- PR dựng trên nhánh của PR khác: khi PR nền merge + xóa nhánh, GitHub **đóng** PR con (không đổi base được) → mở PR mới.
-- PR có e2e chạy tay (workflow e2e): chờ e2e xanh trên đúng head rồi mới merge.
-- Coordinator mở session bằng thẻ (`own_initiative`) khi lượt do sự kiện/tin nhắn session khởi động; chỉ `user_asked` khi
-  người dùng vừa gõ yêu cầu.
+## Đã xong ở lần 10
+| PR | Nội dung | Commit trên `main` |
+|---|---|---|
+| #200 | handoff lần 9 + `scripts/pr_watch.sh` | `891e0e7` |
+| #195 | S14-4 + S15-1 QR (session khác merge) | `70dac38` |
+| #199 | QA-11, QA-02, auth (session khác merge) | `c56bff3` |
+| #201 | STATE sau #198 | `36ddf44` |
+| #202 | QA-24, QA-30/31 (seed tiện ích, hỏi đáp cho dev/CI), QA-19 | `457cd67` |
+| #203 | QA-12: CSKH chọn Kỹ thuật theo họ tên (D-140, opus không High/Medium) | `534d109` |
 
-## Đã merge 01/12 (lần 9)
-#190 STATE · #181 S16-2 A1 · #191 FE admin · #194 D-139 (S19 ảnh tổng hợp) · #189 FE thu/công nợ · #193 gợi ý đội (thay #187)
-· #192 FE cư dân · #197 S19 OCR (97/100 trên ảnh tổng hợp) · #196 Web Push (D-135, mặc định tắt) · #198 e2e DEMO-01…08 + sửa web.
+Người dùng đồng ý QA-12 và QA-19 ngày 01/12. Spec DEMO-01…08 đủ, không có `fixme`/`skip`. QA không còn lỗi chặn demo.
 
-## Đang mở (cả hai CONFLICTING sau #198 → sync main trước)
-| PR | Nhánh | Còn lại | Handoff trên nhánh |
-|---|---|---|---|
-| #195 S14-4 + S15-1 QR | `claude/s14-4-s15-1` | Sửa finding Quan trọng: người được giao tự cấp mã QR rồi tự quét. Chốt: không đổi grant; `issue()` 403 nếu actor là assignee WO bảo trì còn mở của thiết bị; lưu `asset_qr.created_by` (sửa migration chưa merge `20261201095031_mnt_asset_qr.sql`), `scan()` từ chối mã do actor cấp; test. 4 nit → follow-up. CI xanh ở 6ad0fb2 nhưng KHÔNG merge trước khi sửa. | `docs/plan/handoff-s15-1-qr-issue.md` |
-| #199 QA-11 + QA-02 (auth) | `claude/fix-demo-blockers` | Opus đã review, RV-01 đã sửa (8b94581), còn chờ opus re-check + CI. Auth ⇒ opus không còn High trước merge (D-137). | `docs/plan/handoff-fix-demo-blockers.md` (nếu session kịp ghi) |
-| #200 handoff này | `claude/handoff-coord-9` | merge khi CI xanh | — |
+## Đang mở
+- #204 (`claude/state-coord-10b`): STATE, state-history và handoff này. Merge khi `checks` xanh.
+- Không còn session con nào đang chạy ("QA đợt 2", "QA đợt 3", "Kết nối GitHub project" đã dừng).
 
-Session cũ (account trước) đã được yêu cầu push WIP rồi dừng; kiểm `git log origin/<nhánh>` trước khi giao lại.
+## Cần kiểm ngay
+- `e2e` trên `main` tại `534d109` (run 46609820687) **đỏ** ở DEMO-01, `demo-01.spec.ts:130`, không thấy nút
+  `Xem lô #1` (21/22 đạt). Đã cho chạy lại job lỗi ngày 01/12, **chưa có kết quả**; `ci` cùng commit lúc đó còn chạy.
+- Lỗi này lặp nhiều lần (xem `docs/plan/lessons.md`; cả ở #202, chạy lại thì đạt). Nên sửa trước khi đóng băng mã
+  (PROPOSAL: tìm cuộc đua khi tải danh sách lô ở `FeeBatchPage.tsx` hoặc cho spec chờ đúng dữ liệu; chưa điều tra).
 
-## Quyết định trong lần 9
-- D-139: S19 dùng ảnh đồng hồ tổng hợp tự sinh; có thể thêm bộ công khai sau khi kiểm giấy phép; báo cáo ghi "chưa đánh
-  giá trên ảnh thực địa".
-- QR checklist (theo D-081 AQ-10): bắt quét QR chỉ cho WO bảo trì có thiết bị; WO sửa chữa từ ticket không cần.
-- Việc bảo trì quá hạn: quét được trong giờ ca của ngày sau `due_date`, vẫn đúng người + thiết bị (PROPOSAL theo D-081,
-  "ca" = khung giờ; chưa ghi declog — ghi nếu người dùng xác nhận).
+## Còn task (đến RC 04/12)
+| # | Việc | Phụ thuộc |
+|---|---|---|
+| 1 | Sửa lỗi chập chờn DEMO-01 | không |
+| 2 | Diễn tập khôi phục sao lưu một lần, lưu biên bản (`ops/backup/README.md` §5, `restore-check.sh`); chưa thấy biên bản | không (máy dev) |
+| 3 | Tài liệu RC: phụ lục pháp lý, bảng FR → test, quyển báo cáo; chưa rà phần nào đã có | người dùng duyệt |
+| 4 | DEP-02: viết workflow deploy SSH, dựng VPS (`ops/deploy/README.md`) | VPS, domain, Cloudflare, secret |
+| 5 | DEP-03: cách nạp dữ liệu tổng hợp lên online (seed bị chặn ngoài dev/CI) | người dùng chốt |
+| 6 | Demo LAN nếu chưa có VPS (`ops/https/README.md`); chưa chạy thử trong lần 10 | không |
+| 7 | QA-17: lập và duyệt kế hoạch bảo trì trước ngày diễn, hiệu lực ngày diễn | trước buổi demo |
+| 8 | QA mức Vừa: QA-09, 13, 25, 26, 33, 34 (không chặn; 25/26/34 đụng quyền hoặc nghiệp vụ → ASK) | người dùng muốn làm |
 
-## Kế tiếp
-1. Giao lại #195 và #199 (session mới, Sonnet high), merge khi xanh; #199 cần opus re-check xong.
-2. QA tiếp: kiểm `docs/plan/qa-findings-0312.md` (QA-16, QA-28 chờ #195; QA-11/QA-02 ở #199) và spec DEMO nào còn
-   `fixme`/thiếu. Session "QA tiếp" lần trước bị người dùng xóa trước khi chạy — hỏi người dùng có mở lại không.
-3. DEP-02/03 khi người dùng có VPS + domain + Cloudflare + secret (khóa VAPID Web Push tạo trên VPS); nếu không: demo LAN.
-4. Đóng băng mã tối 03/12; RC 04/12: sao lưu + diễn tập khôi phục, tài liệu (phụ lục pháp lý, bảng FR → test, báo cáo).
-5. Cập nhật `docs/plan/STATE.md` (vẫn ghi 13/11, đã cũ) + một dòng `state-history.md`.
-Follow-up đã ghi: #185 RV-04/06/07/08/10; `admin.test.ts` chưa chạy trong CI; 4 nit #195; retention `gate_scan_log`;
-S19 bảng `ocr_attempt` (cần CR).
+Mốc: đóng băng mã tối 03/12 · RC 04/12 · bảo vệ ≈ 05/12.
+Follow-up: RV-02…06 của #199 (`docs/reviews/opus-pr199-demo-blockers.md`); 4 nit #195; #185 RV-04/06/07/08/10;
+`admin.test.ts` chưa chạy trong CI; retention `gate_scan_log`; S19 bảng `ocr_attempt` (cần CR).
 
 ## Chờ người dùng
-VPS/domain/Cloudflare/secret; PoC-6 điện thoại thật (QR, Web Push); xác nhận RV-03 (#185) và UI-07; xác nhận quy tắc
-việc quá hạn ở trên.
+- VPS + domain + Cloudflare + secret (khóa VAPID Web Push tạo trên VPS). Đã hỏi, chưa trả lời có chưa.
+- Kiểm thiết bị thật (PoC-6, `L0B-11`): HTTPS, cài PWA, camera/QR Android và iPhone, Web Push.
+- Xác nhận RV-03 (#185), UI-07; quy tắc quét QR cho việc bảo trì quá hạn (quét trong giờ ca ngày sau `due_date`,
+  PROPOSAL theo D-081, chưa ghi declog); CR-L (`ticket.close`), DR-06…18.
+
+## Cách merge
+- Chờ `checks` xanh trên đúng head; PR có `e2e` chạy thì chờ `e2e` xanh. Dùng
+  `gh pr merge <n> --squash --delete-branch --match-head-commit <sha>`.
+- `scripts/pr_watch.sh` chỉ xem `checks` (không xem `e2e`) và thăm dò `gh`; chỉ dùng khi quy tắc phiên cho phép.
+- Sau mỗi merge: nhắn session còn PR mở chạy `npm run sync:main -- --push` (không có DB: thêm `--no-db`).
+- Session con: Sonnet; mở xong kiểm effort bằng `get_session` (thường ra medium → `set_session_effort` high).
+- Worktree `quirky-ritchie-764eb0` và `lucid-bassi-8ee29e` chưa xóa được ("Directory not empty"), PR đã merge.
 
 ## Prompt mở coordinator mới
-> Bạn là coordinator lần 10 của Smart Apartment. Bước 0: `git fetch -q && git pull`; đọc `docs/plan/handoff-coordinator.md`
-> (nếu PR #200 chưa merge: `git show origin/claude/handoff-coord-9:docs/plan/handoff-coordinator.md`), `docs/plan/STATE.md`,
-> `docs/plan/final-sprint-01-12.md`. Chạy `gh pr list`; merge bằng `bash scripts/pr_watch.sh <PR...>` chạy nền; giao lại
-> #195, #199 theo bảng; không detach; bàn giao khi ngữ cảnh ≥ 200k. Trả lời tiếng Việt, ngắn.
+> Bạn là coordinator lần 11 của Smart Apartment. Bước 0: `git fetch -q`; đọc
+> `git show origin/main:docs/plan/handoff-coordinator.md` (nếu PR #204 chưa merge:
+> `git show origin/claude/state-coord-10b:docs/plan/handoff-coordinator.md`), `docs/plan/STATE.md`,
+> `docs/plan/final-sprint-01-12.md`. Merge #204 khi xanh, kiểm `e2e` trên `main`, rồi làm bảng "Còn task".
+> Không detach; bàn giao khi ngữ cảnh ≥ 200k. Việc ASK thì hỏi. Trả lời tiếng Việt, ngắn.
