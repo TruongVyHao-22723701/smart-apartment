@@ -3,18 +3,18 @@
 Giữ tệp này ≤ ~30 dòng: chỉ trạng thái hiện tại, bước tiếp và chỗ tìm tài liệu. Khi xong task:
 thêm **một dòng** vào đầu `docs/plan/state-history.md` §1 và sửa dòng Phase/Next ở dưới; không thêm nhật ký vào đây.
 
-**Updated:** 01/12/2026 (D-137 nước rút, D-138 merge hygiene) · **Phase:** NƯỚC RÚT CUỐI 01–04/12, bảo vệ ≈ 05/12. Lịch và quy tắc: **`docs/plan/final-sprint-01-12.md`** (đọc trước khi làm task). Không chạy bộ test cục bộ, CI `checks` là cổng (D-137); đồng bộ main bằng `npm run sync:main -- --push` (D-138). S20 cắt (D-117).
-**Next (01/12):** đã merge thêm #179 (BQT M1), #184 (S14-3), #185 (S17 FAQ), #186 (S13 UI báo cáo), #183, #188. Đang làm: #181/#187 (S16-2 A1 + gợi ý đội), S14-4 + S15-1, FE ghi thu/công nợ/đóng sổ, FE nhân viên/căn/nhà thầu/thông báo. S19 OCR (ảnh tổng hợp, `docs/evaluation/ocr-synthetic-v0.1.md`) chờ merge. Kế tiếp: FE tiện ích/chốt bảo vệ/hỏi đáp/bất thường, Web Push, DEP-02/03 (VPS chiều 01/12), QA Playwright 03/12, RC 04/12.
-**QA e2e DEMO (01/12):** spec DEMO-01…08 trong `e2e/demo/` (`claude/sleepy-diffie-7660e2`); QA-11, QA-02 đã sửa (#199); #195 đã merge, xử lý QA-16, QA-28 (demo-03 có bước quét QR, e2e đạt trên head #195). Dữ liệu demo FAQ/tiện ích chưa seed (QA-30/31). Xem `docs/plan/qa-findings-0312.md`.
-Web Push (D-135): mã + test ở PR nhánh `claude/agitated-shannon-294cde`; còn cấp khóa VAPID trên VPS và thử điện thoại thật.
-Mốc: code freeze tối 03/12 · RC 04/12 · bảo vệ ≈ 05/12. Coordinator merge theo D-110 nới bởi D-137.
+**Updated:** 01/12/2026 (coordinator 10) · **Phase:** NƯỚC RÚT CUỐI 01–04/12, bảo vệ ≈ 05/12. Lịch và quy tắc: **`docs/plan/final-sprint-01-12.md`** (đọc trước khi làm task). Không chạy bộ test cục bộ, CI `checks` là cổng (D-137); đồng bộ main bằng `npm run sync:main -- --push` (D-138). S20 cắt (D-117).
+**Đã trên `main` (01/12):** đến #199: S14-3, S14-4 + S15-1 QR, S16-2 (A1 + gợi ý đội), S17 FAQ, S19 OCR (D-139, ảnh tổng hợp 97/100, mặc định tắt), Web Push (D-135, mặc định tắt), FE BQT/thu–công nợ/quản trị/cư dân, spec DEMO-01…08, sửa menu cư dân + lô phí BQT (#199). `e2e` xanh tại `70dac38` và trên head #199 trước merge (chưa xác nhận trên `c56bff3`); spec không có `fixme`/`skip`.
+**Đang mở:** #202 (QA-24, 30, 31, 19) và QA-12 (người dùng đã đồng ý QA-12, QA-19 ngày 01/12), session QA đợt 3.
+**QA (`docs/plan/qa-findings-0312.md`):** QA-02, 11, 16, 18, 28 đã sửa. Mức Cao còn lại: QA-12, 19, 24, 30, 31 (đang làm); QA-17 chuẩn bị trước demo. Follow-up: RV-02…06 của #199 (`docs/reviews/opus-pr199-demo-blockers.md`), 4 nit #195.
+**Next:** QA đợt 3 → DEP-02/03 (chờ VPS; chưa có thì demo LAN, `ops/https/README.md`) · code freeze tối 03/12 · RC 04/12 (sao lưu + diễn tập khôi phục, tài liệu).
+Coordinator merge theo D-110 nới bởi D-137; bàn giao: `docs/plan/handoff-coordinator.md`.
 
 ## Chờ người dùng
-- DR-01…05 đã duyệt (D-116: online, VPS + Cloudflare, L0B-10 mở, bảo vệ ≈ 05/12/2026); còn DR-06…18 và gỡ D-002 cho S02…S20 (`docs/plan/kickoff-review-v0.1.md` §C.9, §D);
-- Mua domain + VPS + Cloudflare, nhập secret vào GitHub Environments (cho DEP-02);
-- Kiểm thiết bị thật cho `L0B-11` (Android Chrome, iPhone Safari, camera; README `ops/https`);
-- CR tài liệu CR-C (422) và CR-L (`ticket.close`); đồng ý riêng cho `L0B-10`.
-- Chạy trên thiết bị thật: HTTPS demo, cài PWA, PoC-6 QR (iPhone + Android).
+- VPS + domain + Cloudflare + secret trên VPS (gồm khóa VAPID), cho DEP-02/03 (`ops/deploy/README.md`); cách nạp dữ liệu tổng hợp lên môi trường online (DEP-03);
+- Thiết bị thật (`L0B-11`, PoC-6): HTTPS demo, cài PWA, camera/QR trên Android và iPhone, Web Push;
+- Xác nhận RV-03 (#185), UI-07, quy tắc quét QR cho việc bảo trì quá hạn (handoff coordinator);
+- CR-L (`ticket.close`) và DR-06…18 chưa xác nhận (`docs/plan/kickoff-review-v0.1.md` §D).
 
 ## Approved / NOT approved
 Single source: `AGENTS.md` § Active constraints. Tra một quyết định: `declog.py show D-xxx` hoặc
