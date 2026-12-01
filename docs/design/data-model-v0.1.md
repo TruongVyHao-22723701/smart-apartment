@@ -132,9 +132,9 @@ Quy tắc: (1) bảng có `building_id NOT NULL` tự mang phạm vi (sao chép 
 | `amenity_rule`, `amenity_slot_load`  | `amenity.building_id` (`NULL` = dự án)               | `kb_document_version`                                | `kb_document.scope_building_id`                                  |
 | `iot_event`                          | `iot_device.building_id`                             | `attachment`                                         | đối tượng sở hữu (`owner_type`, `owner_id`), phân giải ở service |
 
-Cấp dự án/toàn cục (không phải lỗi): `project`, `building`, `person`, `user_account`, `role`, `auth_session`, `login_attempt`, `fee_type`, `config_key`, `water_tier(_draft)`, `billing_period`, `statement_import`, `statement_line` (hàng chờ sao kê), `kb_document`, `ai_control_event`, `ai_usage_log`, `job_queue`, `idempotency_key`. Lưu ý: `statement_line` cũng thuộc nhóm 22 ở trên về nội dung nhưng được xếp hàng chờ cấp dự án (xem DM-09).
+Cấp dự án/toàn cục (không phải lỗi): `project`, `building`, `person`, `user_account`, `role`, `auth_session`, `login_attempt`, `fee_type`, `config_key`, `water_tier(_draft)`, `billing_period`, `kb_document`, `ai_control_event`, `ai_usage_log`, `job_queue`, `idempotency_key`. Lưu ý (D-161): `statement_import.building_id` NOT NULL (một lần nhập thuộc một tòa) và `statement_line` đi theo tòa của lần nhập, nên cả hai thuộc phạm vi tòa, không phải cấp dự án (xem DM-09).
 
-`payment_txn.building_id NULL` (chưa định danh) = hàng chờ **cấp dự án**, chỉ vai trò `global` (KT/TQ gán toàn dự án) thấy; `payment_txn` chỉ-thêm nên khi gán, phạm vi tòa lấy từ `payment_assignment.unit_id`. `amenity_booking.building_id` NOT NULL, sao chép từ `unit`.
+Hàng chờ chưa định danh (D-161): `payment_txn.building_id` luôn có giá trị (CHECK `payment_txn_scope_check`), chỉ `unit_id` rỗng và chưa có `payment_assignment`; KT/TQ gán theo tòa thấy và gán được hàng chờ của tòa mình, vai trò `global` thấy mọi tòa. `payment_txn` chỉ-thêm nên khi gán, phạm vi tòa lấy từ `payment_assignment.unit_id`. `amenity_booking.building_id` NOT NULL, sao chép từ `unit`.
 
 ## 5. Sổ cái chỉ-thêm và bút toán đảo (INV-6, INV-7, FR-PAY-01…17)
 
@@ -429,7 +429,7 @@ Ràng buộc bắt buộc (options §11.2, ADR-P02): migration có phiên bản 
 | DM-06 | Cổng sổ giấy nhập bù: ai nhập và duyệt?                                                                | Bảo vệ nhập; BQL xem báo cáo nhập bù                                                                      |
 | DM-07 | Làm tròn tiền theo dòng hay theo tổng (BR-306 chỉ nói "làm tròn đồng")                                 | Làm tròn từng dòng, tổng = tổng dòng (không lệch đồng)                                                    |
 | DM-08 | Phương án (b) bút toán "thu hồi Dư có" khi đảo (AF-009)                                                | DEFER; mặc định chặn và xử lý tay (D-081)                                                                 |
-| DM-09 | Hàng chờ chưa định danh (`payment_txn`, `statement_line`) cấp dự án: KT/TQ gán theo tòa có thấy không? | Không, chỉ vai trò `global` (§4A); cần xác nhận                                                           |
+| DM-09 | Hàng chờ chưa định danh (`payment_txn`, `statement_line`): KT/TQ gán theo tòa có thấy không? | Có, thấy và gán được hàng chờ của tòa mình; `global` thấy mọi tòa (D-161, giữ mã, §4A) |
 | DM-10 | `shift` rỗng: cả ngày hay từ chối quét? Dung sai sớm/muộn?                                             | Cả ngày `due_date` (ASSUMPTION); dung sai 0                                                               |
 | DM-11 | AF-016 (WO `on_hold`/`cancelled`, QR chỉ cho WO có thiết bị)                                           | CHỜ CR-002 (đổi SD-08); chưa áp vào SRS/docs/models                                                       |
 

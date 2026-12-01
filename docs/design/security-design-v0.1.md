@@ -482,7 +482,7 @@ Cơ sở: nhóm chương của OWASP ASVS (**SOURCE CLAIM từ kiến thức nh�
 | SEC-06 | Che SĐT theo vai trò (mức che) | **Đã chốt (D-103, A30):** Kế toán/Thủ quỹ không thấy SĐT/email; vai trò liên hệ thấy đủ |
 | SEC-08 | Đối tượng của ô `D` hàng 1 (BQL) và nhóm action của hàng 18 (BQL thu hồi QR; **hàng 18 đã chốt D-099, mục (b) đã đóng**) | `profile.approve`; BQL được `access_pass.revoke` theo FR-QR-06 |
 | SEC-07 | Bảo vệ tài khoản SYSADMIN khi chưa có MFA | Phiên ngắn hơn, audit đầy đủ, mật khẩu mạnh; ghi R-13 |
-| SEC-09 | Hàng chờ chưa định danh (cấp dự án) có cho KT/TQ gán theo tòa thấy? | Không, chỉ `global` (data-model §4A, DM-09) |
+| SEC-09 | Hàng chờ chưa định danh có cho KT/TQ gán theo tòa thấy? | Có, thấy và gán được hàng chờ của tòa mình; `global` thấy mọi tòa (D-161, data-model §4A, DM-09) |
 | SEC-10 | Trần thời gian xem lịch sử với dữ liệu giữ toàn bộ (SR-10) | Chưa đặt trần (theo retention loại dữ liệu, D-081); cần quyết nếu luật (A09) đòi |
 
 ## 20. Sửa đổi rev.1 — áp dụng CR-001 (19/10/2026, D-061…D-077; không phải Gate 3)

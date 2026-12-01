@@ -4,6 +4,12 @@ Nhật ký theo ngày, mới nhất ở trên. Tệp này **không** tự nạp;
 Thêm dòng mới ở đầu mục 1 khi kết thúc task; `STATE.md` chỉ giữ trạng thái hiện tại.
 
 ## 1. Nhật ký
+- 02/12/2026: coordinator 17: PR tài liệu gộp, ghi D-161…D-164 (DM-09/SEC-09 giữ mã, `sa_retention`, `guest_label`, 12 tháng cố định), đồng bộ data-model/security-design/CR-009/kickoff-review, gộp bàn giao.
+- 02/12/2026: Dọn dữ liệu (#229, D-153, D-162): xóa `gate_scan_log` quá 12 tháng qua vai `sa_retention`, hết hạn ảnh đồng hồ 12 tháng; job chỉ chạy khi có `SA_RETENTION_PASSWORD`.
+- 02/12/2026: Quy trình (#228): `BASH_MAX_OUTPUT_LENGTH=12000`, quy tắc đọc file theo đoạn, `lessons.md` còn 3 KB.
+- 02/12/2026: QA (#227): QA-01, QA-07, QA38-01/04 và QA-38 follow-up (không cấp quyền thêm).
+- 02/12/2026: FAQ (#226, D-149): cán bộ tòa đọc tài liệu FAQ toàn dự án đã duyệt/hết hiệu lực, không thấy nháp.
+- 02/12/2026: Quyết định 02/12 (#225): D-149…D-160, CR-009 (ô QR của BQL, ví dụ NT-A1), CR-010 (SRS rev.5).
 - 01/12/2026: coordinator 15: merge #211, #213–#215, #217–#224; ghi D-148; bàn giao cập nhật (#208).
 - 01/12/2026: QA-31 + QA-35 (#224): màn cấu hình tiện ích/quy định, báo rõ trùng hoặc hết chỗ khi đặt.
 - 01/12/2026: Test chập chờn (#223): ReasonDialog mở khóa gửi bằng `useLayoutEffect`, hộp tài liệu FAQ đóng cùng commit (lỗi component), NT-F3 so trung vị 9 mẫu giữ ngưỡng.

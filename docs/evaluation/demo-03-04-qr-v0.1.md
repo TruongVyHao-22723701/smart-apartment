@@ -65,11 +65,11 @@ Hạn chế khác của phiên bản này:
   phải đối soát nhật ký trước, vẫn có thể ghi trùng nếu bỏ qua.
 - Bản nhập bù không lưu tên khách, căn, ghi chú tự do (bảng nhật ký không có cột); chỉ liên kết được khi còn mã QR.
 - Bảo vệ xem và ghi tại mọi cổng của tòa được giao (chưa có phân công bảo vệ theo cổng).
-- Nhật ký chốt chưa có tác vụ xóa theo thời hạn 12 tháng (FR-AUD-06).
+- Nhật ký chốt được dọn sau 12 tháng bởi tác vụ định kỳ (FR-AUD-06, D-153, D-162, PR #229); tác vụ chỉ chạy khi có `SA_RETENTION_PASSWORD`, hạn 12 tháng cố định trong mã (D-164).
 - Camera trên iPhone/Android chưa nghiệm thu trên thiết bị thật (PoC-6).
 
 ## Checkpoint
 
 - Đã làm: kịch bản DEMO-03/04 và mục hạn chế.
-- Còn mở: chạy thật và ghi biên bản; retention `gate_scan_log`.
+- Còn mở: chạy thật và ghi biên bản.
 - Bước tiếp: người dùng chạy trên thiết bị thật.
