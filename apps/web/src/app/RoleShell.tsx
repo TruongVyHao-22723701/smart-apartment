@@ -5,6 +5,7 @@ import { useSession } from '../features/auth/session';
 import { createSessionApi } from '../features/auth/session-api';
 import { ResidentArea } from '../features/res/HistoryPage';
 import { EmergencyContact, UrgentReport } from '../features/tkt/IncidentPage';
+import { UnreadSummary } from '../features/ntf/UnreadSummary';
 
 /** Order matches ui-flows §2 (KT precedes TQ within their shared row). */
 // U1 / D-100: shell selection is UI convenience; the server always decides authorization.
@@ -184,6 +185,12 @@ export function RoleShell() {
               Nhật ký thao tác
             </Link>
           )}
+          {role?.code === 'SYSADMIN' &&
+            user?.roles.some((r) => r.role_code === 'SYSADMIN' && r.scope === 'global') && (
+              <Link className="block min-h-12 py-3 text-teal-800 underline" to="/admin/staff">
+                Danh sách nhân viên
+              </Link>
+            )}
           <Link className="block min-h-12 py-3 text-teal-800 underline" to="/change-password">
             Đổi mật khẩu
           </Link>
@@ -213,6 +220,7 @@ export function RoleShell() {
                   .filter((r) => r.role_code === 'RESIDENT' && r.unit_id !== null)
                   .map((r) => r.unit_id as string)}
               />
+              {hasCurrentResidency && <UnreadSummary api={api} />}
               <ResidentArea embedded onCurrentRights={setHasCurrentResidency} />
             </div>
           ) : (

@@ -16,6 +16,7 @@ import {
 } from '../../ui';
 import { useSession } from '../auth/session';
 import { createSessionApi } from '../auth/session-api';
+import { UnitPicker } from '../res/UnitPicker';
 import { TicketBadges, TicketDetail } from './TicketDetail';
 import { MAX_PHOTO, PRIORITY_LABEL, STATUS_LABEL, type Ticket } from './labels';
 import { uploadPhoto } from './upload';
@@ -300,14 +301,16 @@ function CreateForm({
             </option>
           ))}
         </SelectField>
-      ) : (
+      ) : resident ? (
         <TextField
           label="Mã căn hộ"
-          hint="Nhập hộ cư dân: nhập mã số căn hộ."
+          hint="Nhập mã số căn hộ của bạn."
           inputMode="numeric"
           value={unit}
           onChange={(e) => setUnit(e.target.value)}
         />
+      ) : (
+        <UnitPicker api={api} value={unit} onChange={setUnit} disabled={busy} />
       )}
       <TextArea
         label="Mô tả sự cố"
