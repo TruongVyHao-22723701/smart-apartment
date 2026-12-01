@@ -629,6 +629,27 @@ describe.skipIf(!hasDb)('EMG incidents (T08-S10)', { timeout: 120_000 }, () => {
       await http().get(`/api/v1/incidents/${id}/confirmers`).expect(401);
     });
 
+    it('vai hết hạn không vào danh sách; BQL tòa khác kiêm Kỹ thuật tòa này vẫn bị 404', async () => {
+      const id = await open(guard);
+      const expired = await newSession('TECH', { building: buildingA });
+      const mixed = await newSession('BQL_HEAD', { building: buildingB });
+      // The day before the clock's business day.
+      await owner.query(`UPDATE role_assignment SET valid_to = '2026-11-01' WHERE user_id = $1`, [
+        expired.userId,
+      ]);
+      await owner.query(
+        `INSERT INTO role_assignment (user_id, role_code, scope, building_id, valid_from, granted_by)
+         VALUES ($1, 'TECH', 'building', $2, '2026-01-01', $1)`,
+        [mixed.userId, buildingA],
+      );
+      const res = await get(bqlA, `/incidents/${id}/confirmers`).expect(200);
+      const ids = (res.body.items as Item[]).map((p) => p.user_id);
+      expect(ids).not.toContain(expired.userId);
+      // Listed as a Technician of this building, while their head role is for another one.
+      expect(ids).toContain(mixed.userId);
+      await get(mixed, `/incidents/${id}/confirmers`).expect(404);
+    });
+
     it('không trả danh sách khi hết đổi được người xác nhận', async () => {
       const id = await open(guard);
       await recovered(id);
