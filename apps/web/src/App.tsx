@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { RoleShell } from './app/RoleShell';
 import { ChangePasswordPage } from './features/auth/ChangePasswordPage';
@@ -20,6 +21,8 @@ import { MaintenancePage } from './features/mnt/MaintenancePage';
 import { VehiclePage } from './features/vehicle/VehiclePage';
 import { QrPocPage } from './features/qr-poc/QrPocPage';
 import { AccessPassPage } from './features/qr/AccessPassPage';
+import { GateScanPage } from './features/qr/GateScanPage';
+import { opsRoutes } from './features/ops/routes';
 
 function SessionRoutes() {
   const { user, loading } = useSession();
@@ -92,6 +95,10 @@ function SessionRoutes() {
         element={user ? <AccessPassPage key={user.id} /> : <Navigate to="/login" replace />}
       />
       <Route
+        path="/gate"
+        element={user ? <GateScanPage key={user.id} /> : <Navigate to="/login" replace />}
+      />
+      <Route
         path="/fee-batches"
         element={user ? <FeeBatchPage key={user.id} /> : <Navigate to="/login" replace />}
       />
@@ -123,6 +130,19 @@ function SessionRoutes() {
         path="/maintenance/work-orders/:id"
         element={user ? <MaintenancePage key={user.id} /> : <Navigate to="/login" replace />}
       />
+      {opsRoutes.map((route) => (
+        <Route
+          key={route.path}
+          path={route.path}
+          element={
+            user ? (
+              <Fragment key={user.id}>{route.element}</Fragment>
+            ) : (
+              <Navigate to="/login" replace />
+            )
+          }
+        />
+      ))}
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <LoginPage />} />
       <Route
         path="/"

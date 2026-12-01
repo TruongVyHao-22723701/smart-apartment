@@ -79,6 +79,10 @@ jobs:
 
       - name: Authorization gate (PoC-3, NT-A)
         run: npm run test:authz
+      # Suites kept inside src/**: fixed past clocks, so they need a database without later AI control
+      # events, and this order (control before kb).
+      - name: Module test suites on a clean database
+        run: npm run db:reset && npm run test:modules --workspace @sa/api
       - name: Repo check (doc lint, decision log, secret scan)
         shell: pwsh
         run: ./scripts/check.ps1

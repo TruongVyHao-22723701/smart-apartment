@@ -286,6 +286,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/kb/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** HC/BQL xem tài liệu và phiên bản theo phạm vi */
+        get: operations["KbController_list"];
+        put?: never;
+        /** Tạo tài liệu hoặc phiên bản mới để BQL duyệt */
+        post: operations["KbController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kb/documents/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** BQL duyệt đúng phiên bản, nội dung đã duyệt bất biến */
+        post: operations["KbController_approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/faq/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hỏi FAQ có nguồn; từ chối thiếu căn cứ, dữ liệu căn hộ và pháp lý */
+        post: operations["KbController_ask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tickets/{id}/ai-suggestions": {
         parameters: {
             query?: never;
@@ -2765,10 +2817,44 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Cổng đang hoạt động của tòa chứa căn của cư dân */
+        /** Cổng đang hoạt động: của tòa chứa căn (cư dân, ?unit_id=) hoặc của các tòa được phân công (bảo vệ) */
         get: operations["GateController_list"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/gate/scans/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bước 1 của bảo vệ: kiểm tra mã, không tác dụng phụ (không giảm lượt, không ghi nhật ký) */
+        post: operations["GateController_check"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/gate/scans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bước 2: quyết định cuối của bảo vệ (admit kiểm lại và giảm lượt nguyên tử; deny cần lý do; chiều ra chỉ ghi). Mỗi lần gọi đúng một dòng nhật ký */
+        post: operations["GateController_decide"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3074,6 +3160,67 @@ export interface components {
             by_rule: {
                 [key: string]: number;
             };
+        };
+        KbVersionDto: {
+            document_id: string;
+            version_id: string;
+            code: string;
+            title: string;
+            owner_user_id: string;
+            scope_building_id: string | null;
+            version_no: number;
+            body: string;
+            /** @enum {string} */
+            status: "draft" | "approved" | "expired";
+            /** Format: date */
+            effective_from: string;
+            /** Format: date */
+            effective_to: string | null;
+            approved_by: string | null;
+        };
+        KbListDto: {
+            items: components["schemas"]["KbVersionDto"][];
+            next_cursor: string | null;
+        };
+        CreateKbDto: {
+            /** @description Tạo phiên bản mới của tài liệu này */
+            document_id?: string;
+            code: string;
+            title: string;
+            scope_building_id?: string;
+            body: string;
+            /** Format: date */
+            effective_from: string;
+            /** Format: date */
+            effective_to?: string;
+        };
+        ApproveKbDto: {
+            /** @description Phiên bản cần duyệt (không tự chọn bản mới nhất) */
+            version_id: string;
+        };
+        AskFaqDto: {
+            question: string;
+        };
+        FaqCitationDto: {
+            document_id: string;
+            version_id: string;
+            code: string;
+            title: string;
+            version_no: number;
+            /** @description Số mục và tiêu đề Markdown nếu có */
+            section: string;
+            quote: string;
+        };
+        FaqAnswerDto: {
+            /** @enum {string} */
+            status: "answered" | "refused";
+            answer: string | null;
+            citations: components["schemas"]["FaqCitationDto"][];
+            reason: string | null;
+            /** @description Liên hệ BQL khi bị từ chối; không tạo ticket tự động */
+            handoff: string;
+            /** @enum {string} */
+            method: "fts-extractive-v1";
         };
         AiSuggestionDto: {
             id: string;
@@ -5320,6 +5467,63 @@ export interface components {
         GateListDto: {
             items: components["schemas"]["GateDto"][];
         };
+        ScanCheckDto: {
+            /** @description Mã đọc từ QR hoặc nhập tay; không được lưu hay ghi log */
+            token: string;
+            /** @description Chốt bảo vệ đang đứng */
+            gate_id: string;
+            /** @enum {string} */
+            direction: "in" | "out";
+        };
+        ScanCheckResultDto: {
+            /** @description Kết quả dự kiến: lệnh quyết định sẽ cho qua nếu giữ nguyên */
+            would_allow: boolean;
+            /**
+             * @description Chiều ra luôn would_allow = true; reason cho biết lý do nếu chiều vào bị từ chối
+             * @enum {string}
+             */
+            reason: "ok" | "expired" | "no_uses" | "gate" | "revoked" | "unknown" | "guard";
+            /** @description PII; chỉ khi mã thuộc tòa của chốt */
+            guest_label: string | null;
+            unit_label: string | null;
+            /** @description guest, shipper, move, construction */
+            kind: string | null;
+            /** @description Số lượt vào còn lại hiện tại */
+            remaining_uses: number | null;
+        };
+        ScanDecisionDto: {
+            /** @description Mã đọc từ QR hoặc nhập tay; không được lưu hay ghi log */
+            token: string;
+            /** @description Chốt bảo vệ đang đứng */
+            gate_id: string;
+            /** @enum {string} */
+            direction: "in" | "out";
+            /**
+             * @description admit: cho qua (kiểm lại, giảm lượt); deny: bảo vệ từ chối, cần deny_reason
+             * @enum {string}
+             */
+            decision: "admit" | "deny";
+            /** @description Bắt buộc khi decision = deny (REASON_REQUIRED) */
+            deny_reason?: string;
+        };
+        ScanOutcomeDto: {
+            /** @enum {string} */
+            decision: "allowed" | "denied" | "recorded";
+            /**
+             * @description Giá trị đã ghi ở gate_scan_log.result
+             * @enum {string}
+             */
+            result: "allowed" | "denied_expired" | "denied_no_uses" | "denied_gate" | "denied_revoked" | "denied_unknown" | "denied_by_guard" | "recorded_out";
+            /** @enum {string} */
+            reason: "ok" | "expired" | "no_uses" | "gate" | "revoked" | "unknown" | "guard";
+            /** @description Dòng gate_scan_log của lần quét này */
+            log_id: string;
+            /** @description Số lượt vào còn lại sau quyết định */
+            remaining_uses: number | null;
+            guest_label: string | null;
+            unit_label: string | null;
+            kind: string | null;
+        };
         AuditEntryDto: {
             id: string;
             occurred_at: string;
@@ -6706,6 +6910,276 @@ export interface operations {
             };
             /** @description Lỗi (application/problem+json, api-contract §3) */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    KbController_list: {
+        parameters: {
+            query?: {
+                /** @description ID phiên bản cuối trang trước */
+                after?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KbListDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    KbController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateKbDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KbVersionDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    KbController_approve: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveKbDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KbVersionDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    KbController_ask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskFaqDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FaqAnswerDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -17500,9 +17974,9 @@ export interface operations {
     };
     GateController_list: {
         parameters: {
-            query: {
-                /** @description Căn của cư dân; trả cổng đang hoạt động của tòa chứa căn */
-                unit_id: string;
+            query?: {
+                /** @description Căn của cư dân: trả cổng đang hoạt động của tòa chứa căn. Bỏ trống (bảo vệ, `gate.scan`): cổng đang hoạt động của các tòa được phân công */
+                unit_id?: string;
             };
             header?: never;
             path?: never;
@@ -17547,6 +18021,171 @@ export interface operations {
             };
             /** @description Lỗi (application/problem+json, api-contract §3) */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    GateController_check: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScanCheckDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScanCheckResultDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    GateController_decide: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScanDecisionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScanOutcomeDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

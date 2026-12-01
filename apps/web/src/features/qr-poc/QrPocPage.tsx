@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { Button, DataRegion, DataTable, SelectField, StatusBadge, TextField } from '../../ui';
 import { useSession } from '../auth/session';
-import { nativeDetector, scanQr, stopStream, type QrDetector } from './native';
+import { nativeDetector, scanQr, stopStream, type QrDetector } from '../qr-scan/native';
 import { OUTCOMES, resultsCsv, summary, type Profile, type Result } from './results';
 
 /** Direct test URL only. This tool has no business API or gate admission operation. */

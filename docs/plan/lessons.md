@@ -58,5 +58,7 @@ Cập nhật bằng skill `session-retro`. Định dạng: `[tag] điều xảy 
 - [lỗi] Bash heredoc dài nhiều tệp lỗi 'unexpected EOF'; dùng Write cho từng tệp.
 - [lỗi] `deps:check` bắt chuỗi `'ticket'`/`'ticket.triage'` trong module khác (khớp tên bảng) → lấy từ hằng export của module chủ (`TICKET_OBJECT_TYPE`), chạy `deps:check` ngay sau khi viết dịch vụ chéo module.
 - [quy-trình] Rebase nhánh đã push cần force → bị chặn (AGENTS cấm): rebase xong push sang nhánh `-v2` rồi mở PR; DB test dùng lại nhiều lần có dữ liệu thừa làm ca "ít tải nhất"/đồng thời fail → `db:reset` trước khi kết luận lỗi.
+- [token] Nhận nhánh bàn giao: `ls docs/reviews` trước khi gọi opus (handoff có thể cũ, review vòng trước đã có) và đọc code rate limit theo bucket (hai bước chung `extra` là chung hạn mức, S14-3 RV-01).
 - [quy-trình] Backlog quét từ PR có mục đã xong trên `main` (khóa kỳ #136 đã có từ S08-5) → grep mã trên `main` trước khi nhận mục, ghi "đã có" thay vì viết lại; PowerShell tool có thể bị hook chặn khi thiếu Git Bash → dùng Bash tool.
 - [lỗi] Chạy vitest chồng với lint/typecheck/test:authz trên cùng máy → 503, Hook timed out, worker crash giả (5 fail, chạy lại từng tệp thì PASS) → chạy tuần tự, một tiến trình nặng tại một thời điểm.
+- [quy-trình] PR UI mở trước khi API đổi (S13: thêm báo cáo `water-loss` sau #177) → rebase xong chạy `tsc` web và so enum/cột với service trước khi review; enum mới làm `Record<Union>` lỗi, cột mới hiện khóa thô.
