@@ -144,16 +144,11 @@ test('DEMO-01 one fee period from residency to debt report', async ({ browser })
     await expect(notice.getByText('Tổng: 748.250 ₫')).toBeVisible();
     await expect(notice.getByRole('button', { name: 'Lưu chỉnh sửa' })).toHaveCount(0);
 
-    // finding QA-02: the BQT representative gets 403 on the period and building lists, so the
-    // screen offers no batch to open or approve. Read it over the API until that is fixed.
+    // The BQT representative opens the batch without the period and building lists (QA-02).
     const bqt = await c.as('bqt');
     await openMenu(bqt, 'Thông báo phí');
-    await expect(bqt.getByRole('alert').first()).toContainText('không có quyền', {
-      ignoreCase: true,
-    });
-    expect((await api<{ status: string }>(bqt, 'GET', `/fee-batches/${batchId}`)).status).toBe(
-      'issued',
-    );
+    await bqt.getByRole('button', { name: `Xem lô #${batchId}`, exact: true }).click();
+    await expect(bqt.getByText('Trạng thái: Đã phát hành')).toBeVisible();
 
     // ---- 4. the resident sees it ------------------------------------------------------------------
     const resident = await c.as('cudan');
