@@ -1,6 +1,7 @@
 import { Inject, Injectable, type OnModuleDestroy } from '@nestjs/common';
 import { Pool, type PoolClient } from 'pg';
 import { businessDate, Clock } from '../clock/clock';
+import { guardPool } from '../db/guard-pool';
 import { AppError } from '../errors/app-error';
 
 export const RETENTION_URL = Symbol('RETENTION_URL');
@@ -20,13 +21,14 @@ export class RetentionDatabase implements OnModuleDestroy {
     if (!url) return;
     if (decodeURIComponent(new URL(url).username) !== 'sa_retention')
       throw new Error('RETENTION_DATABASE_URL must use sa_retention');
-    this.pool = new Pool({
-      connectionString: url,
-      max: 2,
-      connectionTimeoutMillis: 2000,
-      query_timeout: 10_000,
-    });
-    this.pool.on('error', () => undefined);
+    this.pool = guardPool(
+      new Pool({
+        connectionString: url,
+        max: 2,
+        connectionTimeoutMillis: 2000,
+        query_timeout: 10_000,
+      }),
+    );
   }
   get configured(): boolean {
     return this.pool !== undefined;

@@ -57,8 +57,8 @@ export const AMENITIES = [
 ];
 
 /**
- * Approved documents. The FAQ assistant quotes one paragraph that holds every word of the question
- * (QA-33), so `questions` lists wordings that are known to be answered. A paragraph must not hold a flat
+ * Approved documents. The FAQ assistant quotes one paragraph that holds all words of a short question
+ * or most words of a longer one (QA-33); `questions` lists wordings that are known to be answered. A paragraph must not hold a flat
  * code, a phone number or an e-mail address: the assistant never quotes such a paragraph.
  */
 export const KB_DOCUMENTS = [
