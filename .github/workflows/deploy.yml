@@ -1,0 +1,133 @@
+# Manual deploy over SSH (DEP-02, D-116, D-098). Started by hand only, never by a push or a tag.
+# Secrets come only from the GitHub Environment (staging / prod) and are never printed. The host key is
+# pinned (DEPLOY_KNOWN_HOSTS) and strict checking stays on. The server side, including the prod backup
+# gate, is ops/deploy/deploy.sh. Setup: ops/deploy/README.md.
+name: deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        type: choice
+        required: true
+        default: staging
+        options: [staging, prod]
+      action:
+        description: 'deploy; rollback (a tag that ran before, no migration); prepare (first time: db + migrate only)'
+        type: choice
+        required: true
+        default: deploy
+        options: [deploy, rollback, prepare]
+      image_tag:
+        description: 'Tag published by the images workflow: sha-<12 hex> (or a v* tag)'
+        type: string
+        required: true
+      confirm:
+        description: 'prod only: type exactly "prod <image_tag>"'
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  # No environment and no secrets here: a bad request stops before anything can reach the VPS.
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      TARGET: ${{ inputs.environment }}
+      ACTION: ${{ inputs.action }}
+      IMAGE_TAG: ${{ inputs.image_tag }}
+      CONFIRM: ${{ inputs.confirm }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check branch, tag, confirmation and that the image commit is on main
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          [ "$GITHUB_REF" = refs/heads/main ] || fail "Run this workflow from main only"
+          [[ $TARGET =~ ^(staging|prod)$ ]] || fail "unknown environment"
+          [[ $ACTION =~ ^(deploy|rollback|prepare)$ ]] || fail "unknown action"
+          [[ $IMAGE_TAG =~ ^(sha-[0-9a-f]{12}|v[0-9][A-Za-z0-9._-]{0,60})$ ]] ||
+            fail "image_tag must be sha-<12 hex> or a v* tag"
+          if [ "$TARGET" = prod ] && [ "$CONFIRM" != "prod $IMAGE_TAG" ]; then
+            fail 'prod needs confirm = "prod <image_tag>"'
+          fi
+          # A v* tag can be pushed on any commit: only code that is on main may run on the VPS.
+          if [[ $IMAGE_TAG == sha-* ]]; then ref=${IMAGE_TAG#sha-}; else ref="refs/tags/$IMAGE_TAG"; fi
+          commit=$(git rev-parse --verify --quiet "$ref^{commit}") || fail "no commit found for $IMAGE_TAG"
+          git merge-base --is-ancestor "$commit" origin/main || fail "$IMAGE_TAG is not a commit of main"
+
+  deploy:
+    needs: validate
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Environment protection rules (required reviewers where the plan offers them, branch = main) apply here.
+    environment: ${{ inputs.environment }}
+    env:
+      TARGET: ${{ inputs.environment }}
+      ACTION: ${{ inputs.action }}
+      IMAGE_TAG: ${{ inputs.image_tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up SSH with the pinned host key
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_PORT: ${{ vars.DEPLOY_PORT }}
+        run: |
+          umask 077
+          for name in DEPLOY_HOST DEPLOY_USER DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS; do
+            [ -n "${!name}" ] || { echo "::error::missing secret $name in environment $TARGET"; exit 1; }
+          done
+          port="${DEPLOY_PORT:-22}"
+          [[ $DEPLOY_HOST =~ ^[A-Za-z0-9.:-]+$ && $DEPLOY_USER =~ ^[a-z_][a-z0-9_-]*$ && $port =~ ^[0-9]{1,5}$ ]] ||
+            { echo "::error::invalid DEPLOY_HOST, DEPLOY_USER or DEPLOY_PORT"; exit 1; }
+          dir="$RUNNER_TEMP/sa-ssh"
+          mkdir -p "$dir"
+          printf '%s\n' "$DEPLOY_SSH_KEY" | tr -d '\r' > "$dir/key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" | tr -d '\r' > "$dir/known_hosts"
+          cat > "$dir/config" <<EOF
+          Host sa-vps
+            HostName $DEPLOY_HOST
+            Port $port
+            User $DEPLOY_USER
+            IdentityFile $dir/key
+            IdentitiesOnly yes
+            UserKnownHostsFile $dir/known_hosts
+            GlobalKnownHostsFile /dev/null
+            StrictHostKeyChecking yes
+            UpdateHostKeys no
+            BatchMode yes
+            ForwardAgent no
+            ConnectTimeout 20
+            ServerAliveInterval 30
+          EOF
+      - name: Copy ops/deploy and ops/backup to the VPS
+        run: |
+          set -o pipefail
+          tar -czf - ops/deploy ops/backup |
+            ssh -F "$RUNNER_TEMP/sa-ssh/config" sa-vps \
+              'umask 022 && mkdir -p /srv/sa/repo && tar -xzf - -C /srv/sa/repo'
+      - name: Run the server-side script
+        run: |
+          # The three values were checked against fixed patterns in the validate job.
+          ssh -F "$RUNNER_TEMP/sa-ssh/config" sa-vps \
+            "sh /srv/sa/repo/ops/deploy/deploy.sh $TARGET $ACTION $IMAGE_TAG"
+          echo "$ACTION \`$IMAGE_TAG\` on **$TARGET** (workflow commit \`${GITHUB_SHA::12}\`)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Remove the SSH key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/sa-ssh"

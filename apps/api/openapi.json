@@ -14067,6 +14067,77 @@
         ]
       }
     },
+    "/incidents/{id}/confirmers": {
+      "get": {
+        "operationId": "IncidentController_confirmers",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfirmerListDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "BQL/Kỹ thuật chỉ định xác nhận phục hồi được: mã tài khoản và họ tên",
+        "tags": [
+          "emg"
+        ]
+      }
+    },
     "/incidents/{id}/recovery-confirmer": {
       "post": {
         "operationId": "IncidentController_designate",
@@ -25857,6 +25928,37 @@
         },
         "required": [
           "user_id"
+        ]
+      },
+      "ConfirmerDto": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "description": "Mã tài khoản BQL hoặc Kỹ thuật"
+          },
+          "full_name": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "user_id",
+          "full_name"
+        ]
+      },
+      "ConfirmerListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConfirmerDto"
+            }
+          }
+        },
+        "required": [
+          "items"
         ]
       },
       "DesignateConfirmerDto": {

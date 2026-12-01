@@ -1,0 +1,19 @@
+# DEP-03: the one-time synthetic seed of an online environment. A separate file, so an `up` of
+# compose.app.yaml can never start it. Use ops/deploy/seed-online.sh, not this file directly.
+services:
+  seed:
+    image: ghcr.io/${IMAGE_OWNER:?set IMAGE_OWNER}/smart-apartment-seed:${IMAGE_TAG:?set IMAGE_TAG}
+    profiles: [seed]
+    # SEED_PASSWORD_* of every seeded account, from a private file on the VPS.
+    env_file:
+      - ${SA_SEED_ENV_FILE:?set SA_SEED_ENV_FILE}
+    environment:
+      OWNER_DATABASE_URL: postgres://sa_owner:${SA_OWNER_PASSWORD:?set SA_OWNER_PASSWORD}@db:5432/${POSTGRES_DB:-smart_apartment}
+      APP_ORIGINS: ${APP_ORIGINS:?set APP_ORIGINS}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    read_only: true
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    networks: [internal]

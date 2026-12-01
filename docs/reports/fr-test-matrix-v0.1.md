@@ -175,11 +175,11 @@ Dấu † = tệp không chạy trong CI; dấu ‡ = e2e, chỉ chạy trên `m
 
 | Yêu cầu | Trạng thái | Bằng chứng (tệp:dòng) | Phần còn thiếu |
 |---|---|---|---|
-| Yêu cầu: FR-EMG-01 | Một phần | `A/tkt/incidents.test.ts:240`<br>`A/tkt/incidents.test.ts:835` | Chưa bật AI tắt/lỗi trong cùng test; chỉ Bảo vệ được kiểm mở hồ sơ |
+| Yêu cầu: FR-EMG-01 | Một phần | `A/tkt/incidents.test.ts:240`<br>`A/tkt/incidents.test.ts:909` | Chưa bật AI tắt/lỗi trong cùng test; chỉ Bảo vệ được kiểm mở hồ sơ |
 | Yêu cầu: FR-EMG-02 | Có test | `A/tkt/incidents.test.ts:503`<br>`A/tkt/incidents.test.ts:516`<br>`A/tkt/incidents.test.ts:478` | — |
-| Yêu cầu: FR-EMG-03 | Có test | `A/tkt/incidents.test.ts:397`<br>`W/tkt/IncidentPage.test.tsx:114` | — |
-| Yêu cầu: FR-EMG-04 | Có test | `W/tkt/IncidentPage.test.tsx:89`<br>`A/tkt/incidents.test.ts:828` | — |
-| Yêu cầu: FR-EMG-05 | Có test | `A/tkt/incidents.test.ts:706`<br>`A/tkt/incidents.test.ts:794` | — |
+| Yêu cầu: FR-EMG-03 | Có test | `A/tkt/incidents.test.ts:397`<br>`W/tkt/IncidentPage.test.tsx:162` | — |
+| Yêu cầu: FR-EMG-04 | Có test | `W/tkt/IncidentPage.test.tsx:89`<br>`A/tkt/incidents.test.ts:902` | — |
+| Yêu cầu: FR-EMG-05 | Có test | `A/tkt/incidents.test.ts:780`<br>`A/tkt/incidents.test.ts:868` | — |
 
 ### MNT
 

@@ -9,6 +9,8 @@ services:
     environment:
       PROD_HOST: ${PROD_HOST:?set PROD_HOST}
       STAGING_HOST: ${STAGING_HOST:?set STAGING_HOST}
+      # off | on. `on` needs ${CERT_DIR}/aop-ca.pem and AOP enabled in Cloudflare (README).
+      AOP_MODE: ${AOP_MODE:-off}
       # Copied from https://www.cloudflare.com/ips/ on 05/11/2026; re-check before each deploy.
       CF_RANGES: >-
         ${CF_RANGES:-173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18
@@ -19,6 +21,8 @@ services:
       - '443:443/tcp'
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./tls-off.caddy:/etc/caddy/tls-off.caddy:ro
+      - ./tls-on.caddy:/etc/caddy/tls-on.caddy:ro
       - ${CERT_DIR:-/srv/sa/certs}:/certs:ro
       - edge-data:/data
       - edge-config:/config
