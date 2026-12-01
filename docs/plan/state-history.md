@@ -5,6 +5,7 @@ Thêm dòng mới ở đầu mục 1 khi kết thúc task; `STATE.md` chỉ gi�
 
 ## 1. Nhật ký
 - 01/12/2026: follow-up review mức Thấp (coordinator 12): lô phí và thông báo nhân viên hết kẹt "Đang tải" (#199 RV-05), nhân viên từng cư trú vào được `/history` (RV-06), suite `auth/admin` vào CI `checks`.
+- 01/12/2026: tài liệu RC (`claude/rc-docs-d1825c`): `docs/reports/fr-test-matrix-v0.1.md` (146 FR: 82 có test, 57 một phần, 3 chưa có, 4 cắt; soát tay 14 dòng) + `rc-docs-inventory-v0.1.md` (phụ lục pháp lý, quyển, bằng chứng thiếu, 7 câu chờ người dùng); bản nháp, chưa viết quyển.
 - 01/12/2026: sửa DEMO-01 chập chờn (#205): màn lô phí kẹt "Đang tải" khi `change` lặp lại cùng kỳ/tòa; trạng thái tải suy từ phạm vi đã nhận, spec giữ nguyên.
 - 01/12/2026: bàn giao coordinator lần 10 → 11 (`docs/plan/handoff-coordinator.md`); `e2e` `main` `534d109` đỏ DEMO-01, đã chạy lại.
 - 01/12/2026: coordinator lần 10: merge #201, #202 (QA-24/30/31/19), #203 (QA-12, D-140); hết lỗi QA chặn demo.
