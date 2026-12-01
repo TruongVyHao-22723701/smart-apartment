@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { components } from '../../api/schema';
 import { problemOf, type UiProblem } from '../../app/problems';
 import { Button, DataRegion, DataTable, LoadMore, SelectField, formatVnd } from '../../ui';
@@ -130,19 +130,22 @@ function Aging({ api, buildingId }: { api: Api; buildingId: string }) {
   const [loading, setLoading] = useState(false);
   const [problem, setProblem] = useState<UiProblem | null>(null);
 
+  const generation = useRef(0);
+
   async function load(cursor?: string) {
+    const mine = cursor ? generation.current : ++generation.current;
     setLoading(true);
     setProblem(null);
     try {
       const { data } = await api.client.GET('/reports/debt-aging', {
         params: { query: { group_by: group, building_id: buildingId, limit: 50, cursor } },
       });
-      if (!data || data.group_by !== group) return;
+      if (!data || mine !== generation.current) return;
       setReport((old) => (cursor && old ? { ...data, rows: [...old.rows, ...data.rows] } : data));
     } catch (e) {
-      setProblem(problemOf(e, 'GET'));
+      if (mine === generation.current) setProblem(problemOf(e, 'GET'));
     } finally {
-      setLoading(false);
+      if (mine === generation.current) setLoading(false);
     }
   }
   useEffect(() => {

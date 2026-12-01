@@ -460,7 +460,8 @@ function AdjustmentList({
             ? readProblem
               ? { kind: 'error', message: readProblem.message, onRetry: () => void load() }
               : { kind: 'loading' }
-            : items.length === 0
+            : // The server filters after paging, so an empty page can still have a next one.
+              items.length === 0 && !next
               ? { kind: 'empty', message: 'Không có đề nghị nào ở trạng thái này.' }
               : { kind: 'ready' }
         }

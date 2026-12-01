@@ -240,11 +240,13 @@ function Receipt({
   payment,
   unitCode,
   onNext,
+  nextLabel = 'Ghi tiếp',
 }: {
   api: Api;
   payment: Payment;
   unitCode: string;
   onNext: () => void;
+  nextLabel?: string;
 }) {
   const [names, setNames] = useState<Record<string, string>>({});
   useEffect(() => {
@@ -303,7 +305,7 @@ function Receipt({
         </>
       )}
       <div className="flex flex-wrap items-center gap-3 print:hidden">
-        <Button onClick={onNext}>Ghi tiếp</Button>
+        <Button onClick={onNext}>{nextLabel}</Button>
         <Button variant="secondary" onClick={() => window.print()}>
           In biên nhận
         </Button>
@@ -408,6 +410,7 @@ function Recent({
           payment={open}
           unitCode={codeOf(open.unit_id)}
           onNext={() => setOpen(undefined)}
+          nextLabel="Đóng biên nhận"
         />
       )}
     </section>

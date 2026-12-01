@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { components } from '../../api/schema';
 import { problemOf, type UiProblem } from '../../app/problems';
 import {
@@ -57,6 +57,9 @@ function Replacements({ can }: { can: Can }) {
   const [revision, setRevision] = useState(0);
   const action = useAction();
   const idem = useIdemKey();
+  const generation = useRef(0);
+  // A role that cannot name any building (BQT) lists every building it may see.
+  const noBuildings = scope.buildings?.length === 0;
 
   useEffect(() => {
     let stop = false;
@@ -74,27 +77,34 @@ function Replacements({ can }: { can: Can }) {
   }, [api]);
 
   async function load(cursor?: string) {
+    const mine = cursor ? generation.current : ++generation.current;
     setLoading(true);
     setReadProblem(null);
     try {
       const { data } = await api.client.GET('/fee-notices', {
         params: {
-          query: { period_id: periodId, building_id: scope.buildingId, limit: 50, cursor },
+          query: {
+            period_id: periodId,
+            building_id: scope.buildingId || undefined,
+            limit: 50,
+            cursor,
+          },
         },
       });
+      if (mine !== generation.current) return;
       setItems((old) => [...(cursor ? (old ?? []) : []), ...(data?.items ?? [])]);
       setNext(data?.next_cursor ?? null);
     } catch (e) {
-      setReadProblem(problemOf(e, 'GET'));
+      if (mine === generation.current) setReadProblem(problemOf(e, 'GET'));
     } finally {
-      setLoading(false);
+      if (mine === generation.current) setLoading(false);
     }
   }
   useEffect(() => {
     setItems(undefined);
-    if (periodId && scope.buildingId) void load();
+    if (periodId && (scope.buildingId || noBuildings)) void load();
     // load reads the current scope
-  }, [api, periodId, scope.buildingId, revision]);
+  }, [api, periodId, scope.buildingId, noBuildings, revision]);
 
   function replace(id: string) {
     void action.run(async () => {
@@ -126,7 +136,7 @@ function Replacements({ can }: { can: Can }) {
             </option>
           ))}
         </SelectField>
-        <BuildingSelect scope={scope} onChange={() => setSelected('')} />
+        {!noBuildings && <BuildingSelect scope={scope} onChange={() => setSelected('')} />}
       </div>
       <Notices problem={action.problem ?? readProblem} message={action.message} />
       <DataRegion
@@ -135,7 +145,7 @@ function Replacements({ can }: { can: Can }) {
             ? readProblem
               ? { kind: 'error', message: readProblem.message }
               : { kind: 'loading' }
-            : items.length === 0
+            : items.length === 0 && !next
               ? { kind: 'empty', message: 'Chưa có thông báo phí cho kỳ và tòa này.' }
               : { kind: 'ready' }
         }

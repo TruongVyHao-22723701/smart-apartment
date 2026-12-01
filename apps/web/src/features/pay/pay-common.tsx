@@ -124,7 +124,9 @@ export interface Option {
 
 /**
  * Buildings in the caller's scope. A role without `unit.read` (treasurer) gets 403 from
- * /buildings, so the ids of the role assignments are listed instead.
+ * /buildings, so the ids of the role assignments are listed instead. A project-wide assignment
+ * has none: the debt aging by tower (report.read) then names the buildings that have open debt.
+ * An empty list means the role cannot name any building.
  */
 export function useBuildings(api: Api) {
   const { user } = useSession();
@@ -144,10 +146,16 @@ export function useBuildings(api: Api) {
       setItems(list);
       setBuildingId((cur) => cur || list[0]?.id || '');
     };
+    const owing = async (): Promise<Option[]> => {
+      const { data } = await api.client.GET('/reports/debt-aging', {
+        params: { query: { group_by: 'tower' } },
+      });
+      return data?.rows.map((r) => ({ id: r.key, label: r.label ?? `Tòa mã ${r.key}` })) ?? [];
+    };
     api.client
       .GET('/buildings')
       .then(({ data }) => done(data?.items.map((b) => ({ id: b.id, label: b.name })) ?? []))
-      .catch(() => done(fallback));
+      .catch(async () => done(fallback.length > 0 ? fallback : await owing().catch(() => [])));
     return () => {
       stop = true;
     };
@@ -184,13 +192,16 @@ export function useUnits(api: Api, buildingId: string) {
       return { units, owingOnly: false };
     };
     const owing = async () => {
-      const { data } = await api.client.GET('/reports/debt-aging', {
-        params: { query: { group_by: 'apartment', building_id: buildingId, limit: 100 } },
-      });
-      return {
-        units: data?.rows.map((r) => ({ id: r.key, label: r.label ?? r.key })) ?? [],
-        owingOnly: true,
-      };
+      const units: Option[] = [];
+      let cursor: string | undefined;
+      do {
+        const { data } = await api.client.GET('/reports/debt-aging', {
+          params: { query: { group_by: 'apartment', building_id: buildingId, limit: 100, cursor } },
+        });
+        units.push(...(data?.rows.map((r) => ({ id: r.key, label: r.label ?? r.key })) ?? []));
+        cursor = data?.next_cursor ?? undefined;
+      } while (cursor && !stop);
+      return { units, owingOnly: true };
     };
     all()
       .catch(owing)
