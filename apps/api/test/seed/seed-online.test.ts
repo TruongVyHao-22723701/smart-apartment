@@ -161,7 +161,7 @@ describe.skipIf(!hasDb || !adminUrl)('online seed on its own database', () => {
     return env({ OWNER_DATABASE_URL: u.toString() });
   };
   const count = async (table: string) =>
-    (await owner.query<{ n: number }>(`SELECT count(*)::int AS n FROM ${table}`)).rows[0].n;
+    (await owner.query<{ n: number }>(`SELECT count(*)::int AS n FROM ${table}`)).rows[0]!.n;
 
   beforeAll(async () => {
     admin = new Pool({ connectionString: adminUrl!, max: 1 });
@@ -216,7 +216,7 @@ describe.skipIf(!hasDb || !adminUrl)('online seed on its own database', () => {
     expect(rows.map((r) => r.login_id)).toEqual(ACCOUNTS.map((a) => a.login));
     for (const row of rows) {
       const value = passwords[guard.passwordVariable(row.login_id)];
-      expect(await verifyPassword(row.password_hash, value)).toBe(true);
+      expect(await verifyPassword(row.password_hash, value!)).toBe(true);
     }
 
     const again = cli([FLAG], seedEnv());
