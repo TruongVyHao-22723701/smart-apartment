@@ -14,6 +14,7 @@ import {
   type DataState,
 } from '../../ui';
 import { createSessionApi } from '../auth/session-api';
+import { useUnitCodes as useUnitCodesById } from '../res/shared';
 import { QrImage } from './QrImage';
 
 type Api = ReturnType<typeof createSessionApi>;
@@ -335,6 +336,7 @@ function RequestForm({
   onCreated: () => void;
 }) {
   const [unit, setUnit] = useState(units[0] ?? '');
+  const codes = useUnitCodesById(api.client, units.length > 1 ? units : []);
   const [kind, setKind] = useState<'move' | 'construction'>('move');
   const [date, setDate] = useState('');
   const [shift, setShift] = useState<'morning' | 'afternoon' | 'all_day'>('all_day');
@@ -404,7 +406,7 @@ function RequestForm({
         <SelectField label="Căn" value={unit} onChange={(e) => setUnit(e.target.value)}>
           {units.map((u) => (
             <option key={u} value={u}>
-              Căn {u}
+              Căn {codes.get(u) ?? u}
             </option>
           ))}
         </SelectField>

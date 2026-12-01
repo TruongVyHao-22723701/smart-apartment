@@ -141,6 +141,27 @@ describe('UF-G4 guard lookup', () => {
 });
 
 describe('UF-R8 resident', () => {
+  it('shows printed unit codes in the unit picker', async () => {
+    as(role('RESIDENT', '11'), role('RESIDENT', '12'));
+    mocked.get.mockImplementation((path: string) =>
+      Promise.resolve({
+        data:
+          path === '/units'
+            ? {
+                items: [
+                  { id: '11', building_id: '1', code: 'A-0101' },
+                  { id: '12', building_id: '1', code: 'A-0102' },
+                ],
+                next_cursor: null,
+              }
+            : { items: [], next_cursor: null },
+      }),
+    );
+    renderPage();
+    expect(await screen.findByRole('option', { name: 'Căn A-0102' })).toBeTruthy();
+    expect(screen.queryByRole('option', { name: 'Căn 12' })).toBeNull();
+  });
+
   it('registers a vehicle on their own unit', async () => {
     as(role('RESIDENT', '11'));
     mocked.get.mockResolvedValue({ data: { items: [], next_cursor: null } });

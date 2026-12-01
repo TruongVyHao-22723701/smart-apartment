@@ -15,6 +15,7 @@ import {
 } from '../../ui';
 import { useSession } from '../auth/session';
 import { createSessionApi } from '../auth/session-api';
+import { useUnitCodes } from '../res/shared';
 
 type Vehicle = components['schemas']['VehicleDto'];
 type Card = NonNullable<Vehicle['cards']>[number];
@@ -375,6 +376,7 @@ function RegisterForm({
   run: (label: string, work: () => Promise<unknown>) => Promise<void>;
 }) {
   const [unit, setUnit] = useState(units[0] ?? '');
+  const codes = useUnitCodes(api.client, units.length > 1 ? units : []);
   const [type, setType] = useState<'car' | 'motorbike' | 'bicycle'>('motorbike');
   const [plate, setPlate] = useState('');
   const [missing, setMissing] = useState(false);
@@ -405,7 +407,7 @@ function RegisterForm({
           <SelectField label="Căn" value={unit} onChange={(e) => setUnit(e.target.value)}>
             {units.map((u) => (
               <option key={u} value={u}>
-                Căn {u}
+                Căn {codes.get(u) ?? u}
               </option>
             ))}
           </SelectField>
