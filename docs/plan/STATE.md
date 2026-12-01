@@ -9,6 +9,7 @@ thêm **một dòng** vào đầu `docs/plan/state-history.md` §1 và sửa dò
 **QA (`docs/plan/qa-findings-0312.md`):** QA-02, 11, 16, 18, 28 đã sửa. Mức Cao còn lại: QA-12, 19, 24, 30, 31 (đang làm); QA-17 chuẩn bị trước demo. Follow-up: RV-02…06 của #199 (`docs/reviews/opus-pr199-demo-blockers.md`), 4 nit #195.
 **Next:** QA đợt 3 → DEP-02/03 (chờ VPS; chưa có thì demo LAN, `ops/https/README.md`) · code freeze tối 03/12 · RC 04/12 (sao lưu + diễn tập khôi phục, tài liệu).
 Coordinator merge theo D-110 nới bởi D-137; bàn giao: `docs/plan/handoff-coordinator.md`.
+Tài liệu RC (nhánh `claude/rc-docs-d1825c`, đang bàn giao): `docs/plan/handoff-rc-docs.md`.
 
 ## Chờ người dùng
 - VPS + domain + Cloudflare + secret trên VPS (gồm khóa VAPID), cho DEP-02/03 (`ops/deploy/README.md`); cách nạp dữ liệu tổng hợp lên môi trường online (DEP-03);
