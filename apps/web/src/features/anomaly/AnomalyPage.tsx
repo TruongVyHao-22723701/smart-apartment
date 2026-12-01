@@ -80,7 +80,7 @@ function useNames(api: Api, full: boolean) {
           signal: abort.signal,
         });
         for (const m of data?.items ?? [])
-          if (m.unit_id && m.serial_no) found.set(m.unit_id, m.serial_no);
+          if (m.active && m.unit_id && m.serial_no) found.set(m.unit_id, m.serial_no);
         cursor = data?.next_cursor ?? undefined;
       } while (cursor);
       if (!abort.signal.aborted) setMeters(found);
