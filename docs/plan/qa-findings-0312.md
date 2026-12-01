@@ -52,6 +52,7 @@ giao diện. Dữ liệu tổng hợp (D-022). Cập nhật 01/12/2026, trên `m
 | QA-35 | 05 | Thấp | Đặt trùng slot chỉ báo "Chọn khung giờ khác", không nói đã có người đặt; lượt đặt của cư dân hiện "Căn {id}". | `app/problems.tsx`, `modules/amn/booking.service.ts`, `BookingList.tsx` | Chưa sửa |
 | QA-36 | 04 | Vừa | (Đọc mã) Lệnh "Từ chối" ở chốt rơi vào "CHƯA RÕ" thì hộp lý do vẫn mở; sửa lý do rồi xác nhận sẽ gửi khóa Idempotency mới, trong khi lượt đầu có thể đã được ghi. | `features/qr/GateScanPage.tsx` (`send`) | Đã sửa (người dùng yêu cầu 01/12): hộp lý do đóng khi "CHƯA RÕ", chỉ còn "Thử lại" với đúng lý do và khóa cũ; có test web |
 | QA-37 | 03 | Thấp | (Nit #195) `GET /work-orders/{id}` trả checklist trước khi quét QR thiết bị. | `modules/mnt` | Không sửa: người dùng quyết 01/12 giữ nguyên hiển thị checklist trước khi quét, không đổi mã |
+| QA-38 | review #211 | Vừa | Cư dân đến sau của căn đọc được `note`, `reject_reason` của yêu cầu chuyển đồ và `guest_label` của QR khách thuộc hộ trước (QA2526-01). | `modules/qr` | Đã sửa (người dùng chọn A, 01/12): nhánh cư dân chỉ trả bản ghi tạo trong thời gian quan hệ của người gọi trên căn đó |
 
 ## Phạm vi chưa phủ
 

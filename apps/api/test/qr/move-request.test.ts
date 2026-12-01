@@ -401,6 +401,24 @@ describe.skipIf(!hasDb)('QR move requests and gates (T08-S14-2)', { timeout: 120
       ).toBeNull();
     });
 
+    it('hides the requests made before the caller lived in the unit (QA2526-01)', async () => {
+      const r = await newResident();
+      const old = await owner.query(
+        `INSERT INTO move_request (residency_id, unit_id, building_id, kind, planned_date, shift, note, created_at)
+         VALUES ($1, $2, $3, 'move', '2026-09-10', 'all_day', 'Ghi chú của hộ trước', '2026-09-01T03:00:00Z')
+         RETURNING id`,
+        [r.residency, r.unit, buildingA],
+      );
+      const made = await ask(r).expect(201);
+      const own = await get(r.session, `/move-requests?unit_id=${r.unit}`).expect(200);
+      expect(own.body.items.map((m: { id: string }) => m.id)).toEqual([made.body.id]);
+      const staff = await get(hcA, `/move-requests?unit_id=${r.unit}`).expect(200);
+      expect(staff.body.items.map((m: { id: string }) => m.id)).toEqual([
+        made.body.id,
+        String(old.rows[0].id),
+      ]);
+    });
+
     it('does not approve a window that is already over (WINDOW_PASSED)', async () => {
       const r = await newResident();
       const made = await ask(r, { planned_date: '2026-11-02', shift: 'morning' }).expect(201);
