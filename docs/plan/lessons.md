@@ -62,3 +62,4 @@ Cập nhật bằng skill `session-retro`. Định dạng: `[tag] điều xảy 
 - [thiết kế] Màn FE đúng theo vai trên giấy nhưng tài khoản seed gán vai toàn cục không đọc được `/buildings`, `/units` (thủ quỹ, BQT) → tra `grants.ts` + `db/seed/data.mjs` trước khi viết màn; chỉ rơi về danh sách khác khi 403.
 - [lỗi] Web: `headers: {Idempotency-Key}` không qua typecheck khi route khai header bắt buộc → luôn đặt ở `params.header`; không có plugin react-hooks nên đừng viết chú thích tắt luật đó.
 - [quy-trình] Auto-mode chặn `git commit --no-verify` → không bao giờ bỏ hook; ghi script ra tệp rồi chạy, commit riêng.
+- [quy-trình] PR UI mở trước khi API đổi (S13: thêm báo cáo `water-loss` sau #177) → rebase xong chạy `tsc` web và so enum/cột với service trước khi review; enum mới làm `Record<Union>` lỗi, cột mới hiện khóa thô.

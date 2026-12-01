@@ -1,3 +1,4 @@
 - 13/11/2026 · c05ccf81 | opus-5-5 | calls 268 | ctx đầu 77k / TB 208k / max 295k | cache-read 55.3M | out 201k | lỗi 7 | start_session 0 | 60m | claude/stoic-blackburn-ca324c
+- 01/12/2026 · 89cfce44 | sonnet-5-5 | calls 65 | ctx đầu 79k / TB 131k / max 168k | cache-read 8.1M | out 56k | lỗi 0 | start_session 0 | 13m | claude/jovial-kirch-90660a
 - 01/12/2026 · 9f0e99e8 | sonnet-5-5 | calls 93 | ctx đầu 80k / TB 113k / max 149k | cache-read 10.1M | out 43k | lỗi 2 | start_session 0 | 25481m | claude/beautiful-wilson-1217ed
 - 01/12/2026 · de70c5a4 | sonnet-5-5 | calls 100 | ctx đầu 80k / TB 160k / max 224k | cache-read 15.6M | out 159k | lỗi 4 | start_session 0 | 31m | claude/magical-villani-6e89c5
