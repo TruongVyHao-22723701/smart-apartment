@@ -404,6 +404,62 @@ describe('S17 KB / A2 PostgreSQL + HTTP', { timeout: 180000 }, () => {
     }
   });
 
+  it('RV-07(a): building staff read project-wide versions past draft, nothing else', async () => {
+    const globalSession = async (role: 'ADMIN_CSKH' | 'BQL_HEAD'): Promise<Session> => {
+      const s = await fixture(role, tower);
+      await pool.query('delete from role_assignment where user_id=$1', [s.actor.userId]);
+      await pool.query(
+        "insert into role_assignment(user_id,role_code,scope,valid_from,granted_by) values ($1,$2,'global','2026-01-01',$1)",
+        [s.actor.userId, role],
+      );
+      const assignments: Actor['assignments'] = [
+        { role, scope: 'global', validFrom: '2026-01-01', validTo: null },
+      ];
+      return { ...s, actor: { ...s.actor, assignments } };
+    };
+    const writer = await globalSession('ADMIN_CSKH');
+    const head = await globalSession('BQL_HEAD');
+    // Words no other case asks about: a project-wide source answers residents of every building.
+    const project = { scope_building_id: undefined };
+    const lapsing = await create('Zyxlapsed.', { ...project, effective_to: '2026-11-13' }, writer);
+    await approve(lapsing, head);
+    const published = await approve(await create('Zyxpublished.', project, writer), head);
+    const draft = await create('Zyxdraft.', project, writer);
+    const otherDraft = await create('Zyxother.', { scope_building_id: otherTower }, otherHc);
+    const otherApproved = await approve(
+      await create('Zyxfar.', { scope_building_id: otherTower }, otherHc),
+      otherBql,
+    );
+    const all = [lapsing, published, draft, otherDraft, otherApproved];
+    clock.set(new Date('2026-11-13T17:00:00Z'));
+    try {
+      for (const staff of [hc, bql]) {
+        const { items } = await kb.list(staff.actor, before(lapsing));
+        expect(visible(items, ...all)).toEqual([true, true, false, false, false]);
+        expect(items.find((r) => r.version_id === lapsing.version_id)?.status).toBe('expired');
+      }
+      expect(visible((await kb.list(head.actor, before(lapsing))).items, ...all)).toEqual(
+        all.map(() => true),
+      );
+    } finally {
+      clock.set(new Date('2026-11-13T05:00:00Z'));
+    }
+    // Reading gives no right to write or approve a project-wide document.
+    await post(hc, '/kb/documents', key())
+      .send(
+        input('Zyxforged.', {
+          document_id: published.document_id,
+          code: published.code,
+          title: published.title,
+          scope_building_id: undefined,
+        }),
+      )
+      .expect(404);
+    await post(bql, `/kb/documents/${draft.document_id}/approve`, key())
+      .send({ version_id: draft.version_id })
+      .expect(404);
+  });
+
   it('idempotency replay/mismatch and concurrent version allocation', async () => {
     const i = input('Nội quy vườn hoa mở cửa ban ngày.');
     await post(hc, '/kb/documents').set('Idempotency-Key', '').send(i).expect(400);
