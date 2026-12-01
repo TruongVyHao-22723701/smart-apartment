@@ -31,3 +31,12 @@ jobs:
         run: npx --no-install playwright install --with-deps chromium
       - name: Seeded HTTPS login, role shells, 403 and DEMO scenarios
         run: npm run e2e
+      # Only Playwright's `error-context.md` (page snapshot as text): traces, screenshots and video stay off.
+      - name: Upload failure context
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: e2e-error-context
+          path: /tmp/sa-e2e-*/results/**/error-context.md
+          if-no-files-found: ignore
+          retention-days: 3
