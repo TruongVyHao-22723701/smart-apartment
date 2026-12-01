@@ -22,6 +22,7 @@ import {
   lockUnitPasses,
   moveToken,
   notFound,
+  residentWindows,
   resolveResidency,
 } from './qr.common';
 import {
@@ -149,6 +150,7 @@ export class MoveRequestService {
       .insertInto('move_request')
       .values({
         residency_id: residencyId,
+        created_at: this.clock.now(),
         unit_id: unit.unitId,
         building_id: unit.buildingId,
         kind: input.kind,
@@ -264,6 +266,7 @@ export class MoveRequestService {
         unit_id: locked.unit_id,
         building_id: locked.building_id,
         creator_residency_id: locked.residency_id,
+        created_at: now,
         move_request_id: id,
         kind: locked.kind,
         token_hash: hashToken(token),
@@ -407,6 +410,7 @@ export class MoveRequestService {
     }
     const limit = query.limit ?? DEFAULT_LIMIT;
     const after = query.cursor === undefined ? undefined : decodeCursor(query.cursor);
+    const windows = await residentWindows(this.residencies, actor, unitIds);
     return this.tx.run(async (tx) => {
       let q = tx.db
         .selectFrom('move_request as m')
@@ -436,7 +440,13 @@ export class MoveRequestService {
                 ]),
               ]
             : []),
-          ...(unitIds.length > 0 ? [eb('m.unit_id', 'in', unitIds)] : []),
+          ...windows.map((w) =>
+            eb.and([
+              eb('m.unit_id', '=', w.unitId),
+              eb('m.created_at', '>=', w.from),
+              ...(w.before === null ? [] : [eb('m.created_at', '<', w.before)]),
+            ]),
+          ),
         ]),
       );
       if (query.unit_id !== undefined) q = q.where('m.unit_id', '=', query.unit_id);

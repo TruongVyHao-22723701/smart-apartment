@@ -295,7 +295,8 @@ export class KbService {
         const blocked = blockedQuestion(question);
         if (blocked) {
           expected = refuse(blocked);
-          return { input: { question: '', candidates: [] as KbVersionDto[] }, emergency: true };
+          const input = { question: '', candidates: [] as KbVersionDto[] };
+          return { input, emergency: false, blocked: true };
         }
         const candidates = await this.search(actor, question);
         expected = extract({ question, candidates });
