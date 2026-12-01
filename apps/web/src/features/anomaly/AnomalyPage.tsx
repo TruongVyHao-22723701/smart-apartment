@@ -48,6 +48,57 @@ function evidence(params: Flag['params_snapshot']): string {
   return parts.join(' · ');
 }
 
+/**
+ * A flag carries ids only. Names come from lists the viewer may already read (the meter of a flat says
+ * which flat to check); if a list cannot be read the id stays.
+ */
+function useNames(api: Api, full: boolean) {
+  const [buildings, setBuildings] = useState<ReadonlyMap<string, string>>(new Map());
+  const [meters, setMeters] = useState<ReadonlyMap<string, string>>(new Map());
+
+  useEffect(() => {
+    const abort = new AbortController();
+    api.client
+      .GET('/buildings', { signal: abort.signal })
+      .then(({ data }) => {
+        if (!abort.signal.aborted)
+          setBuildings(new Map((data?.items ?? []).map((b) => [b.id, b.name])));
+      })
+      .catch(() => undefined);
+    return () => abort.abort();
+  }, [api]);
+
+  useEffect(() => {
+    if (!full) return;
+    const abort = new AbortController();
+    const load = async () => {
+      const found = new Map<string, string>();
+      let cursor: string | undefined;
+      do {
+        const { data } = await api.client.GET('/meters', {
+          params: { query: { limit: 100, cursor } },
+          signal: abort.signal,
+        });
+        for (const m of data?.items ?? [])
+          if (m.unit_id && m.serial_no) found.set(m.unit_id, m.serial_no);
+        cursor = data?.next_cursor ?? undefined;
+      } while (cursor);
+      if (!abort.signal.aborted) setMeters(found);
+    };
+    load().catch(() => undefined);
+    return () => abort.abort();
+  }, [api, full]);
+
+  return {
+    building: (id: string) => buildings.get(id) ?? `Tòa ${id}`,
+    unit: (id: string | null) => {
+      if (!id) return 'Cấp tòa';
+      const serial = meters.get(id);
+      return serial ? `Đồng hồ ${serial}` : `Căn ${id}`;
+    },
+  };
+}
+
 /** UF-Y4 / DEMO-08 (A3): water flags to check. Technicians close them; BQT sees the summary the API returns. */
 export function AnomalyPage() {
   const { user } = useSession();
@@ -138,6 +189,7 @@ function Flags({ api, technician }: { api: Api; technician: boolean }) {
   };
 
   const full = detail === 'full';
+  const names = useNames(api, full);
   return (
     <section aria-labelledby="flags-h" className="space-y-4">
       <h2 id="flags-h" className="text-xl font-semibold">
@@ -175,13 +227,13 @@ function Flags({ api, technician }: { api: Api; technician: boolean }) {
               render: (f) => <StatusBadge tone="warning">{f.label}</StatusBadge>,
             },
             { key: 'rule', header: 'Dấu hiệu', render: (f) => RULE_LABEL[f.rule_code] },
-            { key: 'building', header: 'Tòa', render: (f) => f.building_id },
+            { key: 'building', header: 'Tòa', render: (f) => names.building(f.building_id) },
             ...(full
               ? [
                   {
                     key: 'unit',
                     header: 'Căn',
-                    render: (f: Flag) => f.unit_id ?? 'Cấp tòa',
+                    render: (f: Flag) => names.unit(f.unit_id),
                   },
                   {
                     key: 'evidence',
@@ -238,8 +290,8 @@ function Flags({ api, technician }: { api: Api; technician: boolean }) {
             }}
           >
             <p>
-              {RULE_LABEL[closing.flag.rule_code]} · Tòa {closing.flag.building_id} ·{' '}
-              {closing.flag.unit_id ? `Căn ${closing.flag.unit_id}` : 'Cấp tòa'}
+              {RULE_LABEL[closing.flag.rule_code]} · {names.building(closing.flag.building_id)} ·{' '}
+              {names.unit(closing.flag.unit_id)}
             </p>
             <SelectField
               label="Kết luận sau kiểm tra"
