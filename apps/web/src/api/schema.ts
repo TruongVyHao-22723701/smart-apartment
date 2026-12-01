@@ -890,6 +890,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/meter-readings/ocr-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** OCR đọc số có được dùng lúc này không (FR-OCR-01, FR-AI-02) */
+        get: operations["MeterController_ocrStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/meter-readings/{id}/verify": {
         parameters: {
             query?: never;
@@ -3890,6 +3907,10 @@ export interface components {
             items: components["schemas"]["MeterReadingDto"][];
             next_cursor: string | null;
         };
+        OcrStatusDto: {
+            /** @description false khi cờ OCR tắt, AI cục bộ tắt hoặc kill switch bật */
+            enabled: boolean;
+        };
         RecordReadingDto: {
             meter_id: string;
             period_id: string;
@@ -3910,6 +3931,12 @@ export interface components {
              * @example 2026-11-25
              */
             measured_on: string;
+            /**
+             * @description ocr: số do OCR trên thiết bị gợi ý và người nhập đã xác nhận (FR-OCR-01); bị từ chối 403 khi OCR tắt
+             * @default manual
+             * @enum {string}
+             */
+            source: "manual" | "ocr";
         };
         MeterReplacementDto: {
             id: string;
@@ -9858,6 +9885,43 @@ export interface operations {
             };
             /** @description Lỗi (application/problem+json, api-contract §3) */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    MeterController_ocrStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OcrStatusDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

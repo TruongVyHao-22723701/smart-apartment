@@ -5470,6 +5470,48 @@
         ]
       }
     },
+    "/meter-readings/ocr-status": {
+      "get": {
+        "operationId": "MeterController_ocrStatus",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OcrStatusDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "OCR đọc số có được dùng lúc này không (FR-OCR-01, FR-AI-02)",
+        "tags": [
+          "mtr"
+        ]
+      }
+    },
     "/meter-readings/{id}/verify": {
       "post": {
         "operationId": "MeterController_verify",
@@ -21222,6 +21264,18 @@
           "next_cursor"
         ]
       },
+      "OcrStatusDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "false khi cờ OCR tắt, AI cục bộ tắt hoặc kill switch bật"
+          }
+        },
+        "required": [
+          "enabled"
+        ]
+      },
       "RecordReadingDto": {
         "type": "object",
         "properties": {
@@ -21252,6 +21306,15 @@
             "type": "string",
             "example": "2026-11-25",
             "description": "Ngày đo thực tế; mid_period = ngày chuyển"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "ocr"
+            ],
+            "default": "manual",
+            "description": "ocr: số do OCR trên thiết bị gợi ý và người nhập đã xác nhận (FR-OCR-01); bị từ chối 403 khi OCR tắt"
           }
         },
         "required": [

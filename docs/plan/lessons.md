@@ -55,7 +55,6 @@ Cập nhật bằng skill `session-retro`. Định dạng: `[tag] điều xảy 
 - [quy-trình] Backlog quét từ mô tả PR có thể cũ (`receivable.read_own`, review #120/#142 đã có) → grep `docs/reviews/` và `grants.ts` trước khi nhận việc.
 - [thiết kế] Bí mật trong phản hồi idempotency (mã QR) → lưu body đã lược bí mật (`strip`), replay dựng lại bằng HMAC (`passToken`); không lưu thô, không mã hóa phục hồi được.
 - [quy-trình] S18-1: chạy `npm test` đầy đủ khi máy có ≥3 session/DB khác thì fee/mnt timeout hàng loạt và vitest treo; chạy theo thư mục liên quan, để CI chạy toàn bộ, và kill node theo đường dẫn worktree.
-- [lỗi] Bash heredoc dài nhiều tệp lỗi 'unexpected EOF'; dùng Write cho từng tệp.
 - [lỗi] `deps:check` bắt chuỗi `'ticket'`/`'ticket.triage'` trong module khác (khớp tên bảng) → lấy từ hằng export của module chủ (`TICKET_OBJECT_TYPE`), chạy `deps:check` ngay sau khi viết dịch vụ chéo module.
 - [quy-trình] Rebase nhánh đã push cần force → bị chặn (AGENTS cấm): rebase xong push sang nhánh `-v2` rồi mở PR; DB test dùng lại nhiều lần có dữ liệu thừa làm ca "ít tải nhất"/đồng thời fail → `db:reset` trước khi kết luận lỗi.
 - [token] Nhận nhánh bàn giao: `ls docs/reviews` trước khi gọi opus (handoff có thể cũ, review vòng trước đã có) và đọc code rate limit theo bucket (hai bước chung `extra` là chung hạn mức, S14-3 RV-01).
@@ -69,3 +68,5 @@ Cập nhật bằng skill `session-retro`. Định dạng: `[tag] điều xảy 
 - [lỗi] Docker Desktop không lên (distro WSL Stopped) → dựng cụm tạm bằng `C:/Program Files/PostgreSQL/17/bin` (`initdb` vào scratchpad, `pg_ctl -o "-p $DB_PORT"`, `createdb`), xong `pg_ctl stop`.
 - [lỗi] Thêm component có `key={buildingId}` cạnh sibling cùng key làm React nhân đôi form (test báo "multiple elements") → key sibling phải có tiền tố riêng; `main` đi nhanh trong nước rút nên `sync:main` ngay trước khi push.
 - [lỗi] Test API chạy song song chung một DB: tệp khác gọi job `generate` ở ngày sau tạo thêm task cho dữ liệu của mình, `rows[0]` không `ORDER BY` làm CI đỏ (cục bộ `--no-file-parallelism` vẫn xanh) → truy vấn dữ liệu test phải lọc đủ khóa (asset + ngày).
+- [lỗi] Web: hàm hỏi trạng thái trả `false` khi lỗi mạng bị hiểu là "đã tắt" → xóa ô nhập sau lần lưu chưa rõ kết quả, gửi lại cùng Idempotency-Key với body khác → trả `undefined`, chỉ hành động khi máy chủ nói rõ `false`.
+- [quy-trình] Kết thúc PR: `sync:main` (không `--push`) → retro + xóa handoff → push một lần; nhánh không có migration thì thêm `--no-db`, không cần DB cục bộ.

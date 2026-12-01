@@ -4,7 +4,9 @@ Nhật ký theo ngày, mới nhất ở trên. Tệp này **không** tự nạp;
 Thêm dòng mới ở đầu mục 1 khi kết thúc task; `STATE.md` chỉ giữ trạng thái hiện tại.
 
 ## 1. Nhật ký
+- 01/12/2026: S15-1 bổ sung (#195): quét đúng (hoặc mã tay + ảnh) chuyển work order `assigned → in_progress`, nộp checklist khi chưa quét → 409 `QR_SCAN_REQUIRED`; việc quá hạn quét được trong giờ ca ngày sau (PROPOSAL theo D-081); còn mở: Kỹ thuật có quyền tạo mã nên tự quét từ xa được.
 - 01/12/2026: S14-4 + S15-1 (`claude/s14-4-s15-1`, chờ CI/merge): nhập bù và nhật ký chốt (`/gate/logs`), báo cáo `qr-scans`, QR thiết bị trong MNT (sinh/thay, quét đúng người/thiết bị/ca, QR hỏng + ảnh), kịch bản DEMO-03/04 và hạn chế FR-QR-12 (`docs/evaluation/demo-03-04-qr-v0.1.md`). Còn mở: SD-08/CR-002 (quét chưa bắt buộc trước khi nộp), retention `gate_scan_log`, nghiệm thu thiết bị thật.
+- 01/12/2026: S19 OCR bản tối thiểu (D-139, FR-OCR-01…03): OCR trên thiết bị (`tesseract.js` tự host `/ocr/`), gợi ý + người tick xác nhận, `source=ocr`, cờ `feature_ocr` mặc định tắt; ảnh tổng hợp 97/100 khớp đúng (`docs/evaluation/ocr-synthetic-v0.1.md`), chưa thử ảnh thực địa/thiết bị thật; không làm bảng `ocr_attempt` (đề nghị CR).
 - 01/12/2026: nước rút D-137 (#183), merge hygiene D-138 (#188); merge #179, #184, #185, #186; STATE trỏ sang `final-sprint-01-12.md`.
 
 - 01/12/2026: S16-2 gợi ý đội xử lý (`claude/s16-2-team-suggest`, FR-AI-01, RV-03): trường `team` suy từ nhóm gợi ý sang mã vai trò (TECH, GUARD, ADMIN_CSKH; ánh xạ PROPOSAL trong `ai/a1/team.ts`), chỉ hiển thị, không phân công, không migration; theo cùng ngưỡng và Kill Switch.

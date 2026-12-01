@@ -7,8 +7,10 @@ const mocked = vi.hoisted(() => ({
   user: { id: '1', roles: [{ role_code: 'TECH', scope: 'building' }] },
   get: vi.fn(),
   post: vi.fn(),
+  ocr: vi.fn(),
 }));
 vi.mock('../auth/session', () => ({ useSession: () => ({ user: mocked.user }) }));
+vi.mock('./ocr/engine', () => ({ readMeterPhoto: mocked.ocr }));
 vi.mock('../auth/session-api', () => ({
   createSessionApi: () => ({ client: { GET: mocked.get, POST: mocked.post } }),
 }));
@@ -100,5 +102,85 @@ describe('KY-05 meter readings', () => {
     show();
     expect(await screen.findByRole('button', { name: 'Duyệt khóa chỉ số' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Đề nghị khóa chỉ số' })).toBeNull();
+  });
+});
+
+describe('S19 OCR suggestion (FR-OCR-01/02)', () => {
+  const enable = (enabled: boolean) => {
+    const base = mocked.get.getMockImplementation() as (path: string) => Promise<unknown>;
+    mocked.get.mockImplementation(async (path: string) =>
+      path === '/meter-readings/ocr-status' ? { data: { enabled } } : base(path),
+    );
+    mocked.post.mockImplementation(async (path: string) => ({
+      data: path === '/files' ? { id: '55' } : {},
+    }));
+    mocked.ocr.mockResolvedValue({ digits: '00123', confidence: 90 });
+    URL.createObjectURL = () => 'blob:x';
+    URL.revokeObjectURL = () => {};
+  };
+  const attach = async (label: string) => {
+    show();
+    fireEvent.change(await screen.findByLabelText('Đồng hồ'), { target: { value: '3' } });
+    const file = new File(['x'], 'm.jpg', { type: 'image/jpeg' });
+    fireEvent.change(await screen.findByLabelText(label), { target: { files: [file] } });
+  };
+  const save = () => fireEvent.click(screen.getByRole('button', { name: 'Lưu chỉ số' }));
+  const value = () => screen.getByLabelText('Số đọc (m³)') as HTMLInputElement;
+  const saved = () => mocked.post.mock.calls.filter(([path]) => path === '/meter-readings');
+
+  it('stays manual while the flag is off', async () => {
+    enable(false);
+    await attach('Ảnh đồng hồ (bắt buộc)');
+    fireEvent.change(value(), { target: { value: '124' } });
+    save();
+    await waitFor(() => expect(saved()).toHaveLength(1));
+    expect(saved()[0]![1].body.source).toBe('manual');
+    expect(mocked.ocr).not.toHaveBeenCalled();
+  });
+
+  it('fills the number but saves nothing until the person confirms it', async () => {
+    enable(true);
+    await attach('Chụp/Tải ảnh đồng hồ (bắt buộc)');
+    await waitFor(() => expect(value().value).toBe('123'));
+    save();
+    expect(mocked.post).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByLabelText('Tôi đã đối chiếu số này với ảnh'));
+    save();
+    await waitFor(() => expect(saved()).toHaveLength(1));
+    expect(saved()[0]![1].body).toMatchObject({ source: 'ocr', value_m3_x1000: 123000 });
+  });
+
+  it('saves an edited suggestion as a manual entry', async () => {
+    enable(true);
+    await attach('Chụp/Tải ảnh đồng hồ (bắt buộc)');
+    await waitFor(() => expect(value().value).toBe('123'));
+    fireEvent.change(value(), { target: { value: '128' } });
+    save();
+    await waitFor(() => expect(saved()).toHaveLength(1));
+    expect(saved()[0]![1].body).toMatchObject({ source: 'manual', value_m3_x1000: 128000 });
+  });
+
+  it('keeps the confirmed number when a save fails and the OCR status cannot be read', async () => {
+    enable(true);
+    await attach('Chụp/Tải ảnh đồng hồ (bắt buộc)');
+    await waitFor(() => expect(value().value).toBe('123'));
+    mocked.get.mockRejectedValue(new Error('offline'));
+    mocked.post.mockImplementation(async (path: string) => {
+      if (path === '/files') return { data: { id: '55' } };
+      throw new Error('offline');
+    });
+    fireEvent.click(screen.getByLabelText('Tôi đã đối chiếu số này với ảnh'));
+    save();
+    expect(await screen.findByText(/Chưa biết kết quả thao tác/)).toBeTruthy();
+    expect(value().value).toBe('123');
+    expect(screen.getByLabelText('Tôi đã đối chiếu số này với ảnh')).toBeTruthy();
+  });
+
+  it('falls back to typing when the engine fails', async () => {
+    enable(true);
+    mocked.ocr.mockRejectedValue(new Error('wasm'));
+    await attach('Chụp/Tải ảnh đồng hồ (bắt buộc)');
+    expect(await screen.findByText(/Không chạy được OCR/)).toBeTruthy();
+    expect(value().value).toBe('');
   });
 });
