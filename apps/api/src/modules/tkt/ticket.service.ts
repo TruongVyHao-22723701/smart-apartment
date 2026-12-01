@@ -996,7 +996,18 @@ export class TicketService {
     }
     const updated = await this.touch(tx, t, { ...patch, status: to });
     await this.history(tx, t.id, t.status, to, actorId, reason);
+    await this.pushUpdate(tx, updated, actorId);
     return updated;
+  }
+
+  /** Web Push to the reporter after a status change (D-135); a ticket entered by staff has no reporter. */
+  private async pushUpdate(tx: TxContext, t: TicketRow, actorId: string | null): Promise<void> {
+    if (t.reporter_residency_id === null) return;
+    await this.notify.pushTicketUpdate(tx, {
+      ticketId: String(t.id),
+      residencyId: String(t.reporter_residency_id),
+      actorUserId: actorId === null ? null : String(actorId),
+    });
   }
 
   /** Updates fields (no status change unless the patch carries one) and bumps `row_version`. */
@@ -1103,6 +1114,7 @@ export class TicketService {
     if (reason === 'parent_closed') {
       const updated = await this.touch(tx, t, { ...patch, status: 'closed' });
       await this.history(tx, t.id, t.status, 'closed', actorId, note);
+      await this.pushUpdate(tx, updated, actorId);
       return updated;
     }
     return this.move(tx, t, 'closed', actorId, note, patch);

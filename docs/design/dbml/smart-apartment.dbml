@@ -1194,6 +1194,7 @@ Table announcement {
   unit_id bigint
   title varchar(200) [not null]
   body text [not null]
+  push_topic varchar(20) [note: 'D-135: debt = nhắc nợ được gửi Web Push']
   fee_notice_id bigint
   corrects_announcement_id bigint [note: 'đính chính (FR-NTF-08)']
   valid_from timestamptz [not null]
@@ -1228,6 +1229,33 @@ Table notice_delivery {
     (person_id, status)
   }
   Note: 'FR-NTF-03..05: Đã gửi khác Đã đọc, theo từng người nhận (BR-732). status/attempts/last_error đã có (khớp seq-07). Điều kiện thử lại: status IN (queued, failed) AND attempts < max_delivery_attempts; max_delivery_attempts là khóa cấu hình kỹ thuật trong config_key (PROPOSAL rev.3, mặc định 5, chưa duyệt).'
+}
+
+Table push_subscription {
+  id bigint [pk, increment]
+  user_id bigint [not null]
+  person_id bigint [not null]
+  endpoint varchar(1000) [not null, unique, note: 'SECRET: URL năng lực của dịch vụ push; không ghi log']
+  p256dh varchar(100) [not null]
+  auth varchar(50) [not null]
+  created_at timestamptz [not null, default: `now()`]
+  indexes {
+    (person_id)
+    (user_id)
+  }
+  Note: 'D-135 (bổ sung): cư dân tự bật Web Push; xóa khi tắt, khi dịch vụ push báo hết hạn hoặc khi hết quan hệ cư trú.'
+}
+
+Table push_message {
+  id bigint [pk, increment]
+  person_id bigint [not null]
+  ticket_id bigint [not null]
+  status delivery_status [not null, default: 'queued', note: 'queued, sent, failed']
+  attempts smallint [not null, default: 0]
+  last_error varchar(300)
+  created_at timestamptz [not null, default: `now()`]
+  sent_at timestamptz
+  Note: 'D-135 (bổ sung), FR-NTF-05: bản gửi Web Push cho cập nhật ticket của người báo; thử lại khi failed.'
 }
 
 Table staff_alert {
@@ -1793,6 +1821,8 @@ TableGroup notify {
   announcement
   notice_delivery
   staff_alert
+  push_subscription
+  push_message
 }
 TableGroup amenity {
   amenity

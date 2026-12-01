@@ -422,6 +422,7 @@ export class AnnouncementService {
         valid_from: validFrom,
         valid_until: notice.validUntil ?? null,
         fee_notice_id: notice.feeNoticeId ?? null,
+        push_topic: notice.pushTopic ?? null,
         status: 'draft',
         created_by: notice.createdBy,
       })

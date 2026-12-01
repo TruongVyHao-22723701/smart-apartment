@@ -7,11 +7,16 @@ import { AnnouncementService } from './announcement.service';
 import { DeliveryService, SimChannel, SimulatedChannel } from './delivery.service';
 import { NotificationPort, NotificationService } from './notification.port';
 import { AlertController, AnnouncementController } from './ntf.controller';
+import { PushChannel } from './push.channel';
+import { PushController } from './push.controller';
+import { PUSH_CONFIG, PushSender, WebPushSender, readPushSettings } from './push.sender';
+import { PushService } from './push.service';
 
 const OWNER = 'announcement';
 
 /**
- * NTF (layer L2, data-model §6A): announcements, delivery, staff alerts, residency review reminder.
+ * NTF (layer L2, data-model §6A): announcements, delivery, staff alerts, residency review reminder,
+ * Web Push (D-135).
  * Other modules use `NotificationPort` only. `auth` and `files` are the app's module instances
  * (PolicyEnforcer and the file registries live there).
  */
@@ -27,14 +32,18 @@ export class NtfModule implements OnModuleInit {
     return {
       module: NtfModule,
       imports: [auth, files, AudienceModule],
-      controllers: [AnnouncementController, AlertController],
+      controllers: [AnnouncementController, AlertController, PushController],
       providers: [
         AnnouncementService,
         AlertService,
         DeliveryService,
-        { provide: SimChannel, useClass: SimulatedChannel },
+        SimulatedChannel,
+        { provide: SimChannel, useClass: PushChannel },
         NotificationService,
         { provide: NotificationPort, useExisting: NotificationService },
+        PushService,
+        { provide: PushSender, useClass: WebPushSender },
+        { provide: PUSH_CONFIG, useFactory: () => readPushSettings() },
       ],
       exports: [NotificationPort],
     };
