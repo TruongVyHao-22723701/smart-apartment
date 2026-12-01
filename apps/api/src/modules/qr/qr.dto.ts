@@ -1,6 +1,16 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
+import {
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+  MinLength,
+} from 'class-validator';
 
 /** DBML enums `pass_kind` and `pass_status`. */
 export const PASS_KINDS = ['guest', 'shipper', 'move', 'construction'] as const;
@@ -261,9 +271,14 @@ export class MoveRequestListDto {
 // ---------------------------------------------------------------- gates (D-130)
 
 export class ListGatesQuery {
-  @ApiProperty({ description: 'Căn của cư dân; trả cổng đang hoạt động của tòa chứa căn' })
+  @ApiProperty({
+    required: false,
+    description:
+      'Căn của cư dân: trả cổng đang hoạt động của tòa chứa căn. Bỏ trống (bảo vệ, `gate.scan`): cổng đang hoạt động của các tòa được phân công',
+  })
+  @IsOptional()
   @Matches(ID)
-  unit_id!: string;
+  unit_id?: string;
 }
 
 export class GateDto {
@@ -275,4 +290,94 @@ export class GateDto {
 
 export class GateListDto {
   @ApiProperty({ type: [GateDto] }) items!: GateDto[];
+}
+
+// ---------------------------------------------------------------- guard scan (S14-3, api-contract §9.2)
+
+export const SCAN_DIRECTIONS = ['in', 'out'] as const;
+export type ScanDirectionValue = (typeof SCAN_DIRECTIONS)[number];
+/** Why a check or a decision refuses (`guard` = the guard's own refusal; `ok` = nothing refuses). */
+export const SCAN_REASONS = [
+  'ok',
+  'expired',
+  'no_uses',
+  'gate',
+  'revoked',
+  'unknown',
+  'guard',
+] as const;
+export type ScanReason = (typeof SCAN_REASONS)[number];
+export const SCAN_DECISIONS = ['admit', 'deny'] as const;
+
+export class ScanCheckDto {
+  @ApiProperty({ description: 'Mã đọc từ QR hoặc nhập tay; không được lưu hay ghi log' })
+  @Transform(trim)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(256)
+  token!: string;
+  @ApiProperty({ description: 'Chốt bảo vệ đang đứng' })
+  @Matches(ID)
+  gate_id!: string;
+  @ApiProperty({ enum: SCAN_DIRECTIONS })
+  @IsIn(SCAN_DIRECTIONS)
+  direction!: ScanDirectionValue;
+}
+
+export class ScanDecisionDto extends ScanCheckDto {
+  @ApiProperty({
+    enum: SCAN_DECISIONS,
+    description: 'admit: cho qua (kiểm lại, giảm lượt); deny: bảo vệ từ chối, cần deny_reason',
+  })
+  @IsIn(SCAN_DECISIONS)
+  decision!: 'admit' | 'deny';
+  @ApiProperty({ required: false, description: 'Bắt buộc khi decision = deny (REASON_REQUIRED)' })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(500)
+  deny_reason?: string;
+}
+
+export class ScanCheckResultDto {
+  @ApiProperty({ description: 'Kết quả dự kiến: lệnh quyết định sẽ cho qua nếu giữ nguyên' })
+  would_allow!: boolean;
+  @ApiProperty({
+    enum: SCAN_REASONS,
+    description: 'Chiều ra luôn would_allow = true; reason cho biết lý do nếu chiều vào bị từ chối',
+  })
+  reason!: ScanReason;
+  @ApiProperty({ type: String, nullable: true, description: 'PII; chỉ khi mã thuộc tòa của chốt' })
+  guest_label!: string | null;
+  @ApiProperty({ type: String, nullable: true }) unit_label!: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'guest, shipper, move, construction' })
+  kind!: string | null;
+  @ApiProperty({ type: Number, nullable: true, description: 'Số lượt vào còn lại hiện tại' })
+  remaining_uses!: number | null;
+}
+
+export class ScanOutcomeDto {
+  @ApiProperty({ enum: ['allowed', 'denied', 'recorded'] })
+  decision!: 'allowed' | 'denied' | 'recorded';
+  @ApiProperty({
+    enum: [
+      'allowed',
+      'denied_expired',
+      'denied_no_uses',
+      'denied_gate',
+      'denied_revoked',
+      'denied_unknown',
+      'denied_by_guard',
+      'recorded_out',
+    ],
+    description: 'Giá trị đã ghi ở gate_scan_log.result',
+  })
+  result!: string;
+  @ApiProperty({ enum: SCAN_REASONS }) reason!: ScanReason;
+  @ApiProperty({ description: 'Dòng gate_scan_log của lần quét này' }) log_id!: string;
+  @ApiProperty({ type: Number, nullable: true, description: 'Số lượt vào còn lại sau quyết định' })
+  remaining_uses!: number | null;
+  @ApiProperty({ type: String, nullable: true }) guest_label!: string | null;
+  @ApiProperty({ type: String, nullable: true }) unit_label!: string | null;
+  @ApiProperty({ type: String, nullable: true }) kind!: string | null;
 }

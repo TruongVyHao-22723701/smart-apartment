@@ -115,7 +115,7 @@ export class PgApprovalService extends ApprovalPort {
       round = Number(last?.max ?? 0) + 1;
     }
     const steps: { step: 1 | 2; role: string }[] = [{ step: 1, role: request.stepRole }];
-    if (await this.settings.bqtStepEnabled(tx, buildingId)) {
+    if (request.bqtEligible === true && (await this.settings.bqtStepEnabled(tx, buildingId))) {
       steps.push({ step: 2, role: BQT_STEP_ROLE });
     }
     const created: ApprovalView[] = [];
