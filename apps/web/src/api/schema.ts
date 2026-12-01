@@ -3299,6 +3299,11 @@ export interface components {
             category: string | null;
             /** @enum {string|null} */
             priority: "high" | "normal" | null;
+            /**
+             * @description Đội xử lý gợi ý (mã vai trò), suy từ nhóm gợi ý; chỉ để tham khảo, không phân công (FR-AI-01)
+             * @enum {string|null}
+             */
+            team: "TECH" | "GUARD" | "ADMIN_CSKH" | null;
             /** @description 0..1; null với baseline từ khóa (không có độ tin cậy) */
             confidence: number | null;
             /** Format: date-time */

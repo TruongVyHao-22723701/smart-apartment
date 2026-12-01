@@ -22,8 +22,12 @@ import { MaintenancePage } from './features/mnt/MaintenancePage';
 import { VehiclePage } from './features/vehicle/VehiclePage';
 import { QrPocPage } from './features/qr-poc/QrPocPage';
 import { AccessPassPage } from './features/qr/AccessPassPage';
+import { PAY_ROUTES } from './features/pay/routes';
 import { GateScanPage } from './features/qr/GateScanPage';
 import { opsRoutes } from './features/ops/routes';
+import { AmenityPage } from './features/amn/AmenityPage';
+import { FaqPage } from './features/faq/FaqPage';
+import { AnomalyPage } from './features/anomaly/AnomalyPage';
 
 function SessionRoutes() {
   const { user, loading } = useSession();
@@ -147,6 +151,25 @@ function SessionRoutes() {
       <Route
         path="/admin/staff"
         element={user ? <StaffListPage key={user.id} /> : <Navigate to="/login" replace />}
+      />
+      {PAY_ROUTES.map(({ path, Page }) => (
+        <Route
+          key={path}
+          path={path}
+          element={user ? <Page key={user.id} /> : <Navigate to="/login" replace />}
+        />
+      ))}
+      <Route
+        path="/amenities"
+        element={user ? <AmenityPage key={user.id} /> : <Navigate to="/login" replace />}
+      />
+      <Route
+        path="/faq"
+        element={user ? <FaqPage key={user.id} /> : <Navigate to="/login" replace />}
+      />
+      <Route
+        path="/anomalies"
+        element={user ? <AnomalyPage key={user.id} /> : <Navigate to="/login" replace />}
       />
       {/* The path a push notification opens (D-135): the resident's notice list. */}
       <Route

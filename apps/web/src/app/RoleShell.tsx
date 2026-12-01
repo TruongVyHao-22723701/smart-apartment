@@ -6,6 +6,7 @@ import { createSessionApi } from '../features/auth/session-api';
 import { ResidentArea } from '../features/res/HistoryPage';
 import { EmergencyContact, UrgentReport } from '../features/tkt/IncidentPage';
 import { UnreadSummary } from '../features/ntf/UnreadSummary';
+import { PayMenu } from '../features/pay/routes';
 
 /** Order matches ui-flows §2 (KT precedes TQ within their shared row). */
 // U1 / D-100: shell selection is UI convenience; the server always decides authorization.
@@ -189,6 +190,28 @@ export function RoleShell() {
             user?.roles.some((r) => r.role_code === 'SYSADMIN' && r.scope === 'global') && (
               <Link className="block min-h-12 py-3 text-teal-800 underline" to="/admin/staff">
                 Danh sách nhân viên
+              </Link>
+            )}
+          <PayMenu role={role?.code} />
+          {role && ['RESIDENT', 'ADMIN_CSKH', 'BQL_HEAD'].includes(role.code) && (
+            <Link className="block min-h-12 py-3 text-teal-800 underline" to="/amenities">
+              {role.code === 'RESIDENT' ? 'Đặt tiện ích' : 'Quản lý đặt tiện ích'}
+            </Link>
+          )}
+          {role?.code === 'RESIDENT' && (
+            <Link className="block min-h-12 py-3 text-teal-800 underline" to="/faq">
+              Hỏi đáp nội quy
+            </Link>
+          )}
+          {role?.code === 'ADMIN_CSKH' && (
+            <Link className="block min-h-12 py-3 text-teal-800 underline" to="/access-passes">
+              Duyệt chuyển đồ, thi công
+            </Link>
+          )}
+          {role &&
+            ['BQL_HEAD', 'BQT_REP', 'ACCOUNTANT', 'TECH', 'SYSADMIN'].includes(role.code) && (
+              <Link className="block min-h-12 py-3 text-teal-800 underline" to="/anomalies">
+                Cảnh báo bất thường nước
               </Link>
             )}
           <Link className="block min-h-12 py-3 text-teal-800 underline" to="/change-password">
