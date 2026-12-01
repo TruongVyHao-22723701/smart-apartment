@@ -10,6 +10,7 @@ export default defineConfig({
   // esbuild does not emit decorator metadata, which NestJS dependency injection needs.
   plugins: [swc.vite({ module: { type: 'es6' } })],
   test: {
+    // Module suites under src/** need a clean database: `npm run test:modules` (CI runs it after a reset).
     include: ['test/**/*.test.ts'],
     environment: 'node',
   },
