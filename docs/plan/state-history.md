@@ -4,7 +4,6 @@ Nhật ký theo ngày, mới nhất ở trên. Tệp này **không** tự nạp;
 Thêm dòng mới ở đầu mục 1 khi kết thúc task; `STATE.md` chỉ giữ trạng thái hiện tại.
 
 ## 1. Nhật ký
-- 01/12/2026: sửa QA-17 (`claude/qa-17-generate`): lượt duyệt cuối của kế hoạch hiệu lực hôm nay sinh việc và giao Kỹ thuật ngay (D-144; không bù ngày cũ, job không tạo trùng); `demo-03` bỏ bước xóa job.
 - 01/12/2026: QA-30 (`claude/qa-30-faq-docs`, FR-AI-10, UF-H6): màn tài liệu hỏi đáp `/staff/faq-documents` (danh sách, soạn phiên bản, BQL duyệt) trên API sẵn có, không đổi quyền/endpoint; test web, chưa chạy với API thật.
 - 01/12/2026: follow-up review mức Thấp (coordinator 12): lô phí và thông báo nhân viên hết kẹt "Đang tải" (#199 RV-05), nhân viên từng cư trú vào được `/history` (RV-06), suite `auth/admin` vào CI `checks`.
 - 01/12/2026: DEP-02/DEP-03 (D-141, D-142): workflow `deploy` chạy tay qua SSH, cổng D-098, bật được Authenticated Origin Pulls, image `seed` chạy một lần, hướng dẫn `ops/deploy/README.md`; chỉ chạy thử bằng smoke trên runner CI, chưa có VPS.
