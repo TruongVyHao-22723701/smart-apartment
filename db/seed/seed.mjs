@@ -6,7 +6,7 @@ import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { ownerUrl } from '../tools/db-env.mjs';
-import { ACCOUNTS, BUILDINGS, PEOPLE, RESIDENCIES, units } from './data.mjs';
+import { BUILDINGS, PEOPLE, RESIDENCIES, units } from './data.mjs';
 import { AMENITIES, DEMO_BUILDING, KB_DOCUMENTS } from './demo-data.mjs';
 import { assertDevOrCi, quiet } from './guard.mjs';
 import { assertEmpty, insertSeedData } from './insert.mjs';

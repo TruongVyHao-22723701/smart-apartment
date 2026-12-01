@@ -38,7 +38,8 @@ const isSample = (value) => SAMPLE_PARTS.some((part) => value.toLowerCase().incl
 
 function checkConfirmation(argv, env) {
   const usage = `chạy với đúng một tham số ${CONFIRM_FLAG}=<host của APP_ORIGINS>`;
-  if (argv.length !== 1 || !argv[0].startsWith(`${CONFIRM_FLAG}=`)) refuse(`thiếu cờ xác nhận: ${usage}`);
+  if (argv.length !== 1 || !argv[0].startsWith(`${CONFIRM_FLAG}=`))
+    refuse(`thiếu cờ xác nhận: ${usage}`);
   if (!env.APP_ORIGINS) refuse('thiếu APP_ORIGINS');
   const origin = parseUrl(env.APP_ORIGINS, 'APP_ORIGINS');
   if (origin.protocol !== 'https:' || origin.origin !== env.APP_ORIGINS) {
@@ -69,14 +70,16 @@ function checkPasswords(env, accounts) {
     const name = passwordVariable(login);
     const value = env[name];
     // Printable ASCII only: it survives the env file and every keyboard unchanged.
-    if (!/^[\x21-\x7e]+$/.test(value)) refuse(`${name} chỉ được gồm ký tự ASCII in được, không khoảng trắng`);
+    if (!/^[\x21-\x7e]+$/.test(value))
+      refuse(`${name} chỉ được gồm ký tự ASCII in được, không khoảng trắng`);
     if (value.length < MIN_PASSWORD_LENGTH || value.length > MAX_PASSWORD_LENGTH) {
       refuse(`${name} phải dài ${MIN_PASSWORD_LENGTH}–${MAX_PASSWORD_LENGTH} ký tự`);
     }
     if (new Set(value).size < MIN_DISTINCT_CHARACTERS || isSample(value)) {
       refuse(`${name} quá dễ đoán hoặc là giá trị mẫu: hãy sinh ngẫu nhiên`);
     }
-    if (seen.has(value)) refuse(`${name} trùng mật khẩu của tài khoản khác: mỗi tài khoản một mật khẩu`);
+    if (seen.has(value))
+      refuse(`${name} trùng mật khẩu của tài khoản khác: mỗi tài khoản một mật khẩu`);
     seen.add(value);
     passwords.set(login, value);
   }

@@ -138,7 +138,8 @@ describe('online seed refusals (DEP-03)', () => {
 });
 
 const adminUrl = process.env.ADMIN_DATABASE_URL;
-if (process.env.CI && !adminUrl) throw new Error('Online seed tests require ADMIN_DATABASE_URL in CI');
+if (process.env.CI && !adminUrl)
+  throw new Error('Online seed tests require ADMIN_DATABASE_URL in CI');
 
 describe.skipIf(!hasDb || !adminUrl)('online seed on its own database', () => {
   const database = `sa_online_seed_${randomBytes(4).toString('hex')}`;

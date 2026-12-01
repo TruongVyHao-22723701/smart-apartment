@@ -51,6 +51,10 @@ for target in api migrate web seed; do
   docker tag "ghcr.io/ci-smoke/smart-apartment-$target:$T1" "ghcr.io/ci-smoke/smart-apartment-$target:$T2"
 done
 
+# The VAPID command of the README runs in the api image without network; the keys are discarded.
+docker run --rm --network none "ghcr.io/ci-smoke/smart-apartment-api:$T1"   node -e "if (!require('web-push').generateVAPIDKeys().privateKey) process.exit(1)" || fail "lệnh tạo khóa VAPID"
+ok "image api tạo được khóa VAPID"
+
 # --- refusals that need no stack -------------------------------------------------------------------
 write_env staging
 expect_refusal 'IMAGE_TAG' sh "$HERE/deploy.sh" staging deploy latest
