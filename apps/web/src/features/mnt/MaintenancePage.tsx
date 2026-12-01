@@ -275,7 +275,7 @@ function Maintenance({ roles, assigned }: { roles: string[]; assigned: (string |
       )}
       {rep && !head && <PlansList key={buildingId} api={api} buildingId={buildingId} />}
       {head && <MaintenanceReport key={buildingId} api={api} buildingId={buildingId} />}
-      {showTasks && <AssetQrPanel key={buildingId} api={api} buildingId={buildingId} />}
+      {showTasks && <AssetQrPanel key={`qr-${buildingId}`} api={api} buildingId={buildingId} />}
     </main>
   );
 }
