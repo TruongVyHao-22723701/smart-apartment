@@ -84,3 +84,5 @@ Cập nhật bằng skill `session-retro`. Định dạng: `[tag] điều xảy 
 - [lỗi] Đề bài ghi 'API trả thêm họ tên' nhưng endpoint chưa tồn tại → grep route trước khi ước lượng. Nhánh tạo từ `origin/main` có upstream là main: `git branch --unset-upstream` rồi `git push -u origin <nhánh>` trước `sync:main --push`.
 - [lỗi] `pg-pool` gỡ bộ bắt `error` khi cho mượn client → mọi `new Pool` đi qua `guardPool`; UI đừng gọi API mà vai không có grant (403 ghi `authz.denied`): rẽ theo vai trước.
 - [lỗi] Vitest chạy hàm do hook trả về làm teardown: `beforeEach(() => spy.mockClear())` trả chính spy → gọi lại hàm gốc mất `this` (`TypeError ... 'context'` trong `Logger.warn`); luôn viết thân hook trong `{}`.
+- [quy-trình] Bảng truy vết do scout lập: script khớp `tệp:dòng` không chứng minh đủ AC → soát thân ca ở dòng trích dẫn mỏng trước khi ghi «Có test».
+- [lỗi] Kết luận «chưa thấy số đo NFR-08» sai vì chỉ grep `docs/`: số đo bench nằm trong mô tả PR #121 → tìm cả `gh pr view` trước khi ghi thiếu bằng chứng.
