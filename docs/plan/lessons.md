@@ -66,3 +66,5 @@ Cập nhật bằng skill `session-retro`. Định dạng: `[tag] điều xảy 
 - [quy-trình] Auto-mode chặn `git commit --no-verify` → không bao giờ bỏ hook; ghi script ra tệp rồi chạy, commit riêng.
 - [quy-trình] PR UI mở trước khi API đổi (S13: thêm báo cáo `water-loss` sau #177) → rebase xong chạy `tsc` web và so enum/cột với service trước khi review; enum mới làm `Record<Union>` lỗi, cột mới hiện khóa thô.
 - [quy-trình] Nhận bàn giao chỉ còn chờ CI: PR mở ở phiên khác nên `bind_pr` có thể bị auto mode từ chối → không thử lại, đọc CI bằng `gh pr checks`; gộp xóa tệp handoff + bài học + ledger vào một commit (mỗi push hủy run đang chạy, CI ~6 phút).
+- [lỗi] Docker Desktop không lên (distro WSL Stopped) → dựng cụm tạm bằng `C:/Program Files/PostgreSQL/17/bin` (`initdb` vào scratchpad, `pg_ctl -o "-p $DB_PORT"`, `createdb`), xong `pg_ctl stop`.
+- [lỗi] Thêm component có `key={buildingId}` cạnh sibling cùng key làm React nhân đôi form (test báo "multiple elements") → key sibling phải có tiền tố riêng; `main` đi nhanh trong nước rút nên `sync:main` ngay trước khi push.
