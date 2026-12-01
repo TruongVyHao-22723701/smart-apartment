@@ -310,7 +310,7 @@ export function ResidencyPage() {
       <h1 className="text-3xl font-semibold">Hồ sơ căn và cư trú</h1>
       <nav aria-label="Hồ sơ cư trú" className="flex flex-wrap gap-3">
         {(['units', 'people', 'pending'] as const)
-          .filter((t) => hc || t === 'pending')
+          .filter((t) => hc || t !== 'people')
           .map((t) => (
             <Button
               key={t}

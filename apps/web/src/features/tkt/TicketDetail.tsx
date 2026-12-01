@@ -13,6 +13,7 @@ import {
   type DataState,
 } from '../../ui';
 import type { createSessionApi } from '../auth/session-api';
+import { ContractorPanel } from './ContractorPanel';
 import {
   CATEGORY_LABEL,
   MAX_PHOTO,
@@ -268,6 +269,9 @@ export function TicketDetail({
             )}
             {can('BQL_HEAD') && status === 'in_progress' && (
               <HandoverPanel api={api} ticket={t} busy={busy} act={act} />
+            )}
+            {can('BQL_HEAD') && status !== 'new' && (
+              <ContractorPanel api={api} ticket={t} busy={busy} act={act} />
             )}
             {can('TECH') && ['assigned', 'in_progress', 'waiting_material'].includes(status) && (
               <ProgressPanel api={api} ticket={t} busy={busy} act={act} />

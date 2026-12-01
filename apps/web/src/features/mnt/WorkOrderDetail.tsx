@@ -147,6 +147,21 @@ export function WorkOrderDetail({
                 {wo.contractor_records.map((r) => (
                   <li key={r.id}>
                     {r.contractor_name} · {formatVietnamDate(r.entered_at, true)}
+                    {head && (
+                      <>
+                        {' '}
+                        ·{' '}
+                        <a
+                          className="inline-block min-h-12 py-3 text-teal-800 underline"
+                          href={`/api/v1/files/${r.report_file_id}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          aria-label={`Xem biên bản của ${r.contractor_name}`}
+                        >
+                          Xem biên bản
+                        </a>
+                      </>
+                    )}
                   </li>
                 ))}
               </ul>
