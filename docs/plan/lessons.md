@@ -58,3 +58,4 @@ Cập nhật bằng skill `session-retro`. Định dạng: `[tag] điều xảy 
 - [lỗi] Bash heredoc dài nhiều tệp lỗi 'unexpected EOF'; dùng Write cho từng tệp.
 - [quy-trình] Backlog quét từ PR có mục đã xong trên `main` (khóa kỳ #136 đã có từ S08-5) → grep mã trên `main` trước khi nhận mục, ghi "đã có" thay vì viết lại; PowerShell tool có thể bị hook chặn khi thiếu Git Bash → dùng Bash tool.
 - [lỗi] Chạy vitest chồng với lint/typecheck/test:authz trên cùng máy → 503, Hook timed out, worker crash giả (5 fail, chạy lại từng tệp thì PASS) → chạy tuần tự, một tiến trình nặng tại một thời điểm.
+- [quy-trình] PR UI mở trước khi API đổi (S13: thêm báo cáo `water-loss` sau #177) → rebase xong chạy `tsc` web và so enum/cột với service trước khi review; enum mới làm `Record<Union>` lỗi, cột mới hiện khóa thô.
