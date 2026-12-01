@@ -299,7 +299,8 @@ describe('unresolved outcome (ui-flows §3.9, §7.2)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Xác nhận' }));
     await vi.advanceTimersByTimeAsync(5000);
     expect(await screen.findByText('CHƯA RÕ')).toBeTruthy();
-    expect(dialog.open).toBe(false);
+    // The dialog is closed by an effect, which may run just after the text appears.
+    await waitFor(() => expect(dialog.open).toBe(false));
     type Sent = { body: object; params: { header: Record<string, string> } };
     const first = mocked.post.mock.calls[1]?.[1] as Sent;
     mocked.post.mockReset();

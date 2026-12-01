@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Button, TextArea } from './controls';
 
 export function Dialog({
@@ -94,7 +94,8 @@ export function ReasonDialog({
       submitted.current = false;
     }
   }, [open, initialReason]);
-  useEffect(() => {
+  // With the commit, not after it: a retry can come as soon as the error is on screen.
+  useLayoutEffect(() => {
     if (!pending) submitted.current = false;
   }, [pending, error]);
   return (
