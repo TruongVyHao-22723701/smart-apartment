@@ -59,6 +59,7 @@ describe.skipIf(!hasDb)('approval service (NT-D1…D3)', { timeout: 30_000 }, ()
         buildingId,
         stepRole: 'BQL_HEAD',
         requestedBy: maker,
+        bqtEligible: true,
         ...extra,
       }),
     );
@@ -375,6 +376,19 @@ describe.skipIf(!hasDb)('approval service (NT-D1…D3)', { timeout: 30_000 }, ()
       const after = (await txr.run((tx) => approval.get(tx, t2!.id)))!;
       expect(after.status).toBe('cancelled');
       expect((await audits('approval.cancel', t2!.id)).length).toBe(1);
+    } finally {
+      settings.bqt = false;
+    }
+  });
+
+  it('BQT step (D-134): a subject without a `*_bqt` action (residency, vehicle, period lock) gets no step 2 even when on', async () => {
+    settings.bqt = true;
+    try {
+      const steps = await create(subject(), { bqtEligible: false });
+      expect(steps.map((x) => x.step)).toEqual([1]);
+      const [only] = steps;
+      const done = await decide(only!.id, 'approved', actor(checker, ...BQL));
+      expect(done.chainApproved).toBe(true);
     } finally {
       settings.bqt = false;
     }

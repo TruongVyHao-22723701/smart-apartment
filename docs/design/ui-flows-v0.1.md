@@ -130,7 +130,7 @@ Cột **Endpoint** dùng tên trong api-contract §8 (action trong ngoặc khi c
 | Luồng | Màn hình | Endpoint | FR/NFR | SC |
 |---|---|---|---|---|
 | UF-T1 Bảng tổng hợp | BT-01 Chỉ số tổng hợp: thông báo phí, ticket, sự cố, cờ bất thường, kết quả đóng sổ; **không có danh sách PII, không có nút ghi** | `GET /fee-notices` (`fee_summary.read`), `GET /tickets` (`ticket_summary.read`), `GET /incidents` (`incident_summary.read`), `GET /anomaly-flags` (`anomaly_summary.read`), `GET /audit-logs` (`audit_summary.read`), `GET /reports/{name}` (`report.read_summary`), `GET /billing-periods` | FR-AUTH-05, FR-AUD-04 | SC-109 |
-| UF-T2 Bước duyệt BQT (chỉ khi cấu hình bật) | BT-02 Việc chờ bước 2: lô thông báo phí, điều chỉnh, thay đổi cấu hình, kế hoạch bảo trì → xem bản tóm tắt cho duyệt (`*.read_for_approval`) → Duyệt / Trả về. Khi cấu hình tắt: mục này **không xuất hiện** | `POST /fee-batches/{id}/approve-bqt`, `POST /adjustments/{id}/approve`, `POST /config/change-requests/{id}/approve`, `POST /maintenance-plans/{id}/approve` | FR-FEE-07, FR-PAY-13, FR-CFG-02, FR-MNT-06, FR-AUTH-05 | SC-105 |
+| UF-T2 Bước duyệt BQT (chỉ khi cấu hình bật) | BT-02 Việc chờ bước 2: lô thông báo phí, điều chỉnh, thay đổi cấu hình, kế hoạch bảo trì → xem bản tóm tắt cho duyệt (`*.read_for_approval`) → Duyệt / Trả về. Khi cấu hình tắt: không có bước mới; bước đã tạo lúc bật vẫn hiện để quyết định | `POST /fee-batches/{id}/approve-bqt`, `POST /adjustments/{id}/approve`, `POST /config/change-requests/{id}/approve`, `POST /maintenance-plans/{id}/approve` | FR-FEE-07, FR-PAY-13, FR-CFG-02, FR-MNT-06, FR-AUTH-05 | SC-105 |
 
 ### 4.5. Kế toán / Thủ quỹ — desktop-first
 

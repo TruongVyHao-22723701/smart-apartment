@@ -60,7 +60,7 @@ export class PolicyService extends PolicyPort {
     const rule = Object.hasOwn(ACTIONS, action) ? ACTIONS[action] : undefined;
     if (!rule) return deny('unknown_action');
 
-    // Step 7 (D-018): the BQT approval step exists only when switched on. Fail closed.
+    // Step 7 (D-018): the app binds an open flag (a pending BQT step is the gate); the default stays closed.
     if (action.endsWith('_bqt') && !(await this.bqt.enabled())) return deny('bqt_step_disabled');
 
     const today = this.clock.today();

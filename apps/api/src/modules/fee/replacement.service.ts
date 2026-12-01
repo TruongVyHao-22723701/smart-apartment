@@ -357,6 +357,7 @@ export class ReplacementService {
         buildingId: notice.building_id,
         stepRole: BATCH_APPROVER_ROLE,
         requestedBy: actor.userId,
+        bqtEligible: true,
       });
       await this.setStatus(tx, id, {
         status: 'pending_review',

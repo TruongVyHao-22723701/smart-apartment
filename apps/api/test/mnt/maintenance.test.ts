@@ -251,14 +251,14 @@ describe.skipIf(!hasDb)('MNT scheduled maintenance (T08-S11)', { timeout: 120_00
     })
       .overrideProvider(Clock)
       .useValue(clock)
-      // The BQT switch is not wired to configuration yet: the test flips both places that read it.
+      // The switch gates only creating step 2 (ApprovalSettingsPort); Policy stays open as in production (M1).
       .overrideProvider(ApprovalSettingsPort)
       .useValue({
         separationOfDuties: () => Promise.resolve(true),
         bqtStepEnabled: () => Promise.resolve(bqt.on),
       })
       .overrideProvider(BqtStepFlag)
-      .useValue({ enabled: () => bqt.on })
+      .useValue({ enabled: () => true })
       .overrideProvider(RATE_LIMIT_CONFIG)
       .useValue(
         rateLimitConfigFromEnv({
