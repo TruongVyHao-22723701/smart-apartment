@@ -29,6 +29,7 @@ import { GateScanPage } from './features/qr/GateScanPage';
 import { opsRoutes } from './features/ops/routes';
 import { AmenityPage } from './features/amn/AmenityPage';
 import { FaqPage } from './features/faq/FaqPage';
+import { FaqDocumentsPage } from './features/faq/FaqDocumentsPage';
 import { AnomalyPage } from './features/anomaly/AnomalyPage';
 
 function SessionRoutes() {
@@ -185,6 +186,10 @@ function SessionRoutes() {
       <Route
         path="/notifications"
         element={user ? <ResidentInboxPage key={user.id} /> : <Navigate to="/login" replace />}
+      />
+      <Route
+        path="/staff/faq-documents"
+        element={user ? <FaqDocumentsPage key={user.id} /> : <Navigate to="/login" replace />}
       />
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <LoginPage />} />
       <Route
