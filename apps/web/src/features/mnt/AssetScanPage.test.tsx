@@ -23,6 +23,36 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('AssetScanPage', () => {
+  it('offers the tasks of every page in the typed-code form', async () => {
+    const task = (id: string) => ({
+      id,
+      work_order_id: id,
+      asset_name: `Máy ${id}`,
+      due_date: '2026-11-02',
+      building_id: '1',
+    });
+    mocked.get.mockImplementation(
+      (_path: string, init: { params: { query: { status: string; cursor?: string } } }) => {
+        const { status, cursor } = init.params.query;
+        if (status === 'overdue')
+          return Promise.resolve({ data: { items: [], next_cursor: null } });
+        return Promise.resolve({
+          data: cursor
+            ? { items: [task('2')], next_cursor: null }
+            : { items: [task('1')], next_cursor: 'c1' },
+        });
+      },
+    );
+    render(
+      <MemoryRouter>
+        <AssetScanPage />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'QR hỏng: nhập mã thiết bị và ảnh' }));
+    await waitFor(() => expect(screen.getByText('Máy 2 · hạn 02/11/2026')).toBeTruthy());
+    expect(screen.getByText('Máy 1 · hạn 02/11/2026')).toBeTruthy();
+  });
+
   it.each([
     ['/maintenance/scan', {}],
     ['/maintenance/scan?work_order=7', { work_order_id: '7' }],

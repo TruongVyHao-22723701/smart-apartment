@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { components } from '../../api/schema';
-import { problemOf, type UiProblem } from '../../app/problems';
+import { ApiProblem, problemOf, type UiProblem } from '../../app/problems';
 import { createSessionApi } from '../auth/session-api';
 import { DataRegion, LoadMore } from '../../ui';
 import type { ReactNode } from 'react';
@@ -19,6 +19,95 @@ export const day = (value: string | null) =>
   value ? value.split('-').reverse().join('/') : 'Chưa xác định';
 export function useResApi() {
   return useMemo(() => createSessionApi(() => window.location.assign('/login')).client, []);
+}
+
+type Client = ReturnType<typeof useResApi>;
+const distinct = (ids: string[]) => [...new Set(ids)].sort().join(',');
+const NONE: ReadonlyMap<string, string> = new Map();
+
+/**
+ * Unit id → printed code, from the units the server lets the caller read (`GET /units`). An id that
+ * is not found (or a failed read) is left out: the screen then shows the number.
+ */
+export function useUnitCodes(api: Client, unitIds: string[]) {
+  const key = distinct(unitIds);
+  const [codes, setCodes] = useState(NONE);
+  useEffect(() => {
+    if (!key) return;
+    const abort = new AbortController();
+    const missing = new Set(key.split(','));
+    const found = new Map<string, string>();
+    const seen = new Set<string>();
+    async function load() {
+      let cursor: string | undefined;
+      do {
+        const { data } = await api.GET('/units', {
+          params: { query: { limit: 100, ...(cursor ? { cursor } : {}) } },
+          signal: abort.signal,
+        });
+        for (const u of data?.items ?? []) if (missing.delete(u.id)) found.set(u.id, u.code);
+        cursor = data?.next_cursor ?? undefined;
+        if (cursor !== undefined && seen.has(cursor)) return;
+        if (cursor !== undefined) seen.add(cursor);
+      } while (cursor !== undefined && missing.size > 0 && !abort.signal.aborted);
+    }
+    load()
+      .catch(() => undefined)
+      .finally(() => {
+        if (!abort.signal.aborted) setCodes(found);
+      });
+    return () => abort.abort();
+  }, [api, key]);
+  return codes;
+}
+
+/**
+ * Person id → full name as the server presents it to the caller (`GET /persons/{id}`, only the ids
+ * on screen). Only for roles that hold `person.read`; a refused or failed read is left out.
+ *
+ * An answer is remembered, so "load more" only reads the new ids. `scope` names the signed-in
+ * account (and anything that makes names stale): a new scope forgets everything, and the memory
+ * goes with the screen.
+ */
+export function usePersonNames(api: Client, scope: string, personIds: string[]) {
+  const key = distinct(personIds);
+  const memory = useRef({ scope, answers: new Map<string, string | null>() });
+  const [shown, setShown] = useState({ scope, names: NONE });
+  useEffect(() => {
+    if (memory.current.scope !== scope) memory.current = { scope, answers: new Map() };
+    if (!key) return;
+    const { answers } = memory.current;
+    const ids = key.split(',');
+    const abort = new AbortController();
+    void Promise.allSettled(
+      ids
+        .filter((id) => !answers.has(id))
+        .map(async (id) => {
+          try {
+            const { data } = await api.GET('/persons/{id}', {
+              params: { path: { id } },
+              signal: abort.signal,
+            });
+            if (data?.full_name) answers.set(id, data.full_name);
+          } catch (error) {
+            // A refusal is an answer; a network or server failure is asked again next time.
+            if (error instanceof ApiProblem && (error.status === 403 || error.status === 404))
+              answers.set(id, null);
+          }
+        }),
+    ).then(() => {
+      if (abort.signal.aborted) return;
+      const names = new Map<string, string>();
+      for (const id of ids) {
+        const name = answers.get(id);
+        if (name) names.set(id, name);
+      }
+      setShown({ scope, names });
+    });
+    return () => abort.abort();
+  }, [api, scope, key]);
+  // Names read for another account are never shown.
+  return shown.scope === scope ? shown.names : NONE;
 }
 
 /** Requests are cancelled on filter changes; an old response cannot replace the new scope. */

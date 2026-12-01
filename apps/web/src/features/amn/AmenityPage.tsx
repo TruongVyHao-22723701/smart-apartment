@@ -28,15 +28,27 @@ export function AmenityPage() {
       </main>
     );
   }
-  return <Amenities key={user?.id} roles={roles} units={units} />;
+  const headRoles = (user?.roles ?? []).filter((r) => r.role_code === 'BQL_HEAD');
+  const headBuildings = headRoles.some((r) => r.scope === 'global')
+    ? ('all' as const)
+    : headRoles.flatMap((r) => (r.building_id === null ? [] : [r.building_id]));
+  return <Amenities key={user?.id} roles={roles} units={units} headBuildings={headBuildings} />;
 }
 
-function Amenities({ roles, units }: { roles: string[]; units: string[] }) {
+function Amenities({
+  roles,
+  units,
+  headBuildings,
+}: {
+  roles: string[];
+  units: string[];
+  headBuildings: 'all' | string[];
+}) {
   const api = useMemo(() => createSessionApi(() => window.location.assign('/login')), []);
-  const catalogueAllowed = roles.includes('RESIDENT');
-  const resident = catalogueAllowed && units.length > 0;
   const clerk = roles.includes('ADMIN_CSKH');
   const head = roles.includes('BQL_HEAD');
+  const resident = roles.includes('RESIDENT') && units.length > 0;
+  const catalogueAllowed = roles.includes('RESIDENT') || head;
   const [amenities, setAmenities] = useState<Amenity[]>([]);
   const [state, setState] = useState<DataState>({ kind: 'loading' });
   const [revision, setRevision] = useState(0);
@@ -83,7 +95,7 @@ function Amenities({ roles, units }: { roles: string[]; units: string[] }) {
           nhận.
         </p>
       </header>
-      {/* GET /amenities is for residents only (api-contract §8.11): staff lists never wait for it. */}
+      {/* GET /amenities: residents and the BQL head (api-contract §8.11). Booking lists never wait for it. */}
       {catalogueAllowed && (
         <DataRegion state={state}>
           {resident && (
@@ -100,8 +112,8 @@ function Amenities({ roles, units }: { roles: string[]; units: string[] }) {
       {head && (
         <MaintenanceSection
           api={api}
-          amenities={catalogueAllowed ? amenities : null}
-          revision={revision}
+          amenities={amenities}
+          buildings={headBuildings}
           onChanged={() => {
             setCatalogue((n) => n + 1);
             changed();

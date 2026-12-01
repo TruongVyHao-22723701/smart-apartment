@@ -103,7 +103,7 @@ export class SpaceService {
     if (!all && buildingIds.length === 0 && unitIds.length === 0) {
       // No scope at all: 403 and authz.denied, under the action the caller was after. Policy grants
       // a resident nothing without an effective residency (NT-C2), so that is a 403 too.
-      const resident = actor.assignments.some((a) => a.role === 'RESIDENT');
+      const resident = await this.enforcer.actsAsResident(actor);
       await this.enforcer.authorizeAction(
         actor,
         resident ? 'unit.read_own' : 'unit.read',

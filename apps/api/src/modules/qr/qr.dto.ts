@@ -212,6 +212,19 @@ export class ApproveMoveRequestDto {
   uses?: number;
 }
 
+export class RejectMoveRequestDto {
+  @ApiProperty({
+    minLength: 1,
+    maxLength: 300,
+    description: 'Lý do từ chối (bắt buộc), cư dân của căn đọc được',
+  })
+  @Transform(trim)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(300)
+  reason!: string;
+}
+
 export class ListMoveRequestsQuery {
   @ApiProperty({ required: false })
   @IsOptional()
@@ -251,6 +264,12 @@ export class MoveRequestDto {
   gate_name!: string | null;
   @ApiProperty({ enum: MOVE_STATUSES }) status!: MoveStatus;
   @ApiProperty({ type: String, nullable: true }) note!: string | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Lý do từ chối (chỉ khi `rejected`)',
+  })
+  reject_reason!: string | null;
   @ApiProperty({ type: String, format: 'date-time' }) created_at!: string;
   @ApiProperty({ type: String, format: 'date-time', nullable: true }) decided_at!: string | null;
   @ApiProperty({ type: AccessPassDto, nullable: true, description: 'QR đã cấp (chỉ khi đã duyệt)' })

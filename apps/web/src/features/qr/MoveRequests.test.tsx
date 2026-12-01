@@ -27,6 +27,7 @@ const base = {
   gate_id: null,
   gate_name: null,
   note: null,
+  reject_reason: null,
   created_at: '2026-11-02T03:00:00Z',
   decided_at: null,
   pass: null,
@@ -75,10 +76,25 @@ const renderPage = () =>
 
 beforeEach(() => {
   vi.clearAllMocks();
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+  };
 });
 afterEach(cleanup);
 
 describe('UF-R6 resident', () => {
+  it('shows the status and the reason of a rejected request (QA-26)', async () => {
+    as('RESIDENT', '11');
+    serve([{ ...base, status: 'rejected', reject_reason: 'Trùng lịch thang máy' }]);
+    renderPage();
+    expect(await screen.findByText('Lý do: Trùng lịch thang máy')).toBeTruthy();
+    expect(screen.getByText('Từ chối')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Từ chối' })).toBeNull();
+  });
+
   it('sends a request with an Idempotency-Key and the chosen date, shift and gate', async () => {
     as('RESIDENT', '11');
     serve([]);
@@ -126,6 +142,25 @@ describe('UF-R6 resident', () => {
 });
 
 describe('UF-H5 staff', () => {
+  it('rejects a pending request only with a reason (QA-26)', async () => {
+    as('BQL_HEAD');
+    serve([{ ...base, status: 'pending' }]);
+    mocked.post.mockResolvedValue({ data: { ...base, status: 'rejected' } });
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Từ chối' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận' }));
+    expect(mocked.post).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText(/Lý do/), { target: { value: 'Trùng lịch thang máy' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận' }));
+    await waitFor(() =>
+      expect(mocked.post).toHaveBeenCalledWith(
+        '/move-requests/{id}/reject',
+        expect.objectContaining({ body: { reason: 'Trùng lịch thang máy' } }),
+      ),
+    );
+    expect(await screen.findByText(/Đã từ chối yêu cầu/)).toBeTruthy();
+  });
+
   it('shows which flat, gate and content a request is for', async () => {
     as('ADMIN_CSKH');
     serve([
