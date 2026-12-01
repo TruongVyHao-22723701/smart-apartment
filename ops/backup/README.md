@@ -117,7 +117,9 @@ Làm trên **staging** (hoặc prod ngoài giờ), ít nhất một lần trư�
 1. **Dừng ghi:** `docker compose -p $P --env-file $E -f $C stop web api`.
 2. **Chọn bản:** `ls /srv/sa/backups/prod` (mới nhất không nhãn, hoặc `*_pre-deploy` nếu lỗi do deploy). Kiểm: `restore-check.sh <bản>` (vài phút).
 3. **Khôi phục:** `restore.sh <bản> --replace-live --confirm smart_apartment` (tên DB = `POSTGRES_DB`). Script từ chối nếu `api` còn chạy,
-   từ chối nếu sha256 sai, xóa DB, tạo lại, `pg_restore`, thay nội dung volume `file-data`. Vai thiếu (VPS mới) được tạo `NOLOGIN`.
+   từ chối nếu sha256 sai, xóa DB, tạo lại, `pg_restore`, thay nội dung volume `file-data` (volume đích không thuộc root thì
+   tệp nhận chủ sở hữu của volume đó, để API non-root đọc được). Vai thiếu (VPS mới) được tạo `NOLOGIN`.
+   Biên bản diễn tập trên máy dev: `docs/reports/restore-drill-0112.md`.
 4. **Đưa lên:** `docker compose -p $P --env-file $E -f $C up -d --wait`. Dịch vụ `migrate` đặt lại mật khẩu vai theo env, thấy mọi migration
    đã áp dụng (hoặc áp dụng phần còn thiếu nếu bản sao lưu cũ hơn image), rồi `api`, `web` lên.
 5. **Kiểm:** `curl -s https://<host>/api/v1/ready`; đăng nhập; mở một ảnh đã tải.

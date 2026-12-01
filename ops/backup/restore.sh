@@ -65,8 +65,11 @@ log "đã khôi phục database '$TARGET' sau $(($(now_secs) - T0))s"
 if [ "$MODE" = live ]; then
   if [ -f "$BK/files.tar.gz" ]; then
     [ -n "$FILE_VOL" ] || die "không có volume file-data: chạy 'docker compose -p $SA_COMPOSE_PROJECT up -d' một lần để tạo volume rồi chạy lại"
+    # The target volume keeps its owner: a backup from a stack whose api runs as root (dev) must stay
+    # readable by a non-root api (release image, uid 1000). A root-owned target keeps the tar's owners.
     docker run -i --rm --network none -v "$FILE_VOL:/data" "$DB_IMAGE" \
-      sh -c 'find /data -mindepth 1 -delete && tar -xzf - -C /data' < "$BK/files.tar.gz" || die "khôi phục thư mục tệp lỗi"
+      sh -c 'own=$(stat -c %u:%g /data) && find /data -mindepth 1 -delete && tar -xzf - -C /data &&
+        if [ "$own" != 0:0 ]; then chown -R "$own" /data; fi' < "$BK/files.tar.gz" || die "khôi phục thư mục tệp lỗi"
     log "đã thay nội dung volume $FILE_VOL"
   else
     log "bản sao lưu không có tệp (files_volume=absent): volume giữ nguyên"
