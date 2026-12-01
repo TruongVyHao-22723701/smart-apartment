@@ -65,3 +65,4 @@ Cập nhật bằng skill `session-retro`. Định dạng: `[tag] điều xảy 
 - [lỗi] Web: `headers: {Idempotency-Key}` không qua typecheck khi route khai header bắt buộc → luôn đặt ở `params.header`; không có plugin react-hooks nên đừng viết chú thích tắt luật đó.
 - [quy-trình] Auto-mode chặn `git commit --no-verify` → không bao giờ bỏ hook; ghi script ra tệp rồi chạy, commit riêng.
 - [quy-trình] PR UI mở trước khi API đổi (S13: thêm báo cáo `water-loss` sau #177) → rebase xong chạy `tsc` web và so enum/cột với service trước khi review; enum mới làm `Record<Union>` lỗi, cột mới hiện khóa thô.
+- [quy-trình] Nhận bàn giao chỉ còn chờ CI: PR mở ở phiên khác nên `bind_pr` có thể bị auto mode từ chối → không thử lại, đọc CI bằng `gh pr checks`; gộp xóa tệp handoff + bài học + ledger vào một commit (mỗi push hủy run đang chạy, CI ~6 phút).
