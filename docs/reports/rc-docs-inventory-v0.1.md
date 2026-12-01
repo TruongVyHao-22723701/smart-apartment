@@ -131,7 +131,7 @@ Bảo vệ ≈ 05/12 nên quyển là đường găng. Nếu khoa nộp quyển 
 
 ## Checkpoint
 
-- **Đã xong:** kiểm kê ba sản phẩm; soát tay 14 dòng của bảng FR → test.
-- **Chưa làm:** viết phụ lục pháp lý, quyển, slide; đọc toàn văn văn bản luật; đo hay diễn tập bất kỳ mục nào.
+- **Đã xong:** kiểm kê ba sản phẩm; soát tay 14 dòng của bảng FR → test; bản nháp phụ lục pháp lý [legal-appendix-v0.1.md](legal-appendix-v0.1.md) (02/12, 13 văn bản, không tuyên bố tuân thủ).
+- **Chưa làm:** quyển, slide; đọc toàn văn văn bản luật; xác nhận tình trạng hiệu lực trên vbpl.vn (không trang đã mở nào hiển thị trường này); mở moc.gov.vn để xác định bản hợp nhất Quy chế nhà chung cư; đo hay diễn tập bất kỳ mục nào.
 - **Quyết định (02/12):** D-156 (câu 2, 3, 5, 7).
 - **Bước tiếp:** câu 1 còn mở; soạn phụ lục pháp lý theo câu 2. Dòng NFR-04, C-6, SR-06 ở §2.2 đã sửa (CR-010); mục security-design và H-04 chưa sửa.
