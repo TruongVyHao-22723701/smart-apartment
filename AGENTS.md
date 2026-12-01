@@ -41,6 +41,9 @@ PR's "Constraint delta". Do not copy this list into other files; point here.
   provider accounts. L0B-10 + DEP are approved: Dockerfiles, versioned images on GHCR, manual deploy
   (`workflow_dispatch`) over SSH, migrate before up, rollback by tag; no auto-deploy to prod. Secrets only in GitHub
   Environments / on the VPS, never in chat or the repo. Plan: `docs/plan/kickoff-review-v0.1.md`.
+  **D-141 (01/12/2026):** the private repo has no required reviewers, so manual prod approval = run `deploy` by hand from
+  `main` and type `prod <tag>`; online synthetic data comes only from the one-time `seed` image. Guide:
+  `ops/deploy/README.md`.
 - **Slice L0B (D-101, 31/10/2026):** brief `docs/handoff/codex/slice-01-l0b.md` approved with defaults Q1–Q12.
   D-002 is lifted for T08-L0B-1…13 (L0B-10 since D-116), each task starting when its plan dependencies are met
   (L0A closed first). Approved additions: `@playwright/test` 1.64.1 + Chromium, `zxing-wasm` 3.1.5 (self-hosted
