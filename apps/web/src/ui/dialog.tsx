@@ -69,6 +69,7 @@ export function ReasonDialog({
   onConfirm,
   pending = false,
   error,
+  maxLength,
 }: {
   open: boolean;
   title: string;
@@ -76,6 +77,7 @@ export function ReasonDialog({
   onConfirm: (reason: string) => void;
   pending?: boolean;
   error?: string;
+  maxLength?: number;
 }) {
   const [reason, setReason] = useState('');
   const [missing, setMissing] = useState(false);
@@ -112,6 +114,7 @@ export function ReasonDialog({
         <TextArea
           label="Lý do (bắt buộc)"
           required
+          maxLength={maxLength}
           value={reason}
           disabled={pending}
           error={missing ? 'Vui lòng nhập lý do.' : undefined}

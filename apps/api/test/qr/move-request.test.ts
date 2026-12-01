@@ -21,8 +21,8 @@ import type { DB } from '../../src/platform/db/schema';
 import { appUrl, hasDb, ownerUrl } from '../db/db-urls';
 import { insertPerson } from '../fixtures/person';
 
-// T08-S14-2: move/construction requests (FR-QR-05), the pass issued on approval, the cancel on `ResidencyEnded`,
-// and `GET /gates` for residents (D-130, CR-008).
+// T08-S14-2: move/construction requests (FR-QR-05), the pass issued on approval, the rejection with a reason
+// (QA-26), the cancel on `ResidencyEnded`, and `GET /gates` for residents (D-130, CR-008).
 const MINUTE = 60_000;
 const CONFIG: AuthConfig = {
   sessionIdleMs: 30 * MINUTE,
@@ -211,6 +211,19 @@ describe.skipIf(!hasDb)('QR move requests and gates (T08-S14-2)', { timeout: 120
     );
   const approve = (s: Session, id: string, body: object = {}, key?: string) =>
     post(s, `/move-requests/${id}/approve`, body, key);
+  const REASON = 'Trung lich thang may';
+  const reject = (s: Session, id: string, body: object = { reason: REASON }, key?: string) =>
+    post(s, `/move-requests/${id}/reject`, body, key);
+  const stored = async (id: string) =>
+    (await owner.query(`SELECT * FROM move_request WHERE id = $1`, [id])).rows[0];
+  const rejectAudits = async (id: string) =>
+    (
+      await owner.query(
+        `SELECT actor_user_id, building_id, reason, before_data, after_data FROM audit_log
+          WHERE object_type = 'move_request' AND object_id = $1 AND action = 'move_request.reject'`,
+        [id],
+      )
+    ).rows;
   const passOf = async (requestId: string) =>
     (await owner.query(`SELECT * FROM access_pass WHERE move_request_id = $1`, [requestId])).rows;
   const hash = (text: string) => createHash('sha256').update(text, 'utf8').digest('hex');
@@ -436,6 +449,134 @@ describe.skipIf(!hasDb)('QR move requests and gates (T08-S14-2)', { timeout: 120
       const mine = await get(r.session, `/move-requests?unit_id=${r.unit}`).expect(200);
       expect(mine.body.items[0].pass.status).toBe('revoked');
       expect(mine.body.items[0].token).toBeNull();
+    });
+  });
+
+  // ------------------------------------------------------------------ reject
+
+  describe('reject (QA-26)', () => {
+    it('rejects with a reason, keeps the note, issues no pass, shows the resident why, and audits it', async () => {
+      const r = await newResident();
+      const made = await ask(r, { note: 'Chuyen do' }).expect(201);
+      expect(made.body.reject_reason).toBeNull();
+      const done = await reject(hcA, made.body.id, { reason: `  ${REASON}  ` }).expect(200);
+      expect(done.body).toMatchObject({
+        status: 'rejected',
+        note: 'Chuyen do',
+        reject_reason: REASON,
+        decided_at: NOW.toISOString(),
+        pass: null,
+        token: null,
+      });
+      const row = await stored(made.body.id);
+      expect(row.note).toBe('Chuyen do');
+      expect(String(row.decided_by)).toBe(hcA.userId);
+      expect(await passOf(made.body.id)).toHaveLength(0);
+
+      const mine = await get(r.session, `/move-requests?unit_id=${r.unit}`).expect(200);
+      expect(mine.body.items[0]).toMatchObject({
+        status: 'rejected',
+        note: 'Chuyen do',
+        reject_reason: REASON,
+        pass: null,
+        token: null,
+      });
+
+      const audits = await rejectAudits(made.body.id);
+      expect(audits).toHaveLength(1);
+      expect(String(audits[0].actor_user_id)).toBe(hcA.userId);
+      expect(String(audits[0].building_id)).toBe(buildingA);
+      expect(audits[0]).toMatchObject({
+        reason: REASON,
+        before_data: { status: 'pending' },
+        after_data: { status: 'rejected' },
+      });
+    });
+
+    it('is allowed for the BQL head of the building; a replayed key returns the first answer', async () => {
+      const r = await newResident();
+      const made = await ask(r).expect(201);
+      const head = await newSession('BQL_HEAD', { building: buildingA });
+      const key = `rj-${randomUUID()}`;
+      const first = await reject(head, made.body.id, { reason: REASON }, key).expect(200);
+      const replay = await reject(head, made.body.id, { reason: REASON }, key).expect(200);
+      expect(replay.body).toEqual(first.body);
+      expect(await rejectAudits(made.body.id)).toHaveLength(1);
+    });
+
+    it('checks the role and the building, and changes nothing when refused', async () => {
+      const r = await newResident();
+      const made = await ask(r).expect(201);
+      await reject(r.session, made.body.id).expect(403); // resident, own request
+      await reject(guard, made.body.id).expect(403);
+      await reject(await newSession('TECH', { building: buildingA }), made.body.id).expect(403);
+      await reject(hcB, made.body.id).expect(404); // other building
+      await reject(await newSession('BQL_HEAD', { building: buildingB }), made.body.id).expect(404);
+      await reject(hcA, '999999999').expect(404);
+      await reject(hcA, 'abc').expect(404);
+      expect(await stored(made.body.id)).toMatchObject({
+        status: 'pending',
+        reject_reason: null,
+        decided_at: null,
+      });
+      expect(await rejectAudits(made.body.id)).toHaveLength(0);
+    });
+
+    it('requires a reason of 1 to 300 characters', async () => {
+      const r = await newResident();
+      const made = await ask(r).expect(201);
+      await reject(hcA, made.body.id, {}).expect(400);
+      await reject(hcA, made.body.id, { reason: '' }).expect(400);
+      await reject(hcA, made.body.id, { reason: '   ' }).expect(400);
+      await reject(hcA, made.body.id, { reason: 'x'.repeat(301) }).expect(400);
+      expect((await stored(made.body.id)).status).toBe('pending');
+      await reject(hcA, made.body.id, { reason: 'x'.repeat(300) }).expect(200);
+    });
+
+    it('is only for a pending request: approved, rejected and cancelled ones are 409', async () => {
+      const r = await newResident();
+      const approved = await ask(r).expect(201);
+      await approve(hcA, approved.body.id).expect(200);
+      await reject(hcA, approved.body.id).expect(409);
+      expect(await stored(approved.body.id)).toMatchObject({
+        status: 'approved',
+        reject_reason: null,
+      });
+      expect((await passOf(approved.body.id))[0].status).toBe('active');
+
+      const refused = await ask(r).expect(201);
+      await reject(hcA, refused.body.id).expect(200);
+      await reject(hcA, refused.body.id, { reason: 'Ly do khac' }).expect(409);
+      await approve(hcA, refused.body.id).expect(409);
+      expect((await stored(refused.body.id)).reject_reason).toBe(REASON);
+      expect(await passOf(refused.body.id)).toHaveLength(0);
+
+      const cancelled = await ask(r).expect(201);
+      await owner.query(`UPDATE move_request SET status = 'cancelled' WHERE id = $1`, [
+        cancelled.body.id,
+      ]);
+      await reject(hcA, cancelled.body.id).expect(409);
+      expect((await stored(cancelled.body.id)).reject_reason).toBeNull();
+    });
+
+    it('lets only one of a concurrent approve and reject win', async () => {
+      const r = await newResident();
+      const made = await ask(r).expect(201);
+      const [a, b] = await Promise.all([approve(hcA, made.body.id), reject(hcA, made.body.id)]);
+      expect([a.status, b.status].sort()).toEqual([200, 409]);
+      expect(await passOf(made.body.id)).toHaveLength(a.status === 200 ? 1 : 0);
+      expect((await stored(made.body.id)).status).toBe(a.status === 200 ? 'approved' : 'rejected');
+    });
+
+    it('still works while the QR feature is off, since nothing is issued', async () => {
+      const r = await newResident();
+      const made = await ask(r).expect(201);
+      const spy = vi.spyOn(app.get(QrSettings), 'enabled').mockResolvedValue(false);
+      try {
+        await reject(hcA, made.body.id).expect(200);
+      } finally {
+        spy.mockRestore();
+      }
     });
   });
 

@@ -355,7 +355,8 @@
      "amenity_booking.mark_no_show"
     ],
     "BQL": [
-     "amenity_booking.read"
+     "amenity_booking.read",
+     "amenity.read"
     ],
     "QT": [
      "amenity.configure"

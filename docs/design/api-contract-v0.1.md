@@ -305,6 +305,7 @@ Route duyệt do FEE phục vụ (data-model §6A cơ chế A: FEE điều phố
 | `POST /access-passes/{id}/revoke` | Thu hồi, hiệu lực ngay | `access_pass.revoke`, `access_pass.revoke_own` | I | FR-QR-06 |
 | `POST /move-requests` | Yêu cầu chuyển đồ/thi công | `move_request.create` | I | FR-QR-05 |
 | `POST /move-requests/{id}/approve` | Duyệt → cấp QR theo ngày/ca/cổng | `move_request.approve` | I | FR-QR-05 |
+| `POST /move-requests/{id}/reject` | Từ chối yêu cầu `pending` (lý do bắt buộc 1…300 ký tự, không cấp QR, giữ nguyên `note`; cư dân của căn đọc `reject_reason`; trạng thái khác: 409; chạy cả khi tính năng QR tắt; QA-26) | `move_request.approve` | I | FR-QR-05 |
 | `GET /move-requests` | Danh sách yêu cầu | `move_request.read`, `move_request.approve` | - | FR-QR-05 |
 | `POST /gate/scans/check` | **Kiểm tra không tác dụng phụ**: trả kết quả dự kiến (hạn/lượt/cổng/thu hồi), không giảm lượt, không ghi nhật ký | `gate.scan` | - | FR-QR-07, FR-QR-09 |
 | `POST /gate/scans` | **Quyết định cuối của bảo vệ** (`decision` = admit hoặc deny): admit kiểm lại và giảm lượt nguyên tử + ghi log cùng giao dịch; deny chỉ ghi log kèm lý do, không giảm lượt; chiều ra chỉ ghi | `gate.scan`, `gate.deny` (khi deny) | I (bắt buộc) | FR-QR-07, FR-QR-08, FR-QR-09 |
@@ -335,7 +336,7 @@ Route duyệt do FEE phục vụ (data-model §6A cơ chế A: FEE điều phố
 
 | Endpoint | Mô tả | Quyền (action) | Idem | FR |
 |---|---|---|---|---|
-| `GET /amenities` | Danh mục tiện ích | `amenity_booking.read_own`, `amenity.configure` | - | FR-AMN-01 |
+| `GET /amenities` | Danh mục tiện ích. Cư dân: tiện ích của tòa mình và tiện ích chung; Trưởng BQL: chỉ đọc, tòa trong phạm vi và tiện ích chung (QA-34) | `amenity_booking.read_own`, `amenity.configure`, `amenity.read` | - | FR-AMN-01 |
 | `POST /amenities` | Thêm tiện ích | `amenity.configure` | I | FR-AMN-01 |
 | `POST /amenities/{id}/rules` | Thêm phiên bản cấu hình (có ngày hiệu lực) | `amenity.configure` | I | FR-AMN-01 |
 | `POST /amenities/{id}/maintenance-close` | BQL đóng/mở tiện ích để bảo trì (hủy lượt tương lai, thông báo, trả quota) | `amenity.close_for_maintenance` | I | FR-AMN-08 |
@@ -345,7 +346,7 @@ Route duyệt do FEE phục vụ (data-model §6A cơ chế A: FEE điều phố
 | `POST /amenity-bookings/{id}/approve` | Duyệt tay (tiện ích cấu hình) | `amenity_booking.approve` | I | FR-AMN-03 |
 | `POST /amenity-bookings/{id}/reject` | Từ chối lượt `requested` (trả chỗ và quota; CR-007) | `amenity_booking.reject` | I | FR-AMN-03 |
 | `POST /amenity-bookings/{id}/no-show` | Ghi nhận không đến cho lượt đã qua giờ bắt đầu (không hoàn quota; CR-007) | `amenity_booking.mark_no_show` | I | FR-AMN-05 |
-| `GET /amenity-bookings` | Danh sách + cảnh báo nợ cho BQL | `amenity_booking.read`, `amenity_booking.read_own`, `amenity_booking.read_pending` | - | FR-AMN-06, FR-AMN-09 |
+| `GET /amenity-bookings` | Danh sách (kèm mã căn `unit_code`) + cảnh báo nợ cho BQL | `amenity_booking.read`, `amenity_booking.read_own`, `amenity_booking.read_pending` | - | FR-AMN-06, FR-AMN-09 |
 
 ### 8.12. Nhật ký và báo cáo (AUD)
 
