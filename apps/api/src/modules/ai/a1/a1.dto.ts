@@ -2,6 +2,8 @@ import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsIn, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 
+import { type Team, TEAMS } from './team';
+
 export const A1_STATES = [
   'suggested',
   'below_threshold',
@@ -22,6 +24,14 @@ export class AiSuggestionDto {
   @ApiProperty({ type: String, nullable: true }) category!: string | null;
   @ApiProperty({ type: String, nullable: true, enum: ['high', 'normal', null] })
   priority!: 'high' | 'normal' | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    enum: [...TEAMS, null],
+    description:
+      'Đội xử lý gợi ý (mã vai trò), suy từ nhóm gợi ý; chỉ để tham khảo, không phân công (FR-AI-01)',
+  })
+  team!: Team | null;
   @ApiProperty({
     type: Number,
     nullable: true,

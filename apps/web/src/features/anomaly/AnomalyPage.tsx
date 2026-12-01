@@ -1,0 +1,275 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router';
+import type { components } from '../../api/schema';
+import { ApiProblem, ProblemNotice, problemOf, type UiProblem } from '../../app/problems';
+import {
+  Button,
+  DataRegion,
+  DataTable,
+  Dialog,
+  SelectField,
+  StatusBadge,
+  formatVietnamDate,
+  type DataState,
+} from '../../ui';
+import { useSession } from '../auth/session';
+import { createSessionApi } from '../auth/session-api';
+import { RunPanel } from './RunPanel';
+
+type Api = ReturnType<typeof createSessionApi>;
+type Flag = components['schemas']['AnomalyFlagDto'];
+type Conclusion = components['schemas']['CloseFlagDto']['conclusion'];
+
+const DETAIL_ROLES = ['BQL_HEAD', 'ACCOUNTANT', 'TECH'];
+const RULE_LABEL: Record<string, string> = {
+  zero_streak: 'Bằng 0 nhiều kỳ liền',
+  jump: 'Tăng đột biến',
+  zscore: 'Lệch xa mức thường dùng',
+  master_loss: 'Chênh đồng hồ tổng và các căn',
+};
+const CONCLUSION_LABEL: Record<Conclusion, string> = {
+  confirmed: 'Đúng là bất thường',
+  false_alarm: 'Cảnh báo sai',
+  unknown: 'Không rõ',
+};
+const number = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 3 });
+
+/** The figures stored with a flag, as one readable line. Nothing here is a verdict (BR-773). */
+function evidence(params: Flag['params_snapshot']): string {
+  const p = params as Record<string, unknown>;
+  const parts: string[] = [];
+  if (typeof p.period_code === 'string') parts.push(`Kỳ ${p.period_code}`);
+  if (typeof p.consumption_m3_x1000 === 'number')
+    parts.push(`tiêu thụ ${number.format(p.consumption_m3_x1000 / 1000)} m³`);
+  if (typeof p.master_m3_x1000 === 'number')
+    parts.push(`đồng hồ tổng ${number.format(p.master_m3_x1000 / 1000)} m³`);
+  if (typeof p.loss_pct === 'number') parts.push(`chênh ${number.format(p.loss_pct)}%`);
+  if (typeof p.history_periods === 'number') parts.push(`lịch sử ${p.history_periods} kỳ`);
+  return parts.join(' · ');
+}
+
+/** UF-Y4 / DEMO-08 (A3): water flags to check. Technicians close them; BQT sees the summary the API returns. */
+export function AnomalyPage() {
+  const { user } = useSession();
+  const roles = user?.roles.map((r) => r.role_code) ?? [];
+  const list = roles.some((r) => DETAIL_ROLES.includes(r) || r === 'BQT_REP');
+  const run = roles.includes('SYSADMIN');
+  const api = useMemo(() => createSessionApi(() => window.location.assign('/login')), []);
+  return (
+    <main
+      className={`mx-auto max-w-6xl space-y-6 p-4 lg:p-8 ${roles.includes('TECH') ? 'text-lg' : ''}`}
+    >
+      <header>
+        <Link to="/" className="text-teal-800 underline">
+          Về trang chủ
+        </Link>
+        <h1 className="mt-2 text-2xl font-semibold">Cảnh báo bất thường nước</h1>
+        <p className="text-muted">
+          Mỗi cờ chỉ có nghĩa “cần kiểm tra”, không phải kết luận rò rỉ hay gian lận.
+        </p>
+      </header>
+      {!list && !run && <p role="alert">Bạn không có quyền xem khu vực này.</p>}
+      {run && <RunPanel key={`run-${user?.id}`} api={api} />}
+      {list && <Flags key={user?.id} api={api} technician={roles.includes('TECH')} />}
+    </main>
+  );
+}
+
+function Flags({ api, technician }: { api: Api; technician: boolean }) {
+  const [status, setStatus] = useState<'open' | 'closed' | ''>('open');
+  const [items, setItems] = useState<Flag[]>([]);
+  const [detail, setDetail] = useState<'full' | 'summary'>('summary');
+  const [state, setState] = useState<DataState>({ kind: 'loading' });
+  const [revision, setRevision] = useState(0);
+  const [closing, setClosing] = useState<{ flag: Flag; key: string } | null>(null);
+  const [conclusion, setConclusion] = useState<Conclusion | ''>('');
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<UiProblem | null>(null);
+  const [message, setMessage] = useState('');
+  const reload = () => setRevision((n) => n + 1);
+
+  useEffect(() => {
+    const abort = new AbortController();
+    setState({ kind: 'loading' });
+    api.client
+      .GET('/anomaly-flags', {
+        params: { query: { status: status || undefined } },
+        signal: abort.signal,
+      })
+      .then(({ data }) => {
+        if (abort.signal.aborted) return;
+        setItems(data?.items ?? []);
+        setDetail(data?.detail ?? 'summary');
+        setState(
+          data?.items.length ? { kind: 'ready' } : { kind: 'empty', message: 'Không có cờ nào.' },
+        );
+      })
+      .catch((error: unknown) => {
+        if (abort.signal.aborted) return;
+        const p = problemOf(error, 'GET');
+        setState({ kind: 'error', message: p.message, requestId: p.requestId, onRetry: reload });
+      });
+    return () => abort.abort();
+  }, [api, status, revision]);
+
+  const close = async () => {
+    if (!closing || !conclusion || busy) return;
+    setBusy(true);
+    setProblem(null);
+    setMessage('');
+    try {
+      await api.client.POST('/anomaly-flags/{id}/close', {
+        params: { path: { id: closing.flag.id }, header: { 'Idempotency-Key': closing.key } },
+        body: { conclusion },
+      });
+      setMessage('Đã đóng cờ kèm kết luận.');
+      setClosing(null);
+      reload();
+    } catch (error) {
+      setProblem(problemOf(error));
+      // Unknown result: keep the dialog so the retry reuses the same key.
+      if (error instanceof ApiProblem && error.status < 500) {
+        setClosing(null);
+        reload();
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const full = detail === 'full';
+  return (
+    <section aria-labelledby="flags-h" className="space-y-4">
+      <h2 id="flags-h" className="text-xl font-semibold">
+        Danh sách cờ
+      </h2>
+      <div className="max-w-xs">
+        <SelectField
+          label="Trạng thái"
+          value={status}
+          onChange={(e) => setStatus(e.target.value as 'open' | 'closed' | '')}
+        >
+          <option value="open">Đang mở</option>
+          <option value="closed">Đã đóng</option>
+          <option value="">Tất cả</option>
+        </SelectField>
+      </div>
+      {!closing && <ProblemNotice problem={problem} />}
+      {message && (
+        <p role="status" className="rounded-lg bg-teal-50 p-3 text-teal-900">
+          {message}
+        </p>
+      )}
+      {state.kind === 'ready' && !full && (
+        <p className="text-muted">Chế độ tổng hợp: không hiển thị căn hộ hay chỉ số.</p>
+      )}
+      <DataRegion state={state}>
+        <DataTable<Flag>
+          caption="Cờ cần kiểm tra (tối đa 200 cờ mới nhất)"
+          rows={items}
+          rowKey={(f) => f.id}
+          columns={[
+            {
+              key: 'label',
+              header: 'Cờ',
+              render: (f) => <StatusBadge tone="warning">{f.label}</StatusBadge>,
+            },
+            { key: 'rule', header: 'Dấu hiệu', render: (f) => RULE_LABEL[f.rule_code] },
+            { key: 'building', header: 'Tòa', render: (f) => f.building_id },
+            ...(full
+              ? [
+                  {
+                    key: 'unit',
+                    header: 'Căn',
+                    render: (f: Flag) => f.unit_id ?? 'Cấp tòa',
+                  },
+                  {
+                    key: 'evidence',
+                    header: 'Số liệu',
+                    render: (f: Flag) => evidence(f.params_snapshot),
+                  },
+                ]
+              : []),
+            { key: 'created', header: 'Ngày gắn', render: (f) => formatVietnamDate(f.created_at) },
+            {
+              key: 'status',
+              header: 'Trạng thái',
+              render: (f) =>
+                f.status === 'open'
+                  ? 'Đang mở'
+                  : `Đã đóng: ${CONCLUSION_LABEL[f.conclusion as Conclusion] ?? 'không rõ'}`,
+            },
+            ...(technician && full
+              ? [
+                  {
+                    key: 'act',
+                    header: 'Thao tác',
+                    render: (f: Flag) =>
+                      f.status === 'open' ? (
+                        <Button
+                          onClick={() => {
+                            setConclusion('');
+                            setProblem(null);
+                            setClosing({ flag: f, key: crypto.randomUUID() });
+                          }}
+                        >
+                          Đóng cờ
+                        </Button>
+                      ) : null,
+                  },
+                ]
+              : []),
+          ]}
+        />
+      </DataRegion>
+      <Dialog
+        open={closing !== null}
+        title="Đóng cờ kèm kết luận"
+        busy={busy}
+        onClose={() => setClosing(null)}
+      >
+        {closing && (
+          <form
+            noValidate
+            className="space-y-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void close();
+            }}
+          >
+            <p>
+              {RULE_LABEL[closing.flag.rule_code]} · Tòa {closing.flag.building_id} ·{' '}
+              {closing.flag.unit_id ? `Căn ${closing.flag.unit_id}` : 'Cấp tòa'}
+            </p>
+            <SelectField
+              label="Kết luận sau kiểm tra"
+              value={conclusion}
+              disabled={busy}
+              onChange={(e) => {
+                setConclusion(e.target.value as Conclusion | '');
+                // A different conclusion is different content, so it needs its own key.
+                setClosing({ ...closing, key: crypto.randomUUID() });
+              }}
+            >
+              <option value="">Chọn kết luận</option>
+              {Object.entries(CONCLUSION_LABEL).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </SelectField>
+            <ProblemNotice problem={problem} />
+            <div className="flex flex-wrap justify-end gap-3">
+              <Button variant="secondary" disabled={busy} onClick={() => setClosing(null)}>
+                Quay lại
+              </Button>
+              <Button type="submit" disabled={busy || !conclusion}>
+                {busy ? 'Đang gửi…' : 'Xác nhận đóng'}
+              </Button>
+            </div>
+          </form>
+        )}
+      </Dialog>
+    </section>
+  );
+}

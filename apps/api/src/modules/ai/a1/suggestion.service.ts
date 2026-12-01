@@ -26,6 +26,7 @@ import {
   type TicketAiSuggestionsDto,
 } from './a1.dto';
 import { URGENT_PROB_THRESHOLD } from './eval';
+import { teamFor } from './team';
 
 type Row = Selectable<DB['ai_suggestion']>;
 
@@ -338,6 +339,7 @@ export class A1SuggestionService {
       model_version: r.model_version,
       category: r.suggested_category,
       priority: r.suggested_priority as 'high' | 'normal' | null,
+      team: teamFor(r.suggested_category),
       confidence: r.confidence === null ? null : Number(r.confidence),
       created_at: r.created_at.toISOString(),
     };
