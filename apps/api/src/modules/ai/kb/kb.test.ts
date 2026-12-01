@@ -437,9 +437,39 @@ describe('S17 KB / A2 PostgreSQL + HTTP', { timeout: 180000 }, () => {
       expect(out.handoff).toContain('Ban quản lý');
     }
     const spy = vi.spyOn(kb, 'search');
+    const blocked = async () =>
+      (
+        await owner.query(
+          "select count(*)::int as n from ai_usage_log where feature='a2' and branch='local' and status='blocked_by_guard' and requested_by=$1",
+          [resident.actor.userId],
+        )
+      ).rows[0].n as number;
+    const before = await blocked();
     await ask('căn B nợ bao nhiêu').expect(200);
     expect(spy).not.toHaveBeenCalled();
     spy.mockRestore();
+    // RV-08: a refused question is counted, without its content.
+    expect(await blocked()).toBe(before + 1);
+  });
+
+  it('RV-07: building kb.manage plus project-wide kb.read lists the union of both scopes', async () => {
+    const other = await create(
+      'Tài liệu của tòa khác.',
+      { scope_building_id: otherTower },
+      otherHc,
+    );
+    const after = String(BigInt(other.version_id) - 1n);
+    const ids = async (actor: Actor) =>
+      (await kb.list(actor, after)).items.map((v) => v.version_id);
+    expect(await ids(hc.actor)).not.toContain(other.version_id);
+    const wide: Actor = {
+      ...hc.actor,
+      assignments: [
+        ...hc.actor.assignments,
+        { role: 'BQL_HEAD', scope: 'global', validFrom: '2026-01-01', validTo: null },
+      ],
+    };
+    expect(await ids(wide)).toContain(other.version_id);
   });
 
   it('Kill Switch and feature-off load no KB, manual list still works, no prompt/answer in usage log', async () => {

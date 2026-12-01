@@ -248,15 +248,18 @@ export class KbService {
 
   async list(actor: Actor, after?: string): Promise<KbListDto> {
     const manage = await this.decider.decide(actor, MANAGE);
-    const action = manage.effect === 'allow' ? MANAGE : READ;
-    await this.policy.authorizeAction(actor, action);
-    const scope = await this.policy.scopeFor(actor, action);
-    const filter =
-      scope.kind === 'all'
-        ? sql<SqlBool>`true`
-        : scope.kind === 'buildings'
-          ? sql<SqlBool>`d.scope_building_id in (${sql.join(scope.ids.length ? scope.ids : ['0'])})`
-          : sql<SqlBool>`false`;
+    await this.policy.authorizeAction(actor, manage.effect === 'allow' ? MANAGE : READ);
+    // Whoever holds both grants sees the union of the two scopes, not the manage scope alone.
+    const scopes = [
+      await this.policy.scopeFor(actor, MANAGE),
+      await this.policy.scopeFor(actor, READ),
+    ];
+    const buildings = scopes.flatMap((s) => (s.kind === 'buildings' ? s.ids : []));
+    const filter = scopes.some((s) => s.kind === 'all')
+      ? sql<SqlBool>`true`
+      : buildings.length
+        ? sql<SqlBool>`d.scope_building_id in (${sql.join(buildings)})`
+        : sql<SqlBool>`false`;
     return this.tx.run(async (tx) => {
       const rows = await tx.db
         .selectFrom('kb_document as d')
@@ -282,7 +285,8 @@ export class KbService {
         const blocked = blockedQuestion(question);
         if (blocked) {
           expected = refuse(blocked);
-          return { input: { question: '', candidates: [] as KbVersionDto[] }, emergency: true };
+          const input = { question: '', candidates: [] as KbVersionDto[] };
+          return { input, emergency: false, blocked: true };
         }
         const candidates = await this.search(actor, question);
         expected = extract({ question, candidates });

@@ -53,6 +53,8 @@ export interface AiContext<I> {
   input: I;
   /** FR-AI-03 / FR-EMG-01: an emergency never goes through AI, whatever the caller asked. */
   emergency: boolean;
+  /** The caller's content guard refused the request: no model call, logged `blocked_by_guard`. */
+  blocked?: boolean;
 }
 
 export interface AiRunRequest<I, O> {
@@ -73,8 +75,8 @@ export interface AiRunRequest<I, O> {
 
 export type AiRunResult<O> =
   | { kind: 'ok'; output: O; model: { name: string; version: string }; latencyMs: number }
-  /** No model call was made: the feature flag is off, or the case is an emergency. */
-  | { kind: 'skipped'; reason: 'feature_off' | 'emergency' }
+  /** No model call was made: the feature flag is off, an emergency, or the caller's content guard. */
+  | { kind: 'skipped'; reason: 'feature_off' | 'emergency' | 'blocked' }
   /** The local model failed or is not configured: the caller serves the manual path / keyword baseline. */
   | { kind: 'fallback'; reason: 'unavailable' | 'error' | 'timeout' | 'invalid_output' };
 
