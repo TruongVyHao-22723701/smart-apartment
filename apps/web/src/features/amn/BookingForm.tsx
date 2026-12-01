@@ -3,6 +3,7 @@ import type { components } from '../../api/schema';
 import { ApiProblem, ProblemNotice, problemOf, type UiProblem } from '../../app/problems';
 import { Button, DataRegion, SelectField, TextField, type DataState } from '../../ui';
 import type { createSessionApi } from '../auth/session-api';
+import { useUnitCodes } from '../res/shared';
 import { ruleNotes, timeRange, vietnamToday, type Amenity, type Slot } from './labels';
 
 type Api = ReturnType<typeof createSessionApi>;
@@ -28,6 +29,8 @@ export function BookingForm({
 }) {
   const [amenityId, setAmenityId] = useState(amenities[0]?.id ?? '');
   const [unit, setUnit] = useState(units[0] ?? '');
+  // Printed flat codes for the picker, read only when there is a choice to make.
+  const codes = useUnitCodes(api.client, units.length > 1 ? units : []);
   const [date, setDate] = useState(vietnamToday);
   const [availability, setAvailability] = useState<Availability | null>(null);
   const [state, setState] = useState<DataState>({ kind: 'loading' });
@@ -181,7 +184,7 @@ export function BookingForm({
           <SelectField label="Căn" value={unit} onChange={(e) => setUnit(e.target.value)}>
             {units.map((u) => (
               <option key={u} value={u}>
-                Căn {u}
+                Căn {codes.get(u) ?? u}
               </option>
             ))}
           </SelectField>

@@ -62,10 +62,10 @@ function decodeCursor(cursor: string): string {
   return id;
 }
 
-const slotTaken = () =>
-  new AppError(409, 'SLOT_TAKEN', 'Khung giờ này đã có người đặt', 'Chọn khung giờ khác');
-const capacityFull = () =>
-  new AppError(409, 'CAPACITY_FULL', 'Khung giờ này đã hết chỗ', 'Chọn khung giờ khác');
+// The detail is what the screen shows, so it says why (ui-flows §6, QA-35).
+const TAKEN = 'Khung giờ vừa được đặt, chọn khung khác';
+const slotTaken = () => new AppError(409, 'SLOT_TAKEN', 'Khung giờ này đã có người đặt', TAKEN);
+const capacityFull = () => new AppError(409, 'CAPACITY_FULL', 'Khung giờ này đã hết chỗ', TAKEN);
 
 /**
  * AMN / bookings (FR-AMN-02…07; seq-02, sequence §2 #02). One transaction per request, READ
