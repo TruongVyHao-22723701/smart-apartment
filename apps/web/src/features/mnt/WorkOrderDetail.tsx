@@ -120,6 +120,23 @@ export function WorkOrderDetail({
               {wo.shift ? ` · Ca ${wo.shift}` : ''}
             </p>
             {wo.result && <p>Ghi chú: {wo.result}</p>}
+            {wo.qr_exception && (
+              <p className="flex flex-wrap items-center gap-2">
+                <StatusBadge tone={wo.qr_exception_confirmed_by ? 'success' : 'warning'}>
+                  {wo.qr_exception_confirmed_by
+                    ? 'Ngoại lệ QR: BQL đã xác nhận'
+                    : 'Ngoại lệ QR: chờ BQL xác nhận'}
+                </StatusBadge>
+                {wo.qr_photo_file_id && (
+                  <a
+                    className="inline-block min-h-12 py-3 text-teal-800 underline"
+                    href={`/api/v1/files/${wo.qr_photo_file_id}`}
+                  >
+                    Xem ảnh tại thiết bị
+                  </a>
+                )}
+              </p>
+            )}
             {editable && tech ? (
               <ChecklistForm
                 key={wo.id}
