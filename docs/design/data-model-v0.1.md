@@ -268,7 +268,7 @@ Mức cô lập mặc định `READ COMMITTED`; các điểm cần mạnh hơn d
 | L4     | FEE                                                                                                                                                                                                                                                          | PAY, MTR, CFG, NTF, RES                                             |
 | L5     | AI, SIM, OPS/AUD-báo cáo                                                                                                                                                                                                                                     | các lớp dưới (chủ yếu đọc); cạnh cụ thể: UNKNOWN                    |
 
-Cạnh ngang cùng lớp bị cấm trừ cạnh liệt kê (MNT→TKT). Cảnh báo nợ ở danh sách đặt tiện ích (FR-AMN-06) đọc qua giao diện chỉ-đọc `DebtSummaryReader` (L0, PAY cài) để AMN không phụ thuộc PAY (PROPOSAL).
+Cạnh ngang cùng lớp bị cấm trừ cạnh liệt kê (MNT→TKT; NTF→RES, D-160 DN-1: NTF chỉ đọc RES qua cổng chỉ đọc `AudiencePort` do RES cài, không đọc bảng RES trực tiếp, không ghi). Cảnh báo nợ ở danh sách đặt tiện ích (FR-AMN-06) đọc qua giao diện chỉ-đọc `DebtSummaryReader` (L0, PAY cài) để AMN không phụ thuộc PAY (PROPOSAL).
 
 ```mermaid
 flowchart BT
