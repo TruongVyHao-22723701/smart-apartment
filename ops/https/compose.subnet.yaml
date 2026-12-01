@@ -1,0 +1,8 @@
+# Optional override used by `start.ps1 -Subnet` when Docker has no free predefined address pool
+# ("all predefined address pools have been fully subnetted"). It only fixes the subnet of the project's
+# default network; pick a private range that no interface of this machine or the demo LAN uses.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${DEMO_SUBNET:?set DEMO_SUBNET, for example 10.231.57.0/24}

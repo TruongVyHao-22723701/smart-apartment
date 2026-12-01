@@ -1,0 +1,2 @@
+# AOP_MODE=off: TLS with the Cloudflare Origin Certificate; no client certificate is asked for.
+tls /certs/origin.pem /certs/origin.key
