@@ -129,6 +129,27 @@ describe('login and role shells (T08-L0A-10)', () => {
     );
   });
 
+  it.each([
+    ['BQL_HEAD', true, true],
+    ['BQT_REP', true, true],
+    ['SYSADMIN', true, true],
+    ['ACCOUNTANT', true, false],
+    ['TREASURER', true, false],
+    ['TECH', true, false],
+    ['ADMIN_CSKH', false, false],
+    ['GUARD', false, false],
+    ['RESIDENT', false, false],
+  ])('shows the report and audit-log menu entries for %s', async (code, reports, logs) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json(me([code]))),
+    );
+    render(<App />);
+    await screen.findByRole('navigation', { name: 'Menu khu vực' });
+    expect(screen.queryByRole('link', { name: 'Báo cáo vận hành' }) !== null).toBe(reports);
+    expect(screen.queryByRole('link', { name: 'Nhật ký thao tác' }) !== null).toBe(logs);
+  });
+
   it('does not invent a resident or admin role for an account without supported roles', async () => {
     vi.stubGlobal(
       'fetch',
