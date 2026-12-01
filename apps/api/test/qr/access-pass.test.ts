@@ -438,6 +438,30 @@ describe.skipIf(!hasDb)('QR access passes (T08-S14-1)', { timeout: 120_000 }, ()
       await get(guard, '/access-passes').expect(403);
     });
 
+    it('hides the passes made before the caller lived in the unit (QA2526-01)', async () => {
+      const r = await newResident();
+      const earlier = await seedPass(r);
+      const lastDay = await seedPass(r);
+      const mine = await seedPass(r);
+      // The relation starts on 2026-11-01 in Vietnam, that is 2026-10-31T17:00Z.
+      await owner.query(`UPDATE access_pass SET created_at = $2 WHERE id = $1`, [
+        earlier,
+        '2026-09-01T03:00:00Z',
+      ]);
+      await owner.query(`UPDATE access_pass SET created_at = $2 WHERE id = $1`, [
+        lastDay,
+        '2026-10-31T16:59:59Z',
+      ]);
+      await owner.query(`UPDATE access_pass SET created_at = $2 WHERE id = $1`, [
+        mine,
+        '2026-10-31T17:00:00Z',
+      ]);
+      const own = await get(r.session, '/access-passes').expect(200);
+      expect(own.body.items.map((p: { id: string }) => p.id)).toEqual([mine]);
+      const staff = await get(bql, `/access-passes?unit_id=${r.unit}`).expect(200);
+      expect(staff.body.items.map((p: { id: string }) => p.id)).toEqual([mine, lastDay, earlier]);
+    });
+
     it('derives expired and exhausted from the clock, and filters by that status', async () => {
       const r = await newResident();
       const expired = await seedPass(r, { validUntil: new Date(NOW.getTime() - HOUR) });
