@@ -1,9 +1,11 @@
 import { type DynamicModule, Module, type OnModuleInit } from '@nestjs/common';
 import { type Actor, PolicyPort } from '../../auth';
 import { AttachmentPort, FileAccessRegistry } from '../../files';
-import { NtfModule } from '../ntf';
 import { WorkOrderService } from '../tkt';
 import { CONTRACTOR_TYPE, TICKET_TYPE, WO_TYPE, act } from './mnt.common';
+import { AssetQrController } from './asset-qr.controller';
+import { AssetQrService, MNT_HASH_KEY } from './asset-qr.service';
+import { ShiftSettings } from './asset-qr.settings';
 import { AssetService } from './asset.service';
 import { MntJobsService } from './mnt-jobs.service';
 import { MntController } from './mnt.controller';
@@ -13,7 +15,8 @@ import { TaskService } from './task.service';
 
 /**
  * MNT (layer L3, data-model §6A): assets, plans, tasks, checklist results; work orders go through TKT
- * (MNT → TKT, the one sideways edge). `auth`, `files`, `tkt` and `ntf` are the app's module instances.
+ * (MNT → TKT, the one sideways edge), and equipment QR (S15, FR-QR-01…03). `auth`, `files`, `tkt`, `ntf` and `cfg`
+ * (shift windows) are the app's module instances; `hashKey` is the app hash key (domain-separated HMAC, QR codes).
  */
 @Module({})
 export class MntModule implements OnModuleInit {
@@ -28,18 +31,23 @@ export class MntModule implements OnModuleInit {
     auth: DynamicModule,
     files: DynamicModule,
     tkt: DynamicModule,
-    ntf: DynamicModule = NtfModule.register(auth, files),
+    ntf: DynamicModule,
+    cfg: DynamicModule,
+    hashKey: Buffer,
   ): DynamicModule {
     return {
       module: MntModule,
-      imports: [auth, files, tkt, ntf],
-      controllers: [MntController],
+      imports: [auth, files, tkt, ntf, cfg],
+      controllers: [MntController, AssetQrController],
       providers: [
         AssetService,
         PlanService,
         TaskService,
         MntJobsService,
         MaintenanceFileReferences,
+        AssetQrService,
+        ShiftSettings,
+        { provide: MNT_HASH_KEY, useValue: hashKey },
       ],
     };
   }

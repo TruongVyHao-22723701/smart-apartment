@@ -13,6 +13,7 @@ import {
 import { useSession } from '../auth/session';
 import { createSessionApi } from '../auth/session-api';
 import { ApprovalQueue, MaintenanceReport } from './Approvals';
+import { AssetQrPanel } from './AssetQrPanel';
 import { useMaintenanceBuildings } from './buildings';
 import { APPROVAL_LABEL, TASK_LABEL, TASK_TONE, type Plan, type Task } from './labels';
 import { AssetChangeForm, PlanForm } from './TechForms';
@@ -200,6 +201,11 @@ function Maintenance({ roles, assigned }: { roles: string[]; assigned: (string |
           }}
         />
       )}
+      {tech && (
+        <Link to="/maintenance/scan" className="inline-block min-h-12 py-3 text-teal-800 underline">
+          Quét QR thiết bị
+        </Link>
+      )}
       {showTasks && (
         <section aria-labelledby="mnt-list-h" className="space-y-3">
           <h2 id="mnt-list-h" className="text-xl font-semibold">
@@ -279,6 +285,7 @@ function Maintenance({ roles, assigned }: { roles: string[]; assigned: (string |
       )}
       {rep && !head && <PlansList key={buildingId} api={api} buildingId={buildingId} />}
       {head && <MaintenanceReport key={buildingId} api={api} buildingId={buildingId} />}
+      {showTasks && <AssetQrPanel key={`qr-${buildingId}`} api={api} buildingId={buildingId} />}
     </main>
   );
 }
