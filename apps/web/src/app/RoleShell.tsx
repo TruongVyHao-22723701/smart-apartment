@@ -150,6 +150,11 @@ export function RoleShell() {
               {role.code === 'RESIDENT' ? 'QR khách và shipper' : 'Thu hồi QR trong tòa'}
             </Link>
           )}
+          {role?.code === 'GUARD' && (
+            <Link className="block min-h-12 py-3 text-teal-800 underline" to="/gate">
+              Quét QR tại chốt
+            </Link>
+          )}
           {role?.code === 'RESIDENT' && (
             <Link className="block min-h-12 py-3 text-teal-800 underline" to="/my-fees">
               Thông báo phí của tôi

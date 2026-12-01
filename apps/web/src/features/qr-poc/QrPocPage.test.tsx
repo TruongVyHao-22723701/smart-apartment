@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QrExperiment } from './QrPocPage';
 const mock = vi.hoisted(() => ({ native: vi.fn(), scan: vi.fn(), stop: vi.fn() }));
-vi.mock('./native', () => ({
+vi.mock('../qr-scan/native', () => ({
   nativeDetector: mock.native,
   scanQr: mock.scan,
   stopStream: (stream: { getTracks: () => { stop: () => void }[] } | null) =>

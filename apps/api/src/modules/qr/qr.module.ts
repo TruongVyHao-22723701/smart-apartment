@@ -2,6 +2,7 @@ import { type DynamicModule, Module } from '@nestjs/common';
 import { AccessPassController } from './access-pass.controller';
 import { AccessPassService } from './access-pass.service';
 import { GateController } from './gate.controller';
+import { GateScanService } from './gate-scan.service';
 import { GateService } from './gate.service';
 import { MoveRequestController } from './move-request.controller';
 import { MoveRequestService } from './move-request.service';
@@ -30,6 +31,7 @@ export class QrModule {
         AccessPassService,
         MoveRequestService,
         GateService,
+        GateScanService,
         QrSettings,
         QrResidencyEndedHandler,
         { provide: QR_HASH_KEY, useValue: hashKey },

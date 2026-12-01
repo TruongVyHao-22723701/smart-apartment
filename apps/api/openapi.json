@@ -16583,9 +16583,9 @@
         "parameters": [
           {
             "name": "unit_id",
-            "required": true,
+            "required": false,
             "in": "query",
-            "description": "Căn của cư dân; trả cổng đang hoạt động của tòa chứa căn",
+            "description": "Căn của cư dân: trả cổng đang hoạt động của tòa chứa căn. Bỏ trống (bảo vệ, `gate.scan`): cổng đang hoạt động của các tòa được phân công",
             "schema": {
               "type": "string"
             }
@@ -16643,7 +16643,210 @@
             }
           }
         },
-        "summary": "Cổng đang hoạt động của tòa chứa căn của cư dân",
+        "summary": "Cổng đang hoạt động: của tòa chứa căn (cư dân, ?unit_id=) hoặc của các tòa được phân công (bảo vệ)",
+        "tags": [
+          "qr"
+        ]
+      }
+    },
+    "/gate/scans/check": {
+      "post": {
+        "operationId": "GateController_check",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScanCheckDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanCheckResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Bước 1 của bảo vệ: kiểm tra mã, không tác dụng phụ (không giảm lượt, không ghi nhật ký)",
+        "tags": [
+          "qr"
+        ]
+      }
+    },
+    "/gate/scans": {
+      "post": {
+        "operationId": "GateController_decide",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScanDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanOutcomeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Bước 2: quyết định cuối của bảo vệ (admit kiểm lại và giảm lượt nguyên tử; deny cần lý do; chiều ra chỉ ghi). Mỗi lần gọi đúng một dòng nhật ký",
         "tags": [
           "qr"
         ]
@@ -25297,6 +25500,188 @@
         },
         "required": [
           "items"
+        ]
+      },
+      "ScanCheckDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "Mã đọc từ QR hoặc nhập tay; không được lưu hay ghi log"
+          },
+          "gate_id": {
+            "type": "string",
+            "description": "Chốt bảo vệ đang đứng"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "in",
+              "out"
+            ]
+          }
+        },
+        "required": [
+          "token",
+          "gate_id",
+          "direction"
+        ]
+      },
+      "ScanCheckResultDto": {
+        "type": "object",
+        "properties": {
+          "would_allow": {
+            "type": "boolean",
+            "description": "Kết quả dự kiến: lệnh quyết định sẽ cho qua nếu giữ nguyên"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "expired",
+              "no_uses",
+              "gate",
+              "revoked",
+              "unknown",
+              "guard"
+            ],
+            "description": "Chiều ra luôn would_allow = true; reason cho biết lý do nếu chiều vào bị từ chối"
+          },
+          "guest_label": {
+            "type": "string",
+            "nullable": true,
+            "description": "PII; chỉ khi mã thuộc tòa của chốt"
+          },
+          "unit_label": {
+            "type": "string",
+            "nullable": true
+          },
+          "kind": {
+            "type": "string",
+            "nullable": true,
+            "description": "guest, shipper, move, construction"
+          },
+          "remaining_uses": {
+            "type": "number",
+            "nullable": true,
+            "description": "Số lượt vào còn lại hiện tại"
+          }
+        },
+        "required": [
+          "would_allow",
+          "reason",
+          "guest_label",
+          "unit_label",
+          "kind",
+          "remaining_uses"
+        ]
+      },
+      "ScanDecisionDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "Mã đọc từ QR hoặc nhập tay; không được lưu hay ghi log"
+          },
+          "gate_id": {
+            "type": "string",
+            "description": "Chốt bảo vệ đang đứng"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "in",
+              "out"
+            ]
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "admit",
+              "deny"
+            ],
+            "description": "admit: cho qua (kiểm lại, giảm lượt); deny: bảo vệ từ chối, cần deny_reason"
+          },
+          "deny_reason": {
+            "type": "string",
+            "description": "Bắt buộc khi decision = deny (REASON_REQUIRED)"
+          }
+        },
+        "required": [
+          "token",
+          "gate_id",
+          "direction",
+          "decision"
+        ]
+      },
+      "ScanOutcomeDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "allowed",
+              "denied",
+              "recorded"
+            ]
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "allowed",
+              "denied_expired",
+              "denied_no_uses",
+              "denied_gate",
+              "denied_revoked",
+              "denied_unknown",
+              "denied_by_guard",
+              "recorded_out"
+            ],
+            "description": "Giá trị đã ghi ở gate_scan_log.result"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "expired",
+              "no_uses",
+              "gate",
+              "revoked",
+              "unknown",
+              "guard"
+            ]
+          },
+          "log_id": {
+            "type": "string",
+            "description": "Dòng gate_scan_log của lần quét này"
+          },
+          "remaining_uses": {
+            "type": "number",
+            "nullable": true,
+            "description": "Số lượt vào còn lại sau quyết định"
+          },
+          "guest_label": {
+            "type": "string",
+            "nullable": true
+          },
+          "unit_label": {
+            "type": "string",
+            "nullable": true
+          },
+          "kind": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "decision",
+          "result",
+          "reason",
+          "log_id",
+          "remaining_uses",
+          "guest_label",
+          "unit_label",
+          "kind"
         ]
       },
       "AuditEntryDto": {
