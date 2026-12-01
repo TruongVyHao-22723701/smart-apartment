@@ -62,3 +62,8 @@ PR, thêm 1 dòng `state-history.md` chỉ khi không gây xung đột (nếu b�
 - Xong: mục 1–7, test.
 - Mở: review, PR (không merge).
 - Tiếp: `git fetch -q`, merge `origin/main` nếu đổi (không force push), `code-review medium` trên `git diff origin/main...HEAD`, mở PR.
+
+## Phiên 2, phần cuối
+- PR #191 đã mở; đã sync main, route/menu mới ở cuối (D-138); review agent: 4 Medium, đã sửa.
+- Còn: CI xanh trên head, merge (không phải việc của phiên này), `session-retro` + usage ledger chưa chạy.
+- Bài học: kiểm quyền từng API theo `grants.ts` trước khi cho một vai gọi/thấy link; danh sách suy từ dữ liệu khác không coi là đủ.
