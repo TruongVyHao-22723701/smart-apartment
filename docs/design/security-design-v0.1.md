@@ -266,7 +266,7 @@ Phân loại theo cột: [data-model §9](data-model-v0.1.md). Quy tắc hiển 
 - **Xuất báo cáo** (FR-AUD-05): chỉ cột cần thiết; không PII thừa; vai trò `sa_report` không đọc bảng PII.
 - **Gửi ngoài**: C2 (PII, ảnh cư dân, văn bản tự do của cư dân) **không bao giờ** ra External LLM (D-022, FR-AI-04); PayloadGuard phát hiện PII chỉ là lớp chặn thêm, không phải căn cứ cho phép (ADR-P06).
 - **Log**: không ghi PII/mật khẩu/token/mã QR; ghi id.
-- **Luật áp dụng** (A09/SR-06) chưa chọn: không tuyên bố tuân thủ.
+- **Luật áp dụng** (A09/SR-06): theo khung đã chọn ở D-136 (Luật 91/2025/QH15 và NĐ 356/2025/NĐ-CP), chưa đối chiếu toàn văn từng điều khoản; không tuyên bố tuân thủ (CR-010).
 
 ## 10. Bảo mật tệp và đầu vào
 
@@ -337,7 +337,7 @@ Cổng CI: **mọi ca dưới đây phải đạt** trước khi gộp.
 
 ### 14.1. Nhóm A — ma trận action × vai trò (sinh từ dữ liệu, kỳ vọng độc lập)
 
-NT-A1: với **mỗi cặp (vai trò, action)** của §5.2 (1.332 cặp, 148 action × 9 vai trò; số sinh tự động ở dòng Quy mô) sinh một ca: cặp được cấp ⇒ cho phép trong phạm vi hợp lệ; cặp không được cấp ⇒ 403/404 và có `authz.denied`. Cổng này kiểm cả ô có giá trị (không chỉ ô "–"), ví dụ BQT `ticket.update` bị chặn dù BQT có `ticket_summary.read`; Bảo vệ `vehicle.approve` bị chặn dù có `vehicle.lookup`; Kế toán `fee_notice.approve` bị chặn dù có `fee_notice.review`.
+NT-A1: với **mỗi cặp (vai trò, action)** của §5.2 (1.341 cặp, 149 action × 9 vai trò, 220 cặp được cấp; số sinh tự động ở dòng Quy mô) sinh một ca: cặp được cấp ⇒ cho phép trong phạm vi hợp lệ; cặp không được cấp ⇒ 403/404 và có `authz.denied`. Cổng này kiểm cả ô có giá trị (không chỉ ô "–"), ví dụ BQT `ticket.update` bị chặn dù BQT có `ticket_summary.read`; Bảo vệ `vehicle.approve` bị chặn dù có `vehicle.lookup`; Kế toán `fee_notice.approve` bị chặn dù có `fee_notice.review`.
 NT-A2: **kỳ vọng độc lập với Policy:** bảng kỳ vọng nằm trong tệp fixture kiểm thử riêng, tạo từ SRS §3 và được người rà soát đối chiếu từng hàng; test **không** import dữ liệu Policy để tự xác nhận. Một kiểm tự động phụ: ô "–" trong SRS ⇒ vai trò không có action nào trong hàng.
 NT-A3: ca riêng cho phân biệt đọc / tạo / thu hồi / duyệt: người tạo QR và BQL thu hồi được, Hành chính chỉ đọc; V không tự thành quyền revoke (FR-QR-06).
 

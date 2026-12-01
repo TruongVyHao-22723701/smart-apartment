@@ -503,7 +503,7 @@ Ràng buộc (options §11.2): kiểm tra mọi đầu vào ở biên; lỗi kh�
 | Rủi ro | thấp, nhiều ví dụ | trung bình: phụ thuộc gói ngoài, hai nguồn sự thật nếu hợp đồng viết tay |
 | Công cho 2 người | thấp | thấp–trung bình |
 
-**Khuyến nghị (PROPOSAL, bằng chứng mỏng, chưa chạy PoC):** bắt đầu bằng **phương án chính thức (class-validator + `@nestjs/swagger`)** vì rủi ro thấp; xem xét Zod chỉ nếu PoC cho thấy chia sẻ kiểu với frontend đáng giá. Cổng chấp nhận: PoC với 3 endpoint (ghi thu, quét QR, đặt tiện ích) sinh OpenAPI + kiểm lỗi 422 đúng định dạng §3. Tên gói/phiên bản **chưa kiểm** (UNKNOWN); không chốt ở đây.
+**Khuyến nghị (PROPOSAL, bằng chứng mỏng, chưa chạy PoC):** bắt đầu bằng **phương án chính thức (class-validator + `@nestjs/swagger`)** vì rủi ro thấp; xem xét Zod chỉ nếu PoC cho thấy chia sẻ kiểu với frontend đáng giá. Cổng chấp nhận: PoC với 3 endpoint (ghi thu, quét QR, đặt tiện ích) sinh OpenAPI + kiểm lỗi kiểm tra đầu vào trả 400 đúng định dạng §3 (D-160). Tên gói/phiên bản **chưa kiểm** (UNKNOWN); không chốt ở đây.
 
 ### 10.2. Khác
 

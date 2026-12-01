@@ -296,10 +296,10 @@ Kể từ `L0A-12`, cùng các lệnh này chạy trên CI và CI phải xanh.
 
 | | |
 |---|---|
-| Mục tiêu | `ValidationPipe` toàn cục (whitelist, `forbidNonWhitelisted`); ánh xạ 422 theo api §3; sinh `openapi.json` từ mã; `openapi-typescript` + `openapi-fetch` sinh client có kiểu vào `apps/web/src/api/` |
-| PoC-4 | 3 endpoint stub (ghi thu, quét QR, đặt tiện ích) **chỉ ở nhánh PoC, không merge**: OpenAPI sinh ra lệch 0 trường so với api §8/§9 (đường dẫn, tham số, mã lỗi); lỗi 422 đúng định dạng |
+| Mục tiêu | `ValidationPipe` toàn cục (whitelist, `forbidNonWhitelisted`); ánh xạ lỗi kiểm tra đầu vào sang 400 `BAD_REQUEST` theo api §3 (D-160; 422 chỉ cho quy tắc nghiệp vụ); sinh `openapi.json` từ mã; `openapi-typescript` + `openapi-fetch` sinh client có kiểu vào `apps/web/src/api/` |
+| PoC-4 | 3 endpoint stub (ghi thu, quét QR, đặt tiện ích) **chỉ ở nhánh PoC, không merge**: OpenAPI sinh ra lệch 0 trường so với api §8/§9 (đường dẫn, tham số, mã lỗi); lỗi 400 đúng định dạng |
 | Được sửa | khởi động `apps/api` (`main.ts`, pipe, filter), script `openapi`/`api:client`, `apps/web/src/api/**` (chỉ mã sinh tự động) |
-| Nghiệm thu | Test 422 trên endpoint thật đã có (`/auth/*`); client sinh ra qua được typecheck; CI kiểm mã sinh ra không lệch với `openapi.json` |
+| Nghiệm thu | Test 400 trên endpoint thật đã có (`/auth/*`); client sinh ra qua được typecheck; CI kiểm mã sinh ra không lệch với `openapi.json` |
 | Dừng và hỏi | `class-validator` không diễn đạt được ràng buộc của api §9 ⇒ báo, xét dự phòng Zod (cần đồng ý gói) |
 
 ### T08-L0A-9 — Module FILE (làn B)

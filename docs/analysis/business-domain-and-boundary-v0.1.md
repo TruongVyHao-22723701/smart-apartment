@@ -564,7 +564,7 @@ Bối cảnh (BA-16): đề tài so **quy trình bằng công cụ văn phòng**
 | H-01 | Không có quy trình hiện hành đã xác thực: S01 là khảo sát một phía, S02 chưa rõ hiệu lực; BQL chỉ trả lời khảo sát | BA-16, A01, A02 | Gọi là "quy trình theo khảo sát (as-reported)", không gọi là as-is |
 | H-02 | Khảo sát thiếu phần C (phản ánh/sửa chữa) và có câu B8d chưa trả lời; luồng L6 dựa vào S02 và benchmark | [03] C04, G-04 | Nêu L6 là thiết kế đề xuất dựa trên nguồn thứ cấp |
 | H-03 | Báo cáo AI (Gemini, ChatGPT) mâu thuẫn và chưa kiểm chứng; pháp lý chưa đối chiếu văn bản gốc (A09, C07–C09, C13) | decision-log E | Không dùng điều luật làm yêu cầu cứng; ghi "cần đối chiếu" |
-| H-04 | Luật bảo vệ dữ liệu cá nhân chưa chọn; retention 12 tháng và các giá trị số chỉ là placeholder | A09, D-022, §14.2 | Nêu là tham số cấu hình, không là cam kết pháp lý |
+| H-04 | Khung luật bảo vệ dữ liệu cá nhân đã chọn theo D-136 (Luật 91/2025/QH15, NĐ 356/2025/NĐ-CP) nhưng chưa đối chiếu toàn văn, không tuyên bố tuân thủ; retention 12 tháng và các giá trị số chỉ là placeholder | A09, D-022, §14.2 | Nêu là tham số cấu hình, không là cam kết pháp lý |
 | H-05 | Các mặc định Q05, Q08, Q10, C03 chưa kiểm chứng với BQL | D-026, BA-16 | Liệt kê là giả định làm việc |
 | H-06 | Không có dữ liệu thật: biểu phí, thông báo phí, ảnh đồng hồ, phản ánh có nhãn; dùng dữ liệu tổng hợp | §13, §14.4 | Tách dữ liệu tổng hợp / công khai / thật; không gộp thành một con số |
 | H-07 | Đo tối ưu quy trình trên mô phỏng, không phải trước/sau tại BQL thật | §15 | Nêu là chứng minh khả thi, không phải hiệu quả vận hành |
