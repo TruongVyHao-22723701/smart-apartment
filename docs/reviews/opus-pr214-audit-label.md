@@ -39,7 +39,9 @@
 ## Re-check (reviewer, after fixes)
 | ID | Verified fixed? (YES / NO) | Note |
 |---|---|---|
-| RV-01 | | |
+| RV-01 | YES | Tại `bec474f`: `UPDATE role_assignment SET valid_to = '2026-11-01'` chạy trước `GET /units`. Lúc đó tài khoản chỉ có dòng RESIDENT (ADMIN_CSKH thêm sau). Hôm nay của test là 2026-11-02 (suy ra từ `lastDay` 11-02 hiệu lực, `expired` 11-01 không), nên ActorLoader trả `assignments = []` → `actsAsResident` đi qua reader (các relation ended/pending/rejected/future) → `unit.read_own`. Mã cũ sẽ ra `unit.read`, nên test giờ phân biệt được. Các khẳng định sau vẫn đúng: `/me` vốn loại dòng RESIDENT (`auth.service.ts` `role_code != RESIDENT`); ADMIN_CSKH chèn sau với `valid_from` 2026-01-01, `valid_to` NULL; `audit_log` chỉ có một dòng `authz.denied` (các lần gọi `/me` trước đó là `@SessionOnly`, không bị từ chối). |
+| RV-02 | DEFER (chấp nhận) | Đồng ý: chỉ ra `[]`, không lộ dữ liệu. |
+| RV-03 | YES | Docstring đã nêu ended/pending/rejected. |
 
 ## Needs the user
 Không có. Không chạm quyết định APPROVED, PII, chi phí hay phạm vi.
@@ -48,3 +50,5 @@ Không có. Không chạm quyết định APPROVED, PII, chi phí hay phạm vi.
 Done: review phần đổi nhãn audit tại `6ac262f`. Kết luận: không actor nào đổi kết quả cấp quyền, mã lỗi hay dữ liệu trả về (ngoại trừ race RV-02
 vô hại); không lỗi DI/transaction mới. Findings: 0 High, 1 Medium (test không chứng minh thay đổi), 2 Low. Next: tác giả sửa RV-01 (hoặc mở
 follow-up), CI xanh thì merge được theo D-110/D-137.
+Re-check tại `claude/followup-199-195@bec474f2bb3cc766a0f18ddc9aac0e8574a127e3`: RV-01 và RV-03 đã sửa, RV-02 DEFER được chấp nhận. Không còn finding
+High/Medium mở. Next: push, CI `checks` xanh thì merge (D-110/D-137). Tôi không chạy test; việc test đạt do CI xác nhận.
