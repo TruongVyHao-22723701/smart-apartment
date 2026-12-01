@@ -224,7 +224,8 @@ Tài khoản `doimatkhau` bị buộc đổi mật khẩu ở lần đăng nhậ
 | `deploy` | kéo image, (prod: cổng D-098), **migrate trước**, `up --wait` | migrate lỗi thì bản đang chạy giữ nguyên |
 | `rollback` | đưa `api`/`web` về tag **đã từng chạy** ở môi trường đó, không migrate | migration không lùi (plan §8.4) |
 
-Prod luôn cần ô `confirm` đúng `prod <tag>`. Lịch sử tag: `/srv/sa/state/<env>.history`. Workflow chép script và compose từ `main` hiện tại
+Prod luôn cần ô `confirm` đúng `prod <tag>`. Workflow chỉ nhận tag của commit nằm trên `main` (`images` cũng không publish tag `v*`
+ngoài `main`); đường tay không kiểm điều này, và tag trên GHCR chưa được ghim theo digest. Lịch sử tag: `/srv/sa/state/<env>.history`. Workflow chép script và compose từ `main` hiện tại
 (kể cả khi rollback), image theo tag.
 
 **Triển khai tay trên VPS** (khi GitHub Actions không dùng được): trên máy của bạn, đóng gói script từ `main`, chép lên VPS:
@@ -261,7 +262,7 @@ Trước mỗi đợt deploy, đối chiếu `CF_RANGES` trong `edge/compose.yam
 ## 9. Sao lưu và cổng chặn prod (D-098)
 
 `deploy.sh` từ chối deploy/rollback `sa-prod` khi chưa có đủ: (1) `sa-backup@prod.timer` đang bật, bản sao lưu hằng ngày mới nhất ≤ 26 giờ
-và đúng sha256; (2) một biên bản khôi phục thử **ĐẠT** của `sa-prod`; sau đó nó tự sao lưu ngay trước deploy. Cổng **chỉ nhận systemd timer**
+và đúng sha256; (2) biên bản khôi phục thử **mới nhất** của `sa-prod` là **ĐẠT**; sau đó nó tự sao lưu ngay trước deploy. Cổng **chỉ nhận systemd timer**
 (cron không được tính). Chi tiết script: `ops/backup/README.md`; khác ở đây: không `git pull` (workflow đã chép tệp) và sao lưu chạy bằng
 `sadeploy`, không chạy bằng root.
 

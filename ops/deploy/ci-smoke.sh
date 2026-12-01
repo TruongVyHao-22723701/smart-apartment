@@ -61,6 +61,10 @@ expect_refusal 'IMAGE_TAG' sh "$HERE/deploy.sh" staging deploy latest
 chmod 644 "$SA_ROOT/staging.env"
 expect_refusal 'quyền 600' sh "$HERE/deploy.sh" staging deploy "$T1"
 chmod 600 "$SA_ROOT/staging.env"
+echo 'VAPID_PRIVATE_KEY="smoke-unterminated-value' >> "$SA_ROOT/staging.env"
+expect_refusal 'không đúng dạng' sh "$HERE/deploy.sh" staging deploy "$T1"
+grep -q smoke-unterminated "$SA_ROOT/refusal.log" && fail "giá trị trong tệp env lọt ra log"
+sed -i '$d' "$SA_ROOT/staging.env"
 cp "$SA_ROOT/staging.env" "$SA_ROOT/prod.env"
 expect_refusal 'EDGE_NETWORK' sh "$HERE/deploy.sh" prod deploy "$T1"
 sed -i 's/^SA_APP_PASSWORD=.*/SA_APP_PASSWORD=ci_app_not_secret_0123456789/' "$SA_ROOT/prod.env"
@@ -102,8 +106,13 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now sa-backup@prod.timer
 expect_refusal 'D-098: chưa có bản sao lưu' sh "$HERE/deploy.sh" prod deploy "$T1"
 SA_COMPOSE_PROJECT=sa-prod SA_BACKUP_DIR="$SA_ROOT/backups/prod" sh "$HERE/../backup/backup.sh"
-expect_refusal 'D-098: chưa có biên bản' sh "$HERE/deploy.sh" prod deploy "$T1"
+expect_refusal 'D-098: biên bản' sh "$HERE/deploy.sh" prod deploy "$T1"
 SA_COMPOSE_PROJECT=sa-prod SA_BACKUP_DIR="$SA_ROOT/backups/prod" sh "$HERE/../backup/restore-check.sh"
+# A newer failed drill blocks, even though an older one passed.
+_bk=$(ls -d "$SA_ROOT"/backups/prod/2* | head -n 1)
+printf 'Bản sao lưu : x  (project sa-prod)\nKẾT QUẢ: KHÔNG ĐẠT (1 mục)\n' > "$_bk/restore-check-99990101T000000Z.txt"
+expect_refusal 'D-098: biên bản' sh "$HERE/deploy.sh" prod deploy "$T1"
+rm "$_bk/restore-check-99990101T000000Z.txt" "$SA_ROOT/state/prod.restore-drills/restore-check-99990101T000000Z.txt"
 sh "$HERE/deploy.sh" prod deploy "$T1"
 ls "$SA_ROOT/backups/prod" | grep -q '_pre-deploy$' || fail "không có bản sao lưu trước deploy"
 api_ready prod || fail "api prod chưa ready"

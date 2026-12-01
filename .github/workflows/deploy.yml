@@ -46,7 +46,11 @@ jobs:
       IMAGE_TAG: ${{ inputs.image_tag }}
       CONFIRM: ${{ inputs.confirm }}
     steps:
-      - name: Check branch, tag and confirmation
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check branch, tag, confirmation and that the image commit is on main
         run: |
           fail() { echo "::error::$1"; exit 1; }
           [ "$GITHUB_REF" = refs/heads/main ] || fail "Run this workflow from main only"
@@ -57,6 +61,10 @@ jobs:
           if [ "$TARGET" = prod ] && [ "$CONFIRM" != "prod $IMAGE_TAG" ]; then
             fail 'prod needs confirm = "prod <image_tag>"'
           fi
+          # A v* tag can be pushed on any commit: only code that is on main may run on the VPS.
+          if [[ $IMAGE_TAG == sha-* ]]; then ref=${IMAGE_TAG#sha-}; else ref="refs/tags/$IMAGE_TAG"; fi
+          commit=$(git rev-parse --verify --quiet "$ref^{commit}") || fail "no commit found for $IMAGE_TAG"
+          git merge-base --is-ancestor "$commit" origin/main || fail "$IMAGE_TAG is not a commit of main"
 
   deploy:
     needs: validate

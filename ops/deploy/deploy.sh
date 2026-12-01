@@ -49,6 +49,11 @@ check_password() {
   case $_v in *not_secret* | *changeme* | *CHANGEME*) die "$1 là giá trị mẫu của dev/CI, không dùng cho môi trường online" ;; esac
 }
 check_env() {
+  # Every line must be plain, before Compose reads the file: its parser echoes the line it rejects (an
+  # unterminated quote, for one) and this output reaches the Actions log. Only the line number is shown.
+  _plain='^(#.*|[A-Za-z_][A-Za-z0-9_]*=[^"'"'"'$\]*)?$'
+  _bad=$(tr -d '\r' < "$ENV_FILE" | grep -Evn "$_plain" | head -n 1 | cut -d: -f1 || true)
+  [ -z "$_bad" ] || die "$ENV_FILE: dòng $_bad không đúng dạng KHÓA=giá_trị (không dấu nháy, \$, gạch chéo ngược, export)"
   required IMAGE_OWNER
   required POSTGRES_USER
   case $(envval POSTGRES_USER) in *[!a-z0-9_]*) die "POSTGRES_USER chỉ gồm chữ thường, số và _" ;; esac
@@ -102,18 +107,16 @@ prod_gate() {
   _age=$((($(date -u +%s) - $(date -u -d "$_iso" +%s)) / 3600))
   [ "$_age" -le "$BACKUP_MAX_AGE_HOURS" ] || die "D-098: bản sao lưu hằng ngày mới nhất đã $_age giờ (tối đa $BACKUP_MAX_AGE_HOURS)"
   (cd "$_dir/$_newest" && sha256sum -c SHA256SUMS >/dev/null 2>&1) || die "D-098: bản sao lưu $_newest sai sha256"
-  # The drill record lives inside a backup folder that is pruned after a week: keep a copy.
-  _drill="$STATE/prod.restore-drill"
-  if [ ! -f "$_drill" ]; then
-    for _r in "$_dir"/*/restore-check-*.txt; do
-      [ -f "$_r" ] || continue
-      if grep -qF 'KẾT QUẢ: ĐẠT' "$_r" && grep -qF '(project sa-prod)' "$_r"; then
-        cp "$_r" "$_drill"
-        break
-      fi
-    done
-  fi
-  [ -f "$_drill" ] || die "D-098: chưa có biên bản khôi phục thử ĐẠT của sa-prod (chạy ops/backup/restore-check.sh)"
+  # Drill reports live inside backup folders that get pruned: keep copies. The newest drill of sa-prod
+  # decides, so a later failed drill blocks until another one passes.
+  _drills="$STATE/prod.restore-drills"
+  mkdir -p "$_drills"
+  for _r in "$_dir"/*/restore-check-*.txt; do
+    if [ -f "$_r" ] && grep -qF '(project sa-prod)' "$_r"; then cp "$_r" "$_drills/"; fi
+  done
+  _drill=$(ls -1 "$_drills" | sort | tail -n 1)
+  [ -n "$_drill" ] && grep -qF 'KẾT QUẢ: ĐẠT' "$_drills/$_drill" ||
+    die "D-098: biên bản khôi phục thử mới nhất của sa-prod phải ĐẠT (chạy ops/backup/restore-check.sh)"
   log "D-098: có lịch, bản hằng ngày $_newest ($_age giờ), biên bản khôi phục thử. Sao lưu ngay trước deploy..."
   SA_COMPOSE_PROJECT=sa-prod SA_BACKUP_DIR="$_dir" sh "$HERE/../backup/backup.sh" --label pre-deploy </dev/null ||
     die "D-098: sao lưu trước deploy thất bại, không deploy"
