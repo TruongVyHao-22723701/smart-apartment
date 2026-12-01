@@ -5,6 +5,7 @@ thêm **một dòng** vào đầu `docs/plan/state-history.md` §1 và sửa dò
 
 **Updated:** 01/12/2026 (D-137 nước rút, D-138 merge hygiene) · **Phase:** NƯỚC RÚT CUỐI 01–04/12, bảo vệ ≈ 05/12. Lịch và quy tắc: **`docs/plan/final-sprint-01-12.md`** (đọc trước khi làm task). Không chạy bộ test cục bộ, CI `checks` là cổng (D-137); đồng bộ main bằng `npm run sync:main -- --push` (D-138). S20 cắt (D-117).
 **Next (01/12):** đã merge thêm #179 (BQT M1), #184 (S14-3), #185 (S17 FAQ), #186 (S13 UI báo cáo), #183, #188. Đang làm: #181/#187 (S16-2 A1 + gợi ý đội), S14-4 + S15-1, FE ghi thu/công nợ/đóng sổ, FE nhân viên/căn/nhà thầu/thông báo. S19 OCR (ảnh tổng hợp, `docs/evaluation/ocr-synthetic-v0.1.md`) chờ merge. Kế tiếp: FE tiện ích/chốt bảo vệ/hỏi đáp/bất thường, Web Push, DEP-02/03 (VPS chiều 01/12), QA Playwright 03/12, RC 04/12.
+**QA e2e DEMO (01/12):** spec DEMO-01…08 trong `e2e/demo/` (`claude/sleepy-diffie-7660e2`); chặn: QA-11 (cư dân mới không có menu), QA-02; chờ #195: QA-16, QA-28 (khi #195 merge phải thêm bước quét QR vào demo-03). Dữ liệu demo FAQ/tiện ích chưa seed (QA-30/31). Xem `docs/plan/qa-findings-0312.md`.
 Web Push (D-135): mã + test ở PR nhánh `claude/agitated-shannon-294cde`; còn cấp khóa VAPID trên VPS và thử điện thoại thật.
 Mốc: code freeze tối 03/12 · RC 04/12 · bảo vệ ≈ 05/12. Coordinator merge theo D-110 nới bởi D-137.
 

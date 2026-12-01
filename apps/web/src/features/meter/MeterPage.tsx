@@ -34,6 +34,20 @@ const REPLACEMENT_LABEL: Record<string, string> = {
 };
 const m3 = (v: number | null) => (v === null ? '—' : (v / 1000).toLocaleString('vi-VN'));
 
+/** Follows `next_cursor`: the project has more meters (and readings) than one API page. */
+async function allPages<T>(
+  load: (cursor?: string) => Promise<{ data?: { items: T[]; next_cursor: string | null } }>,
+): Promise<T[]> {
+  const items: T[] = [];
+  let cursor: string | undefined;
+  do {
+    const { data } = await load(cursor);
+    items.push(...(data?.items ?? []));
+    cursor = data?.next_cursor ?? undefined;
+  } while (cursor);
+  return items;
+}
+
 /** UF-Y3 (KY-05), UF-B4, UF-B8, UF-Q2 (QT-03). The API stays the authority; roles only pick what to show. */
 export function MeterPage() {
   const { user } = useSession();
@@ -90,14 +104,16 @@ function Meters({ roles }: { roles: string[] }) {
         const [p, m, rp] = await Promise.all([
           api.client.GET('/billing-periods', { signal }),
           can(...ENTRY_ROLES)
-            ? api.client.GET('/meters', { params: { query: { limit: 100 } }, signal })
-            : Promise.resolve({ data: undefined }),
+            ? allPages<Meter>((cursor) =>
+                api.client.GET('/meters', { params: { query: { limit: 100, cursor } }, signal }),
+              )
+            : Promise.resolve<Meter[]>([]),
           api.client.GET('/meter-replacements', { signal }).catch(() => ({ data: undefined })),
         ]);
         if (signal.aborted) return;
         setPeriods(p.data?.items ?? []);
         setPeriodId((cur) => cur || p.data?.items[0]?.id || '');
-        setMeters(m.data?.items ?? []);
+        setMeters(m);
         setReplacements(rp.data?.items ?? []);
       } catch (error) {
         if (!signal.aborted) setProblem(problemOf(error, 'GET'));
@@ -109,12 +125,13 @@ function Meters({ roles }: { roles: string[] }) {
   useEffect(() => {
     if (!periodId) return;
     const abort = new AbortController();
-    api.client
-      .GET('/meter-readings', {
-        params: { query: { period_id: periodId, limit: 100 } },
+    allPages<Reading>((cursor) =>
+      api.client.GET('/meter-readings', {
+        params: { query: { period_id: periodId, limit: 100, cursor } },
         signal: abort.signal,
-      })
-      .then(({ data }) => !abort.signal.aborted && setReadings(data?.items ?? []))
+      }),
+    )
+      .then((items) => !abort.signal.aborted && setReadings(items))
       .catch((error: unknown) => {
         if (!abort.signal.aborted) setProblem(problemOf(error, 'GET'));
       });
@@ -304,6 +321,8 @@ function ReadingForm({
   const [kind, setKind] = useState<'period_close' | 'mid_period'>('period_close');
   const [photo, setPhoto] = useState<File | null>(null);
   const [missingPhoto, setMissingPhoto] = useState(false);
+  // The picker keeps its own preview: remount it after a save so the old photo is not left on screen.
+  const [picker, setPicker] = useState(0);
   const key = useRef(crypto.randomUUID());
   useEffect(() => setOn(period.cutoff_date), [period.cutoff_date]);
   const chosen = meters.find((m) => m.id === meterId);
@@ -418,6 +437,7 @@ function ReadingForm({
       key.current = crypto.randomUUID();
       setValue('');
       setPhoto(null);
+      setPicker((n) => n + 1);
       dropSuggestion();
     });
   }
@@ -446,6 +466,7 @@ function ReadingForm({
           ))}
         </SelectField>
         <ImagePicker
+          key={picker}
           label={ocrOn ? 'Chụp/Tải ảnh đồng hồ (bắt buộc)' : 'Ảnh đồng hồ (bắt buộc)'}
           maxBytes={MAX_PHOTO}
           onChange={(f) => void choosePhoto(f)}
