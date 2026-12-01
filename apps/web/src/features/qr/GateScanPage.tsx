@@ -208,6 +208,8 @@ function Scan() {
         if (i < RETRIES - 1) await pause(1000);
       }
     }
+    // Close the reason dialog: an edited reason would take a new key and could write a second log row.
+    setDenying(false);
     setStep({ kind: 'unresolved' });
   };
   if (step.kind === 'checked') lastCheck.current = step.result;
@@ -309,6 +311,12 @@ function Scan() {
         open={denying}
         title="Từ chối: nhập lý do (bắt buộc)"
         pending={step.kind === 'deciding'}
+        // UI-03: a refusal after the system already said no starts with the system's reason.
+        initialReason={
+          step.kind === 'checked' && !step.result.would_allow
+            ? (REASON_LABEL[step.result.reason] ?? 'Mã không hợp lệ')
+            : ''
+        }
         onClose={() => setDenying(false)}
         onConfirm={(reason) => void send({ decision: 'deny', reason })}
       />
