@@ -28,6 +28,7 @@ const booking = {
   id: '77',
   amenity_id: '5',
   unit_id: '11',
+  unit_code: 'A-0101',
   building_id: '1',
   start_at: slot.start_at,
   end_at: slot.end_at,
@@ -133,18 +134,37 @@ describe('UF-B9 head', () => {
     await screen.findByText('Căn đang nợ phí (không chặn đặt)');
     expect(screen.queryByRole('button', { name: 'Hủy lượt' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Xác nhận đặt' })).toBeNull();
-    fireEvent.click(await screen.findByRole('button', { name: 'Đóng để bảo trì: Tiện ích 5' }));
+    expect(screen.getByText('A-0101')).toBeTruthy();
+    expect(screen.getByText('Đang mở')).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: 'Đóng để bảo trì: Sân cầu lông' }));
     await screen.findByText(/Đóng sẽ hủy 1 lượt đặt sắp tới/);
     fireEvent.click(screen.getByRole('button', { name: 'Đóng tiện ích' }));
     expect(mocked.post).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText(/Lý do/), { target: { value: 'Sửa sàn' } });
     fireEvent.click(screen.getByRole('button', { name: 'Đóng tiện ích' }));
-    await screen.findByText('Đã đóng Tiện ích 5, hủy 1 lượt đặt.');
-    expect(mocked.get.mock.calls.some(([path]) => path === '/amenities')).toBe(false);
+    await screen.findByText('Đã đóng Sân cầu lông, hủy 1 lượt đặt.');
     expect((mocked.post.mock.calls[0]![1] as { body: unknown }).body).toEqual({
       closed: true,
       reason: 'Sửa sàn',
     });
+  });
+});
+
+describe('QA-34 shared amenity', () => {
+  it('gives a building head no close button on a project-wide amenity', async () => {
+    as('BQL_HEAD');
+    mocked.get.mockImplementation((path: string) =>
+      Promise.resolve({
+        data:
+          path === '/amenities'
+            ? { items: [{ ...court, id: '6', name: 'Hồ bơi chung', building_id: null }] }
+            : { items: [], next_cursor: null },
+      }),
+    );
+    renderPage();
+    expect(await screen.findByText('Hồ bơi chung')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Đóng để bảo trì/ })).toBeNull();
+    expect(screen.getByText(/chỉ Trưởng BQL toàn dự án/)).toBeTruthy();
   });
 });
 

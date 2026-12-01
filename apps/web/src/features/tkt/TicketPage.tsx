@@ -17,6 +17,7 @@ import {
 import { useSession } from '../auth/session';
 import { createSessionApi } from '../auth/session-api';
 import { UnitPicker } from '../res/UnitPicker';
+import { useUnitCodes } from '../res/shared';
 import { TicketBadges, TicketDetail } from './TicketDetail';
 import { MAX_PHOTO, PRIORITY_LABEL, STATUS_LABEL, type Ticket } from './labels';
 import { uploadPhoto } from './upload';
@@ -24,6 +25,8 @@ import { uploadPhoto } from './upload';
 type Api = ReturnType<typeof createSessionApi>;
 type Report = components['schemas']['TicketReportDto'];
 const TKT_ROLES = ['RESIDENT', 'ADMIN_CSKH', 'BQL_HEAD', 'TECH'];
+/** Value of the filter option that is not a single status. */
+const INTAKE = 'intake';
 
 /**
  * UF-R3 (resident), UF-H3 (Hành chính), UF-Y1 (Kỹ thuật), UF-B8 and UF-B10 (BQL head).
@@ -62,7 +65,9 @@ function Tickets({ roles, units }: { roles: string[]; units: string[] }) {
   const [items, setItems] = useState<Ticket[]>([]);
   const [next, setNext] = useState<string | null>(null);
   const [state, setState] = useState<DataState>({ kind: 'loading' });
-  const [status, setStatus] = useState(!resident && desk ? 'new' : '');
+  // QA-15: the desk queue holds new and reopened tickets; one status would hide the reopened ones.
+  const deskQueue = !resident && desk;
+  const [status, setStatus] = useState(deskQueue ? INTAKE : '');
   const [overdue, setOverdue] = useState(false);
   const [problem, setProblem] = useState<UiProblem | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -77,7 +82,11 @@ function Tickets({ roles, units }: { roles: string[]; units: string[] }) {
         params: {
           query: {
             limit: 25,
-            ...(status ? { status: status as Ticket['status'] } : {}),
+            ...(status === INTAKE
+              ? { intake: true }
+              : status
+                ? { status: status as Ticket['status'] }
+                : {}),
             ...(overdue ? { overdue: true } : {}),
             ...(cursor ? { cursor } : {}),
           },
@@ -166,6 +175,7 @@ function Tickets({ roles, units }: { roles: string[]; units: string[] }) {
             onChange={(e) => setStatus(e.target.value)}
           >
             <option value="">Tất cả</option>
+            {deskQueue && <option value={INTAKE}>Chờ tiếp nhận (Mới, Mở lại)</option>}
             {Object.entries(STATUS_LABEL).map(([k, v]) => (
               <option key={k} value={k}>
                 {v}
@@ -250,6 +260,7 @@ function CreateForm({
   const [problem, setProblem] = useState<UiProblem | null>(null);
   const [busy, setBusy] = useState(false);
   const key = useRef(crypto.randomUUID());
+  const codes = useUnitCodes(api.client, resident ? units : []);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -297,7 +308,7 @@ function CreateForm({
         <SelectField label="Căn hộ" value={unit} onChange={(e) => setUnit(e.target.value)}>
           {units.map((u) => (
             <option key={u} value={u}>
-              Căn #{u}
+              Căn {codes.get(u) ?? `#${u}`}
             </option>
           ))}
         </SelectField>

@@ -103,6 +103,40 @@ describe('UF-R3 cư dân', () => {
     expect(screen.getByText('Quá hạn')).toBeTruthy();
   });
 
+  it('QA-15: Hành chính starts on new and reopened tickets and can narrow to one status', async () => {
+    as(role('ADMIN_CSKH'));
+    serve([{ ...base, status: 'reopened' }], null);
+    renderAt('/tickets');
+    expect(await screen.findByText('#5')).toBeTruthy();
+    expect(mocked.get).toHaveBeenCalledWith('/tickets', {
+      params: { query: { limit: 25, intake: true } },
+    });
+    fireEvent.change(screen.getByLabelText('Trạng thái'), { target: { value: 'new' } });
+    await waitFor(() =>
+      expect(mocked.get).toHaveBeenCalledWith('/tickets', {
+        params: { query: { limit: 25, status: 'new' } },
+      }),
+    );
+  });
+
+  it('QA-15: the resident picks the flat by its code', async () => {
+    as(role('RESIDENT', '11'), role('RESIDENT', '12'));
+    mocked.get.mockImplementation((url: string) =>
+      Promise.resolve({
+        data: {
+          items: url === '/units' ? [{ id: '11', code: 'A-0305' }] : [],
+          next_cursor: null,
+        },
+      }),
+    );
+    renderAt('/tickets');
+    fireEvent.click(await screen.findByRole('button', { name: 'Gửi phản ánh mới' }));
+    expect(await screen.findByRole('option', { name: 'Căn A-0305' })).toBeTruthy();
+    // A unit the server does not return keeps its number.
+    expect(screen.getByRole('option', { name: 'Căn #12' })).toBeTruthy();
+    expect(screen.queryByRole('option', { name: /Chờ tiếp nhận/ })).toBeNull();
+  });
+
   it('confirms or reopens while pending_confirm', async () => {
     as(role('RESIDENT', '11'));
     serve([], detail({ status: 'pending_confirm' }));

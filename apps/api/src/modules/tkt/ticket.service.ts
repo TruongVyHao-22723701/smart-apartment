@@ -268,9 +268,10 @@ export class TicketService {
       techIds.length === 0
     ) {
       const roles = actor.assignments.map((a) => a.role);
+      const resident = await this.enforcer.actsAsResident(actor);
       await this.enforcer.authorizeAction(
         actor,
-        roles.includes('RESIDENT')
+        resident
           ? 'ticket.read_own'
           : roles.includes('TECH')
             ? 'ticket.read_assigned'
@@ -310,6 +311,7 @@ export class TicketService {
         ]),
       );
       if (query.status !== undefined) q = q.where('t.status', '=', query.status);
+      if (query.intake === true) q = q.where('t.status', 'in', ['new', 'reopened']);
       if (query.unit_id !== undefined) q = q.where('t.unit_id', '=', query.unit_id);
       if (query.building_id !== undefined) q = q.where('t.building_id', '=', query.building_id);
       if (query.overdue === true) {
