@@ -1,4 +1,4 @@
-# Triển khai online (DEP-01, D-116)
+# Triển khai online (DEP-01, DEP-02, DEP-03; D-116)
 
 Kiến trúc: Cloudflare (DNS proxy, SSL "Full (strict)") → **edge** Caddy (cổng 443 duy nhất trên VPS) →
 hai stack ứng dụng `sa-staging` và `sa-prod` (mỗi stack: `db`, `migrate`, `api`, `web`; DB riêng), mỗi stack một mạng edge riêng
@@ -8,54 +8,311 @@ và CSRF giữ nguyên như đã duyệt, không cần CORS.
 
 | Tệp | Vai trò |
 |---|---|
-| `Dockerfile` (gốc repo) | 3 target: `api` (non-root, chỉ deps production), `migrate` (vai DB + migration, không chứa seed/reset), `web` (Caddy + SPA) |
-| `.github/workflows/images.yml` | PR: chỉ build; tag `v*` hoặc chạy tay: push `ghcr.io/<owner>/smart-apartment-{api,migrate,web}:sha-<12>` (+ tag phiên bản) |
-| `compose.app.yaml` | Một stack ứng dụng, image theo `IMAGE_TAG` |
-| `Caddyfile.app` | Caddy trong stack: HTTP nội bộ :8080, header bảo mật, cache asset |
-| `edge/compose.yaml`, `edge/Caddyfile` | Edge: TLS bằng Cloudflare Origin Certificate, chỉ nhận IP Cloudflare, `CF-Connecting-IP` → IP thật |
+| `Dockerfile` (gốc repo) | 4 target: `api` (non-root, chỉ deps production), `migrate` (vai DB + migration), `web` (Caddy + SPA), `seed` (chỉ seed online); không image nào chứa seed dev hay reset |
+| `.github/workflows/images.yml` | PR: build + `ci-smoke.sh`; tag `v*` hoặc chạy tay trên `main`: push `ghcr.io/<owner>/smart-apartment-{api,migrate,web,seed}:sha-<12>` (+ tag phiên bản) |
+| `.github/workflows/deploy.yml` | Deploy **chạy bằng tay** qua SSH: `prepare` / `deploy` / `rollback` |
+| `deploy.sh` | Phần chạy trên VPS: kiểm tệp env, cổng D-098 (prod), migrate trước up, lịch sử tag |
+| `seed-online.sh`, `compose.seed.yaml` | Seed dữ liệu tổng hợp một lần (DEP-03), chạy tay trên VPS |
+| `compose.app.yaml`, `Caddyfile.app` | Một stack ứng dụng; Caddy trong stack (HTTP nội bộ :8080, header bảo mật, cache asset) |
+| `edge/` | Edge: TLS bằng Cloudflare Origin Certificate, chỉ nhận IP Cloudflare; `tls-on.caddy` = Authenticated Origin Pulls |
+| `ci-smoke.sh` | Chỉ chạy trong CI, không chạy trên VPS |
 
-## Người dùng chuẩn bị (một lần, không gửi secret qua chat)
-1. Mua VPS Ubuntu LTS 2 vCPU/4 GB; mua domain, chuyển DNS về Cloudflare; bản ghi **A** (không tạo AAAA) `app` và `staging`, proxied, trỏ IP VPS.
-2. Cloudflare: SSL/TLS = Full (strict); bật **Always Use HTTPS**; tạo Origin Certificate, lưu `origin.pem`/`origin.key` vào `/srv/sa/certs/` (quyền 600).
-   DEP-02 bật thêm Authenticated Origin Pulls (edge chỉ nhận kết nối có chứng chỉ client của Cloudflare).
-3. VPS: cài Docker Engine + Compose plugin; SSH chỉ bằng khóa; bật unattended-upgrades. **Lọc cổng 443 chỉ cho dải IP Cloudflare bằng
-   firewall của nhà cung cấp VPS (cloud firewall) hoặc quy tắc chuỗi `DOCKER-USER`**: cổng do Docker publish đi vòng qua `ufw`, nên `ufw` không đủ.
-   Lệnh `@direct 403` trong edge Caddy chỉ là lớp phụ.
-4. Tạo GitHub token chỉ quyền `read:packages` để VPS kéo image: `docker login ghcr.io` trên VPS.
-5. Tạo `/srv/sa/edge.env` (`PROD_HOST`, `STAGING_HOST`), `/srv/sa/staging.env`, `/srv/sa/prod.env` (quyền 600) với các biến
-   bắt buộc của `compose.app.yaml`: `IMAGE_OWNER`, `IMAGE_TAG`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `SA_OWNER_PASSWORD`,
-   `SA_APP_PASSWORD`, `AUTH_HASH_KEY` (64 hex), `APP_ORIGINS` (**chỉ đúng origin của môi trường đó**, ví dụ prod chỉ `https://app.<domain>`),
-   `EDGE_ALIAS` (`sa-staging-web` / `sa-prod-web`), `EDGE_NETWORK` (`sa-edge-staging` / `sa-edge-prod`).
-   Mật khẩu sinh ngẫu nhiên (ví dụ `openssl rand -hex 32`), khác nhau giữa staging và prod.
-   Tùy chọn (T08-L0B-5): `SA_RETENTION_PASSWORD` bật LOGIN cho vai `sa_retention` (chỉ job retention dùng); để trống thì vai vẫn NOLOGIN.
-   Vòng đời thông tin đăng nhập `sa_retention`: `migrate` chạy `ALTER ROLE ... PASSWORD '<rõ>'`, nên **không bật `log_statement=ddl|all`**
-   trên PostgreSQL của VPS khi chạy migrate (mật khẩu sẽ nằm trong log server). Bỏ biến không thu hồi LOGIN (mật khẩu cũ vẫn dùng được);
-   khi xoay vòng hoặc bỏ job, thu hồi thủ công: `docker compose -p sa-<env> exec db psql -U $POSTGRES_USER -c "ALTER ROLE sa_retention NOLOGIN"`.
-   Tùy chọn (D-135, Web Push; mặc định tắt): `WEB_PUSH_ENABLED=true`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`,
-   `VAPID_SUBJECT` (`mailto:` hoặc `https://`). Tạo khóa bằng `npx web-push generate-vapid-keys`, mỗi môi trường một cặp
-   khóa riêng, chỉ lưu trên VPS (không đưa vào repo hay chat). Thiếu hoặc sai một giá trị thì push tắt.
+## 0. Đã chạy thử gì, chưa chạy thử gì
 
-## Triển khai và rollback (thủ công, D-116)
-```bash
-docker network create sa-edge-staging && docker network create sa-edge-prod   # một lần
-docker compose -p sa-edge --env-file /srv/sa/edge.env -f ops/deploy/edge/compose.yaml up -d
-# đổi IMAGE_TAG trong staging.env rồi:
-docker compose -p sa-staging --env-file /srv/sa/staging.env -f ops/deploy/compose.app.yaml pull
-docker compose -p sa-staging --env-file /srv/sa/staging.env -f ops/deploy/compose.app.yaml up -d --wait
+| Đã chạy thử | Ở đâu |
+|---|---|
+| Build image `api`, `migrate`, `web`; stack lên `healthy`; `caddy validate` (05/11/2026) | máy dev, Docker 27.1.1 |
+| `ci-smoke.sh`: build 4 image; `deploy.sh` prepare / deploy / rollback; seed online và các ca từ chối; cổng D-098 với sao lưu và khôi phục thử thật; edge AOP tắt/bật bằng chứng chỉ tự ký | job `images` trên PR (runner GitHub, dùng một lần) |
+
+**CHƯA chạy thử** (chưa có VPS, domain, Cloudflare): VPS thật; DNS, Full (strict), Origin Certificate và AOP của Cloudflare;
+GitHub Environments và secret; workflow `deploy` và kết nối SSH; kéo image từ GHCR về VPS; lịch systemd trên VPS (gồm drop-in `User=`);
+đường thủ công §8; khóa VAPID trên môi trường online. Làm theo thứ tự dưới đây và thử trên **staging** trước.
+
+Mọi giá trị bí mật (khóa SSH, mật khẩu, token, khóa chứng chỉ, VAPID) chỉ nằm trên VPS, trong GitHub Environment hoặc trình quản lý
+mật khẩu của bạn. **Không gửi qua chat, không đưa vào repo, issue, PR hay ảnh chụp.**
+
+Ký hiệu: `example.vn` = domain của bạn, `203.0.113.10` = IP VPS, `sadeploy` = người dùng triển khai.
+
+## 1. VPS (một lần)
+
+1. Mua VPS Ubuntu LTS 2 vCPU / 4 GB; mua domain và chuyển DNS về Cloudflare.
+2. Bằng tài khoản quản trị: cập nhật hệ thống, bật `unattended-upgrades`, cài Docker Engine + Compose plugin theo
+   <https://docs.docker.com/engine/install/ubuntu/>. SSH chỉ bằng khóa: `PasswordAuthentication no`, `PermitRootLogin no`
+   (giữ một phiên đang mở khi sửa `sshd`).
+3. Tạo người dùng triển khai và thư mục. Nhóm `docker` tương đương quyền root: chỉ dùng tài khoản này để triển khai.
+   ```bash
+   sudo adduser --disabled-password --gecos "" sadeploy
+   sudo usermod -aG docker sadeploy
+   sudo install -d -o sadeploy -g sadeploy -m 750 /srv/sa
+   sudo install -d -o sadeploy -g sadeploy -m 755 /srv/sa/repo
+   sudo install -d -o sadeploy -g sadeploy -m 700 /srv/sa/state /srv/sa/backups /srv/sa/backups/prod /srv/sa/backups/staging
+   sudo install -d -o root -g root -m 700 /srv/sa/certs
+   ```
+   Các lệnh "trên VPS bằng `sadeploy`" ở dưới: vào bằng `sudo -iu sadeploy`.
+4. Tường lửa **của nhà cung cấp VPS** (cloud firewall) hoặc quy tắc chuỗi `DOCKER-USER`: cổng 443 chỉ cho dải IP Cloudflare
+   (<https://www.cloudflare.com/ips/>), cổng 22 mở (IP của runner GitHub thay đổi, nên dựa vào khóa SSH), đóng mọi cổng khác.
+   Cổng do Docker publish đi vòng qua `ufw`, nên `ufw` không đủ. Lệnh `@direct 403` trong edge Caddy chỉ là lớp phụ.
+
+## 2. Khóa SSH triển khai
+
+Trên **máy của bạn** (không phải VPS), tạo khóa riêng cho việc deploy. Để trống passphrase (Enter hai lần): workflow không nhập được.
+
+```powershell
+ssh-keygen -t ed25519 -C sa-deploy -f "$HOME\.ssh\sa_deploy"
 ```
-`migrate` luôn chạy trước `api` (forward only). Rollback = đặt lại `IMAGE_TAG` cũ rồi `up -d --wait`; migration không lùi,
-nên migration mới phải tương thích ngược một phiên bản (plan §8.4).
 
-**Cổng chặn prod (D-098, opus RV-04):** không deploy `sa-prod` khi chưa có (1) backup hằng ngày `pg_dump -Fc` + tar volume `file-data`
-(script L0B-4 `ops/backup/`), (2) một lần khôi phục thử vào DB tạm có biên bản, (3) backup ngay trước mỗi lần deploy prod.
-Cách chạy, lịch systemd và biên bản mẫu: `ops/backup/README.md` (`backup.sh`, `restore-check.sh`, `backup.sh --label pre-deploy`).
+Trên VPS, thêm **khóa công khai** (`sa_deploy.pub`) với tiền tố `restrict` (tắt chuyển tiếp cổng, agent và terminal):
 
-## Kiểm đã làm (05/11/2026, máy dev, Docker 27.1.1)
-Build 3 image; stack `compose.app.yaml` lên `healthy` (kể cả sau khi thêm `cap_drop`, `read_only`, CSP); 10 migration chạy, chạy lại báo "Không có migration mới";
-`/api/v1/ready` = ready; `/` 200 `no-cache`; `/files/x` 404; route SPA 200; `api` chạy uid 1000; `caddy validate`/`adapt` hai Caddyfile đạt.
-Chưa kiểm: trên VPS thật, Cloudflare, chứng chỉ origin (DEP-02).
+```bash
+sudo install -d -o sadeploy -g sadeploy -m 700 /home/sadeploy/.ssh
+echo 'restrict ssh-ed25519 AAAA...(nội dung sa_deploy.pub) sa-deploy' | sudo tee -a /home/sadeploy/.ssh/authorized_keys
+sudo chown sadeploy:sadeploy /home/sadeploy/.ssh/authorized_keys
+sudo chmod 600 /home/sadeploy/.ssh/authorized_keys
+```
 
-## Còn mở
-- **Dữ liệu demo trên staging/prod:** `db/seed` bị chặn ngoài dev/CI (`guard.mjs`) và không nằm trong image. Cần quyết cách nạp dữ liệu
-  tổng hợp lên môi trường online (đề xuất DEP-03: lệnh seed riêng có cờ xác nhận, chỉ chạy một lần, không in mật khẩu ra log).
-- Workflow deploy qua SSH (`workflow_dispatch`) làm ở DEP-02, khi đã có VPS.
+Lấy khóa của máy chủ (để workflow ghim, `StrictHostKeyChecking` luôn bật). Dùng **IP VPS**, không dùng domain đi qua proxy Cloudflare
+(proxy không chuyển SSH). Chuỗi host ở đây phải giống hệt `DEPLOY_HOST`; nếu SSH không ở cổng 22 thì thêm `-p <cổng>`.
+
+```powershell
+ssh-keyscan -t ed25519 203.0.113.10
+```
+
+**Đối chiếu vân tay trước khi tin:** mở console web của nhà cung cấp VPS (không qua SSH) và chạy
+`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`. Trên máy bạn, chạy lệnh dưới; hai chuỗi `SHA256:...` phải trùng.
+
+```powershell
+ssh-keyscan -t ed25519 203.0.113.10 | ssh-keygen -lf -
+```
+
+## 3. Cloudflare
+
+1. DNS: bản ghi **A** (không tạo AAAA) `app` và `staging`, trạng thái **Proxied**, trỏ IP VPS.
+2. SSL/TLS → chế độ **Full (strict)**; Edge Certificates → bật **Always Use HTTPS**. Để tắt Rocket Loader (CSP của ứng dụng chặn script chèn thêm).
+3. SSL/TLS → Origin Server → **Create Certificate** cho `app.example.vn`, `staging.example.vn`. Chép hai khối PEM vào VPS:
+   ```bash
+   sudo install -m 600 -o root -g root /dev/null /srv/sa/certs/origin.pem
+   sudo install -m 600 -o root -g root /dev/null /srv/sa/certs/origin.key
+   sudo nano /srv/sa/certs/origin.pem     # dán chứng chỉ
+   sudo nano /srv/sa/certs/origin.key     # dán khóa riêng
+   ```
+   Tệp trong `/srv/sa/certs/` phải **thuộc root, quyền 600**: edge chạy `cap_drop: ALL` nên chỉ đọc được tệp của chính nó (root).
+
+## 4. Tệp cấu hình trên VPS
+
+Chạy trên VPS bằng `sadeploy`. Đăng nhập GHCR bằng token **classic** chỉ có quyền `read:packages` (dán token khi được hỏi mật khẩu;
+ghi nhớ ngày hết hạn):
+
+```bash
+docker login ghcr.io -u TEN_GITHUB
+```
+
+`/srv/sa/edge.env`:
+
+```bash
+(umask 077; cat > /srv/sa/edge.env <<'EOF'
+PROD_HOST=app.example.vn
+STAGING_HOST=staging.example.vn
+AOP_MODE=off
+EOF
+)
+```
+
+`/srv/sa/staging.env` và `/srv/sa/prod.env` (mật khẩu hex ngẫu nhiên, mỗi môi trường khác nhau; lệnh không ghi đè tệp đã có):
+
+```bash
+sa_env() { # $1 = staging|prod, $2 = host
+  (umask 077; set -o noclobber; cat > "/srv/sa/$1.env" <<EOF
+IMAGE_OWNER=<chủ repo, viết thường>
+POSTGRES_USER=sa_admin
+POSTGRES_PASSWORD=$(openssl rand -hex 32)
+SA_OWNER_PASSWORD=$(openssl rand -hex 32)
+SA_APP_PASSWORD=$(openssl rand -hex 32)
+AUTH_HASH_KEY=$(openssl rand -hex 32)
+APP_ORIGINS=https://$2
+EDGE_NETWORK=sa-edge-$1
+EDGE_ALIAS=sa-$1-web
+EOF
+  )
+}
+sa_env staging staging.example.vn
+sa_env prod app.example.vn
+nano /srv/sa/staging.env   # sửa IMAGE_OWNER; làm tương tự với prod.env
+```
+
+- Chỉ dùng dòng `KHÓA=giá_trị` (không dấu nháy, không `export`, không `$`). Tệp phải có quyền 600.
+- Mật khẩu DB chỉ gồm chữ, số và `. _ ~ -`, tối thiểu 24 ký tự. `APP_ORIGINS` đúng **một** origin của môi trường đó.
+- **Không đổi `POSTGRES_PASSWORD` sau lần `prepare` đầu** (PostgreSQL chỉ nhận lúc tạo DB). Cất một bản hai tệp env vào trình quản lý mật khẩu.
+- `deploy.sh` tự ghi dòng `IMAGE_TAG` sau mỗi lần chạy thành công.
+- Tùy chọn (T08-L0B-5): `SA_RETENTION_PASSWORD` bật LOGIN cho vai `sa_retention` (chỉ job retention dùng); để trống thì vai vẫn NOLOGIN.
+  `migrate` chạy `ALTER ROLE ... PASSWORD '<rõ>'`, nên **không bật `log_statement=ddl|all`** trên PostgreSQL của VPS.
+  Bỏ biến không thu hồi LOGIN; khi bỏ job thì thu hồi tay:
+  `docker exec sa-prod-db-1 psql -U sa_admin -d smart_apartment -c "ALTER ROLE sa_retention NOLOGIN"` (staging: `sa-staging-db-1`).
+- Tùy chọn (D-135, Web Push; mặc định tắt): `WEB_PUSH_ENABLED=true`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`,
+  `VAPID_SUBJECT` (`mailto:` hoặc `https://`). Tạo khóa bằng `npx web-push generate-vapid-keys`, mỗi môi trường một cặp
+  khóa riêng, chỉ lưu trên VPS (không đưa vào repo hay chat). Thiếu hoặc sai một giá trị thì push tắt.
+  Trên VPS không cài Node thì dùng image `api` đã kéo về:
+  `docker run --rm --network none ghcr.io/<owner>/smart-apartment-api:<tag> node -e "console.log(require('web-push').generateVAPIDKeys())"`.
+  Sau khi sửa env, chạy lại `deploy` cho môi trường đó.
+
+## 5. GitHub: Environments và secret
+
+**Yêu cầu: gói GitHub Pro trở lên** (repo private cần gói này để có Environment secret và giới hạn nhánh được triển khai). Required reviewers
+cho repo private chỉ có ở Enterprise (tài liệu GitHub, đọc ngày 01/12/2026:
+<https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments>).
+
+Vì không có required reviewers, **"duyệt tay" prod là: tự chạy workflow bằng tay và gõ đúng `prod <tag>`, chỉ từ nhánh `main`**
+(người dùng chốt 01/12/2026). Đây không phải duyệt hai người: ai có quyền ghi repo đều chạy được. Bước kiểm nhánh viết trong workflow
+có thể bị sửa trên nhánh khác, nên **quy tắc nhánh của Environment mới là chốt bảo vệ secret** và là bắt buộc. Ai merge được vào `main`
+thì quyết định mã chạy trên VPS: chỉ cấp quyền ghi cho người trong nhóm, xem kỹ thay đổi ở `.github/workflows` và `ops/`.
+
+Thao tác (Settings → Environments), làm cho **cả** `staging` và `prod`, **trước** khi chạy workflow:
+
+1. New environment, đặt đúng tên `staging` / `prod`.
+2. Deployment branches and tags → **Selected branches and tags** → thêm quy tắc nhánh `main` (chỉ một quy tắc này).
+3. Add environment secret:
+
+| Tên | Giá trị | Lấy ở đâu |
+|---|---|---|
+| `DEPLOY_HOST` | IP VPS | §1 |
+| `DEPLOY_USER` | `sadeploy` | §1 |
+| `DEPLOY_SSH_KEY` | toàn bộ tệp khóa **riêng** `sa_deploy`, gồm dòng BEGIN và END | §2 |
+| `DEPLOY_KNOWN_HOSTS` | dòng `ssh-keyscan` đã đối chiếu vân tay | §2 |
+
+4. Chỉ khi SSH không ở cổng 22: thêm environment **variable** `DEPLOY_PORT`.
+5. Không tạo repository secret trùng tên (workflow của mọi nhánh đọc được). Cất xong thì xóa tệp khóa riêng trên máy, hoặc chỉ giữ trong
+   trình quản lý mật khẩu.
+
+## 6. Lần đầu (theo đúng thứ tự)
+
+1. Actions → **images** → Run workflow trên `main`. Lấy tag `sha-<12>` trong phần tóm tắt (đủ 4 image, có `seed`).
+2. Actions → **deploy**: `environment=staging`, `action=prepare`, `image_tag=sha-…`. Bước này chép `ops/deploy` và `ops/backup` vào
+   `/srv/sa/repo`, tạo mạng `sa-edge-staging`, khởi động `db` và chạy `migrate`. Chưa chạy `api`/`web`.
+3. Trên VPS (`sadeploy`): tạo đủ hai mạng rồi bật edge (edge cần cả hai mạng):
+   ```bash
+   docker network inspect sa-edge-staging >/dev/null 2>&1 || docker network create sa-edge-staging
+   docker network inspect sa-edge-prod >/dev/null 2>&1 || docker network create sa-edge-prod
+   docker compose -p sa-edge --env-file /srv/sa/edge.env -f /srv/sa/repo/ops/deploy/edge/compose.yaml up -d
+   ```
+4. Seed dữ liệu tổng hợp (§7).
+5. Actions → **deploy**: `staging`, `deploy`, cùng tag. Kiểm `https://staging.example.vn/api/v1/ready`, đăng nhập thử.
+6. Prod: `prepare` (ô `confirm` = `prod sha-…`) → seed (§7) → sao lưu và khôi phục thử (§9) → `deploy` với `confirm` = `prod sha-…`.
+
+## 7. Seed dữ liệu tổng hợp một lần (DEP-03)
+
+Chạy tay trên VPS, **sau `prepare`, trước lần `deploy` đầu**. Lệnh từ chối khi: thiếu cờ xác nhận hoặc cờ không khớp host của `APP_ORIGINS`;
+thiếu, yếu hoặc trùng mật khẩu; DB đã có dữ liệu. Không in và không ghi mật khẩu. Seed dev/CI (`seed.mjs`) vẫn bị chặn như cũ.
+
+Tạo mật khẩu ngẫu nhiên cho 11 tài khoản (staging; prod làm tương tự với `prod`, mật khẩu khác):
+
+```bash
+(umask 077; set -o noclobber
+ for k in SYSADMIN BQL CSKH KETOAN THUQUY BQT KYTHUAT_TOA_A KYTHUAT_TOA_B CUDAN BAOVE_TOA_A DOIMATKHAU; do
+   printf 'SEED_PASSWORD_%s=%s\n' "$k" "$(openssl rand -base64 24 | tr '+/' '-_')"
+ done > /srv/sa/seed-staging.env)
+sh /srv/sa/repo/ops/deploy/seed-online.sh staging --confirm-synthetic-data=staging.example.vn
+```
+
+Tên biến ứng với đăng nhập: `SEED_PASSWORD_BQL` ↔ `bql.demo@example.test`; `KYTHUAT_TOA_A` ↔ `kythuat.toa-a.demo@example.test`.
+Seed đạt thì mở tệp, cất mật khẩu vào trình quản lý mật khẩu rồi xóa: `rm /srv/sa/seed-staging.env`.
+Tài khoản `doimatkhau` bị buộc đổi mật khẩu ở lần đăng nhập đầu. Nếu đã lỡ deploy và DB đã có dữ liệu, seed sẽ từ chối; đừng xóa DB prod đang dùng.
+
+## 8. Triển khai, rollback hằng ngày
+
+| `action` | Việc làm | Ghi chú |
+|---|---|---|
+| `prepare` | kéo image, bật `db`, `migrate` | chỉ cho môi trường chưa từng deploy |
+| `deploy` | kéo image, (prod: cổng D-098), **migrate trước**, `up --wait` | migrate lỗi thì bản đang chạy giữ nguyên |
+| `rollback` | đưa `api`/`web` về tag **đã từng chạy** ở môi trường đó, không migrate | migration không lùi (plan §8.4) |
+
+Prod luôn cần ô `confirm` đúng `prod <tag>`. Workflow chỉ nhận tag của commit nằm trên `main` (`images` cũng không publish tag `v*`
+ngoài `main`); đường tay không kiểm điều này, và tag trên GHCR chưa được ghim theo digest. Lịch sử tag: `/srv/sa/state/<env>.history`. Workflow chép script và compose từ `main` hiện tại
+(kể cả khi rollback), image theo tag.
+
+**Triển khai tay trên VPS** (khi GitHub Actions không dùng được): trên máy của bạn, đóng gói script từ `main`, chép lên VPS:
+
+```powershell
+git fetch origin
+```
+
+```powershell
+git -c core.autocrlf=false archive --format=tar.gz -o "$HOME\sa-ops.tar.gz" origin/main ops/deploy ops/backup
+```
+
+```powershell
+scp "$HOME\sa-ops.tar.gz" admin@203.0.113.10:/tmp/
+```
+
+Trên VPS bằng `sadeploy` (`umask 022` để edge đọc được tệp cấu hình), rồi chạy cùng script mà workflow gọi:
+
+```bash
+(umask 022; tar -xzf /tmp/sa-ops.tar.gz -C /srv/sa/repo)
+sh /srv/sa/repo/ops/deploy/deploy.sh staging deploy sha-xxxxxxxxxxxx     # prepare | deploy | rollback
+```
+
+Đường tay không có ô `confirm`; cổng D-098 của prod vẫn áp dụng.
+
+**Đổi tệp edge** (Caddyfile, `compose.yaml`, `tls-*.caddy`, `edge.env`, chứng chỉ): workflow không tự khởi động lại edge. Chạy:
+
+```bash
+docker compose -p sa-edge --env-file /srv/sa/edge.env -f /srv/sa/repo/ops/deploy/edge/compose.yaml up -d --force-recreate
+```
+
+Trước mỗi đợt deploy, đối chiếu `CF_RANGES` trong `edge/compose.yaml` với <https://www.cloudflare.com/ips/>.
+
+## 9. Sao lưu và cổng chặn prod (D-098)
+
+`deploy.sh` từ chối deploy/rollback `sa-prod` khi chưa có đủ: (1) `sa-backup@prod.timer` đang bật, bản sao lưu hằng ngày mới nhất ≤ 26 giờ
+và đúng sha256; (2) biên bản khôi phục thử **mới nhất** của `sa-prod` là **ĐẠT**; sau đó nó tự sao lưu ngay trước deploy. Cổng **chỉ nhận systemd timer**
+(cron không được tính). Chi tiết script: `ops/backup/README.md`; khác ở đây: không `git pull` (workflow đã chép tệp) và sao lưu chạy bằng
+`sadeploy`, không chạy bằng root.
+
+Sau `prepare prod` và seed, bằng tài khoản quản trị (drop-in `User=` để cổng đọc được bản sao lưu và để root không chạy script mà
+`sadeploy` sửa được):
+
+```bash
+sudo cp /srv/sa/repo/ops/backup/systemd/sa-backup@.service /srv/sa/repo/ops/backup/systemd/sa-backup@.timer /etc/systemd/system/
+sudo mkdir -p /etc/systemd/system/sa-backup@.service.d
+printf '[Service]\nUser=sadeploy\n' | sudo tee /etc/systemd/system/sa-backup@.service.d/user.conf
+sudo systemctl daemon-reload
+sudo systemctl enable --now sa-backup@prod.timer sa-backup@staging.timer
+sudo systemctl start sa-backup@prod.service      # bản hằng ngày đầu tiên
+journalctl -u sa-backup@prod.service -n 30
+```
+
+Khôi phục thử, bằng `sadeploy`:
+
+```bash
+SA_COMPOSE_PROJECT=sa-prod SA_BACKUP_DIR=/srv/sa/backups/prod sh /srv/sa/repo/ops/backup/restore-check.sh
+```
+
+Lặp lại khôi phục thử sau lần deploy đầu (lúc đó đã có volume tệp) và trước buổi demo. Sao chép bản sao lưu ra ngoài VPS: `ops/backup/README.md` §4.
+
+## 10. Authenticated Origin Pulls (bật khi muốn, khuyến nghị)
+
+Edge chỉ nhận kết nối TLS có chứng chỉ client do **CA của bạn** ký, và bạn tải chứng chỉ đó lên đúng zone của mình (zone-level; chứng chỉ
+dùng chung "global" của Cloudflare không phân biệt được khách hàng). Nguồn (đọc ngày 01/12/2026):
+<https://developers.cloudflare.com/ssl/origin-configuration/authenticated-origin-pull/set-up/zone-level/>.
+
+1. Trong một shell Linux riêng tư (VPS, bằng tài khoản quản trị, hoặc WSL), tạo CA gốc (đặt passphrase) và chứng chỉ lá `CA:FALSE`:
+   ```bash
+   umask 077 && mkdir -p ~/aop && cd ~/aop
+   openssl req -x509 -newkey rsa:4096 -sha256 -days 1095 -subj '/CN=sa-aop-root' -keyout aop-root.key -out aop-ca.pem
+   openssl req -newkey rsa:2048 -nodes -subj '/CN=app.example.vn' -keyout aop-leaf.key -out aop-leaf.csr
+   printf 'basicConstraints=CA:FALSE\nextendedKeyUsage=clientAuth\n' > leaf.ext
+   openssl x509 -req -in aop-leaf.csr -CA aop-ca.pem -CAkey aop-root.key -CAcreateserial -sha256 -days 730 -extfile leaf.ext -out aop-leaf.pem
+   openssl verify -CAfile aop-ca.pem aop-leaf.pem
+   ```
+2. Cloudflare → SSL/TLS → Origin Server → **Authenticated Origin Pulls** → Zone-level → **Upload certificate**: dán `aop-leaf.pem` và
+   `aop-leaf.key` (chỉ chứng chỉ lá, tải CA sẽ bị từ chối). Bật công tắc Zone-level **trước** khi đổi edge.
+3. Trên VPS: chép CA, sửa `AOP_MODE=on` trong `/srv/sa/edge.env`, rồi khởi động lại edge (lệnh `--force-recreate` ở §8).
+   ```bash
+   sudo install -m 600 -o root -g root ~/aop/aop-ca.pem /srv/sa/certs/aop-ca.pem
+   ```
+4. Kiểm: `https://staging.example.vn/api/v1/ready` qua Cloudflare vẫn đạt; gọi thẳng edge không có chứng chỉ phải lỗi TLS:
+   ```bash
+   curl -vk --resolve app.example.vn:443:127.0.0.1 https://app.example.vn/api/v1/ready
+   ```
+5. Cất `aop-root.key` (khóa CA) vào trình quản lý mật khẩu, **xóa thư mục `~/aop`**. Ghi lịch **ngày hết hạn**: chứng chỉ lá 730 ngày,
+   CA 1095 ngày (`openssl x509 -enddate -noout -in <tệp>`). Hết hạn thì Cloudflare không kết nối được tới origin (site ngừng). Bật cảnh báo
+   hết hạn trong Cloudflare Notifications.
+6. Quay lại khi lỗi: `AOP_MODE=off` rồi `--force-recreate`. Thiếu `aop-ca.pem` khi `on` thì edge không khởi động (fail closed).

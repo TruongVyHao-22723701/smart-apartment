@@ -1,0 +1,10 @@
+# AOP_MODE=on (Authenticated Origin Pulls, opus DEP-01 RV-05): the TLS handshake also requires a client
+# certificate signed by /certs/aop-ca.pem. Zone-level AOP: aop-ca.pem is your own CA whose leaf
+# certificate you uploaded to your Cloudflare zone, so only your zone gets in. Fails closed: without
+# the file Caddy does not start.
+tls /certs/origin.pem /certs/origin.key {
+	client_auth {
+		mode require_and_verify
+		trust_pool file /certs/aop-ca.pem
+	}
+}
