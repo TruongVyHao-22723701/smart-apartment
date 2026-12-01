@@ -556,9 +556,10 @@ export class BookingService {
       unitIds.length === 0
     ) {
       const roles = actor.assignments.map((a) => a.role);
+      const resident = await this.enforcer.actsAsResident(actor);
       await this.enforcer.authorizeAction(
         actor,
-        roles.includes('RESIDENT')
+        resident
           ? 'amenity_booking.read_own'
           : roles.includes('ADMIN_CSKH')
             ? 'amenity_booking.read_pending'

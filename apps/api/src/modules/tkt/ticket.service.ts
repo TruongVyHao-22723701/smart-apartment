@@ -268,9 +268,10 @@ export class TicketService {
       techIds.length === 0
     ) {
       const roles = actor.assignments.map((a) => a.role);
+      const resident = await this.enforcer.actsAsResident(actor);
       await this.enforcer.authorizeAction(
         actor,
-        roles.includes('RESIDENT')
+        resident
           ? 'ticket.read_own'
           : roles.includes('TECH')
             ? 'ticket.read_assigned'

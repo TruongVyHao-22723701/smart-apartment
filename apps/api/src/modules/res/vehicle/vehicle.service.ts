@@ -119,7 +119,7 @@ export class VehicleService {
       lookupIds.length === 0
     ) {
       const roles = actor.assignments.map((a) => a.role);
-      const action = roles.includes('RESIDENT')
+      const action = (await this.enforcer.actsAsResident(actor))
         ? 'vehicle.read_own'
         : roles.includes('GUARD')
           ? 'vehicle.lookup'
