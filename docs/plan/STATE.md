@@ -10,7 +10,7 @@ thêm **một dòng** vào đầu `docs/plan/state-history.md` §1 và sửa dò
 **Next:** (nếu người dùng đồng ý) sửa lỗi mức Vừa → DEP-02/03 (chờ VPS; chưa có thì demo LAN, `ops/https/README.md`) · code freeze tối 03/12 · RC 04/12 (sao lưu + diễn tập khôi phục, tài liệu).
 Coordinator merge theo D-110 nới bởi D-137; bàn giao: `docs/plan/handoff-coordinator.md`.
 
-DEP-02/03 (D-141): workflow `deploy`, seed online và hướng dẫn `ops/deploy/README.md` ở PR từ `claude/dep-02-03-9b7057`; chưa chạy trên VPS thật.
+DEP-02/03 (D-141): workflow `deploy`, seed online và hướng dẫn `ops/deploy/README.md` ở PR từ `claude/dep-02-03-9b7057`; chưa chạy trên VPS thật. Còn: sửa `checks` (typecheck), xem `docs/plan/handoff-dep-02-03.md`.
 
 ## Chờ người dùng
 - VPS + domain + Cloudflare, Environment + secret (gồm khóa VAPID) theo `ops/deploy/README.md`;
