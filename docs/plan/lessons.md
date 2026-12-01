@@ -76,3 +76,4 @@ Cập nhật bằng skill `session-retro`. Định dạng: `[tag] điều xảy 
 - [quy-trình] Viết nhiều spec e2e: hai `sonnet-engineer` song song, mỗi agent một stack riêng (cổng, container, tệp env) chạy ổn; ~13 phút cho 2 spec, mỗi agent cần tiếp một lần hoặc chỉ giao 1–2 spec trong 30 lượt.
 - [lỗi] DEMO-01 đạt cục bộ nhưng đỏ trên CI ở bước mở lại lô đã phát hành (`Xem lô #1` không hiện, run e2e 46583269756) → spec mới phải chạy workflow `e2e` trước khi coi là xong.
 - [thiết kế] #195 bắt quét QR mà chính vai bị kiểm được cấp mã, và mã ca nhập tự do không quét được (spec demo trên `main` dùng `CA_SANG`) → thêm một cổng nghiệp vụ thì soát ai tạo được "bằng chứng", mọi giá trị đầu vào cổng đó đọc, và spec e2e (chỉ chạy trên `main`).
+- [lỗi] Seed chèn thẳng `approval_request` đã duyệt làm đỏ CI ở bước `schema` (trigger bắt `pending`) → chèn pending rồi UPDATE; đổi seed thì chạy `db:reset` + `test/seed` trên DB cục bộ trước khi push.

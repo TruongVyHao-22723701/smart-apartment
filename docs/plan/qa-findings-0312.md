@@ -8,7 +8,7 @@ giao diện. Dữ liệu tổng hợp (D-022). Cập nhật 01/12/2026, trên `m
 - **Chặn, chưa ai sửa:** QA-11 (cư dân mới không có menu), QA-02 (bước tùy chọn "BQT duyệt").
 - **Đã xử lý ở PR #195:** QA-16 (quét QR thiết bị; `demo-03.spec.ts` đã thêm bước quét, mã do BQL cấp), QA-28
   (nhập bù tại chốt).
-- **Chuẩn bị trước buổi demo:** QA-17 (duyệt kế hoạch bảo trì trước 1 ngày), QA-19 (tài khoản `doimatkhau` có thể nhận
+- **Chuẩn bị trước buổi demo:** QA-17 (duyệt kế hoạch bảo trì trước 1 ngày), QA-19 (đã sửa seed; trước đó tài khoản `doimatkhau` có thể nhận
   việc bảo trì), QA-30 (nạp tài liệu FAQ), QA-31 (tạo tiện ích), QA-12 (tra mã tài khoản Kỹ thuật).
 
 ## Bảng phát hiện
@@ -33,7 +33,7 @@ giao diện. Dữ liệu tổng hợp (D-022). Cập nhật 01/12/2026, trên `m
 | QA-16 | 03 | Chặn (chờ #195) | Không có bước quét QR thiết bị (không màn, không API) nên SC-201 chưa kiểm được. | `features/mnt`, `modules/mnt` | Đã xử lý ở #195 (demo-03 thêm bước quét; chưa chạy e2e) |
 | QA-17 | 03 | Cao (phải chuẩn bị trước) | Duyệt kế hoạch hiệu lực hôm nay sau lần chạy 00:05 thì cả ngày không sinh việc; không nút/API chạy lại. Theo mã (chưa chạy thử): hôm sau việc sinh với hạn hôm qua rồi bị gắn quá hạn lúc 00:15. Cách né: lập và duyệt trước một ngày, hiệu lực ngày mai. | `modules/mnt/mnt-jobs.service.ts` | Chuẩn bị demo: lập và duyệt kế hoạch trước ngày diễn, hiệu lực ngày diễn; chưa sửa mã |
 | QA-18 | 03 | Cao | Không từ chối "sai ca": `shift` chỉ là nhãn, nộp checklist không kiểm ca. #195 đề xuất "đúng ca" = giờ ca. | `modules/mnt/task.service.ts` | Đã xử lý ở #195 (quét kiểm giờ ca; mã ca giới hạn sáng/chiều/đêm) |
-| QA-19 | 03 | Cao | Việc bảo trì tự giao cho Kỹ thuật tòa A ít việc nhất, có thể là seed `doimatkhau` (bắt đổi mật khẩu): `kythuat.toa-a` không thấy việc, không có màn/API giao lại. Dễ gặp nếu diễn DEMO-02 trước. | `db/seed/data.mjs`, `modules/mnt/mnt-jobs.service.ts` | Chưa sửa (chờ người dùng đồng ý đổi seed: `doimatkhau` thôi là Kỹ thuật tòa A) |
+| QA-19 | 03 | Cao | Việc bảo trì tự giao cho Kỹ thuật tòa A ít việc nhất, có thể là seed `doimatkhau` (bắt đổi mật khẩu): `kythuat.toa-a` không thấy việc, không có màn/API giao lại. Dễ gặp nếu diễn DEMO-02 trước. | `db/seed/data.mjs`, `modules/mnt/mnt-jobs.service.ts` | Đã sửa (người dùng đồng ý 01/12): seed `doimatkhau` thành Bảo vệ tòa B; bỏ bước giao lại việc trong `demo-03` (e2e chưa chạy) |
 | QA-20 | 03 | Thấp | Kỹ thuật bấm "Phản ánh liên kết #id" sau checklist: "Không tìm thấy" (404). | `features/mnt/WorkOrderDetail.tsx` | Chưa sửa |
 | QA-21 | 03 | Vừa | Gửi kế hoạch hoặc đề nghị thiết bị: form đóng, không báo gì. Kỹ thuật cũng không có danh sách trạng thái đề nghị của mình. | `features/mnt/MaintenancePage.tsx` | Đã sửa phần thông báo |
 | QA-22 | 03 | Thấp | Gửi checklist không có xác nhận; báo cáo quá hạn hiện khóa thô "done". | `features/mnt/WorkOrderDetail.tsx`, `Approvals.tsx` | Đã sửa |
@@ -60,7 +60,7 @@ giao diện. Dữ liệu tổng hợp (D-022). Cập nhật 01/12/2026, trên `m
 - DEMO-02: cảnh báo quá hạn (SC-110), "Duyệt phân công", chờ vật tư, tự đóng và mở lại sau khi đóng, tắt AI cục bộ,
   cảnh báo khẩn từ AI.
 - DEMO-03: quét bằng camera, sai ca, sai thiết bị, người khác cùng tòa, bước BQT, cảnh báo quá hạn, biên bản nhà thầu, xem log từ
-  chối trên UI. Spec sửa DB của chính lượt chạy hai chỗ (chạy lại job `mnt.generate`, giao lại việc) vì QA-17, QA-19.
+  chối trên UI. Spec sửa DB của chính lượt chạy một chỗ (chạy lại job `mnt.generate`) vì QA-17.
 - DEMO-04: QR hết hạn (SC-202), loại shipper và thi công, camera, hai tài khoản bảo vệ (dùng hai tab), duyệt chuyển đồ
   bằng trưởng BQL qua UI, SC-207.
 - DEMO-05: Hành chính duyệt/từ chối, no-show, chế độ sức chứa, buffer, hạn hủy, quota tuần.

@@ -97,11 +97,16 @@ async function seedDemo(client, { projectId, buildingId, sysadminId, authorId, a
        VALUES ($1, 1, $2, $3, $4) RETURNING id`,
       [document.rows[0].id, doc.body, SEED_DATE, authorId],
     );
+    // A new request is always pending (trigger sa_approval_request_guard); decide it in a second step.
+    const request = await client.query(
+      `INSERT INTO approval_request (subject_type, subject_id, building_id, step, step_role, requested_by,
+                                     created_at)
+       VALUES ('kb_document_version', $1, $2, 1, 'BQL_HEAD', $3, $4) RETURNING id`,
+      [version.rows[0].id, buildingId, authorId, SEED_TIME],
+    );
     await client.query(
-      `INSERT INTO approval_request (subject_type, subject_id, building_id, step, step_role, status,
-                                     requested_by, decided_by, decided_at, created_at)
-       VALUES ('kb_document_version', $1, $2, 1, 'BQL_HEAD', 'approved', $3, $4, $5, $5)`,
-      [version.rows[0].id, buildingId, authorId, approverId, SEED_TIME],
+      `UPDATE approval_request SET status = 'approved', decided_by = $2, decided_at = $3 WHERE id = $1`,
+      [request.rows[0].id, approverId, SEED_TIME],
     );
     await client.query(
       `UPDATE kb_document_version SET status = 'approved', approved_by = $2, approved_at = $3 WHERE id = $1`,
