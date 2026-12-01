@@ -82,6 +82,8 @@ Cập nhật bằng skill `session-retro`. Định dạng: `[tag] điều xảy 
 - [quy-trình] Hai PR cùng xanh, một cần e2e: merge PR đã đạt CI + e2e trước, `sync:main` PR còn lại rồi chạy e2e một lần trên bản gộp.
 - [lỗi] DEMO-01 chập chờn "không thấy `Xem lô #n`": Playwright `selectOption` phát `change` cả khi giá trị không đổi (React gọi `onChange`), trang đặt `loaded=false` mà effect không chạy lại → suy trạng thái tải từ khóa dữ liệu đã nhận (`loadedKey === scopeKey`), không reset cờ trong `onChange`.
 - [lỗi] Đề bài ghi 'API trả thêm họ tên' nhưng endpoint chưa tồn tại → grep route trước khi ước lượng. Nhánh tạo từ `origin/main` có upstream là main: `git branch --unset-upstream` rồi `git push -u origin <nhánh>` trước `sync:main --push`.
+- [lỗi] `pg-pool` gỡ bộ bắt `error` khi cho mượn client → mọi `new Pool` đi qua `guardPool`; UI đừng gọi API mà vai không có grant (403 ghi `authz.denied`): rẽ theo vai trước.
+- [lỗi] Vitest chạy hàm do hook trả về làm teardown: `beforeEach(() => spy.mockClear())` trả chính spy → gọi lại hàm gốc mất `this` (`TypeError ... 'context'` trong `Logger.warn`); luôn viết thân hook trong `{}`.
 - [quy-trình] Bảng truy vết do scout lập: script khớp `tệp:dòng` không chứng minh đủ AC → soát thân ca ở dòng trích dẫn mỏng trước khi ghi «Có test».
 - [lỗi] Kết luận «chưa thấy số đo NFR-08» sai vì chỉ grep `docs/`: số đo bench nằm trong mô tả PR #121 → tìm cả `gh pr view` trước khi ghi thiếu bằng chứng.
 - [lỗi] DEP-02/03: công cụ Bash nuốt một nửa dấu gạch chéo ngược trong heredoc (python biến \r thành CR thật trong deploy.sh) → vá script shell bằng Edit hoặc ghép byte, rồi `sh -n` và xem lại dòng sửa.

@@ -7,6 +7,7 @@ import {
   type Resource,
   type RoleCode,
   StaffDirectoryPort,
+  presentPii,
 } from '../../auth';
 import { AttachmentPort } from '../../files';
 import {
@@ -22,10 +23,11 @@ import {
 } from '../../platform';
 import { ConfigReader } from '../cfg';
 import { NotificationPort, noticeScope } from '../ntf';
-import { ProjectReader } from '../res';
+import { PersonNameReader, ProjectReader } from '../res';
 import {
   type AssignResponderDto,
   type CloseIncidentDto,
+  type ConfirmerListDto,
   type DesignateConfirmerDto,
   type DowngradeDecisionDto,
   type DowngradeRequestDto,
@@ -66,6 +68,14 @@ const OPEN_STATES: readonly IncidentStatus[] = [
   'recovered',
 ];
 const WORKING_STATES: readonly IncidentStatus[] = ['open', 'in_progress'];
+/** States in which the board may still choose or change who confirms recovery. */
+const CONFIRMER_STATES: readonly string[] = [...WORKING_STATES, 'pending_downgrade'];
+
+function assertConfirmerOpen(status: string): void {
+  if (!CONFIRMER_STATES.includes(status)) {
+    throw conflict('Không đổi được người xác nhận ở trạng thái này', `trạng thái ${status}`);
+  }
+}
 
 export const CLEARANCE_KEY = 'incident.external_clearance_types';
 export const CONTACT_KEY = 'emergency.contact_phone';
@@ -104,6 +114,7 @@ export class IncidentService {
     private readonly config: ConfigReader,
     private readonly notify: NotificationPort,
     private readonly projects: ProjectReader,
+    private readonly names: PersonNameReader,
     private readonly clock: Clock,
   ) {}
 
@@ -403,6 +414,36 @@ export class IncidentService {
     return this.detail(actor, id);
   }
 
+  /**
+   * `GET /incidents/{id}/confirmers` (QA-13): the accounts `designateConfirmer` would accept,
+   * with the full name only (D-022: it stays inside the system and is never written to audit or logs).
+   */
+  async confirmers(actor: Actor, id: string, requestId?: string): Promise<ConfirmerListDto> {
+    const row = await this.requireRef(id);
+    await this.enforcer.authorize(
+      actor,
+      'incident.designate_confirmer',
+      this.resource(row.building_id, row.id),
+      requestId,
+    );
+    const roles = [...new Set(actor.assignments.map((a) => a.role))];
+    return this.tx.run(async (tx) => {
+      const inc = await this.load(tx, id);
+      assertConfirmerOpen(inc.status);
+      const members = await this.staff.membersWithRole(tx, CONFIRMER_ROLES, inc.building_id);
+      const names = await this.names.namesOf(
+        tx,
+        members.map((m) => m.personId),
+      );
+      return {
+        items: members.map((m) => ({
+          user_id: m.userId,
+          full_name: presentPii(roles, 'full_name', names.get(m.personId)),
+        })),
+      };
+    });
+  }
+
   async designateConfirmer(
     actor: Actor,
     id: string,
@@ -420,12 +461,7 @@ export class IncidentService {
       const replay = await this.claim(tx, actor, req, { id, ...input });
       if (replay !== undefined) return;
       const inc = await this.load(tx, id, true);
-      if (!['open', 'in_progress', 'pending_downgrade'].includes(inc.status)) {
-        throw conflict(
-          'Không đổi được người xác nhận ở trạng thái này',
-          `trạng thái ${inc.status}`,
-        );
-      }
+      assertConfirmerOpen(inc.status);
       const ok = await this.staff.userIdsWithRole(tx, CONFIRMER_ROLES, inc.building_id);
       if (!ok.includes(input.user_id)) throw invalid('user_id', 'NOT_ELIGIBLE_CONFIRMER');
       await this.update(tx, inc.id, { recovery_confirmer_id: input.user_id });

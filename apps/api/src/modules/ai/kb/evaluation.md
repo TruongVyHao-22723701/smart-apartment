@@ -31,8 +31,9 @@ chối đúng bằng baseline. Theo success-criteria §5.2, công bố lý do Re
 
 ## Giới hạn và việc tiếp theo
 
-- FTS `simple` không chuẩn hóa dấu, không hiểu đồng nghĩa, yêu cầu tất cả từ
-  truy vấn có mặt trong cùng đoạn; chỉ lấy tối đa 5 phiên bản đích. Từ chối
+- FTS `simple` không chuẩn hóa dấu, không hiểu đồng nghĩa; chỉ lấy tối đa 5 phiên bản đích.
+  Ngưỡng khớp (QA-33, PROPOSAL; số liệu bảng trên đo trước thay đổi này): câu tới 4 từ khóa cần đủ
+  mọi từ, câu dài hơn cần ít nhất 3/4 trong cùng một đoạn; có thể trích đoạn gần chủ đề cho câu dài. Từ chối
   thiếu căn cứ thay vì tự sinh đáp án. Giao diện hiển thị phải coi answer là văn bản.
 - Bộ chặn từ khóa bảo thủ, có thể từ chối cả câu hỏi chung hoặc dữ liệu căn mình;
   câu riêng tư được hướng sang BQL/tra cứu thường. Không khẳng định bộ luật bao phủ

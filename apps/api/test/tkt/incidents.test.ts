@@ -587,6 +587,80 @@ describe.skipIf(!hasDb)('EMG incidents (T08-S10)', { timeout: 120_000 }, () => {
 
   // -------------------------------------------------------- outside clearance
 
+  describe('QA-13: choosing the recovery confirmer by name', () => {
+    type Item = { user_id: string; full_name: string | null };
+
+    it('BQL thấy đúng tài khoản BQL/Kỹ thuật đang hoạt động của tòa, chỉ mã và họ tên', async () => {
+      const id = await open(guard);
+      const gone = await newSession('TECH', { building: buildingA });
+      const bqlB = await newSession('BQL_HEAD', { building: buildingB });
+      await owner.query(`UPDATE user_account SET status = 'disabled' WHERE id = $1`, [gone.userId]);
+      await owner.query(`UPDATE person SET full_name = $2 WHERE id = $1`, [
+        tech.personId,
+        `Kỹ thuật ${tag}`,
+      ]);
+      const res = await get(bqlA, `/incidents/${id}/confirmers`).expect(200);
+      const items = res.body.items as Item[];
+      // Minimal fields only: no contact, no person id, no role.
+      expect(items.find((p) => p.user_id === tech.userId)).toStrictEqual({
+        user_id: tech.userId,
+        full_name: `Kỹ thuật ${tag}`,
+      });
+      for (const item of items) expect(Object.keys(item).sort()).toEqual(['full_name', 'user_id']);
+      const ids = items.map((p) => p.user_id);
+      // A project-wide head reaches every building, as `recovery-confirmer` accepts them.
+      for (const ok of [tech, tech2, bqlA, bql]) expect(ids).toContain(ok.userId);
+      for (const other of [techB, bqlB, gone, guard, hcA, bqt, res1]) {
+        expect(ids).not.toContain(other.userId);
+      }
+      await get(bql, `/incidents/${id}/confirmers`).expect(200);
+    });
+
+    it('vai khác bị 403, BQL tòa khác và hồ sơ không có bị 404, chưa đăng nhập 401', async () => {
+      const id = await open(guard);
+      const bqlB = await newSession('BQL_HEAD', { building: buildingB });
+      for (const s of [hcA, hcB, tech, techB, guard, bqt, res1]) {
+        await get(s, `/incidents/${id}/confirmers`).expect(403);
+      }
+      const away = await get(bqlB, `/incidents/${id}/confirmers`).expect(404);
+      expect(away.body.items).toBeUndefined();
+      await get(bqlA, `/incidents/999999999/confirmers`).expect(404);
+      await get(bqlA, `/incidents/abc/confirmers`).expect(404);
+      await http().get(`/api/v1/incidents/${id}/confirmers`).expect(401);
+    });
+
+    it('vai hết hạn không vào danh sách; BQL tòa khác kiêm Kỹ thuật tòa này vẫn bị 404', async () => {
+      const id = await open(guard);
+      const expired = await newSession('TECH', { building: buildingA });
+      const mixed = await newSession('BQL_HEAD', { building: buildingB });
+      // The day before the clock's business day.
+      await owner.query(`UPDATE role_assignment SET valid_to = '2026-11-01' WHERE user_id = $1`, [
+        expired.userId,
+      ]);
+      await owner.query(
+        `INSERT INTO role_assignment (user_id, role_code, scope, building_id, valid_from, granted_by)
+         VALUES ($1, 'TECH', 'building', $2, '2026-01-01', $1)`,
+        [mixed.userId, buildingA],
+      );
+      const res = await get(bqlA, `/incidents/${id}/confirmers`).expect(200);
+      const ids = (res.body.items as Item[]).map((p) => p.user_id);
+      expect(ids).not.toContain(expired.userId);
+      // Listed as a Technician of this building, while their head role is for another one.
+      expect(ids).toContain(mixed.userId);
+      await get(mixed, `/incidents/${id}/confirmers`).expect(404);
+    });
+
+    it('không trả danh sách khi hết đổi được người xác nhận', async () => {
+      const id = await open(guard);
+      await recovered(id);
+      await get(bqlA, `/incidents/${id}/confirmers`).expect(409);
+      await post(bql, `/incidents/${id}/close`).expect(200);
+      await get(bqlA, `/incidents/${id}/confirmers`).expect(409);
+    });
+  });
+
+  // ---------------------------------------------------------------- D-077
+
   describe('D-077: types that need an outside clearance', () => {
     it('PCCC bị chặn đóng khi thiếu bằng chứng; có bằng chứng thì đóng được', async () => {
       const id = await open(guard, { incident_type: 'fire' });
