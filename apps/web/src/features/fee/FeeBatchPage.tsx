@@ -14,6 +14,7 @@ import {
 } from '../../ui';
 import { useSession } from '../auth/session';
 import { createSessionApi } from '../auth/session-api';
+import { useUnits } from '../pay/pay-common';
 import {
   BATCH_STATUS,
   NOTICE_LABEL,
@@ -354,6 +355,10 @@ function BatchDetail({
     return () => abort.abort();
   }, [api, id, revision]);
 
+  // Flat codes for the labels; a role that cannot read them keeps the id.
+  const { units } = useUnits(api, batch?.building_id ?? '');
+  const unitCode = (unitId: string) => units.find((u) => u.id === unitId)?.label ?? unitId;
+
   const issuing = batch?.issue_state === 'issuing';
   useEffect(() => {
     if (!issuing) return;
@@ -428,7 +433,7 @@ function BatchDetail({
           {blocked.length > 0 && (
             <p>
               {blocked.length} căn thiếu diện tích nên chưa có thông báo (mã căn:{' '}
-              {blocked.join(', ')}). Bổ sung hồ sơ căn rồi lập lại dự thảo.
+              {blocked.map(unitCode).join(', ')}). Bổ sung hồ sơ căn rồi lập lại dự thảo.
             </p>
           )}
         </div>
@@ -501,7 +506,7 @@ function BatchDetail({
           {notices.map((n) => (
             <li key={n.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
               <div>
-                <p className="font-medium">Căn {n.unit_id}</p>
+                <p className="font-medium">Căn {unitCode(n.unit_id)}</p>
                 <p className="text-sm text-slate-600">
                   {formatVnd(n.total_vnd)}
                   {n.due_date ? ` · hạn ${n.due_date}` : ''}
@@ -515,7 +520,7 @@ function BatchDetail({
                   aria-pressed={editing === n.id}
                   onClick={() => setEditing(editing === n.id ? '' : n.id)}
                 >
-                  {editable ? 'Sửa' : 'Xem'} căn {n.unit_id}
+                  {editable ? 'Sửa' : 'Xem'} căn {unitCode(n.unit_id)}
                 </Button>
               </div>
             </li>
@@ -527,6 +532,7 @@ function BatchDetail({
           key={editing}
           api={api}
           id={editing}
+          unitCode={unitCode}
           editable={editable}
           busy={busy}
           run={run}
@@ -544,9 +550,11 @@ function NoticePanel({
   busy,
   run,
   onSaved,
+  unitCode,
 }: {
   api: Api;
   id: string;
+  unitCode: (unitId: string) => string;
   editable: boolean;
   busy: boolean;
   run: Run;
@@ -639,10 +647,10 @@ function NoticePanel({
 
   return (
     <section
-      aria-label={`Thông báo căn ${notice.unit_id}`}
+      aria-label={`Thông báo căn ${unitCode(notice.unit_id)}`}
       className="space-y-4 rounded-lg border border-slate-300 p-4"
     >
-      <h3 className="text-lg font-semibold">Thông báo phí căn {notice.unit_id}</h3>
+      <h3 className="text-lg font-semibold">Thông báo phí căn {unitCode(notice.unit_id)}</h3>
       <p className="font-medium">{notice.label || `Thông báo phí ${NOTICE_LABEL}`}</p>
       <ProblemNotice problem={problem} />
       <form onSubmit={save} className="space-y-4">

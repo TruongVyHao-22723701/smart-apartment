@@ -77,10 +77,14 @@ export async function call<T>(
   if (!page.url().startsWith('http')) await page.goto('/');
   return page.evaluate(
     async ({ method, path, body, key }) => {
+      const csrf = decodeURIComponent(
+        /(?:^|; )__Host-sa_csrf=([^;]*)/.exec(document.cookie)?.[1] ?? '',
+      );
       const response = await fetch(`/api/v1${path}`, {
         method,
         cache: 'no-store',
         headers: {
+          ...(method === 'GET' ? {} : { 'X-CSRF-Token': csrf }),
           ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
           ...(method === 'GET' ? {} : { 'Idempotency-Key': key }),
         },
@@ -166,7 +170,14 @@ export async function upload(page: Page, purpose: string, buildingId?: string): 
       form.set('file', new Blob([new Uint8Array(bytes)], { type: 'image/png' }), 'a.png');
       form.set('purpose', purpose);
       if (buildingId) form.set('building_id', buildingId);
-      const response = await fetch('/api/v1/files', { method: 'POST', body: form });
+      const csrf = decodeURIComponent(
+        /(?:^|; )__Host-sa_csrf=([^;]*)/.exec(document.cookie)?.[1] ?? '',
+      );
+      const response = await fetch('/api/v1/files', {
+        method: 'POST',
+        headers: { 'X-CSRF-Token': csrf },
+        body: form,
+      });
       return { status: response.status, body: await response.json() };
     },
     { bytes: [...png()], purpose, buildingId },
@@ -231,7 +242,9 @@ export const FIRST_BACK = 11;
 
 export async function ensurePeriods(c: Cast): Promise<Period[]> {
   const sys = await c.as('sysadmin');
-  const have = await list<Period>(sys, '/billing-periods');
+  // finding QA-01: the system admin opens periods (QT-03) but may not list them.
+  const acc = await c.as('ketoan');
+  const have = await list<Period>(acc, '/billing-periods');
   const codes = new Set(have.map((p) => p.code));
   const newest =
     have
@@ -242,7 +255,7 @@ export async function ensurePeriods(c: Cast): Promise<Period[]> {
     const code = month(back);
     if (!codes.has(code) && code > newest) await api(sys, 'POST', '/billing-periods', { code });
   }
-  return list<Period>(sys, '/billing-periods');
+  return list<Period>(acc, '/billing-periods');
 }
 
 export async function period(c: Cast, back: number): Promise<Period> {
