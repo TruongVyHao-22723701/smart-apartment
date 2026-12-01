@@ -126,6 +126,16 @@ describe('UF-K1 accountant', () => {
     expect(await screen.findByText('Đã lập xong dự thảo.')).toBeTruthy();
   });
 
+  it('keeps the batch list when a change event repeats the chosen period or building', async () => {
+    show();
+    await screen.findByRole('button', { name: 'Xem lô #5' });
+    fireEvent.change(screen.getByLabelText('Kỳ thanh toán'), { target: { value: '7' } });
+    fireEvent.change(screen.getByLabelText('Tòa nhà'), { target: { value: '1' } });
+    // Nothing is refetched for an unchanged scope, so the list must not fall back to "loading".
+    expect(screen.getByRole('button', { name: 'Xem lô #5' })).toBeTruthy();
+    expect(screen.queryByText('Đang tải dữ liệu…')).toBeNull();
+  });
+
   it('shows warnings, reject reason and submit on a draft batch', async () => {
     show();
     fireEvent.click(await screen.findByRole('button', { name: 'Xem lô #5' }));
