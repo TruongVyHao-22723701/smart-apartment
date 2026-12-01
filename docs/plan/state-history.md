@@ -5,6 +5,7 @@ Thêm dòng mới ở đầu mục 1 khi kết thúc task; `STATE.md` chỉ gi�
 
 ## 1. Nhật ký
 - 01/12/2026: coordinator lần 10: merge #200 (handoff lần 9 + `scripts/pr_watch.sh`); STATE viết lại theo `main` sau #198; #195/#199 do session riêng hoàn tất.
+- 01/12/2026: sửa 2 lỗi chặn demo (`claude/fix-demo-blockers`): QA-11 `/auth/me` suy vai RESIDENT từ cư trú còn hiệu lực (bỏ dòng RESIDENT trong `role_assignment`), QA-02 màn lô phí cho BQT_REP không cần danh sách kỳ/tòa; không đổi quyền, không migration.
 - 01/12/2026: S15-1 siết (#195): người được giao việc còn mở không tự cấp mã QR (403 `QR_ISSUE_ASSIGNEE`), không ai quét mã mình cấp (`asset_qr.created_by`); mã ca của kế hoạch chỉ sáng/chiều/đêm; demo-03 thêm bước quét (chưa chạy e2e).
 - 01/12/2026: S15-1 bổ sung (#195): quét đúng (hoặc mã tay + ảnh) chuyển work order `assigned → in_progress`, nộp checklist khi chưa quét → 409 `QR_SCAN_REQUIRED`; việc quá hạn quét được trong giờ ca ngày sau (PROPOSAL theo D-081); còn mở: Kỹ thuật có quyền tạo mã nên tự quét từ xa được.
 - 01/12/2026: S14-4 + S15-1 (`claude/s14-4-s15-1`, chờ CI/merge): nhập bù và nhật ký chốt (`/gate/logs`), báo cáo `qr-scans`, QR thiết bị trong MNT (sinh/thay, quét đúng người/thiết bị/ca, QR hỏng + ảnh), kịch bản DEMO-03/04 và hạn chế FR-QR-12 (`docs/evaluation/demo-03-04-qr-v0.1.md`). Còn mở: SD-08/CR-002 (quét chưa bắt buộc trước khi nộp), retention `gate_scan_log`, nghiệm thu thiết bị thật.

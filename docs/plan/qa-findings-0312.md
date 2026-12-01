@@ -5,8 +5,8 @@ giao diện. Dữ liệu tổng hợp (D-022). Cập nhật 01/12/2026, trên `m
 
 ## Lỗi chặn demo
 
-- **Chặn, chưa ai sửa:** QA-11 (cư dân mới không có menu), QA-02 (bước tùy chọn "BQT duyệt").
-- **Đã xử lý ở PR #195:** QA-16 (quét QR thiết bị; `demo-03.spec.ts` đã thêm bước quét, mã do BQL cấp), QA-28
+- **Đã sửa ở #199:** QA-11 (cư dân mới không có menu), QA-02 (bước tùy chọn "BQT duyệt").
+- **Đã xử lý ở #195:** QA-16 (quét QR thiết bị; `demo-03.spec.ts` đã thêm bước quét, mã do BQL cấp), QA-28
   (nhập bù tại chốt).
 - **Chuẩn bị trước buổi demo:** QA-17 (duyệt kế hoạch bảo trì trước 1 ngày), QA-19 (tài khoản `doimatkhau` có thể nhận
   việc bảo trì), QA-30 (nạp tài liệu FAQ), QA-31 (tạo tiện ích), QA-12 (tra mã tài khoản Kỹ thuật).
@@ -16,7 +16,7 @@ giao diện. Dữ liệu tổng hợp (D-022). Cập nhật 01/12/2026, trên `m
 | ID | DEMO | Mức độ | Tái hiện | Tệp liên quan | Trạng thái |
 |---|---|---|---|---|---|
 | QA-01 | 01 | Thấp | `sysadmin` mở "Chỉ số nước": `GET /billing-periods` trả 403, ô kỳ trống và báo lỗi, dù vai này là người "Mở kỳ" (QT-03). Chưa đổi quyền. | `apps/api/src/modules/mtr/period.service.ts`, `apps/web/src/features/meter/MeterPage.tsx` | Chưa sửa (quyền: cần quyết định) |
-| QA-02 | 01 | Chặn (bước tùy chọn "BQT duyệt") | `bqt` mở "Thông báo phí": báo không có quyền, ô kỳ và tòa trống, không mở được lô nào dù `GET /fee-batches/{id}` đọc được. Khi bật duyệt BQT, không bấm được "Ban quản trị duyệt". | `apps/web/src/features/fee/FeeBatchPage.tsx`; quyền đọc kỳ/tòa của `BQT_REP` | Chưa sửa (quyền: cần quyết định) |
+| QA-02 | 01 | Chặn (bước tùy chọn "BQT duyệt") | `bqt` mở "Thông báo phí": báo không có quyền, ô kỳ và tòa trống, không mở được lô nào dù `GET /fee-batches/{id}` đọc được. Khi bật duyệt BQT, không bấm được "Ban quản trị duyệt". | `apps/web/src/features/fee/FeeBatchPage.tsx`; quyền đọc kỳ/tòa của `BQT_REP` | Đã sửa ở #199 (FE, không đổi quyền; BQT thấy mã kỳ/tòa dạng số) |
 | QA-03 | 01 | Cao | Vai toàn dự án (`ketoan`) mở "Chỉ số nước": chỉ tải 100/122 đồng hồ và 100 chỉ số mỗi kỳ; không chọn được cuối tòa B, nhãn hiện `#id`. | `apps/web/src/features/meter/MeterPage.tsx` | Đã sửa (đi hết `next_cursor`) |
 | QA-04 | 01 | Vừa | Lưu một chỉ số xong, ảnh cũ vẫn hiện như đã chọn; lần lưu tiếp báo "Vui lòng bổ sung ảnh". | `apps/web/src/features/meter/MeterPage.tsx` | Đã sửa (đặt lại ô ảnh) |
 | QA-05 | 01 | Vừa | Màn lô phí hiện "Căn {mã số}" (ví dụ "Căn 1") thay cho mã căn. | `apps/web/src/features/fee/FeeBatchPage.tsx` | Đã sửa (mã căn, giữ mã số nếu vai không đọc được) |
@@ -25,12 +25,12 @@ giao diện. Dữ liệu tổng hợp (D-022). Cập nhật 01/12/2026, trên `m
 | QA-08 | 01, 07 | Thấp | Hồ sơ cư trú: tạo quan hệ phải gõ "Mã cá nhân"; danh sách và hộp duyệt chỉ hiện `#người / #căn`. | `apps/web/src/features/res/ResidencyPage.tsx` | Chưa sửa |
 | QA-09 | mọi | Vừa | API thoát hẳn (`Unhandled 'error' event: Connection terminated unexpectedly`) khi kết nối PostgreSQL bị cắt (gặp lúc reset DB khi API đang chạy). Sản xuất: khởi động lại DB làm sập tiến trình API. | `apps/api` (pg client của job/scheduler) | Chưa sửa |
 | QA-10 | 01 | Thấp | "Chạy nhắc nợ" có lần chạy quá 10 giây (lần khác khoảng 2 giây); chưa rõ nguyên nhân. | `apps/api/src/modules/pay` (debt reminders) | Chưa sửa (theo dõi) |
-| QA-11 | 07 (và mọi DEMO dùng cư dân mới) | Chặn | HC tạo cá nhân + quan hệ, BQL duyệt, QT tạo tài khoản và đặt lại mật khẩu; cư dân đăng nhập thấy "Chưa có vai trò được hỗ trợ": không có menu/màn cư dân (phí, xe, QR). API vẫn cho phép (quyền suy từ cư trú) nhưng `/auth/me` chỉ đọc `role_assignment`; QT không cấp được vai `RESIDENT` (422). Chỉ `cudan` của seed dùng được. Chiều ngược lại cần kiểm: `cudan` hết cư trú vẫn còn dòng vai nên vẫn thấy menu. | `apps/api/src/auth/auth.service.ts` (`me`), `apps/web/src/app/RoleShell.tsx` | Chưa sửa (auth: cần phiên riêng, ưu tiên 1) |
+| QA-11 | 07 (và mọi DEMO dùng cư dân mới) | Chặn | HC tạo cá nhân + quan hệ, BQL duyệt, QT tạo tài khoản và đặt lại mật khẩu; cư dân đăng nhập thấy "Chưa có vai trò được hỗ trợ": không có menu/màn cư dân (phí, xe, QR). API vẫn cho phép (quyền suy từ cư trú) nhưng `/auth/me` chỉ đọc `role_assignment`; QT không cấp được vai `RESIDENT` (422). Chỉ `cudan` của seed dùng được. Chiều ngược lại cần kiểm: `cudan` hết cư trú vẫn còn dòng vai nên vẫn thấy menu. | `apps/api/src/auth/auth.service.ts` (`me`), `apps/web/src/app/RoleShell.tsx` | Đã sửa ở #199 (`/auth/me` và tạo phản ánh theo cư trú) |
 | QA-12 | 02 | Cao | CSKH phân công phải gõ "Mã tài khoản Kỹ thuật" dạng số và không có màn tra; mã chỉ thấy ở "Tài khoản và vai trò" của QT. | `features/tkt/TicketDetail.tsx`; cần API danh sách kỹ thuật | Chưa sửa (API/quyền) |
 | QA-13 | 02 | Vừa | Mở hồ sơ sự cố phải gõ mã số tòa; chỉ định người xác nhận phục hồi phải gõ mã số tài khoản. | `features/tkt/IncidentPage.tsx` | Chưa sửa |
 | QA-14 | 02 | Thấp | Web không có thao tác liên kết ticket khẩn với hồ sơ sự cố hay thêm người ứng cứu, dù API có `/incidents/{id}/links` và `/responders`. | `features/tkt/IncidentPage.tsx` | Chưa sửa |
 | QA-15 | 02 | Thấp | CSKH mặc định lọc "Mới" nên ticket "Mở lại" không hiện; ô căn của cư dân hiện "Căn #id" (thấy khi đọc mã). | `features/tkt/TicketPage.tsx` | Chưa sửa |
-| QA-16 | 03 | Chặn (chờ #195) | Không có bước quét QR thiết bị (không màn, không API) nên SC-201 chưa kiểm được. | `features/mnt`, `modules/mnt` | Đã xử lý ở #195 (demo-03 thêm bước quét; chưa chạy e2e) |
+| QA-16 | 03 | Chặn (chờ #195) | Không có bước quét QR thiết bị (không màn, không API) nên SC-201 chưa kiểm được. | `features/mnt`, `modules/mnt` | Đã xử lý ở #195 (demo-03 thêm bước quét; e2e đạt ở run 46588521564) |
 | QA-17 | 03 | Cao (phải chuẩn bị trước) | Duyệt kế hoạch hiệu lực hôm nay sau lần chạy 00:05 thì cả ngày không sinh việc; không nút/API chạy lại. Theo mã (chưa chạy thử): hôm sau việc sinh với hạn hôm qua rồi bị gắn quá hạn lúc 00:15. Cách né: lập và duyệt trước một ngày, hiệu lực ngày mai. | `modules/mnt/mnt-jobs.service.ts` | Chưa sửa |
 | QA-18 | 03 | Cao | Không từ chối "sai ca": `shift` chỉ là nhãn, nộp checklist không kiểm ca. #195 đề xuất "đúng ca" = giờ ca. | `modules/mnt/task.service.ts` | Đã xử lý ở #195 (quét kiểm giờ ca; mã ca giới hạn sáng/chiều/đêm) |
 | QA-19 | 03 | Cao | Việc bảo trì tự giao cho Kỹ thuật tòa A ít việc nhất, có thể là seed `doimatkhau` (bắt đổi mật khẩu): `kythuat.toa-a` không thấy việc, không có màn/API giao lại. Dễ gặp nếu diễn DEMO-02 trước. | `db/seed/data.mjs`, `modules/mnt/mnt-jobs.service.ts` | Chưa sửa (cần quyết định seed) |

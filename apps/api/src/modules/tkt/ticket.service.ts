@@ -115,7 +115,11 @@ export class TicketService {
     req: RequestInfo,
     opts: { action?: string; urgent?: boolean } = {},
   ): Promise<TicketDto> {
-    const onBehalf = actor.assignments.every((a) => a.role !== 'RESIDENT');
+    // Staff file on behalf of a resident unless the flat is their own. Who lives where comes from
+    // Policy (effective residency), not from role_assignment: a new resident has no row there.
+    const homes = await this.enforcer.scopeFor(actor, 'ticket.create');
+    const ownFlat = homes.kind === 'units' && homes.ids.includes(input.unit_id ?? '');
+    const onBehalf = !ownFlat && actor.assignments.some((a) => a.role !== 'RESIDENT');
     const action = opts.action ?? (onBehalf ? 'ticket.create_on_behalf' : 'ticket.create');
     await this.enforcer.authorizeAction(actor, action, req.requestId);
     let resource: Resource;
