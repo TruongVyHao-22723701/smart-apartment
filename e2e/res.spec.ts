@@ -54,7 +54,13 @@ test('HC creates a residency and a different BQL user approves it (DEMO-07)', as
     await login(checker, 'bql');
     await checker.getByRole('link', { name: 'Hồ sơ căn và cư trú' }).click();
     await checker.getByRole('button', { name: `Duyệt #${relation.id}`, exact: true }).click();
+    // This step failed once without a cause on record (run 46639197626): say what the server answered.
+    const decided = checker.waitForResponse((r) =>
+      r.url().endsWith(`/residencies/${relation.id}/approve`),
+    );
     await checker.getByRole('button', { name: 'Xác nhận', exact: true }).click();
+    const decision = await decided;
+    expect(decision.status(), await decision.text()).toBe(200);
     await expect(checker.getByText('Máy chủ đã lưu thay đổi.')).toBeVisible();
     await expect(
       checker.getByRole('button', { name: `Duyệt #${relation.id}`, exact: true }),
