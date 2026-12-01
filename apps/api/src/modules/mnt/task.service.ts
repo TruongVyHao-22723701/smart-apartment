@@ -3,6 +3,7 @@ import { type Actor, PolicyEnforcer, PolicyPort } from '../../auth';
 import { AttachmentPort } from '../../files';
 import { AuditService, Clock, IdempotencyService, TxRunner, type TxContext } from '../../platform';
 import { TicketService, WorkOrderService, type MaintenanceWorkOrder } from '../tkt';
+import { MANUAL_PHOTO_ROLE } from './asset-qr.service';
 import {
   DEFAULT_LIMIT,
   ID,
@@ -136,7 +137,7 @@ export class TaskService {
 
   // -------------------------------------------------------------- checklist
 
-  /** `POST /work-orders/{id}/checklist` (FR-MNT-04, 08). */
+  /** `POST /work-orders/{id}/checklist` (FR-MNT-04, 08); only after the equipment was scanned (D-081, FR-QR-02). */
   async submit(
     actor: Actor,
     id: string,
@@ -150,7 +151,10 @@ export class TaskService {
       const wo = await this.lock(tx, id);
       // Only the assigned Kỹ thuật hands in, whoever else may read the work order.
       if (wo.assignee_id !== actor.userId) throw notFound();
-      if (wo.status !== 'assigned' && wo.status !== 'in_progress')
+      // Every maintenance task has equipment: only the scan (or typed code and photo) leaves `assigned`.
+      if (wo.status === 'assigned')
+        throw conflict('QR_SCAN_REQUIRED', 'Cần quét QR thiết bị trước khi nộp checklist');
+      if (wo.status !== 'in_progress')
         throw conflict('WO_NOT_OPEN', 'Work order đã nộp hoặc đã xác nhận');
       const task = await this.taskOf(tx, wo);
       const items = await tx.db
@@ -267,6 +271,7 @@ export class TaskService {
         objectType: WO_TYPE,
         objectId: wo.id,
         buildingId: ref.buildingId,
+        ...(wo.qr_exception ? { after: { qr_exception_confirmed: true } } : {}),
         correlationId: req.requestId,
       });
       await finish(this.idempotency, tx, req, 200, wo.id);
@@ -467,6 +472,7 @@ export class TaskService {
       .orderBy('i.seq')
       .execute();
     const records = await this.workOrders.contractorRecords(tx, wo.id);
+    const files = await this.attachments.list(tx, WO_TYPE, wo.id);
     return {
       id: wo.id,
       building_id: wo.building_id,
@@ -475,6 +481,9 @@ export class TaskService {
       assignee_id: wo.assignee_id,
       result: wo.result,
       confirmed_by: wo.confirmed_by,
+      qr_exception: wo.qr_exception,
+      qr_exception_confirmed_by: wo.qr_exception_confirmed_by,
+      qr_photo_file_id: files.filter((f) => f.role === MANUAL_PHOTO_ROLE).at(-1)?.fileId ?? null,
       task: this.taskDto(task, wo.id, this.clock.today()),
       checklist: items as ChecklistResultDto[],
       contractor_records: records.map((r) => ({

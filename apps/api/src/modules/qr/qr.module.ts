@@ -9,6 +9,8 @@ import { MoveRequestService } from './move-request.service';
 import { QR_HASH_KEY } from './qr.module-tokens';
 import { QrSettings } from './qr.settings';
 import { QrResidencyEndedHandler } from './residency-ended.handler';
+import { GateLogController } from './gate-log.controller';
+import { GateLogService } from './gate-log.service';
 
 /**
  * QR (layer L3, data-model §6A, TableGroup `access`): guest/shipper passes (S14-1), move requests (S14-2) and
@@ -26,12 +28,13 @@ export class QrModule {
     return {
       module: QrModule,
       imports: [auth, space, cfg],
-      controllers: [AccessPassController, MoveRequestController, GateController],
+      controllers: [AccessPassController, MoveRequestController, GateController, GateLogController],
       providers: [
         AccessPassService,
         MoveRequestService,
         GateService,
         GateScanService,
+        GateLogService,
         QrSettings,
         QrResidencyEndedHandler,
         { provide: QR_HASH_KEY, useValue: hashKey },

@@ -124,9 +124,19 @@ describe('MaintenancePage', () => {
     ).toBeTruthy();
   });
 
-  it('blocks checklist submit without the required photo', async () => {
+  it('offers the scan instead of the checklist until the equipment was scanned', async () => {
     as('TECH');
     serve(wo('assigned'));
+    renderAt('/maintenance/work-orders/7');
+    const link = await screen.findByRole('link', { name: 'Quét QR để mở checklist' });
+    expect(link.getAttribute('href')).toBe('/maintenance/scan?work_order=7');
+    expect(screen.queryByRole('button', { name: 'Gửi checklist' })).toBeNull();
+    expect(screen.queryByText(/Kiểm tra áp suất/)).toBeNull();
+  });
+
+  it('blocks checklist submit without the required photo', async () => {
+    as('TECH');
+    serve(wo('in_progress'));
     renderAt('/maintenance/work-orders/7');
     await screen.findByText(/Kiểm tra áp suất/);
     fireEvent.click(screen.getByLabelText('Đạt'));
@@ -137,7 +147,7 @@ describe('MaintenancePage', () => {
 
   it('blocks checklist submit while an item is unanswered', async () => {
     as('TECH');
-    serve(wo('assigned'));
+    serve(wo('in_progress'));
     renderAt('/maintenance/work-orders/7');
     await screen.findByText(/Kiểm tra áp suất/);
     fireEvent.click(screen.getByRole('button', { name: 'Gửi checklist' }));

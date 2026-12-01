@@ -46,7 +46,7 @@ export function PlanForm({
   const [assetId, setAssetId] = useState('');
   const [interval, setIntervalDays] = useState('30');
   const [effective, setEffective] = useState('');
-  const [shift, setShift] = useState('');
+  const [shift, setShift] = useState<'' | 'morning' | 'afternoon' | 'night'>('');
   const [items, setItems] = useState<Item[]>([{ key: 1, text: '', photo_required: false }]);
   const next = useRef(2);
   const [error, setError] = useState('');
@@ -63,8 +63,6 @@ export function PlanForm({
     if (!Number.isInteger(days) || days < 1 || days > 3650)
       return setError('Chu kỳ phải từ 1 đến 3650 ngày.');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(effective)) return setError('Vui lòng chọn ngày hiệu lực.');
-    if (shift && !/^[A-Za-z0-9_]{1,20}$/.test(shift))
-      return setError('Mã ca chỉ gồm chữ, số, gạch dưới (tối đa 20 ký tự).');
     if (items.some((i) => !i.text.trim())) return setError('Mỗi mục checklist cần có nội dung.');
     setError('');
     setBusy(true);
@@ -115,12 +113,16 @@ export function PlanForm({
         value={effective}
         onChange={(e) => setEffective(e.target.value)}
       />
-      <TextField
-        label="Mã ca giao việc (tùy chọn)"
-        maxLength={20}
+      <SelectField
+        label="Ca giao việc (tùy chọn)"
         value={shift}
-        onChange={(e) => setShift(e.target.value)}
-      />
+        onChange={(e) => setShift(e.target.value as typeof shift)}
+      >
+        <option value="">Cả ngày</option>
+        <option value="morning">Ca sáng</option>
+        <option value="afternoon">Ca chiều</option>
+        <option value="night">Ca đêm</option>
+      </SelectField>
       <fieldset className="space-y-3">
         <legend className="font-medium">Checklist</legend>
         {items.map((i, idx) => (

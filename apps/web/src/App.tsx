@@ -18,10 +18,12 @@ import { ResidentFeePage } from './features/fee/ResidentFeePage';
 import { MeterPage } from './features/meter/MeterPage';
 import { IncidentPage } from './features/tkt/IncidentPage';
 import { TicketPage } from './features/tkt/TicketPage';
+import { AssetScanPage } from './features/mnt/AssetScanPage';
 import { MaintenancePage } from './features/mnt/MaintenancePage';
 import { VehiclePage } from './features/vehicle/VehiclePage';
 import { QrPocPage } from './features/qr-poc/QrPocPage';
 import { AccessPassPage } from './features/qr/AccessPassPage';
+import { GateLogPage } from './features/qr/GateLogPage';
 import { PAY_ROUTES } from './features/pay/routes';
 import { GateScanPage } from './features/qr/GateScanPage';
 import { opsRoutes } from './features/ops/routes';
@@ -104,6 +106,10 @@ function SessionRoutes() {
         element={user ? <GateScanPage key={user.id} /> : <Navigate to="/login" replace />}
       />
       <Route
+        path="/gate/logs"
+        element={user ? <GateLogPage key={user.id} /> : <Navigate to="/login" replace />}
+      />
+      <Route
         path="/fee-batches"
         element={user ? <FeeBatchPage key={user.id} /> : <Navigate to="/login" replace />}
       />
@@ -130,6 +136,10 @@ function SessionRoutes() {
       <Route
         path="/maintenance"
         element={user ? <MaintenancePage key={user.id} /> : <Navigate to="/login" replace />}
+      />
+      <Route
+        path="/maintenance/scan"
+        element={user ? <AssetScanPage key={user.id} /> : <Navigate to="/login" replace />}
       />
       <Route
         path="/maintenance/work-orders/:id"

@@ -95,7 +95,7 @@ export class OpsController {
   @Get('reports/:name')
   @ApiOperation({
     summary:
-      'Báo cáo tổng hợp theo vai trò: debt-aging-summary, overdue-tickets, overdue-maintenance, meter-anomalies (FR-AUD-03/04)',
+      'Báo cáo tổng hợp theo vai trò: debt-aging-summary, overdue-tickets, overdue-maintenance, meter-anomalies, water-loss, qr-scans (FR-AUD-03/04)',
   })
   @ApiOkResponse({ type: ReportDto })
   @ApiProblemResponses(400, 401, 403, 404)

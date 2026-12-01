@@ -50,7 +50,7 @@ const info = (req: MntRequest, idempotencyKey?: string): RequestInfo => ({
 /**
  * api-contract §8.8 (FR-MNT-01…09). `SessionOnly` routes check their action(s) in the service, because
  * the permitted actor depends on the object (its building, its assignee) or on which step is pending.
- * The QR routes of the same section belong to S15.
+ * The equipment QR routes are in `AssetQrController`.
  */
 @ApiTags('mnt')
 @Controller()
