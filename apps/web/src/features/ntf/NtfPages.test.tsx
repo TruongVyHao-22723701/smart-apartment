@@ -36,11 +36,19 @@ const alertRow = {
 beforeEach(() => {
   vi.clearAllMocks();
 });
+/** The inbox also reads the push settings (off here; see PushOptIn.test.tsx). */
+const inbox = (items: unknown[]) =>
+  mocked.get.mockImplementation(async (path: string) => ({
+    data:
+      path === '/me/push'
+        ? { enabled: false, eligible: false, public_key: null }
+        : { items, next_cursor: null },
+  }));
 afterEach(cleanup);
 
 describe('RS-21 resident inbox', () => {
   it('lists notices and marks one as read', async () => {
-    mocked.get.mockResolvedValue({ data: { items: [notice], next_cursor: null } });
+    inbox([notice]);
     mocked.post.mockResolvedValue({ data: { read_at: '2026-11-05T02:00:00Z' } });
     render(
       <MemoryRouter>
@@ -57,7 +65,7 @@ describe('RS-21 resident inbox', () => {
   });
 
   it('shows an empty state', async () => {
-    mocked.get.mockResolvedValue({ data: { items: [], next_cursor: null } });
+    inbox([]);
     render(
       <MemoryRouter>
         <ResidentInboxPage />

@@ -206,6 +206,7 @@ export class ReminderService implements OnModuleInit {
         }
         const notice = await this.notify.announce(tx, {
           kind: KIND_GENERAL,
+          pushTopic: 'debt',
           scope: noticeScope.unit(c.unit_id),
           title: 'Nhắc thanh toán công nợ',
           body:

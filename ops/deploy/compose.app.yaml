@@ -46,6 +46,10 @@ services:
       RETENTION_DATABASE_URL: ${SA_RETENTION_PASSWORD:+postgres://sa_retention:${SA_RETENTION_PASSWORD}@db:5432/${POSTGRES_DB:-smart_apartment}}
       AUTH_HASH_KEY: ${AUTH_HASH_KEY:?set AUTH_HASH_KEY}
       APP_ORIGINS: ${APP_ORIGINS:?set APP_ORIGINS to https://<host>}
+      WEB_PUSH_ENABLED: ${WEB_PUSH_ENABLED:-}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       # Cloudflare -> edge Caddy -> app Caddy -> api: trust the private hops only.
       TRUST_PROXY: ${TRUST_PROXY:-uniquelocal}

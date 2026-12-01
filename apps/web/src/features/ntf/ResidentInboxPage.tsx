@@ -4,6 +4,7 @@ import type { components } from '../../api/schema';
 import { ProblemNotice, problemOf, type UiProblem } from '../../app/problems';
 import { Button, DataRegion, LoadMore, StatusBadge, formatVietnamDate } from '../../ui';
 import { createSessionApi } from '../auth/session-api';
+import { PushOptIn } from './PushOptIn';
 
 type Announcement = components['schemas']['AnnouncementDto'];
 
@@ -81,6 +82,7 @@ export function ResidentInboxPage() {
               : 'Bạn đã đọc hết thông báo.'}
         </p>
       </header>
+      <PushOptIn api={api} />
       <ProblemNotice problem={problem} />
       <DataRegion
         state={

@@ -23,6 +23,10 @@ export interface AudienceMember {
 export abstract class AudiencePort {
   /** Effective residencies in the scope, one row per residency, ordered by id. */
   abstract recipients(tx: TxContext, scope: AudienceScope): Promise<AudienceMember[]>;
+  /** Person of a residency that is in force today, or `undefined`. */
+  abstract effectivePersonOf(tx: TxContext, residencyId: string): Promise<string | undefined>;
+  /** Whether the person has any residency in force today. */
+  abstract hasEffectiveResidency(tx: TxContext, personId: string): Promise<boolean>;
   /** Building of a unit, or `undefined` when the unit does not exist. */
   abstract buildingOfUnit(tx: TxContext, unitId: string): Promise<string | undefined>;
   /** Ids of all buildings, ordered. */
@@ -37,15 +41,37 @@ export class PgAudience extends AudiencePort {
     super();
   }
 
-  async recipients(tx: TxContext, scope: AudienceScope): Promise<AudienceMember[]> {
+  /** Residencies in force today: status active and today inside [valid_from, valid_to]. */
+  private effective(tx: TxContext) {
     const today = sql<Date>`${this.clock.today()}::date`;
-    let query = tx.db
+    return tx.db
       .selectFrom('residency as r')
-      .innerJoin('unit as u', 'u.id', 'r.unit_id')
-      .select(['r.id', 'r.person_id', 'r.unit_id', 'r.building_id'])
       .where('r.status', '=', 'active')
       .where('r.valid_from', '<=', today)
-      .where((eb) => eb.or([eb('r.valid_to', 'is', null), eb('r.valid_to', '>=', today)]))
+      .where((eb) => eb.or([eb('r.valid_to', 'is', null), eb('r.valid_to', '>=', today)]));
+  }
+
+  async effectivePersonOf(tx: TxContext, residencyId: string): Promise<string | undefined> {
+    const row = await this.effective(tx)
+      .select('r.person_id')
+      .where('r.id', '=', residencyId)
+      .executeTakeFirst();
+    return row ? String(row.person_id) : undefined;
+  }
+
+  async hasEffectiveResidency(tx: TxContext, personId: string): Promise<boolean> {
+    const row = await this.effective(tx)
+      .select('r.id')
+      .where('r.person_id', '=', personId)
+      .limit(1)
+      .executeTakeFirst();
+    return row !== undefined;
+  }
+
+  async recipients(tx: TxContext, scope: AudienceScope): Promise<AudienceMember[]> {
+    let query = this.effective(tx)
+      .innerJoin('unit as u', 'u.id', 'r.unit_id')
+      .select(['r.id', 'r.person_id', 'r.unit_id', 'r.building_id'])
       .orderBy('r.id');
     if (scope.kind === 'building' || scope.kind === 'floor') {
       query = query.where('r.building_id', '=', scope.buildingId);
