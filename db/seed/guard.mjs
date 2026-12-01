@@ -1,5 +1,5 @@
-// Safety checks shared by db:reset and seed. Both are dev/CI tools: L0B-10 must not package db/seed
-// or db/tools/reset.mjs into the runtime image. NODE_ENV=production is refused whatever the host,
+// Safety checks shared by db:reset and seed. Both are dev/CI tools: no image packages seed.mjs, this
+// guard or db/tools/reset.mjs (the online seed of DEP-03 is online.mjs, with its own checks). NODE_ENV=production is refused whatever the host,
 // because production is also Docker Compose and its database host may also be called `db`.
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]', 'db']);
 

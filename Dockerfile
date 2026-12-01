@@ -1,7 +1,8 @@
-# Release images (DEP-01, D-116). Three targets from one build:
+# Release images (DEP-01, D-116). Targets from one build:
 #   api     NestJS runtime (non-root, production deps only)
 #   migrate roles + forward migrations (db/tools/migrate.mjs); never packages db/seed or reset (guard.mjs)
 #   web     Caddy serving the built SPA and proxying /api to the api container (same origin, ADR-P09)
+#   seed    one-time synthetic seed of an online environment (DEP-03); only run by hand
 # Build: docker build --target api -t sa-api .   (likewise --target migrate / --target web)
 
 ARG NODE_IMAGE=node:22.23.2-bookworm-slim@sha256:48e4b67d85f87bd551df43704e24d252f56cc5f8e9718841aace50f19948f0f9
@@ -55,6 +56,17 @@ COPY db/roles db/roles
 COPY db/migrations db/migrations
 USER node
 CMD ["node", "db/tools/migrate.mjs"]
+
+# ---- one-time synthetic seed of an online environment (DEP-03) --------------------------------
+# Only the online entry point and its data: the dev/CI seed.mjs, guard.mjs and db reset stay out.
+FROM ${NODE_IMAGE} AS seed
+ENV NODE_ENV=production
+WORKDIR /repo
+COPY --from=prod-deps /repo/node_modules node_modules
+COPY --from=prod-deps /repo/package.json package.json
+COPY db/seed/online.mjs db/seed/online-guard.mjs db/seed/insert.mjs db/seed/data.mjs db/seed/cfg-data.mjs db/seed/demo-data.mjs db/seed/
+USER node
+CMD ["node", "db/seed/online.mjs"]
 
 # ---- web (static SPA + same-origin /api proxy) -------------------------------------------------
 FROM ${CADDY_IMAGE} AS web
