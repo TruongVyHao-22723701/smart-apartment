@@ -22,6 +22,7 @@ import { MaintenancePage } from './features/mnt/MaintenancePage';
 import { VehiclePage } from './features/vehicle/VehiclePage';
 import { QrPocPage } from './features/qr-poc/QrPocPage';
 import { AccessPassPage } from './features/qr/AccessPassPage';
+import { PAY_ROUTES } from './features/pay/routes';
 import { GateScanPage } from './features/qr/GateScanPage';
 import { opsRoutes } from './features/ops/routes';
 
@@ -148,6 +149,13 @@ function SessionRoutes() {
         path="/admin/staff"
         element={user ? <StaffListPage key={user.id} /> : <Navigate to="/login" replace />}
       />
+      {PAY_ROUTES.map(({ path, Page }) => (
+        <Route
+          key={path}
+          path={path}
+          element={user ? <Page key={user.id} /> : <Navigate to="/login" replace />}
+        />
+      ))}
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <LoginPage />} />
       <Route
         path="/"
