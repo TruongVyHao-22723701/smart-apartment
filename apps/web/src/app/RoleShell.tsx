@@ -92,7 +92,9 @@ export function RoleShell() {
               Hồ sơ căn và cư trú
             </Link>
           )}
-          {(role?.code === 'RESIDENT' || !role) && (
+          {/* Staff may have lived here before (RS-23). /auth/me lists only current residencies, so the
+              page itself says when there is no history; the server decides who may read it. */}
+          {(role?.code === 'RESIDENT' || !user?.roles.some((r) => r.role_code === 'RESIDENT')) && (
             <Link className="block min-h-12 py-3 text-teal-800 underline" to="/history">
               Lịch sử của tôi
             </Link>

@@ -16,6 +16,10 @@ import {
   IdempotencyService,
   type TxContext,
 } from '../../platform';
+import {
+  RATE_LIMIT_CONFIG,
+  rateLimitConfigFromEnv,
+} from '../../platform/ratelimit/rate-limit.config';
 import type { DB } from '../../platform/db/schema';
 import { PasswordChangeFlag } from '../password-change-flag';
 import { hashPassword, verifyPassword } from '../password';
@@ -141,6 +145,17 @@ describe('L0B-1 real PostgreSQL: NT-I1/I2, AUTH-RV-01', { timeout: 30_000 }, () 
     })
       .overrideProvider(Clock)
       .useValue(clock)
+      // The frozen test clock never leaves the HTTP rate-limit window (L0B-3), which this suite does
+      // not cover (test/auth/ratelimit.test.ts does).
+      .overrideProvider(RATE_LIMIT_CONFIG)
+      .useValue(
+        rateLimitConfigFromEnv({
+          RATE_LIMIT_LOGIN_IP_MAX: '100000',
+          RATE_LIMIT_LOGIN_ACCOUNT_MAX: '100000',
+          RATE_LIMIT_WRITE_MAX: '100000',
+          RATE_LIMIT_READ_MAX: '100000',
+        }),
+      )
       .overrideProvider(PasswordChangeFlag)
       .useValue({ require: requireFlag })
       .compile();
