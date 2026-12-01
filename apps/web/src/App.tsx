@@ -25,6 +25,9 @@ import { AccessPassPage } from './features/qr/AccessPassPage';
 import { PAY_ROUTES } from './features/pay/routes';
 import { GateScanPage } from './features/qr/GateScanPage';
 import { opsRoutes } from './features/ops/routes';
+import { AmenityPage } from './features/amn/AmenityPage';
+import { FaqPage } from './features/faq/FaqPage';
+import { AnomalyPage } from './features/anomaly/AnomalyPage';
 
 function SessionRoutes() {
   const { user, loading } = useSession();
@@ -156,6 +159,18 @@ function SessionRoutes() {
           element={user ? <Page key={user.id} /> : <Navigate to="/login" replace />}
         />
       ))}
+      <Route
+        path="/amenities"
+        element={user ? <AmenityPage key={user.id} /> : <Navigate to="/login" replace />}
+      />
+      <Route
+        path="/faq"
+        element={user ? <FaqPage key={user.id} /> : <Navigate to="/login" replace />}
+      />
+      <Route
+        path="/anomalies"
+        element={user ? <AnomalyPage key={user.id} /> : <Navigate to="/login" replace />}
+      />
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <LoginPage />} />
       <Route
         path="/"
