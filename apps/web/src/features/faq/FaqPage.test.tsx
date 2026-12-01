@@ -84,6 +84,7 @@ describe('UF-R10 FAQ', () => {
     ask('giờ hồ bơi');
     await screen.findByText('Trợ lý AI đang tạm dừng');
     expect(screen.getByText('Vui lòng liên hệ Ban quản lý (BQL).')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Gửi phản ánh cho Ban quản lý' })).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
   });
 });
