@@ -4,6 +4,7 @@ Nhật ký theo ngày, mới nhất ở trên. Tệp này **không** tự nạp;
 Thêm dòng mới ở đầu mục 1 khi kết thúc task; `STATE.md` chỉ giữ trạng thái hiện tại.
 
 ## 1. Nhật ký
+- 01/12/2026: S14-4 + S15-1 (`claude/s14-4-s15-1`, chờ CI/merge): nhập bù và nhật ký chốt (`/gate/logs`), báo cáo `qr-scans`, QR thiết bị trong MNT (sinh/thay, quét đúng người/thiết bị/ca, QR hỏng + ảnh), kịch bản DEMO-03/04 và hạn chế FR-QR-12 (`docs/evaluation/demo-03-04-qr-v0.1.md`). Còn mở: SD-08/CR-002 (quét chưa bắt buộc trước khi nộp), retention `gate_scan_log`, nghiệm thu thiết bị thật.
 - 01/12/2026: nước rút D-137 (#183), merge hygiene D-138 (#188); merge #179, #184, #185, #186; STATE trỏ sang `final-sprint-01-12.md`.
 
 - 01/12/2026: UI S13 báo cáo + nhật ký (`claude/s13-reports-ui-v2`, thay #177 của Codex): thêm báo cáo thất thoát nước và cột `blocked_decrease`, nối route `/reports`, `/audit-logs` và menu theo vai; bỏ entry xem thử. Chưa kiểm với API/thiết bị thật; `totals` API còn cộng `loss_pct` (UI ẩn).
