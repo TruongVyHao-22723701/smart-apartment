@@ -49,6 +49,7 @@ const summary = {
   unit_id: '11',
   building_id: '1',
   period_id: '7',
+  period_month: '2026-11',
   batch_id: '5',
   status: 'draft',
   missing_reading: true,
@@ -244,8 +245,12 @@ describe('UF-R2 resident', () => {
   it('lists issued notices and shows the label on the detail', async () => {
     mocked.user = { id: '4', roles: [{ role_code: 'RESIDENT', scope: 'unit' }] };
     show(<ResidentFeePage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Xem chi tiết kỳ 7' }));
+    // QA-06: the month of the period, not its code number.
+    fireEvent.click(await screen.findByRole('button', { name: 'Xem chi tiết kỳ 11/2026' }));
     expect(await screen.findByText(LABEL)).toBeTruthy();
+    expect(screen.getByText('Kỳ 11/2026')).toBeTruthy();
+    expect(screen.queryByText(/Kỳ 7/)).toBeNull();
+    expect(mocked.get).not.toHaveBeenCalledWith('/billing-periods', expect.anything());
     expect(screen.getByText('Phí quản lý')).toBeTruthy();
     expect(mocked.get).toHaveBeenCalledWith(
       '/fee-notices',

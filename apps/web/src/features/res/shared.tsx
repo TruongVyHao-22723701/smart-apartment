@@ -21,6 +21,74 @@ export function useResApi() {
   return useMemo(() => createSessionApi(() => window.location.assign('/login')).client, []);
 }
 
+type Client = ReturnType<typeof useResApi>;
+const distinct = (ids: string[]) => [...new Set(ids)].sort().join(',');
+const NONE: ReadonlyMap<string, string> = new Map();
+
+/**
+ * Unit id → printed code, from the units the server lets the caller read (`GET /units`). An id that
+ * is not found (or a failed read) is left out: the screen then shows the number.
+ */
+export function useUnitCodes(api: Client, unitIds: string[]) {
+  const key = distinct(unitIds);
+  const [codes, setCodes] = useState(NONE);
+  useEffect(() => {
+    if (!key) return;
+    const abort = new AbortController();
+    const missing = new Set(key.split(','));
+    const found = new Map<string, string>();
+    const seen = new Set<string>();
+    async function load() {
+      let cursor: string | undefined;
+      do {
+        const { data } = await api.GET('/units', {
+          params: { query: { limit: 100, ...(cursor ? { cursor } : {}) } },
+          signal: abort.signal,
+        });
+        for (const u of data?.items ?? []) if (missing.delete(u.id)) found.set(u.id, u.code);
+        cursor = data?.next_cursor ?? undefined;
+        if (cursor !== undefined && seen.has(cursor)) return;
+        if (cursor !== undefined) seen.add(cursor);
+      } while (cursor !== undefined && missing.size > 0 && !abort.signal.aborted);
+    }
+    load()
+      .catch(() => undefined)
+      .finally(() => {
+        if (!abort.signal.aborted) setCodes(found);
+      });
+    return () => abort.abort();
+  }, [api, key]);
+  return codes;
+}
+
+/**
+ * Person id → full name as the server presents it to the caller (`GET /persons/{id}`, only the ids
+ * on screen). Only for roles that hold `person.read`; a refused or failed read is left out.
+ */
+export function usePersonNames(api: Client, personIds: string[]) {
+  const key = distinct(personIds);
+  const [names, setNames] = useState(NONE);
+  useEffect(() => {
+    if (!key) return;
+    const abort = new AbortController();
+    void Promise.allSettled(
+      key.split(',').map(async (id) => {
+        const { data } = await api.GET('/persons/{id}', {
+          params: { path: { id } },
+          signal: abort.signal,
+        });
+        if (!data?.full_name) throw new Error('Missing person');
+        return [id, data.full_name] as const;
+      }),
+    ).then((results) => {
+      if (abort.signal.aborted) return;
+      setNames(new Map(results.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []))));
+    });
+    return () => abort.abort();
+  }, [api, key]);
+  return names;
+}
+
 /** Requests are cancelled on filter changes; an old response cannot replace the new scope. */
 export function usePage<T>(
   load: (

@@ -4793,6 +4793,11 @@ export interface components {
             unit_id: string;
             building_id: string;
             period_id: string;
+            /**
+             * @description Tháng của kỳ (YYYY-MM)
+             * @example 2026-11
+             */
+            period_month: string;
             batch_id: string | null;
             /** @enum {string} */
             status: "draft" | "pending_review" | "pending_bqt" | "approved" | "issued" | "replaced" | "cancelled";
@@ -4826,6 +4831,11 @@ export interface components {
             unit_id: string;
             building_id: string;
             period_id: string;
+            /**
+             * @description Tháng của kỳ (YYYY-MM)
+             * @example 2026-11
+             */
+            period_month: string;
             batch_id: string | null;
             version: number;
             replaces_notice_id: string | null;
@@ -14709,6 +14719,8 @@ export interface operations {
         parameters: {
             query?: {
                 status?: "new" | "triaged" | "assigned" | "in_progress" | "waiting_material" | "pending_confirm" | "closed" | "reopened";
+                /** @description Chỉ ticket chờ tiếp nhận: Mới và Mở lại */
+                intake?: boolean;
                 unit_id?: string;
                 building_id?: string;
                 /** @description Chỉ ticket quá hạn */

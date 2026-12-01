@@ -10,11 +10,14 @@ import {
   TYPES,
   day,
   usePage,
+  usePersonNames,
   useResApi,
+  useUnitCodes,
   type Person,
   type Residency,
   type Unit,
 } from './shared';
+import { PersonPicker } from './PersonPicker';
 
 type Tab = 'units' | 'people' | 'pending';
 type Editor =
@@ -111,6 +114,21 @@ export function ResidencyPage() {
       [api, hc, approver, tab, chosen, filters.building],
     ),
   );
+  // QA-08: names and unit codes through the reads both roles already hold (`person.read`,
+  // `unit.read`); a row the server does not answer for keeps its number.
+  const personNames = usePersonNames(
+    api,
+    residencies.rows.map((r) => r.person_id),
+  );
+  const unitCodes = useUnitCodes(
+    api,
+    residencies.rows.map((r) => r.unit_id),
+  );
+  const personLabel = (id: string) => {
+    const name = personNames.get(id);
+    return name ? `${name} (#${id})` : `#${id}`;
+  };
+  const unitLabel = (id: string) => unitCodes.get(id) ?? `#${id}`;
   if (!hc && !approver)
     return (
       <main className="p-6">
@@ -225,7 +243,7 @@ export function ResidencyPage() {
           header: 'Cá nhân / căn',
           render: (r) => (
             <span>
-              #{r.person_id} / #{r.unit_id}
+              {personLabel(r.person_id)} / {unitLabel(r.unit_id)}
             </span>
           ),
         },
@@ -596,13 +614,7 @@ export function ResidencyPage() {
           {editor?.kind === 'residency' && (
             <>
               <p>Căn {chosen?.code}</p>
-              <TextField
-                label="Mã cá nhân"
-                name="person_id"
-                required
-                pattern="[0-9]{1,18}"
-                disabled={busy}
-              />
+              <PersonPicker api={api} disabled={busy} />
               <SelectField label="Loại quan hệ" name="type" disabled={busy}>
                 {Object.entries(TYPES).map(([key, label]) => (
                   <option key={key} value={key}>
@@ -650,13 +662,19 @@ export function ResidencyPage() {
             </>
           )}
           {editor?.kind === 'reject' && (
-            <TextArea
-              label="Lý do từ chối"
-              name="reason"
-              required
-              maxLength={500}
-              disabled={busy}
-            />
+            <>
+              <p>
+                Quan hệ #{editor.row.id}: {personLabel(editor.row.person_id)}, căn{' '}
+                {unitLabel(editor.row.unit_id)}.
+              </p>
+              <TextArea
+                label="Lý do từ chối"
+                name="reason"
+                required
+                maxLength={500}
+                disabled={busy}
+              />
+            </>
           )}
           {editor?.kind === 'note' && (
             <>
@@ -673,9 +691,9 @@ export function ResidencyPage() {
           )}
           {editor?.kind === 'approve' && (
             <p>
-              Xác nhận duyệt quan hệ #{editor.row.id}, cá nhân #{editor.row.person_id}, căn #
-              {editor.row.unit_id}, {day(editor.row.valid_from)} → {day(editor.row.valid_to)}. Người
-              lập #{editor.row.created_by} phải khác người duyệt.
+              Xác nhận duyệt quan hệ #{editor.row.id}, cá nhân {personLabel(editor.row.person_id)},
+              căn {unitLabel(editor.row.unit_id)}, {day(editor.row.valid_from)} →{' '}
+              {day(editor.row.valid_to)}. Người lập #{editor.row.created_by} phải khác người duyệt.
             </p>
           )}
           <div className="flex gap-3">

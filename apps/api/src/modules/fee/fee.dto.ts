@@ -173,6 +173,8 @@ export class NoticeDto {
   @ApiProperty() unit_id!: string;
   @ApiProperty() building_id!: string;
   @ApiProperty() period_id!: string;
+  @ApiProperty({ example: '2026-11', description: 'Tháng của kỳ (YYYY-MM)' })
+  period_month!: string;
   @ApiProperty({ type: String, nullable: true }) batch_id!: string | null;
   @ApiProperty() version!: number;
   @ApiProperty({ type: String, nullable: true }) replaces_notice_id!: string | null;
@@ -211,6 +213,8 @@ export class NoticeSummaryDto {
   @ApiProperty() unit_id!: string;
   @ApiProperty() building_id!: string;
   @ApiProperty() period_id!: string;
+  @ApiProperty({ example: '2026-11', description: 'Tháng của kỳ (YYYY-MM)' })
+  period_month!: string;
   @ApiProperty({ type: String, nullable: true }) batch_id!: string | null;
   @ApiProperty({ enum: NOTICE_STATUSES }) status!: string;
   @ApiProperty() missing_reading!: boolean;

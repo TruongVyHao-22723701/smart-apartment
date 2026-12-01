@@ -12123,6 +12123,15 @@
             }
           },
           {
+            "name": "intake",
+            "required": false,
+            "in": "query",
+            "description": "Chỉ ticket chờ tiếp nhận: Mới và Mở lại",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "name": "unit_id",
             "required": false,
             "in": "query",
@@ -24230,6 +24239,11 @@
           "period_id": {
             "type": "string"
           },
+          "period_month": {
+            "type": "string",
+            "example": "2026-11",
+            "description": "Tháng của kỳ (YYYY-MM)"
+          },
           "batch_id": {
             "type": "string",
             "nullable": true
@@ -24269,6 +24283,7 @@
           "unit_id",
           "building_id",
           "period_id",
+          "period_month",
           "batch_id",
           "status",
           "missing_reading",
@@ -24362,6 +24377,11 @@
           "period_id": {
             "type": "string"
           },
+          "period_month": {
+            "type": "string",
+            "example": "2026-11",
+            "description": "Tháng của kỳ (YYYY-MM)"
+          },
           "batch_id": {
             "type": "string",
             "nullable": true
@@ -24440,6 +24460,7 @@
           "unit_id",
           "building_id",
           "period_id",
+          "period_month",
           "batch_id",
           "version",
           "replaces_notice_id",
