@@ -34,10 +34,10 @@ Không có High. Lõi đồng thời đúng (FACT, đọc mã): `UPDATE … SET 
 ## Re-check (reviewer, after fixes)
 | ID | Verified fixed? (YES / NO) | Note |
 |---|---|---|
-| RV-01 | YES (tác giả, chờ reviewer xác nhận) | Test `gate-scan.test.ts` chạy lại sau sửa (xem PR) |
+| RV-01 | YES | Reviewer đọc `4f5081f`: `decide` dùng `byGateDecide` ⇒ bucket `qr_scan:u:<guard>:decide:<gate>`, tách khỏi bucket `check`; ca rate limit khẳng định `decide` không 429 khi bucket `check` cạn. Theo tác giả, `gate-scan.test.ts` 20/20, `test/qr` + `test:authz` exit 0 (reviewer không chạy lại). Giới hạn vẫn đặt trước bước phát lại idempotency: chấp nhận vì `decide` có hạn mức 30/phút riêng. |
 
 ## Needs the user
 - Không có mục ASK bắt buộc. RV-04 là diễn giải FR-QR-08 (mặc định: giữ 422, ghi vào api §9.2 khi cập nhật hợp đồng).
 
 ## Checkpoint
-Done: review BE S14-3 tại `196b496`. Decisions: không. Open: RV-01 (Medium) cần sửa hoặc giải trình trước merge; RV-05 cần kiểm cấu hình pipe. Next: tác giả điền Author response, sửa RV-01, chạy lại `test/qr`.
+Done: review BE S14-3 tại `196b496`. Decisions: không. Re-check RV-01 tại `4f5081f`: đã sửa, không còn High/Medium mở. Open: RV-05 (Low; pipe đã kiểm, hoãn S14-4). Next: tác giả hoàn tất PR; RV-02…RV-07 là Low.
