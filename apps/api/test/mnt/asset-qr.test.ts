@@ -10,8 +10,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/app.setup';
 import { type AuthConfig, hashPassword } from '../../src/auth';
-import { MntJobsService } from '../../src/modules/mnt/mnt-jobs.service';
-import { ApprovalSettingsPort, Clock, FixedClock, TxRunner } from '../../src/platform';
+import { ApprovalSettingsPort, Clock, FixedClock } from '../../src/platform';
 import {
   RATE_LIMIT_CONFIG,
   rateLimitConfigFromEnv,
@@ -135,7 +134,7 @@ describe.skipIf(!hasDb)('MNT equipment QR (T08-S15-1)', { timeout: 120_000 }, ()
     };
   }
 
-  /** An asset of building A with an approved morning plan, today's work order and its assignee. */
+  /** An asset of building A with a morning plan, today's task and its work order, assigned to `mine`. */
   async function freshWorkOrder() {
     seq += 1;
     const code = `QR${tag}-${seq}`;
@@ -156,25 +155,29 @@ describe.skipIf(!hasDb)('MNT equipment QR (T08-S15-1)', { timeout: 120_000 }, ()
       shift: 'morning',
       items: [{ text: 'Kiểm tra bơm', photo_required: true }],
     }).expect(201);
-    await post(bqlA, `/maintenance-plans/${plan.body.id}/approve`).expect(200);
-    await app.get(TxRunner).run((tx) => app.get(MntJobsService).generate(tx));
-    // Other test files run the job on later days against the same database: pick today's task.
+    // The plan stays pending and the rows are written here: the generate job sees every plan of the shared test
+    // database, so approving the plan or running the job makes parallel files interfere.
+    const task = (
+      await owner.query(
+        `INSERT INTO maintenance_task (plan_id, asset_id, building_id, due_date, shift, status, assignee_id)
+         VALUES ($1, $2, $3, $4, 'morning', 'assigned', $5) RETURNING id`,
+        [plan.body.id, asset, buildingA, TODAY, techA1.userId],
+      )
+    ).rows[0] as { id: string };
     const wo = (
       await owner.query(
-        `SELECT w.id, w.assignee_id, t.id AS task_id FROM work_order w
-           JOIN maintenance_task t ON t.id = w.maintenance_task_id
-          WHERE t.asset_id = $1 AND t.due_date = $2`,
-        [asset, TODAY],
+        `INSERT INTO work_order (building_id, maintenance_task_id, assignee_id, shift)
+         VALUES ($1, $2, $3, 'morning') RETURNING id`,
+        [buildingA, task.id, techA1.userId],
       )
-    ).rows[0] as { id: string; assignee_id: string; task_id: string };
-    const mine = String(wo.assignee_id) === techA1.userId ? techA1 : techA2;
+    ).rows[0] as { id: string };
     return {
       asset,
       code,
       id: String(wo.id),
-      taskId: String(wo.task_id),
-      mine,
-      other: mine === techA1 ? techA2 : techA1,
+      taskId: String(task.id),
+      mine: techA1,
+      other: techA2,
     };
   }
   const issue = async (asset: string, key?: string) => {
