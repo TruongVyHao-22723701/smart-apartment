@@ -146,8 +146,6 @@
 | D-138 | Merge hygiene cho PR song song: migration đặt tên theo giờ UTC thật lúc tạo (không dùng mốc tròn); không sửa tay tệp sinh, không rebase + force push; chạy `npm run sync:main -- --push` (scripts/sync-main.mjs: merge origin/main, lấy tệp sinh của main, đổi tên migration trùng/cũ, regenerate, commit, push) trước khi báo PR sẵn sàng và mỗi khi main đổi; coordinator merge từng PR một và báo các PR còn lại chạy sync:main; registry dùng chung chỉ thêm cuối danh sách. Chi tiết: AGENTS.md § Working together. | USER DECISION | Chat coordinator 01/12/2026: 'tạo 1 cái luật hoặc workflow chung để fix vấn đề conflict' |  |
 | D-139 | S19 OCR: bộ ảnh đánh giá SC-404 lấy từ ảnh đồng hồ tổng hợp do dự án tự sinh (có đáp án), có thể bổ sung bộ ảnh công khai sau khi kiểm giấy phép (ghi nguồn, giấy phép, ngày kiểm); người dùng không tự chụp. Báo cáo ghi rõ 'đánh giá trên ảnh tổng hợp/công khai, chưa đánh giá trên ảnh thực địa'. Làm bản tối thiểu sau Web Push, cờ mặc định tắt; hạn tối 02/12, trễ thì cắt S19 và ghi quyết định. | USER DECISION | FR-OCR-01..03, SC-404, D-116, D-022 |  |
 | D-140 | QA-12: Hành chính/CSKH (quyền ticket.assign sẵn có, không thêm grant) được xem mã tài khoản và họ tên của tài khoản Kỹ thuật đang hoạt động thuộc tòa của phản ánh qua GET /tickets/{id}/assignees, chỉ để phân công; không trả liên hệ hay trường khác; dữ liệu tổng hợp. Cùng ngày: QA-19, seed doimatkhau không còn là Kỹ thuật tòa A (PR #202). | USER DECISION | FR-TKT-03, D-022, D-103, QA-12, QA-19 |  |
-| D-141 | QA-26: thêm từ chối yêu cầu chuyển đồ/thi công (POST /move-requests/{id}/reject): cùng vai và phạm vi tòa với move_request.approve (không thêm grant), bắt buộc lý do (cột reject_reason riêng, không ghi đè note), ghi audit, không cấp QR, chỉ từ trạng thái pending; cư dân của căn đọc được lý do. QA-25: nút thu hồi QR chỉ hiện theo quyền hiện có, không đổi grant access_pass.revoke. | USER DECISION (01/12/2026) | Tin nhắn người dùng 01/12/2026 (chuyển qua session điều phối) | FR-QR-05, FR-QR-06, D-099, QA-25, QA-26 |
-| D-142 | QA-34: Trưởng BQL có quyền chỉ đọc danh sách tiện ích trong tòa của mình (action mới amenity.read, gồm tiện ích chung toàn dự án), hiện tên, trạng thái và mã căn của lượt đặt; không lộ thêm dữ liệu cư dân, không thêm quyền sửa hay đặt chỗ. | USER DECISION (01/12/2026) | Tin nhắn người dùng 01/12/2026 (chuyển qua session điều phối) | FR-AMN-01, FR-AMN-08, security §5.2 (149 action, 220 cặp), QA-34 |
 
 ## B. Quyết định đang mở
 
@@ -282,7 +280,6 @@ Theo [03-gaps-and-decisions.md](gptwork-synthesis/03-gaps-and-decisions.md) — 
 - 31/10/2026 — D-106: người dùng đóng L0A; chấp nhận kết luận PoC (PoC-3 ĐẠT); bắt đầu L0B theo D-101; D-092/D-094 hết hiệu lực. PR #63 merged sau re-check opus (L13-01…07).
 - 31/10/2026 — L0B-1 review opus: D-110 (Claude tự merge PR, sửa AGENTS), D-111 (mặc định L1-01/03/05/06)
 - 13/11/2026 — D-136: người dùng chấp nhận Q1–Q12 của rà soát Fable (docs/plan/fable-review-13-11.md); A09 đóng.
-- 01/12/2026 — QA-25/26/34: ẩn nút thu hồi theo quyền, thêm từ chối yêu cầu chuyển đồ, quyền đọc tiện ích cho Trưởng BQL; test API và fixture authz.
 
 ## E. Ghi chú mâu thuẫn nguồn (chưa quyết định)
 
