@@ -180,10 +180,11 @@ test('DEMO-03 scheduled maintenance from plan to linked ticket, wrong person ref
     await expect(checklist).toBeHidden();
     await expect(tech.getByRole('status').filter({ hasText: 'Đã gửi checklist' })).toBeVisible();
     const results = tech.getByRole('list', { name: 'Kết quả checklist' });
-    const link = results.getByRole('link', { name: /^Phản ánh liên kết #\d+$/ });
-    await expect(link).toHaveCount(1);
-    const ticket = /#(\d+)/.exec((await link.textContent()) ?? '')![1]!;
-    // The new ticket is not assigned to anyone yet, so its reporter-technician may not open it.
+    const linked = results.getByText(/^Phản ánh liên kết #\d+$/);
+    await expect(linked).toHaveCount(1);
+    const ticket = /#(\d+)/.exec((await linked.textContent()) ?? '')![1]!;
+    // The new ticket is not assigned to anyone yet, so its reporter-technician may not open it: no link.
+    await expect(results.getByRole('link', { name: /^Phản ánh liên kết/ })).toHaveCount(0);
     test.info().annotations.push({
       type: 'technician opens the linked ticket',
       description: String((await call(tech, 'GET', `/tickets/${ticket}`)).status),

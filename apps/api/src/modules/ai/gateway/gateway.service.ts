@@ -105,6 +105,17 @@ export class AiGateway {
     // 4. An emergency never goes through AI.
     if (ctx.emergency) return { kind: 'skipped', reason: 'emergency' };
 
+    // A refusal by the caller's content guard is still counted (NFR-11), without the request content.
+    if (ctx.blocked) {
+      await this.usage.record({
+        feature: req.feature,
+        branch: 'local',
+        status: 'blocked_by_guard',
+        requestedBy,
+      });
+      return { kind: 'skipped', reason: 'blocked' };
+    }
+
     // 5. Routing. External LLM is OFF (L0): the guard runs, the branch stays closed, the run goes local.
     if (req.branch === 'external') {
       try {
