@@ -71,7 +71,7 @@ Dấu † = tệp không chạy trong CI; dấu ‡ = e2e, chỉ chạy trên `m
 | Yêu cầu: FR-RES-02 | Có test | `A/res/people.test.ts:210`<br>`A/res/people.test.ts:226` | — |
 | Yêu cầu: FR-RES-03 | Một phần | `A/res/people.test.ts:237`<br>`A/res/people.test.ts:257`<br>`A/res/people.test.ts:281` | Người lập từ chối thiếu lý do chỉ kiểm 403 hoặc 422; ngày hiệu lực chưa khẳng định trực tiếp |
 | Yêu cầu: FR-RES-04 | Có test | `A/res/residency-end.test.ts:282`<br>`A/res/residency-end.test.ts:488` | — |
-| Yêu cầu: FR-RES-05 | Một phần | `A/res/residency-end.test.ts:306`<br>`A/qr/access-pass.test.ts:515`<br>`A/res/vehicle.test.ts:533` | Thu hồi được kiểm riêng từng module qua handler hoặc API lúc kết thúc; chưa có một kịch bản gộp đúng mốc 00:00 của ngày kết thúc |
+| Yêu cầu: FR-RES-05 | Một phần | `A/res/residency-end.test.ts:306`<br>`A/qr/access-pass.test.ts:539`<br>`A/res/vehicle.test.ts:533` | Thu hồi được kiểm riêng từng module qua handler hoặc API lúc kết thúc; chưa có một kịch bản gộp đúng mốc 00:00 của ngày kết thúc |
 | Yêu cầu: FR-RES-06 | Một phần | `A/res/people.test.ts:298`<br>`A/res/people.test.ts:318` | Không kiểm việc chuyển Trưởng/phó BQL xử lý khi thiếu ghi chú đồng sở hữu |
 | Yêu cầu: FR-RES-07 | Một phần | `A/pay/payer-link.test.ts:485`<br>`A/pay/debt.test.ts:369` | Chưa kiểm quan hệ mới (người thuê mới) thấy nợ của căn theo quyền |
 | Yêu cầu: FR-RES-08 | Một phần | `A/ntf/ntf.test.ts:598`<br>`A/ntf/ntf.test.ts:609`<br>`A/ntf/ntf.test.ts:615` | Chưa kiểm nhắc khi danh sách thay đổi, chu kỳ cấu hình được, nhật ký hoàn thành rà soát |

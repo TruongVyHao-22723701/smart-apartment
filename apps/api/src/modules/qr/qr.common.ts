@@ -80,6 +80,40 @@ export async function resolveResidency(
 export const localInstant = (date: string, hour: number): Date =>
   new Date(`${date}T${String(hour).padStart(2, '0')}:00:00+07:00`);
 
+/** The time a resident lived in a unit: from 00:00 of `valid_from` to the end of `valid_to` (Vietnam days). */
+export interface ResidentWindow {
+  unitId: string;
+  from: Date;
+  before: Date | null;
+}
+
+/**
+ * QA2526-01: for the units the caller has rights on today, the periods of the caller's own relations (active, or
+ * ended with a last day). The resident lists only show records created inside them, so the notes and guest names of
+ * an earlier household stay hidden.
+ */
+export async function residentWindows(
+  residencies: ResidencyReader,
+  actor: Actor,
+  unitIds: readonly string[],
+): Promise<ResidentWindow[]> {
+  if (actor.personId === undefined || unitIds.length === 0) return [];
+  const units = new Set(unitIds);
+  return (await residencies.forPerson(actor.personId))
+    .filter(
+      (r) =>
+        r.personId === actor.personId &&
+        units.has(r.unitId) &&
+        (r.status === 'active' || (r.status === 'ended' && r.validTo !== null)),
+    )
+    .map((r) => ({
+      unitId: r.unitId,
+      from: localInstant(r.validFrom, 0),
+      before:
+        r.validTo === null ? null : new Date(localInstant(r.validTo, 0).getTime() + 86_400_000),
+    }));
+}
+
 /**
  * Code of a guest/shipper pass (BR-741): 128 bits of HMAC (domain-separated, key = the app hash key) over the caller,
  * the Idempotency-Key and the creation instant. It is unguessable without the key and different for every pass, and it can
