@@ -13,6 +13,7 @@ import {
 import { useSession } from '../auth/session';
 import { createSessionApi } from '../auth/session-api';
 import { ApprovalQueue, MaintenanceReport } from './Approvals';
+import { useMaintenanceBuildings } from './buildings';
 import { APPROVAL_LABEL, TASK_LABEL, TASK_TONE, type Plan, type Task } from './labels';
 import { AssetChangeForm, PlanForm } from './TechForms';
 import { WorkOrderDetail } from './WorkOrderDetail';
@@ -23,8 +24,9 @@ const MNT_ROLES = ['TECH', 'BQL_HEAD', 'BQT_REP'];
 export function MaintenancePage() {
   const { user } = useSession();
   const roles = useMemo(() => user?.roles.map((r) => r.role_code) ?? [], [user]);
-  const buildingId = useMemo(
-    () => user?.roles.find((r) => MNT_ROLES.includes(r.role_code))?.building_id ?? '',
+  const assigned = useMemo(
+    () =>
+      (user?.roles ?? []).filter((r) => MNT_ROLES.includes(r.role_code)).map((r) => r.building_id),
     [user],
   );
   if (!roles.some((r) => MNT_ROLES.includes(r))) {
@@ -37,12 +39,14 @@ export function MaintenancePage() {
       </main>
     );
   }
-  return <Maintenance key={user?.id} roles={roles} buildingId={String(buildingId ?? '')} />;
+  return <Maintenance key={user?.id} roles={roles} assigned={assigned} />;
 }
 
-function Maintenance({ roles, buildingId }: { roles: string[]; buildingId: string }) {
+function Maintenance({ roles, assigned }: { roles: string[]; assigned: (string | null)[] }) {
   const api = useMemo(() => createSessionApi(() => window.location.assign('/login')), []);
   const { id: selected } = useParams();
+  const buildings = useMaintenanceBuildings(api, assigned);
+  const buildingId = buildings.selected;
   const tech = roles.includes('TECH');
   const head = roles.includes('BQL_HEAD');
   const rep = roles.includes('BQT_REP');
@@ -66,11 +70,12 @@ function Maintenance({ roles, buildingId }: { roles: string[]; buildingId: strin
             limit: 25,
             ...(status ? { status: status as Task['status'] } : {}),
             ...(overdue ? { overdue: true } : {}),
+            ...(buildingId ? { building_id: buildingId } : {}),
             ...(cursor ? { cursor } : {}),
           },
         },
       }),
-    [api, status, overdue],
+    [api, status, overdue, buildingId],
   );
 
   useEffect(() => {
@@ -128,6 +133,25 @@ function Maintenance({ roles, buildingId }: { roles: string[]; buildingId: strin
         {tech && !head ? 'Việc bảo trì của tôi' : 'Bảo trì định kỳ'}
       </h1>
       <ProblemNotice problem={problem} />
+      {buildings.failed && (
+        <p role="alert" className="text-red-800">
+          Không tải được danh sách tòa. Đang hiển thị mọi tòa trong phạm vi của bạn.
+        </p>
+      )}
+      {buildings.choosable && (
+        <SelectField
+          label="Tòa"
+          value={buildingId}
+          onChange={(e) => buildings.select(e.target.value)}
+        >
+          <option value="">Tất cả tòa</option>
+          {buildings.options.map((b) => (
+            <option key={b.id} value={b.id}>
+              {b.label}
+            </option>
+          ))}
+        </SelectField>
+      )}
       {tech && (
         <div className="flex flex-wrap gap-3">
           <Button variant="secondary" onClick={() => setForm(form === 'plan' ? null : 'plan')}>
@@ -140,6 +164,7 @@ function Maintenance({ roles, buildingId }: { roles: string[]; buildingId: strin
       )}
       {tech && form === 'plan' && (
         <PlanForm
+          key={buildingId}
           api={api}
           buildingId={buildingId}
           onDone={() => {
@@ -149,7 +174,12 @@ function Maintenance({ roles, buildingId }: { roles: string[]; buildingId: strin
         />
       )}
       {tech && form === 'change' && (
-        <AssetChangeForm api={api} buildingId={buildingId} onDone={() => setForm(null)} />
+        <AssetChangeForm
+          key={buildingId}
+          api={api}
+          buildingId={buildingId}
+          onDone={() => setForm(null)}
+        />
       )}
       {showTasks && (
         <section aria-labelledby="mnt-list-h" className="space-y-3">
@@ -225,21 +255,31 @@ function Maintenance({ roles, buildingId }: { roles: string[]; buildingId: strin
           </DataRegion>
         </section>
       )}
-      {(head || rep) && <ApprovalQueue api={api} roles={roles} reloadKey={revision} />}
-      {rep && !head && <PlansList api={api} />}
-      {head && <MaintenanceReport api={api} />}
+      {(head || rep) && (
+        <ApprovalQueue api={api} roles={roles} reloadKey={revision} buildingId={buildingId} />
+      )}
+      {rep && !head && <PlansList key={buildingId} api={api} buildingId={buildingId} />}
+      {head && <MaintenanceReport key={buildingId} api={api} buildingId={buildingId} />}
     </main>
   );
 }
 
 /** BQT_REP: plans visible to the board (those with a BQT step). */
-function PlansList({ api }: { api: ReturnType<typeof createSessionApi> }) {
+function PlansList({
+  api,
+  buildingId,
+}: {
+  api: ReturnType<typeof createSessionApi>;
+  buildingId: string;
+}) {
   const [state, setState] = useState<DataState>({ kind: 'loading' });
   const [plans, setPlans] = useState<Plan[]>([]);
   useEffect(() => {
     let active = true;
     api.client
-      .GET('/maintenance-plans', { params: { query: { limit: 50 } } })
+      .GET('/maintenance-plans', {
+        params: { query: { limit: 50, ...(buildingId ? { building_id: buildingId } : {}) } },
+      })
       .then(({ data }) => {
         if (!active) return;
         setPlans(data?.items ?? []);
@@ -257,7 +297,7 @@ function PlansList({ api }: { api: ReturnType<typeof createSessionApi> }) {
     return () => {
       active = false;
     };
-  }, [api]);
+  }, [api, buildingId]);
   return (
     <section aria-labelledby="mnt-plans-h" className="space-y-3">
       <h2 id="mnt-plans-h" className="text-xl font-semibold">
