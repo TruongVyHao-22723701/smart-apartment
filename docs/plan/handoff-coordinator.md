@@ -1,43 +1,57 @@
-# Handoff — điều phối viên (coordinator), 01/12/2026 (lần 8)
+# Handoff — điều phối viên (coordinator), 01/12/2026 (lần 9)
 
-Đọc trước: `docs/plan/STATE.md`, `docs/plan/final-sprint-01-12.md` (lịch 01–04/12, D-137), `AGENTS.md` § Working together
-(Merge hygiene D-138). Trả lời tiếng Việt, ngắn. Người dùng cho coordinator **tự điều phối**: tự merge, tự giao việc,
-tự sửa conflict/lỗi qua session sở hữu PR; chỉ dừng ở ASK (bảo mật/PII, gói, chi phí, quy tắc nghiệp vụ chưa rõ).
-Không detach session con (memory người dùng). Mỗi session: Sonnet; high cho mã nghiệp vụ/FE, medium cho sửa nhỏ/conflict;
-đặt effort bằng `set_session_effort` (session con do session khác tự mở thường ở medium — kiểm và nâng).
+Lý do bàn giao: người dùng hết giới hạn 5h, chuyển sang account khác. Đọc trước: `docs/plan/STATE.md`,
+`docs/plan/final-sprint-01-12.md` (D-137), `AGENTS.md` § Working together (D-138). Trả lời tiếng Việt, ngắn.
+Người dùng cho coordinator **tự điều phối**: tự merge (D-110/D-137), tự giao việc, chỉ dừng ở ASK. Không detach session con.
+Mỗi session: Sonnet; effort high cho mã nghiệp vụ/FE, medium cho sửa nhỏ/conflict (kiểm bằng `get_session`, session mở
+từ thẻ thường ở medium → `set_session_effort`, người dùng phải bấm Allow). Session nào chạm ngưỡng 250k tự bàn giao.
 
 ## Cách merge
-- `bash scripts/pr_automerge.sh <PR...>` chạy nền: merge khi `checks` SUCCESS trên head và MERGEABLE; thoát sau mỗi merge,
-  khi CI đỏ, khi conflict (để coordinator được báo). Chạy lại sau mỗi lần thoát.
-- Sau mỗi merge: nhắn mọi session có PR mở chạy `npm run sync:main -- --push`.
-- Không nhắn session `git reset --hard` khi worktree của nó có thể đã bị gỡ (lệnh sẽ chạm checkout chính).
+- `bash scripts/pr_watch.sh <PR...>` chạy nền: merge khi `checks` SUCCESS + MERGEABLE, **bỏ qua PR đang conflict**
+  (khác `pr_automerge.sh` thoát ngay khi gặp conflict); thoát sau mỗi merge hoặc khi CI đỏ. Chạy lại sau mỗi lần thoát.
+- Sau mỗi merge: nhắn session còn PR mở chạy `npm run sync:main -- --push` (nhánh có upstream khác tên thì
+  `npm run sync:main` rồi `git push origin HEAD:<nhánh PR>`).
+- PR dựng trên nhánh của PR khác: khi PR nền merge + xóa nhánh, GitHub **đóng** PR con (không đổi base được) → mở PR mới.
+- PR có e2e chạy tay (workflow e2e): chờ e2e xanh trên đúng head rồi mới merge.
+- Coordinator mở session bằng thẻ (`own_initiative`) khi lượt do sự kiện/tin nhắn session khởi động; chỉ `user_asked` khi
+  người dùng vừa gõ yêu cầu.
 
-## Đã merge 01/12
-#183 (D-137), #179 (BQT M1), #184 (S14-3), #185 (S17 FAQ, thay #180 đã đóng), #186 (S13 UI báo cáo, thay #177), #188 (D-138).
-Việc cần làm: đóng #177 (superseded by #186).
+## Đã merge 01/12 (lần 9)
+#190 STATE · #181 S16-2 A1 · #191 FE admin · #194 D-139 (S19 ảnh tổng hợp) · #189 FE thu/công nợ · #193 gợi ý đội (thay #187)
+· #192 FE cư dân · #197 S19 OCR (97/100 trên ảnh tổng hợp) · #196 Web Push (D-135, mặc định tắt) · #198 e2e DEMO-01…08 + sửa web.
 
-## Đang mở / đang làm (session id để SendMessage)
-| Việc | PR / nhánh | Session | Ghi chú |
+## Đang mở (cả hai CONFLICTING sau #198 → sync main trước)
+| PR | Nhánh | Còn lại | Handoff trên nhánh |
 |---|---|---|---|
-| S16-2 A1 gợi ý ticket | #181 | `local_c4a58527-fcf7-4976-96d2-d3a5948943d4` | conflict + migration trùng `20261201090000` với #185 → sync:main |
-| Gợi ý đội (FR-AI-01) | #187 (dựng trên #181) | cùng session | merge SAU #181 |
-| S14-4 + S15-1 | `claude/s14-4-s15-1` | `local_51333ba0-ee0f-4789-a27e-0e1a4d16c073` | WIP 4b09fbe; 2 migration mốc tròn cần đổi tên |
-| FE ghi thu/công nợ/đóng sổ/hoàn tiền | `claude/fe-pay-screens` | `local_ab00f4de-7d7f-4cff-8eea-e61034dc1649` | chưa PR |
-| FE nhân viên/căn/nhà thầu/thông báo | `claude/fe-admin-screens` | `local_ef7f1398-98e1-4239-ac8c-80da4d8f0fb3` | chưa PR |
-| FE tiện ích/chốt bảo vệ/hỏi đáp/bất thường | `claude/fe-resident-screens` | `local_4d520c30-3f3a-4c31-96f7-b67a2cd7de1b` | mới mở |
-| STATE + handoff này | #190 | coordinator | tự merge |
+| #195 S14-4 + S15-1 QR | `claude/s14-4-s15-1` | Sửa finding Quan trọng: người được giao tự cấp mã QR rồi tự quét. Chốt: không đổi grant; `issue()` 403 nếu actor là assignee WO bảo trì còn mở của thiết bị; lưu `asset_qr.created_by` (sửa migration chưa merge `20261201095031_mnt_asset_qr.sql`), `scan()` từ chối mã do actor cấp; test. 4 nit → follow-up. CI xanh ở 6ad0fb2 nhưng KHÔNG merge trước khi sửa. | `docs/plan/handoff-s15-1-qr-issue.md` |
+| #199 QA-11 + QA-02 (auth) | `claude/fix-demo-blockers` | Opus đã review, RV-01 đã sửa (8b94581), còn chờ opus re-check + CI. Auth ⇒ opus không còn High trước merge (D-137). | `docs/plan/handoff-fix-demo-blockers.md` (nếu session kịp ghi) |
+| #200 handoff này | `claude/handoff-coord-9` | merge khi CI xanh | — |
 
-## Kế tiếp (theo final-sprint)
-Web Push (D-135) · S19 OCR (hỏi người dùng trước khi tải bộ ảnh) · DEP-02/03 khi người dùng có VPS + Cloudflare + secret
-(chiều 01/12) · QA Playwright mỗi DEMO một spec (03/12) · RC 04/12 (sao lưu + diễn tập khôi phục, tài liệu).
-Follow-up đã ghi: #185 RV-04/06/07/08/10, `admin.test.ts` chưa chạy trong CI; #181 RV-03 → #187.
+Session cũ (account trước) đã được yêu cầu push WIP rồi dừng; kiểm `git log origin/<nhánh>` trước khi giao lại.
+
+## Quyết định trong lần 9
+- D-139: S19 dùng ảnh đồng hồ tổng hợp tự sinh; có thể thêm bộ công khai sau khi kiểm giấy phép; báo cáo ghi "chưa đánh
+  giá trên ảnh thực địa".
+- QR checklist (theo D-081 AQ-10): bắt quét QR chỉ cho WO bảo trì có thiết bị; WO sửa chữa từ ticket không cần.
+- Việc bảo trì quá hạn: quét được trong giờ ca của ngày sau `due_date`, vẫn đúng người + thiết bị (PROPOSAL theo D-081,
+  "ca" = khung giờ; chưa ghi declog — ghi nếu người dùng xác nhận).
+
+## Kế tiếp
+1. Giao lại #195 và #199 (session mới, Sonnet high), merge khi xanh; #199 cần opus re-check xong.
+2. QA tiếp: kiểm `docs/plan/qa-findings-0312.md` (QA-16, QA-28 chờ #195; QA-11/QA-02 ở #199) và spec DEMO nào còn
+   `fixme`/thiếu. Session "QA tiếp" lần trước bị người dùng xóa trước khi chạy — hỏi người dùng có mở lại không.
+3. DEP-02/03 khi người dùng có VPS + domain + Cloudflare + secret (khóa VAPID Web Push tạo trên VPS); nếu không: demo LAN.
+4. Đóng băng mã tối 03/12; RC 04/12: sao lưu + diễn tập khôi phục, tài liệu (phụ lục pháp lý, bảng FR → test, báo cáo).
+5. Cập nhật `docs/plan/STATE.md` (vẫn ghi 13/11, đã cũ) + một dòng `state-history.md`.
+Follow-up đã ghi: #185 RV-04/06/07/08/10; `admin.test.ts` chưa chạy trong CI; 4 nit #195; retention `gate_scan_log`;
+S19 bảng `ocr_attempt` (cần CR).
 
 ## Chờ người dùng
-VPS/domain/Cloudflare/secret; PoC-6 điện thoại thật; xác nhận RV-03 (#185: cho phép hỏi nội quy chung có "căn hộ"/"cư dân")
-và UI-07; bộ ảnh S19.
+VPS/domain/Cloudflare/secret; PoC-6 điện thoại thật (QR, Web Push); xác nhận RV-03 (#185) và UI-07; xác nhận quy tắc
+việc quá hạn ở trên.
 
 ## Prompt mở coordinator mới
-> Bạn là coordinator của Smart Apartment (Opus hoặc Sonnet high). Bước 0: `git fetch -q && git pull`; đọc
-> `docs/plan/handoff-coordinator.md`, `docs/plan/STATE.md`, `docs/plan/final-sprint-01-12.md`. Chạy `gh pr list`, rồi
-> `ListAgents`/`list_sessions` để thấy các session đang chạy (id trong bảng trên). Tự điều phối theo handoff: merge bằng
-> `scripts/pr_automerge.sh`, giao việc kế tiếp khi có session rảnh, không detach. Bàn giao khi ngữ cảnh ≥ 200k.
+> Bạn là coordinator lần 10 của Smart Apartment. Bước 0: `git fetch -q && git pull`; đọc `docs/plan/handoff-coordinator.md`
+> (nếu PR #200 chưa merge: `git show origin/claude/handoff-coord-9:docs/plan/handoff-coordinator.md`), `docs/plan/STATE.md`,
+> `docs/plan/final-sprint-01-12.md`. Chạy `gh pr list`; merge bằng `bash scripts/pr_watch.sh <PR...>` chạy nền; giao lại
+> #195, #199 theo bảng; không detach; bàn giao khi ngữ cảnh ≥ 200k. Trả lời tiếng Việt, ngắn.
