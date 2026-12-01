@@ -320,7 +320,7 @@ export class AccessPassService {
     const enabled = await this.tx.run((tx) => this.settings.enabled(tx, this.clock.today()));
     if (!staffAll && staffIds.length === 0 && unitIds.length === 0) {
       // Nothing in scope: a role without the action (the guard) is refused; a resident with no relation sees none.
-      const resident = actor.assignments.some((a) => a.role === 'RESIDENT');
+      const resident = await this.enforcer.actsAsResident(actor);
       await this.enforcer.authorizeAction(
         actor,
         resident ? 'access_pass.read_own' : 'access_pass.read',

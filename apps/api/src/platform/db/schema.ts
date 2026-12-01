@@ -879,6 +879,10 @@ export interface MoveRequest {
    */
   note: string | null;
   planned_date: Timestamp;
+  /**
+   * Lý do từ chối do nhân sự nhập (văn bản tự do, có thể chứa PII gián tiếp).
+   */
+  reject_reason: string | null;
   residency_id: Int8;
   shift: Generated<string>;
   status: Generated<ApprovalStatus>;

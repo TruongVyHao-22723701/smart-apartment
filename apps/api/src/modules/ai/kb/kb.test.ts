@@ -8,7 +8,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { configureApp } from '../../../app.setup';
 import { AppModule } from '../../../app.module';
-import { type Actor, AuthModule, hashPassword } from '../../../auth';
+import { type Actor, AuthModule, hashPassword, PolicyEnforcer } from '../../../auth';
 import { ApprovalSettingsPort, Clock, FixedClock } from '../../../platform';
 import { DbModule } from '../../../platform/db/db.module';
 import { PlatformModule } from '../../../platform/platform.module';
@@ -351,6 +351,57 @@ describe('S17 KB / A2 PostgreSQL + HTTP', { timeout: 180000 }, () => {
         .expect(200)
     ).body;
     expect(list.items.some((r: KbVersionDto) => r.document_id === v.document_id)).toBe(false);
+  });
+
+  const visible = (items: KbVersionDto[], ...versions: KbVersionDto[]) =>
+    versions.map((v) => items.some((r) => r.version_id === v.version_id));
+  const before = (v: KbVersionDto) => String(BigInt(v.version_id) - 1n);
+
+  it('list joins the scopes of kb.manage in one building and kb.approve in another', async () => {
+    const mixed = await fixture('ADMIN_CSKH', otherTower);
+    await pool.query(
+      "insert into role_assignment(user_id,role_code,scope,building_id,valid_from,granted_by) values ($1,'BQL_HEAD','building',$2,'2026-01-01',$1)",
+      [mixed.actor.userId, tower],
+    );
+    const toApprove = await create('Nội quy phòng sinh hoạt chung.');
+    const written = await create('Nội quy sân phơi.', { scope_building_id: otherTower }, otherHc);
+    const read = async (s: Session) =>
+      (
+        await request(app.getHttpServer())
+          .get(`/api/v1/kb/documents?after=${before(toApprove)}`)
+          .set('Cookie', s.cookie)
+          .expect(200)
+      ).body.items as KbVersionDto[];
+    expect(visible(await read(mixed), toApprove, written)).toEqual([true, true]);
+    // One right in one building gives nothing in the other.
+    expect(visible(await read(bql), toApprove, written)).toEqual([true, false]);
+    expect(visible(await read(otherHc), toApprove, written)).toEqual([false, true]);
+  });
+
+  it('a building the caller may only read shows no draft', async () => {
+    const published = await approve(await create('Nội quy phòng đọc sách.'));
+    const hidden = await create('Nội quy phòng tập chưa duyệt.');
+    const own = await create(
+      'Nội quy bãi xe chưa duyệt.',
+      { scope_building_id: otherTower },
+      otherHc,
+    );
+    // No role in grants.ts holds kb.read without kb.approve today, so the scopes are stubbed.
+    const spy = vi
+      .spyOn(PolicyEnforcer.prototype, 'scopeFor')
+      .mockImplementation(async (_actor, action) =>
+        action === 'kb.read'
+          ? { kind: 'buildings', ids: [tower, otherTower] }
+          : action === 'kb.approve'
+            ? { kind: 'buildings', ids: [otherTower] }
+            : { kind: 'none' },
+      );
+    try {
+      const { items } = await kb.list(otherBql.actor, before(published));
+      expect(visible(items, published, hidden, own)).toEqual([true, false, true]);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('idempotency replay/mismatch and concurrent version allocation', async () => {

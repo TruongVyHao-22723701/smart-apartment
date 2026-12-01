@@ -6,6 +6,10 @@ import { useSession } from '../auth/session';
 import { createSessionApi } from '../auth/session-api';
 import { NOTICE_LABEL, NOTICE_STATUS, type Notice, type NoticeSummary } from './fee-common';
 
+/** `2026-11` → `11/2026`; a notice without a month falls back to the period number. */
+const periodLabel = (n: Pick<NoticeSummary, 'period_id' | 'period_month'>) =>
+  n.period_month ? n.period_month.split('-').reverse().join('/') : `#${n.period_id}`;
+
 /** UF-R2 (RS-04, RS-05): own issued notices. The server scopes the list to the caller's units. */
 export function ResidentFeePage() {
   const { user } = useSession();
@@ -83,7 +87,7 @@ function Fees() {
               <div>
                 <p className="font-medium">{formatVnd(n.total_vnd)}</p>
                 <p className="text-sm text-slate-600">
-                  Kỳ {n.period_id}
+                  Kỳ {periodLabel(n)}
                   {n.due_date ? ` · hạn ${n.due_date}` : ''}
                 </p>
               </div>
@@ -94,7 +98,7 @@ function Fees() {
                   aria-pressed={selected === n.id}
                   onClick={() => setSelected(n.id)}
                 >
-                  Xem chi tiết kỳ {n.period_id}
+                  Xem chi tiết kỳ {periodLabel(n)}
                 </Button>
               </div>
             </li>
@@ -108,6 +112,7 @@ function Fees() {
         >
           <h2 className="text-xl font-semibold">Chi tiết thông báo phí</h2>
           <p className="font-medium">{notice.label || `Thông báo phí ${NOTICE_LABEL}`}</p>
+          <p>Kỳ {periodLabel(notice)}</p>
           {notice.missing_reading && (
             <p role="status" className="rounded-lg bg-amber-50 p-3">
               Chưa có chỉ số nước kỳ này nên chưa tính tiền nước.

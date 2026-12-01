@@ -256,6 +256,9 @@ describe.skipIf(!hasDb)(
       expect(list.body.items[0].label).toMatch(/không phải hóa đơn thuế/);
       const ok = list.body.items.find((n: { unit_id: string }) => n.unit_id === units.ok);
       const detail = await get(acctA, `/fee-notices/${ok.id}`).expect(200);
+      // QA-06: the month of the period travels with the notice, in the list and in the detail.
+      expect(ok.period_month).toBe('2026-11');
+      expect(detail.body.period_month).toBe('2026-11');
       expect(detail.body.lines).toHaveLength(1);
       expect(detail.body.lines[0]).toMatchObject({
         fee_type_code: 'management',

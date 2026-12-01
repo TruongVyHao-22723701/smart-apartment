@@ -1,6 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { sql, type Expression, type SqlBool } from 'kysely';
-import { type Actor, PolicyEnforcer, PolicyPort, ResidencyReader } from '../../../auth';
+import {
+  type Actor,
+  PolicyEnforcer,
+  PolicyPort,
+  ResidencyReader,
+  type ScopeFilter,
+} from '../../../auth';
 import {
   AppError,
   ApprovalPort,
@@ -35,6 +41,13 @@ const BUILDING_SCOPE = Object.keys({ building: true })[0];
 const notFound = () => new AppError(404, 'NOT_FOUND', 'Không tìm thấy tài liệu');
 const conflict = () => new AppError(409, 'CONFLICT', 'Tài liệu hoặc phiên bản không phù hợp');
 const invalid = () => new AppError(422, 'VALIDATION', 'Nội dung hoặc ngày hiệu lực không hợp lệ');
+/** Documents inside one action's scope; a project-wide document needs a global assignment. */
+const within = (scope: ScopeFilter) =>
+  scope.kind === 'all'
+    ? sql<SqlBool>`true`
+    : scope.kind === 'buildings' && scope.ids.length
+      ? sql<SqlBool>`d.scope_building_id in (${sql.join(scope.ids)})`
+      : sql<SqlBool>`false`;
 export interface KbRequest {
   method: string;
   url: string;
@@ -248,15 +261,15 @@ export class KbService {
 
   async list(actor: Actor, after?: string): Promise<KbListDto> {
     const manage = await this.decider.decide(actor, MANAGE);
-    const action = manage.effect === 'allow' ? MANAGE : READ;
-    await this.policy.authorizeAction(actor, action);
-    const scope = await this.policy.scopeFor(actor, action);
-    const filter =
-      scope.kind === 'all'
-        ? sql<SqlBool>`true`
-        : scope.kind === 'buildings'
-          ? sql<SqlBool>`d.scope_building_id in (${sql.join(scope.ids.length ? scope.ids : ['0'])})`
-          : sql<SqlBool>`false`;
+    await this.policy.authorizeAction(actor, manage.effect === 'allow' ? MANAGE : READ);
+    const [managed, approvable, readable] = await Promise.all([
+      this.policy.scopeFor(actor, MANAGE),
+      this.policy.scopeFor(actor, APPROVE),
+      this.policy.scopeFor(actor, READ),
+    ]);
+    // Per building, by the rights held there: writing or approving shows every version,
+    // reading alone shows no draft.
+    const filter = sql<SqlBool>`(${within(managed)} or ${within(approvable)} or (${within(readable)} and v.status <> 'draft'))`;
     return this.tx.run(async (tx) => {
       const rows = await tx.db
         .selectFrom('kb_document as d')

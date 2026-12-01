@@ -205,7 +205,7 @@ export function BookingList({
               render: (b) => names.get(b.amenity_id) ?? `Tiện ích ${b.amenity_id}`,
             },
             { key: 'time', header: 'Thời gian', render: (b) => bookingTime(b) },
-            { key: 'unit', header: 'Căn', render: (b) => b.unit_id },
+            { key: 'unit', header: 'Căn', render: (b) => b.unit_code ?? b.unit_id },
             { key: 'guests', header: 'Khách đi cùng', render: (b) => b.guests },
             {
               key: 'status',
@@ -263,7 +263,7 @@ export function BookingList({
           <div className="space-y-4">
             <p>
               {names.get(asked.booking.amenity_id) ?? 'Tiện ích'} · {bookingTime(asked.booking)} ·
-              Căn {asked.booking.unit_id}
+              Căn {asked.booking.unit_code ?? asked.booking.unit_id}
             </p>
             <p className="text-muted">{ACTION[asked.action].ask}</p>
             <ProblemNotice problem={problem} />

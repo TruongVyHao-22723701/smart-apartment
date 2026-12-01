@@ -34,6 +34,7 @@ import {
   type MoveRequestDto,
   type MoveRequestListDto,
   type MoveShift,
+  type RejectMoveRequestDto,
 } from './qr.dto';
 import { idempotent } from './qr.idempotency';
 import { QR_HASH_KEY } from './qr.module-tokens';
@@ -295,6 +296,74 @@ export class MoveRequestService {
     return this.dto(await this.load(tx, id), pass, null, now);
   }
 
+  // ---------------------------------------------------------------- reject
+
+  /**
+   * QA-26: the other outcome of the same decision, so the same action (`move_request.approve`) and building scope
+   * as `approve`. Only a `pending` request (else 409); the reason is required and kept apart from the resident's
+   * `note`; no pass is issued. Allowed while the feature is off (nothing is created). Same per-unit lock as
+   * `approve`, so only one of two concurrent decisions wins.
+   */
+  async reject(
+    actor: Actor,
+    id: string,
+    input: RejectMoveRequestDto,
+    req: RequestInfo,
+  ): Promise<MoveRequestDto> {
+    if (!ID.test(id)) throw notFound();
+    await this.enforcer.authorizeAction(actor, 'move_request.approve', req.requestId);
+    const found = await this.tx.run((tx) => this.load(tx, id));
+    await this.enforcer.authorize(
+      actor,
+      'move_request.approve',
+      { type: OWNER, id: found.id, buildingId: found.building_id, unitId: found.unit_id },
+      req.requestId,
+    );
+    return this.tx.run((tx) =>
+      idempotent(this.idempotency, tx, actor, req, { id, ...input }, 200, () =>
+        this.rejectIn(tx, actor, id, input.reason, req),
+      ),
+    );
+  }
+
+  private async rejectIn(
+    tx: TxContext,
+    actor: Actor,
+    id: string,
+    reason: string,
+    req: RequestInfo,
+  ): Promise<MoveRequestDto> {
+    const now = this.clock.now();
+    const first = await this.load(tx, id);
+    await lockUnitPasses(tx, first.unit_id);
+    const locked = await tx.db
+      .selectFrom('move_request')
+      .select(['status', 'building_id'])
+      .where('id', '=', id)
+      .forUpdate()
+      .executeTakeFirstOrThrow();
+    if (locked.status !== 'pending') {
+      throw conflict('Yêu cầu không còn ở trạng thái chờ duyệt');
+    }
+    await tx.db
+      .updateTable('move_request')
+      .set({ status: 'rejected', decided_by: actor.userId, decided_at: now, reject_reason: reason })
+      .where('id', '=', id)
+      .execute();
+    await this.audit.record(tx, {
+      actorUserId: actor.userId,
+      action: 'move_request.reject',
+      objectType: OWNER,
+      objectId: id,
+      buildingId: locked.building_id,
+      before: { status: 'pending' },
+      after: { status: 'rejected' },
+      reason,
+      correlationId: req.requestId,
+    });
+    return this.dto(await this.load(tx, id), null, null, now);
+  }
+
   // ---------------------------------------------------------------- list
 
   /**
@@ -328,7 +397,7 @@ export class MoveRequestService {
       guardIds.length === 0 &&
       unitIds.length === 0
     ) {
-      const resident = actor.assignments.some((a) => a.role === 'RESIDENT');
+      const resident = await this.enforcer.actsAsResident(actor);
       await this.enforcer.authorizeAction(
         actor,
         resident ? 'move_request.create' : 'move_request.approve',
@@ -451,6 +520,7 @@ export class MoveRequestService {
       gate_name: m.gate_name,
       status: m.status as MoveRequestDto['status'],
       note: m.note,
+      reject_reason: m.reject_reason,
       created_at: m.created_at.toISOString(),
       decided_at: iso(m.decided_at),
       pass: passDto,

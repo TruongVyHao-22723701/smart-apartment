@@ -403,6 +403,17 @@ describe.skipIf(!hasDb)('QR access passes (T08-S14-1)', { timeout: 120_000 }, ()
       await revoke(r.session, '999999999').expect(404);
       expect((await row(made.body.id)).status).toBe('active');
     });
+
+    it('the BQL head of another building gets 404; the one of this building may revoke (D-099, QA-25)', async () => {
+      const r = await newResident();
+      const made = await create(r).expect(201);
+      const foreign = await newSession('BQL_HEAD', { building: buildingB });
+      await revoke(foreign, made.body.id, { reason: 'x' }).expect(404);
+      expect((await row(made.body.id)).status).toBe('active');
+      const head = await newSession('BQL_HEAD', { building: buildingA });
+      await revoke(head, made.body.id, { reason: 'x' }).expect(200);
+      expect((await row(made.body.id)).status).toBe('revoked');
+    });
   });
 
   // ------------------------------------------------------------------ list

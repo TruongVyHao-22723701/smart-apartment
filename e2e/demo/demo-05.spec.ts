@@ -210,25 +210,23 @@ test('DEMO-05 amenity booking, quota and maintenance closing', async ({ browser 
     // The admin clerk only gets bookings waiting for approval; the head sees every booking.
     const bql = await c.as('bql');
     await openMenu(bql, 'Quản lý đặt tiện ích');
-    // finding D05-2: staff may not read the catalogue, so the screen names amenities and flats by id.
+    // QA-34: the head reads the catalogue (read only), so amenities are named.
     const staffRow = (page: Page, time: string) =>
       page
         .getByRole('table', { name: 'Danh sách lượt đặt' })
         .getByRole('row')
-        .filter({ hasText: `Tiện ích ${court.id}` })
+        .filter({ hasText: court.name })
         .filter({ hasText: time });
     await expect(staffRow(bql, '14:00–15:00')).toContainText('Căn đang nợ phí (không chặn đặt)');
 
     // ---- 6. closing for maintenance cancels the bookings -------------------------------------------
-    await bql
-      .getByRole('button', { name: `Đóng để bảo trì: Tiện ích ${court.id}`, exact: true })
-      .click();
+    await bql.getByRole('button', { name: `Đóng để bảo trì: ${court.name}`, exact: true }).click();
     const close = bql.getByRole('dialog');
     // 09:00 and 11:00 of the seeded resident, 14:00 of the second household.
     await expect(close).toContainText('Đóng sẽ hủy 3 lượt đặt sắp tới');
     await close.getByLabel(/^Lý do/).fill('Thay mặt sân (tổng hợp)');
     await close.getByRole('button', { name: 'Đóng tiện ích', exact: true }).click();
-    await expect(bql.getByText(`Đã đóng Tiện ích ${court.id}, hủy 3 lượt đặt.`)).toBeVisible();
+    await expect(bql.getByText(`Đã đóng ${court.name}, hủy 3 lượt đặt.`)).toBeVisible();
     for (const time of ['09:00–10:00', '11:00–12:00', '14:00–15:00'])
       await expect(staffRow(bql, time)).toContainText('Đã hủy');
 
@@ -249,8 +247,8 @@ test('DEMO-05 amenity booking, quota and maintenance closing', async ({ browser 
 
     // Reopened: the cancelled bookings did not use up the quota.
     await openMenu(bql, 'Quản lý đặt tiện ích');
-    await bql.getByRole('button', { name: `Mở lại: Tiện ích ${court.id}`, exact: true }).click();
-    await expect(bql.getByText(`Đã mở lại Tiện ích ${court.id}.`)).toBeVisible();
+    await bql.getByRole('button', { name: `Mở lại: ${court.name}`, exact: true }).click();
+    await expect(bql.getByText(`Đã mở lại ${court.name}.`)).toBeVisible();
     await openBooking(resident, court.name);
     await confirm(resident, '16:00–17:00');
     await expect(booked(resident)).toBeVisible();

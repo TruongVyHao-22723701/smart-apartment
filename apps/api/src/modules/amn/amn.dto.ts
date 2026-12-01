@@ -274,6 +274,8 @@ export class BookingDto {
   @ApiProperty() id!: string;
   @ApiProperty() amenity_id!: string;
   @ApiProperty() unit_id!: string;
+  @ApiProperty({ required: false, description: 'Mã căn (chỉ ở danh sách lượt đặt)' })
+  unit_code?: string;
   @ApiProperty() building_id!: string;
   @ApiProperty({ type: String, format: 'date-time' }) start_at!: string;
   @ApiProperty({ type: String, format: 'date-time' }) end_at!: string;

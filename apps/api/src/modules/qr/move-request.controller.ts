@@ -16,6 +16,7 @@ import {
   ListMoveRequestsQuery,
   MoveRequestDto,
   MoveRequestListDto,
+  RejectMoveRequestDto,
 } from './qr.dto';
 
 interface QrRequest {
@@ -86,5 +87,24 @@ export class MoveRequestController {
     @Headers('idempotency-key') key: string | undefined,
   ): Promise<MoveRequestDto> {
     return this.moves.approve(actor, id, body, info(req, key));
+  }
+
+  @SessionOnly()
+  @Post('move-requests/:id/reject')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Hành chính/BQL từ chối yêu cầu đang chờ (bắt buộc lý do, không cấp QR)',
+  })
+  @ApiHeader({ name: 'Idempotency-Key', required: false })
+  @ApiOkResponse({ type: MoveRequestDto })
+  @ApiProblemResponses(400, 401, 403, 404, 409)
+  reject(
+    @CurrentActor() actor: Actor,
+    @Param('id') id: string,
+    @Body() body: RejectMoveRequestDto,
+    @Req() req: QrRequest,
+    @Headers('idempotency-key') key: string | undefined,
+  ): Promise<MoveRequestDto> {
+    return this.moves.reject(actor, id, body, info(req, key));
   }
 }
