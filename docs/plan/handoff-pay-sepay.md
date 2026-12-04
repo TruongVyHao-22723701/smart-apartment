@@ -28,35 +28,23 @@ Nhánh `claude/pay-sepay` (đã push, commit `feat(pay): add VietQR intents…`)
 - Nội dung CK chỉ lưu khi có mã thanh toán (tránh lưu tên người chuyển của giao dịch không liên quan, D-022).
 - `typecheck` API và `deps:check` sạch tại commit này.
 
-## 2. Việc còn lại (theo thứ tự)
-1. **Sửa test seed:** `apps/api/test/seed/seed-online.test.ts` dòng ~210–231 đếm `user_account` = 0 / = ACCOUNTS và so
-   danh sách login: loại `system.payment_gateway` (`WHERE login_id <> 'system.payment_gateway'`). Soát `seed.test.ts` §140–215.
-2. **Decision log:** D-141/D-142 trong đề bài trùng số với `main` (đã dùng cho DEP-02). Ghi lại bằng `declog.py add-decision`
-   thành **D-165** (= D-141 cũ: làm SePay/RAG/AI nháp trước 22h 05/12) và **D-166** (= D-142 cũ: Live có kiểm soát, trần
-   50.000 đ); nội dung lấy từ diff chưa commit của `E:\SmartApartment\research\decision-log.md`. Session RAG có thể cũng
-   đánh số lại: `declog.py next` sau `sync:main`. Thêm D-167: QR vẽ bằng bộ mã QR tự viết (`apps/web/src/features/qr/qrcode.ts`)
-   thêm mức L, không thêm gói (đóng DR-09).
-3. **Test API** `apps/api/test/pay/gateway.test.ts` (mẫu dựng app: `apps/api/test/pay/queue.test.ts` §1–330; dùng
-   `createNestApplication({ bufferLogs: true, rawBody: true })`, `overrideProvider(GATEWAY_CONFIG)` với provider
-   `sepay_sandbox`, bank giả, apikey + secret test). Ca: sai xác thực → 401, không có dòng; HMAC đúng/sai/quá giờ; payload
-   lặp → 1 payment; hai event đồng thời cùng intent → 1 payment + 1 DUPLICATE; thiếu/thừa/sai mã/hết hạn → exception;
-   `transferType=out` và số TK khác bị bỏ qua; cư dân căn khác lấy intent → 404/403; resolve record/dismiss, resolve lần 2
-   → 409; Live: tắt → 409 PAYMENT_QR_DISABLED, vượt trần → 422. Gọi job trực tiếp: `app.get(GatewayService).match(tx, id)`
-   trong `tx.run`. Unit test `vietQr`/`crc16` ("123456789" → `29B1`). Thêm ca vào `tests/authz` (đọc README fixture).
-4. **Web** (`ui-ux-pro-max`, `docs/design/ui-motion-direction-v0.1.md`): (a) `apps/web/src/features/debt/MyDebtPage.tsx`:
-   nút "Thanh toán bằng QR" theo kỳ còn nợ → hiện QR (`QrImage` ở `features/qr`), ngân hàng, số TK, số tiền, mã CK có
-   nút chép, hạn, nhãn "Chế độ thanh toán thật (demo)" khi `live`, nút "Tôi đã chuyển", thăm dò trạng thái → biên nhận.
-   (b) Bộ mã QR: thêm mức sửa lỗi L (VietQR ≈ 125 byte > 106 của mức M v6); kiểm bằng OpenCV (`python` có `cv2` 4.13)
-   như ghi chú trong `qrcode.test.ts`, cập nhật golden hash. (c) Màn Kế toán "Ngoại lệ chuyển khoản QR" (danh sách +
-   ghi thu vào căn/bỏ qua có lý do). (d) Màn Quản trị HT: trạng thái cổng, bật/tắt Live có lý do, form "Giả lập ngân hàng
-   báo tiền vào" (mã + số tiền). Route/menu: thêm dòng cuối (D-138).
-5. **Regenerate** `npm run openapi`, `npm run api:client` (không cần DB? kiểm). Thêm 3 bảng vào DBML TableGroup payment.
-6. **E2E**: luồng cư dân thấy QR → Quản trị giả lập → công nợ về 0 → biên nhận (mẫu spec DEMO-0x trong `apps/web/e2e`).
-7. **CR-006** `docs/requirements/change-request-cr-006-v0.1.md` (mẫu CR-001/002) + sửa SRS mục ngoài phạm vi + các FR mới (dự kiến mã PAY 19 đến 23)
-   có AC; `trace_lint` 0 ERROR. **Người dùng xem CR trước merge.**
-8. `ops/deploy/README.md` mục SePay (prompt §5). PR đủ template (Constraint delta: bảng mới, không gói mới; Tried and
-   dropped: tạo tài khoản hệ thống lúc chạy, vì `deps:check` cấm PAY chạm `user_account`/`person`).
-9. `npm run sync:main -- --push`; opus-architect review phần tiền (D-137), sửa hết High; merge theo D-110; STATE + retro.
+## 2. Việc còn lại (cập nhật 04/12 tối, PR nháp #238)
+Đã xong ở session 2: (1) tài khoản hệ thống chuyển sang seed (`db/seed/insert.mjs` `seedPaymentGateway`, migration chỉ
+chèn dòng setting `system_user_id` NULL; service: NULL → ngoại lệ `NO_SYSTEM_ACCOUNT`), seed-online test lọc login;
+(2) D-165/D-166/D-167 đã ghi; (3) `apps/api/test/pay/gateway.test.ts` (job lấy khỏi `job_queue` rồi gọi `match`); (4) web:
+`features/debt/QrPayment.tsx` (+ MyDebtPage), `features/pay/GatewayPages.tsx` (ngoại lệ Kế toán, cổng Quản trị HT), route
+cuối `pay/routes.tsx`; QR mức L (`qrcode.ts`, OpenCV kiểm 38 mẫu, golden mới trong test); (5) openapi + api:client đã sinh.
+Còn:
+1. Xem CI #238; sửa theo log (đặc biệt `db:types:check` vì `schema.ts` viết tay, và gateway.test).
+2. Test web cho QrPayment/GatewayPages (mẫu `features/pay/PayPages.test.tsx`, `debt/DebtPages.test.tsx`).
+3. E2E: luồng cư dân thấy QR → Quản trị giả lập → công nợ về 0 → biên nhận (mẫu `e2e/demo/demo-0x.spec.ts`).
+4. DBML: thêm 3 bảng vào TableGroup payment (`docs/design/dbml/`).
+5. CR-006 `docs/requirements/change-request-cr-006-v0.1.md` (mẫu CR-001/002) + SRS (mục ngoài phạm vi, các FR mới của PAY (số 19 đến 23) có AC);
+   `trace_lint` 0 ERROR. **Dừng hỏi người dùng xem CR-006 trước merge.**
+6. `ops/deploy/README.md` mục SePay (prompt §5). Cập nhật mô tả PR #238 (bỏ "đang làm dở").
+7. `npm run sync:main -- --push`; `declog.py next` kiểm trùng D-165..167 với main; opus-architect review phần tiền (D-137),
+   sửa hết High; chuyển PR khỏi nháp; merge theo D-110 sau khi người dùng xem CR-006. STATE + state-history + session-retro.
+Lưu ý: rủi ro thứ tự khóa nhỏ: `match` khóa event → intent → kỳ (shared) → căn; `resolve` khóa kỳ → event → căn → intent.
 
 ## 3. Câu hỏi mở / lưu ý
 - Kế toán theo tòa thấy cả event chưa có tòa (không mã); chỉ vai global được "bỏ qua" event chưa có tòa.
