@@ -31,7 +31,8 @@ function MyDebt() {
   ];
   const [codes, setCodes] = useState<Record<string, string>>({});
   const [unitId, setUnitId] = useState(unitIds[0] ?? '');
-  // A booked QR transfer reloads the figures and receipts (PAY-01).
+  // A booked QR transfer reloads the figures and receipts (PAY-01). Sibling keys must differ, or React keeps
+  // the stale figures next to the fresh ones.
   const [version, setVersion] = useState(0);
   const onPaid = useCallback(() => setVersion((v) => v + 1), []);
   useEffect(() => {
@@ -57,12 +58,12 @@ function MyDebt() {
           </option>
         ))}
       </SelectField>
-      <div key={`${unitId}:${version}`} className="space-y-6">
+      <div key={`figures:${unitId}:${version}`} className="space-y-6">
         <UnitSummary api={api} unitId={unitId} />
         <ReceivableTable api={api} unitId={unitId} />
       </div>
       <QrPayment key={unitId} api={api} unitId={unitId} onPaid={onPaid} />
-      <Receipts key={`${unitId}:${version}`} api={api} unitId={unitId} />
+      <Receipts key={`receipts:${unitId}:${version}`} api={api} unitId={unitId} />
     </>
   );
 }
