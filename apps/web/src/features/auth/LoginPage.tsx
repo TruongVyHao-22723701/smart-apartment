@@ -71,7 +71,7 @@ export function LoginPage() {
         className="flex items-start justify-center px-6 pb-12 pt-4 lg:items-center lg:p-14"
         aria-labelledby="login-title"
       >
-        <div className="w-full max-w-sm motion-safe:animate-rise">
+        <div className="w-full max-w-sm">
           <p className="kicker">Tài khoản được cấp</p>
           <h2 ref={heading} tabIndex={-1} id="login-title" className="mt-2 text-5xl">
             Đăng nhập
