@@ -56,9 +56,9 @@ export function Dialog({
         e.preventDefault();
         if (!busy) onClose();
       }}
-      className="m-auto max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-lg overflow-auto rounded-2xl border border-slate-300 bg-white p-6 text-ink shadow-xl"
+      className="m-auto max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-lg overflow-auto rounded-sheet border border-line bg-surface p-6 text-ink shadow-xl"
     >
-      <h2 id={titleId} className="mb-5 text-2xl font-semibold">
+      <h2 id={titleId} className="mb-5 text-3xl font-semibold">
         {title}
       </h2>
       {children}
@@ -134,7 +134,7 @@ export function ReasonDialog({
           }}
         />
         {error && (
-          <p role="alert" className="text-red-800">
+          <p role="alert" className="text-danger-text">
             {error}
           </p>
         )}

@@ -29,7 +29,7 @@ export function PwaRoot({ runtime, children }: { runtime: PwaRuntime; children: 
   }, [runtime]);
   return (
     <>
-      <div className="sticky top-0 z-50 bg-white text-slate-900">
+      <div className="sticky top-0 z-50 bg-surface text-ink">
         {state.offline && (
           <div role="alert" className="border-b border-amber-400 bg-amber-100 p-4">
             <p className="font-semibold">Mất mạng — dữ liệu không được ghi</p>

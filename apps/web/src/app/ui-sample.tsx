@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import '../ui/fonts.css';
+import '../index.css';
 import {
   Button,
   DataRegion,

@@ -69,7 +69,7 @@ export function ImagePicker({
         }}
       />
       {error && (
-        <p id={`${id}-error`} role="alert" className="text-red-800">
+        <p id={`${id}-error`} role="alert" className="text-danger-text">
           {error}
         </p>
       )}
