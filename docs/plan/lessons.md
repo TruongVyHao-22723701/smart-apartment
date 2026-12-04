@@ -30,3 +30,4 @@ dòng cũ để giữ giới hạn. Bản đầy đủ đến 02/12/2026: `lesso
 - PR song song cùng ghi decision log/QA → lấy mã sau khi sync, merge PR có mã trước.
 - Nhận backlog/bàn giao: grep `main`, `docs/reviews/`, `gh pr view` trước (mục có thể đã làm hoặc bằng chứng nằm trong PR).
 - Đề bài nói API "đã có" → grep route trước khi ước lượng. Nhánh tạo từ `origin/main` → `--unset-upstream` rồi push `-u`.
+- [scout] haiku-scout giao 4–5 câu hỏi một lượt thì chạm trần 12 lượt, không nộp → mỗi scout tối đa 2 câu, ghi "nộp sau ≤ 8 tool call"; tra pháp lý thì đọc `docs/reports/legal-appendix-v0.1.md` trước khi tìm web.
