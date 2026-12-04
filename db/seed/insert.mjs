@@ -29,7 +29,13 @@ export const PAYMENT_GATEWAY_LOGIN = 'system.payment_gateway';
 /** Reference data loaded by migrations; every other public table must be empty before seeding. */
 // config_key and fee_type are filled by the CFG migration (catalogue), like role.
 // payment_gateway_setting is the single Live-switch row of the PAY-01 migration.
-const REFERENCE_TABLES = ['role', 'pgmigrations', 'config_key', 'fee_type', 'payment_gateway_setting'];
+const REFERENCE_TABLES = [
+  'role',
+  'pgmigrations',
+  'config_key',
+  'fee_type',
+  'payment_gateway_setting',
+];
 
 /** A table that should be empty already holds rows. */
 export class DatabaseNotEmptyError extends Error {

@@ -304,7 +304,9 @@ describe.skipIf(!hasDb)('PAY-01: VietQR payment through SePay', { timeout: 120_0
   });
   const hook = (body: object, auth: 'apikey' | 'hmac' | 'none' | 'wrong' = 'apikey') => {
     const raw = JSON.stringify(body);
-    const r = http().post('/api/v1/payments/webhooks/sepay').set('Content-Type', 'application/json');
+    const r = http()
+      .post('/api/v1/payments/webhooks/sepay')
+      .set('Content-Type', 'application/json');
     if (auth === 'apikey') r.set('Authorization', `Apikey ${apiKey}`);
     if (auth === 'wrong') r.set('Authorization', `Apikey ${randomUUID()}`);
     if (auth === 'hmac') {
