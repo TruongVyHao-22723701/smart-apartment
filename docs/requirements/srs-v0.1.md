@@ -189,7 +189,7 @@ Mỗi bảng: **ID · Yêu cầu · Đợt · Ưu tiên · Truy vết · AC (Giv
 | FR-PAY-04 | Hàng chờ **giao dịch chưa định danh**, không tự gạch nợ; gán sau khi có bằng chứng | 1 | M | BR-405; EX-401 | **Given** chuyển khoản không nội dung **When** ghi nhận **Then** vào hàng chờ, không đổi công nợ; sau khi gán thì gạch nợ. **T** |
 | FR-PAY-05 | Giao dịch đã ghi **không sửa, không xóa**; sai → đảo/điều chỉnh | 1 | M | BR-406; SC-107 | **Given** giao dịch đã ghi **When** cố sửa/xóa qua giao diện hoặc API **Then** bị từ chối. **T** |
 | FR-PAY-06 | Cảnh báo giao dịch trùng (căn, số tiền, thời điểm, tham chiếu) | 1 | S | EX-404; SC-422 | **Given** hai giao dịch giống nhau **When** ghi lần hai **Then** cảnh báo trùng, cần xác nhận. **T** |
-| FR-PAY-07 | Nhập dòng sao kê từ file **thủ công** để đối chiếu; adapter thanh toán có chế độ `mock` (mặc định), `sepay_sandbox`, `sepay_live` theo cấu hình (CR-006); không xử lý thẻ | 1 | S | BR-404, 411; BA-05 | **Given** file sao kê mẫu **When** nhập **Then** dòng khớp gợi ý ghép; người xác nhận mới ghi; không có kết nối ngân hàng thật. **T** |
+| FR-PAY-07 | Nhập dòng sao kê từ file **thủ công** để đối chiếu; adapter thanh toán có chế độ `mock` (mặc định), `sepay_sandbox`, `sepay_live` theo cấu hình (CR-006); không xử lý thẻ | 1 | S | BR-404, 411; BA-05 | **Given** file sao kê mẫu **When** nhập **Then** dòng khớp gợi ý ghép; người xác nhận mới ghi; nhập sao kê không gọi ngân hàng (báo có tự động chỉ qua webhook FR-PAY-20 khi cấu hình SePay). **T** |
 | FR-PAY-08 | Phát biên nhận cho mỗi giao dịch ghi | 1 | S | P-04 | **Given** giao dịch đã ghi **When** xem **Then** có biên nhận in/xuất được. **T** |
 | FR-PAY-09 | Nhắc nợ theo lịch cấu hình (trong ứng dụng + kênh mô phỏng); **không tự cắt dịch vụ** (không có chức năng khóa nước) | 1 | M | BR-408, 737; C06 | **Given** quá hạn **When** đến lịch nhắc **Then** gửi nhắc; hệ thống không có thao tác khóa dịch vụ. **T + R** |
 | FR-PAY-10 | Báo cáo công nợ (aging theo kỳ, theo tòa/căn) | 1 | M | BR-410; SC-114 | **Given** dữ liệu mẫu **When** chạy báo cáo **Then** số nợ khớp tính tay theo kỳ. **T** |
@@ -411,7 +411,7 @@ Mỗi bảng: **ID · Yêu cầu · Đợt · Ưu tiên · Truy vết · AC (Giv
 
 ## 9. Checkpoint TASK-005
 
-- *Đã xong:* SRS gọn gồm ma trận quyền, các FR bản đầu (rev.1 nâng lên 146 FR, xem §10; từ rev.4 trừ 4 FR SIM bị CUT thì còn 142 trong phạm vi; số hiện tại: RES 16, AUTH 7, CFG 2, FEE 11, MTR 9, PAY 23 (CR-006 thêm 5), TKT 10, EMG 5, MNT 9, QR 12, NTF 8, AMN 9, AUD 7, AI 16, OCR 3, SIM 4 CUT) kèm AC Given/When/Then, 13 NFR, ràng buộc, ma trận truy vết P→FR→SC.
+- *Đã xong:* SRS gọn gồm ma trận quyền, các FR bản đầu (rev.1 nâng lên 146 FR, xem §10; từ rev.4 trừ 4 FR SIM bị CUT thì còn 142 trong phạm vi; CR-006 thêm năm FR PAY ⇒ 151 FR, 147 trong phạm vi; số hiện tại: RES 16, AUTH 7, CFG 2, FEE 11, MTR 9, PAY 23 (CR-006 thêm 5), TKT 10, EMG 5, MNT 9, QR 12, NTF 8, AMN 9, AUD 7, AI 16, OCR 3, SIM 4 CUT) kèm AC Given/When/Then, 13 NFR, ràng buộc, ma trận truy vết P→FR→SC.
 - *Quyết định mới:* không có USER DECISION mới; mọi quyền và giá trị là PROPOSAL/ASSUMPTION có nhãn.
 - *Chờ:* SR-01…SR-09; bạn duyệt SRS sau khi có bộ mô hình UML (TASK-005b) — **Gate 1**.
 - *Bước tiếp:* TASK-005b (use case, domain model, activity, state, sequence mức hệ thống). Vẫn chưa kiến trúc/ERD/API/code.
