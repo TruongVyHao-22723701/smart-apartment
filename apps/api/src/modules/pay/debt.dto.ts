@@ -159,7 +159,7 @@ export class DebtAgingDto {
     description: 'Tổng theo nhóm tuổi trên toàn bộ tập đã lọc, không chỉ trang đang trả',
   })
   totals!: AgingBucketsDto;
-  @ApiProperty({ description: 'Tổng còn nợ trên toàn bộ tập đã lọc, giống nhau ở mọi trang' })
+  @ApiProperty({ description: 'Tổng còn nợ trên toàn bộ tập đã lọc tại thời điểm gọi, không chỉ trang đang trả' })
   total_vnd!: number;
   @ApiProperty({ nullable: true, type: String }) next_cursor!: string | null;
 }

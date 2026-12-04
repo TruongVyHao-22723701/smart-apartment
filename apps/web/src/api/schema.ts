@@ -4618,7 +4618,7 @@ export interface components {
             rows: components["schemas"]["DebtAgingRowDto"][];
             /** @description Tổng theo nhóm tuổi trên toàn bộ tập đã lọc, không chỉ trang đang trả */
             totals: components["schemas"]["AgingBucketsDto"];
-            /** @description Tổng còn nợ trên toàn bộ tập đã lọc, giống nhau ở mọi trang */
+            /** @description Tổng còn nợ trên toàn bộ tập đã lọc tại thời điểm gọi, không chỉ trang đang trả */
             total_vnd: number;
             next_cursor: string | null;
         };

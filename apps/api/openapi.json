@@ -23655,7 +23655,7 @@
           },
           "total_vnd": {
             "type": "number",
-            "description": "Tổng còn nợ trên toàn bộ tập đã lọc, giống nhau ở mọi trang"
+            "description": "Tổng còn nợ trên toàn bộ tập đã lọc tại thời điểm gọi, không chỉ trang đang trả"
           },
           "next_cursor": {
             "type": "string",
