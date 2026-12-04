@@ -30,3 +30,4 @@ dòng cũ để giữ giới hạn. Bản đầy đủ đến 02/12/2026: `lesso
 - PR song song cùng ghi decision log/QA → lấy mã sau khi sync, merge PR có mã trước.
 - Nhận backlog/bàn giao: grep `main`, `docs/reviews/`, `gh pr view` trước (mục có thể đã làm hoặc bằng chứng nằm trong PR).
 - Đề bài nói API "đã có" → grep route trước khi ước lượng. Nhánh tạo từ `origin/main` → `--unset-upstream` rồi push `-u`.
+- [lỗi] `format:check; git commit` đẩy lên mã chưa format (hook không chạy prettier) → nối bằng `&&`; sửa tệp CRLF dùng Edit.

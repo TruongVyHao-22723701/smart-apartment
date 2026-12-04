@@ -34,10 +34,10 @@ debt.service.ts dòng 20–135, 325–430; pay.common.ts (`encodeCursor`/`decode
 ## Re-check (reviewer, after fixes)
 | ID | Verified fixed? (YES / NO) | Note |
 |---|---|---|
-| RV-01 | | |
-| RV-02 | | |
-| RV-03 | | |
-| RV-04 | | |
+| RV-01 | N/A | REJECT, không sửa; CI `checks` xác nhận câu SQL |
+| RV-02 | YES | Re-check bằng haiku-scout trên `ead78b5`: chỉ đổi mô tả DTO và tệp sinh, không đổi logic |
+| RV-03 | N/A | DEFER |
+| RV-04 | N/A | DEFER |
 
 ## Needs the user
 Không có. Không đụng quyết định APPROVED, phạm vi bảo mật/PII hay chi phí.

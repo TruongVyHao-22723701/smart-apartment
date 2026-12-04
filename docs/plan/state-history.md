@@ -4,6 +4,8 @@ Nhật ký theo ngày, mới nhất ở trên. Tệp này **không** tự nạp;
 Thêm dòng mới ở đầu mục 1 khi kết thúc task; `STATE.md` chỉ giữ trạng thái hiện tại.
 
 ## 1. Nhật ký
+
+- 04/12/2026: sửa QA-39 (tổng báo cáo tuổi nợ chỉ cộng một trang) ở PR #236; opus review không có High/Medium; follow-up RV-03 (test nhóm Căn), RV-04.
 - 02/12/2026: coordinator 17: PR tài liệu gộp, ghi D-161…D-164 (DM-09/SEC-09 giữ mã, `sa_retention`, `guest_label`, 12 tháng cố định), đồng bộ data-model/security-design/CR-009/kickoff-review, gộp bàn giao.
 - 02/12/2026: Dọn dữ liệu (#229, D-153, D-162): xóa `gate_scan_log` quá 12 tháng qua vai `sa_retention`, hết hạn ảnh đồng hồ 12 tháng; job chỉ chạy khi có `SA_RETENTION_PASSWORD`.
 - 02/12/2026: Quy trình (#228): `BASH_MAX_OUTPUT_LENGTH=12000`, quy tắc đọc file theo đoạn, `lessons.md` còn 3 KB.
