@@ -105,7 +105,7 @@ export function ProblemNotice({ problem }: { problem: UiProblem | null }) {
       ref={notice}
       tabIndex={-1}
       role="alert"
-      className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-950"
+      className="rounded-control border border-danger/40 bg-danger-soft p-4 text-danger-text"
     >
       <p>{problem.message}</p>
       {problem.requestId && <p className="mt-2 text-sm">Mã hỗ trợ: {problem.requestId}</p>}

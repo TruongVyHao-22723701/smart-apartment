@@ -37,33 +37,46 @@ export function LoginPage() {
   }
 
   return (
-    <main className="min-h-dvh bg-slate-50 text-slate-900 lg:grid lg:grid-cols-2">
-      <section className="bg-teal-950 px-6 py-10 text-white lg:flex lg:flex-col lg:justify-between lg:p-14">
-        <p className="text-sm font-semibold tracking-widest">SMART APARTMENT</p>
-        <div className="max-w-md lg:py-24">
-          <p className="mt-10 text-sm text-teal-200">CỔNG THÔNG TIN CHUNG CƯ</p>
-          <h1 className="mt-4 text-3xl font-semibold leading-tight lg:text-5xl">
-            Kết nối cộng đồng.
-            <br />
-            Quản lý mỗi ngày.
-          </h1>
-          <p className="mt-5 leading-relaxed text-teal-100">
-            Một nơi để cư dân và ban quản lý làm việc cùng nhau.
-          </p>
+    <main className="relative min-h-dvh bg-canvas text-ink lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(26rem,5fr)]">
+      {/* Photo with a diagonal ink fade (D-168: the one intended exception to "no decorative gradient"). */}
+      <section className="relative isolate h-64 overflow-hidden bg-sidebar text-sidebar-text [clip-path:polygon(0_0,100%_0,100%_78%,0_100%)] sm:h-80 lg:h-auto lg:min-h-dvh lg:[clip-path:polygon(0_0,100%_0,84%_100%,0_100%)]">
+        <img
+          src="/img/login-building.webp"
+          alt="Mặt tiền tòa chung cư nhiều tầng với các dãy ban công cong"
+          className="absolute inset-0 -z-20 h-full w-full object-cover object-center sepia-[.35]"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 bg-[linear-gradient(115deg,rgb(43_33_24/0.94)_0%,rgb(43_33_24/0.78)_38%,rgb(43_33_24/0.25)_72%,rgb(43_33_24/0.05)_100%)]"
+        />
+        <div className="flex h-full flex-col justify-between p-6 pb-14 lg:p-14 lg:pr-[22%]">
+          <p className="font-display text-2xl font-semibold italic">Smart Apartment</p>
+          <div className="max-w-xl">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-sidebar-accent">
+              Cổng thông tin chung cư
+            </p>
+            <h1 className="mt-3 text-4xl leading-[1.05] text-sidebar-text lg:mt-5 lg:text-6xl">
+              Kết nối cộng đồng.
+              <br />
+              <em className="text-sidebar-accent">Quản lý mỗi ngày.</em>
+            </h1>
+            <p className="mt-6 hidden max-w-sm leading-relaxed text-sidebar-muted lg:block">
+              Một nơi để cư dân và ban quản lý làm việc cùng nhau.
+            </p>
+          </div>
+          <span aria-hidden="true" className="hidden lg:block" />
         </div>
-        <p className="mt-6 text-sm text-teal-200">
-          Smart Apartment · Hệ thống thông tin quản lý chung cư
-        </p>
       </section>
       <section
-        className="flex items-center justify-center px-6 py-12 lg:p-14"
+        className="flex items-start justify-center px-6 pb-12 pt-4 lg:items-center lg:p-14"
         aria-labelledby="login-title"
       >
-        <div className="w-full max-w-sm">
-          <h2 ref={heading} tabIndex={-1} id="login-title" className="text-3xl font-semibold">
+        <div className="w-full max-w-sm motion-safe:animate-rise">
+          <p className="kicker">Tài khoản được cấp</p>
+          <h2 ref={heading} tabIndex={-1} id="login-title" className="mt-2 text-5xl">
             Đăng nhập
           </h2>
-          <p className="mt-3 text-slate-600">Sử dụng tài khoản được cấp để tiếp tục.</p>
+          <p className="mt-3 text-muted">Sử dụng tài khoản được cấp để tiếp tục.</p>
           <div className="mt-6">
             <ProblemNotice problem={problem ?? session.problem} />
           </div>
@@ -86,10 +99,10 @@ export function LoginPage() {
                     ? 'login-id-error'
                     : undefined
                 }
-                className="mt-2 min-h-12 w-full rounded-lg border border-slate-400 bg-white px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+                className="mt-2 min-h-12 w-full rounded-control border border-line-strong bg-surface px-3 transition-colors duration-100 hover:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-strong"
               />
               {problem?.fields?.some((e) => e.field === 'login_id') && (
-                <p id="login-id-error" className="mt-2 text-sm text-red-800">
+                <p id="login-id-error" className="mt-2 text-sm text-danger-text">
                   Vui lòng kiểm tra tên đăng nhập.
                 </p>
               )}
@@ -113,10 +126,10 @@ export function LoginPage() {
                     ? 'password-error'
                     : undefined
                 }
-                className="mt-2 min-h-12 w-full rounded-lg border border-slate-400 bg-white px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+                className="mt-2 min-h-12 w-full rounded-control border border-line-strong bg-surface px-3 transition-colors duration-100 hover:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-strong"
               />
               {problem?.fields?.some((e) => e.field === 'password') && (
-                <p id="password-error" className="mt-2 text-sm text-red-800">
+                <p id="password-error" className="mt-2 text-sm text-danger-text">
                   Vui lòng kiểm tra mật khẩu.
                 </p>
               )}
@@ -124,12 +137,12 @@ export function LoginPage() {
             <button
               type="submit"
               disabled={pending}
-              className="min-h-12 w-full rounded-lg bg-teal-800 px-4 font-semibold text-white hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:opacity-60"
+              className="min-h-12 w-full rounded-control bg-accent px-4 font-semibold tracking-wide text-white transition-colors duration-100 hover:bg-accent-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-strong disabled:opacity-60"
             >
               {pending ? 'Đang đăng nhập…' : 'Đăng nhập'}
             </button>
           </form>
-          <p className="mt-6 text-sm leading-relaxed text-slate-600">
+          <p className="mt-8 border-t border-line pt-5 text-sm leading-relaxed text-muted">
             Cần hỗ trợ tài khoản? Vui lòng liên hệ ban quản lý.
           </p>
           {session.problem?.retryConnection && (
