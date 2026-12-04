@@ -316,3 +316,41 @@ dùng chung "global" của Cloudflare không phân biệt được khách hàng)
    CA 1095 ngày (`openssl x509 -enddate -noout -in <tệp>`). Hết hạn thì Cloudflare không kết nối được tới origin (site ngừng). Bật cảnh báo
    hết hạn trong Cloudflare Notifications.
 6. Quay lại khi lỗi: `AOP_MODE=off` rồi `--force-recreate`. Thiếu `aop-ca.pem` khi `on` thì edge không khởi động (fail closed).
+
+## 11. Thanh toán VietQR qua SePay (PAY-01, CR-006, D-165/D-166)
+
+Mặc định `PAYMENT_PROVIDER=mock`: cư dân vẫn tạo được mã QR, Quản trị HT dùng màn **Cổng thanh toán QR → Giả lập** thay ngân hàng.
+Không cần SePay để demo. Ba chế độ: `mock` → `sepay_sandbox` (tiền giả, công cụ mô phỏng của SePay) → `sepay_live` (tiền thật, phải
+bật thêm công tắc Live trong ứng dụng, mỗi yêu cầu tối đa `PAYMENT_LIVE_CAP_VND`, mặc định 50.000 đ). Luôn thử trên **staging** trước.
+
+**CHƯA chạy thử** trên online: webhook SePay thật, sandbox, Live. Chỉ đã kiểm bằng test API (chữ ký, khớp, ngoại lệ) và e2e DEMO-09 (mock).
+
+1. Tài khoản SePay (người dùng tự tạo, giữ thông tin đăng nhập): liên kết tài khoản ngân hàng nhận tiền. Nên dùng ngân hàng có
+   kết nối API với SePay (ACB, MBBank, TPBank, VietinBank, VPBank) để báo tiền vào nhanh, tránh kênh SMS.
+2. Trong SePay, cấu hình nhận diện **mã thanh toán** theo tiền tố `SA` (khớp `PAYMENT_CODE_PREFIX`), để SePay tách mã khỏi nội dung.
+   Ứng dụng vẫn tự tìm mã trong nội dung khi SePay không gửi trường `code`.
+3. Tạo webhook: URL `https://staging.example.vn/api/v1/payments/webhooks/sepay` (prod: `https://app.example.vn/...`), chỉ sự kiện
+   **tiền vào**, xác thực bằng **API Key** (header `Authorization: Apikey <khóa>`) hoặc chữ ký HMAC (`X-SePay-Signature`) nếu dashboard
+   cho chọn. Sinh khóa ngẫu nhiên (`openssl rand -hex 32`), mỗi môi trường một khóa khác nhau.
+4. Thêm vào `/srv/sa/staging.env` (prod: `prod.env`), cùng quy tắc §4 (không nháy, quyền 600, không đưa vào repo/chat/ảnh):
+   ```bash
+   PAYMENT_PROVIDER=sepay_sandbox
+   PAYMENT_BANK_BIN=<6 số BIN NAPAS của ngân hàng>
+   PAYMENT_BANK_ACCOUNT=<số tài khoản nhận>
+   PAYMENT_ACCOUNT_NAME=<tên chủ tài khoản, IN HOA không dấu>
+   PAYMENT_BANK_NAME=<tên ngân hàng hiển thị>
+   SEPAY_WEBHOOK_API_KEY=<khóa bước 3>
+   # hoặc SEPAY_WEBHOOK_SECRET=<secret HMAC bước 3>
+   ```
+   Thiếu BIN hoặc số tài khoản khi provider khác `mock` thì `api` không khởi động (dừng an toàn). Chạy lại `deploy` cho môi trường đó.
+5. Cloudflare: webhook đi qua proxy như mọi request. Nếu bật Bot Fight Mode / WAF chặn POST không có trình duyệt, thêm quy tắc
+   **Skip** cho đúng đường dẫn `/api/v1/payments/webhooks/sepay` (không tắt cho cả site).
+6. Thử sandbox (chụp ảnh từng bước làm bằng chứng test case): cư dân `cudan` mở **Công nợ và biên nhận → Thanh toán bằng QR**, ghi mã
+   `SA…` và số tiền; trong SePay dùng công cụ mô phỏng giao dịch với đúng số tiền và nội dung chứa mã. Kiểm: công nợ tự gạch, biên
+   nhận hiện cho cư dân, thông báo căn, audit `payment.gateway_record`. Thử thêm một giao dịch thiếu tiền: phải vào **Ngoại lệ
+   chuyển khoản QR** của Kế toán. Quản trị HT xem trạng thái webhook ở **Cổng thanh toán QR** (dòng "Xác thực webhook").
+7. Live trên prod (chỉ khi người dùng quyết định, tiền thật): đổi `PAYMENT_PROVIDER=sepay_live`, deploy; Quản trị HT bật **Bật thanh
+   toán thật (demo)** kèm lý do (có audit). Quét VietQR bằng app ngân hàng thật, chuyển khoản nhỏ (ví dụ 2.000 đ), kiểm như bước 6,
+   chụp ảnh. Xong thì **tắt** công tắc Live; muốn ngắt hẳn thì trả về `sepay_sandbox` hoặc `mock` và deploy lại.
+8. Sự cố: webhook trả 401 = sai khóa (đối chiếu bước 3–4); giao dịch không hiện = kiểm SePay đã gửi (lịch sử webhook trên dashboard)
+   và log `api` (`docker logs sa-staging-api-1`). Không xóa dòng `provider_event`: ngoại lệ được xử lý trong màn Kế toán, có lý do.

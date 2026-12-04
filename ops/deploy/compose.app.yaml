@@ -50,6 +50,17 @@ services:
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
       VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+      # PAY-01 VietQR (D-165/D-166): unset = mock (simulator only). Account and webhook keys only in /srv/sa/<env>.env.
+      PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-mock}
+      PAYMENT_BANK_BIN: ${PAYMENT_BANK_BIN:-}
+      PAYMENT_BANK_ACCOUNT: ${PAYMENT_BANK_ACCOUNT:-}
+      PAYMENT_ACCOUNT_NAME: ${PAYMENT_ACCOUNT_NAME:-}
+      PAYMENT_BANK_NAME: ${PAYMENT_BANK_NAME:-}
+      PAYMENT_CODE_PREFIX: ${PAYMENT_CODE_PREFIX:-SA}
+      PAYMENT_INTENT_TTL_HOURS: ${PAYMENT_INTENT_TTL_HOURS:-72}
+      PAYMENT_LIVE_CAP_VND: ${PAYMENT_LIVE_CAP_VND:-50000}
+      SEPAY_WEBHOOK_API_KEY: ${SEPAY_WEBHOOK_API_KEY:-}
+      SEPAY_WEBHOOK_SECRET: ${SEPAY_WEBHOOK_SECRET:-}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       # Cloudflare -> edge Caddy -> app Caddy -> api: trust the private hops only.
       TRUST_PROXY: ${TRUST_PROXY:-uniquelocal}
