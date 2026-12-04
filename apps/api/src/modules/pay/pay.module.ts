@@ -22,6 +22,9 @@ import { PaymentService } from './payment.service';
 import { QueueService } from './queue.service';
 import { ReminderService } from './reminder.service';
 import { StatementService } from './statement.service';
+import { GatewayController } from './gateway.controller';
+import { GATEWAY_CONFIG, gatewayConfigFromEnv } from './gateway.config';
+import { GatewayService } from './gateway.service';
 
 /** PAY (layer L3, data-model §6A): the ledger core (S06-1) and recording receipts (S07-1), adjustments (S08-1). */
 @Module({})
@@ -49,6 +52,7 @@ export class PayModule {
         RefundController,
         PayerLinkController,
         PeriodCloseController,
+        GatewayController,
       ],
       providers: [
         PaymentService,
@@ -68,6 +72,8 @@ export class PayModule {
         LedgerService,
         LedgerReconciler,
         { provide: DebtSummaryReader, useClass: PgDebtSummaryReader },
+        GatewayService,
+        { provide: GATEWAY_CONFIG, useFactory: () => gatewayConfigFromEnv() },
       ],
       exports: [
         LedgerService,

@@ -16,7 +16,7 @@ Nhãn: SOURCE CLAIM · ASSUMPTION · PROPOSAL · USER DECISION. Giá trị trong
 
 **Trong phạm vi (đợt):** Đợt 1 L1–L9 + V1 + U1 · Đợt 2 Q1–Q3 · Đợt 3 A1–A3 · Đợt 4 A4 · ~~Đợt 5 IoT giả lập~~ **CUT** (D-117, CR-005; D-009…D-012, D-017, D-025).
 
-**Ngoài phạm vi:** tiền điện sinh hoạt (D-014); thanh toán thật, trung gian thanh toán, xử lý thẻ; hóa đơn thuế, kế toán thuế, ERP; quỹ bảo trì, hội nghị, biểu quyết, công khai tài chính; marketplace, OTA, bảo hiểm, tiện ích bên ngoài; ANPR, nhận diện khuôn mặt, barrier/van/thang máy/thẻ vật lý; BMS/CCTV/Access Control thật; dự báo bảo trì, BIM; thay thế đăng ký cư trú nhà nước. (proposal §3.2E; boundary §5, §8.)
+**Ngoài phạm vi:** tiền điện sinh hoạt (D-014); thanh toán thẻ, ví điện tử, thu hộ, hoàn tiền tự động, hệ thống giữ tiền của cư dân (thu tiền thật qua chuyển khoản VietQR (SePay), tự ghi thu khi khớp, chế độ Live có kiểm soát theo D-166, nằm trong phạm vi theo CR-006); hóa đơn thuế, kế toán thuế, ERP; quỹ bảo trì, hội nghị, biểu quyết, công khai tài chính; marketplace, OTA, bảo hiểm, tiện ích bên ngoài; ANPR, nhận diện khuôn mặt, barrier/van/thang máy/thẻ vật lý; BMS/CCTV/Access Control thật; dự báo bảo trì, BIM; thay thế đăng ký cư trú nhà nước. (proposal §3.2E; boundary §5, §8.)
 
 **Nguyên tắc ràng buộc yêu cầu (D-xxx, proposal §5):**
 1. Multi-tòa ngay từ mô hình nghiệp vụ.
@@ -189,7 +189,7 @@ Mỗi bảng: **ID · Yêu cầu · Đợt · Ưu tiên · Truy vết · AC (Giv
 | FR-PAY-04 | Hàng chờ **giao dịch chưa định danh**, không tự gạch nợ; gán sau khi có bằng chứng | 1 | M | BR-405; EX-401 | **Given** chuyển khoản không nội dung **When** ghi nhận **Then** vào hàng chờ, không đổi công nợ; sau khi gán thì gạch nợ. **T** |
 | FR-PAY-05 | Giao dịch đã ghi **không sửa, không xóa**; sai → đảo/điều chỉnh | 1 | M | BR-406; SC-107 | **Given** giao dịch đã ghi **When** cố sửa/xóa qua giao diện hoặc API **Then** bị từ chối. **T** |
 | FR-PAY-06 | Cảnh báo giao dịch trùng (căn, số tiền, thời điểm, tham chiếu) | 1 | S | EX-404; SC-422 | **Given** hai giao dịch giống nhau **When** ghi lần hai **Then** cảnh báo trùng, cần xác nhận. **T** |
-| FR-PAY-07 | Nhập dòng sao kê từ file **thủ công** để đối chiếu; adapter thanh toán là **mô phỏng**; không xử lý thẻ | 1 | S | BR-404, 411; BA-05 | **Given** file sao kê mẫu **When** nhập **Then** dòng khớp gợi ý ghép; người xác nhận mới ghi; không có kết nối ngân hàng thật. **T** |
+| FR-PAY-07 | Nhập dòng sao kê từ file **thủ công** để đối chiếu; adapter thanh toán có chế độ `mock` (mặc định), `sepay_sandbox`, `sepay_live` theo cấu hình (CR-006); không xử lý thẻ | 1 | S | BR-404, 411; BA-05 | **Given** file sao kê mẫu **When** nhập **Then** dòng khớp gợi ý ghép; người xác nhận mới ghi; nhập sao kê không gọi ngân hàng (báo có tự động chỉ qua webhook FR-PAY-20 khi cấu hình SePay). **T** |
 | FR-PAY-08 | Phát biên nhận cho mỗi giao dịch ghi | 1 | S | P-04 | **Given** giao dịch đã ghi **When** xem **Then** có biên nhận in/xuất được. **T** |
 | FR-PAY-09 | Nhắc nợ theo lịch cấu hình (trong ứng dụng + kênh mô phỏng); **không tự cắt dịch vụ** (không có chức năng khóa nước) | 1 | M | BR-408, 737; C06 | **Given** quá hạn **When** đến lịch nhắc **Then** gửi nhắc; hệ thống không có thao tác khóa dịch vụ. **T + R** |
 | FR-PAY-10 | Báo cáo công nợ (aging theo kỳ, theo tòa/căn) | 1 | M | BR-410; SC-114 | **Given** dữ liệu mẫu **When** chạy báo cáo **Then** số nợ khớp tính tay theo kỳ. **T** |
@@ -201,6 +201,11 @@ Mỗi bảng: **ID · Yêu cầu · Đợt · Ưu tiên · Truy vết · AC (Giv
 | FR-PAY-16 | Thông báo cư dân về điều chỉnh, hiển thị liên kết với bản cũ | 1 | S | BR-506 | **Given** điều chỉnh được thực hiện **When** gửi **Then** cư dân thấy thông báo kèm liên kết tới bản gốc. **T** |
 | FR-PAY-17 | Công nợ âm sau điều chỉnh chuyển thành Dư có | 1 | S | EX-502 | **Given** điều chỉnh làm nợ < 0 **When** ghi **Then** phần âm thành Dư có. **T** |
 | FR-PAY-18 | Đóng sổ tài chính kỳ do Trưởng/phó BQL sau checklist: thông báo đã phát hành hoặc hoãn có lý do; không còn điều chỉnh chờ gắn với kỳ; hàng chờ chưa định danh đã rà soát; báo cáo đối soát đính kèm; nợ chưa thu **không** chặn đóng sổ và vẫn được thu trong kỳ đang mở (CR-001, D-064, D-069) | 1 | M | BR-505; O-01; SC-107 | **Given** còn điều chỉnh chờ gắn với kỳ **When** đóng sổ **Then** bị chặn; **Given** còn nợ chưa thu **When** đóng sổ đủ checklist **Then** đóng được, nợ vẫn mở. **T** |
+| FR-PAY-19 | Cư dân có quan hệ hiệu lực tạo mã **VietQR** cho kỳ còn nợ của căn mình: số tiền = nợ mở đến hạn muộn nhất của kỳ, mã chuyển khoản duy nhất, có hạn; đổi số tiền thì mã cũ bị thay; "Tôi đã chuyển" chỉ đổi hiển thị (CR-006) | 1 | S | CR-006; D-123, D-165 | **Given** cư dân căn A còn nợ kỳ K **When** chọn thanh toán QR **Then** thấy QR, ngân hàng, số TK, số tiền, mã; cư dân căn khác nhận 404; "Tôi đã chuyển" không tạo biên nhận. **T** |
+| FR-PAY-20 | Nhận **webhook** nhà cung cấp: xác thực API key hoặc HMAC có dấu thời gian (so sánh hằng thời gian); chỉ tiền vào đúng số TK cấu hình; lưu sự kiện thô một lần rồi trả 200, khớp qua job; không lưu số TK đầy đủ, nội dung không mã bị bỏ (D-022) (CR-006) | 1 | S | CR-006; D-123 | **Given** sai xác thực **When** gọi **Then** 401, không ghi; **Given** giao dịch gửi lại **Then** không thêm phiếu thu; **Given** tiền ra hoặc TK khác **Then** bỏ qua. **T** |
+| FR-PAY-21 | Khớp đúng mã, số tiền, còn hạn, nợ hiện tại đủ ⇒ **tự ghi thu** bằng tài khoản hệ thống PAYMENT_GATEWAY, phân bổ theo FR-PAY-02, biên nhận, audit, thông báo căn (CR-006) | 1 | S | CR-006; BR-401, 402 | **Given** chuyển đúng số tiền và mã **When** job khớp **Then** một phiếu thu, nợ giảm đúng, audit; **Given** hai báo có đồng thời cùng mã **Then** một phiếu thu, một ngoại lệ trùng. **T** |
+| FR-PAY-22 | **Hàng ngoại lệ** chuyển khoản QR (không mã, mã lạ, trùng, hết hạn, bị thay, thiếu, thừa, nợ đã đổi, chưa có kỳ): Kế toán/Thủ quỹ trong tòa ghi thu vào căn (phần thừa thành Dư có theo FR-PAY-17) hoặc bỏ qua, có lý do, một lần (CR-006) | 1 | S | CR-006; BR-405 | **Given** chuyển thiếu **When** khớp **Then** vào ngoại lệ, công nợ không đổi; **Given** đã xử lý **When** xử lý lần hai **Then** 409; Kế toán tòa khác nhận 404. **T** |
+| FR-PAY-23 | Cờ nhà cung cấp và công tắc **Live** (tiền thật, demo): chỉ Quản trị HT bật/tắt, có lý do và audit; Live tắt thì không tạo mã; vượt trần mỗi yêu cầu (mặc định 50.000 đ) thì không tạo mã Live; giả lập báo tiền vào chỉ cho Quản trị HT và không có khi Live (CR-006, D-166) | 1 | S | CR-006; D-166 | **Given** Live chưa bật **When** cư dân tạo mã **Then** 409; **Given** vượt trần **Then** 422; **Given** Live **When** giả lập **Then** 409. **T** |
 
 ### 4.7. TKT & EMG — Phản ánh, sửa chữa, sự cố khẩn (L6; P-06, P-07)
 
@@ -406,7 +411,7 @@ Mỗi bảng: **ID · Yêu cầu · Đợt · Ưu tiên · Truy vết · AC (Giv
 
 ## 9. Checkpoint TASK-005
 
-- *Đã xong:* SRS gọn gồm ma trận quyền, các FR bản đầu (rev.1 nâng lên 146 FR, xem §10; từ rev.4 trừ 4 FR SIM bị CUT thì còn 142 trong phạm vi; số hiện tại: RES 16, AUTH 7, CFG 2, FEE 11, MTR 9, PAY 18, TKT 10, EMG 5, MNT 9, QR 12, NTF 8, AMN 9, AUD 7, AI 16, OCR 3, SIM 4 CUT) kèm AC Given/When/Then, 13 NFR, ràng buộc, ma trận truy vết P→FR→SC.
+- *Đã xong:* SRS gọn gồm ma trận quyền, các FR bản đầu (rev.1 nâng lên 146 FR, xem §10; từ rev.4 trừ 4 FR SIM bị CUT thì còn 142 trong phạm vi; CR-006 thêm năm FR PAY ⇒ 151 FR, 147 trong phạm vi; số hiện tại: RES 16, AUTH 7, CFG 2, FEE 11, MTR 9, PAY 23 (CR-006 thêm 5), TKT 10, EMG 5, MNT 9, QR 12, NTF 8, AMN 9, AUD 7, AI 16, OCR 3, SIM 4 CUT) kèm AC Given/When/Then, 13 NFR, ràng buộc, ma trận truy vết P→FR→SC.
 - *Quyết định mới:* không có USER DECISION mới; mọi quyền và giá trị là PROPOSAL/ASSUMPTION có nhãn.
 - *Chờ:* SR-01…SR-09; bạn duyệt SRS sau khi có bộ mô hình UML (TASK-005b) — **Gate 1**.
 - *Bước tiếp:* TASK-005b (use case, domain model, activity, state, sequence mức hệ thống). Vẫn chưa kiến trúc/ERD/API/code.
@@ -415,5 +420,6 @@ Mỗi bảng: **ID · Yêu cầu · Đợt · Ưu tiên · Truy vết · AC (Giv
 ## 10. Ghi nhận sửa đổi rev.1 (CR-001, 19/10/2026)
 
 - *Đã áp dụng:* CR-001 mục 01–08 theo D-061…D-077: 22 dòng mới ở §3, sửa ô HC hàng duyệt quan hệ cư trú; sửa FR-RES-03, 05, FR-AUTH-03, 04, FR-CFG-01, 02, FR-FEE-07, 08, 09, FR-MTR-07, FR-PAY-14, 15, FR-EMG-01, 02; thêm FR-RES-16, FR-MTR-09, FR-PAY-18, FR-EMG-05, FR-AI-16 ⇒ **146 FR**; §7 và §8 (SR-10…SR-14) cập nhật.
+- *Đã áp dụng (PR #238, người dùng duyệt 04/12/2026):* CR-006 (D-123, D-165, D-166): sửa §1 ngoài phạm vi và FR-PAY-07; thêm năm FR thanh toán VietQR/SePay (PAY số 19 đến 23).
 - *Không phải:* phê duyệt Gate 3; các mục OPEN của CR-001 chưa quyết định.
 - *Bước tiếp:* đồng bộ PlantUML (SD-02, SD-03, SD-13, SD-14), ma trận quyền và các DRAFT TASK-007.

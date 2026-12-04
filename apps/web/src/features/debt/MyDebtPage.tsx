@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { components } from '../../api/schema';
 import { problemOf, type UiProblem } from '../../app/problems';
 import { DataRegion, DataTable, LoadMore, SelectField, formatVnd } from '../../ui';
 import { useSession } from '../auth/session';
 import { Screen, day, methodLabel, useApi, type Api } from '../pay/pay-common';
 import { ReceivableTable, UnitSummary } from './debt-common';
+import { QrPayment } from './QrPayment';
 
 type Receipt = components['schemas']['UnitReceiptDto'];
 
@@ -30,6 +31,9 @@ function MyDebt() {
   ];
   const [codes, setCodes] = useState<Record<string, string>>({});
   const [unitId, setUnitId] = useState(unitIds[0] ?? '');
+  // A booked QR transfer reloads the figures and receipts (PAY-01).
+  const [version, setVersion] = useState(0);
+  const onPaid = useCallback(() => setVersion((v) => v + 1), []);
   useEffect(() => {
     let stop = false;
     api.client
@@ -53,11 +57,12 @@ function MyDebt() {
           </option>
         ))}
       </SelectField>
-      <div key={unitId} className="space-y-6">
+      <div key={`${unitId}:${version}`} className="space-y-6">
         <UnitSummary api={api} unitId={unitId} />
         <ReceivableTable api={api} unitId={unitId} />
-        <Receipts api={api} unitId={unitId} />
       </div>
+      <QrPayment key={unitId} api={api} unitId={unitId} onPaid={onPaid} />
+      <Receipts key={`${unitId}:${version}`} api={api} unitId={unitId} />
     </>
   );
 }

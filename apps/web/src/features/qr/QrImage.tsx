@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { encodeQr } from './qrcode';
+import { type QrLevel, encodeQr } from './qrcode';
 
 const QUIET_ZONE = 4;
 
@@ -11,12 +11,15 @@ export function QrImage({
   value,
   label,
   size = 240,
+  level = 'M',
 }: {
   value: string;
   label: string;
   size?: number;
+  /** 'L' for long content such as a VietQR transfer string (PAY-01). */
+  level?: QrLevel;
 }) {
-  const matrix = useMemo(() => encodeQr(value), [value]);
+  const matrix = useMemo(() => encodeQr(value, level), [value, level]);
   const total = matrix.length + QUIET_ZONE * 2;
   const path = useMemo(() => {
     const parts: string[] = [];

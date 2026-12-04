@@ -1,13 +1,24 @@
 /**
- * Minimal QR Code encoder (ISO/IEC 18004): byte mode, error correction level M, versions 1–6 (up to 106 bytes).
- * Written in place because no package may be added (AGENTS.md § Active constraints); it only has to draw the pass
- * codes of S14 (22 characters, so version 2). The result is checked by decoding with an independent reader (see
+ * Minimal QR Code encoder (ISO/IEC 18004): byte mode, error correction level M (up to 106 bytes) or L (up to 134
+ * bytes), versions 1–6. Written in place because no package may be added (AGENTS.md § Active constraints); it draws
+ * the pass codes of S14 (22 characters, level M, version 2) and the VietQR transfer strings of PAY-01 (about 120–131
+ * bytes, level L, version 6; D-167). The result is checked by decoding with an independent reader (see
  * qrcode.test.ts and the PR). Pure and synchronous: nothing leaves the browser.
  */
 
-/** Error-correction codewords per block and number of blocks, level M, versions 1…6. */
-const ECC_PER_BLOCK = [0, 10, 16, 26, 18, 24, 16];
-const NUM_BLOCKS = [0, 1, 1, 1, 2, 2, 4];
+export type QrLevel = 'L' | 'M';
+
+/** Error-correction codewords per block and number of blocks per level, versions 1…6 (ISO/IEC 18004 table 9). */
+const ECC_PER_BLOCK: Record<QrLevel, readonly number[]> = {
+  L: [0, 7, 10, 15, 20, 26, 18],
+  M: [0, 10, 16, 26, 18, 24, 16],
+};
+const NUM_BLOCKS: Record<QrLevel, readonly number[]> = {
+  L: [0, 1, 1, 1, 1, 1, 2],
+  M: [0, 1, 1, 1, 2, 2, 4],
+};
+/** Format information level indicator (L = 01, M = 00). */
+const LEVEL_BITS: Record<QrLevel, number> = { L: 1, M: 0 };
 export const MAX_VERSION = 6;
 
 const getBit = (x: number, i: number): boolean => ((x >>> i) & 1) !== 0;
@@ -21,9 +32,9 @@ function rawDataModules(ver: number): number {
   }
   return result;
 }
-const dataCodewords = (ver: number): number =>
+const dataCodewords = (ver: number, level: QrLevel): number =>
   Math.floor(rawDataModules(ver) / 8) -
-  (ECC_PER_BLOCK[ver] as number) * (NUM_BLOCKS[ver] as number);
+  (ECC_PER_BLOCK[level][ver] as number) * (NUM_BLOCKS[level][ver] as number);
 
 // --- Reed–Solomon over GF(2^8), polynomial 0x11D
 
@@ -68,7 +79,7 @@ function utf8(text: string): number[] {
   return [...new TextEncoder().encode(text)];
 }
 
-function dataBits(bytes: readonly number[], ver: number): number[] {
+function dataBits(bytes: readonly number[], ver: number, level: QrLevel): number[] {
   const bits: number[] = [];
   const put = (value: number, length: number) => {
     for (let i = length - 1; i >= 0; i--) bits.push((value >>> i) & 1);
@@ -76,23 +87,23 @@ function dataBits(bytes: readonly number[], ver: number): number[] {
   put(0b0100, 4); // byte mode
   put(bytes.length, 8); // character count, 8 bits for versions 1…9
   for (const b of bytes) put(b, 8);
-  const capacityBits = dataCodewords(ver) * 8;
+  const capacityBits = dataCodewords(ver, level) * 8;
   put(0, Math.min(4, capacityBits - bits.length)); // terminator
   put(0, (8 - (bits.length % 8)) % 8);
   for (let pad = 0xec; bits.length < capacityBits; pad ^= 0xec ^ 0x11) put(pad, 8);
   return bits;
 }
 
-function codewords(bytes: readonly number[], ver: number): number[] {
-  const bits = dataBits(bytes, ver);
+function codewords(bytes: readonly number[], ver: number, level: QrLevel): number[] {
+  const bits = dataBits(bytes, ver, level);
   const data: number[] = [];
   for (let i = 0; i < bits.length; i += 8) {
     let byte = 0;
     for (let j = 0; j < 8; j++) byte = (byte << 1) | (bits[i + j] as number);
     data.push(byte);
   }
-  const numBlocks = NUM_BLOCKS[ver] as number;
-  const eccLen = ECC_PER_BLOCK[ver] as number;
+  const numBlocks = NUM_BLOCKS[level][ver] as number;
+  const eccLen = ECC_PER_BLOCK[level][ver] as number;
   const raw = Math.floor(rawDataModules(ver) / 8);
   const numShort = numBlocks - (raw % numBlocks);
   const shortLen = Math.floor(raw / numBlocks);
@@ -173,13 +184,13 @@ function drawFunctionPatterns(g: Grid, ver: number): void {
       }
     }),
   );
-  drawFormat(g, 0); // reserves the format areas; redrawn with the chosen mask
+  drawFormat(g, 'M', 0); // reserves the format areas; redrawn with the chosen mask
 }
 
-/** Format bits for level M (00) and a mask: 5 data bits + 10 BCH bits, XOR 0x5412. */
-function drawFormat(g: Grid, mask: number): void {
+/** Format bits for the level (L 01, M 00) and a mask: 5 data bits + 10 BCH bits, XOR 0x5412. */
+function drawFormat(g: Grid, level: QrLevel, mask: number): void {
   const { size } = g;
-  const data = (0 << 3) | mask;
+  const data = (LEVEL_BITS[level] << 3) | mask;
   let rem = data;
   for (let i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
   const bits = ((data << 10) | rem) ^ 0x5412;
@@ -275,15 +286,15 @@ function penalty(m: readonly (readonly boolean[])[]): number {
 export type QrMatrix = readonly (readonly boolean[])[];
 
 /**
- * Encodes `text` (UTF-8, byte mode, level M) in the smallest version that fits. Throws when it is longer than
- * version 6 holds. Chooses the mask with the lowest penalty.
+ * Encodes `text` (UTF-8, byte mode, level M by default) in the smallest version that fits. Throws when it is longer
+ * than version 6 holds at that level. Chooses the mask with the lowest penalty.
  */
-export function encodeQr(text: string): QrMatrix {
+export function encodeQr(text: string, level: QrLevel = 'M'): QrMatrix {
   const bytes = utf8(text);
   let ver = 1;
-  while (ver <= MAX_VERSION && 4 + 8 + bytes.length * 8 > dataCodewords(ver) * 8) ver++;
+  while (ver <= MAX_VERSION && 4 + 8 + bytes.length * 8 > dataCodewords(ver, level) * 8) ver++;
   if (ver > MAX_VERSION) throw new RangeError('Nội dung quá dài cho mã QR');
-  const words = codewords(bytes, ver);
+  const words = codewords(bytes, ver, level);
   let best: boolean[][] | undefined;
   let bestScore = Infinity;
   for (let mask = 0; mask < 8; mask++) {
@@ -291,7 +302,7 @@ export function encodeQr(text: string): QrMatrix {
     drawFunctionPatterns(g, ver);
     drawCodewords(g, words);
     applyMask(g, mask);
-    drawFormat(g, mask);
+    drawFormat(g, level, mask);
     const score = penalty(g.modules);
     if (score < bestScore) {
       bestScore = score;
