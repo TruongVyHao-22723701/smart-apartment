@@ -225,6 +225,21 @@ describe.skipIf(!hasDb || !adminUrl)('online seed on its own database', () => {
       const value = passwords[guard.passwordVariable(row.login_id)];
       expect(await verifyPassword(row.password_hash, value!)).toBe(true);
     }
+    // PAY-01 Live demo (D-166): one small issued debt of an old period on the demo resident's unit, under the cap.
+    const live = await owner.query<{
+      code: string;
+      amount: number;
+      status: string;
+      charge: number;
+    }>(
+      `SELECT u.code, r.amount_vnd::int AS amount, n.status,
+              (SELECT SUM(amount_vnd)::int FROM ledger_entry l WHERE l.receivable_id = r.id) AS charge
+         FROM receivable r JOIN unit u ON u.id = r.unit_id
+         JOIN fee_notice_line l ON l.id = r.notice_line_id JOIN fee_notice n ON n.id = l.notice_id`,
+    );
+    expect(live.rows).toEqual([
+      { code: seedData.RESIDENT_UNIT, amount: 20_000, status: 'issued', charge: 20_000 },
+    ]);
 
     const again = cli([FLAG], seedEnv());
     expect(again.status).toBe(1);

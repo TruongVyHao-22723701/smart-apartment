@@ -349,6 +349,13 @@ bật thêm công tắc Live trong ứng dụng, mỗi yêu cầu tối đa `PAY
    `SA…` và số tiền; trong SePay dùng công cụ mô phỏng giao dịch với đúng số tiền và nội dung chứa mã. Kiểm: công nợ tự gạch, biên
    nhận hiện cho cư dân, thông báo căn, audit `payment.gateway_record`. Thử thêm một giao dịch thiếu tiền: phải vào **Ngoại lệ
    chuyển khoản QR** của Kế toán. Quản trị HT xem trạng thái webhook ở **Cổng thanh toán QR** (dòng "Xác thực webhook").
+**Căn demo cho Live (seed online, D-166):** seed online (§7) tạo sẵn kỳ `2026-10` (26/09–25/10/2026) với **một** thông báo phí đã
+phát hành cho căn `A-0101` của cư dân `cudan.demo@example.test`: khoản thu thủ công **20.000 đ**, hạn 05/11/2026 (dưới trần 50.000 đ).
+FR-PAY-19 lấy toàn bộ nợ đến hạn của kỳ được chọn, nên căn đã có hóa đơn tháng thường vượt trần (422 `LIVE_AMOUNT_OVER_CAP`); khi demo Live,
+cư dân chọn **kỳ 2026-10** trong **Thanh toán bằng QR**, mã chỉ gồm 20.000 đ đó. Kế toán đừng tạo lại kỳ `2026-10` (đã có). Seed dev/CI
+và e2e không có khoản này. Môi trường đã seed trước bản này thì không có căn demo (seed online chỉ chạy một lần): dùng sandbox hoặc
+tạo khoản nhỏ bằng luồng phí thường.
+
 7. Live trên prod (chỉ khi người dùng quyết định, tiền thật): đổi `PAYMENT_PROVIDER=sepay_live`, deploy; Quản trị HT bật **Bật thanh
    toán thật (demo)** kèm lý do (có audit). Quét VietQR bằng app ngân hàng thật, chuyển khoản nhỏ (ví dụ 2.000 đ), kiểm như bước 6,
    chụp ảnh. Xong thì **tắt** công tắc Live; muốn ngắt hẳn thì trả về `sepay_sandbox` hoặc `mock` và deploy lại.

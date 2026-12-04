@@ -90,3 +90,17 @@ export const KB_DOCUMENTS = [
     questions: ['Đăng ký thi công', 'Giờ thi công sửa chữa'],
   },
 ];
+
+/**
+ * Live payment demo (PAY-01, D-166, online seed only): one issued notice of an old period on the demo resident's
+ * unit, small enough for the Live cap (50.000 đ per intent). The resident pays it by VietQR with real money; the
+ * intent of this period covers only this line (FR-PAY-19 takes the debt due through the period). Fixed values only.
+ */
+export const LIVE_DEMO = {
+  period: '2026-10',
+  periodStart: '2026-09-26',
+  cutoff: '2026-10-25',
+  due: '2026-11-05',
+  amountVnd: 20_000,
+  reason: 'Khoản demo thanh toán thật qua VietQR (D-166, dữ liệu tổng hợp)',
+};
