@@ -6,7 +6,7 @@ import { Test } from '@nestjs/testing';
 import { Kysely, PostgresDialect } from 'kysely';
 import { Pool } from 'pg';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/app.setup';
 import { type AuthConfig, hashPassword } from '../../src/auth';
@@ -21,8 +21,9 @@ import {
   verifySepay,
   vietQr,
 } from '../../src/modules/pay';
+import { NotificationPort } from '../../src/modules/ntf';
 import { ProjectReader } from '../../src/modules/res';
-import { Clock, FixedClock, TxRunner } from '../../src/platform';
+import { type ClaimedJob, Clock, FixedClock, TxRunner } from '../../src/platform';
 import type { DB } from '../../src/platform/db/schema';
 import { appUrl, hasDb, ownerUrl } from '../db/db-urls';
 import { insertPerson } from '../fixtures/person';
@@ -731,6 +732,111 @@ describe.skipIf(!hasDb)('PAY-01: VietQR payment through SePay', { timeout: 120_0
     }).expect(200);
     expect(done.body).toMatchObject({ status: 'resolved', txn_unit_id: unit });
     expect(await openDebt(unit)).toBe(0);
+  });
+
+  it('a failing notice does not undo the receipt: debt still goes to zero (FR-PAY-21)', async () => {
+    const { unit, intent } = await setup(90_000);
+    const notify = app.get(NotificationPort, { strict: false });
+    const spy = vi.spyOn(notify, 'announce').mockRejectedValueOnce(new Error('ntf down'));
+    try {
+      const eventId = await deliver(transfer(90_000, intent.code));
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect((await eventRow(eventId)).status).toBe('matched');
+    } finally {
+      spy.mockRestore();
+    }
+    const paid = await receipts(unit);
+    expect(paid).toHaveLength(1);
+    expect(await openDebt(unit)).toBe(0);
+    const audit = await owner.query(
+      `SELECT 1 FROM audit_log WHERE action = 'payment.gateway_record' AND object_id = $1`,
+      [paid[0]!.id],
+    );
+    expect(audit.rowCount).toBe(1);
+  });
+
+  it('the last failed match attempt queues the transfer as MATCH_FAILED, booking nothing (FR-PAY-22)', async () => {
+    const { unit, intent } = await setup(70_000);
+    const body = transfer(70_000, intent.code);
+    await hook(body).expect(200, { success: true });
+    const eventId = (await eventOf(body.id))!;
+    await owner.query(`DELETE FROM job_queue WHERE dedupe_key = $1`, [
+      `pay.gateway_match:${eventId}`,
+    ]);
+    const job = (attempts: number): ClaimedJob => ({
+      id: '0',
+      kind: 'pay.gateway_match',
+      payload: { event_id: eventId },
+      parentJobId: null,
+      attempts,
+      maxAttempts: 5,
+      lease: randomUUID(),
+    });
+    const real = gateway.match.bind(gateway);
+    // The match books everything, then fails (a lost connection, a deadlock): nothing of it may stay.
+    const spy = vi.spyOn(gateway, 'match').mockImplementation(async (t, id) => {
+      await real(t, id);
+      throw new Error('boom');
+    });
+    try {
+      // An earlier attempt throws: the worker retries, the event stays received.
+      await expect(tx.run((t) => gateway.matchJob(t, job(1)))).rejects.toThrow('boom');
+      expect((await eventRow(eventId)).status).toBe('received');
+      const last = await tx.run((t) => gateway.matchJob(t, job(5)));
+      expect(last).toEqual({ exception: 1 });
+    } finally {
+      spy.mockRestore();
+    }
+    const ev = await eventRow(eventId);
+    expect(ev).toMatchObject({
+      status: 'exception',
+      exception_reason: 'MATCH_FAILED',
+      txn_id: null,
+    });
+    expect(ev.building_id).toBe(bldA);
+    expect(await receipts(unit)).toHaveLength(0);
+    expect(await openDebt(unit)).toBe(70_000);
+    const listed = (await get(acctA, '/payment-exceptions').expect(200)).body.items.find(
+      (i: { id: string }) => i.id === eventId,
+    );
+    expect(listed).toMatchObject({ reason: 'MATCH_FAILED' });
+    await post(acctA, `/payment-exceptions/${eventId}/resolve`, {
+      action: 'record',
+      unit_id: unit,
+      reason: 'Job lỗi, ghi tay',
+    }).expect(200);
+    expect(await openDebt(unit)).toBe(0);
+    const view = await owner.query(`SELECT status FROM payment_intent WHERE id = $1`, [intent.id]);
+    expect(view.rows[0].status).toBe('paid');
+  });
+
+  it('a stale received transfer with a code is scoped and closed by its intent (RC-01)', async () => {
+    const { unit, intent } = await setup(40_000);
+    const eventId = String(
+      (
+        await owner.query(
+          `INSERT INTO provider_event (provider, provider_txn_id, amount_vnd, account_tail, payload, received_at, code)
+           VALUES ('sepay_sandbox', $1, 40000, '7890', '{}'::jsonb, $2, $3) RETURNING id::text`,
+          [`stuck-${randomUUID()}`, new Date(clock.now().getTime() - 20 * MINUTE), intent.code],
+        )
+      ).rows[0].id,
+    );
+    // The code names a building A intent: an accountant of building B does not see it.
+    const far = await newUnit(bldB);
+    await post(acctB, `/payment-exceptions/${eventId}/resolve`, {
+      action: 'record',
+      unit_id: far,
+      reason: 'Thử',
+    }).expect(404);
+    const done = await post(acctA, `/payment-exceptions/${eventId}/resolve`, {
+      action: 'record',
+      unit_id: unit,
+      reason: 'Job lỗi, ghi tay',
+    }).expect(200);
+    expect(done.body).toMatchObject({ status: 'resolved', txn_unit_id: unit });
+    expect(await openDebt(unit)).toBe(0);
+    const view = await owner.query(`SELECT status FROM payment_intent WHERE id = $1`, [intent.id]);
+    expect(view.rows[0].status).toBe('paid');
   });
 
   it('Live needs the system admin switch and stays under the cap; simulation is off in Live (D-166)', async () => {

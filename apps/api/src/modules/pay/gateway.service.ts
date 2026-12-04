@@ -5,7 +5,9 @@ import { type Actor, PolicyEnforcer, type Resource } from '../../auth';
 import {
   AppError,
   AuditService,
+  type ClaimedJob,
   Clock,
+  JobFailedError,
   JobQueuePort,
   JobWorker,
   type JobResult,
@@ -64,7 +66,8 @@ export type ExceptionReason =
   | 'BALANCE_CHANGED'
   | 'NO_PERIOD'
   | 'NO_SYSTEM_ACCOUNT'
-  | 'PROVIDER_MISMATCH';
+  | 'PROVIDER_MISMATCH'
+  | 'MATCH_FAILED';
 
 /** A `received` event older than this was evidently not matched (job failed): a person may settle it. */
 const STALE_RECEIVED_MS = 15 * 60_000;
@@ -156,8 +159,57 @@ export class GatewayService implements OnModuleInit {
   ) {}
 
   onModuleInit(): void {
-    this.worker.register(JOB_GATEWAY_MATCH, (tx, job) =>
-      this.match(tx, String(job.payload.event_id)),
+    this.worker.register(JOB_GATEWAY_MATCH, (tx, job) => this.matchJob(tx, job));
+  }
+
+  /**
+   * The match job. On the last attempt (or a failure that is never retried) the transfer goes to the exception
+   * queue as MATCH_FAILED instead of staying in `received` unseen (FR-PAY-22): the match is undone back to a
+   * savepoint and the job completes. Earlier attempts throw, so the worker retries with backoff.
+   */
+  async matchJob(tx: TxContext, job: ClaimedJob): Promise<JobResult> {
+    const eventId = String(job.payload.event_id);
+    await sql`SAVEPOINT gw_match`.execute(tx.db);
+    try {
+      const result = await this.match(tx, eventId);
+      await sql`RELEASE SAVEPOINT gw_match`.execute(tx.db);
+      return result;
+    } catch (err) {
+      const retryable = !(
+        err instanceof JobFailedError ||
+        (err instanceof AppError && err.status < 500)
+      );
+      if (retryable && job.attempts < job.maxAttempts) throw err;
+      await sql`ROLLBACK TO SAVEPOINT gw_match`.execute(tx.db);
+      this.log.error(
+        `match of provider_event ${eventId} failed on its last attempt: ${err instanceof Error ? err.name : 'error'}`,
+      );
+      return this.matchFailed(tx, eventId);
+    }
+  }
+
+  /** Puts a transfer still in `received` into the queue as MATCH_FAILED, with the intent and building its code names. */
+  private async matchFailed(tx: TxContext, eventId: string): Promise<JobResult> {
+    const ev = await tx.db
+      .selectFrom('provider_event')
+      .select(['status', 'code'])
+      .where('id', '=', eventId)
+      .forUpdate()
+      .executeTakeFirst();
+    if (!ev || ev.status !== 'received') return { skipped: 1 };
+    const intent =
+      ev.code === null
+        ? undefined
+        : await tx.db
+            .selectFrom('payment_intent')
+            .select(['id', 'building_id'])
+            .where('code', '=', ev.code)
+            .executeTakeFirst();
+    return this.toException(
+      tx,
+      eventId,
+      'MATCH_FAILED',
+      intent ? { id: String(intent.id), building_id: String(intent.building_id) } : undefined,
     );
   }
 
@@ -730,16 +782,26 @@ export class GatewayService implements OnModuleInit {
       .set({ status: 'matched', intent_id: ref.id, building_id: ref.building_id, txn_id: txn.id })
       .where('id', '=', eventId)
       .execute();
-    await this.notify.announce(tx, {
-      kind: KIND_GENERAL,
-      scope: noticeScope.unit(String(intent.unit_id)),
-      title: 'Đã nhận thanh toán',
-      body:
-        `Ban quản lý đã nhận ${vnd(amount)} chuyển khoản (mã ${intent.code}) và ghi biên nhận ${txn.receiptNo}. ` +
-        'Bạn có thể xem biên nhận trong mục Phí và công nợ.',
-      createdBy: system,
-      validUntil: new Date(this.clock.now().getTime() + 30 * 86_400_000),
-    });
+    // The notice is a courtesy: its failure is undone to a savepoint and logged, the receipt stays (FR-PAY-21).
+    await sql`SAVEPOINT gw_notify`.execute(tx.db);
+    try {
+      await this.notify.announce(tx, {
+        kind: KIND_GENERAL,
+        scope: noticeScope.unit(String(intent.unit_id)),
+        title: 'Đã nhận thanh toán',
+        body:
+          `Ban quản lý đã nhận ${vnd(amount)} chuyển khoản (mã ${intent.code}) và ghi biên nhận ${txn.receiptNo}. ` +
+          'Bạn có thể xem biên nhận trong mục Phí và công nợ.',
+        createdBy: system,
+        validUntil: new Date(this.clock.now().getTime() + 30 * 86_400_000),
+      });
+      await sql`RELEASE SAVEPOINT gw_notify`.execute(tx.db);
+    } catch (err) {
+      await sql`ROLLBACK TO SAVEPOINT gw_notify`.execute(tx.db);
+      this.log.warn(
+        `receipt ${txn.receiptNo} booked, notice not sent: ${err instanceof Error ? err.name : 'error'}`,
+      );
+    }
     return { matched: 1 };
   }
 
@@ -921,16 +983,29 @@ export class GatewayService implements OnModuleInit {
     if (reason === '') throw unprocessable('REASON_REQUIRED', 'Cần lý do', 'reason');
     if (input.action === 'record' && (input.unit_id === undefined || !ID.test(input.unit_id)))
       throw badField('unit_id', 'required');
-    const ev = await this.tx.run((tx) =>
-      tx.db
+    const ev = await this.tx.run(async (tx) => {
+      const row = await tx.db
         .selectFrom('provider_event')
-        .select(['building_id', 'intent_id'])
+        .select(['building_id', 'intent_id', 'code'])
         .where('id', '=', id)
-        .executeTakeFirst(),
-    );
+        .executeTakeFirst();
+      if (!row) return undefined;
+      // Not matched yet (a `received` row left by a dead job, RC-01): the code still names its intent and building.
+      const byCode =
+        row.intent_id === null && row.code !== null
+          ? await tx.db
+              .selectFrom('payment_intent')
+              .select(['id', 'building_id'])
+              .where('code', '=', row.code)
+              .executeTakeFirst()
+          : undefined;
+      return { ...row, byCode };
+    });
     if (!ev) throw notFound();
-    const evBuilding = ev.building_id === null ? null : String(ev.building_id);
-    const evIntent = ev.intent_id === null ? null : String(ev.intent_id);
+    const rawBuilding = ev.building_id === null ? null : String(ev.building_id);
+    const rawIntent = ev.intent_id === null ? null : String(ev.intent_id);
+    const evBuilding = rawBuilding ?? (ev.byCode ? String(ev.byCode.building_id) : null);
+    const evIntent = rawIntent ?? (ev.byCode ? String(ev.byCode.id) : null);
     // The event's own scope first, for both actions: a transfer of another building answers 404 (FR-PAY-22, S3).
     // A transfer without a building is project level: only a global role may dismiss it (AF-013).
     if (evBuilding !== null || input.action === 'dismiss') {
@@ -993,10 +1068,13 @@ export class GatewayService implements OnModuleInit {
       }
       // The checks above ran on an unlocked read: a match that committed since may have set the building.
       const rowBuilding = row.building_id === null ? null : String(row.building_id);
-      const rowIntent = row.intent_id === null ? null : String(row.intent_id);
-      if (rowBuilding !== evBuilding || rowIntent !== evIntent) {
+      if (
+        rowBuilding !== rawBuilding ||
+        (row.intent_id === null ? null : String(row.intent_id)) !== rawIntent
+      ) {
         throw conflict('EXCEPTION_CHANGED', 'Giao dịch vừa thay đổi, hãy tải lại');
       }
+      const rowIntent = evIntent;
       let txnId: string | null = null;
       if (target) {
         if (rowIntent !== null) {

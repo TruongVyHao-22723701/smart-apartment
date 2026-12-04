@@ -42,6 +42,7 @@ const REASON: Record<string, string> = {
   NO_PERIOD: 'Chưa có kỳ ghi sổ',
   NO_SYSTEM_ACCOUNT: 'Chưa có tài khoản cổng thanh toán',
   PROVIDER_MISMATCH: 'Sai kênh thanh toán',
+  MATCH_FAILED: 'Tự khớp thất bại, cần xử lý tay',
 };
 const STATUS: Record<Item['status'], string> = {
   received: 'Đang xử lý',

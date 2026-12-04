@@ -25096,7 +25096,8 @@
               "BALANCE_CHANGED",
               "NO_PERIOD",
               "NO_SYSTEM_ACCOUNT",
-              "PROVIDER_MISMATCH"
+              "PROVIDER_MISMATCH",
+              "MATCH_FAILED"
             ],
             "nullable": true
           },

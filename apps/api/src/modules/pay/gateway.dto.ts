@@ -44,6 +44,7 @@ export const EXCEPTION_REASONS = [
   'NO_PERIOD',
   'NO_SYSTEM_ACCOUNT',
   'PROVIDER_MISMATCH',
+  'MATCH_FAILED',
 ] as const;
 
 export class CreatePaymentIntentDto {
