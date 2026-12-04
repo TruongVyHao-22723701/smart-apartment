@@ -15,7 +15,7 @@ DEP-02/03 (D-141): workflow `deploy`, seed online, hướng dẫn `ops/deploy/RE
 ## Chờ người dùng
 - VPS + domain + Cloudflare, Environment + secret (gồm khóa VAPID) theo `ops/deploy/README.md`;
 - Thiết bị thật (`L0B-11`, PoC-6): HTTPS demo, cài PWA, camera/QR trên Android và iPhone, Web Push;
-- DR-09 (gói QR thanh toán, SePay hoãn), DR-16 (chi phí backup), `rc-docs-inventory-v0.1.md` §6 câu 1 (mẫu quyển, hạn nộp); các DR khác đã chốt (`docs/plan/kickoff-review-v0.1.md` §D);
+- DR-09 đóng bởi D-167 (PAY-01 VietQR + SePay đang làm ở PR #238 nháp, handoff `docs/plan/handoff-pay-sepay.md`), DR-16 (chi phí backup), `rc-docs-inventory-v0.1.md` §6 câu 1 (mẫu quyển, hạn nộp); các DR khác đã chốt (`docs/plan/kickoff-review-v0.1.md` §D);
 - Buổi thử SUS; `docs/plan/demo-checklist.md` §0 (firewall, Wi-Fi, ổ C).
 
 ## Approved / NOT approved
