@@ -34,10 +34,20 @@
 ## Re-check (reviewer, after fixes)
 | ID | Verified fixed? (YES / NO) | Note |
 |---|---|---|
-| RV-01 | | |
+| RV-01 | YES | Re-check tại `claude/pay-sepay@a25b627` (chỉ diff `pay` + `test/pay`). `resolve` giờ khóa event → intent (khi ghi thu) → kỳ shared → căn, trùng thứ tự với match; `dismiss` không chạm intent. Không còn chu trình intent↔căn hay event↔kỳ. |
+| RV-02 | YES | Dòng đã khóa được so `building_id`/`intent_id` với bản đọc dùng để phân quyền → 409 `EXCEPTION_CHANGED`. Đúng kịch bản received → exception tòa A. |
+| RV-03 | YES | Event có tòa → kiểm `provider_event` + `buildingId` trước cho cả hai action; có test 404 cho Kế toán tòa B ghi vào căn tòa B. Kiểm phạm vi dựa trên bản đọc chưa khóa nhưng RV-02 bắt thay đổi. |
+| RV-04 | YES (một phần) | Có đường thoát: event `received` > 15 phút hiện trong hàng và resolve được; match chạy lại thấy khác `received` → bỏ qua, match chạy đồng thời bị tuần tự hóa bởi khóa dòng event (không ghi đôi). Còn lại (DEFER đã ghi): lỗi NTF vẫn rollback phiếu thu; thêm RC-01. |
+| RV-05 | YES | Quy tắc live/không-live (lệch so với đề xuất, chấp nhận): chặn đúng rủi ro "tiền ảo trả mã Live", vẫn cho `mock` trả intent `sepay_sandbox`. Có test. |
+| RV-06 | YES | Ném lỗi lúc khởi động khi provider ≠ `mock` và không có khóa; mặc định `mock` không ảnh hưởng. |
+| RV-07 | DEFER | Follow-up theo author response. |
+| RV-08 | DEFER | Follow-up theo author response. |
+
+**Phát hiện mới từ bản sửa (không có High/Medium):**
+- **RC-01 (Low)** — `gateway.service.ts` resolve nhánh event `received` cũ: dòng này chưa được match nên `intent_id`/`building_id` là null. Hệ quả (a) ghi thu đúng mã, đúng tiền vẫn để intent `pending` (cư dân còn thấy QR; lần chuyển sau sẽ vào `BALANCE_CHANGED`, không mất tiền); (b) Kế toán tòa B ghi được giao dịch có mã của intent tòa A vào căn tòa B (giống event không mã, có lý do + audit, chỉ sau khi job lỗi). Sửa gợi ý: trong transaction, nếu event `received` có `code` thì tra intent theo mã, khóa intent, lấy tòa của intent làm phạm vi (ngoài phạm vi → 404) và đóng intent như nhánh `exception`. Có thể làm follow-up cùng `MATCH_FAILED`.
 
 ## Needs the user
 Không có mục chạm quyết định APPROVED. Theo D-137 (không High mở; Medium về tiền/auth phải sửa trước merge): **mặc định sửa RV-01…RV-04 trong PR này**, RV-05…RV-08 có thể thành follow-up.
 
 ## Checkpoint
-Xong: review phần tiền/auth tại `claude/pay-sepay@73ce1dc`, 0 High, 4 Medium, 4 Low. Quyết định: không. Câu hỏi mở: không. Tiếp theo: tác giả sửa RV-01…RV-04, opus re-check.
+Xong: review phần tiền/auth tại `claude/pay-sepay@73ce1dc`, 0 High, 4 Medium, 4 Low. Quyết định: không. Câu hỏi mở: không. Tiếp theo: tác giả sửa RV-01…RV-04, opus re-check. Re-check `a25b627`: RV-01…RV-06 YES (RV-04 một phần), RV-07/08 DEFER, mới RC-01 Low; không còn High/Medium mở → đủ điều kiện merge theo D-137/D-110 khi CI xanh.
