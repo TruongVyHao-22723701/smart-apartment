@@ -60,14 +60,22 @@ export function gatewayConfigFromEnv(env: NodeJS.ProcessEnv = process.env): Gate
   if (!/^\d{6}$/.test(bankBin)) throw new Error('PAYMENT_BANK_BIN must be 6 digits');
   if (!/^[0-9A-Za-z]{4,19}$/.test(bankAccount))
     throw new Error('PAYMENT_BANK_ACCOUNT is required (4–19 characters)');
+  const webhookApiKey = env.SEPAY_WEBHOOK_API_KEY ?? '';
+  const webhookHmacSecret = env.SEPAY_WEBHOOK_SECRET ?? '';
+  // Without a key every webhook is refused: fail at start instead of losing automatic receipts silently.
+  if (!mock && webhookApiKey === '' && webhookHmacSecret === '') {
+    throw new Error(
+      'SEPAY_WEBHOOK_API_KEY or SEPAY_WEBHOOK_SECRET is required unless PAYMENT_PROVIDER=mock',
+    );
+  }
   return {
     provider,
     bankBin,
     bankAccount,
     accountName: env.PAYMENT_ACCOUNT_NAME || (mock ? MOCK_ACCOUNT.name : ''),
     bankName: env.PAYMENT_BANK_NAME || (mock ? MOCK_ACCOUNT.bank : ''),
-    webhookApiKey: env.SEPAY_WEBHOOK_API_KEY ?? '',
-    webhookHmacSecret: env.SEPAY_WEBHOOK_SECRET ?? '',
+    webhookApiKey,
+    webhookHmacSecret,
     codePrefix: prefix,
     intentTtlMs: intEnv(env, 'PAYMENT_INTENT_TTL_HOURS', 72) * 3_600_000,
     liveCapVnd: intEnv(env, 'PAYMENT_LIVE_CAP_VND', 50_000),

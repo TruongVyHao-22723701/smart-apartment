@@ -63,7 +63,11 @@ export type ExceptionReason =
   | 'OVERPAID'
   | 'BALANCE_CHANGED'
   | 'NO_PERIOD'
-  | 'NO_SYSTEM_ACCOUNT';
+  | 'NO_SYSTEM_ACCOUNT'
+  | 'PROVIDER_MISMATCH';
+
+/** A `received` event older than this was evidently not matched (job failed): a person may settle it. */
+const STALE_RECEIVED_MS = 15 * 60_000;
 
 /** The SePay webhook body (developer.sepay.vn/vi/sepay-webhooks/tich-hop-webhook, read 04/12/2026). */
 export interface SepayPayload {
@@ -678,6 +682,10 @@ export class GatewayService implements OnModuleInit {
     const ref = { id: String(intent.id), building_id: String(intent.building_id) };
     if (intent.status === 'paid') return this.toException(tx, eventId, 'DUPLICATE', ref);
     if (intent.status === 'superseded') return this.toException(tx, eventId, 'SUPERSEDED', ref);
+    // Real and test money never pay each other's codes (a Live code after a switch back to mock/sandbox).
+    if ((ev.provider === 'sepay_live') !== (intent.provider === 'sepay_live')) {
+      return this.toException(tx, eventId, 'PROVIDER_MISMATCH', ref);
+    }
     if (intent.expires_at <= ev.received_at) return this.toException(tx, eventId, 'EXPIRED', ref);
     const amount = Number(ev.amount_vnd);
     const expected = Number(intent.amount_vnd);
@@ -855,7 +863,16 @@ export class GatewayService implements OnModuleInit {
         ])
         .orderBy('e.id', 'desc')
         .limit(limit + 1);
-      if (status !== 'all') q = q.where('e.status', '=', status);
+      if (status === 'exception') {
+        // A stale `received` row (match job failed) belongs in the queue too, with no reason.
+        const stale = new Date(this.clock.now().getTime() - STALE_RECEIVED_MS);
+        q = q.where((eb) =>
+          eb.or([
+            eb('e.status', '=', 'exception'),
+            eb.and([eb('e.status', '=', 'received'), eb('e.received_at', '<', stale)]),
+          ]),
+        );
+      } else if (status !== 'all') q = q.where('e.status', '=', status);
       if (scope.kind === 'buildings') {
         // A transfer without a known code has no building yet: every accountant may see it (no PII is stored).
         q = q.where((eb) =>
@@ -902,6 +919,8 @@ export class GatewayService implements OnModuleInit {
     if (!ID.test(id)) throw notFound();
     const reason = input.reason.trim();
     if (reason === '') throw unprocessable('REASON_REQUIRED', 'Cần lý do', 'reason');
+    if (input.action === 'record' && (input.unit_id === undefined || !ID.test(input.unit_id)))
+      throw badField('unit_id', 'required');
     const ev = await this.tx.run((tx) =>
       tx.db
         .selectFrom('provider_event')
@@ -910,11 +929,25 @@ export class GatewayService implements OnModuleInit {
         .executeTakeFirst(),
     );
     if (!ev) throw notFound();
+    const evBuilding = ev.building_id === null ? null : String(ev.building_id);
+    const evIntent = ev.intent_id === null ? null : String(ev.intent_id);
+    // The event's own scope first, for both actions: a transfer of another building answers 404 (FR-PAY-22, S3).
+    // A transfer without a building is project level: only a global role may dismiss it (AF-013).
+    if (evBuilding !== null || input.action === 'dismiss') {
+      await this.enforcer.authorizeObject(
+        actor,
+        PAYMENT_ASSIGN,
+        async (): Promise<Resource> => ({
+          type: 'provider_event',
+          id,
+          ...(evBuilding === null ? {} : { buildingId: evBuilding }),
+        }),
+        requestId,
+      );
+    }
     let target: { unitId: string; buildingId: string } | undefined;
     if (input.action === 'record') {
-      if (input.unit_id === undefined || !ID.test(input.unit_id))
-        throw badField('unit_id', 'required');
-      const unitId = input.unit_id;
+      const unitId = input.unit_id as string;
       const unit = await this.enforcer.authorizeObject(
         actor,
         PAYMENT_ASSIGN,
@@ -926,7 +959,7 @@ export class GatewayService implements OnModuleInit {
         },
         requestId,
       );
-      if (ev.building_id !== null && String(ev.building_id) !== unit.buildingId) {
+      if (evBuilding !== null && evBuilding !== unit.buildingId) {
         throw unprocessable(
           'UNIT_BUILDING_MISMATCH',
           'Căn không thuộc tòa của giao dịch',
@@ -934,23 +967,9 @@ export class GatewayService implements OnModuleInit {
         );
       }
       target = { unitId: unit.unitId, buildingId: unit.buildingId };
-    } else {
-      await this.enforcer.authorizeObject(
-        actor,
-        PAYMENT_ASSIGN,
-        async (): Promise<Resource> => ({
-          type: 'provider_event',
-          id,
-          // A transfer without a building is project level: only a global role may dismiss it (AF-013).
-          ...(ev.building_id === null ? {} : { buildingId: String(ev.building_id) }),
-        }),
-        requestId,
-      );
     }
     await this.tx.run(async (tx) => {
-      let periodId: string | undefined;
-      if (target)
-        periodId = (await this.booking.forToday(tx, target.buildingId, this.clock.today())).id;
+      // Lock order as in match (data-model §6): event → intent → period (shared) → unit.
       const row = await tx.db
         .selectFrom('provider_event')
         .select([
@@ -959,16 +978,37 @@ export class GatewayService implements OnModuleInit {
           'provider_txn_id',
           'transaction_date',
           'amount_vnd',
+          'building_id',
           'intent_id',
+          'received_at',
         ])
         .where('id', '=', id)
         .forUpdate()
         .executeTakeFirstOrThrow();
-      if (row.status !== 'exception') {
+      const stale =
+        row.status === 'received' &&
+        row.received_at.getTime() <= this.clock.now().getTime() - STALE_RECEIVED_MS;
+      if (row.status !== 'exception' && !stale) {
         throw conflict('EXCEPTION_NOT_OPEN', 'Giao dịch này không còn trong hàng ngoại lệ');
       }
+      // The checks above ran on an unlocked read: a match that committed since may have set the building.
+      const rowBuilding = row.building_id === null ? null : String(row.building_id);
+      const rowIntent = row.intent_id === null ? null : String(row.intent_id);
+      if (rowBuilding !== evBuilding || rowIntent !== evIntent) {
+        throw conflict('EXCEPTION_CHANGED', 'Giao dịch vừa thay đổi, hãy tải lại');
+      }
       let txnId: string | null = null;
-      if (target && periodId !== undefined) {
+      if (target) {
+        if (rowIntent !== null) {
+          await tx.db
+            .selectFrom('payment_intent')
+            .select('id')
+            .where('id', '=', rowIntent)
+            .forUpdate()
+            .execute();
+        }
+        const periodId = (await this.booking.forToday(tx, target.buildingId, this.clock.today()))
+          .id;
         await this.ledger.lockUnits(tx, [target.unitId]);
         const txn = await this.post(tx, {
           eventId: id,
@@ -985,11 +1025,11 @@ export class GatewayService implements OnModuleInit {
         });
         txnId = txn.id;
         // The exact amount of a still-open intent (late, or booked by hand after a period problem): close it too.
-        if (row.intent_id !== null) {
+        if (rowIntent !== null) {
           await tx.db
             .updateTable('payment_intent')
             .set({ status: 'paid', paid_txn_id: txn.id, paid_at: this.clock.now() })
-            .where('id', '=', row.intent_id)
+            .where('id', '=', rowIntent)
             .where('status', '=', 'pending')
             .where('unit_id', '=', target.unitId)
             .where('amount_vnd', '=', row.amount_vnd)
@@ -1001,7 +1041,7 @@ export class GatewayService implements OnModuleInit {
           action: 'payment.gateway_dismiss',
           objectType: 'provider_event',
           objectId: id,
-          buildingId: ev.building_id === null ? undefined : String(ev.building_id),
+          buildingId: evBuilding ?? undefined,
           reason,
           correlationId: requestId,
         });
@@ -1011,8 +1051,7 @@ export class GatewayService implements OnModuleInit {
         .set({
           status: target ? 'resolved' : 'dismissed',
           txn_id: txnId,
-          building_id:
-            target?.buildingId ?? (ev.building_id === null ? null : String(ev.building_id)),
+          building_id: target?.buildingId ?? evBuilding,
           resolved_by: actor.userId,
           resolved_at: this.clock.now(),
           resolve_note: reason,

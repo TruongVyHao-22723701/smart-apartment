@@ -4985,7 +4985,7 @@ export interface components {
             /** @enum {string} */
             status: "received" | "matched" | "exception" | "resolved" | "dismissed";
             /** @enum {string|null} */
-            reason: "NO_CODE" | "UNKNOWN_CODE" | "DUPLICATE" | "EXPIRED" | "SUPERSEDED" | "UNDERPAID" | "OVERPAID" | "BALANCE_CHANGED" | "NO_PERIOD" | "NO_SYSTEM_ACCOUNT" | null;
+            reason: "NO_CODE" | "UNKNOWN_CODE" | "DUPLICATE" | "EXPIRED" | "SUPERSEDED" | "UNDERPAID" | "OVERPAID" | "BALANCE_CHANGED" | "NO_PERIOD" | "NO_SYSTEM_ACCOUNT" | "PROVIDER_MISMATCH" | null;
             building_id: string | null;
             intent_unit_id: string | null;
             intent_amount_vnd: number | null;

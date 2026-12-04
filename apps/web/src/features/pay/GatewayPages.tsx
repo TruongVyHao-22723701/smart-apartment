@@ -41,6 +41,7 @@ const REASON: Record<string, string> = {
   BALANCE_CHANGED: 'Công nợ đã thay đổi',
   NO_PERIOD: 'Chưa có kỳ ghi sổ',
   NO_SYSTEM_ACCOUNT: 'Chưa có tài khoản cổng thanh toán',
+  PROVIDER_MISMATCH: 'Sai kênh thanh toán',
 };
 const STATUS: Record<Item['status'], string> = {
   received: 'Đang xử lý',

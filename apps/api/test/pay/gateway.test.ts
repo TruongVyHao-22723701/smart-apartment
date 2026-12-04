@@ -17,6 +17,7 @@ import {
   LedgerService,
   crc16,
   findPaymentCode,
+  gatewayConfigFromEnv,
   verifySepay,
   vietQr,
 } from '../../src/modules/pay';
@@ -91,6 +92,19 @@ describe('VietQR and SePay helpers (PAY-01)', () => {
         now,
       ),
     ).toBe(false);
+  });
+
+  it('refuses to start a SePay provider without a webhook key or secret', () => {
+    const env = {
+      PAYMENT_PROVIDER: 'sepay_sandbox',
+      PAYMENT_BANK_BIN: '970422',
+      PAYMENT_BANK_ACCOUNT: ACCOUNT,
+    };
+    expect(() => gatewayConfigFromEnv(env)).toThrow(/SEPAY_WEBHOOK/);
+    expect(gatewayConfigFromEnv({ ...env, SEPAY_WEBHOOK_API_KEY: 'k-1' }).webhookApiKey).toBe(
+      'k-1',
+    );
+    expect(gatewayConfigFromEnv({}).provider).toBe('mock');
   });
 });
 
@@ -644,6 +658,12 @@ describe.skipIf(!hasDb)('PAY-01: VietQR payment through SePay', { timeout: 120_0
       unit_id: unit,
       reason: 'Thử',
     }).expect(404);
+    // Even into a unit of their own building: the event's building decides first, no mismatch hint (RV-03).
+    await post(acctB, `/payment-exceptions/${over}/resolve`, {
+      action: 'record',
+      unit_id: await newUnit(bldB),
+      reason: 'Thử',
+    }).expect(404);
     // A transfer without a building is project level: a building accountant may not dismiss it.
     await post(acctA, `/payment-exceptions/${noCode}/resolve`, {
       action: 'dismiss',
@@ -679,6 +699,40 @@ describe.skipIf(!hasDb)('PAY-01: VietQR payment through SePay', { timeout: 120_0
     expect(await receipts(unit)).toHaveLength(1);
   });
 
+  it('a transfer left in received by a failed match job reaches the queue after 15 minutes (RV-04)', async () => {
+    const unit = await newUnit();
+    await owe(unit, 30_000);
+    const stored = async (minutesAgo: number) =>
+      String(
+        (
+          await owner.query(
+            `INSERT INTO provider_event (provider, provider_txn_id, amount_vnd, account_tail, payload, received_at)
+             VALUES ('sepay_sandbox', $1, 30000, '7890', '{}'::jsonb, $2) RETURNING id::text`,
+            [`stuck-${randomUUID()}`, new Date(clock.now().getTime() - minutesAgo * MINUTE)],
+          )
+        ).rows[0].id,
+      );
+    const fresh = await stored(5);
+    const stuck = await stored(20);
+    const ids = (await get(acctA, '/payment-exceptions').expect(200)).body.items.map(
+      (i: { id: string }) => i.id,
+    );
+    expect(ids).toContain(stuck);
+    expect(ids).not.toContain(fresh);
+    await post(acctA, `/payment-exceptions/${fresh}/resolve`, {
+      action: 'record',
+      unit_id: unit,
+      reason: 'Thử',
+    }).expect(409);
+    const done = await post(acctA, `/payment-exceptions/${stuck}/resolve`, {
+      action: 'record',
+      unit_id: unit,
+      reason: 'Job lỗi, ghi tay',
+    }).expect(200);
+    expect(done.body).toMatchObject({ status: 'resolved', txn_unit_id: unit });
+    expect(await openDebt(unit)).toBe(0);
+  });
+
   it('Live needs the system admin switch and stays under the cap; simulation is off in Live (D-166)', async () => {
     await get(acctA, '/payment-gateway').expect(403);
     const status = await get(admin, '/payment-gateway').expect(200);
@@ -692,6 +746,7 @@ describe.skipIf(!hasDb)('PAY-01: VietQR payment through SePay', { timeout: 120_0
     const big = await newUnit();
     await owe(big, 60_000);
     const bigRes = await resident(big);
+    let liveCode = '';
     gatewayConfig.provider = 'sepay_live';
     try {
       const off = await post(smallRes, `/units/${small}/payment-intents`, {
@@ -714,6 +769,7 @@ describe.skipIf(!hasDb)('PAY-01: VietQR payment through SePay', { timeout: 120_0
         period_id: period,
       }).expect(200);
       expect(live.body).toMatchObject({ live: true, provider: 'sepay_live', amount_vnd: 20_000 });
+      liveCode = live.body.code;
       const capped = await post(bigRes, `/units/${big}/payment-intents`, {
         period_id: period,
       }).expect(422);
@@ -729,6 +785,14 @@ describe.skipIf(!hasDb)('PAY-01: VietQR payment through SePay', { timeout: 120_0
         200,
       );
     }
+    // Back on sandbox, a simulated transfer cannot pay the still-open Live code (RV-05).
+    const fake = await post(admin, '/payment-gateway/simulate', {
+      code: liveCode,
+      amount_vnd: 20_000,
+    }).expect(200);
+    await runMatch(fake.body.event_id);
+    expect((await eventRow(fake.body.event_id)).exception_reason).toBe('PROVIDER_MISMATCH');
+    expect(await openDebt(small)).toBe(20_000);
   });
 
   it('the simulator books like the bank would, for the system admin only', async () => {
