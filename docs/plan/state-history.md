@@ -4,6 +4,7 @@ Nhật ký theo ngày, mới nhất ở trên. Tệp này **không** tự nạp;
 Thêm dòng mới ở đầu mục 1 khi kết thúc task; `STATE.md` chỉ giữ trạng thái hiện tại.
 
 ## 1. Nhật ký
+- 05/12/2026: FE-UI-01 (D-168): token editorial ấm + font tự host (`@fontsource` 5.3.0), RoleShell sidebar mực, login ảnh Unsplash + fade chéo (#240); quét toàn bộ `features/*` sang token ngữ nghĩa, tiêu đề serif (PR-2). Ảnh trước/sau `docs/design/evidence/fe-ui-01/`.
 - 04/12/2026: PAY-01 (#238, CR-006 duyệt 04/12, D-165…D-167): VietQR + webhook SePay + tự gạch nợ; thông báo lỗi không mất phiếu thu (savepoint), `MATCH_FAILED` ở lượt job cuối, RC-01, seed online căn demo Live `A-0101` 20.000 đ; opus re-check 2 không còn High/Medium. Follow-up Low: RV-07, RV-08.
 - 02/12/2026: coordinator 17: PR tài liệu gộp, ghi D-161…D-164 (DM-09/SEC-09 giữ mã, `sa_retention`, `guest_label`, 12 tháng cố định), đồng bộ data-model/security-design/CR-009/kickoff-review, gộp bàn giao.
 - 02/12/2026: Dọn dữ liệu (#229, D-153, D-162): xóa `gate_scan_log` quá 12 tháng qua vai `sa_retention`, hết hạn ảnh đồng hồ 12 tháng; job chỉ chạy khi có `SA_RETENTION_PASSWORD`.
