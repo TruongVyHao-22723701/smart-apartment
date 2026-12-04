@@ -928,6 +928,9 @@ export interface PaymentGatewaySetting {
 export interface PaymentIntent {
   amount_vnd: Int8;
   building_id: Int8;
+  /**
+   * Mã chuyển khoản: tiền tố + 8 ký tự chữ/số, không gồm ký tự dễ nhầm
+   */
   code: string;
   created_at: Generated<Timestamp>;
   created_by: Int8;
@@ -1010,6 +1013,9 @@ export interface ProviderEvent {
   exception_reason: string | null;
   id: Generated<Int8>;
   intent_id: Int8 | null;
+  /**
+   * PII:indirect; payload đã bỏ số tài khoản, nội dung chỉ giữ khi có mã thanh toán
+   */
   payload: Json;
   provider: string;
   provider_txn_id: string;
