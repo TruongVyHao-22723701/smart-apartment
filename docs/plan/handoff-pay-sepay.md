@@ -35,11 +35,11 @@ chèn dòng setting `system_user_id` NULL; service: NULL → ngoại lệ `NO_SY
 `features/debt/QrPayment.tsx` (+ MyDebtPage), `features/pay/GatewayPages.tsx` (ngoại lệ Kế toán, cổng Quản trị HT), route
 cuối `pay/routes.tsx`; QR mức L (`qrcode.ts`, OpenCV kiểm 38 mẫu, golden mới trong test); (5) openapi + api:client đã sinh.
 Còn:
-1. Xem CI #238; sửa theo log (đặc biệt `db:types:check` vì `schema.ts` viết tay, và gateway.test).
+1. Xem CI #238 (run đầu đang chạy lúc bàn giao); sửa theo log (đặc biệt `db:types:check` vì `schema.ts` viết tay, và gateway.test).
 2. Test web cho QrPayment/GatewayPages (mẫu `features/pay/PayPages.test.tsx`, `debt/DebtPages.test.tsx`).
 3. E2E: luồng cư dân thấy QR → Quản trị giả lập → công nợ về 0 → biên nhận (mẫu `e2e/demo/demo-0x.spec.ts`).
 4. DBML: thêm 3 bảng vào TableGroup payment (`docs/design/dbml/`).
-5. CR-006 `docs/requirements/change-request-cr-006-v0.1.md` (mẫu CR-001/002) + SRS (mục ngoài phạm vi, các FR mới của PAY (số 19 đến 23) có AC);
+5. ĐÃ VIẾT (session 2): CR-006 + SRS (§1, câu chữ FR-PAY-07, thêm năm dòng FR mới, nhật ký). Còn: rà lại, trace_lint; CR-006 `docs/requirements/change-request-cr-006-v0.1.md` + SRS (mục ngoài phạm vi, các FR mới của PAY (số 19 đến 23) có AC);
    `trace_lint` 0 ERROR. **Dừng hỏi người dùng xem CR-006 trước merge.**
 6. `ops/deploy/README.md` mục SePay (prompt §5). Cập nhật mô tả PR #238 (bỏ "đang làm dở").
 7. `npm run sync:main -- --push`; `declog.py next` kiểm trùng D-165..167 với main; opus-architect review phần tiền (D-137),
