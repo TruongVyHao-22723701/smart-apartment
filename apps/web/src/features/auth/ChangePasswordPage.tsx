@@ -66,18 +66,13 @@ export function ChangePasswordPage() {
   }
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-slate-50 px-6 py-12 text-slate-900">
+    <main className="flex min-h-dvh items-center justify-center bg-canvas px-6 py-12 text-ink">
       <section className="w-full max-w-md" aria-labelledby="change-password-title">
-        <p className="text-sm font-semibold tracking-widest text-teal-900">SMART APARTMENT</p>
-        <h1
-          ref={heading}
-          tabIndex={-1}
-          id="change-password-title"
-          className="mt-4 text-3xl font-semibold"
-        >
+        <p className="text-sm font-semibold tracking-widest text-accent-strong">SMART APARTMENT</p>
+        <h1 ref={heading} tabIndex={-1} id="change-password-title" className="mt-4 text-4xl">
           {forced ? 'Đặt mật khẩu mới' : 'Đổi mật khẩu'}
         </h1>
-        <p className="mt-3 text-slate-700">
+        <p className="mt-3 text-muted">
           {forced ? (
             <>
               Tài khoản <strong>{session.user?.login_id}</strong> đang dùng mật khẩu do quản trị
@@ -94,7 +89,7 @@ export function ChangePasswordPage() {
             ref={status}
             tabIndex={-1}
             role="status"
-            className="mt-6 rounded-xl border border-teal-200 bg-teal-50 p-4 text-teal-950"
+            className="mt-6 rounded-control border border-accent/30 bg-accent-soft p-4 text-ink"
           >
             Đã đổi mật khẩu. Các phiên đăng nhập khác của tài khoản này đã bị đăng xuất.
           </p>
@@ -141,7 +136,7 @@ export function ChangePasswordPage() {
             {pending ? 'Đang lưu…' : 'Đổi mật khẩu'}
           </Button>
         </form>
-        <p className="mt-6 text-sm text-slate-600">
+        <p className="mt-6 text-sm text-muted">
           Sau khi đổi, các phiên đăng nhập khác của tài khoản này sẽ bị đăng xuất.
         </p>
         {forced ? (
@@ -154,7 +149,10 @@ export function ChangePasswordPage() {
             Đăng xuất
           </Button>
         ) : (
-          <Link className="mt-4 block min-h-12 py-3 text-teal-800 underline" to="/">
+          <Link
+            className="kicker inline-flex min-h-12 items-center underline-offset-4 hover:underline"
+            to="/"
+          >
             Về trang chủ
           </Link>
         )}

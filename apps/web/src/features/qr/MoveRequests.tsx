@@ -199,7 +199,7 @@ export function MoveRequests({
 
   return (
     <section aria-labelledby="move-h" className="space-y-4">
-      <h2 id="move-h" className="text-xl font-semibold">
+      <h2 id="move-h" className="text-2xl">
         Chuyển đồ và thi công
       </h2>
       <p className="text-muted">
@@ -209,7 +209,7 @@ export function MoveRequests({
       </p>
       <ProblemNotice problem={problem} />
       {message && (
-        <p role="status" className="rounded-lg bg-teal-50 p-3 text-teal-900">
+        <p role="status" className="rounded-control bg-accent-soft p-3 text-accent-strong">
           {message}
         </p>
       )}
@@ -448,7 +448,7 @@ function RequestForm({
         onChange={(e) => setNote(e.target.value)}
       />
       {formError && (
-        <p role="alert" className="text-red-800 sm:col-span-2">
+        <p role="alert" className="text-danger-text sm:col-span-2">
           {formError}
         </p>
       )}

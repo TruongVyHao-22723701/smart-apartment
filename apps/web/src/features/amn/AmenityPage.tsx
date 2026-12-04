@@ -22,8 +22,11 @@ export function AmenityPage() {
   if (!roles.some((r) => ROLES.includes(r))) {
     return (
       <main className="p-6">
-        <h1 className="text-2xl font-semibold">Không có quyền xem tiện ích</h1>
-        <Link to="/" className="text-teal-800 underline">
+        <h1 className="text-4xl">Không có quyền xem tiện ích</h1>
+        <Link
+          to="/"
+          className="kicker inline-flex min-h-12 items-center underline-offset-4 hover:underline"
+        >
           Về trang chủ
         </Link>
       </main>
@@ -90,10 +93,13 @@ function Amenities({
   return (
     <main className="mx-auto max-w-5xl space-y-8 p-4 lg:p-8">
       <header>
-        <Link to="/" className="text-teal-800 underline">
+        <Link
+          to="/"
+          className="kicker inline-flex min-h-12 items-center underline-offset-4 hover:underline"
+        >
           Về trang chủ
         </Link>
-        <h1 className="mt-2 text-2xl font-semibold">Tiện ích</h1>
+        <h1 className="mt-2 text-4xl">Tiện ích</h1>
         <p className="text-muted">
           Đặt chỗ không thu phí và không bị chặn vì công nợ. Khung giờ được giữ khi máy chủ xác
           nhận.

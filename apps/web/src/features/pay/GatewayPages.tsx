@@ -315,7 +315,7 @@ function Gateway() {
           ] as const
         ).map(([label, value]) => (
           <div key={label}>
-            <dt className="text-slate-600">{label}</dt>
+            <dt className="text-muted">{label}</dt>
             <dd className="font-semibold">{value}</dd>
           </div>
         ))}
@@ -353,7 +353,7 @@ function Gateway() {
             });
           }}
         >
-          <h2 id="sim-h" className="text-xl font-semibold">
+          <h2 id="sim-h" className="text-2xl">
             Giả lập ngân hàng báo tiền vào
           </h2>
           <TextField

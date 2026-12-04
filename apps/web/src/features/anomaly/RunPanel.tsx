@@ -47,7 +47,7 @@ export function RunPanel({ api }: { api: Api }) {
 
   return (
     <section aria-labelledby="run-h" className="space-y-3">
-      <h2 id="run-h" className="text-xl font-semibold">
+      <h2 id="run-h" className="text-2xl">
         Chạy phát hiện bất thường
       </h2>
       <form noValidate className="flex flex-wrap items-end gap-3" onSubmit={(e) => void submit(e)}>
@@ -67,7 +67,7 @@ export function RunPanel({ api }: { api: Api }) {
       </form>
       <ProblemNotice problem={problem} />
       {result && (
-        <p role="status" className="rounded-lg bg-teal-50 p-3 text-teal-900">
+        <p role="status" className="rounded-control bg-accent-soft p-3 text-accent-strong">
           {result.status === 'skipped'
             ? 'Tính năng A3 đang tắt, không chạy.'
             : `Đã xét ${result.units_checked} căn (bỏ qua ${result.units_skipped}), gắn ${result.flags_created} cờ mới${result.period_code ? ` cho kỳ ${result.period_code}` : ''}.`}

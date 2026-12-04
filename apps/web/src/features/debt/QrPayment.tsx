@@ -124,7 +124,7 @@ export function QrPayment({
 
   return (
     <section aria-labelledby="qr-pay-h" className="space-y-3">
-      <h2 id="qr-pay-h" className="text-xl font-semibold">
+      <h2 id="qr-pay-h" className="text-2xl">
         Thanh toán bằng QR
       </h2>
       {periods && periods.length === 0 && <p>Không có kỳ nào cần thanh toán.</p>}
@@ -144,7 +144,7 @@ export function QrPayment({
       )}
       <Notices problem={problem} message={message} />
       {intent && (
-        <div className="space-y-4 rounded-control border border-slate-300 p-4">
+        <div className="space-y-4 rounded-control border border-line p-4">
           <p className="flex flex-wrap gap-2">
             <StatusBadge tone={STATUS[intent.status][1]}>{STATUS[intent.status][0]}</StatusBadge>
             {intent.live && <StatusBadge tone="warning">Chế độ thanh toán thật (demo)</StatusBadge>}
@@ -158,11 +158,11 @@ export function QrPayment({
               />
               <dl className="grid gap-2">
                 <div>
-                  <dt className="text-slate-600">Ngân hàng</dt>
+                  <dt className="text-muted">Ngân hàng</dt>
                   <dd>{intent.bank_name}</dd>
                 </div>
                 <div>
-                  <dt className="text-slate-600">Số tài khoản</dt>
+                  <dt className="text-muted">Số tài khoản</dt>
                   <dd className="flex flex-wrap items-center gap-2">
                     <span className="font-mono">{intent.account_number}</span>
                     <Button
@@ -174,15 +174,15 @@ export function QrPayment({
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-slate-600">Chủ tài khoản</dt>
+                  <dt className="text-muted">Chủ tài khoản</dt>
                   <dd>{intent.account_name}</dd>
                 </div>
                 <div>
-                  <dt className="text-slate-600">Số tiền</dt>
+                  <dt className="text-muted">Số tiền</dt>
                   <dd className="text-xl font-semibold">{formatVnd(intent.amount_vnd)}</dd>
                 </div>
                 <div>
-                  <dt className="text-slate-600">Nội dung chuyển khoản (bắt buộc)</dt>
+                  <dt className="text-muted">Nội dung chuyển khoản (bắt buộc)</dt>
                   <dd className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-lg font-semibold">{intent.code}</span>
                     <Button
@@ -194,7 +194,7 @@ export function QrPayment({
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-slate-600">Hạn dùng mã</dt>
+                  <dt className="text-muted">Hạn dùng mã</dt>
                   <dd>{time(intent.expires_at)}</dd>
                 </div>
               </dl>

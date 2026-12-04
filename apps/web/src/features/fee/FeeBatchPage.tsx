@@ -42,8 +42,11 @@ export function FeeBatchPage() {
   if (!roles.some((r) => STAFF.includes(r))) {
     return (
       <main className="p-6">
-        <h1 className="text-2xl font-semibold">Không có quyền xem thông báo phí</h1>
-        <Link to="/" className="text-teal-800 underline">
+        <h1 className="text-4xl">Không có quyền xem thông báo phí</h1>
+        <Link
+          to="/"
+          className="kicker inline-flex min-h-12 items-center underline-offset-4 hover:underline"
+        >
           Về trang chủ
         </Link>
       </main>
@@ -158,21 +161,24 @@ function Batches({ roles }: { roles: string[] }) {
   return (
     <main className="mx-auto max-w-5xl space-y-8 p-4 lg:p-8">
       <header>
-        <Link to="/" className="text-teal-800 underline">
+        <Link
+          to="/"
+          className="kicker inline-flex min-h-12 items-center underline-offset-4 hover:underline"
+        >
           Về trang chủ
         </Link>
-        <h1 className="mt-2 text-2xl font-semibold">Thông báo phí</h1>
-        <p className="text-slate-600">Thông báo phí {NOTICE_LABEL}.</p>
+        <h1 className="mt-2 text-4xl">Thông báo phí</h1>
+        <p className="text-muted">Thông báo phí {NOTICE_LABEL}.</p>
       </header>
       <ProblemNotice problem={problem} />
       {message && (
-        <p role="status" className="rounded-lg bg-teal-50 p-3 text-teal-900">
+        <p role="status" className="rounded-control bg-accent-soft p-3 text-accent-strong">
           {message}
         </p>
       )}
       {scoped && (
         <section aria-labelledby="scope-h" className="space-y-3">
-          <h2 id="scope-h" className="text-xl font-semibold">
+          <h2 id="scope-h" className="text-2xl">
             Kỳ và tòa
           </h2>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -215,11 +221,11 @@ function Batches({ roles }: { roles: string[] }) {
       )}
 
       <section aria-labelledby="list-h" className="space-y-3">
-        <h2 id="list-h" className="text-xl font-semibold">
+        <h2 id="list-h" className="text-2xl">
           Lô thông báo
         </h2>
         {!scoped && (
-          <p className="text-slate-600">
+          <p className="text-muted">
             Gồm các lô đang chờ Ban quản trị duyệt, đã duyệt hoặc đã phát hành.
             {hasMore ? ' Chỉ hiện 50 lô mới nhất.' : ''}
           </p>
@@ -247,7 +253,7 @@ function Batches({ roles }: { roles: string[] }) {
                 : { kind: 'ready' }
           }
         >
-          <ul className="divide-y divide-slate-200 rounded-lg border border-slate-300">
+          <ul className="divide-y divide-line rounded-control border border-line">
             {batches.map((b) => (
               <li key={b.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
                 <div>
@@ -255,7 +261,7 @@ function Batches({ roles }: { roles: string[] }) {
                     Lô #{b.id} · phiên bản {b.version}
                     {scoped ? '' : ` · mã kỳ ${b.period_id} · mã tòa ${b.building_id}`}
                   </p>
-                  <p className="text-sm text-slate-600">
+                  <p className="text-sm text-muted">
                     {b.notice_count} thông báo · tổng {formatVnd(b.total_vnd)}
                   </p>
                 </div>
@@ -323,7 +329,7 @@ function JobProgress({ api, jobId, onDone }: { api: Api; jobId: string; onDone: 
   }, [api, jobId]);
   if (failed)
     return (
-      <p role="alert" className="text-red-800">
+      <p role="alert" className="text-danger-text">
         Việc lập dự thảo gặp lỗi. Vui lòng thử lại hoặc liên hệ quản trị.
       </p>
     );
@@ -444,7 +450,7 @@ function BatchDetail({
   const editable = status === 'draft' && can('ACCOUNTANT');
   return (
     <section aria-labelledby="detail-h" className="space-y-5">
-      <h2 id="detail-h" className="text-xl font-semibold">
+      <h2 id="detail-h" className="text-2xl">
         Chi tiết lô #{batch.id}
       </h2>
       <p>
@@ -452,7 +458,7 @@ function BatchDetail({
       </p>
       {issuing && <p role="status">Đang phát hành lô…</p>}
       {batch.issue_state === 'partially_failed' && (
-        <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-900">
+        <p role="alert" className="rounded-control bg-danger-soft p-3 text-danger-text">
           Phát hành chưa hoàn tất. Bấm &quot;Phát hành lại&quot; để xử lý phần còn lại.
         </p>
       )}
@@ -461,7 +467,10 @@ function BatchDetail({
         {NOTICE_LABEL}.
       </p>
       {(batch.missing_reading_count > 0 || blocked.length > 0) && (
-        <div role="alert" className="space-y-1 rounded-lg border border-amber-400 bg-amber-50 p-3">
+        <div
+          role="alert"
+          className="space-y-1 rounded-control border border-warning/50 bg-warning-soft p-3"
+        >
           {batch.missing_reading_count > 0 && (
             <p>
               {batch.missing_reading_count} căn thiếu chỉ số nước: chưa tính tiền nước cho các căn
@@ -477,7 +486,7 @@ function BatchDetail({
         </div>
       )}
       {batch.last_reject_reason && (
-        <p className="rounded-lg bg-red-50 p-3 text-red-900">
+        <p className="rounded-control bg-danger-soft p-3 text-danger-text">
           Lý do trả về: {batch.last_reject_reason}
         </p>
       )}
@@ -532,20 +541,20 @@ function BatchDetail({
         onConfirm={(r) => void reject(r)}
         error={rejectError}
       />
-      <p className="text-sm text-slate-600">
+      <p className="text-sm text-muted">
         Lý do trả về không được chứa dữ liệu cá nhân (tên, số điện thoại, CCCD).
       </p>
 
       <h3 className="text-lg font-semibold">Thông báo trong lô</h3>
       {notices.length === 0 ? (
-        <p className="text-slate-600">Chưa có thông báo trong lô.</p>
+        <p className="text-muted">Chưa có thông báo trong lô.</p>
       ) : (
-        <ul className="divide-y divide-slate-200 rounded-lg border border-slate-300">
+        <ul className="divide-y divide-line rounded-control border border-line">
           {notices.map((n) => (
             <li key={n.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
               <div>
                 <p className="font-medium">Căn {unitCode(n.unit_id)}</p>
-                <p className="text-sm text-slate-600">
+                <p className="text-sm text-muted">
                   {formatVnd(n.total_vnd)}
                   {n.due_date ? ` · hạn ${n.due_date}` : ''}
                   {n.missing_reading ? ' · thiếu chỉ số nước' : ''}
@@ -686,7 +695,7 @@ function NoticePanel({
   return (
     <section
       aria-label={`Thông báo căn ${unitCode(notice.unit_id)}`}
-      className="space-y-4 rounded-lg border border-slate-300 p-4"
+      className="space-y-4 rounded-control border border-line p-4"
     >
       <h3 className="text-lg font-semibold">Thông báo phí căn {unitCode(notice.unit_id)}</h3>
       <p className="font-medium">{notice.label || `Thông báo phí ${NOTICE_LABEL}`}</p>
@@ -694,7 +703,7 @@ function NoticePanel({
       <form onSubmit={save} className="space-y-4">
         <ul className="space-y-3">
           {notice.lines.map((l) => (
-            <li key={l.id} className="space-y-2 border-b border-slate-200 pb-3">
+            <li key={l.id} className="space-y-2 border-b border-line pb-3">
               <p className="font-medium">
                 {l.fee_type_name}: {formatVnd(l.amount_vnd)}
                 {l.manual_reason ? ` (thủ công: ${l.manual_reason})` : ''}
@@ -769,7 +778,7 @@ function NoticePanel({
         </form>
       )}
       {invalid && (
-        <p role="alert" className="text-red-800">
+        <p role="alert" className="text-danger-text">
           {invalid}
         </p>
       )}

@@ -119,7 +119,7 @@ export function TicketDetail({
 
   return (
     <section aria-labelledby="tkt-detail-h" className="space-y-5">
-      <h2 id="tkt-detail-h" className="text-xl font-semibold">
+      <h2 id="tkt-detail-h" className="text-2xl">
         Chi tiết phản ánh {t ? `#${t.id}` : ''}
       </h2>
       <ProblemNotice problem={problem} />
@@ -127,7 +127,7 @@ export function TicketDetail({
       <DataRegion state={state}>
         {t && status && (
           <div className="space-y-5">
-            <div className="space-y-2 rounded-control border border-slate-300 bg-white p-4">
+            <div className="space-y-2 rounded-control border border-line bg-surface p-4">
               <TicketBadges ticket={t} />
               <p className="whitespace-pre-wrap">{t.description}</p>
               <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
@@ -166,7 +166,7 @@ export function TicketDetail({
                   {t.attachment_file_ids.map((f, i) => (
                     <li key={f}>
                       <a
-                        className="inline-block min-h-12 py-3 text-teal-800 underline"
+                        className="inline-block min-h-12 py-3 text-accent-strong underline decoration-1 underline-offset-4 hover:decoration-2"
                         href={`/api/v1/files/${f}`}
                         target="_blank"
                         rel="noreferrer"
@@ -331,13 +331,13 @@ function A1Box({ load, onUse }: { load: A1Load; onUse: (s: TicketAiSuggestions) 
   if (load.kind === 'hidden') return null;
   if (load.kind === 'loading')
     return (
-      <p role="status" className="text-sm text-slate-700">
+      <p role="status" className="text-sm text-muted">
         Đang lấy gợi ý AI…
       </p>
     );
   if (load.kind === 'stopped' || load.kind === 'failed')
     return (
-      <p role="status" className="rounded-control border border-slate-300 bg-slate-50 p-3 text-sm">
+      <p role="status" className="rounded-control border border-line bg-canvas p-3 text-sm">
         {load.kind === 'stopped'
           ? 'Trợ lý AI đang tạm dừng. Hãy phân loại thủ công.'
           : 'Chưa lấy được gợi ý AI. Hãy phân loại thủ công.'}
@@ -352,7 +352,7 @@ function A1Box({ load, onUse }: { load: A1Load; onUse: (s: TicketAiSuggestions) 
       {data.urgent_hint && (
         <p
           role="alert"
-          className="rounded-control border border-red-300 bg-red-100 p-3 font-medium text-red-900"
+          className="rounded-control border border-danger/40 bg-danger-soft p-3 font-medium text-danger-text"
         >
           Nội dung có dấu hiệu khẩn cấp. Hãy xem xét ưu tiên &quot;Khẩn cấp&quot;; hệ thống không tự
           đổi mức ưu tiên.
@@ -361,7 +361,7 @@ function A1Box({ load, onUse }: { load: A1Load; onUse: (s: TicketAiSuggestions) 
       <div
         role="group"
         aria-label="Gợi ý AI"
-        className="space-y-2 rounded-control border border-slate-300 bg-slate-50 p-3 text-sm"
+        className="space-y-2 rounded-control border border-line bg-canvas p-3 text-sm"
       >
         <p className="font-medium">
           {keyword ? 'Gợi ý theo từ khóa (AI đang tắt)' : 'Gợi ý AI (mô hình cục bộ)'}
@@ -451,7 +451,7 @@ function TriagePanel({ api, ticket, busy, act }: PanelProps) {
     });
   }
   return (
-    <form onSubmit={submit} className="space-y-3 rounded-control border border-slate-300 p-4">
+    <form onSubmit={submit} className="space-y-3 rounded-control border border-line p-4">
       <h3 className="font-semibold">Tiếp nhận và phân loại</h3>
       <A1Box load={a1} onUse={applySuggestion} />
       <SelectField label="Phạm vi" value={scope} onChange={(e) => setScope(e.target.value)}>
@@ -503,7 +503,7 @@ function TriagePanel({ api, ticket, busy, act }: PanelProps) {
           error={missing && !guidance.trim() ? 'Cần nhập hướng dẫn trước khi đóng' : undefined}
         />
       )}
-      {missing && !scope && <p className="font-medium text-red-800">Vui lòng chọn phạm vi.</p>}
+      {missing && !scope && <p className="font-medium text-danger-text">Vui lòng chọn phạm vi.</p>}
       <Button type="submit" disabled={busy}>
         {needsGuidance ? 'Đóng kèm hướng dẫn' : 'Lưu phân loại'}
       </Button>
@@ -556,7 +556,7 @@ function AssignPanel({ api, ticket, busy, act }: PanelProps) {
     );
   }
   return (
-    <form onSubmit={submit} className="space-y-3 rounded-control border border-slate-300 p-4">
+    <form onSubmit={submit} className="space-y-3 rounded-control border border-line p-4">
       <h3 className="font-semibold">Phân công</h3>
       <SelectField
         label="Giao cho"
@@ -627,7 +627,7 @@ function MergePanel({ api, ticket, busy, act }: PanelProps) {
     );
   }
   return (
-    <form onSubmit={submit} className="space-y-3 rounded-control border border-slate-300 p-4">
+    <form onSubmit={submit} className="space-y-3 rounded-control border border-line p-4">
       <h3 className="font-semibold">Gộp phản ánh trùng</h3>
       <TextField
         label="Mã phản ánh gốc"
@@ -653,7 +653,7 @@ function HandoverPanel({ api, ticket, busy, act }: PanelProps) {
       }),
     );
   return (
-    <div className="space-y-3 rounded-control border border-slate-300 p-4">
+    <div className="space-y-3 rounded-control border border-line p-4">
       <h3 className="font-semibold">Kiểm tra bàn giao</h3>
       <TextArea label="Ghi chú" value={note} onChange={(e) => setNote(e.target.value)} />
       <div className="flex flex-wrap gap-3">
@@ -722,10 +722,10 @@ function ProgressPanel({ api, ticket, busy, act }: PanelProps) {
     });
   }
   return (
-    <div className="space-y-4 rounded-control border border-slate-300 p-4">
+    <div className="space-y-4 rounded-control border border-line p-4">
       <h3 className="font-semibold">Cập nhật tiến độ</h3>
       {missing && (
-        <p role="alert" className="font-medium text-red-800">
+        <p role="alert" className="font-medium text-danger-text">
           {missing}
         </p>
       )}

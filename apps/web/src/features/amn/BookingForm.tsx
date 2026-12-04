@@ -151,7 +151,7 @@ export function BookingForm({
 
   return (
     <section aria-labelledby="book-h" className="space-y-4">
-      <h2 id="book-h" className="text-xl font-semibold">
+      <h2 id="book-h" className="text-2xl">
         Đặt tiện ích
       </h2>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -197,7 +197,7 @@ export function BookingForm({
       ))}
       <ProblemNotice problem={problem} />
       {message && (
-        <p role="status" className="rounded-lg bg-teal-50 p-3 text-teal-900">
+        <p role="status" className="rounded-control bg-accent-soft p-3 text-accent-strong">
           {message}
         </p>
       )}
@@ -209,7 +209,7 @@ export function BookingForm({
               {availability?.slots.map((s) => (
                 <label
                   key={s.start_at}
-                  className={`flex min-h-12 items-center gap-3 rounded-control border px-3 py-2 ${s.available ? 'border-slate-400 bg-surface has-checked:border-teal-800 has-checked:bg-teal-50' : 'border-slate-200 bg-slate-100 text-muted'}`}
+                  className={`flex min-h-12 items-center gap-3 rounded-control border px-3 py-2 ${s.available ? 'border-line-strong bg-surface has-checked:border-accent-strong has-checked:bg-accent-soft' : 'border-line bg-wash text-muted'}`}
                 >
                   <input
                     type="radio"

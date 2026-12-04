@@ -229,7 +229,7 @@ function RequestForm({ api, onCreated }: { api: Api; onCreated: () => void }) {
 
   return (
     <section aria-labelledby="new-h" className="space-y-4">
-      <h2 id="new-h" className="text-xl font-semibold">
+      <h2 id="new-h" className="text-2xl">
         Lập đề nghị
       </h2>
       <Notices problem={action.problem} message={action.message} />
@@ -356,7 +356,7 @@ function RequestForm({ api, onCreated }: { api: Api; onCreated: () => void }) {
           onChange={(e) => setFile(e.target.files?.[0])}
         />
         {invalid && (
-          <p role="alert" className="text-red-800">
+          <p role="alert" className="text-danger-text">
             {invalid}
           </p>
         )}
@@ -439,7 +439,7 @@ function AdjustmentList({
 
   return (
     <section aria-labelledby="list-h" className="space-y-3">
-      <h2 id="list-h" className="text-xl font-semibold">
+      <h2 id="list-h" className="text-2xl">
         Danh sách đề nghị
       </h2>
       <SelectField
@@ -467,7 +467,7 @@ function AdjustmentList({
               : { kind: 'ready' }
         }
       >
-        <ul className="divide-y divide-slate-200 rounded-control border border-slate-300">
+        <ul className="divide-y divide-line rounded-control border border-line">
           {items?.map((a) => (
             <li key={a.id} className="space-y-2 p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -489,7 +489,7 @@ function AdjustmentList({
               <p>Lý do: {a.reason}</p>
               <p>
                 <a
-                  className="text-teal-800 underline"
+                  className="text-accent-strong underline decoration-1 underline-offset-4 hover:decoration-2"
                   href={`/api/v1/files/${a.evidence_file_id}`}
                   target="_blank"
                   rel="noreferrer"

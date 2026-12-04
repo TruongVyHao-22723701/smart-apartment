@@ -37,8 +37,11 @@ export function MaintenancePage() {
   if (!roles.some((r) => MNT_ROLES.includes(r))) {
     return (
       <main className="p-6">
-        <h1 className="text-2xl font-semibold">Không có quyền xem bảo trì định kỳ</h1>
-        <Link to="/" className="text-teal-800 underline">
+        <h1 className="text-4xl">Không có quyền xem bảo trì định kỳ</h1>
+        <Link
+          to="/"
+          className="kicker inline-flex min-h-12 items-center underline-offset-4 hover:underline"
+        >
           Về trang chủ
         </Link>
       </main>
@@ -141,16 +144,17 @@ function Maintenance({ roles, assigned }: { roles: string[]; assigned: (string |
     );
   return (
     <main className="mx-auto max-w-5xl space-y-6 p-4 lg:p-8">
-      <Link to="/" className="inline-block min-h-12 py-3 text-teal-800 underline">
+      <Link
+        to="/"
+        className="kicker inline-flex min-h-12 items-center underline-offset-4 hover:underline"
+      >
         Về trang chủ
       </Link>
-      <h1 className="text-2xl font-semibold">
-        {tech && !head ? 'Việc bảo trì của tôi' : 'Bảo trì định kỳ'}
-      </h1>
+      <h1 className="text-4xl">{tech && !head ? 'Việc bảo trì của tôi' : 'Bảo trì định kỳ'}</h1>
       <ProblemNotice problem={problem} />
       {notice && <p role="status">{notice}</p>}
       {buildings.failed && (
-        <p role="alert" className="text-red-800">
+        <p role="alert" className="text-danger-text">
           Không tải được danh sách tòa. Đang hiển thị mọi tòa trong phạm vi của bạn.
         </p>
       )}
@@ -202,13 +206,16 @@ function Maintenance({ roles, assigned }: { roles: string[]; assigned: (string |
         />
       )}
       {tech && (
-        <Link to="/maintenance/scan" className="inline-block min-h-12 py-3 text-teal-800 underline">
+        <Link
+          to="/maintenance/scan"
+          className="inline-block min-h-12 py-3 text-accent-strong underline decoration-1 underline-offset-4 hover:decoration-2"
+        >
           Quét QR thiết bị
         </Link>
       )}
       {showTasks && (
         <section aria-labelledby="mnt-list-h" className="space-y-3">
-          <h2 id="mnt-list-h" className="text-xl font-semibold">
+          <h2 id="mnt-list-h" className="text-2xl">
             {head && !tech ? 'Việc bảo trì trong tòa' : 'Danh sách việc'}
           </h2>
           <div className="flex flex-wrap items-end gap-3">
@@ -246,7 +253,7 @@ function Maintenance({ roles, assigned }: { roles: string[]; assigned: (string |
                   render: (t) =>
                     t.work_order_id ? (
                       <Link
-                        className="inline-block min-h-12 py-3 text-teal-800 underline"
+                        className="inline-block min-h-12 py-3 text-accent-strong underline decoration-1 underline-offset-4 hover:decoration-2"
                         to={`/maintenance/work-orders/${t.work_order_id}`}
                         aria-label={`Mở việc ${t.asset_code}`}
                       >
@@ -326,7 +333,7 @@ function PlansList({
   }, [api, buildingId]);
   return (
     <section aria-labelledby="mnt-plans-h" className="space-y-3">
-      <h2 id="mnt-plans-h" className="text-xl font-semibold">
+      <h2 id="mnt-plans-h" className="text-2xl">
         Kế hoạch bảo trì
       </h2>
       <DataRegion state={state}>

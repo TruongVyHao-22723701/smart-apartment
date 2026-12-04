@@ -64,8 +64,11 @@ export function AccessPassPage() {
   if (!roles.some((r) => r === 'RESIDENT' || STAFF.includes(r))) {
     return (
       <main className="p-6">
-        <h1 className="text-2xl font-semibold">Không có quyền xem QR ra vào</h1>
-        <Link to="/" className="text-teal-800 underline">
+        <h1 className="text-4xl">Không có quyền xem QR ra vào</h1>
+        <Link
+          to="/"
+          className="kicker inline-flex min-h-12 items-center underline-offset-4 hover:underline"
+        >
           Về trang chủ
         </Link>
       </main>
@@ -147,10 +150,13 @@ function Passes({ roles, units }: { roles: string[]; units: string[] }) {
   return (
     <main className="mx-auto max-w-5xl space-y-8 p-4 lg:p-8">
       <header>
-        <Link to="/" className="text-teal-800 underline">
+        <Link
+          to="/"
+          className="kicker inline-flex min-h-12 items-center underline-offset-4 hover:underline"
+        >
           Về trang chủ
         </Link>
-        <h1 className="mt-2 text-2xl font-semibold">
+        <h1 className="mt-2 text-4xl">
           {resident ? 'QR khách và shipper' : 'QR ra vào trong tòa'}
         </h1>
         <p className="text-muted">
@@ -163,12 +169,12 @@ function Passes({ roles, units }: { roles: string[]; units: string[] }) {
       </header>
       <ProblemNotice problem={problem} />
       {message && (
-        <p role="status" className="rounded-lg bg-teal-50 p-3 text-teal-900">
+        <p role="status" className="rounded-control bg-accent-soft p-3 text-accent-strong">
           {message}
         </p>
       )}
       {!enabled && (
-        <p role="status" className="rounded-lg bg-amber-50 p-3 text-amber-950">
+        <p role="status" className="rounded-control bg-warning-soft p-3 text-warning-text">
           Tính năng QR ra vào đang tắt: chưa tạo được QR mới. Các QR đã cấp vẫn thu hồi được.
         </p>
       )}
@@ -188,7 +194,7 @@ function Passes({ roles, units }: { roles: string[]; units: string[] }) {
         />
       )}
       <section aria-labelledby="pass-list-h" className="space-y-3">
-        <h2 id="pass-list-h" className="text-xl font-semibold">
+        <h2 id="pass-list-h" className="text-2xl">
           {resident ? 'QR của căn' : 'QR trong tòa'}
         </h2>
         <DataRegion state={state}>
@@ -261,9 +267,9 @@ function ShownPass({ pass, onClose }: { pass: Created; onClose: () => void }) {
   return (
     <section
       aria-labelledby="shown-h"
-      className="space-y-3 rounded-xl border border-teal-700 bg-white p-5"
+      className="space-y-3 rounded-control border border-accent-strong bg-surface p-5"
     >
-      <h2 id="shown-h" className="text-xl font-semibold">
+      <h2 id="shown-h" className="text-2xl">
         QR vừa tạo
       </h2>
       <p>
@@ -363,7 +369,7 @@ function CreateForm({
 
   return (
     <section aria-labelledby="create-h" className="space-y-3">
-      <h2 id="create-h" className="text-xl font-semibold">
+      <h2 id="create-h" className="text-2xl">
         Tạo QR mới
       </h2>
       <form noValidate className="grid gap-3 sm:grid-cols-2" onSubmit={(e) => void submit(e)}>

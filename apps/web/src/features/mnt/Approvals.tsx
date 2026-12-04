@@ -122,7 +122,7 @@ export function ApprovalQueue({
   const canDecide = (p: Plan) => (head && p.pending_step === 1) || (rep && p.pending_step === 2);
   return (
     <section aria-labelledby="mnt-queue-h" className="space-y-3">
-      <h2 id="mnt-queue-h" className="text-xl font-semibold">
+      <h2 id="mnt-queue-h" className="text-2xl">
         Hàng chờ duyệt
       </h2>
       <ProblemNotice problem={problem} />
@@ -274,7 +274,7 @@ export function MaintenanceReport({ api, buildingId }: { api: Api; buildingId: s
   }
   return (
     <section aria-labelledby="mnt-report-h" className="space-y-3">
-      <h2 id="mnt-report-h" className="text-xl font-semibold">
+      <h2 id="mnt-report-h" className="text-2xl">
         Báo cáo việc bảo trì quá hạn
       </h2>
       <form onSubmit={(e) => void run(e)} noValidate className="flex flex-wrap items-end gap-3">
@@ -293,7 +293,7 @@ export function MaintenanceReport({ api, buildingId }: { api: Api; buildingId: s
         <Button type="submit">Xem báo cáo</Button>
       </form>
       {error && (
-        <p role="alert" className="text-red-800">
+        <p role="alert" className="text-danger-text">
           {error}
         </p>
       )}

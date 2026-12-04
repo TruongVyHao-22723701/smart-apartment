@@ -46,7 +46,7 @@ export function QrImage({
       width={size}
       height={size}
       shapeRendering="crispEdges"
-      className="max-w-full rounded-control border border-slate-300 bg-white"
+      className="max-w-full rounded-control border border-line bg-white"
     >
       <rect width={total} height={total} fill="#ffffff" />
       <path d={path} fill="#000000" />

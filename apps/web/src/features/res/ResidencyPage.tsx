@@ -136,7 +136,12 @@ export function ResidencyPage() {
     return (
       <main className="p-6">
         <h1>Không có quyền quản lý cư trú</h1>
-        <Link to="/">Về trang chủ</Link>
+        <Link
+          to="/"
+          className="kicker inline-flex min-h-12 items-center underline-offset-4 hover:underline"
+        >
+          Về trang chủ
+        </Link>
       </main>
     );
   function open(value: Editor) {
@@ -326,10 +331,13 @@ export function ResidencyPage() {
   );
   return (
     <main className="mx-auto max-w-7xl space-y-6 p-6 text-ink">
-      <Link className="inline-block min-h-12 py-3 text-brand-900 underline" to="/">
+      <Link
+        className="kicker inline-flex min-h-12 items-center underline-offset-4 hover:underline"
+        to="/"
+      >
         Về trang chủ
       </Link>
-      <h1 className="text-3xl font-semibold">Hồ sơ căn và cư trú</h1>
+      <h1 className="text-4xl">Hồ sơ căn và cư trú</h1>
       <nav aria-label="Hồ sơ cư trú" className="flex flex-wrap gap-3">
         {(['units', 'people', 'pending'] as const)
           .filter((t) => hc || t !== 'people')
@@ -439,8 +447,8 @@ export function ResidencyPage() {
             />
           </PageData>
           {chosen && (
-            <section key={chosen.id} className="space-y-4 border-t border-slate-300 pt-6">
-              <h2 ref={detailHeading} tabIndex={-1} className="text-2xl font-semibold">
+            <section key={chosen.id} className="space-y-4 border-t border-line pt-6">
+              <h2 ref={detailHeading} tabIndex={-1} className="text-3xl">
                 Hồ sơ căn {chosen.code}
               </h2>
               {hc && (

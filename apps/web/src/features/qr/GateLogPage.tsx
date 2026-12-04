@@ -33,8 +33,11 @@ export function GateLogPage() {
   if (!roles.some((r) => READERS.includes(r))) {
     return (
       <main className="p-6">
-        <h1 className="text-2xl font-semibold">Bạn không có quyền xem nhật ký chốt</h1>
-        <Link to="/" className="text-teal-800 underline">
+        <h1 className="text-4xl">Bạn không có quyền xem nhật ký chốt</h1>
+        <Link
+          to="/"
+          className="kicker inline-flex min-h-12 items-center underline-offset-4 hover:underline"
+        >
           Về trang chủ
         </Link>
       </main>
@@ -83,8 +86,11 @@ function Logs({ guard }: { guard: boolean }) {
   return (
     <main className="mx-auto max-w-2xl space-y-6 p-4">
       <header>
-        <h1 className="text-2xl font-semibold">Nhật ký chốt</h1>
-        <Link to="/" className="text-teal-800 underline">
+        <h1 className="text-4xl">Nhật ký chốt</h1>
+        <Link
+          to="/"
+          className="kicker inline-flex min-h-12 items-center underline-offset-4 hover:underline"
+        >
           Về trang chủ
         </Link>
       </header>
@@ -120,7 +126,7 @@ function Logs({ guard }: { guard: boolean }) {
 
 function LogList({ items }: { items: Log[] }) {
   return (
-    <ul className="divide-y divide-slate-200 rounded-xl border border-slate-300">
+    <ul className="divide-y divide-line rounded-control border border-line">
       {items.map((l) => (
         <li key={l.id} className="space-y-1 p-3">
           <p className="font-semibold">
@@ -246,9 +252,9 @@ function Backfill({ api, onSaved }: { api: Api; onSaved: () => void }) {
   return (
     <form
       onSubmit={(e) => void submit(e)}
-      className="space-y-3 rounded-xl border border-slate-300 p-4"
+      className="space-y-3 rounded-control border border-line p-4"
     >
-      <h2 className="text-lg font-semibold">Nhập bù (lúc mất mạng)</h2>
+      <h2 className="text-2xl">Nhập bù (lúc mất mạng)</h2>
       <p className="text-muted">Chỉ ghi lại sự việc đã xảy ra, không trừ lượt của mã QR.</p>
       <SelectField label="Cổng" value={gateId} onChange={(e) => setGateId(e.target.value)}>
         <option value="">Chọn cổng</option>

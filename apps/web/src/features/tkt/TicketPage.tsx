@@ -45,8 +45,11 @@ export function TicketPage() {
   if (!roles.some((r) => TKT_ROLES.includes(r))) {
     return (
       <main className="p-6">
-        <h1 className="text-2xl font-semibold">Không có quyền xem phản ánh</h1>
-        <Link to="/" className="text-teal-800 underline">
+        <h1 className="text-4xl">Không có quyền xem phản ánh</h1>
+        <Link
+          to="/"
+          className="kicker inline-flex min-h-12 items-center underline-offset-4 hover:underline"
+        >
           Về trang chủ
         </Link>
       </main>
@@ -141,10 +144,13 @@ function Tickets({ roles, units }: { roles: string[]; units: string[] }) {
       : 'Phản ánh sự cố';
   return (
     <main className="mx-auto max-w-5xl space-y-6 p-4 lg:p-8">
-      <Link to="/" className="inline-block min-h-12 py-3 text-teal-800 underline">
+      <Link
+        to="/"
+        className="kicker inline-flex min-h-12 items-center underline-offset-4 hover:underline"
+      >
         Về trang chủ
       </Link>
-      <h1 className="text-2xl font-semibold">{title}</h1>
+      <h1 className="text-4xl">{title}</h1>
       <ProblemNotice problem={problem} />
       {canCreate && (
         <div>
@@ -165,7 +171,7 @@ function Tickets({ roles, units }: { roles: string[]; units: string[] }) {
         </div>
       )}
       <section aria-labelledby="tkt-list-h" className="space-y-3">
-        <h2 id="tkt-list-h" className="text-xl font-semibold">
+        <h2 id="tkt-list-h" className="text-2xl">
           Danh sách
         </h2>
         <div className="flex flex-wrap items-end gap-3">
@@ -203,7 +209,7 @@ function Tickets({ roles, units }: { roles: string[]; units: string[] }) {
                 header: 'Mã',
                 render: (t) => (
                   <Link
-                    className="inline-block min-h-12 py-3 text-teal-800 underline"
+                    className="inline-block min-h-12 py-3 text-accent-strong underline decoration-1 underline-offset-4 hover:decoration-2"
                     to={`/tickets/${t.id}`}
                     aria-label={`Mở phản ánh ${t.id}`}
                   >
@@ -301,7 +307,7 @@ function CreateForm({
     <form
       onSubmit={(e) => void submit(e)}
       aria-label="Gửi phản ánh"
-      className="mt-3 space-y-4 rounded-control border border-slate-300 bg-white p-4"
+      className="mt-3 space-y-4 rounded-control border border-line bg-surface p-4"
     >
       <ProblemNotice problem={problem} />
       {resident && units.length > 0 ? (
@@ -408,7 +414,7 @@ function ReportPanel({ api }: { api: Api }) {
     : [];
   return (
     <section aria-labelledby="tkt-report-h" className="space-y-3">
-      <h2 id="tkt-report-h" className="text-xl font-semibold">
+      <h2 id="tkt-report-h" className="text-2xl">
         Báo cáo phản ánh
       </h2>
       <SelectField

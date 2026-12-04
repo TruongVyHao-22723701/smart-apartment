@@ -31,7 +31,7 @@ export function PwaRoot({ runtime, children }: { runtime: PwaRuntime; children: 
     <>
       <div className="sticky top-0 z-50 bg-surface text-ink">
         {state.offline && (
-          <div role="alert" className="border-b border-amber-400 bg-amber-100 p-4">
+          <div role="alert" className="border-b border-warning/50 bg-warning-soft p-4">
             <p className="font-semibold">Mất mạng — dữ liệu không được ghi</p>
             <p>
               Dữ liệu đang xem có thể cũ. Các nút nhập và ghi tạm khóa; thao tác không được gửi bù
@@ -40,14 +40,14 @@ export function PwaRoot({ runtime, children }: { runtime: PwaRuntime; children: 
             <button
               type="button"
               onClick={() => void runtime.check()}
-              className="mt-2 min-h-12 rounded-lg border border-amber-800 px-4"
+              className="mt-2 min-h-12 rounded-lg border border-warning-text px-4"
             >
               Kiểm tra kết nối
             </button>
           </div>
         )}
         {state.unresolved > 0 && (
-          <div role="status" className="border-b border-amber-300 bg-amber-50 p-4">
+          <div role="status" className="border-b border-warning/40 bg-warning-soft p-4">
             <p>
               Có {state.unresolved} thao tác chưa rõ kết quả. Khi có mạng, thử lại cùng mã thao tác
               hoặc đối soát nhật ký trước khi nhập bù. Đóng trang sẽ mất danh sách này.
@@ -63,26 +63,26 @@ export function PwaRoot({ runtime, children }: { runtime: PwaRuntime; children: 
                 )
                   runtime.reconciledAll();
               }}
-              className="mt-2 min-h-12 rounded-lg border border-amber-800 px-4 disabled:opacity-50"
+              className="mt-2 min-h-12 rounded-lg border border-warning-text px-4 disabled:opacity-50"
             >
               Đã đối soát nhật ký…
             </button>
           </div>
         )}
         {activate && (
-          <div role="status" className="border-b border-teal-300 bg-teal-50 p-4">
+          <div role="status" className="border-b border-accent/40 bg-accent-soft p-4">
             Có bản mới — lưu hoặc kiểm tra các thao tác đang làm trước khi tải lại.
             <button
               type="button"
               disabled={state.inFlight > 0 || state.unresolved > 0}
               onClick={activate}
-              className="ml-3 min-h-12 rounded-lg border border-teal-800 px-4 disabled:opacity-50"
+              className="ml-3 min-h-12 rounded-lg border border-accent-strong px-4 disabled:opacity-50"
             >
               Tải lại
             </button>
           </div>
         )}
-        <details className="border-b border-slate-200 px-4 py-2">
+        <details className="border-b border-line px-4 py-2">
           <summary className="min-h-11 cursor-pointer py-2">Cài ứng dụng</summary>
           <p className="pb-3">
             iPhone/iPad: mở bằng Safari → Chia sẻ → Thêm vào Màn hình chính. Android: mở menu Chrome

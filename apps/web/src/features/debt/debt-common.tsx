@@ -35,7 +35,7 @@ export function UnitSummary({ api, unitId }: { api: Api; unitId: string }) {
         ] as const
       ).map(([label, value]) => (
         <div key={label}>
-          <dt className="text-slate-600">{label}</dt>
+          <dt className="text-muted">{label}</dt>
           <dd className="text-xl font-semibold">{formatVnd(value)}</dd>
         </div>
       ))}

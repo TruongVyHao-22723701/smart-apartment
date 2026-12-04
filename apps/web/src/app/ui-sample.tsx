@@ -29,7 +29,7 @@ function UiSample() {
   const [building, setBuilding] = useState('a');
   return (
     <div className="min-h-dvh bg-canvas text-base text-ink">
-      <header className="border-b border-slate-200 bg-surface px-5 py-5 sm:px-10">
+      <header className="border-b border-line bg-surface px-5 py-5 sm:px-10">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
           <p className="font-bold tracking-wide text-brand-900">SMART APARTMENT</p>
           <StatusBadge>Trang mẫu · dữ liệu tổng hợp</StatusBadge>
@@ -46,7 +46,7 @@ function UiSample() {
         </div>
         <div className="grid items-start gap-6 lg:grid-cols-[1fr_1.3fr]">
           <section
-            className="space-y-5 rounded-2xl border border-slate-200 bg-surface p-5 sm:p-6"
+            className="space-y-5 rounded-2xl border border-line bg-surface p-5 sm:p-6"
             aria-labelledby="form-title"
           >
             <h2 id="form-title" className="text-2xl font-semibold">
@@ -83,7 +83,7 @@ function UiSample() {
           </section>
           <div className="space-y-6">
             <section
-              className="space-y-5 rounded-2xl border border-slate-200 bg-surface p-5 sm:p-6"
+              className="space-y-5 rounded-2xl border border-line bg-surface p-5 sm:p-6"
               aria-labelledby="list-title"
             >
               <h2 id="list-title" className="text-2xl font-semibold">
@@ -156,7 +156,7 @@ function UiSample() {
                 Cập nhật: {formatVietnamDate('2026-10-30T17:05:00Z', true)}
               </p>
             </section>
-            <section className="space-y-4 rounded-2xl border border-slate-200 bg-surface p-5 sm:p-6">
+            <section className="space-y-4 rounded-2xl border border-line bg-surface p-5 sm:p-6">
               <h2 className="text-2xl font-semibold">Trạng thái và phản hồi</h2>
               <div className="flex flex-wrap gap-2">
                 <StatusBadge>Dự thảo</StatusBadge>

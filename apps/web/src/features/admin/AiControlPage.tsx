@@ -109,7 +109,7 @@ export function AiControlPage() {
       <Link to="/" className="inline-block min-h-12 py-3 underline">
         Về khu vực làm việc
       </Link>
-      <h1 className="text-2xl font-semibold">Điều khiển AI</h1>
+      <h1 className="text-4xl">Điều khiển AI</h1>
       {!allowed ? (
         <p role="alert">Không có quyền điều khiển AI</p>
       ) : (
@@ -130,11 +130,8 @@ export function AiControlPage() {
             <p role="status">Đang tải trạng thái AI…</p>
           ) : state && !problem ? (
             <>
-              <section
-                aria-labelledby="kill-title"
-                className="space-y-4 border-y border-slate-200 py-5"
-              >
-                <h2 id="kill-title" className="text-xl font-semibold">
+              <section aria-labelledby="kill-title" className="space-y-4 border-y border-line py-5">
+                <h2 id="kill-title" className="text-2xl">
                   Kill Switch: {state.kill_switch ? 'ĐANG KÍCH HOẠT' : 'ĐANG TẮT'}
                 </h2>
                 <p>
@@ -164,7 +161,7 @@ export function AiControlPage() {
                 {!admin && <p>Chỉ Quản trị hệ thống được hủy Kill Switch và đổi cờ AI.</p>}
               </section>
               <section aria-labelledby="flags-title" className="space-y-4">
-                <h2 id="flags-title" className="text-xl font-semibold">
+                <h2 id="flags-title" className="text-2xl">
                   Cờ AI
                 </h2>
                 <div className="flex flex-wrap items-center gap-4">
@@ -187,7 +184,7 @@ export function AiControlPage() {
                 <p>
                   External LLM: {state.external_llm} (tắt). Hủy Kill Switch không bật External LLM.
                 </p>
-                <ul className="divide-y divide-slate-200">
+                <ul className="divide-y divide-line">
                   {FEATURES.map(([key, label]) => (
                     <li
                       key={key}
@@ -215,13 +212,13 @@ export function AiControlPage() {
                 </ul>
               </section>
               <section aria-labelledby="history-title" className="space-y-3">
-                <h2 id="history-title" className="text-xl font-semibold">
+                <h2 id="history-title" className="text-2xl">
                   50 thay đổi gần nhất · chỉ đọc
                 </h2>
                 {state.history.length === 0 ? (
                   <p>Chưa có thay đổi điều khiển AI.</p>
                 ) : (
-                  <ol className="divide-y divide-slate-200">
+                  <ol className="divide-y divide-line">
                     {state.history.map((event) => (
                       <li key={event.id} className="space-y-1 break-words py-3">
                         <p>

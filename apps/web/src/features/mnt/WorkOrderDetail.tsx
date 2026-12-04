@@ -98,12 +98,15 @@ export function WorkOrderDetail({
   return (
     <section
       aria-labelledby="wo-h"
-      className="space-y-4 rounded-control border border-slate-300 bg-white p-4"
+      className="space-y-4 rounded-control border border-line bg-surface p-4"
     >
-      <h2 id="wo-h" className="text-xl font-semibold">
+      <h2 id="wo-h" className="text-2xl">
         Công việc bảo trì #{id}
       </h2>
-      <Link to="/maintenance" className="inline-block min-h-12 py-3 text-teal-800 underline">
+      <Link
+        to="/maintenance"
+        className="inline-block min-h-12 py-3 text-accent-strong underline decoration-1 underline-offset-4 hover:decoration-2"
+      >
         Về danh sách việc bảo trì
       </Link>
       <ProblemNotice problem={problem} />
@@ -134,7 +137,7 @@ export function WorkOrderDetail({
                 </StatusBadge>
                 {wo.qr_photo_file_id && (
                   <a
-                    className="inline-block min-h-12 py-3 text-teal-800 underline"
+                    className="inline-block min-h-12 py-3 text-accent-strong underline decoration-1 underline-offset-4 hover:decoration-2"
                     href={`/api/v1/files/${wo.qr_photo_file_id}`}
                   >
                     Xem ảnh tại thiết bị
@@ -144,7 +147,7 @@ export function WorkOrderDetail({
             )}
             {toScan ? (
               <Link
-                className="inline-block min-h-12 py-3 font-medium text-teal-800 underline"
+                className="inline-block min-h-12 py-3 font-medium text-accent-strong underline decoration-1 underline-offset-4 hover:decoration-2"
                 to={`/maintenance/scan?work_order=${wo.id}`}
               >
                 Quét QR để mở checklist
@@ -186,7 +189,7 @@ export function WorkOrderDetail({
                         {' '}
                         ·{' '}
                         <a
-                          className="inline-block min-h-12 py-3 text-teal-800 underline"
+                          className="inline-block min-h-12 py-3 text-accent-strong underline decoration-1 underline-offset-4 hover:decoration-2"
                           href={`/api/v1/files/${r.report_file_id}`}
                           target="_blank"
                           rel="noreferrer"
@@ -219,7 +222,7 @@ function ChecklistView({ wo, readsTickets }: { wo: WorkOrder; readsTickets: bool
   return (
     <ul className="space-y-2" aria-label="Kết quả checklist">
       {wo.checklist.map((c) => (
-        <li key={c.item_id} className="rounded-control border border-slate-200 p-3">
+        <li key={c.item_id} className="rounded-control border border-line p-3">
           <p className="font-medium">
             {c.seq}. {c.text}
           </p>
@@ -231,7 +234,7 @@ function ChecklistView({ wo, readsTickets }: { wo: WorkOrder; readsTickets: bool
           {c.linked_ticket_id &&
             (readsTickets ? (
               <Link
-                className="inline-block min-h-12 py-3 text-teal-800 underline"
+                className="inline-block min-h-12 py-3 text-accent-strong underline decoration-1 underline-offset-4 hover:decoration-2"
                 to={`/tickets/${c.linked_ticket_id}`}
               >
                 Phản ánh liên kết #{c.linked_ticket_id}
@@ -319,17 +322,14 @@ function ChecklistForm({
     >
       <ProblemNotice problem={problem} />
       {error && (
-        <p role="alert" className="text-red-800">
+        <p role="alert" className="text-danger-text">
           {error}
         </p>
       )}
       {wo.checklist.map((c) => {
         const a = get(c.item_id);
         return (
-          <fieldset
-            key={c.item_id}
-            className="space-y-3 rounded-control border border-slate-300 p-3"
-          >
+          <fieldset key={c.item_id} className="space-y-3 rounded-control border border-line p-3">
             <legend className="px-1 font-medium">
               {c.seq}. {c.text}
               {c.photo_required ? ' (bắt buộc ảnh)' : ''}
@@ -453,7 +453,7 @@ function ContractorForm({
         />
       </div>
       {error && (
-        <p role="alert" className="text-red-800">
+        <p role="alert" className="text-danger-text">
           {error}
         </p>
       )}

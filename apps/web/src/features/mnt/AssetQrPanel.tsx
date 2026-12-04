@@ -55,7 +55,7 @@ export function AssetQrPanel({ api, buildingId }: { api: Api; buildingId: string
 
   return (
     <section aria-labelledby="mnt-qr-h" className="space-y-3">
-      <h2 id="mnt-qr-h" className="text-xl font-semibold">
+      <h2 id="mnt-qr-h" className="text-2xl">
         QR thiết bị
       </h2>
       <ProblemNotice problem={problem} />

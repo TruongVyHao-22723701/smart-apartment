@@ -45,12 +45,12 @@ export function UnreadSummary({ api }: { api: Api }) {
   }, [api, revision]);
   return (
     <section aria-labelledby="unread-h" className="space-y-3">
-      <h2 id="unread-h" className="text-xl font-semibold">
+      <h2 id="unread-h" className="text-2xl">
         Thông báo chưa đọc
       </h2>
       <DataRegion state={state}>
         {mine && (
-          <div className="space-y-2 rounded-control border border-teal-700 bg-white p-4">
+          <div className="space-y-2 rounded-control border border-accent-strong bg-surface p-4">
             <p className="font-semibold">{mine.unread_count} thông báo chưa đọc</p>
             <ul className="space-y-2">
               {mine.items.slice(0, 3).map((n) => (
@@ -63,7 +63,10 @@ export function UnreadSummary({ api }: { api: Api }) {
           </div>
         )}
       </DataRegion>
-      <Link to="/notices" className="inline-block min-h-12 py-3 text-teal-800 underline">
+      <Link
+        to="/notices"
+        className="inline-block min-h-12 py-3 text-accent-strong underline decoration-1 underline-offset-4 hover:decoration-2"
+      >
         Xem tất cả thông báo
       </Link>
     </section>

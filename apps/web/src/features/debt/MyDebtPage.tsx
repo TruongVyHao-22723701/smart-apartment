@@ -93,7 +93,7 @@ function Receipts({ api, unitId }: { api: Api; unitId: string }) {
   }, []);
   return (
     <section aria-labelledby="receipts-h" className="space-y-3">
-      <h2 id="receipts-h" className="text-xl font-semibold">
+      <h2 id="receipts-h" className="text-2xl">
         Biên nhận
       </h2>
       <DataRegion

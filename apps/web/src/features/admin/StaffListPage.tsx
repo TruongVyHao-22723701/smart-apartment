@@ -49,8 +49,11 @@ export function StaffListPage() {
   if (!user?.roles.some((r) => r.role_code === 'SYSADMIN' && r.scope === 'global')) {
     return (
       <main className="p-6">
-        <h1 className="text-2xl font-semibold">Không có quyền xem danh sách nhân viên</h1>
-        <Link to="/" className="text-teal-800 underline">
+        <h1 className="text-4xl">Không có quyền xem danh sách nhân viên</h1>
+        <Link
+          to="/"
+          className="kicker inline-flex min-h-12 items-center underline-offset-4 hover:underline"
+        >
           Về trang chủ
         </Link>
       </main>
@@ -149,13 +152,19 @@ function StaffList() {
 
   return (
     <main className="mx-auto max-w-5xl space-y-6 p-4 lg:p-8">
-      <Link to="/" className="inline-block min-h-12 py-3 text-teal-800 underline">
+      <Link
+        to="/"
+        className="kicker inline-flex min-h-12 items-center underline-offset-4 hover:underline"
+      >
         Về trang chủ
       </Link>
-      <h1 className="text-2xl font-semibold">Danh sách nhân viên</h1>
+      <h1 className="text-4xl">Danh sách nhân viên</h1>
       <p className="text-muted">
         Tài khoản có vai trò nhân viên còn hiệu lực. Tạo tài khoản và đổi vai trò tại{' '}
-        <Link to="/admin/accounts" className="text-teal-800 underline">
+        <Link
+          to="/admin/accounts"
+          className="text-accent-strong underline decoration-1 underline-offset-4 hover:decoration-2"
+        >
           Tài khoản và vai trò
         </Link>
         .

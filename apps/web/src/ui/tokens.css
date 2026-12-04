@@ -42,7 +42,7 @@
   /* Legacy names kept so older screens follow the new palette. */
   --color-brand-50: #f7ece4;
   --color-brand-700: #96421f;
-  --color-brand-900: #b5532e;
+  --color-brand-900: #7a3519;
 
   /* Hard-coded Tailwind scales remapped: teal = terracotta accent, slate = warm neutrals,
      red = danger, amber = warning. Same lightness order as the defaults, so contrast holds. */

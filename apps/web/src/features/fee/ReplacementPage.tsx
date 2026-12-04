@@ -152,7 +152,7 @@ function Replacements({ can }: { can: Can }) {
                 : { kind: 'ready' }
         }
       >
-        <ul className="divide-y divide-slate-200 rounded-control border border-slate-300">
+        <ul className="divide-y divide-line rounded-control border border-line">
           {items?.map((n) => (
             <li key={n.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
               <div>
@@ -160,7 +160,7 @@ function Replacements({ can }: { can: Can }) {
                   #{n.id} · căn {units.codeOf(n.unit_id)}
                   {n.batch_id === null ? ' · bản thay thế' : ''}
                 </p>
-                <p className="text-sm text-slate-600">{formatVnd(n.total_vnd)}</p>
+                <p className="text-sm text-muted">{formatVnd(n.total_vnd)}</p>
               </div>
               <div className="flex flex-wrap items-center gap-3">
                 <StatusBadge>{NOTICE_STATUS[n.status]}</StatusBadge>
@@ -292,9 +292,9 @@ function Draft({
   return (
     <section
       aria-label={`Bản thay thế #${notice.id}`}
-      className="space-y-4 rounded-control border border-slate-300 p-4"
+      className="space-y-4 rounded-control border border-line p-4"
     >
-      <h2 className="text-xl font-semibold">
+      <h2 className="text-2xl">
         Bản #{notice.id} · phiên bản {notice.version}
         {notice.replaces_notice_id ? ` thay cho #${notice.replaces_notice_id}` : ''}
       </h2>
@@ -303,7 +303,7 @@ function Draft({
       </p>
       <Notices problem={action.problem} message={action.message} />
       {notice.last_reject_reason && <p>Lý do trả về: {notice.last_reject_reason}</p>}
-      <ul className="divide-y divide-slate-200">
+      <ul className="divide-y divide-line">
         {notice.lines.map((l) => (
           <li key={l.id} className="flex justify-between gap-3 py-2">
             <span>{l.fee_type_name}</span>
@@ -339,7 +339,7 @@ function Draft({
             onChange={(e) => setReason(e.target.value)}
           />
           {invalid && (
-            <p role="alert" className="text-red-800">
+            <p role="alert" className="text-danger-text">
               {invalid}
             </p>
           )}

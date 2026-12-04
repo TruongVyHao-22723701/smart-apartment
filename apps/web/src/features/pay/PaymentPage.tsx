@@ -190,12 +190,12 @@ function Payments() {
           />
           <div className="space-y-3 sm:col-span-2">
             {invalid.building && (
-              <p role="alert" className="text-red-800">
+              <p role="alert" className="text-danger-text">
                 {invalid.building}
               </p>
             )}
             {duplicate ? (
-              <div className="space-y-3 rounded-control border border-amber-400 bg-amber-50 p-4">
+              <div className="space-y-3 rounded-control border border-warning/50 bg-warning-soft p-4">
                 <p role="alert" className="font-medium">
                   Cảnh báo trùng: {duplicate}
                 </p>
@@ -274,11 +274,8 @@ function Receipt({
     };
   }, [api, payment]);
   return (
-    <section
-      aria-label="Biên nhận"
-      className="space-y-3 rounded-control border border-slate-300 p-5"
-    >
-      <h2 className="text-xl font-semibold" role="status">
+    <section aria-label="Biên nhận" className="space-y-3 rounded-control border border-line p-5">
+      <h2 className="text-2xl" role="status">
         Đã ghi thu · Biên nhận {payment.receipt_no}
       </h2>
       <p>
@@ -309,7 +306,10 @@ function Receipt({
         <Button variant="secondary" onClick={() => window.print()}>
           In biên nhận
         </Button>
-        <Link to="/adjustments" className="py-3 text-teal-800 underline">
+        <Link
+          to="/adjustments"
+          className="py-3 text-accent-strong underline decoration-1 underline-offset-4 hover:decoration-2"
+        >
           Đề nghị đảo hoặc điều chỉnh
         </Link>
       </div>
@@ -366,7 +366,7 @@ function Recent({
 
   return (
     <section aria-labelledby="recent-h" className="space-y-3">
-      <h2 id="recent-h" className="text-xl font-semibold">
+      <h2 id="recent-h" className="text-2xl">
         Giao dịch thu gần đây
       </h2>
       <Notices problem={problem} />
