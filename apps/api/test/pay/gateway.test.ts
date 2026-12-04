@@ -198,8 +198,9 @@ describe.skipIf(!hasDb)('PAY-01: VietQR payment through SePay', { timeout: 120_0
     const { session, person } = await account('RESIDENT', 'unit', building, unit);
     await owner.query(
       `INSERT INTO residency (person_id, unit_id, building_id, type, status, valid_from, approved_by, approved_at, created_by)
-       VALUES ($1, $2, $3, 'tenant', 'active', '2026-01-01', $4, now(), $4)`,
-      [person, unit, building, user],
+       VALUES ($1, $2, $3, 'tenant', 'active', '2026-01-01', $4, now(), $5)`,
+      // Maker and approver differ (residency_maker_checker_check, D-072).
+      [person, unit, building, user, session.userId],
     );
     return session;
   }
