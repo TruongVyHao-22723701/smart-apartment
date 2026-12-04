@@ -917,6 +917,31 @@ export interface PaymentAssignment {
   unit_id: Int8;
 }
 
+export interface PaymentGatewaySetting {
+  id: number;
+  live_enabled: Generated<boolean>;
+  system_user_id: Int8;
+  updated_at: Generated<Timestamp>;
+  updated_by: Int8 | null;
+}
+
+export interface PaymentIntent {
+  amount_vnd: Int8;
+  building_id: Int8;
+  code: string;
+  created_at: Generated<Timestamp>;
+  created_by: Int8;
+  expires_at: Timestamp;
+  id: Generated<Int8>;
+  marked_sent_at: Timestamp | null;
+  paid_at: Timestamp | null;
+  paid_txn_id: Int8 | null;
+  period_id: Int8;
+  provider: string;
+  status: Generated<string>;
+  unit_id: Int8;
+}
+
 export interface PaymentPayerLink {
   created_at: Generated<Timestamp>;
   evidence_file_id: Int8;
@@ -975,6 +1000,27 @@ export interface Project {
   created_at: Generated<Timestamp>;
   id: Generated<Int8>;
   name: string;
+}
+
+export interface ProviderEvent {
+  account_tail: string;
+  amount_vnd: Int8;
+  building_id: Int8 | null;
+  code: string | null;
+  exception_reason: string | null;
+  id: Generated<Int8>;
+  intent_id: Int8 | null;
+  payload: Json;
+  provider: string;
+  provider_txn_id: string;
+  received_at: Generated<Timestamp>;
+  reference_code: string | null;
+  resolve_note: string | null;
+  resolved_at: Timestamp | null;
+  resolved_by: Int8 | null;
+  status: Generated<string>;
+  transaction_date: string | null;
+  txn_id: Int8 | null;
 }
 
 export interface PushMessage {
@@ -1386,10 +1432,13 @@ export interface DB {
   move_request: MoveRequest;
   notice_delivery: NoticeDelivery;
   payment_assignment: PaymentAssignment;
+  payment_gateway_setting: PaymentGatewaySetting;
+  payment_intent: PaymentIntent;
   payment_payer_link: PaymentPayerLink;
   payment_txn: PaymentTxn;
   person: Person;
   project: Project;
+  provider_event: ProviderEvent;
   push_message: PushMessage;
   push_subscription: PushSubscription;
   receivable: Receivable;
