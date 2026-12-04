@@ -4616,7 +4616,9 @@ export interface components {
             /** @enum {string} */
             group_by: "tower" | "period" | "apartment";
             rows: components["schemas"]["DebtAgingRowDto"][];
+            /** @description Tổng theo nhóm tuổi trên toàn bộ tập đã lọc, không chỉ trang đang trả */
             totals: components["schemas"]["AgingBucketsDto"];
+            /** @description Tổng còn nợ trên toàn bộ tập đã lọc, giống nhau ở mọi trang */
             total_vnd: number;
             next_cursor: string | null;
         };
