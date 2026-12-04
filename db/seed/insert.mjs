@@ -342,7 +342,9 @@ async function seedPaymentGateway(client) {
      VALUES ($1, $2, $3, 'disabled', $4, $4) RETURNING id`,
     [person.rows[0].id, PAYMENT_GATEWAY_LOGIN, '!system-account-no-login', SEED_TIME],
   );
-  await client.query('UPDATE payment_gateway_setting SET system_user_id = $1 WHERE id = 1', [
-    user.rows[0].id,
-  ]);
+  // updated_at too: the migration row carries now(), and the seed must be deterministic (T08-L0A-11).
+  await client.query(
+    'UPDATE payment_gateway_setting SET system_user_id = $1, updated_at = $2 WHERE id = 1',
+    [user.rows[0].id, SEED_TIME],
+  );
 }
