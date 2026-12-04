@@ -9964,6 +9964,671 @@
         ]
       }
     },
+    "/units/{id}/payment-intents": {
+      "post": {
+        "operationId": "GatewayController_createIntent",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePaymentIntentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentIntentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Tạo hoặc lấy mã VietQR để chuyển khoản cho thông báo phí của một kỳ",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
+    "/payment-intents/{id}": {
+      "get": {
+        "operationId": "GatewayController_getIntent",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentIntentDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Trạng thái yêu cầu chuyển khoản (cư dân của căn)",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
+    "/payment-intents/{id}/mark-sent": {
+      "post": {
+        "operationId": "GatewayController_markSent",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentIntentDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "\"Tôi đã chuyển\": chỉ đổi hiển thị sang đang chờ xác nhận, không ghi thu",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
+    "/payments/webhooks/sepay": {
+      "post": {
+        "operationId": "GatewayController_sepayWebhook",
+        "parameters": [
+          {
+            "name": "X-SePay-Timestamp",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-SePay-Signature",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Apikey <khóa>",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookAckDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Webhook SePay: báo tiền vào tài khoản nhận",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
+    "/payment-gateway": {
+      "get": {
+        "operationId": "GatewayController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayStatusDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Cấu hình cổng thanh toán (không có khóa bí mật)",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
+    "/payment-gateway/live": {
+      "put": {
+        "operationId": "GatewayController_setLive",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetLiveDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayStatusDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Bật/tắt chế độ thanh toán thật (demo), có lý do và audit",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
+    "/payment-gateway/simulate": {
+      "post": {
+        "operationId": "GatewayController_simulate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulateTransferDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulateResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Giả lập ngân hàng báo tiền vào (không dùng khi thanh toán thật)",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
+    "/payment-exceptions": {
+      "get": {
+        "operationId": "GatewayController_listExceptions",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "exception",
+              "type": "string",
+              "enum": [
+                "received",
+                "matched",
+                "exception",
+                "resolved",
+                "dismissed",
+                "all"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentExceptionListDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Hàng ngoại lệ chuyển khoản QR (thiếu/thừa/sai mã/hết hạn/trùng)",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
+    "/payment-exceptions/{id}/resolve": {
+      "post": {
+        "operationId": "GatewayController_resolve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveExceptionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentExceptionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Xử lý ngoại lệ: ghi thu vào căn hoặc bỏ qua (có lý do)",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
     "/fee-notices/draft-batch": {
       "post": {
         "operationId": "FeeController_draft",
@@ -24159,6 +24824,372 @@
           "checklist",
           "totals",
           "open_receivable_vnd"
+        ]
+      },
+      "CreatePaymentIntentDto": {
+        "type": "object",
+        "properties": {
+          "period_id": {
+            "type": "string",
+            "description": "Kỳ của thông báo phí cần nộp"
+          }
+        },
+        "required": [
+          "period_id"
+        ]
+      },
+      "PaymentIntentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "unit_id": {
+            "type": "string"
+          },
+          "period_id": {
+            "type": "string"
+          },
+          "amount_vnd": {
+            "type": "number",
+            "description": "Gồm khoản của kỳ này và các khoản đến hạn trước đó (trả cũ trước)"
+          },
+          "code": {
+            "type": "string",
+            "description": "Nội dung chuyển khoản bắt buộc"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "awaiting_confirmation",
+              "paid",
+              "expired",
+              "superseded"
+            ]
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "mock",
+              "sepay_sandbox",
+              "sepay_live"
+            ]
+          },
+          "live": {
+            "type": "boolean",
+            "description": "Chế độ thanh toán thật (demo, D-166)"
+          },
+          "expires_at": {
+            "type": "string"
+          },
+          "bank_name": {
+            "type": "string"
+          },
+          "bank_bin": {
+            "type": "string"
+          },
+          "account_number": {
+            "type": "string"
+          },
+          "account_name": {
+            "type": "string"
+          },
+          "qr_payload": {
+            "type": "string",
+            "nullable": true,
+            "description": "Chuỗi VietQR (EMVCo); null khi đã xong/hết hạn"
+          },
+          "receipt_txn_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "receipt_no": {
+            "type": "string",
+            "nullable": true
+          },
+          "simulation_allowed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "unit_id",
+          "period_id",
+          "amount_vnd",
+          "code",
+          "status",
+          "provider",
+          "live",
+          "expires_at",
+          "bank_name",
+          "bank_bin",
+          "account_number",
+          "account_name",
+          "qr_payload",
+          "receipt_txn_id",
+          "receipt_no",
+          "simulation_allowed"
+        ]
+      },
+      "WebhookAckDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "success"
+        ]
+      },
+      "GatewayStatusDto": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "mock",
+              "sepay_sandbox",
+              "sepay_live"
+            ]
+          },
+          "live_enabled": {
+            "type": "boolean"
+          },
+          "qr_enabled": {
+            "type": "boolean"
+          },
+          "live_cap_vnd": {
+            "type": "number"
+          },
+          "simulation_allowed": {
+            "type": "boolean"
+          },
+          "webhook_auth": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "api_key",
+                "hmac"
+              ]
+            }
+          },
+          "bank_name": {
+            "type": "string"
+          },
+          "account_tail": {
+            "type": "string",
+            "description": "4 số cuối tài khoản nhận"
+          },
+          "code_prefix": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "live_enabled",
+          "qr_enabled",
+          "live_cap_vnd",
+          "simulation_allowed",
+          "webhook_auth",
+          "bank_name",
+          "account_tail",
+          "code_prefix"
+        ]
+      },
+      "SetLiveDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "reason"
+        ]
+      },
+      "SimulateTransferDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Mã chuyển khoản (bỏ trống để thử giao dịch không mã)"
+          },
+          "content": {
+            "type": "string",
+            "description": "Nội dung chuyển khoản tự do"
+          },
+          "amount_vnd": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "amount_vnd"
+        ]
+      },
+      "SimulateResultDto": {
+        "type": "object",
+        "properties": {
+          "event_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id"
+        ]
+      },
+      "PaymentExceptionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "mock",
+              "sepay_sandbox",
+              "sepay_live"
+            ]
+          },
+          "amount_vnd": {
+            "type": "number"
+          },
+          "code": {
+            "type": "string",
+            "nullable": true
+          },
+          "reference_code": {
+            "type": "string",
+            "nullable": true
+          },
+          "transaction_date": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "received",
+              "matched",
+              "exception",
+              "resolved",
+              "dismissed"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "NO_CODE",
+              "UNKNOWN_CODE",
+              "DUPLICATE",
+              "EXPIRED",
+              "SUPERSEDED",
+              "UNDERPAID",
+              "OVERPAID",
+              "BALANCE_CHANGED",
+              "NO_PERIOD",
+              "NO_SYSTEM_ACCOUNT"
+            ],
+            "nullable": true
+          },
+          "building_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "intent_unit_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "intent_amount_vnd": {
+            "type": "number",
+            "nullable": true
+          },
+          "receipt_no": {
+            "type": "string",
+            "nullable": true
+          },
+          "txn_unit_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "received_at": {
+            "type": "string"
+          },
+          "resolve_note": {
+            "type": "string",
+            "nullable": true
+          },
+          "resolved_at": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "provider",
+          "amount_vnd",
+          "code",
+          "reference_code",
+          "transaction_date",
+          "status",
+          "reason",
+          "building_id",
+          "intent_unit_id",
+          "intent_amount_vnd",
+          "receipt_no",
+          "txn_unit_id",
+          "received_at",
+          "resolve_note",
+          "resolved_at"
+        ]
+      },
+      "PaymentExceptionListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentExceptionDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
+      },
+      "ResolveExceptionDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "record",
+              "dismiss"
+            ]
+          },
+          "unit_id": {
+            "type": "string",
+            "description": "Căn được ghi thu (bắt buộc khi action = record)"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "reason"
         ]
       },
       "DraftBatchDto": {
