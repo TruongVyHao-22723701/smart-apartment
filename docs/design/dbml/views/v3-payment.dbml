@@ -189,6 +189,63 @@ Table statement_line {
   Note: 'Gợi ý ghép; chỉ người xác nhận mới ghi giao dịch (FR-PAY-07).'
 }
 
+Table payment_intent {
+  id bigint [pk, increment]
+  unit_id bigint [not null]
+  building_id bigint [not null, note: 'FK (unit_id, building_id) -> unit']
+  period_id bigint [not null]
+  amount_vnd bigint [not null, note: 'CHECK > 0; nợ mở của căn có hạn <= hạn muộn nhất của kỳ']
+  code varchar(20) [not null, unique, note: 'nội dung chuyển khoản: tiền tố + 8 ký tự, không ký tự dễ nhầm']
+  provider varchar(20) [not null, note: 'mock | sepay_sandbox | sepay_live']
+  status varchar(20) [not null, default: 'pending', note: 'pending | paid | superseded; hết hạn suy ra từ expires_at']
+  expires_at timestamptz [not null, note: 'TTL 72h (mặc định)']
+  marked_sent_at timestamptz [note: '"Tôi đã chuyển": chỉ hiển thị, không ghi thu']
+  paid_txn_id bigint [note: 'CHECK (status = paid) = (paid_txn_id IS NOT NULL)']
+  paid_at timestamptz
+  created_by bigint [not null]
+  created_at timestamptz [not null, default: `now()`]
+  indexes {
+    (unit_id, period_id) [unique, note: 'chỉ WHERE status = pending: một yêu cầu mở mỗi căn và kỳ']
+    (unit_id, created_at)
+  }
+  Note: 'FR-PAY-19 (CR-006, D-165): yêu cầu chuyển khoản VietQR theo kỳ; số tiền khóa khi tạo, mã mới thay mã cũ.'
+}
+
+Table provider_event {
+  id bigint [pk, increment]
+  provider varchar(20) [not null]
+  provider_txn_id varchar(64) [not null, note: 'id giao dịch của nhà cung cấp; webhook lặp không tạo bản ghi mới']
+  amount_vnd bigint [not null, note: 'CHECK > 0']
+  account_tail varchar(4) [not null, note: '4 số cuối tài khoản nhận; không lưu số đầy đủ']
+  code varchar(40) [note: 'mã thanh toán tìm được trong nội dung']
+  reference_code varchar(100)
+  transaction_date varchar(30)
+  payload jsonb [not null, note: 'PII:indirect; đã bỏ số tài khoản, nội dung chỉ giữ khi có mã (D-022)']
+  status varchar(20) [not null, default: 'received', note: 'received | matched | exception | resolved | dismissed']
+  exception_reason varchar(30) [note: 'bắt buộc khi status = exception']
+  intent_id bigint
+  building_id bigint [note: 'null khi không xác định được căn (không mã)']
+  txn_id bigint [unique, note: 'payment_txn sinh ra; mỗi giao dịch ghi thu một lần']
+  resolved_by bigint
+  resolved_at timestamptz
+  resolve_note text
+  received_at timestamptz [not null, default: `now()`]
+  indexes {
+    (provider, provider_txn_id) [unique]
+    (status, building_id, id)
+  }
+  Note: 'FR-PAY-20…22 (CR-006): giao dịch tiền vào do nhà cung cấp báo, ghi thô trước khi khớp. Trigger: dữ liệu gốc chỉ-thêm; chỉ đổi cột khớp/xử lý khi status đang received hoặc exception.'
+}
+
+Table payment_gateway_setting {
+  id smallint [pk, note: 'CHECK id = 1 (một dòng)']
+  live_enabled boolean [not null, default: false, note: 'công tắc tiền thật (D-166), chỉ Quản trị HT, có audit']
+  system_user_id bigint [note: 'tài khoản PAYMENT_GATEWAY do seed tạo; null = mọi giao dịch khớp vào ngoại lệ']
+  updated_by bigint
+  updated_at timestamptz [not null, default: `now()`]
+  Note: 'D-166: cấu hình cổng thanh toán QR. Thông tin ngân hàng và khóa webhook chỉ ở biến môi trường.'
+}
+
 Table unit [headercolor: #888888] {
   id bigint [pk]
   Note: 'tham chiếu - bảng thuộc hình khác'
@@ -224,6 +281,11 @@ Table person [headercolor: #888888] {
   Note: 'tham chiếu - bảng thuộc hình khác'
 }
 
+Table building [headercolor: #888888] {
+  id bigint [pk]
+  Note: 'tham chiếu - bảng thuộc hình khác'
+}
+
 Ref: receivable.unit_id > unit.id
 Ref: receivable.period_id > billing_period.id
 Ref: receivable.fee_type_id > fee_type.id
@@ -247,6 +309,12 @@ Ref: statement_line.import_id > statement_import.id
 Ref: adjustment.source_correction_id > meter_reading_correction.id
 Ref: payment_payer_link.txn_id > payment_txn.id
 Ref: payment_payer_link.person_id > person.id
+Ref: payment_intent.unit_id > unit.id
+Ref: payment_intent.period_id > billing_period.id
+Ref: payment_intent.paid_txn_id > payment_txn.id
+Ref: provider_event.intent_id > payment_intent.id
+Ref: provider_event.building_id > building.id
+Ref: provider_event.txn_id - payment_txn.id
 
 TableGroup payment {
   receivable
@@ -257,4 +325,7 @@ TableGroup payment {
   ledger_entry
   statement_import
   statement_line
+  payment_intent
+  provider_event
+  payment_gateway_setting
 }
