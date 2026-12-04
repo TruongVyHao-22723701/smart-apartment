@@ -16,7 +16,7 @@ Nhãn: SOURCE CLAIM · ASSUMPTION · PROPOSAL · USER DECISION. Giá trị trong
 
 **Trong phạm vi (đợt):** Đợt 1 L1–L9 + V1 + U1 · Đợt 2 Q1–Q3 · Đợt 3 A1–A3 · Đợt 4 A4 · ~~Đợt 5 IoT giả lập~~ **CUT** (D-117, CR-005; D-009…D-012, D-017, D-025).
 
-**Ngoài phạm vi:** tiền điện sinh hoạt (D-014); xử lý thẻ, ví, thu hộ, hoàn tiền tự động (nhận báo có chuyển khoản VietQR qua SePay và tự ghi thu khi khớp nằm trong phạm vi theo CR-006); hóa đơn thuế, kế toán thuế, ERP; quỹ bảo trì, hội nghị, biểu quyết, công khai tài chính; marketplace, OTA, bảo hiểm, tiện ích bên ngoài; ANPR, nhận diện khuôn mặt, barrier/van/thang máy/thẻ vật lý; BMS/CCTV/Access Control thật; dự báo bảo trì, BIM; thay thế đăng ký cư trú nhà nước. (proposal §3.2E; boundary §5, §8.)
+**Ngoài phạm vi:** tiền điện sinh hoạt (D-014); thanh toán thẻ, ví điện tử, thu hộ, hoàn tiền tự động, hệ thống giữ tiền của cư dân (thu tiền thật qua chuyển khoản VietQR (SePay), tự ghi thu khi khớp, chế độ Live có kiểm soát theo D-166, nằm trong phạm vi theo CR-006); hóa đơn thuế, kế toán thuế, ERP; quỹ bảo trì, hội nghị, biểu quyết, công khai tài chính; marketplace, OTA, bảo hiểm, tiện ích bên ngoài; ANPR, nhận diện khuôn mặt, barrier/van/thang máy/thẻ vật lý; BMS/CCTV/Access Control thật; dự báo bảo trì, BIM; thay thế đăng ký cư trú nhà nước. (proposal §3.2E; boundary §5, §8.)
 
 **Nguyên tắc ràng buộc yêu cầu (D-xxx, proposal §5):**
 1. Multi-tòa ngay từ mô hình nghiệp vụ.
@@ -420,6 +420,6 @@ Mỗi bảng: **ID · Yêu cầu · Đợt · Ưu tiên · Truy vết · AC (Giv
 ## 10. Ghi nhận sửa đổi rev.1 (CR-001, 19/10/2026)
 
 - *Đã áp dụng:* CR-001 mục 01–08 theo D-061…D-077: 22 dòng mới ở §3, sửa ô HC hàng duyệt quan hệ cư trú; sửa FR-RES-03, 05, FR-AUTH-03, 04, FR-CFG-01, 02, FR-FEE-07, 08, 09, FR-MTR-07, FR-PAY-14, 15, FR-EMG-01, 02; thêm FR-RES-16, FR-MTR-09, FR-PAY-18, FR-EMG-05, FR-AI-16 ⇒ **146 FR**; §7 và §8 (SR-10…SR-14) cập nhật.
-- *Đã áp dụng (PR #238, chờ người dùng xem):* CR-006 (D-123, D-165, D-166): sửa §1 ngoài phạm vi và FR-PAY-07; thêm năm FR thanh toán VietQR/SePay (PAY số 19 đến 23).
+- *Đã áp dụng (PR #238, người dùng duyệt 04/12/2026):* CR-006 (D-123, D-165, D-166): sửa §1 ngoài phạm vi và FR-PAY-07; thêm năm FR thanh toán VietQR/SePay (PAY số 19 đến 23).
 - *Không phải:* phê duyệt Gate 3; các mục OPEN của CR-001 chưa quyết định.
 - *Bước tiếp:* đồng bộ PlantUML (SD-02, SD-03, SD-13, SD-14), ma trận quyền và các DRAFT TASK-007.

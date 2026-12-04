@@ -310,6 +310,7 @@ Theo [03-gaps-and-decisions.md](gptwork-synthesis/03-gaps-and-decisions.md) — 
 - 13/11/2026 — D-136: người dùng chấp nhận Q1–Q12 của rà soát Fable (docs/plan/fable-review-13-11.md); A09 đóng.
 - 02/12/2026 — 02/12: ghi D-149…D-160 (RV-07a, RV-03, QA-01/07, QR BQL, FR-AUD-06, ocr_attempt, UI-07/QR bảo trì, rc-docs §6, digest, DR-10…18, CR-L, DR-17); CR-009 (security-design), CR-010 (SRS rev.5).
 - 02/12/2026 — Coordinator 17: ghi D-161…D-164 (DM-09/SEC-09, sa_retention, guest_label, 12 tháng cố định); PR tài liệu gộp đồng bộ data-model, security-design, CR-009, kickoff-review.
+- 04/12/2026 — Người dùng duyệt CR-006 (PAY-01 VietQR qua SePay) với 3 điều kiện: thông báo lỗi không mất phiếu thu, MATCH_FAILED ở lượt job cuối, seed căn demo Live 20.000 đ; câu chữ CR6-01 sửa: trong phạm vi là thu tiền thật qua chuyển khoản VietQR (SePay), Live có kiểm soát theo D-166; ngoài phạm vi: thẻ, ví, thu hộ, hoàn tiền tự động, hệ thống giữ tiền
 
 ## E. Ghi chú mâu thuẫn nguồn (chưa quyết định)
 

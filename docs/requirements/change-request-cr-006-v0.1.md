@@ -1,6 +1,6 @@
 # Change request CR-006 — Thanh toán VietQR qua SePay và tự gạch nợ — v0.1
 
-**Trạng thái:** PROPOSED 04/12/2026, áp dụng vào SRS trong PR #238 (PAY-01); **chờ người dùng xem nhanh trước merge**.
+**Trạng thái:** ĐÃ ĐƯỢC NGƯỜI DÙNG DUYỆT 04/12/2026 (ghi nhật ký qua `declog.py add-log`), áp dụng vào SRS trong PR #238 (PAY-01).
 Hướng đã chọn: D-123 (phạm vi SePay), D-165 (làm trước buổi GVHD 05/12, đảo hoãn của D-136 Q4), D-166 (Live có kiểm soát),
 D-167 (QR tự vẽ, tài khoản hệ thống do seed tạo). Thiết kế gốc: `docs/plan/kickoff-review-v0.1.md` §C.5.
 **Nhãn:** USER DECISION = người dùng đã chọn hướng; PROPOSAL = câu chữ FR/AC đề xuất; SOURCE CLAIM = tài liệu bên thứ ba.
@@ -13,7 +13,7 @@ D-167 (QR tự vẽ, tài khoản hệ thống do seed tạo). Thiết kế gố
 ## 2. Thay đổi đề xuất (USER DECISION hướng, câu chữ PROPOSAL)
 | Mục | Hiện tại | Đề xuất |
 |---|---|---|
-| CR6-01 Phạm vi | Ngoài phạm vi: thanh toán thật, trung gian thanh toán, xử lý thẻ | Trong phạm vi: nhận báo có chuyển khoản VietQR qua một trung gian (SePay) và tự ghi thu khi khớp. Vẫn ngoài phạm vi: xử lý thẻ, ví, thu hộ, hoàn tiền tự động, giữ tiền của cư dân |
+| CR6-01 Phạm vi | Ngoài phạm vi: thanh toán thật, trung gian thanh toán, xử lý thẻ | Trong phạm vi: **thu tiền thật qua chuyển khoản VietQR (SePay)**: nhận báo có qua webhook và tự ghi thu khi khớp; chế độ Live (tiền thật) có kiểm soát theo D-166 (Quản trị HT bật, có lý do và audit, trần mỗi yêu cầu, tài khoản cá nhân thành viên nhóm). Vẫn ngoài phạm vi: thanh toán thẻ, ví điện tử, thu hộ, hoàn tiền tự động, hệ thống giữ tiền của cư dân (tiền vào thẳng tài khoản ngân hàng nhận) |
 | CR6-02 FR-PAY-07 | "adapter thanh toán là mô phỏng" | Adapter có ba chế độ cấu hình `mock` (mặc định), `sepay_sandbox`, `sepay_live`; mã giống nhau, chỉ khác cấu hình |
 | CR6-03 FR mới | — | Năm FR mới của PAY, số 19 đến 23 (§3) |
 | CR6-04 Live | — | Live dùng tài khoản cá nhân của thành viên nhóm, chỉ Quản trị HT bật (có lý do, audit, tắt ngay), trần mỗi yêu cầu cấu hình (mặc định 50.000 đ); giao diện ghi "Chế độ thanh toán thật (demo)" (D-166) |
@@ -44,5 +44,5 @@ SRS §1 (ngoài phạm vi), FR-PAY-07 (câu chữ), §4 PAY thêm năm FR, nhậ
 ## 6. Checkpoint
 - **Done:** phạm vi, năm FR mới có AC, câu chữ FR-PAY-07, ảnh hưởng; áp dụng vào SRS trong PR #238.
 - **Decisions:** D-123, D-165, D-166, D-167.
-- **Open:** người dùng xem CR-006 trước merge; CR6-Q1, CR6-Q2 dùng mặc định.
-- **Next:** người dùng duyệt hoặc sửa; sau merge cấu hình SePay theo `ops/deploy/README.md`.
+- **Open:** không; người dùng đã duyệt 04/12/2026 (sửa câu chữ CR6-01); CR6-Q1, CR6-Q2 dùng mặc định.
+- **Next:** sau merge cấu hình SePay theo `ops/deploy/README.md` §11 (căn demo Live: seed online).
