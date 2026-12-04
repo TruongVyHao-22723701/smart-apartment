@@ -78,19 +78,14 @@ CREATE TRIGGER provider_event_guard BEFORE UPDATE ON provider_event
 CREATE TABLE payment_gateway_setting (
   id smallint PRIMARY KEY CHECK (id = 1),
   live_enabled boolean NOT NULL DEFAULT false,
-  system_user_id bigint NOT NULL REFERENCES user_account (id),
+  system_user_id bigint REFERENCES user_account (id),
   updated_by bigint REFERENCES user_account (id),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
--- The account automatic receipts are recorded as (FR-PAY-21, actor PAYMENT_GATEWAY): disabled, with a hash no
--- password matches, so it can never log in; it holds no role.
-WITH p AS (
-  INSERT INTO person (full_name) VALUES ('Cổng thanh toán (hệ thống)') RETURNING id
-), u AS (
-  INSERT INTO user_account (person_id, login_id, password_hash, status)
-  SELECT id, 'system.payment_gateway', '!system-account-no-login', 'disabled' FROM p RETURNING id
-)
-INSERT INTO payment_gateway_setting (id, live_enabled, system_user_id) SELECT 1, false, id FROM u;
+-- system_user_id: the account automatic receipts are recorded as (FR-PAY-21, actor PAYMENT_GATEWAY). The seed
+-- creates it (disabled, a hash no password matches, no role) after the demo accounts; a migration cannot, because the
+-- seed needs empty tables and stable ids. While it is null, a matched transfer goes to the exception queue.
+INSERT INTO payment_gateway_setting (id, live_enabled) VALUES (1, false);
 COMMENT ON TABLE payment_gateway_setting IS 'D-166: công tắc Live (tiền thật) của cổng thanh toán; mặc định tắt, chỉ Quản trị HT đổi, có audit.';
 
 GRANT SELECT, INSERT ON payment_intent, provider_event TO sa_app;

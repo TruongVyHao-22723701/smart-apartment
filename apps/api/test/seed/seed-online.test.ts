@@ -217,7 +217,8 @@ describe.skipIf(!hasDb || !adminUrl)('online seed on its own database', () => {
     expect(out.status).toBe(0);
     expectNoPassword(out.stdout);
     const { rows } = await owner.query<{ login_id: string; password_hash: string }>(
-      'SELECT login_id, password_hash FROM user_account ORDER BY id',
+      // The payment gateway's system account has no password (PAY-01).
+      "SELECT login_id, password_hash FROM user_account WHERE login_id <> 'system.payment_gateway' ORDER BY id",
     );
     expect(rows.map((r) => r.login_id)).toEqual(ACCOUNTS.map((a) => a.login));
     for (const row of rows) {
@@ -228,6 +229,6 @@ describe.skipIf(!hasDb || !adminUrl)('online seed on its own database', () => {
     const again = cli([FLAG], seedEnv());
     expect(again.status).toBe(1);
     expect(again.stderr).toContain('đã có dữ liệu');
-    expect(await count('user_account')).toBe(ACCOUNTS.length);
+    expect(await count('user_account')).toBe(ACCOUNTS.length + 1);
   }, 60_000);
 });

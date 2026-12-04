@@ -23,9 +23,13 @@ export const ARGON2_OPTIONS = {
 };
 export const hashPassword = (password) => argon2.hash(password.normalize('NFC'), ARGON2_OPTIONS);
 
+/** Login of the payment gateway's system account (no password, disabled). */
+export const PAYMENT_GATEWAY_LOGIN = 'system.payment_gateway';
+
 /** Reference data loaded by migrations; every other public table must be empty before seeding. */
 // config_key and fee_type are filled by the CFG migration (catalogue), like role.
-const REFERENCE_TABLES = ['role', 'pgmigrations', 'config_key', 'fee_type'];
+// payment_gateway_setting is the single Live-switch row of the PAY-01 migration.
+const REFERENCE_TABLES = ['role', 'pgmigrations', 'config_key', 'fee_type', 'payment_gateway_setting'];
 
 /** A table that should be empty already holds rows. */
 export class DatabaseNotEmptyError extends Error {
@@ -314,5 +318,25 @@ export async function insertSeedData(client, passwordFor) {
     authorId: userIdByLogin[ACCOUNTS.find((a) => a.role === 'ADMIN_CSKH').login],
     approverId: bqlId,
   });
+  await seedPaymentGateway(client);
   return result;
+}
+
+/**
+ * The account VietQR receipts are recorded as (PAY-01, FR-PAY-21, actor PAYMENT_GATEWAY): disabled, a hash no
+ * password matches, no role. Made last so the demo accounts keep their ids.
+ */
+async function seedPaymentGateway(client) {
+  const person = await client.query(
+    'INSERT INTO person (full_name, created_at) VALUES ($1, $2) RETURNING id',
+    ['Cổng thanh toán (hệ thống)', SEED_TIME],
+  );
+  const user = await client.query(
+    `INSERT INTO user_account (person_id, login_id, password_hash, status, password_changed_at, created_at)
+     VALUES ($1, $2, $3, 'disabled', $4, $4) RETURNING id`,
+    [person.rows[0].id, PAYMENT_GATEWAY_LOGIN, '!system-account-no-login', SEED_TIME],
+  );
+  await client.query('UPDATE payment_gateway_setting SET system_user_id = $1 WHERE id = 1', [
+    user.rows[0].id,
+  ]);
 }

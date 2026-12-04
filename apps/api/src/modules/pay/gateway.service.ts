@@ -62,7 +62,8 @@ export type ExceptionReason =
   | 'UNDERPAID'
   | 'OVERPAID'
   | 'BALANCE_CHANGED'
-  | 'NO_PERIOD';
+  | 'NO_PERIOD'
+  | 'NO_SYSTEM_ACCOUNT';
 
 /** The SePay webhook body (developer.sepay.vn/vi/sepay-webhooks/tich-hop-webhook, read 04/12/2026). */
 export interface SepayPayload {
@@ -158,14 +159,14 @@ export class GatewayService implements OnModuleInit {
 
   // --- Live switch (D-166)
 
-  /** The disabled account automatic receipts are recorded as (made by the migration, FR-PAY-21). */
-  private async systemUser(tx: TxContext): Promise<string> {
+  /** The disabled account automatic receipts are recorded as (made by the seed, FR-PAY-21); null if missing. */
+  private async systemUser(tx: TxContext): Promise<string | null> {
     const row = await tx.db
       .selectFrom('payment_gateway_setting')
       .select('system_user_id')
       .where('id', '=', 1)
-      .executeTakeFirstOrThrow();
-    return String(row.system_user_id);
+      .executeTakeFirst();
+    return row?.system_user_id == null ? null : String(row.system_user_id);
   }
 
   private async liveEnabled(tx: TxContext): Promise<boolean> {
@@ -697,6 +698,7 @@ export class GatewayService implements OnModuleInit {
       return this.toException(tx, eventId, 'BALANCE_CHANGED', ref);
     }
     const system = await this.systemUser(tx);
+    if (system === null) return this.toException(tx, eventId, 'NO_SYSTEM_ACCOUNT', ref);
     const txn = await this.post(tx, {
       eventId,
       provider: ev.provider,

@@ -920,7 +920,7 @@ export interface PaymentAssignment {
 export interface PaymentGatewaySetting {
   id: number;
   live_enabled: Generated<boolean>;
-  system_user_id: Int8;
+  system_user_id: Int8 | null;
   updated_at: Generated<Timestamp>;
   updated_by: Int8 | null;
 }

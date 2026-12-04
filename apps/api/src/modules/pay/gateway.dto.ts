@@ -42,6 +42,7 @@ export const EXCEPTION_REASONS = [
   'OVERPAID',
   'BALANCE_CHANGED',
   'NO_PERIOD',
+  'NO_SYSTEM_ACCOUNT',
 ] as const;
 
 export class CreatePaymentIntentDto {
