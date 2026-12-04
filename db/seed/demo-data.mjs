@@ -101,6 +101,7 @@ export const LIVE_DEMO = {
   periodStart: '2026-09-26',
   cutoff: '2026-10-25',
   due: '2026-11-05',
+  issuedAt: '2026-10-26T02:00:00Z',
   amountVnd: 20_000,
   reason: 'Khoản demo thanh toán thật qua VietQR (D-166, dữ liệu tổng hợp)',
 };

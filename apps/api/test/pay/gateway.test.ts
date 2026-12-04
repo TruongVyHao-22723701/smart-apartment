@@ -3,7 +3,7 @@ import { createHmac, randomUUID } from 'node:crypto';
 import { Writable } from 'node:stream';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { Kysely, PostgresDialect } from 'kysely';
+import { Kysely, PostgresDialect, sql } from 'kysely';
 import { Pool } from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -737,7 +737,11 @@ describe.skipIf(!hasDb)('PAY-01: VietQR payment through SePay', { timeout: 120_0
   it('a failing notice does not undo the receipt: debt still goes to zero (FR-PAY-21)', async () => {
     const { unit, intent } = await setup(90_000);
     const notify = app.get(NotificationPort, { strict: false });
-    const spy = vi.spyOn(notify, 'announce').mockRejectedValueOnce(new Error('ntf down'));
+    // A database error inside the notice aborts the transaction: the savepoint must recover it (RV2-02).
+    const spy = vi.spyOn(notify, 'announce').mockImplementationOnce(async (t) => {
+      await sql`SELECT 1/0`.execute(t.db);
+      throw new Error('unreachable');
+    });
     try {
       const eventId = await deliver(transfer(90_000, intent.code));
       expect(spy).toHaveBeenCalledTimes(1);

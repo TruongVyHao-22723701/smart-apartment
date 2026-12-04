@@ -7,6 +7,7 @@ import {
   PEOPLE,
   PROJECT,
   RESIDENCIES,
+  RESIDENT_UNIT,
   SEED_DATE,
   SEED_TIME,
   units,
@@ -352,7 +353,7 @@ async function seedPaymentGateway(client) {
 /**
  * The Live payment demo debt (LIVE_DEMO, online seed only; the dev/CI seed and the e2e specs do not see it): period
  * LIVE_DEMO.period, one issued notice on the demo resident's unit with one manual line, its receivable and charge.
- * Made by the accountant, reviewed and issued by the BQL head (maker != checker), at SEED_TIME: deterministic.
+ * Made by the accountant, reviewed and issued by the BQL head (maker != checker), at LIVE_DEMO.issuedAt (the day after the cutoff): deterministic.
  */
 export async function seedLiveDemo(client) {
   const one = async (text, params) => (await client.query(text, params)).rows[0];
@@ -376,7 +377,7 @@ export async function seedLiveDemo(client) {
   const notice = await one(
     `INSERT INTO fee_notice (unit_id, building_id, period_id, created_by, created_at)
      VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-    [unit.id, unit.building_id, period.id, accountant, SEED_TIME],
+    [unit.id, unit.building_id, period.id, accountant, LIVE_DEMO.issuedAt],
   );
   const line = await one(
     `INSERT INTO fee_notice_line (notice_id, fee_type_id, amount_vnd, basis, manual_reason, created_by)
@@ -394,7 +395,7 @@ export async function seedLiveDemo(client) {
     `UPDATE fee_notice SET status = 'issued', total_vnd = $2, due_date = $3, submitted_by = $4, submitted_at = $5,
             reviewed_by = $6, reviewed_at = $5, issued_by = $6, issued_at = $5
       WHERE id = $1`,
-    [notice.id, LIVE_DEMO.amountVnd, LIVE_DEMO.due, accountant, SEED_TIME, head],
+    [notice.id, LIVE_DEMO.amountVnd, LIVE_DEMO.due, accountant, LIVE_DEMO.issuedAt, head],
   );
   const receivable = await one(
     `INSERT INTO receivable (unit_id, building_id, period_id, fee_type_id, notice_line_id, amount_vnd, due_date,
@@ -408,7 +409,7 @@ export async function seedLiveDemo(client) {
       line.id,
       LIVE_DEMO.amountVnd,
       LIVE_DEMO.due,
-      SEED_TIME,
+      LIVE_DEMO.issuedAt,
     ],
   );
   await client.query(
@@ -422,7 +423,7 @@ export async function seedLiveDemo(client) {
       LIVE_DEMO.amountVnd,
       period.id,
       accountant,
-      SEED_TIME,
+      LIVE_DEMO.issuedAt,
     ],
   );
 }

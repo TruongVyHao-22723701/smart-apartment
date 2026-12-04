@@ -51,3 +51,28 @@ Không có mục chạm quyết định APPROVED. Theo D-137 (không High mở; 
 
 ## Checkpoint
 Xong: review phần tiền/auth tại `claude/pay-sepay@73ce1dc`, 0 High, 4 Medium, 4 Low. Quyết định: không. Câu hỏi mở: không. Tiếp theo: tác giả sửa RV-01…RV-04, opus re-check. Re-check `a25b627`: RV-01…RV-06 YES (RV-04 một phần), RV-07/08 DEFER, mới RC-01 Low; không còn High/Medium mở → đủ điều kiện merge theo D-137/D-110 khi CI xanh.
+
+## Re-check 2 (d10021a, a721942)
+Re-check tại `claude/pay-sepay@a721942` (diff `df3901c..a721942`: `pay`, `test/pay`, `db/seed`, `test/seed`). Không chạy test (D-137).
+
+| ID | Verdict | Note |
+|---|---|---|
+| Item 1 (gw_notify) | YES | `TxContext.db` là `Transaction<DB>` của Kysely (một kết nối), nên `SAVEPOINT`/`ROLLBACK TO SAVEPOINT` thô là đúng. Lỗi PG trong `announce` làm transaction bị abort; `ROLLBACK TO SAVEPOINT` đưa nó về trạng thái dùng được. Receipt/allocation/audit được ghi trước savepoint nên vẫn còn. `announce` chỉ ghi DB trong transaction (bao gồm enqueue `ntf.deliver`) và không gửi gì ra ngoài (`notification.port.ts:47-51`), nên không còn tác dụng phụ nào bị lọt. Nếu mất kết nối thì `ROLLBACK TO` cũng ném lỗi: toàn transaction rollback, worker thử lại (an toàn). |
+| Item 2 (matchJob) | YES | Khớp `pg-job-queue` (claim tăng `attempts`, `fail` chết khi `attempts >= max_attempts`). Lượt trước lượt cuối thì ném lại lỗi để worker thử lại; lượt cuối hoặc lỗi không retry (AppError < 500, JobFailedError) thì `ROLLBACK TO gw_match`. Rollback này nhả khóa dòng và advisory xact lock lấy trong subtransaction; nếu có khóa còn giữ thì cũng vô hại, vì `matchFailed` chỉ khóa event. 40P01 bên trong savepoint rồi `ROLLBACK TO` là hợp lệ trong PG. `matchFailed` khóa lại event và chỉ đổi khi còn `received`. Intent/building lấy theo mã là dữ liệu bất biến (`payment_intent_code_key` UNIQUE), nên hàng ngoại lệ vào đúng tòa. `complete` vẫn chạy chung transaction. Đường reaper-dead (worker chết ở lượt cuối) vẫn để `received`, được đường stale 15 phút bao phủ: chấp nhận. |
+| Item 3 (RC-01) | YES | Bản đọc trước tra intent theo mã khi `intent_id` null; tòa của intent đó dùng cho kiểm phạm vi (404 tòa khác) và để đóng intent. Bản đọc có khóa so các cột thô: match commit xen giữa sẽ đổi trạng thái (`EXCEPTION_NOT_OPEN`) hoặc đổi building/intent (`EXCEPTION_CHANGED`). Ánh xạ mã → intent không đổi nên không có TOCTOU. Thứ tự khóa vẫn là event → intent → kỳ (shared) → căn. |
+| Item 4 (seedLiveDemo) | NO | Phần SQL ổn: kỳ thỏa `billing_period_cutoff_month_check`/range; notice nháp → dòng → UPDATE issued; guard không chặn vì `OLD.issued_at` null; `fee_notice_issued_check` đủ cột; receivable/ledger thỏa FK (unit, building), `ledger_entry_type_check`, charge key, `pay_refuse_closed_period`; maker (ACCOUNTANT) ≠ checker (BQL_HEAD); tất định; `currentFor` lấy kỳ có `period_start <= today` nên match Live sau 2026-10 vẫn có kỳ ghi sổ. **Nhưng `RESIDENT_UNIT` không được import** trong `db/seed/insert.mjs`: RV2-01. |
+| Item 5 (tests) | YES một phần | `gateway.test.ts`: (a) spy trên singleton `NotificationPort` (`useExisting`) chứng minh receipt/audit còn khi announce lỗi; (b) `matchJob(attempts 1)` ném lỗi, event `received`; `attempts 5` ra `MATCH_FAILED` với building A, không có receipt, nợ còn nguyên, rồi resolve ghi tay đóng intent; (c) stale `received` có mã: 404 cho Kế toán B, 200 cho A, intent thành `paid`. Thiếu: lỗi giả là lỗi JS, không phải lỗi PG, nên không thử nhánh transaction bị abort (Low, RV2-02). `seed-online.test.ts` sẽ đỏ vì RV2-01. |
+
+**Phát hiện mới:**
+- **RV2-01 (High)**: `db/seed/insert.mjs:360` dùng `RESIDENT_UNIT`, nhưng import từ `./data.mjs` (dòng 4-13) không có tên này. `seedLiveDemo` ném `ReferenceError`, `online.mjs` ROLLBACK, nên seed online một lần (DEP-03) thất bại và test seed-online đỏ. Sửa: thêm `RESIDENT_UNIT,` vào danh sách import `from './data.mjs'` trong `insert.mjs`. Lint `no-undef` có thể không quét `.mjs`, vì vậy cần CI `checks` xanh trên test seed.
+- **RV2-02 (Low)**: hai test savepoint chỉ ném `Error` JS. Nên thêm một biến thể trong spy, chạy `sql\`SELECT 1/0\`.execute(t.db)` (lỗi PG) trước khi ném, để chứng minh `ROLLBACK TO SAVEPOINT` cứu được transaction đã abort. Có thể để follow-up.
+- **RV2-03 (Low)**: `seedLiveDemo` dùng `SEED_TIME` (2026-01-01) cho `issued_at`/`posted_at` của kỳ 2026-10, nên mốc phát hành sớm hơn ngày bắt đầu kỳ. Không vi phạm ràng buộc nào, chỉ lạ khi xem trên báo cáo. Ngoài ra `unit WHERE code = $1` chỉ duy nhất theo tòa; hiện mã có tiền tố tòa nên vẫn ổn.
+
+**Checkpoint:** Re-check 2 có 1 High (RV2-01, sửa một dòng import), 2 Low. Sau khi sửa RV2-01 và CI xanh thì không còn High/Medium mở, đủ điều kiện merge theo D-137/D-110.
+
+**Author response (Re-check 2):**
+| ID | Decision | Action |
+|---|---|---|
+| RV2-01 | ACCEPT | Thêm `RESIDENT_UNIT` vào import `./data.mjs` của `insert.mjs`; `node -e import(...)` nạp module được. CI seed-online là cổng xác nhận. |
+| RV2-02 | ACCEPT | Test thông báo lỗi giờ chạy `SELECT 1/0` (lỗi PG, transaction bị abort) trong `announce` giả: chứng minh `ROLLBACK TO SAVEPOINT gw_notify` cứu được transaction. |
+| RV2-03 | ACCEPT | Mốc của khoản demo dùng `LIVE_DEMO.issuedAt` = 26/10/2026 (sau ngày chốt kỳ 2026-10), vẫn tất định. |
