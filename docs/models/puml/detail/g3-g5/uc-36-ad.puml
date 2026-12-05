@@ -1,0 +1,51 @@
+@startuml uc-36-ad
+!include ../_style.iuml
+|res|Cư dân (A-01…A-03)
+|api|API qr
+|staff|Hành chính (A-05) / BQL (A-04)
+|res|
+start
+:Ở mục "Chuyển đồ và thi công":
+chọn loại, ngày, ca, cổng, nội dung,
+bấm "Gửi yêu cầu";
+|api|
+if (QR bật, có quan hệ cư trú,\nngày không ở quá khứ?) then ([không đạt])
+  :409 QR_DISABLED, 404
+  hoặc 422 VALIDATION;
+  stop
+endif
+-> [đạt];
+:Lưu move_request "pending" (chưa có QR),
+audit move_request.create;
+note right: FR-QR-05, BR-744
+|staff|
+:Xem danh sách, quyết định;
+if (Quyết định?) then ([bấm "Từ chối", nhập lý do])
+  |api|
+  :move_request = rejected, lưu lý do,
+  audit move_request.reject;
+  |res|
+  :Xem trạng thái và lý do;
+  stop
+else ([bấm "Duyệt và cấp QR"])
+endif
+|api|
+if (Yêu cầu còn pending?) then ([đã xử lý / đã hủy])
+  :409 STATE_CONFLICT;
+  stop
+endif
+-> [còn];
+if (Ca của ngày đã qua?) then ([đã qua])
+  :422 WINDOW_PASSED;
+  stop
+endif
+-> [còn hạn];
+:Cùng giao dịch: tạo access_pass theo ngày, ca,
+cổng (mặc định 20 lượt), request = approved,
+audit move_request.approve;
+note right: Phí, cọc thi công không tính\ntrong hệ thống (BR-749a)
+|res|
+:Mở lại trang, xem QR và mã nhập tay
+khi QR còn hiệu lực;
+stop
+@enduml

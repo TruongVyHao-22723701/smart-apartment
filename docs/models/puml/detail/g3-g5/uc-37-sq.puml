@@ -1,0 +1,50 @@
+@startuml uc-37-sq
+!include ../_style.iuml
+hide footbox
+actor "Bảo vệ\n(A-09)" as guard
+boundary "Quét QR tại chốt\n(GateScanPage)" as ui
+boundary "Nhật ký chốt và nhập bù\n(GateLogPage)" as log
+participant "GateController\nGateScanService" as svc
+database "PostgreSQL" as db
+
+guard -> ui : Chọn cổng, chiều, quét mã
+ui -> svc : POST /api/v1/gate/scans/check\n{token, gate_id, direction}
+activate svc
+svc -> svc : gate.scan theo tòa của cổng;\ngiới hạn tần suất qr_scan
+svc -> db : đọc access_pass theo SHA-256,\nquan hệ cư trú của người tạo
+svc --> ui : would_allow, reason, khách, căn\n(lỗi: 403 | 404 | 409 | 429)
+deactivate svc
+
+guard -> ui : "Cho vào" / "Từ chối" /\n"Ghi nhận không cho vào" / "Ghi nhận ra"
+ui -> svc : POST /api/v1/gate/scans\n{decision, deny_reason?} (Idempotency-Key)
+activate svc
+alt từ chối thiếu lý do
+  svc --> ui : 422 REASON_REQUIRED
+else từ chối (quyền gate.deny)
+  svc -> db : INSERT gate_scan_log (denied_by_guard)
+else chiều ra
+  svc -> db : INSERT gate_scan_log (recorded_out)
+else cho vào
+  svc -> db : UPDATE access_pass remaining_uses - 1\nWHERE active, còn lượt, trong hạn, đúng cổng, đúng tòa
+  alt cập nhật được 1 dòng
+    svc -> db : INSERT gate_scan_log (allowed)
+  else không dòng nào
+    svc -> db : đọc lại pass; INSERT gate_scan_log\n(denied_expired | no_uses | gate | revoked | unknown)
+  end
+end
+svc --> ui : kết quả cuối, số lượt còn
+deactivate svc
+
+loop lỗi mạng hoặc 5xx, tối đa 3 lần
+  ui -> svc : gửi lại cùng Idempotency-Key
+  svc --> ui : trả kết quả đã lưu, không ghi hai lần
+end
+note over ui : Vẫn chưa rõ: hiện "CHƯA RÕ",\nbảo vệ bấm "Thử lại"
+
+opt nhập bù sau khi mất mạng (uc-37-ad-ex)
+  guard -> log : Bấm "Ghi nhập bù"
+  log -> svc : POST /api/v1/gate/backfill
+  svc -> db : INSERT gate_scan_log (is_backfill);\naudit qr.backfill
+  svc --> log : bản ghi nhập bù (không trừ lượt)
+end
+@enduml

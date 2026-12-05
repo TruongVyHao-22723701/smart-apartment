@@ -12,6 +12,8 @@ Coordinator merge theo D-110 nới bởi D-137; bàn giao: `docs/plan/handoff-co
 
 DEP-02/03 (D-141): workflow `deploy`, seed online, hướng dẫn `ops/deploy/README.md` đã trên `main`; chưa chạy trên VPS thật.
 
+- DIAG-B (05/12): 54 sơ đồ G3–G5 + PAY-01 trên nhánh claude/diag-b-g3-g5-238287; còn sync main và mở PR (docs/plan/handoff-diag-b.md).
+
 ## Chờ người dùng
 - VPS + domain + Cloudflare, Environment + secret (gồm khóa VAPID) theo `ops/deploy/README.md`;
 - Thiết bị thật (`L0B-11`, PoC-6): HTTPS demo, cài PWA, camera/QR trên Android và iPhone, Web Push;

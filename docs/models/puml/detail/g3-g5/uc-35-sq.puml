@@ -1,0 +1,44 @@
+@startuml uc-35-sq
+!include ../_style.iuml
+hide footbox
+actor "Cư dân" as res
+actor "Trưởng/phó BQL\n(A-04)" as bql
+boundary "QR khách và shipper\n(AccessPassPage)" as ui
+participant "AccessPassController\nAccessPassService" as svc
+database "PostgreSQL" as db
+
+res -> ui : Mở trang, chọn căn
+ui -> svc : GET /api/v1/gates?unit_id=
+svc --> ui : cổng của tòa
+res -> ui : Bấm "Tạo QR"
+ui -> svc : POST /api/v1/access-passes\n(Idempotency-Key)
+activate svc
+svc -> svc : quyền access_pass.create trên căn
+svc -> db : khóa tư vấn theo căn; đọc lại quan hệ cư trú;\nđếm QR khách/shipper còn hiệu lực
+alt tắt / sai tham số / đủ giới hạn
+  svc --> ui : 409 QR_DISABLED\n422 VALIDATION | PASS_LIMIT_REACHED
+else hợp lệ
+  svc -> db : INSERT access_pass (token_hash);\naudit access_pass.create;\nbảng idempotency lưu kết quả không có mã
+  svc --> ui : 201 {pass, token}
+end
+deactivate svc
+ui --> res : Hiện QR và mã nhập tay một lần
+
+alt người tạo thu hồi
+  res -> ui : Bấm "Thu hồi"
+else Trưởng BQL thu hồi
+  bql -> ui : Bấm "Thu hồi", nhập lý do
+end
+ui -> svc : POST /api/v1/access-passes/{id}/revoke
+activate svc
+svc -> svc : access_pass.revoke_own (người tạo)\nhoặc access_pass.revoke (BQL_HEAD)
+alt không phải người tạo, không có quyền
+  svc --> ui : 404 NOT_FOUND
+else thu hồi QR người khác thiếu lý do
+  svc --> ui : 422 REASON_REQUIRED
+else hợp lệ
+  svc -> db : UPDATE status = revoked\n(chỉ từ pending/active); audit access_pass.revoke
+  svc --> ui : 200 QR đã thu hồi
+end
+deactivate svc
+@enduml

@@ -1,0 +1,50 @@
+@startuml uc-35-ad
+!include ../_style.iuml
+|res|Cư dân (A-01…A-03)
+|api|API qr
+|res|
+start
+:Mở "QR khách và shipper",
+chọn loại, cổng, tên khách,
+hạn, số lượt; bấm "Tạo QR";
+|api|
+if (Có quan hệ cư trú hiệu lực\ntrên căn?) then ([không])
+  :404 NOT_FOUND;
+  stop
+endif
+-> [có];
+if (Tính năng QR bật?) then ([tắt])
+  :409 QR_DISABLED;
+  stop
+endif
+-> [bật];
+if (Hạn, số lượt, cổng hợp lệ?) then ([sai])
+  :422 VALIDATION
+  (exceeds_max, shipper_single_use);
+  stop
+endif
+-> [hợp lệ];
+if (Căn còn dưới 5 QR hiệu lực?) then ([đã đủ])
+  :422 PASS_LIMIT_REACHED;
+  stop
+endif
+-> [còn chỗ];
+:Khóa theo căn, tạo access_pass active
+(chỉ lưu băm mã), audit access_pass.create;
+note right: FR-QR-04\nMặc định 24 giờ, khách 2 lượt,\nshipper 1 lượt (cấu hình)
+|res|
+:Gửi mã / ảnh QR cho khách
+(mã chỉ hiện một lần);
+if (Cần hủy trước hạn?) then ([có])
+  :Bấm "Thu hồi"
+  (Trưởng BQL phải ghi lý do);
+  |api|
+  :access_pass = revoked,
+  audit access_pass.revoke;
+  note right: FR-QR-06, BR-748\nCư dân chuyển đi: tự thu hồi (ResidencyEnded)
+else ([không])
+  :QR tự vô hiệu khi hết hạn
+  hoặc hết lượt;
+endif
+stop
+@enduml

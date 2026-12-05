@@ -1,0 +1,49 @@
+@startuml uc-33-sq
+!include ../_style.iuml
+hide footbox
+actor "Kỹ thuật\n(A-08)" as tech
+boundary "Quét QR thiết bị\n+ chi tiết work order" as ui
+participant "AssetQrController\nAssetQrService" as qr
+participant "MntController\nTaskService" as task
+participant "TicketService\n(tkt)" as tkt
+database "PostgreSQL" as db
+
+tech -> ui : Quét mã tại thiết bị
+alt QR đọc được
+  ui -> qr : POST /api/v1/asset-scans\n{token, work_order_id?}
+else QR hỏng
+  ui -> db : POST /api/v1/files (ảnh) qua module files
+  ui -> qr : POST /api/v1/asset-scans/manual\n{work_order_id, asset_code, photo_file_id}
+end
+activate qr
+qr -> db : tra asset_qr theo SHA-256 (khi quét),\nkhóa work_order; xét người được giao,\nthiết bị, trạng thái, giờ ca
+alt không đạt điều kiện
+  qr -> db : audit qr.asset_denied (giao dịch riêng)
+  qr --> ui : 403 QR_SCAN_DENIED (một thông báo chung)
+else đạt
+  qr -> db : work_order = in_progress\n(nhập tay: qr_exception, gắn ảnh);\naudit qr.asset_scan
+  qr --> ui : work_order_id
+end
+deactivate qr
+
+ui -> task : GET /api/v1/work-orders/{id}
+task --> ui : checklist, trạng thái
+tech -> ui : Điền kết quả, gửi checklist
+ui -> task : POST /api/v1/work-orders/{id}/checklist\n(Idempotency-Key)
+activate task
+task -> db : khóa work_order
+alt chưa quét / đã nộp
+  task --> ui : 409 QR_SCAN_REQUIRED | WO_NOT_OPEN
+else thiếu mục hoặc ảnh bắt buộc
+  task --> ui : 422 CHECKLIST_INCOMPLETE | PHOTO_REQUIRED
+else hợp lệ
+  loop mỗi mục không đạt
+    task -> tkt : openFromMaintenance()
+    tkt -> db : INSERT ticket (new)
+  end
+  task -> db : INSERT checklist_result;\nwork_order, maintenance_task = submitted;\naudit checklist.submit
+  task --> ui : chi tiết work order
+end
+deactivate task
+ui --> tech : "Đã gửi checklist"
+@enduml

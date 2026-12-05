@@ -1,0 +1,45 @@
+@startuml uc-34-sq
+!include ../_style.iuml
+hide footbox
+participant "Job worker\n(job_queue)" as job
+actor "Trưởng/phó BQL\n(A-04)" as bql
+boundary "Bảo trì định kỳ\n(WorkOrderDetail,\nMaintenanceReport)" as ui
+participant "MntController\nTaskService" as svc
+participant "NotificationPort\n(ntf)" as ntf
+database "PostgreSQL" as db
+
+job -> db : mnt.overdue: UPDATE maintenance_task\nstatus = overdue, overdue_at
+job -> ntf : raiseStaffAlert(maintenance_overdue,\nBQL_HEAD, TECH)
+ntf -> db : lưu cảnh báo (một lần mỗi công việc)
+
+bql -> ui : Mở work order
+ui -> svc : GET /api/v1/work-orders/{id}
+svc --> ui : checklist, ảnh, qr_exception, biên bản
+opt kết quả của nhà thầu
+  ui -> svc : POST /api/v1/files (module files),\nrồi POST /api/v1/work-orders/{id}/contractor-records
+  svc -> db : INSERT contractor_record;\naudit contractor_record.write
+  svc --> ui : 201
+end
+
+bql -> ui : Bấm "Xác nhận hoàn tất"
+ui -> svc : POST /api/v1/work-orders/{id}/confirm
+activate svc
+svc -> svc : quyền ticket.confirm_handover theo tòa
+svc -> db : khóa work_order
+alt không ở trạng thái submitted
+  svc --> ui : 409 STATE_CONFLICT
+else submitted
+  svc -> db : work_order = confirmed (confirmed_by),\nmaintenance_task = done; audit work_order.confirm
+  svc --> ui : 200
+end
+deactivate svc
+
+bql -> ui : Chọn khoảng ngày, xem báo cáo
+ui -> svc : GET /api/v1/reports/maintenance?from&to
+alt khoảng ngày sai
+  svc --> ui : 422 RANGE_INVALID
+else hợp lệ
+  svc -> db : đếm maintenance_task theo trạng thái,\noverdue_at
+  svc --> ui : total_due, overdue, overdue_rate
+end
+@enduml

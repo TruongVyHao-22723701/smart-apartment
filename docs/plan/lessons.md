@@ -36,3 +36,5 @@ dòng cũ để giữ giới hạn. Bản đầy đủ đến 02/12/2026: `lesso
 - [quy-trình] Seed thêm dữ liệu chỉ cho demo online (kỳ, công nợ) → để ở hàm riêng gọi từ `online.mjs`, không đụng seed dev/CI/e2e; mốc thời gian cố định.
 - [lỗi] 05/12 FE-UI-01: nhánh mới tạo từ `origin/main` (upstream = main) + `sync:main --push` → đẩy thẳng lên `main` (bài học dòng 32 đã có nhưng không đọc `lessons.md` trước) → script nay từ chối push vào `main`.
 - [quy-trình] Ảnh UI đã đăng nhập: spec tạm `e2e/zz-*.spec.ts` (không commit) + `npm run e2e -- --grep` dùng seed/mật khẩu của runner; Windows giữ cổng 55448 thì đổi cổng cục bộ. Đổi palette toàn app: ánh xạ lại thang `teal-*`/`slate-*` trong `@theme`.
+- Bộ sơ đồ lớn (05/12, DIAG-B): giao tác tử vẽ theo lô ngay sau khi chốt kiểu bằng 1 mẫu; tự đọc code trước khi giao đã tốn ~220k ngữ cảnh. Tác tử haiku/sonnet dừng ở giới hạn lượt, phải gửi tiếp.
+- PlantUML activity: dùng chuỗi `if ... stop endif` + `-> [guard];` thay `elseif` dài; bỏ `ConditionEndStyle hline` vì làm vỡ nối giữa các làn.
