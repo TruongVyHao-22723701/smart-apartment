@@ -59,3 +59,14 @@ màn hình, văn theo rubric của Khoa + skill `humanizer`. Kế hoạch và qu
   (phiên W3 đầu): giao việc chạy foreground hoặc làm trực tiếp.
 - `docs/plan/prompt-task-008.md` và `docs/thesis/`, `.claude/skills/humanizer/` untracked trong repo chính (bản cũ trước #258):
   không động vào; `git pull` ở repo chính đang bị chặn vì các tệp untracked này, làm việc trong worktree.
+
+## Cập nhật 05/12/2026 tối (bản 3, phiên điều phối tài khoản mới)
+- Đã merge: #260 (ch1–3), #261 (ch4–5), #262 (ch6–8, phụ lục, nhật ký, sơ đồ bỏ mã), #264 (bộ test case), #265 (phần đầu, GVHD ThS. Ngô Hữu Dũng).
+- PR #266 (`claude/thesis-final`): ch4 có sequence từng UC (`ch4-tuan-tu.md`), trạng thái, đủ ERD, kiến trúc; ch3 mục «Đặc tả use case»
+  include `ch3-uc-a.md` (phiên «Thesis: đặc tả UC-01…25», PR riêng) và `ch3-uc-b.md` (UC-26…50 trừ 48, subagent viết, chưa commit);
+  script: include, mục lục/danh mục hình/bảng điền sẵn, bỏ 160 sơ đồ ở phụ lục (mẫu: phụ lục không dày hơn phần chính).
+- Người dùng muốn (05/12): đặc tả + sơ đồ đầy đủ trong ch3/ch4; danh mục hình/bảng có nội dung; tự dựng app, kiểm thử, chụp ảnh đưa
+  vào ch6/ch7 (7 TODO ảnh ch6). Người dùng đã TỪ CHỐI mở phiên riêng cho việc chụp ảnh và UC-26…50: hỏi lại trước khi mở phiên.
+  Chưa đồng ý tải LibreOffice (số trang chỉ có sau F9 trong Word).
+- Còn lại: ghép hai tệp UC (gate grep, đường dẫn hình), merge #266 + PR UC; chụp ảnh/kiểm thử; nhật ký tuần 1–7, 13–14 và 3 ghi chú
+  phụ lục cần nhóm; build Word, gửi; STATE/state-history.
