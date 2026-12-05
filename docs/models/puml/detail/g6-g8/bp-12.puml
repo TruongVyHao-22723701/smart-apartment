@@ -1,0 +1,37 @@
+@startuml bp-12
+!include ../_style.iuml
+|Hành chính/CSKH (A-05)|
+start
+:Soạn phiên bản tài liệu (BR-764);
+|Trưởng/phó BQL (A-04)|
+:Duyệt phiên bản (khác người soạn);
+note right
+  Chưa duyệt thì không
+  được truy hồi.
+end note
+|Cư dân (A-01…A-03)|
+:Đặt câu hỏi;
+|Hệ thống|
+if () then ([Kill Switch bật hoặc A2 tắt])
+  :Từ chối, báo trợ lý không dùng được;
+else ([chạy được])
+  if () then ([hỏi pháp lý hoặc dữ liệu riêng
+(BR-763, BR-765)])
+    :Từ chối, hướng dẫn liên hệ BQL;
+  else ([nội quy chung])
+    :Lọc tài liệu đã duyệt, còn hiệu lực,
+    đúng tòa cư trú (BR-761);
+    if () then ([không đủ căn cứ (EX-762)])
+      :Từ chối, hướng dẫn liên hệ BQL;
+    else ([đủ căn cứ])
+      :Chọn đoạn khớp nhất trong các bản
+      mới nhất còn hiệu lực (EX-761);
+      :Trả đoạn trích kèm nguồn, phiên bản
+      (BR-762, EX-763);
+    endif
+  endif
+endif
+|Cư dân (A-01…A-03)|
+:Đọc trả lời, hoặc liên hệ BQL;
+stop
+@enduml

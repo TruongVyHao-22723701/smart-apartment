@@ -1,0 +1,44 @@
+@startuml uc-40-ad
+!include ../_style.iuml
+|Quản trị hệ thống (A-12)|
+start
+:Mở "Cấu hình tiện ích";
+if () then ([tiện ích chưa có])
+  :Nhập tên, phạm vi (dự án hoặc tòa);
+  |Hệ thống|
+  if () then ([trùng tên])
+    :Trả 409 STATE_CONFLICT;
+    stop
+  else ([tên mới])
+  endif
+  :Tạo amenity trạng thái open,
+  ghi amenity.create;
+else ([đã có])
+endif
+|Quản trị hệ thống (A-12)|
+:Nhập phiên bản cấu hình: ngày hiệu lực,
+chế độ slot / capacity / none, giờ mở,
+độ dài slot, sức chứa, quota, đệm, duyệt,
+hạn hủy, ngưỡng vắng mặt;
+|Hệ thống|
+if () then ([ngày hiệu lực trong quá khứ, thiếu giờ mở,
+giờ đóng trước giờ mở, slot dài hơn giờ mở,
+capacity thiếu sức chứa, quota thiếu cặp])
+  :Trả 400 theo trường;
+  stop
+else ([hợp lệ])
+endif
+if () then ([đã có phiên bản cùng ngày hiệu lực])
+  :Trả 409 STATE_CONFLICT;
+  stop
+else ([ngày mới])
+endif
+:Thêm amenity_rule (không sửa bản cũ),
+ghi amenity.rule_add;
+stop
+note right
+  Lượt đã đặt giữ rule_id cũ;
+  lượt mới dùng phiên bản hiệu lực
+  theo ngày sử dụng (FR-AMN-01).
+end note
+@enduml

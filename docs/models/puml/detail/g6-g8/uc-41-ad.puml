@@ -1,0 +1,48 @@
+@startuml uc-41-ad
+!include ../_style.iuml
+|Cư dân (A-01…A-03)|
+start
+:Chọn tiện ích, ngày, khung giờ,
+số khách đi cùng;
+|Hệ thống|
+if () then ([đóng bảo trì])
+  :Trả 409 AMENITY_CLOSED;
+  stop
+else ([đang mở])
+endif
+if () then ([giờ đã qua, ngoài giờ mở, lệch lưới slot,
+không có cấu hình, hoặc không cần đặt])
+  :Trả 400 / 422 NO_RULE /
+  BOOKING_NOT_REQUIRED;
+  stop
+else ([khung hợp lệ])
+endif
+if () then ([không có quan hệ cư trú hiệu lực,
+hoặc nhiều quan hệ chưa chọn])
+  :Trả 404 / 422 RESIDENCY_AMBIGUOUS;
+  stop
+else ([xác định được])
+endif
+:Khóa quota theo căn;
+if () then ([hết quota tuần/tháng của căn])
+  :Trả 422 QUOTA_EXCEEDED (EX-791);
+  stop
+else ([còn lượt])
+endif
+if () then ([hết chỗ hoặc trùng khung giờ (EX-792)])
+  :Trả 409 CAPACITY_FULL / SLOT_TAKEN;
+  stop
+else ([còn chỗ])
+endif
+:Lưu amenity_booking: requested nếu
+cần duyệt, ngược lại confirmed,
+ghi amenity.book (FR-AMN-03);
+if () then ([căn còn nợ phí])
+  :Cảnh báo trưởng BQL, không chặn
+  (booking_debt_warning, EX-795); <<sendSignal>>
+else ([không nợ])
+endif
+|Cư dân (A-01…A-03)|
+:Xem lượt đặt và trạng thái;
+stop
+@enduml

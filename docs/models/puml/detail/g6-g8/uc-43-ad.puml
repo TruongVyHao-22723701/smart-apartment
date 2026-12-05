@@ -1,0 +1,49 @@
+@startuml uc-43-ad
+!include ../_style.iuml
+|Điều phối viên (A-10)|
+start
+:Mở phản ánh /tickets/{id},
+khung "Tiếp nhận và phân loại";
+|Hệ thống|
+:Kiểm quyền ticket.triage
+trên đúng phản ánh;
+if () then ([ca khẩn: sự cố hoặc ưu tiên khẩn])
+  :Trả trạng thái emergency,
+  không gọi AI (FR-AI-03);
+else ([phản ánh thường])
+  if () then ([Kill Switch đang bật])
+    :Trả 403 AI_STOPPED,
+    ghi refused_kill_switch;
+  else ([đang tắt])
+    if () then ([cờ A1 bật, mô hình cục bộ trả lời hợp lệ])
+      :Lưu gợi ý ml_local: nhóm,
+      ưu tiên, độ tin cậy, phiên bản;
+      if () then ([độ tin cậy dưới ngưỡng])
+        :Không hiện gợi ý
+        (below_threshold, FR-AI-05);
+      else ([đạt ngưỡng])
+        :Hiện nhóm, ưu tiên, đội gợi ý;
+      endif
+    else ([cờ tắt, lỗi, quá giờ, đầu ra sai])
+      :Dùng baseline từ khóa
+      (EX-753, FR-AI-02);
+    endif
+    if () then ([câu chữ có dấu hiệu khẩn])
+      :Gửi cảnh báo ai_urgent_hint,
+      không đổi mức ưu tiên; <<sendSignal>>
+    else ([không])
+    endif
+  endif
+endif
+|Điều phối viên (A-10)|
+:Tự chọn phạm vi, ưu tiên, nhóm
+(có thể lấy từ gợi ý), lưu phân loại;
+|Hệ thống|
+:Cập nhật phản ánh (PATCH, If-Match);
+if () then ([có decision_id])
+  :Lưu quyết định người cạnh gợi ý,
+  ghi ai.suggestion_decide (FR-AI-06);
+else ([không có])
+endif
+stop
+@enduml

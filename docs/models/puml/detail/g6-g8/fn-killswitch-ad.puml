@@ -1,0 +1,52 @@
+@startuml fn-killswitch-ad
+!include ../_style.iuml
+|Trưởng/phó BQL (A-04)\nhoặc Quản trị HT (A-12)|
+start
+:Mở /admin/ai, bấm kích hoạt
+Kill Switch, nhập lý do;
+|Hệ thống|
+if () then ([thiếu quyền killswitch_activate
+(phân công toàn dự án)])
+  :Từ chối 403;
+  stop
+else ([được phép])
+endif
+if () then ([lý do rỗng hoặc quá 1000 ký tự])
+  :Trả 400 BAD_REQUEST;
+  stop
+else ([hợp lệ])
+endif
+:Thêm ai_control_event kill_switch = on,
+ghi ai.control_change;
+fork
+  :A1, A2, A3 từ chối 403 AI_STOPPED,
+  ghi refused_kill_switch;
+fork again
+  :OCR ẩn gợi ý, từ chối
+  chỉ số nguồn ocr;
+fork again
+  :Nghiệp vụ thủ công
+  vẫn tiếp tục (FR-AI-16);
+end fork
+|Quản trị HT (A-12)|
+:Xử lý sự cố, nhập lý do bật lại;
+|Hệ thống|
+if () then ([không phải SYSADMIN
+(killswitch_release)])
+  :Từ chối 403, Kill Switch vẫn bật;
+  stop
+else ([được phép])
+endif
+:Thêm event kill_switch = off, ghi audit,
+giữ nguyên cờ tính năng, external_llm = L0;
+|Quản trị HT (A-12)|
+:Đổi cờ nếu cần (local_ai, feature_a1,
+a2, a3, ocr) kèm lý do;
+|Hệ thống|
+if () then ([đặt external_llm khác L0])
+  :Trả 422 NOT_APPROVED;
+else ([cờ on / off])
+  :Thêm event, ghi ai.control_change;
+endif
+stop
+@enduml

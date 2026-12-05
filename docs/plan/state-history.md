@@ -6,6 +6,7 @@ Thêm dòng mới ở đầu mục 1 khi kết thúc task; `STATE.md` chỉ gi�
 ## 1. Nhật ký
 
 - 05/12/2026: QA-50 (UC-28): tái hiện bằng test API, sửa theo phương án A (D-169): kiểm bàn giao ticket đơn vị ngoài bằng biên bản nhà thầu, ô ngày dự kiến trên web; PR `claude/tkt-external-handover`.
+- 05/12/2026: DIAG-C: 69 sơ đồ chi tiết (48 G6–G8, Web Push/FAQ/kill switch/state; 15 ERD 78/78 bảng; 6 component/deployment) + `docs/models/detail/{g6-g8,data,arch}.md`; PR #251; điểm lệch SRS/DBML/ADR ghi trong từng tệp; không sửa mã.
 - 05/12/2026: coordinator: deploy online staging + prod `sha-ec2e4fa1114d` (prepare, edge, seed, backup timer, khôi phục thử prod đạt), kiểm thử online 15 luồng 0 Lỗi (#247, QA-45…49); sửa QA-45 (#248), staging lên `sha-6a6941588f7c`; ghi QA-50 (giao đơn vị ngoài làm phiếu kẹt, follow-up).
 - 04/12/2026: sửa QA-39 (tổng báo cáo tuổi nợ chỉ cộng một trang) ở PR #236; opus review không có High/Medium; follow-up RV-03 (test nhóm Căn), RV-04.
 - 05/12/2026: FE-UI-01 (D-168): token editorial ấm + font tự host (`@fontsource` 5.3.0), RoleShell sidebar mực, login ảnh Unsplash + fade chéo (#240); quét toàn bộ `features/*` sang token ngữ nghĩa, tiêu đề serif (PR-2). Ảnh trước/sau `docs/design/evidence/fe-ui-01/`.

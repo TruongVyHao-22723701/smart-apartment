@@ -1,0 +1,184 @@
+@startuml erd-pay-a
+!include ../_style.iuml
+hide circle
+skinparam wrapWidth 400
+skinparam class {
+  BackgroundColor white
+  HeaderBackgroundColor #F2F2F2
+  BorderColor black
+  ArrowColor black
+  AttributeFontSize 11
+  FontSize 12
+  StereotypeFontSize 10
+}
+skinparam nodesep 45
+skinparam ranksep 70
+
+entity "receivable" as receivable {
+  * id : bigint <<PK>>
+  --
+  * unit_id : bigint <<FK>>
+  * building_id : bigint <<FK>>
+  * period_id : bigint <<FK>>
+  * fee_type_id : bigint <<FK>>
+  * notice_line_id : bigint <<FK>> <<UQ>>
+  * amount_vnd : bigint
+  * due_date : date
+}
+entity "ledger_entry" as ledger_entry {
+  * id : bigint <<PK>>
+  --
+  * unit_id : bigint <<FK>>
+  * building_id : bigint <<FK>>
+  * account : ledger_account
+    receivable_id : bigint <<FK>>
+  * entry_type : ledger_entry_type
+  * amount_vnd : bigint
+    txn_id : bigint <<FK>>
+    adjustment_id : bigint <<FK>>
+    reverses_entry_id : bigint <<FK>> <<UQ>>
+  * period_id : bigint <<FK>>
+  * posted_at : timestamptz
+  ..
+  FK tới user_account (* = NOT NULL):
+    posted_by*
+}
+entity "payment_txn" as payment_txn {
+  * id : bigint <<PK>>
+  --
+  * kind : payment_kind
+    unit_id : bigint <<FK>>
+    building_id : bigint <<FK>>
+  * amount_vnd : bigint
+  * method : payment_method
+  * reference_no : varchar(100)
+  * received_date : date
+    payer_name : varchar(200)
+  * receipt_no : varchar(30) <<UQ>>
+    reverses_txn_id : bigint <<FK>>
+    reason : text
+  * dup_fingerprint : char(64)
+    idempotency_key : varchar(80) <<UQ>>
+    statement_line_id : bigint <<FK>> <<UQ>>
+  * recorded_at : timestamptz
+  * is_backfill : boolean
+  ..
+  FK tới user_account (* = NOT NULL):
+    duplicate_confirmed_by, recorded_by*
+}
+entity "payment_assignment" as payment_assignment {
+  * id : bigint <<PK>>
+  --
+  * txn_id : bigint <<FK>> <<UQ>>
+  * unit_id : bigint <<FK>>
+    evidence_file_id : bigint <<FK>>
+  * reason : text
+  * assigned_at : timestamptz
+  ..
+  FK tới user_account (* = NOT NULL):
+    assigned_by*
+}
+entity "payment_payer_link" as payment_payer_link {
+  * id : bigint <<PK>>
+  --
+  * txn_id : bigint <<FK>>
+  * person_id : bigint <<FK>>
+  * evidence_file_id : bigint <<FK>>
+  * method : varchar(20)
+  * status : approval_status
+  ..
+  FK tới user_account (* = NOT NULL):
+    requested_by*
+}
+entity "adjustment" as adjustment {
+  * id : bigint <<PK>>
+  --
+  * kind : adjustment_kind
+  * unit_id : bigint <<FK>>
+  * building_id : bigint <<FK>>
+    target_notice_id : bigint <<FK>>
+    target_receivable_id : bigint <<FK>>
+    target_txn_id : bigint <<FK>>
+    origin_period_id : bigint <<FK>>
+    booking_period_id : bigint <<FK>>
+    amount_vnd : bigint
+  * reason : text
+  * evidence_file_id : bigint <<FK>>
+  * status : approval_status
+    source_correction_id : bigint <<FK>>
+  ..
+  FK tới user_account (* = NOT NULL):
+    requested_by*
+}
+entity "debt_reminder" as debt_reminder {
+  * id : bigint <<PK>>
+  --
+  * unit_id : bigint <<FK>>
+  * building_id : bigint <<FK>>
+  * anchor_due_date : date
+  * stage_days : integer
+  * overdue_vnd : bigint
+  * outstanding_vnd : bigint
+    announcement_id : bigint
+  * sent_on : date
+  ..
+  UQ (unit_id, anchor_due_date, stage_days)
+}
+
+entity "unit" as unit <<module khác>> {
+  * id : bigint <<PK>>
+}
+entity "fee_type" as fee_type <<module khác>> {
+  * id : bigint <<PK>>
+}
+entity "fee_notice_line" as fee_notice_line <<module khác>> {
+  * id : bigint <<PK>>
+}
+entity "fee_notice" as fee_notice <<module khác>> {
+  * id : bigint <<PK>>
+}
+entity "statement_line" as statement_line <<module khác>> {
+  * id : bigint <<PK>>
+}
+entity "person" as person <<module khác>> {
+  * id : bigint <<PK>>
+}
+
+fee_type ||--o{ receivable : fee_type_id
+fee_notice_line ||--o| receivable : notice_line_id
+unit ||--o{ receivable : unit_id
+adjustment |o--o{ ledger_entry : adjustment_id
+receivable |o--o{ ledger_entry : receivable_id
+ledger_entry |o--o| ledger_entry : reverses_entry_id
+payment_txn |o--o{ ledger_entry : txn_id
+unit ||--o{ ledger_entry : unit_id
+payment_txn |o--o{ payment_txn : reverses_txn_id
+statement_line |o--o| payment_txn : statement_line_id
+unit |o--o{ payment_txn : unit_id
+payment_txn ||--o| payment_assignment : txn_id
+unit ||--o{ payment_assignment : unit_id
+person ||--o{ payment_payer_link : person_id
+payment_txn ||--o{ payment_payer_link : txn_id
+receivable |o--o{ adjustment : target_receivable_id
+fee_notice |o--o{ adjustment : target_notice_id
+payment_txn |o--o{ adjustment : target_txn_id
+unit ||--o{ adjustment : unit_id
+unit ||--o{ debt_reminder : unit_id
+note bottom of ledger_entry
+  append-only; CHECK account/entry_type/dấu tiền
+  UNIQUE một phần: 1 charge/receivable;
+  1 bút toán đảo/bút toán gốc
+  TRIGGER: kiểm đảo, số dư có, kỳ đã khóa
+  FK ghép (receivable_id, unit_id)
+end note
+note bottom of payment_txn
+  append-only; UNIQUE một phần:
+  1 reversal/giao dịch gốc; statement_line_id
+  TRIGGER bảo toàn tiền, kiểm kind
+end note
+note right of adjustment
+  TRIGGER guard, chặn DELETE
+  UNIQUE một phần (source_correction_id,
+  origin_period_id)
+end note
+@enduml
