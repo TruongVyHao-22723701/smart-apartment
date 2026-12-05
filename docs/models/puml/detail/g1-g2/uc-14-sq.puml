@@ -1,0 +1,58 @@
+@startuml uc-14-sq
+!include ../_style.iuml
+actor "Kỹ thuật\n(A-08)" as T
+actor "Trưởng/phó BQL\n(A-04)" as H
+boundary ":MeterPage\n/meters" as UI
+control ":MeterController\n:ReadingService, PeriodService" as S
+control ":ApprovalPort" as AP
+database "PostgreSQL" as DB
+
+T -> UI : kiểm chỉ số
+activate UI
+UI -> S : POST /api/v1/meter-readings/{id}/verify
+activate S
+S -> S : quyền meter_reading.verify
+break 404 / 409 PERIOD_LOCKED, READING_NOT_VERIFIABLE / 403 SEPARATION_OF_DUTIES
+  S --> UI : mã lỗi
+end
+S -> DB : UPDATE meter_reading (verified)
+S -> DB : INSERT audit_log meter_reading.verify
+S --> UI : 200 chỉ số
+deactivate S
+T -> UI : đề nghị khóa chỉ số kỳ
+UI -> S : POST /api/v1/billing-periods/{id}/lock-readings
+activate S
+break 409 PERIOD_LOCKED, APPROVAL_PENDING
+  S --> UI : mã lỗi
+end
+S -> AP : create(BQL_HEAD)
+activate AP
+AP -> DB : INSERT approval_request
+deactivate AP
+S -> DB : UPDATE billing_period, INSERT audit_log
+S --> UI : 200 chờ duyệt khóa
+deactivate S
+deactivate UI
+H -> UI : duyệt khóa
+activate UI
+UI -> S : POST /api/v1/billing-periods/{id}/lock-readings/approve
+activate S
+S -> S : quyền billing_period.lock_readings_approve
+break 409 LOCK_NOT_REQUESTED, PERIOD_LOCKED
+  S --> UI : mã lỗi
+end
+S -> AP : decide(approved)
+activate AP
+break maker = checker
+  AP --> UI : 403 SEPARATION_OF_DUTIES
+end
+AP --> S : chainApproved
+deactivate AP
+S -> DB : INSERT meter_reading (missing) cho đồng hồ thiếu
+S -> DB : UPDATE meter_reading (locked), billing_period (reading_locked_at)
+S -> DB : INSERT audit_log billing_period.lock_readings_approve
+S --> UI : 200 kỳ đã khóa chỉ số
+deactivate S
+UI --> H : hiển thị trạng thái khóa
+deactivate UI
+@enduml

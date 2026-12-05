@@ -1,0 +1,52 @@
+@startuml uc-15-sq
+!include ../_style.iuml
+actor "Kế toán\n(A-06, A-07)" as K
+boundary ":FeeBatchPage\n/fee-batches" as UI
+control ":FeeController\n:BatchService, NoticeService" as S
+queue "job_queue" as Q
+control ":DraftJobs" as J
+database "PostgreSQL" as DB
+
+K -> UI : lập dự thảo cho kỳ, tòa
+activate UI
+UI -> S : POST /api/v1/fee-notices/draft-batch (Idempotency-Key)
+activate S
+S -> S : quyền fee_notice.draft
+break 404 / 409 PERIOD_NOT_LOCKED, PERIOD_CLOSED, BATCH_NOT_DRAFT, BATCH_EXISTS
+  S --> UI : mã lỗi
+end
+S -> DB : INSERT hoặc UPDATE fee_batch (version)
+S -> Q : enqueue fee.draft
+S -> DB : INSERT audit_log fee_batch.draft
+S --> UI : 202 batch_id, job_id
+deactivate S
+Q -> J : fee.draft
+activate J
+J -> Q : enqueue fee.draft_chunk (từng nhóm căn)
+deactivate J
+loop mỗi chunk
+  Q -> J : fee.draft_chunk
+  activate J
+  J -> DB : khóa căn, đọc diện tích, xe, tiêu thụ, cấu hình
+  J -> DB : ghi fee_notice, fee_notice_line (nháp)
+  deactivate J
+end
+UI -> S : GET /api/v1/fee-batches/{id}/blocked-units
+activate S
+S --> UI : căn thiếu diện tích
+deactivate S
+opt sửa dự thảo
+  K -> UI : sửa dòng hoặc thêm khoản thủ công
+  UI -> S : PATCH /api/v1/fee-notices/{id}\nPOST /api/v1/fee-notices/{id}/lines
+  activate S
+  break 409 NOTICE_NOT_DRAFT, DRAFT_RUNNING / 422 LINE_NOT_FOUND, LINE_NOT_REMOVABLE
+    S --> UI : mã lỗi
+  end
+  S -> DB : cập nhật dòng, tổng
+  S -> DB : INSERT audit_log fee_notice.edit | add_manual_line
+  S --> UI : thông báo nháp
+  deactivate S
+end
+UI --> K : hiển thị lô dự thảo
+deactivate UI
+@enduml

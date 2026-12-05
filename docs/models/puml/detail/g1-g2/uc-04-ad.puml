@@ -1,0 +1,48 @@
+@startuml uc-04-ad
+!include ../_style.iuml
+|Hành chính/CSKH (A-05)\nhoặc Trưởng/phó BQL (A-04)|
+start
+:Mở "Hồ sơ căn và cư trú",
+lọc theo tòa, tầng;
+note right: Dự án và tòa được nạp sẵn;\nứng dụng chỉ tạo, sửa căn.
+if () then ([thêm căn])
+  :Nhập tòa, mã căn, tầng, diện tích (m²),
+  loại diện tích, tình trạng sử dụng;
+  |Hệ thống|
+  if () then ([không có quyền unit.write
+trên tòa])
+    :Từ chối 403;
+    stop
+  else ([được phép])
+  endif
+  if () then ([mã căn đã có trong tòa])
+    :Trả 409 STATE_CONFLICT
+    "Mã căn đã tồn tại trong tòa";
+    stop
+  else ([mã mới])
+  endif
+  :Lưu căn, ghi nhật ký unit.create;
+else ([sửa căn])
+  |Hành chính/CSKH (A-05)\nhoặc Trưởng/phó BQL (A-04)|
+  :Đổi các trường cần sửa;
+  |Hệ thống|
+  if () then ([không có trường nào])
+    :Trả 400 BAD_REQUEST;
+    stop
+  else ([có thay đổi])
+  endif
+  if () then ([căn không tồn tại
+hoặc ngoài phạm vi])
+    :Trả 404;
+    stop
+  else ([thấy căn])
+  endif
+  :Khóa dòng, cập nhật căn;
+  :Ghi nhật ký unit.update
+  (chỉ các trường đổi);
+endif
+|Hành chính/CSKH (A-05)\nhoặc Trưởng/phó BQL (A-04)|
+:Xem căn trong danh sách;
+note right: Căn thiếu loại diện tích bị chặn\nkhi lập phí (UC-15, EX-302).
+stop
+@enduml

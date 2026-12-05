@@ -34,5 +34,6 @@ dòng cũ để giữ giới hạn. Bản đầy đủ đến 02/12/2026: `lesso
 - [scout] haiku-scout giao 4–5 câu hỏi một lượt thì chạm trần 12 lượt, không nộp → mỗi scout tối đa 2 câu, ghi "nộp sau ≤ 8 tool call"; tra pháp lý thì đọc `docs/reports/legal-appendix-v0.1.md` trước khi tìm web.
 - [lỗi] Sửa tệp CRLF bằng Python `str.replace` có `\n` → khớp trượt im lặng (thiếu import seed, opus bắt High) → `assert s.count(old)==1` cho mọi thay thế, hoặc dùng Edit; nạp thử `node -e "import('./x.mjs')"`.
 - [quy-trình] Seed thêm dữ liệu chỉ cho demo online (kỳ, công nợ) → để ở hàm riêng gọi từ `online.mjs`, không đụng seed dev/CI/e2e; mốc thời gian cố định.
-- [lỗi] 05/12 FE-UI-01: nhánh mới tạo từ `origin/main` (upstream = main) + `sync:main --push` → đẩy thẳng lên `main` (bài học dòng 32 đã có nhưng không đọc `lessons.md` trước) → script nay từ chối push vào `main`.
+- [bỏ] Activity PlantUML: `elseif` ra lục giác (sai UML) → `if` nối tiếp; time event thêm hai ký hiệu xuống dòng sau nhãn. PR chỉ tài liệu: `sync:main` dừng ở `db:reset` khi worktree không có DB → `git merge origin/main` + `check.ps1`.
 - [quy-trình] Ảnh UI đã đăng nhập: spec tạm `e2e/zz-*.spec.ts` (không commit) + `npm run e2e -- --grep` dùng seed/mật khẩu của runner; Windows giữ cổng 55448 thì đổi cổng cục bộ. Đổi palette toàn app: ánh xạ lại thang `teal-*`/`slate-*` trong `@theme`.
+- [token] DIAG-A vẽ 46 sơ đồ trong một session thì vượt 250k trước khi mở PR → chia lô, mở PR nháp sau lô đầu rồi push tiếp; tệp kiểu dùng chung (`_style.iuml`) merge trước các nhánh song song.

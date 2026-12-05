@@ -1,0 +1,52 @@
+@startuml uc-09-ad
+!include ../_style.iuml
+|Quản trị hệ thống (A-12)|
+start
+:Mở "Tài khoản và vai trò";
+if () then ([tạo tài khoản])
+  :Nhập tên đăng nhập, người dùng;
+  |Hệ thống|
+  if () then ([tham chiếu sai])
+    :Trả 422 VALIDATION_FAILED;
+    stop
+  else ([hợp lệ])
+  endif
+  if () then ([trùng tên đăng nhập])
+    :Trả 409 STATE_CONFLICT;
+    stop
+  else ([mới])
+  endif
+  :Tạo tài khoản, mật khẩu ngẫu nhiên,
+  bật cờ buộc đổi mật khẩu;
+  :Ghi nhật ký account.create;
+else ([tài khoản đã có])
+  |Quản trị hệ thống (A-12)|
+  if () then ([đặt lại mật khẩu])
+    :Bấm đặt lại mật khẩu;
+    |Hệ thống|
+    if () then ([tài khoản của chính mình])
+      :Từ chối 403 FORBIDDEN;
+      stop
+    else ([người khác])
+    endif
+    :Sinh mật khẩu tạm (hiện một lần),
+    ghi account.password_reset;
+  else ([khóa hoặc mở khóa])
+    |Quản trị hệ thống (A-12)|
+    :Đổi trạng thái tài khoản;
+    |Hệ thống|
+    if () then ([không còn SYSADMIN nào hoạt động])
+      :Trả 409;
+      stop
+    else ([còn])
+    endif
+    :Cập nhật trạng thái,
+    ghi account.lock / account.unlock;
+  endif
+  :Thu hồi mọi auth_session;
+endif
+|Quản trị hệ thống (A-12)|
+:Thấy tài khoản cập nhật
+(vai trò: hình uc-09-ad-vai);
+stop
+@enduml

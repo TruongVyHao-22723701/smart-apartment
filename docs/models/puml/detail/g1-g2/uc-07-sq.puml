@@ -1,0 +1,61 @@
+@startuml uc-07-sq
+!include ../_style.iuml
+actor "Hành chính/CSKH\n(A-05, A-04)" as A
+boundary ":VehiclePage\n/vehicles" as UI
+control ":VehicleController\n:VehicleService" as S
+control ":CardService" as C
+database "PostgreSQL" as DB
+
+A -> UI : chọn xe hoặc thẻ
+activate UI
+alt duyệt xe
+  UI -> S : POST /api/v1/vehicles/{id}/approve
+  activate S
+  S -> S : quyền vehicle.approve
+  break 409 STATE_CONFLICT / 403 SEPARATION_OF_DUTIES
+    S --> UI : mã lỗi
+  end
+  S -> DB : UPDATE approval_request, vehicle (active)
+  S -> DB : INSERT audit_log vehicle.approve
+  S --> UI : 200 xe
+  deactivate S
+else từ chối hoặc ngừng xe
+  UI -> S : POST /api/v1/vehicles/{id}/end
+  activate S
+  break 422 REASON_REQUIRED, IN_THE_FUTURE
+    S --> UI : mã lỗi
+  end
+  alt xe đang pending
+    S -> DB : UPDATE vehicle (rejected)
+    S -> DB : INSERT audit_log vehicle.reject
+  else xe đang active
+    S -> DB : UPDATE vehicle (ended), vehicle_card (expired)
+    S -> DB : INSERT audit_log vehicle.end
+  end
+  S --> UI : 200 xe
+  deactivate S
+else cấp thẻ
+  UI -> C : POST /api/v1/cards
+  activate C
+  C -> C : quyền card.issue
+  break 409 STATE_CONFLICT, CARD_NO_TAKEN
+    C --> UI : mã lỗi
+  end
+  C -> DB : INSERT vehicle_card (issued)
+  C -> DB : INSERT audit_log card.issue
+  C --> UI : 201 thẻ
+  deactivate C
+else khóa, báo mất, cấp lại
+  UI -> C : PATCH /api/v1/cards/{id} {action}
+  activate C
+  break 409 trạng thái thẻ không cho phép
+    C --> UI : mã lỗi
+  end
+  C -> DB : UPDATE vehicle_card, INSERT thẻ thay thế (nếu có)
+  C -> DB : INSERT audit_log card.lock | card.lost | card.reissue
+  C --> UI : 200 thẻ
+  deactivate C
+end
+UI --> A : cập nhật danh sách
+deactivate UI
+@enduml

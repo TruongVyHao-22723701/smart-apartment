@@ -1,0 +1,50 @@
+@startuml uc-07-ad
+!include ../_style.iuml
+|Hành chính/CSKH (A-05)\nhoặc Trưởng/phó BQL (A-04)|
+start
+:Mở "Xe và thẻ", chọn xe;
+if () then ([xe chờ duyệt])
+  :Bấm Duyệt, hoặc nhập lý do
+  rồi bấm Từ chối;
+  |Hệ thống|
+  if () then ([duyệt])
+    if () then ([không còn pending])
+      :Trả 409 STATE_CONFLICT;
+      stop
+    else ([còn pending])
+    endif
+    if () then ([người duyệt là người lập])
+      :Trả 403 SEPARATION_OF_DUTIES;
+      stop
+    else ([người khác])
+    endif
+    :Đặt active,
+    ghi nhật ký vehicle.approve;
+  else ([từ chối])
+    if () then ([thiếu lý do])
+      :Trả 422 REASON_REQUIRED;
+      stop
+    else ([đủ])
+    endif
+    :Đặt rejected,
+    ghi nhật ký vehicle.reject;
+  endif
+else ([xe đang hiệu lực: ngừng])
+  |Hành chính/CSKH (A-05)\nhoặc Trưởng/phó BQL (A-04)|
+  :Nhập ngày ngừng;
+  |Hệ thống|
+  if () then ([ngày sau hôm nay
+hoặc trước valid_from])
+    :Trả 422 (IN_THE_FUTURE…);
+    stop
+  else ([hợp lệ])
+  endif
+  :Đặt ended,
+  chuyển thẻ đang cấp sang expired;
+  :Ghi nhật ký vehicle.end;
+endif
+|Hành chính/CSKH (A-05)\nhoặc Trưởng/phó BQL (A-04)|
+:Thấy trạng thái mới
+(xử lý thẻ: hình uc-07-ad-the);
+stop
+@enduml

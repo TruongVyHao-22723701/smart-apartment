@@ -11,3 +11,4 @@
 - 01/12/2026 · ca5634f2 | sonnet-5-5 | calls 90 | ctx đầu 80k / TB 150k / max 222k | cache-read 13.1M | out 83k | lỗi 1 | start_session 0 | 9m | claude/lucid-noyce-3f97ec
 - 04/12/2026 · 771ff854 | sonnet-5-5 | calls 75 | ctx đầu 85k / TB 131k / max 160k | cache-read 9.5M | out 99k | lỗi 4 | start_session 0 | 12m | claude/affectionate-albattani-1f6764
 - 04/12/2026 · 160bdf41 | opus-5-5 | calls 170 | ctx đầu 80k / TB 157k / max 213k | cache-read 26.4M | out 92k | lỗi 3 | start_session 0 | 24m | claude/pay-sepay-fix-9f7e97
+- 05/12/2026 · dd584221 | sonnet-5-5 | calls 22 | ctx đầu 79k / TB 92k / max 101k | cache-read 1.9M | out 18k | lỗi 0 | start_session 0 | 2m | claude/sad-noyce-351f1d

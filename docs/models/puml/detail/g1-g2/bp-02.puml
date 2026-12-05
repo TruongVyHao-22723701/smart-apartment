@@ -1,0 +1,55 @@
+@startuml bp-02
+!include ../_style.iuml
+|Quản trị hệ thống (A-12)|
+start
+:Mở kỳ kế tiếp theo ngày chốt cấu hình;
+note right: Kỳ trùng, bỏ tháng: 409\nPERIOD_EXISTS, PERIOD_GAP.
+|Người ghi\n(A-08, A-06, A-07)|
+if () then ([thay hoặc quay vòng đồng hồ (EX-202)])
+  :Lập hồ sơ thay đồng hồ,
+  chờ Trưởng BQL duyệt (UC-13);
+else ([không])
+endif
+while () is ([còn đồng hồ ghi được])
+  :Chụp ảnh, nhập số đọc (UC-12, UC-47);
+  |Hệ thống|
+  if () then ([số giảm, thiếu ảnh (EX-201)])
+    :Chặn lưu, yêu cầu nhập lại;
+  else ([đạt])
+    :Lưu recorded, tính tiêu thụ (BR-201);
+  endif
+  |Người ghi\n(A-08, A-06, A-07)|
+endwhile ([hết])
+|Kỹ thuật (A-08)|
+:Kiểm tra lần hai (UC-14);
+|Người ghi\n(A-08, A-06, A-07)|
+:Đề nghị khóa chỉ số kỳ;
+|Trưởng/phó BQL (A-04)|
+:Duyệt khóa (UC-14);
+|Hệ thống|
+:Đồng hồ không tiếp cận được:
+đánh dấu missing (EX-204, BR-206);
+:Khóa chỉ số kỳ;
+|Quản trị hệ thống (A-12)|
+:Chạy quét bất thường A3 (EX-203),
+sinh cờ cần kiểm tra (UC-46);
+|Hệ thống|
+if () then ([phát hiện sai sau khóa (BR-207)])
+  |Người ghi\n(A-08, A-06, A-07)|
+  :Lập đính chính kèm bằng chứng (API);
+  |Trưởng/phó BQL (A-04)|
+  :Duyệt đính chính;
+  |Hệ thống|
+  if () then ([đoạn tiêu thụ qua nhiều kỳ])
+    :Trả 409 MANUAL_REQUIRED,
+    xử lý tay;
+  else ([một kỳ])
+    :Ghi giá trị hiệu lực,
+    tính chênh lệch tiền (FR-MTR-09);
+  endif
+else ([không])
+endif
+|Hệ thống|
+:Chuyển sang lập phí (bp-03);
+stop
+@enduml

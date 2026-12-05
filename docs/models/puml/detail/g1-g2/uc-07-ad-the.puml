@@ -1,0 +1,52 @@
+@startuml uc-07-ad-the
+!include ../_style.iuml
+|Hành chính/CSKH (A-05)\nhoặc Trưởng/phó BQL (A-04)|
+start
+:Chọn xe hoặc thẻ cần xử lý;
+if () then ([cấp thẻ mới])
+  :Nhập số thẻ;
+  |Hệ thống|
+  if () then ([xe không active
+hoặc cư trú đã hết])
+    :Trả 409;
+    stop
+  else ([hợp lệ])
+  endif
+  if () then ([đã có thẻ issued hoặc locked])
+    :Trả 409 STATE_CONFLICT;
+    stop
+  else ([chưa có])
+  endif
+  if () then ([trùng số thẻ])
+    :Trả 409 CARD_NO_TAKEN;
+    stop
+  else ([số mới])
+  endif
+  :Tạo thẻ issued, ghi nhật ký card.issue;
+else ([thẻ đã có])
+  |Hành chính/CSKH (A-05)\nhoặc Trưởng/phó BQL (A-04)|
+  :Chọn Khóa, Báo mất hoặc Cấp lại;
+  |Hệ thống|
+  if () then ([trạng thái thẻ không cho phép
+thao tác đã chọn])
+    :Trả 409 STATE_CONFLICT;
+    stop
+  else ([cho phép])
+  endif
+  if () then ([khóa (từ issued)])
+    :Đặt locked, ghi card.lock;
+  else ([báo mất hoặc cấp lại])
+    if () then ([báo mất (từ issued, locked)])
+      :Đặt lost, ghi card.lost;
+      note right: Có new_card_no thì\ncấp lại ngay (BR-609).
+    else ([cấp lại (từ locked, lost)])
+      :Tạo thẻ mới liên kết thẻ cũ,
+      ghi card.reissue;
+    endif
+  endif
+endif
+note right: Chỉ ghi nhận, không gọi\nthiết bị thẻ (BR-604).
+|Hành chính/CSKH (A-05)\nhoặc Trưởng/phó BQL (A-04)|
+:Thấy trạng thái thẻ mới;
+stop
+@enduml

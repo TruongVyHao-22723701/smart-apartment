@@ -1,0 +1,67 @@
+' Kiểu chung cho bộ sơ đồ chi tiết DIAG-01 (docs/plan/plan-diagrams-full.md §3).
+' Đơn sắc, ký pháp UML 2.5.1: nền trắng, nét đen 1 px, một màu xám nhạt cho tiêu đề làn và ghi chú.
+skinparam style strictuml
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam defaultFontColor black
+skinparam roundCorner 6
+skinparam padding 2
+skinparam wrapWidth 230
+skinparam conditionStyle diamond
+
+skinparam ArrowColor black
+skinparam ArrowThickness 1
+skinparam ArrowFontSize 11
+
+' Activity
+skinparam ActivityBackgroundColor white
+skinparam ActivityBorderColor black
+skinparam ActivityBorderThickness 1
+skinparam ActivityDiamondBackgroundColor white
+skinparam ActivityDiamondBorderColor black
+skinparam ActivityDiamondFontSize 11
+skinparam ActivityStartColor black
+skinparam ActivityStopColor black
+skinparam ActivityEndColor black
+skinparam ActivityBarColor black
+skinparam SwimlaneBorderColor black
+skinparam SwimlaneBorderThickness 1
+skinparam SwimlaneTitleBackgroundColor #F2F2F2
+skinparam SwimlaneTitleFontSize 13
+
+' Ghi chú
+skinparam NoteBackgroundColor #F2F2F2
+skinparam NoteBorderColor black
+skinparam NoteFontSize 11
+
+' Sequence
+skinparam ParticipantBackgroundColor white
+skinparam ParticipantBorderColor black
+skinparam ActorBackgroundColor white
+skinparam ActorBorderColor black
+skinparam BoundaryBackgroundColor white
+skinparam BoundaryBorderColor black
+skinparam ControlBackgroundColor white
+skinparam ControlBorderColor black
+skinparam EntityBackgroundColor white
+skinparam EntityBorderColor black
+skinparam DatabaseBackgroundColor white
+skinparam DatabaseBorderColor black
+skinparam QueueBackgroundColor white
+skinparam QueueBorderColor black
+skinparam SequenceLifeLineBorderColor black
+skinparam SequenceLifeLineBackgroundColor white
+skinparam SequenceGroupBackgroundColor #F2F2F2
+skinparam SequenceGroupBodyBackgroundColor transparent
+skinparam SequenceGroupBorderColor black
+skinparam SequenceReferenceBackgroundColor white
+skinparam SequenceReferenceHeaderBackgroundColor #F2F2F2
+skinparam SequenceReferenceBorderColor black
+skinparam SequenceDividerBackgroundColor #F2F2F2
+skinparam SequenceDividerBorderColor black
+skinparam SequenceMessageAlign left
+skinparam maxMessageSize 260
+
+hide footbox

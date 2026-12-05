@@ -1,0 +1,26 @@
+@startuml uc-08-ad
+!include ../_style.iuml
+|Bảo vệ (A-09)|
+start
+:Mở "Tra cứu xe và thẻ",
+nhập biển số;
+|Hệ thống|
+if () then ([không có quyền vehicle.lookup])
+  :Từ chối 403;
+  stop
+else ([có quyền])
+endif
+:Tìm xe active trong phạm vi tòa
+của bảo vệ;
+:Che biển số theo quy tắc PII;
+if () then ([không tìm thấy])
+  :Trả danh sách rỗng;
+else ([tìm thấy])
+  :Trả mã căn, biển số, trạng thái xe,
+  trạng thái thẻ (không PII khác);
+endif
+|Bảo vệ (A-09)|
+:Đối chiếu xe tại chốt;
+note right: Chỉ đọc (BR-608, FR-RES-15);\nPOST/PATCH trả 403.
+stop
+@enduml

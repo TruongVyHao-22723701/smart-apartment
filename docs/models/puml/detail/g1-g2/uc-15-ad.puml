@@ -1,0 +1,43 @@
+@startuml uc-15-ad
+!include ../_style.iuml
+|Kế toán (A-06)\nhoặc Thủ quỹ (A-07)|
+start
+:Mở "Thông báo phí", chọn kỳ, tòa,
+bấm "Lập dự thảo thông báo phí";
+|Hệ thống|
+if () then ([chỉ số kỳ chưa khóa,
+kỳ đóng sổ, lô không còn draft])
+  :Trả 409 PERIOD_NOT_LOCKED,
+  PERIOD_CLOSED, BATCH_NOT_DRAFT;
+  stop
+else ([lập được])
+endif
+:Tạo lô hoặc tăng version,
+xếp job fee.draft, ghi fee_batch.draft;
+:Trả 202 kèm job_id;
+|Job worker|
+:Chia căn của tòa thành job
+fee.draft_chunk;
+while () is ([còn căn trong chunk])
+  if () then ([đã có thông báo ngoài
+dự thảo của lô này])
+    :Bỏ qua căn;
+  else ([tính được])
+    if () then ([thiếu diện tích (EX-302)])
+      :Đếm căn bị chặn, không lập;
+    else ([đủ])
+      :Tính phí quản lý, xe, nước
+      theo giá tại ngày chốt (BR-302…304);
+      note right: Thiếu chỉ số: gắn cờ,\nkhông tính nước (BR-206).\nThiếu cấu hình: job thất bại.
+      :Lưu thông báo nháp, mỗi khoản
+      một dòng, giữ dòng nhập tay;
+    endif
+  endif
+endwhile ([hết])
+|Kế toán (A-06)\nhoặc Thủ quỹ (A-07)|
+:Theo dõi tiến độ, xem căn thiếu
+chỉ số, thiếu diện tích;
+:Sửa dự thảo (hình uc-15-ad-sua),
+rồi trình lô (UC-16);
+stop
+@enduml

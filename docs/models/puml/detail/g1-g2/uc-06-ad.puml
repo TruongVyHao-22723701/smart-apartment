@@ -1,0 +1,52 @@
+@startuml uc-06-ad
+!include ../_style.iuml
+|Cư dân (A-01…A-03)|
+start
+:Mở "Xe và thẻ", nhập loại xe,
+biển số, căn, ngày hiệu lực;
+|Hệ thống|
+if () then ([ngày không hợp lệ])
+  :Từ chối 400;
+  stop
+else ([hợp lệ])
+endif
+if () then ([không có cư trú hiệu lực
+tại căn (EX-601)])
+  :Trả 404;
+  stop
+else ([có cư trú])
+endif
+if () then ([nhiều quan hệ cùng căn,
+chưa xác định được])
+  :Trả 422 RESIDENCY_AMBIGUOUS;
+  stop
+else ([một quan hệ])
+endif
+if () then ([ngày hiệu lực trước
+ngày bắt đầu cư trú])
+  :Trả 422 BEFORE_RESIDENCY;
+  stop
+else ([trong cư trú])
+endif
+if () then ([biển số trùng hoặc vượt
+giới hạn xe/căn (EX-602)])
+  :Ghi warning_note (không chặn);
+else ([không cảnh báo])
+endif
+:Lưu xe trạng thái pending;
+:Tạo yêu cầu duyệt cho ADMIN_CSKH;
+:Ghi nhật ký vehicle.register
+(không ghi biển số);
+|Cư dân (A-01…A-03)|
+:Thấy xe "Chờ duyệt" (duyệt ở UC-07);
+if () then ([cần cấp thẻ])
+  :Gửi yêu cầu cấp thẻ cho xe;
+  |Hệ thống|
+  :Ghi nhật ký card.request, trả 202
+  (không lưu bản ghi yêu cầu);
+  |Cư dân (A-01…A-03)|
+else ([không])
+endif
+note right: Cư dân không tự ngừng xe;\nBan quản lý ngừng ở UC-07.
+stop
+@enduml

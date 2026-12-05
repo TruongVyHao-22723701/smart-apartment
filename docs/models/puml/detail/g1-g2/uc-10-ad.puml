@@ -1,0 +1,45 @@
+@startuml uc-10-ad
+!include ../_style.iuml
+|Cư dân (A-01…A-03)|
+start
+:Mở trang đăng nhập,
+nhập tên đăng nhập, mật khẩu;
+|Hệ thống|
+if () then ([quá giới hạn tần suất
+(20/IP, 10/tài khoản mỗi 300 s)])
+  :Trả 429;
+  stop
+else ([trong giới hạn])
+endif
+:Ghi login_attempt;
+if () then ([sai, bị khóa tạm
+hoặc không hoạt động])
+  :Tăng failed_count nếu sai mật khẩu,
+  5 lần khóa 15 phút
+  (auth.account_temp_locked);
+  :Trả 401 UNAUTHENTICATED
+  (một thông báo chung);
+  stop
+else ([đúng])
+endif
+:Thu hồi phiên cũ, tạo auth_session,
+đặt cookie phiên và CSRF,
+ghi auth.login_success;
+if () then ([phải đổi mật khẩu])
+  |Cư dân (A-01…A-03)|
+  :Nhập mật khẩu hiện tại và mới;
+  |Hệ thống|
+  if () then ([sai mật khẩu hiện tại,
+yếu hoặc trùng cũ])
+    :Trả 422 PASSWORD_INVALID;
+    stop
+  else ([đạt])
+  endif
+  :Đổi mật khẩu, ghi auth.password_changed;
+else ([không])
+endif
+|Cư dân (A-01…A-03)|
+:Vào trang chủ theo vai trò
+(xem dữ liệu: hình uc-10-ad-xem);
+stop
+@enduml

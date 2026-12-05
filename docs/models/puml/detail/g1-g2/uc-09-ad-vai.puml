@@ -1,0 +1,50 @@
+@startuml uc-09-ad-vai
+!include ../_style.iuml
+|Quản trị hệ thống (A-12)|
+start
+:Chọn tài khoản trong "Tài khoản và vai trò";
+if () then ([gán vai trò])
+  :Chọn vai trò, phạm vi, ngày hiệu lực;
+  |Hệ thống|
+  if () then ([tự gán cho mình])
+    :Từ chối 403 SEPARATION_OF_DUTIES;
+    stop
+  else ([người khác])
+  endif
+  if () then ([vai RESIDENT])
+    :Trả 422 "Quyền cư dân được cấp
+    theo cư trú";
+    stop
+  else ([vai nhân sự])
+  endif
+  if () then ([SYSADMIN, BQT_REP
+với phạm vi không phải toàn dự án])
+    :Trả 422;
+    stop
+  else ([phạm vi hợp lệ])
+  endif
+  :Thêm role_assignment,
+  ghi nhật ký role.assign;
+else ([thu hồi vai trò])
+  |Quản trị hệ thống (A-12)|
+  :Chọn vai trò, ngày kết thúc;
+  |Hệ thống|
+  if () then ([ngày kết thúc lùi quá hôm qua])
+    :Trả 422;
+    stop
+  else ([hợp lệ])
+  endif
+  if () then ([không còn SYSADMIN nào])
+    :Trả 409;
+    stop
+  else ([còn])
+  endif
+  :Đóng role_assignment,
+  ghi nhật ký role.revoke;
+endif
+:Thu hồi phiên của tài khoản;
+|Quản trị hệ thống (A-12)|
+:Thấy vai trò và phạm vi mới;
+note right: Chưa có MFA (chưa duyệt).
+stop
+@enduml

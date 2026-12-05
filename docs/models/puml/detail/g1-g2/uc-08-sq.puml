@@ -1,0 +1,22 @@
+@startuml uc-08-sq
+!include ../_style.iuml
+actor "Bảo vệ (A-09)" as G
+boundary ":VehiclePage\n/vehicles" as UI
+control ":VehicleController\n:VehicleService" as S
+database "PostgreSQL" as DB
+
+G -> UI : nhập biển số
+activate UI
+UI -> S : GET /api/v1/vehicles?plate=
+activate S
+S -> S : quyền vehicle.lookup, phạm vi tòa
+break 403 không có quyền
+  S --> UI : mã lỗi
+end
+S -> DB : SELECT vehicle (active) + vehicle_card
+S -> S : che biển số (presentPii)
+S --> UI : 200 unit_code, biển số, status, card_status
+deactivate S
+UI --> G : hiển thị kết quả
+deactivate UI
+@enduml
