@@ -1,28 +1,12 @@
-# Handoff THESIS-01 W1 (chương 1–3 quyển khóa luận)
+# Bàn giao THESIS W1 (chương 1–3) — 05/12/2026
 
-**Nhánh:** `claude/thesis-w1-82b932` (worktree `thesis-w1-82b932`). **Nhiệm vụ gốc:** viết `docs/thesis/chapters/ch1…ch3`, `refs/w1.md`, `abbr/w1.md`; không sửa tệp khác trong `docs/thesis/`, không sửa STATE.md, không merge. Quy ước: `docs/thesis/PLAN.md` §2–§3 (đọc lại, 3 KB). Kết thúc: lint `python .claude/skills/doc-trace-lint/scripts/trace_lint.py docs` 0 ERROR, `scripts/check.ps1`, commit `docs(thesis): write chapters 1-3`, push, PR theo template (liệt kê `[[TODO]]`).
+**Trạng thái:** ch1–ch3 đã viết lại theo `docs/thesis/PLAN.md` §0 trên nhánh `claude/thesis-w1-82b932` (PR #260).
+`scripts/check.ps1` qua; `build_docx.py` không WARN cho ch1–3; grep mã nội bộ rỗng. Chưa merge.
 
-## Trạng thái
-- XONG (nháp, chưa chạy humanizer lượt riêng): `ch1-gioi-thieu.md` (≈2000 từ), `ch2-co-so-ly-thuyet.md` (≈3800 từ, có 4 hình mẫu + 3 bảng), `refs/w1.md` (35 khóa), `abbr/w1.md`.
-- CHƯA: `ch3-phan-tich-yeu-cau.md` (18–25 trang), lượt humanizer cho 3 chương, lint, check, commit, PR.
-- `[[TODO]]` hiện có: ch2 mục VietQR (dẫn trang đặc tả NAPAS). Các khóa ref dùng trong ch1/ch2 đã khai đủ; ch3 cần thêm khóa nào thì thêm vào `refs/w1.md`.
-- Ch1 nhắc «mục 1.3.3», «mục 1.1» (đúng số). Ch1 nói 12 nhóm tác nhân có tài khoản, 50 UC (UC-48 cắt), 147 FR trong phạm vi + 4 SIM cắt, 13 NFR, 16 quy trình: ch3 phải khớp.
-- Humanizer cần quét: «Chúng tôi» (đã sửa), dấu gạch ngang, câu chốt một dòng, bộ ba liệt kê, in đậm trang trí; mỗi đoạn 3–4 câu, câu ≤ 35 từ.
-
-## Dàn ý ch3 (đã chốt, chưa viết)
-`#` Phân tích yêu cầu; mỗi mục có ≥ 2 tiểu mục; mở chương nêu chương làm gì; tiểu kết cuối dẫn sang Chương 4.
-1. 3.1 Tác nhân và vai trò: (a) tác nhân có tài khoản (bảng: cư dân A-01…A-03 chủ/thuê/ở cùng; A-04 Trưởng/phó BQL; A-05 Hành chính/CSKH; A-06 Kế toán; A-07 Thủ quỹ; A-08 Kỹ thuật; A-09 Bảo vệ; A-10 Điều phối viên; A-12 Quản trị HT; A-13 BQT; A-11 vệ sinh không có UC, F-08), (b) bên ngoài không đăng nhập (X-01 khách/shipper cầm QR; X-02 CĐT; X-04 nhà thầu do BQL nhập hộ; cơ quan nhà nước; EVN/cấp nước), BQT ≠ BQL, ma trận quyền tóm tắt (SRS §3, không chép cả).
-2. 3.2 Quy trình P-01…P-16, mỗi quy trình 1 đoạn 3 câu + hình `![…](../../diagrams/detail/png/bp-NN.png){#fig:bpNN}` (bp-NN = P-NN, 16 tệp có sẵn). Nhóm: cư trú/chỉ số/xe/phí (P-01, P-02, P-15, P-03), thu và điều chỉnh (P-04, P-05), vận hành (P-06, P-07, P-08, P-09, P-10, P-16), AI và giám sát (P-11, P-12, P-13, P-14).
-3. 3.3 Mô hình use case: (a) tổng quan 50 UC, 8 nhóm G1…G8 + G0 (bảng nhóm → khoảng UC → module FR), (b) 8 sơ đồ `../../diagrams/svg/uc-g1.svg … uc-g8.svg` (G1 cư trú/xe/tài khoản UC-01…10; G2 chỉ số + phí UC-11…19; G3 thu/công nợ/điều chỉnh UC-20…25; G4 phản ánh/khẩn UC-26…31; G5 bảo trì/QR UC-32…37; G6 thông báo/tiện ích UC-38…42; G7 AI/OCR UC-43…48 (48 cắt); G8 nhật ký/báo cáo UC-49, 50), mỗi hình 1–2 câu.
-4. 3.4 Đặc tả use case tiêu biểu (bảng Mục|Nội dung: tác nhân, tiền điều kiện, luồng chính, ngoại lệ, hậu điều kiện, FR) + hình `uc-16-ad.png`, `uc-37-sq.png`, `uc-41-ad.png` (thư mục detail/png): UC-16 duyệt phát hành thông báo phí (lô kỳ × tòa; lập ≠ duyệt; BQT nối tiếp nếu bật, từ chối trả dự thảo EX-304; sửa trong lô đã trình phải trình lại; FR-FEE-07); UC-37 quét tại chốt (máy chủ kiểm còn hạn/còn lượt/đúng cổng/chưa thu hồi, giảm lượt nguyên tử, hai bảo vệ quét đồng thời một thành công, chiều ra chỉ ghi nhận, từ chối cần lý do, nhập bù, không điều khiển thiết bị; FR-QR-07…11); UC-41 đặt tiện ích (kiểm slot/sức chứa/quota/đệm/giờ mở, tự xác nhận, chống chồng lịch nguyên tử, không tính phí, nợ không chặn, đóng bảo trì hủy lượt; FR-AMN-02…07).
-5. 3.5 Yêu cầu chức năng: bảng tổng hợp module (RES 16, AUTH 7, CFG 2, FEE 11, MTR 9, PAY 23, TKT 10, EMG 5, MNT 9, QR 12, NTF 8, AMN 9, AUD 7, AI 16, OCR 3 = 147; SIM 4 cắt D-117) + 3 bảng chọn 6–8 FR tiêu biểu mỗi nhóm (lõi nghiệp vụ; vận hành; AI/OCR). **Ô đầu bảng phải là «Yêu cầu FR-XXX-nn …»** để lint không coi là định nghĩa. Nguồn: SRS §4 (đã có trong repo; đọc theo mục). Nêu thêm: ưu tiên M/S, đợt 1–5, AC dạng Given/When/Then.
-6. 3.6 Yêu cầu phi chức năng: bảng NFR-01…13 rút gọn (ô đầu «Yêu cầu NFR-nn»): xác thực, phân quyền phía máy chủ, dữ liệu, riêng tư PII (khung Luật 91/2025 + NĐ 356/2025, không tuyên bố tuân thủ), toàn vẹn nguyên tử, VND số nguyên/múi giờ, online VPS dữ liệu tổng hợp không cam kết SLA, hiệu năng giữ chỗ (≤ 60 s phát hành kỳ, ≤ 2 s thao tác; số chỉ phục vụ demo), cấu hình không gắn cứng, kiểm thử, giải thích AI, sao lưu RPO 24 h/RTO 4 h (D-098), ngoại tuyến nhập bù.
-7. 3.7 Quy tắc nghiệp vụ và ngoại lệ chính: bảng ~14 dòng, ô đầu «Quy tắc BR-xxx» / «Ngoại lệ EX-xxx»: BR-201/EX-201 chặn số giảm; BR-406 giao dịch không sửa/xóa; BR-501/502 hủy chỉ khi chưa thu, đã thu thì điều chỉnh; BR-307/308 lập ≠ duyệt; BR-106 hết quan hệ tự thu hồi quyền/QR/xe/lượt đặt; BR-405 giao dịch chưa định danh vào hàng chờ; BR-408 không cắt dịch vụ; BR-711 khẩn không phụ thuộc AI; BR-741 QR hạn/lượt/cổng/thu hồi; BR-795/796 tiện ích không phí, không chặn vì nợ; BR-751 AI chỉ gợi ý; BR-762 từ chối khi thiếu căn cứ; BR-773 cờ «cần kiểm tra»; BR-781 nhật ký bất biến; BR-784 BQT không xem PII chi tiết.
-8. 3.8 Tiêu chí thành công và giới hạn: SC-101…117 gom theo nhóm (SC-101 vòng khép kín, 102 cư trú, 103 chặn số giảm, 104 phí đúng, 105 lập/duyệt, 106–108 thu/điều chỉnh, 109 phân quyền, 110–111 phản ánh/khẩn, 112 bảo trì, 113 thông báo, 114 nhật ký/báo cáo, 115 xe/thẻ, 116 tiện ích, 117 cấu hình có ngày hiệu lực), 8 kịch bản DEMO-01…08 (DEMO-09 IoT cắt) gồm bảng tên kịch bản; đoạn «Lệch giữa mô hình và mã» nêu trung thực vài điểm từ `docs/models/detail/g1-g2.md` §5 (L-02 không có API tạo tòa; L-03 web thiếu nút hoàn thành rà soát; L-08 cờ A3 chỉ sinh khi quản trị chạy; L-14 đã sửa D-170) và `g6-g8.md` §4 (A3 chạy tay; EX-772 chưa có; OCR máy chủ tin trường `source`). Giữ nhãn: dữ liệu tổng hợp, chưa pilot, chưa đo SUS/baseline (D-156), BQL chỉ trả lời khảo sát nên Q05/Q08/Q10/C03 là ASSUMPTION.
-9. Tiểu kết chương.
-
-## Hình/bảng quy ước (nhắc)
-`![Chú thích](đường/dẫn){#fig:khoa}`, bảng `Bảng: Chú thích {#tab:khoa}` ngay trên bảng pipe, nhắc `[@fig:khoa]` `[@tab:khoa]` trong văn. Không viết «Hình x.y» tay. Không đánh số đề mục.
-
-## Câu hỏi mở
-Không có câu hỏi chặn. Nếu lint báo «số đếm tự khai sai» với các số 147/50/16 thì sửa số trong văn cho khớp SRS/models.
+## Còn mở
+- Chờ CI trên head mới; coordinator merge.
+- Ch1 và ch3 nhỉnh hơn đầu trên độ dài của PLAN §5; chưa mở tệp Word để đếm trang thật.
+- Người dùng nên đối chiếu bảng kết quả khảo sát (ch3) với bản trả lời gốc nếu còn.
+- Ref Fielding và MDN PWA chưa mở lại URL; VietQR dẫn trang NAPAS đã mở 05/12.
+- Chương 7, 8, phụ lục phải khớp lời hứa của ch1/ch3: rủi ro chụp lại QR, SUS và thời gian cách cũ chưa đo,
+  thanh toán giả lập, xóa dữ liệu so với nhật ký chỉ ghi thêm, phụ lục FR đầy đủ và cách dùng công cụ AI.
