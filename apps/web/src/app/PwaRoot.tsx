@@ -1,10 +1,12 @@
 import { Fragment, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { INSTALL_STEPS, rememberDismissed, shouldOfferInstall } from '../pwa/install-hint';
 import { registerShell } from '../pwa/register';
 import type { PwaRuntime } from '../pwa/runtime';
 
 export function PwaRoot({ runtime, children }: { runtime: PwaRuntime; children: ReactNode }) {
   const state = useSyncExternalStore(runtime.subscribe, runtime.snapshot, runtime.snapshot);
   const [activate, setActivate] = useState<(() => void) | null>(null);
+  const [installHint, setInstallHint] = useState(shouldOfferInstall);
   useEffect(() => {
     let active = true;
     let detach: (() => void) | undefined;
@@ -82,14 +84,27 @@ export function PwaRoot({ runtime, children }: { runtime: PwaRuntime; children: 
             </button>
           </div>
         )}
-        <details className="border-b border-line px-4 py-2">
-          <summary className="min-h-11 cursor-pointer py-2">Cài ứng dụng</summary>
-          <p className="pb-3">
-            iPhone/iPad: mở bằng Safari → Chia sẻ → Thêm vào Màn hình chính. Android: mở menu Chrome
-            → Cài đặt ứng dụng hoặc Thêm vào Màn hình chính. Nếu chưa cài được, tiếp tục dùng trình
-            duyệt.
-          </p>
-        </details>
+        {installHint && (
+          <div className="flex items-start gap-2 border-b border-line bg-canvas pl-4 text-sm">
+            <details className="min-w-0 flex-1">
+              <summary className="flex min-h-12 cursor-pointer items-center font-medium">
+                Cài ứng dụng
+              </summary>
+              <p className="pb-3 text-muted">{INSTALL_STEPS}</p>
+            </details>
+            <button
+              type="button"
+              aria-label="Ẩn gợi ý cài ứng dụng"
+              onClick={() => {
+                rememberDismissed();
+                setInstallHint(false);
+              }}
+              className="grid size-12 shrink-0 place-items-center text-muted hover:text-ink"
+            >
+              <span aria-hidden="true">✕</span>
+            </button>
+          </div>
+        )}
       </div>
       <fieldset disabled={state.offline} className="m-0 min-w-0 border-0 p-0">
         <Fragment key={state.identityVersion}>{children}</Fragment>
