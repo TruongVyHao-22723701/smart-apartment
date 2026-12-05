@@ -30,6 +30,7 @@ dòng cũ để giữ giới hạn. Bản đầy đủ đến 02/12/2026: `lesso
 - PR song song cùng ghi decision log/QA → lấy mã sau khi sync, merge PR có mã trước.
 - Nhận backlog/bàn giao: grep `main`, `docs/reviews/`, `gh pr view` trước (mục có thể đã làm hoặc bằng chứng nằm trong PR).
 - Đề bài nói API "đã có" → grep route trước khi ước lượng. Nhánh tạo từ `origin/main` → `--unset-upstream` rồi push `-u`.
+- [scout] haiku-scout giao 4–5 câu hỏi một lượt thì chạm trần 12 lượt, không nộp → mỗi scout tối đa 2 câu, ghi "nộp sau ≤ 8 tool call"; tra pháp lý thì đọc `docs/reports/legal-appendix-v0.1.md` trước khi tìm web.
 - [lỗi] Sửa tệp CRLF bằng Python `str.replace` có `\n` → khớp trượt im lặng (thiếu import seed, opus bắt High) → `assert s.count(old)==1` cho mọi thay thế, hoặc dùng Edit; nạp thử `node -e "import('./x.mjs')"`.
 - [quy-trình] Seed thêm dữ liệu chỉ cho demo online (kỳ, công nợ) → để ở hàm riêng gọi từ `online.mjs`, không đụng seed dev/CI/e2e; mốc thời gian cố định.
 - [lỗi] 05/12 FE-UI-01: nhánh mới tạo từ `origin/main` (upstream = main) + `sync:main --push` → đẩy thẳng lên `main` (bài học dòng 32 đã có nhưng không đọc `lessons.md` trước) → script nay từ chối push vào `main`.
