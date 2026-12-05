@@ -96,6 +96,8 @@ Mỗi bản chạy trên máy chủ đều truy được về một phiên bản
 
 Trước khi khởi động bản mới, quy trình sao lưu rồi cập nhật lược đồ bằng các tệp migration, viết theo kiểu mở rộng trước, thu hẹp sau. Nếu kiểm tra sức khỏe thất bại, người vận hành quay lui bằng cách triển khai lại phiên bản trước. Mục tiêu khôi phục là mất tối đa 24 giờ dữ liệu (RPO) và khôi phục trong tối đa 4 giờ (RTO); cách đạt mục tiêu được trình bày ở Chương 5.
 
+<!-- @include ch4-arch-them.md -->
+
 ## Thiết kế cơ sở dữ liệu
 
 Các ràng buộc nghiệp vụ quan trọng nhất được cưỡng chế ngay trong cơ sở dữ liệu, vì kiểm tra ở tầng ứng dụng không ngăn được hai yêu cầu đồng thời.
@@ -129,6 +131,8 @@ Nhóm công nợ ([@fig:erdpay]) là phần dữ liệu nhạy cảm nhất. M�
 Nhóm phản ánh ([@fig:erdtkt]) lưu phản ánh của cư dân, lịch sử trạng thái của từng phản ánh và phiếu việc giao cho kỹ thuật viên. Bảng phiếu việc `work_order` được dùng chung với nghiệp vụ bảo trì, vì về bản chất đó cùng là một việc được giao cho một người trong một khoảng thời gian. Lịch sử trạng thái nằm ở bảng riêng để mỗi lần chuyển trạng thái đều có người thực hiện và thời điểm.
 
 ![Sơ đồ quan hệ thực thể nhóm phản ánh và phiếu việc](../../diagrams/detail/png/erd-tkt-a.png){#fig:erdtkt}
+
+<!-- @include ch4-erd-them.md -->
 
 ### Bất biến và toàn vẹn dữ liệu
 
@@ -181,9 +185,9 @@ Bảng: Các nhóm lỗi tiêu biểu của API {#tab:errors}
 
 Trên điện thoại, mạng chập chờn khiến người dùng dễ bấm gửi hai lần hoặc trình duyệt tự gửi lại. Với các thao tác mà ghi hai lần gây hậu quả, như ghi thu, hoàn tiền, quét tại chốt, đặt tiện ích, tạo mã khách hay phát hành lô phí, API yêu cầu tiêu đề `Idempotency-Key`. Máy chủ lưu khóa cùng người gọi, điểm cuối, giá trị băm của nội dung và phản hồi trong 24 giờ.
 
-Khi nhận lại đúng khóa từ cùng người với cùng nội dung, máy chủ trả lại phản hồi đã lưu mà không ghi lần hai. Cùng khóa nhưng khác nội dung bị từ chối, vì đó nhiều khả năng là lỗi của phía gọi. [@fig:idemseq] minh họa luồng này trong trường hợp ghi thu, gồm nhánh trả lại kết quả cũ và nhánh cảnh báo nghi trùng.
+Khi nhận lại đúng khóa từ cùng người với cùng nội dung, máy chủ trả lại phản hồi đã lưu mà không ghi lần hai. Cùng khóa nhưng khác nội dung bị từ chối, vì đó nhiều khả năng là lỗi của phía gọi. [@fig:uc20-sq] minh họa luồng này trong trường hợp ghi thu, gồm nhánh trả lại kết quả cũ và nhánh cảnh báo nghi trùng.
 
-![Tuần tự ghi thu có khóa chống ghi lặp và cảnh báo trùng nghiệp vụ](../../diagrams/detail/png/uc-20-sq.png){#fig:idemseq}
+![Tuần tự ghi thu có khóa chống ghi lặp và cảnh báo trùng nghiệp vụ](../../diagrams/detail/png/uc-20-sq.png){#fig:uc20-sq}
 
 Chống ghi lặp chỉ giải quyết việc gửi lại về mặt kỹ thuật; trùng lặp về nghiệp vụ được xử lý riêng. Hai lần ghi thu với hai khóa khác nhau nhưng cùng căn, cùng số tiền, cùng số tham chiếu và cùng ngày có thể là hai lần nhập một biên lai. Trường hợp này nhận cảnh báo nghi trùng, và người dùng chỉ ghi được khi xác nhận kèm lý do; việc xác nhận cũng được ghi nhật ký.
 
@@ -309,9 +313,9 @@ Lệnh thanh toán có vòng đời riêng, thể hiện ở [@fig:pay01sd]. Cơ
 
 ![Sơ đồ trạng thái của lệnh thanh toán VietQR](../../diagrams/detail/png/pay01-sd.png){#fig:pay01sd}
 
-Sai sót sau khi phát hành được xử lý bằng đề nghị điều chỉnh, đảo hoặc hoàn tiền, không bằng sửa dữ liệu ([@fig:uc25sq]). Người lập tạo đề nghị kèm lý do; người duyệt, khác người lập, thực hiện đề nghị. Hệ thống ghi bút toán đối ứng và cập nhật trạng thái đề nghị trong cùng một giao dịch, sau đó mới gửi thông báo cho cư dân qua hàng đợi.
+Sai sót sau khi phát hành được xử lý bằng đề nghị điều chỉnh, đảo hoặc hoàn tiền, không bằng sửa dữ liệu ([@fig:uc25-sq]). Người lập tạo đề nghị kèm lý do; người duyệt, khác người lập, thực hiện đề nghị. Hệ thống ghi bút toán đối ứng và cập nhật trạng thái đề nghị trong cùng một giao dịch, sau đó mới gửi thông báo cho cư dân qua hàng đợi.
 
-![Tuần tự duyệt và thực hiện đề nghị điều chỉnh: ghi bút toán trong cùng giao dịch](../../diagrams/detail/png/uc-25-sq.png){#fig:uc25sq}
+![Tuần tự duyệt và thực hiện đề nghị điều chỉnh: ghi bút toán trong cùng giao dịch](../../diagrams/detail/png/uc-25-sq.png){#fig:uc25-sq}
 
 ### Phản ánh, sửa chữa và sự cố khẩn
 
@@ -331,9 +335,9 @@ Phần ra vào có hai đối tượng: mã QR cho khách và người giao hàn
 
 ![Sơ đồ trạng thái của yêu cầu chuyển đồ và thi công](../../diagrams/detail/png/st-move-request.png){#fig:stmove}
 
-Tại chốt, bảo vệ quét mã theo hai bước, như [@fig:uc37sq] minh họa. Bước kiểm tra chỉ đọc: hệ thống trả về mã hợp lệ hay không, lý do, hạn dùng và số lượt còn lại. Bước quyết định mới ghi nhận cho vào hoặc từ chối, kèm khóa chống ghi lặp.
+Tại chốt, bảo vệ quét mã theo hai bước, như [@fig:uc37-sq] minh họa. Bước kiểm tra chỉ đọc: hệ thống trả về mã hợp lệ hay không, lý do, hạn dùng và số lượt còn lại. Bước quyết định mới ghi nhận cho vào hoặc từ chối, kèm khóa chống ghi lặp.
 
-![Tuần tự quét QR tại chốt: kiểm tra, quyết định và nhập bù khi mất mạng](../../diagrams/detail/png/uc-37-sq.png){#fig:uc37sq}
+![Tuần tự quét QR tại chốt: kiểm tra, quyết định và nhập bù khi mất mạng](../../diagrams/detail/png/uc-37-sq.png){#fig:uc37-sq}
 
 Tách hai bước cho phép bảo vệ đối chiếu thông tin với người trước mặt rồi mới quyết định, và gửi lại cùng khóa khi mạng chập chờn không làm trừ lượt hai lần. Nếu mất mạng hoàn toàn, bảo vệ xử lý trên giấy rồi nhập bù, và bản ghi nhập bù được đánh dấu riêng.
 
@@ -341,9 +345,9 @@ Tách hai bước cho phép bảo vệ đối chiếu thông tin với người 
 
 Thông báo được soạn, duyệt (với thông báo chung) và phát theo phạm vi tòa hoặc căn hộ; thông báo khẩn được phát ngay không cần duyệt. Việc gửi qua kênh bên ngoài chạy bằng việc nền có thử lại, và kênh ngoài được dùng là thông báo đẩy trên trình duyệt cho tin khẩn, nhắc phí và cập nhật phản ánh. Nội dung đẩy luôn là văn bản chung, không chứa dữ liệu cá nhân; chi tiết được trình bày ở Chương 5.
 
-Đặt tiện ích như sân tennis hay phòng sinh hoạt chung là thao tác đồng bộ, như [@fig:uc41sq] mô tả. Máy chủ kiểm quy tắc của tiện ích, hạn mức theo căn hộ và chống trùng khung giờ ngay trong cơ sở dữ liệu. Kết quả chỉ hiển thị sau khi máy chủ trả lời, để cư dân không thấy một lượt đặt «thành công» mà thực ra đã bị người khác lấy mất.
+Đặt tiện ích như sân tennis hay phòng sinh hoạt chung là thao tác đồng bộ, như [@fig:uc41-sq] mô tả. Máy chủ kiểm quy tắc của tiện ích, hạn mức theo căn hộ và chống trùng khung giờ ngay trong cơ sở dữ liệu. Kết quả chỉ hiển thị sau khi máy chủ trả lời, để cư dân không thấy một lượt đặt «thành công» mà thực ra đã bị người khác lấy mất.
 
-![Tuần tự đặt tiện ích, chống trùng khung giờ phía máy chủ](../../diagrams/detail/png/uc-41-sq.png){#fig:uc41sq}
+![Tuần tự đặt tiện ích, chống trùng khung giờ phía máy chủ](../../diagrams/detail/png/uc-41-sq.png){#fig:uc41-sq}
 
 Lượt đặt có các trạng thái chờ duyệt, đã xác nhận, hoàn tất, vắng mặt, bị từ chối và đã hủy. Lượt chờ duyệt mà tới giờ sử dụng vẫn chưa được duyệt sẽ tự hủy, để khung giờ không bị giữ vô thời hạn.
 
@@ -352,6 +356,8 @@ Lượt đặt có các trạng thái chờ duyệt, đã xác nhận, hoàn t�
 Báo cáo đọc từ các view chuyên dụng như tuổi nợ, phản ánh và bảo trì còn mở, thất thoát nước hay lượt quét QR, bằng vai trò chỉ có quyền đọc các view đó. Việc xuất tệp CSV cũng được ghi nhật ký, vì đây là một lối dữ liệu đi ra khỏi hệ thống.
 
 Dữ liệu quá hạn lưu giữ được dọn bằng một việc nền chạy dưới vai trò chỉ có quyền đánh dấu xóa tệp quá hạn. Nhật ký quét QR và ảnh đồng hồ được giữ 12 tháng. Thời hạn này hiện được đặt cố định trong mã, trong khi yêu cầu ban đầu là một giá trị cấu hình được; nhóm ghi nhận đây là một hạn chế.
+
+<!-- @include ch4-tuan-tu.md -->
 
 ## Thiết kế giao diện
 
