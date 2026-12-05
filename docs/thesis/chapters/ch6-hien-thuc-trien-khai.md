@@ -69,7 +69,7 @@ Logic nghiệp vụ cũng chỉ lấy giờ từ một đồng hồ chung theo n
 
 ## Các chức năng chính theo vai trò
 
-Giao diện được tổ chức quanh chín vai trò đã xác định ở Chương 3. Mục này mô tả những gì mỗi vai trò thấy và làm được trên bản đã hiện thực. Các ảnh màn hình được chụp từ bản phát triển chạy trên dữ liệu tổng hợp, nên nhiều danh sách còn trống; một số ảnh thuộc phiên bản giao diện sớm hơn và chưa có thanh điều hướng theo vai trò.
+Giao diện được tổ chức quanh chín vai trò đã xác định ở Chương 3. Mục này mô tả những gì mỗi vai trò thấy và làm được trên bản đã hiện thực. Các ảnh màn hình được chụp từ bản chạy thử trên máy phát triển với dữ liệu tổng hợp. Một số ảnh thuộc phiên bản giao diện sớm hơn nên nhiều danh sách còn trống và chưa có thanh điều hướng theo vai trò.
 
 ### Đăng nhập và khung làm việc chung
 
@@ -104,7 +104,9 @@ Trên điện thoại, menu thu vào nút «Menu» và mở ra thành một danh
 
 Với phản ánh sự cố, cư dân gửi mới, theo dõi trạng thái và lọc các phản ánh quá hạn. Khi kỹ thuật báo hoàn tất, cư dân xác nhận đã đạt hoặc chọn chưa đạt kèm lý do. Các chức năng còn lại gồm đăng ký xe và yêu cầu thẻ, đặt tiện ích theo khung giờ, xem lịch sử cư trú và đổi mật khẩu. Cư dân cũng tạo mã QR cho khách hoặc người giao hàng, thu hồi mã, và gửi yêu cầu chuyển đồ hoặc thi công để chờ duyệt.
 
-Phần hỏi đáp nội quy trả lời dựa trên tài liệu đã được ban quản lý duyệt và hiển thị đoạn trích làm nguồn. Khi trợ lý không đủ căn cứ, đang bị tắt hoặc gặp câu hỏi pháp lý, màn hình đề nghị cư dân gửi phản ánh cho ban quản lý. Trang thông báo còn có lựa chọn đăng ký thông báo đẩy, vốn mặc định tắt. [[TODO: ảnh màn hình hỏi đáp có trích dẫn và mã VietQR của cư dân]]
+Phần hỏi đáp nội quy trả lời dựa trên tài liệu đã được ban quản lý duyệt và hiển thị đoạn trích làm nguồn. Khi trợ lý không đủ căn cứ, đang bị tắt hoặc gặp câu hỏi pháp lý, màn hình đề nghị cư dân gửi phản ánh cho ban quản lý. Trang thông báo còn có lựa chọn đăng ký thông báo đẩy, vốn mặc định tắt. [@fig:scr-cu-dan-hoi-dap-vietqr] đặt cạnh nhau hai màn hình trên điện thoại: câu trả lời kèm nguồn trích dẫn và mã VietQR của một khoản phí còn nợ, tạo bằng nhà cung cấp giả lập.
+
+![Hỏi đáp nội quy có trích nguồn (trái) và mã VietQR thanh toán phí (phải) trên điện thoại của cư dân](../figures/screens/cu-dan-hoi-dap-vietqr.png){#fig:scr-cu-dan-hoi-dap-vietqr}
 
 ### Trưởng và phó ban quản lý
 
@@ -136,13 +138,19 @@ Dữ liệu nước đầu vào cho lô phí được theo dõi ở màn hình c
 
 ![Màn hình chỉ số nước trong khung làm việc của kế toán](../../design/evidence/fe-ui-01/r2-ketoan-desktop-meters.png){#fig:ke-toan-chi-so}
 
-Sai sót sau phát hành được xử lý bằng đề nghị chờ duyệt. Kế toán lập đề nghị điều chỉnh thông báo phí, đảo hoặc chuyển giao dịch thu, hoàn tiền từ số dư có, hoặc lập bản thay thế thông báo phí. Cuối kỳ họ đính kèm báo cáo đối soát đã ký để trưởng ban quản lý đóng sổ. Họ cũng xử lý các giao dịch chuyển khoản QR không tự khớp được và gửi nhắc nợ. [[TODO: ảnh màn hình lô thông báo phí và ghi thu có biên nhận]]
+Sai sót sau phát hành được xử lý bằng đề nghị chờ duyệt. Kế toán lập đề nghị điều chỉnh thông báo phí, đảo hoặc chuyển giao dịch thu, hoàn tiền từ số dư có, hoặc lập bản thay thế thông báo phí. Cuối kỳ họ đính kèm báo cáo đối soát đã ký để trưởng ban quản lý đóng sổ. Họ cũng xử lý các giao dịch chuyển khoản QR không tự khớp được và gửi nhắc nợ. [@fig:scr-ke-toan-lo-phi] là một lô thông báo phí đã phát hành. [@fig:scr-ke-toan-bien-nhan] là kết quả ghi thu một phần, gồm số biên nhận, cách phân bổ vào khoản nợ cũ nhất và số còn nợ.
+
+![Màn hình thông báo phí của kế toán với một lô đã phát hành](../figures/screens/ke-toan-lo-phi.png){#fig:scr-ke-toan-lo-phi}
+
+![Kết quả ghi thu có số biên nhận và phần phân bổ công nợ](../figures/screens/ke-toan-bien-nhan.png){#fig:scr-ke-toan-bien-nhan}
 
 ### Thủ quỹ
 
 Thủ quỹ chia sẻ với kế toán phần việc liên quan đến dòng tiền. Họ ghi thu, in biên nhận, xem công nợ và báo cáo tuổi nợ, gửi nhắc nợ và xử lý giao dịch chuyển khoản ngoại lệ. Với mỗi giao dịch ngoại lệ, thủ quỹ ghi thu vào đúng căn hoặc bỏ qua khoản không phải tiền phí, kèm lý do.
 
-Thủ quỹ được lập đề nghị điều chỉnh, đảo giao dịch và bản thay thế thông báo phí, nhưng không duyệt các đề nghị đó. Menu của họ không có chức năng lập lô thông báo phí hay đóng sổ kỳ. [[TODO: ảnh màn hình ngoại lệ chuyển khoản QR của thủ quỹ]]
+Thủ quỹ được lập đề nghị điều chỉnh, đảo giao dịch và bản thay thế thông báo phí, nhưng không duyệt các đề nghị đó. Menu của họ không có chức năng lập lô thông báo phí hay đóng sổ kỳ. [@fig:scr-thu-quy-ngoai-le] cho thấy hai giao dịch giả lập đang chờ xử lý, một khoản chuyển thiếu và một khoản dùng lại mã đã thanh toán.
+
+![Danh sách ngoại lệ chuyển khoản QR của thủ quỹ](../figures/screens/thu-quy-ngoai-le.png){#fig:scr-thu-quy-ngoai-le}
 
 ### Kỹ thuật
 
@@ -150,7 +158,11 @@ Màn hình của kỹ thuật được thiết kế cho điện thoại và dùn
 
 Với bảo trì định kỳ, kỹ thuật đề nghị thêm hoặc thay đổi thiết bị và kế hoạch, rồi chờ ban quản lý duyệt. Tại hiện trường, họ quét mã QR dán trên thiết bị để mở danh mục kiểm tra của đúng thiết bị đó, và chụp ảnh ở những mục bắt buộc. Trường hợp không quét được mã, ngoại lệ phải được ban quản lý xác nhận.
 
-Kỹ thuật ghi chỉ số nước kèm ảnh đồng hồ. Khi chức năng OCR được bật, con số đọc từ ảnh được điền như một gợi ý và người ghi phải đánh dấu đã đối chiếu với ảnh trước khi lưu. Chức năng này mặc định tắt, và khi không chạy được trên thiết bị thì người dùng nhập tay. [[TODO: ảnh màn hình quét QR thiết bị và nhập chỉ số nước có gợi ý OCR]]
+Kỹ thuật ghi chỉ số nước kèm ảnh đồng hồ. Khi chức năng OCR được bật, con số đọc từ ảnh được điền như một gợi ý và người ghi phải đánh dấu đã đối chiếu với ảnh trước khi lưu. Chức năng này mặc định tắt, và khi không chạy được trên thiết bị thì người dùng nhập tay. [@fig:scr-ky-thuat-quet-thiet-bi] là phiếu công việc mở ra sau khi nhập chuỗi mã của thiết bị thay cho camera. [@fig:scr-ky-thuat-ocr] là biểu mẫu chỉ số nước với gợi ý đọc từ một ảnh đồng hồ tổng hợp. Hai ảnh được chụp ở khổ máy tính.
+
+![Phiếu công việc bảo trì mở bằng mã QR của thiết bị](../figures/screens/ky-thuat-quet-thiet-bi.png){#fig:scr-ky-thuat-quet-thiet-bi}
+
+![Nhập chỉ số nước có gợi ý OCR chờ người ghi đối chiếu](../figures/screens/ky-thuat-ocr.png){#fig:scr-ky-thuat-ocr}
 
 ### Bảo vệ
 
@@ -160,19 +172,29 @@ Khi mất mạng, chốt vẫn có thể ghi lại sự việc sau đó bằng c
 
 ![Màn hình nhật ký chốt trên điện thoại với biểu mẫu nhập bù lúc mất mạng](../figures/w3/ch6-bao-ve-nhat-ky.png){#fig:bao-ve-nhat-ky}
 
-[[TODO: ảnh màn hình quét QR tại chốt với kết quả kiểm tra và hai nút xác nhận]]
+[@fig:scr-bao-ve-quet-qr] là bước kiểm tra một mã khách trên điện thoại. Kết quả cho biết có thể cho vào, và hệ thống chỉ ghi nhận lượt sau khi bảo vệ bấm một trong hai nút xác nhận.
+
+![Kết quả kiểm tra mã QR tại chốt trước khi bảo vệ xác nhận](../figures/screens/bao-ve-quet-qr.png){#fig:scr-bao-ve-quet-qr}
 
 ### Quản trị hệ thống
 
 Quản trị hệ thống lo tài khoản và các thiết lập kỹ thuật, không thay người nghiệp vụ quyết định về cư dân hay tiền. Họ tạo tài khoản, gán và kết thúc vai trò theo phạm vi toàn dự án, tòa hoặc căn, đặt lại mật khẩu và xem danh sách nhân viên. Mật khẩu tạm chỉ hiển thị một lần.
 
-Màn hình điều khiển AI cho kích hoạt hoặc hủy công tắc dừng toàn cục, bật tắt AI chạy cục bộ và từng chức năng AI, đồng thời liệt kê các thay đổi gần nhất. Quản trị hệ thống còn cấu hình tiện ích, mở kỳ chỉ số, chạy phát hiện bất thường trên kỳ đã khóa, xem trạng thái cổng thanh toán QR và giả lập báo có của ngân hàng. Màn hình cấu hình có ngày hiệu lực hiện chưa có mục trong menu và phải mở bằng đường dẫn. [[TODO: ảnh màn hình quản trị tài khoản và điều khiển AI]]
+Màn hình điều khiển AI cho kích hoạt hoặc hủy công tắc dừng toàn cục, bật tắt AI chạy cục bộ và từng chức năng AI, đồng thời liệt kê các thay đổi gần nhất. Quản trị hệ thống còn cấu hình tiện ích, mở kỳ chỉ số, chạy phát hiện bất thường trên kỳ đã khóa, xem trạng thái cổng thanh toán QR và giả lập báo có của ngân hàng. Màn hình cấu hình có ngày hiệu lực hiện chưa có mục trong menu và phải mở bằng đường dẫn. [@fig:scr-quan-tri-tai-khoan] và [@fig:scr-quan-tri-dieu-khien-ai] là hai màn hình tài khoản và điều khiển AI.
+
+![Màn hình tài khoản và vai trò của quản trị hệ thống](../figures/screens/quan-tri-tai-khoan.png){#fig:scr-quan-tri-tai-khoan}
+
+![Màn hình điều khiển AI với công tắc dừng và các cờ chức năng](../figures/screens/quan-tri-dieu-khien-ai.png){#fig:scr-quan-tri-dieu-khien-ai}
 
 ### Ban quản trị
 
 Đại diện ban quản trị chủ yếu giám sát và duyệt ở bước cuối. Kế hoạch bảo trì cần ban quản trị duyệt sau bước của ban quản lý. Khi cấu hình yêu cầu, lô thông báo phí, đề nghị điều chỉnh và bản thay thế thông báo phí cũng chuyển sang chờ ban quản trị. Ở các bước này, ban quản trị chọn duyệt hoặc từ chối.
 
-Ngoài việc duyệt, họ xem kế hoạch bảo trì, sự cố khẩn, cảnh báo bất thường nước, báo cáo vận hành và nhật ký thao tác. Báo cáo vận hành gồm công nợ theo tuổi, phản ánh và bảo trì quá hạn, bất thường và thất thoát nước, lượt quét tại chốt. Máy chủ giới hạn nội dung theo vai trò, nên cùng một màn hình có thể trả phạm vi dữ liệu khác nhau. [[TODO: ảnh màn hình báo cáo vận hành và nhật ký thao tác]]
+Ngoài việc duyệt, họ xem kế hoạch bảo trì, sự cố khẩn, cảnh báo bất thường nước, báo cáo vận hành và nhật ký thao tác. Báo cáo vận hành gồm công nợ theo tuổi, phản ánh và bảo trì quá hạn, bất thường và thất thoát nước, lượt quét tại chốt. Máy chủ giới hạn nội dung theo vai trò, nên cùng một màn hình có thể trả phạm vi dữ liệu khác nhau. [@fig:scr-bqt-bao-cao] là báo cáo công nợ theo tuổi nợ, còn [@fig:scr-bqt-nhat-ky] là nhật ký ở dạng số lượng theo hành động, không tra cứu cá nhân cụ thể.
+
+![Báo cáo công nợ theo tuổi nợ trong khung làm việc của ban quản trị](../figures/screens/bqt-bao-cao.png){#fig:scr-bqt-bao-cao}
+
+![Nhật ký thao tác tổng hợp dành cho ban quản trị](../figures/screens/bqt-nhat-ky.png){#fig:scr-bqt-nhat-ky}
 
 ## Triển khai hệ thống
 

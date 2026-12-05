@@ -33,13 +33,13 @@ Bốn tầng đầu là điều kiện bắt buộc trước khi một thay đ�
 
 ### Môi trường và quy tắc ghi kết quả
 
-Kiểm thử tự động chạy trên dịch vụ tích hợp liên tục (CI) với cơ sở dữ liệu được tạo mới và nạp dữ liệu tổng hợp của hai tòa. Kiểm thử thủ công chạy trên môi trường thử nghiệm trực tuyến, dùng trình duyệt Chromium do Playwright điều khiển. Màn hình của cư dân và bảo vệ được xem ở khổ điện thoại 390 điểm ảnh, các vai còn lại ở khổ máy tính. Bản trực tuyến lúc kiểm cũ hơn một chút so với mã chạy trên CI, do mã trên CI có thêm vài sửa lỗi và tài liệu.
+Kiểm thử tự động chạy trên dịch vụ tích hợp liên tục (CI) với cơ sở dữ liệu được tạo mới và nạp dữ liệu tổng hợp của hai tòa. Kiểm thử thủ công chạy trên môi trường thử nghiệm trực tuyến, dùng trình duyệt Chromium do Playwright điều khiển. Màn hình của cư dân và bảo vệ được xem ở khổ điện thoại 390 điểm ảnh, các vai còn lại ở khổ máy tính. Bản trực tuyến lúc kiểm cũ hơn một chút so với mã chạy trên CI, do mã trên CI có thêm vài sửa lỗi và tài liệu. Cũng trong ngày 05/12/2026, nhóm chạy tay thêm 14 ca ưu tiên cao trên một bản chạy thử dựng trên máy phát triển từ cùng mã nguồn với CI, với dữ liệu tổng hợp. Ở lượt này, người kiểm đăng nhập bằng tài khoản của từng vai, gửi yêu cầu tới máy chủ bằng chính phiên đăng nhập đó, rồi đối chiếu cơ sở dữ liệu và màn hình.
 
 Một ca chỉ được ghi «Đạt» khi có bằng chứng, tức là bộ kiểm thử tự động tương ứng chạy thành công ngày 05/12/2026 hoặc có biên bản chạy thủ công. Ca chưa có bằng chứng được ghi «Chưa chạy». Với ca tự động, «Đạt» cho biết khẳng định trong mã kiểm thử đúng, và chưa phải là nghiệm thu của người dùng.
 
 ## Kịch bản kiểm thử
 
-Từ bộ ca kiểm thử đầy đủ ở phụ lục, nhóm chọn 30 ca tiêu biểu để trình bày trong chương này. Mỗi vai có ít nhất một ca, ưu tiên các luồng liên quan đến tiền, quyền truy cập, dữ liệu cá nhân và chín kịch bản trình diễn. Kết quả là 29 ca đạt, một ca chưa chạy và không ca nào thất bại. Cột kết quả thực tế ghi thêm cách kiểm, trong đó «tự động» là kiểm bằng CI và «trực tuyến» là chạy tay trên máy chủ thử nghiệm.
+Từ bộ ca kiểm thử đầy đủ ở phụ lục, nhóm chọn 30 ca tiêu biểu để trình bày trong chương này. Mỗi vai có ít nhất một ca, ưu tiên các luồng liên quan đến tiền, quyền truy cập, dữ liệu cá nhân và chín kịch bản trình diễn. Kết quả là 29 ca đạt, một ca chưa chạy và không ca nào thất bại. Cột kết quả thực tế ghi thêm cách kiểm, trong đó «tự động» là kiểm bằng CI, «trực tuyến» là chạy tay trên máy chủ thử nghiệm và «cục bộ» là chạy tay trên bản chạy thử ở máy phát triển.
 
 ### Tài khoản, phân quyền và cư dân
 
@@ -50,7 +50,7 @@ Bảng: Kịch bản kiểm thử tài khoản, phân quyền và cư dân {#tab
 |---|---|---|---|---|---|---|---|
 | TC-AUTH-201 | Đổi mật khẩu lần đầu | Tài khoản dùng mật khẩu tạm | Đăng nhập; mở nghiệp vụ; đổi mật khẩu; đăng nhập lại | Tài khoản tổng hợp | Buộc đổi; nghiệp vụ bị chặn khi chưa đổi | Đúng (trực tuyến) | Đạt |
 | TC-AUTH-202 | Ma trận vai và thao tác | Mỗi vai có tài khoản | Gọi từng cặp vai, thao tác; gọi sai vai trực tuyến | Ma trận quyền | Chỉ thao tác được phép thành công | Đúng; mọi lệnh sai vai bị chặn (tự động, trực tuyến) | Đạt |
-| TC-AUTH-203 | Cô lập dữ liệu căn hộ | Cư dân ở căn A | Sửa đường dẫn xem phiếu, phản ánh căn B; tạo phản ánh cho B | Hai căn cùng tòa | Báo không tồn tại, không lộ dữ liệu | Đúng (tự động, trực tuyến) | Đạt |
+| TC-AUTH-203 | Cô lập dữ liệu căn hộ | Cư dân ở căn A | Sửa đường dẫn xem phiếu, phản ánh căn B; tạo phản ánh cho B | Hai căn cùng tòa | Báo không tồn tại, không lộ dữ liệu | Đúng (tự động, trực tuyến, cục bộ) | Đạt |
 | TC-AUTH-204 | Tách người lập và duyệt | Căn có phiếu đã phát hành | Kế toán lập điều chỉnh, tự duyệt; trưởng ban duyệt | Một phiếu phí | Tự duyệt bị chặn; công nợ đổi sau khi duyệt | Đúng (tự động, trực tuyến) | Đạt |
 | TC-RES-201 | Lập và duyệt cư trú | Đã có cá nhân, căn hộ | Hành chính lập, tự duyệt; từ chối thiếu lý do; trưởng ban duyệt | Người thuê mới | Chỉ duyệt hợp lệ mới cấp quyền | Đúng (tự động) | Đạt |
 | TC-RES-202 | Kết thúc cư trú | Người thuê có mã QR, xe, lượt đặt | Ghi ngày kết thúc; xem trong ngày và hôm sau | Một quan hệ thuê | Hết quyền từ 0 giờ hôm sau; giữ lịch sử | Đúng từng phần; chưa có kịch bản gộp (tự động, trực tuyến) | Đạt |
@@ -113,7 +113,7 @@ Tình huống hai bảo vệ ở ca TC-QR-202 đã được nêu ở Chương 5.
 
 ### Yêu cầu chức năng
 
-Đặc tả có 151 yêu cầu chức năng, trong đó bốn yêu cầu mô phỏng thiết bị Internet vạn vật (IoT) được loại khỏi phạm vi. Cả 147 yêu cầu còn lại đều có ca kiểm thử. Trong số này, 84 yêu cầu đã được kiểm đủ mọi vế của tiêu chí chấp nhận và đạt, còn 145 yêu cầu có ít nhất một phần đạt. Hai yêu cầu chưa có vế nào được ghi đạt gồm một yêu cầu về phí chưa có kiểm thử tự động và một yêu cầu về rủi ro chụp lại mã QR, vốn được kiểm bằng rà soát tài liệu.
+Đặc tả có 151 yêu cầu chức năng, trong đó bốn yêu cầu mô phỏng thiết bị Internet vạn vật (IoT) được loại khỏi phạm vi. Cả 147 yêu cầu còn lại đều có ca kiểm thử. Trong số này, 96 yêu cầu đã được kiểm đủ mọi vế của tiêu chí chấp nhận và đạt, còn 146 yêu cầu có ít nhất một phần đạt. Mười hai yêu cầu được kiểm đủ nhờ lượt chạy tay ngày 05/12/2026, trong đó có yêu cầu về danh mục loại phí vốn chưa có kiểm thử tự động. Yêu cầu duy nhất chưa có vế nào được ghi đạt là rủi ro chụp lại mã QR, vốn được kiểm bằng rà soát tài liệu.
 
 ![Mức kiểm chứng yêu cầu chức năng theo nhóm nghiệp vụ](../figures/w3/ch7-fr-coverage.svg){#fig:phu-fr}
 
@@ -125,7 +125,7 @@ Phần chưa kiểm của một yêu cầu được ghi thành ca riêng ở tr�
 
 Chương 4 đã đặt yêu cầu mỗi cặp vai trò và hành động là một ca kiểm thử có kỳ vọng viết độc lập với mã. Bộ kiểm thử này đạt trong lượt chạy CI ngày 05/12/2026, gồm cả trường hợp đối tượng nằm ngoài căn hộ hoặc tòa được giao. Lượt bị từ chối ở tầng chính sách cũng được kiểm là có ghi nhật ký. Trên môi trường thử nghiệm, 38 lệnh gọi sai vai đều không thành công; một lệnh trả lỗi dữ liệu không hợp lệ vì khâu kiểm đầu vào chạy trước khâu kiểm quyền.
 
-Kết quả này có hai giới hạn. Kỳ vọng được viết từ bảng quyền trong đặc tả, nên nếu bảng quyền được chuyển sai thành ma trận hành động thì bộ kiểm thử không tự phát hiện được. Ở mức dữ liệu cụ thể, nhóm cũng chưa gom đủ bằng chứng cho một số trường hợp, như cư dân đọc xe hay lượt đặt của căn khác, hoặc tệp xuất báo cáo không chứa thừa dữ liệu cá nhân.
+Kết quả này có hai giới hạn. Kỳ vọng được viết từ bảng quyền trong đặc tả, nên nếu bảng quyền được chuyển sai thành ma trận hành động thì bộ kiểm thử không tự phát hiện được. Ở mức dữ liệu cụ thể, lượt chạy tay ngày 05/12/2026 đã bổ sung một phần bằng chứng. Cư dân không mở, sửa hay tạo được phản ánh của căn khác, không hủy được lượt đặt và không kết thúc được xe của căn khác. Bảo vệ không đọc được công nợ, còn tệp xuất báo cáo tuổi nợ chỉ có số liệu gộp theo tòa và kỳ. Trường hợp một cư dân có quan hệ với hai căn vẫn chưa được kiểm.
 
 ### Yêu cầu phi chức năng
 
@@ -169,6 +169,8 @@ Bảng: Kết quả kiểm thử trên bản trực tuyến {#tab:truc-tuyen}
 ### Lỗi tìm được và lỗi còn mở
 
 Ngoài đợt trực tuyến, nhóm bấm thử thủ công và đọc lại mã để tìm lỗi. Hai lỗi nghiêm trọng về chức năng đã được sửa: tổng nợ trên báo cáo tuổi nợ chỉ cộng trang đang xem, và phản ánh giao cho đơn vị ngoài bị kẹt vì không sinh phiếu công việc. Bản sửa của lỗi báo cáo chưa được bấm kiểm lại trên giao diện. Câu giữ chỗ chưa hoàn thiện trên trang chủ nhân viên cũng đã được sửa.
+
+Lượt chạy tay 14 ca ưu tiên cao có 12 ca đạt, một ca lỗi mức thấp và một ca chưa kết luận. Ca lỗi liên quan đến thông báo phí bản thay thế. Cư dân nhận được thông báo rằng phiếu đã được thay thế và máy chủ có trả liên kết tới phiếu gốc, nhưng màn thông báo và màn công nợ không hiển thị liên kết đó. Ca chưa kết luận là hủy một thông báo đã có khoản thu. Lệnh hủy bị chặn vì thông báo thuộc một lô, nên nhánh chặn do đã thu vẫn chưa được chứng minh riêng. Thông điệp lỗi của lệnh này còn hiện mã yêu cầu. Cả hai lỗi được ghi để sửa sau, mã sản phẩm không đổi trong lượt kiểm này.
 
 Các lỗi còn mở tại thời điểm viết chủ yếu ở giao diện. Màn tạo mã QR thiết bị chỉ hiện hình mà không hiện chuỗi để nhập tay khi thiếu camera. Thủ quỹ và quản trị hệ thống còn thấy mã số thay cho tên tòa ở một số màn hình. Một mã QR chuyển đồ chưa đến ngày hiệu lực bị báo là hết hạn, và một vài thông điệp còn dùng chữ kỹ thuật.
 
@@ -239,7 +241,7 @@ Bảng: Đối chiếu mục tiêu đề tài với kết quả {#tab:muc-tieu}
 | Kiến trúc gọn, quyền theo phạm vi, lưu vết | Đạt trong phạm vi đã kiểm | Kiểm thử phân quyền, nhật ký chỉ ghi thêm |
 | Mã QR, VietQR, AI có phương án thủ công | Đạt một phần | Chưa thử camera thật và ngân hàng thật |
 | Trọn vòng từ chỉ số nước đến báo cáo nợ | Đạt trong kiểm thử tự động | Bản trực tuyến thiếu tiền nước do dữ liệu |
-| Yêu cầu truy vết đến kiểm thử | Đạt một phần | 147 yêu cầu có ca kiểm, 84 kiểm đủ mọi vế |
+| Yêu cầu truy vết đến kiểm thử | Đạt một phần | 147 yêu cầu có ca kiểm, 96 kiểm đủ mọi vế |
 | Triển khai có phát hành, sao lưu, khôi phục | Đạt, còn mục chưa thử | Chưa có biên bản quay lui trên máy chủ thật |
 
 Hai điều đã được nêu từ Chương 1 vẫn chưa đo. Nhóm chưa tổ chức đánh giá tính dễ dùng theo thang System Usability Scale (SUS) [@ref:sus] và chưa đo thời gian thao tác so với cách làm cũ. Thanh toán cũng chỉ chạy với nhà cung cấp giả lập. Vì vậy, quyển báo cáo không đưa ra nhận định nào về việc hệ thống giúp ban quản lý làm nhanh hơn hay dễ hơn.
