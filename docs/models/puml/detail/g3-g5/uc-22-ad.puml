@@ -1,0 +1,39 @@
+@startuml uc-22-ad
+!include ../_style.iuml
+|sch|Bộ lập lịch / Thủ quỹ, Kế toán
+|job|Nhắc nợ (pay.debt_reminder)
+|ntf|Thông báo
+|res|Cư dân
+|sch|
+start
+:Đến lịch hằng ngày (sau 00:30),
+hoặc bấm "Chạy nhắc nợ"
+(quyền payment.record);
+|job|
+:Khóa toàn cục để hai lần chạy
+không gửi trùng;
+:Đọc mốc pay.reminder_days
+(mặc định 1, 7, 14 ngày);
+:Lấy các căn có khoản quá hạn;
+while (Còn căn?) is ([còn])
+  if (Đạt mốc, Dư có chưa phủ nợ quá hạn,
+chưa nhắc mốc này,
+có người đứng tên gửi?) then ([đủ])
+    |ntf|
+    :Gửi thông báo "Nhắc thanh toán công nợ"
+    cho căn (kèm Web Push nếu đã bật);
+    |job|
+    :Ghi debt_reminder, audit
+    debt_reminder.send;
+    |res|
+    :Nhận nhắc nợ trong ứng dụng;
+    |job|
+  else ([không đủ])
+    :Bỏ qua căn;
+  endif
+endwhile ([hết])
+|sch|
+:Nhận số căn đã nhắc và bỏ qua;
+note right: FR-PAY-09, BR-408\nChỉ thông báo, không cắt dịch vụ
+stop
+@enduml

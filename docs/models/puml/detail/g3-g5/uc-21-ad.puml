@@ -1,0 +1,56 @@
+@startuml uc-21-ad
+!include ../_style.iuml
+|kt|Kế toán / Thủ quỹ
+|api|API pay
+|db|Sổ cái và nhật ký
+|kt|
+start
+:Chuẩn bị tệp sao kê, tải lên
+(POST /files, purpose statement);
+:Gửi tệp kèm các dòng sao kê
+(POST /statement-imports);
+note right: FR-PAY-07\nWeb chưa có màn hình, gọi qua API
+|api|
+if (Tệp này đã nhập?) then ([rồi])
+  :409 STATEMENT_ALREADY_IMPORTED;
+  stop
+endif
+-> [chưa];
+:Gợi ý căn khi mô tả chứa đúng một
+mã căn của tòa (suggested), còn lại unmatched;
+|kt|
+:Xem từng dòng, xác nhận ghi
+(chọn lại căn nếu cần);
+|api|
+if (Dòng đã confirmed hoặc ignored?) then ([có])
+  :409 STATEMENT_LINE_HANDLED;
+  stop
+endif
+-> [chưa xử lý];
+|db|
+:Ghi thu như UC-20
+(cảnh báo trùng vẫn áp dụng);
+if (Có căn (chọn hoặc gợi ý)?) then ([có])
+  :Gạch nợ, thừa thành Dư có;
+else ([không])
+  :Giao dịch chưa định danh,
+  không đổi công nợ;
+  note right: FR-PAY-04, EX-401
+  |kt|
+  :Liên hệ, thu bằng chứng,
+  tải tệp chứng cứ;
+  :Gán căn kèm lý do
+  (POST /payments/{id}/assign);
+  |api|
+  if (Căn khác tòa, đã có căn\nhoặc đã gán?) then ([có])
+    :422 UNIT_BUILDING_MISMATCH
+    / 409 PAYMENT_ALREADY_ASSIGNED;
+    stop
+  endif
+  -> [hợp lệ];
+  |db|
+  :Ghi payment_assignment, gạch nợ,
+  audit payment.assign;
+endif
+stop
+@enduml

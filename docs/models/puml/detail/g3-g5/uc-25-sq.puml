@@ -1,0 +1,43 @@
+@startuml uc-25-sq
+!include ../_style.iuml
+hide footbox
+actor "Trưởng BQL /\nĐại diện BQT" as ap
+boundary "Điều chỉnh và hoàn tiền\n(AdjustmentPage)" as ui
+participant "AdjustmentController\nAdjustmentService" as svc
+participant "ApprovalPort" as apv
+participant "LedgerService\nPaymentCorrection" as led
+participant "NotificationPort" as ntf
+database "PostgreSQL" as db
+
+ap -> ui : Bấm "Duyệt đề nghị"
+ui -> svc : POST /api/v1/adjustments/{id}/approve\n(Idempotency-Key)
+activate svc
+svc -> db : BEGIN, khóa dòng adjustment
+svc -> apv : decide (bước đang chờ)
+alt người lập tự duyệt / bước đã xử lý
+  apv --> ui : 403 SEPARATION_OF_DUTIES\n/ 409 ADJUSTMENT_NOT_PENDING
+else còn bước BQT
+  apv --> svc : chainApproved = false
+  svc -> db : audit, COMMIT
+  svc --> ui : 200 pending_bqt
+else bước cuối
+  apv --> svc : chainApproved = true
+  svc -> led : ghi bút toán (khóa kỳ, khóa căn, kiểm lại)
+  alt điều kiện không còn đúng
+    led --> ui : 409 (ROLLBACK, đề nghị vẫn chờ)
+  else ghi được
+    led -> db : ledger_entry, payment_txn nếu đảo / hoàn
+    led -> ntf : announce cho căn liên quan
+    svc -> db : status = approved, audit\nadjustment.approve(_bqt), COMMIT
+    svc --> ui : 200 approved, bút toán
+  end
+end
+deactivate svc
+opt từ chối
+  ap -> ui : Bấm "Từ chối đề nghị", nhập lý do
+  ui -> svc : POST /api/v1/adjustments/{id}/reject
+  svc -> apv : decide (rejected, reason)
+  svc -> db : status = rejected, audit adjustment.reject
+  svc --> ui : 200 rejected
+end
+@enduml
