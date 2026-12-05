@@ -33,7 +33,7 @@ if (Còn bước BQT đang bật?) then ([có])
   :Trạng thái chờ Ban quản trị;
   |bqt|
   :Duyệt bước 2 (adjustment.approve_bqt);
-  note right: FR-PAY-13, D-018\nTừ chối thì chuỗi duyệt kết thúc
+  note right: FR-PAY-13\nTừ chối thì chuỗi duyệt kết thúc
   |api|
 else ([không])
 endif

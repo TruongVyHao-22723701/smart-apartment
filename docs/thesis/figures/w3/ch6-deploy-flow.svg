@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 430" width="880" height="430" font-family="Arial, Helvetica, sans-serif">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
+<rect width="880" height="430" fill="#FFFFFF"/>
+<text x="20" y="30" font-size="14" text-anchor="start" fill="#222" font-weight="bold">Lần đầu cho mỗi môi trường</text>
+<rect x="20" y="45" width="150" height="84" rx="6" fill="#E8F0FA" stroke="#4A6FA5" stroke-width="1.4"/>
+<text x="95.0" y="73.5" font-size="13" text-anchor="middle" fill="#222" font-weight="bold">Dựng image</text>
+<text x="95.0" y="91.5" font-size="13" text-anchor="middle" fill="#222">gắn thẻ theo</text>
+<text x="95.0" y="109.5" font-size="13" text-anchor="middle" fill="#222">mã commit</text>
+<polyline points="170,87 192,87" fill="none" stroke="#333" stroke-width="1.5" marker-end="url(#ah)"/>
+<rect x="192" y="45" width="150" height="84" rx="6" fill="#E8F0FA" stroke="#4A6FA5" stroke-width="1.4"/>
+<text x="267.0" y="73.5" font-size="13" text-anchor="middle" fill="#222" font-weight="bold">Chuẩn bị</text>
+<text x="267.0" y="91.5" font-size="13" text-anchor="middle" fill="#222">bật cơ sở dữ liệu,</text>
+<text x="267.0" y="109.5" font-size="13" text-anchor="middle" fill="#222">chạy migration</text>
+<polyline points="342,87 364,87" fill="none" stroke="#333" stroke-width="1.5" marker-end="url(#ah)"/>
+<rect x="364" y="45" width="150" height="84" rx="6" fill="#E8F0FA" stroke="#4A6FA5" stroke-width="1.4"/>
+<text x="439.0" y="73.5" font-size="13" text-anchor="middle" fill="#222" font-weight="bold">Bật lớp biên</text>
+<text x="439.0" y="91.5" font-size="13" text-anchor="middle" fill="#222">Caddy nhận</text>
+<text x="439.0" y="109.5" font-size="13" text-anchor="middle" fill="#222">HTTPS</text>
+<polyline points="514,87 536,87" fill="none" stroke="#333" stroke-width="1.5" marker-end="url(#ah)"/>
+<rect x="536" y="45" width="150" height="84" rx="6" fill="#E8F0FA" stroke="#4A6FA5" stroke-width="1.4"/>
+<text x="611.0" y="73.5" font-size="13" text-anchor="middle" fill="#222" font-weight="bold">Nạp dữ liệu</text>
+<text x="611.0" y="91.5" font-size="13" text-anchor="middle" fill="#222">tổng hợp</text>
+<text x="611.0" y="109.5" font-size="13" text-anchor="middle" fill="#222">một lần</text>
+<polyline points="686,87 708,87" fill="none" stroke="#333" stroke-width="1.5" marker-end="url(#ah)"/>
+<rect x="708" y="45" width="150" height="84" rx="6" fill="#E8F0FA" stroke="#4A6FA5" stroke-width="1.4"/>
+<text x="783.0" y="73.5" font-size="13" text-anchor="middle" fill="#222" font-weight="bold">Triển khai</text>
+<text x="783.0" y="91.5" font-size="13" text-anchor="middle" fill="#222">bật API</text>
+<text x="783.0" y="109.5" font-size="13" text-anchor="middle" fill="#222">và web</text>
+<text x="20" y="180" font-size="14" text-anchor="start" fill="#222" font-weight="bold">Các lần triển khai sau</text>
+<rect x="20" y="195" width="150" height="84" rx="6" fill="#EAF4EA" stroke="#4F8A4F" stroke-width="1.4"/>
+<text x="95.0" y="223.6" font-size="13" text-anchor="middle" fill="#222" font-weight="bold">Kéo image</text>
+<text x="95.0" y="241.6" font-size="13" text-anchor="middle" fill="#222">theo thẻ</text>
+<text x="95.0" y="259.6" font-size="13" text-anchor="middle" fill="#222">đã chọn</text>
+<polyline points="170,237 192,237" fill="none" stroke="#333" stroke-width="1.5" marker-end="url(#ah)"/>
+<rect x="192" y="195" width="150" height="84" rx="6" fill="#EAF4EA" stroke="#4F8A4F" stroke-width="1.4"/>
+<text x="267.0" y="223.6" font-size="13" text-anchor="middle" fill="#222" font-weight="bold">Kiểm sao lưu</text>
+<text x="267.0" y="241.6" font-size="13" text-anchor="middle" fill="#222">và sao lưu ngay</text>
+<text x="267.0" y="259.6" font-size="13" text-anchor="middle" fill="#222">(vận hành)</text>
+<polyline points="342,237 364,237" fill="none" stroke="#333" stroke-width="1.5" marker-end="url(#ah)"/>
+<rect x="364" y="195" width="150" height="84" rx="6" fill="#EAF4EA" stroke="#4F8A4F" stroke-width="1.4"/>
+<text x="439.0" y="223.6" font-size="13" text-anchor="middle" fill="#222" font-weight="bold">Migration</text>
+<text x="439.0" y="241.6" font-size="13" text-anchor="middle" fill="#222">chạy trước khi</text>
+<text x="439.0" y="259.6" font-size="13" text-anchor="middle" fill="#222">đổi phiên bản</text>
+<polyline points="514,237 536,237" fill="none" stroke="#333" stroke-width="1.5" marker-end="url(#ah)"/>
+<rect x="536" y="195" width="150" height="84" rx="6" fill="#EAF4EA" stroke="#4F8A4F" stroke-width="1.4"/>
+<text x="611.0" y="223.6" font-size="13" text-anchor="middle" fill="#222" font-weight="bold">Bật bản mới</text>
+<text x="611.0" y="241.6" font-size="13" text-anchor="middle" fill="#222">chờ kiểm tra</text>
+<text x="611.0" y="259.6" font-size="13" text-anchor="middle" fill="#222">sức khỏe đạt</text>
+<polyline points="686,237 708,237" fill="none" stroke="#333" stroke-width="1.5" marker-end="url(#ah)"/>
+<rect x="708" y="195" width="150" height="84" rx="6" fill="#EAF4EA" stroke="#4F8A4F" stroke-width="1.4"/>
+<text x="783.0" y="223.6" font-size="13" text-anchor="middle" fill="#222" font-weight="bold">Ghi lịch sử</text>
+<text x="783.0" y="241.6" font-size="13" text-anchor="middle" fill="#222">thẻ đã chạy</text>
+<text x="783.0" y="259.6" font-size="13" text-anchor="middle" fill="#222">trên máy chủ</text>
+<rect x="250" y="330" width="380" height="76" rx="6" fill="#FBF1E0" stroke="#A87A2A" stroke-width="1.4"/>
+<text x="440.0" y="354.6" font-size="13" text-anchor="middle" fill="#222" font-weight="bold">Quay lui</text>
+<text x="440.0" y="372.6" font-size="13" text-anchor="middle" fill="#222">đưa API và web về một thẻ đã từng chạy,</text>
+<text x="440.0" y="390.6" font-size="13" text-anchor="middle" fill="#222">không đảo ngược migration</text>
+<polyline points="783,279 783,368 630,368" fill="none" stroke="#333" stroke-width="1.5" marker-end="url(#ah)" stroke-dasharray="5,4"/>
+<text x="790" y="395" font-size="13" text-anchor="middle" fill="#222">khi cần</text>
+</svg>

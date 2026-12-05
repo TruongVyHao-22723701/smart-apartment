@@ -317,6 +317,10 @@ def table_xml(rows: list[list[str]], ctx: Ctx, widths: list[int] | None = None) 
         lens = [min(max(l, 4), 60) for l in lens]
         s = sum(lens)
         widths = [max(700, int(total * l / s)) for l in lens]
+        # take the overflow caused by the 700 floor from the wider columns, not from the last one
+        over, slack = sum(widths) - total, sum(w - 700 for w in widths)
+        if over > 0 and slack > 0:
+            widths = [w - over * (w - 700) // slack for w in widths]
         widths[-1] = total - sum(widths[:-1])
     grid = "".join(f'<w:gridCol w:w="{w}"/>' for w in widths)
     out = [f'<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:w="{total}" w:type="dxa"/><w:jc w:val="center"/>'

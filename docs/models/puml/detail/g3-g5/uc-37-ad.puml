@@ -50,6 +50,6 @@ else ([đạt])
 endif
 |guard|
 :Xem kết quả; màn hình tự về quét sau 3 giây
-(không mở cửa, barrier: D-010);
+(không điều khiển cửa, barrier);
 stop
 @enduml

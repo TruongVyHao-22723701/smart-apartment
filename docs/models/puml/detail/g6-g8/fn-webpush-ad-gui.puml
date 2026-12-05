@@ -17,7 +17,7 @@ hoặc không có đăng ký])
 else ([có thiết bị])
 endif
 :Dựng nội dung chung theo chủ đề
-report / debt / urgent, không PII (D-022, D-135);
+report / debt / urgent, không PII;
 |Dịch vụ push của trình duyệt|
 :Nhận bản tin mã hóa VAPID,
 TTL 24 giờ, hết hạn gửi 5 giây;
