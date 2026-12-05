@@ -83,3 +83,6 @@ export const JOB_ISSUE_DONE = 'fee.issue_done';
 /** FR-FEE-09 (PROPOSAL, default `issue_rest`): what to do with a notice that has no closing reading. */
 export const MISSING_READING_POLICY_KEY = 'fee.missing_reading_policy';
 export type MissingReadingPolicy = 'issue_rest' | 'hold';
+
+/** Days from the cutoff (draft) or from a late release (L-14) to the due date. */
+export const DUE_DAYS_KEY = 'fee.due_days';

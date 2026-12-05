@@ -14,10 +14,8 @@ import { BillingPeriodReader } from '../mtr';
 import { LedgerService } from '../pay';
 import { UnitAreaReader } from '../res';
 import { FeeCalculator } from './fee.calculator';
-import { CHUNK_SIZE, JOB_DRAFT, JOB_DRAFT_CHUNK, addDays } from './fee.common';
+import { CHUNK_SIZE, DUE_DAYS_KEY, JOB_DRAFT, JOB_DRAFT_CHUNK, addDays } from './fee.common';
 import { recomputeTotal } from './notice.service';
-
-const DUE_DAYS_KEY = 'fee.due_days';
 
 /** Dedupe key of one draft run of a batch (SEQ-F5): a rerun bumps the batch version, so it gets a new key. */
 export const draftDedupeKey = (batchId: string, version: number, chunk?: number): string =>

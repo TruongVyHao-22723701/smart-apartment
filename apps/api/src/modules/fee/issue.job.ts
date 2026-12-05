@@ -14,10 +14,12 @@ import { BillingPeriodReader } from '../mtr';
 import { KIND_FEE, NotificationPort, noticeScope } from '../ntf';
 import { LedgerService } from '../pay';
 import {
+  DUE_DAYS_KEY,
   JOB_ISSUE,
   JOB_ISSUE_CHUNK,
   JOB_ISSUE_DONE,
   MISSING_READING_POLICY_KEY,
+  addDays,
   dateText,
   type MissingReadingPolicy,
 } from './fee.common';
@@ -37,6 +39,21 @@ export const issueChunkSize = (): number => {
 
 export const issueChunkKey = (parentId: string, k: number) => `fee.issue_chunk:${parentId}:${k}`;
 export const issueDoneKey = (parentId: string, n: number) => `fee.issue_done:${parentId}:${n}`;
+
+/** A notice that has just become `issued` and still has to be posted. */
+interface IssuedNotice {
+  id: string;
+  unit_id: string;
+  building_id: string;
+  period_id: string;
+  total_vnd: string | number;
+  due_date: string;
+}
+
+interface Posted {
+  receivables: number;
+  creditAppliedVnd: number;
+}
 
 interface BatchState {
   id: string;
@@ -204,41 +221,14 @@ export class IssueJobs implements OnModuleInit {
     const result = { issued: 0, receivables: 0, credit_applied_vnd: 0, announced: 0, held: 0 };
     result.held = policy === 'hold' ? peek.length - issued.length : 0;
     for (const notice of issued) {
-      const lines = await tx.db
-        .selectFrom('fee_notice_line')
-        .select(['id', 'fee_type_id', 'amount_vnd'])
-        .where('notice_id', '=', notice.id)
-        .orderBy('id')
-        .execute();
-      const due = String(notice.due_date);
-      for (const line of lines) {
-        const posted = await this.ledger.postReceivable(tx, {
-          unitId: notice.unit_id,
-          buildingId: notice.building_id,
-          periodId: notice.period_id,
-          feeTypeId: line.fee_type_id,
-          noticeLineId: line.id,
-          amountVnd: Number(line.amount_vnd),
-          dueDate: due,
-          postedBy: requestedBy,
-        });
-        if (posted.created) result.receivables += 1;
-      }
-      const credit = await this.ledger.applyCredit(tx, {
-        unitId: notice.unit_id,
-        buildingId: notice.building_id,
-        periodId: notice.period_id,
-        postedBy: requestedBy,
-      });
-      result.credit_applied_vnd += credit.appliedVnd;
-      await this.notifications.announce(tx, {
-        kind: KIND_FEE,
-        scope: noticeScope.unit(notice.unit_id),
-        title: `Thông báo phí kỳ ${period.code}`,
-        body: `Tổng số tiền ${Number(notice.total_vnd).toLocaleString('vi-VN')} đồng, hạn thanh toán ${due}. Đây không phải hóa đơn thuế.`,
-        createdBy: requestedBy,
-        feeNoticeId: notice.id,
-      });
+      const posted = await this.post(
+        tx,
+        { ...notice, due_date: String(notice.due_date) },
+        period.code,
+        requestedBy,
+      );
+      result.receivables += posted.receivables;
+      result.credit_applied_vnd += posted.creditAppliedVnd;
       result.announced += 1;
       result.issued += 1;
     }
@@ -251,6 +241,102 @@ export class IssueJobs implements OnModuleInit {
       after: { chunk: Number(job.payload.chunk), ...result },
     });
     return result;
+  }
+
+  /** Money side of one issued notice: receivables, Dư có offset, resident notice. Caller holds the period and unit locks. */
+  private async post(
+    tx: TxContext,
+    notice: IssuedNotice,
+    periodCode: string,
+    by: string,
+  ): Promise<Posted> {
+    const lines = await tx.db
+      .selectFrom('fee_notice_line')
+      .select(['id', 'fee_type_id', 'amount_vnd'])
+      .where('notice_id', '=', notice.id)
+      .orderBy('id')
+      .execute();
+    let receivables = 0;
+    for (const line of lines) {
+      const posted = await this.ledger.postReceivable(tx, {
+        unitId: notice.unit_id,
+        buildingId: notice.building_id,
+        periodId: notice.period_id,
+        feeTypeId: line.fee_type_id,
+        noticeLineId: line.id,
+        amountVnd: Number(line.amount_vnd),
+        dueDate: notice.due_date,
+        postedBy: by,
+      });
+      if (posted.created) receivables += 1;
+    }
+    const credit = await this.ledger.applyCredit(tx, {
+      unitId: notice.unit_id,
+      buildingId: notice.building_id,
+      periodId: notice.period_id,
+      postedBy: by,
+    });
+    await this.notifications.announce(tx, {
+      kind: KIND_FEE,
+      scope: noticeScope.unit(notice.unit_id),
+      title: `Thông báo phí kỳ ${periodCode}`,
+      body: `Tổng số tiền ${Number(notice.total_vnd).toLocaleString('vi-VN')} đồng, hạn thanh toán ${notice.due_date}. Đây không phải hóa đơn thuế.`,
+      createdBy: by,
+      feeNoticeId: notice.id,
+    });
+    return { receivables, creditAppliedVnd: credit.appliedVnd };
+  }
+
+  /**
+   * L-14 (FR-FEE-09, EX-301): issues the one notice that policy `hold` left behind in an `issued` batch, or returns
+   * null when the notice is not such a notice. Lines and amounts stay as approved with the batch (no water for the
+   * missing period, BR-206). The due date is the later of the approved one and today + `fee.due_days` (the version in
+   * force at the period's cutoff, as the draft used), so a late release is never born overdue.
+   * Caller holds the period (shared), unit and notice locks and has checked that the period is open.
+   */
+  async releaseHeld(
+    tx: TxContext,
+    noticeId: string,
+    by: string,
+  ): Promise<(Posted & { dueDate: string; approvedDueDate: string | null }) | null> {
+    const notice = await tx.db
+      .selectFrom('fee_notice as n')
+      .innerJoin('fee_batch as b', 'b.id', 'n.batch_id')
+      .select([
+        'n.id',
+        'n.unit_id',
+        'n.building_id',
+        'n.period_id',
+        'n.total_vnd',
+        'n.status',
+        'n.missing_reading',
+        dateText('n.due_date').as('due_date'),
+        'b.status as batch_status',
+      ])
+      .where('n.id', '=', noticeId)
+      .executeTakeFirst();
+    if (
+      !notice ||
+      notice.batch_status !== 'issued' ||
+      !notice.missing_reading ||
+      (notice.status !== 'pending_review' && notice.status !== 'pending_bqt')
+    ) {
+      return null;
+    }
+    const period = await this.periods.get(tx, notice.period_id);
+    if (!period) return null;
+    const days = await this.config.int(tx, DUE_DAYS_KEY, period.cutoffDate, notice.building_id);
+    const approvedDueDate = notice.due_date === null ? null : String(notice.due_date);
+    const fromToday = addDays(this.clock.today(), days);
+    const dueDate =
+      approvedDueDate !== null && approvedDueDate > fromToday ? approvedDueDate : fromToday;
+    await tx.db
+      .updateTable('fee_notice')
+      .set({ status: 'issued', issued_at: this.clock.now(), issued_by: by, due_date: dueDate })
+      .where('id', '=', notice.id)
+      .execute();
+    const posted = await this.post(tx, { ...notice, due_date: dueDate }, period.code, by);
+    return { ...posted, dueDate, approvedDueDate };
   }
 
   async finalize(tx: TxContext, job: ClaimedJob): Promise<JobResult> {
