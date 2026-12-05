@@ -6,7 +6,7 @@ Nhóm này giữ dữ liệu gốc về ai ở căn nào, căn hộ nào tồn t
 
 #### UC-01: Khai báo, tạo quan hệ cư trú
 
-Hành chính lập quan hệ cư trú giữa một cá nhân và một căn hộ từ hồ sơ cư dân cung cấp. [@tab:uc01] đặc tả use case, [@fig:uc01-ad] và [@fig:uc01-sq] cho thấy luồng hoạt động và trình tự xử lý.
+Hành chính lập quan hệ cư trú giữa một cá nhân và một căn hộ từ hồ sơ cư dân cung cấp. [@tab:uc01] đặc tả use case, [@fig:uc01-ad] cho thấy luồng hoạt động.
 
 Bảng: Đặc tả use case UC-01 {#tab:uc01}
 | Mục | Nội dung |
@@ -19,17 +19,16 @@ Bảng: Đặc tả use case UC-01 {#tab:uc01}
 | Ngoại lệ | Ngày không hợp lệ, hoặc ghi chú đồng sở hữu đặt cho người không phải chủ, bị từ chối. Căn hoặc cá nhân ngoài phạm vi tòa được báo là không tìm thấy. Chồng chủ sở hữu mà thiếu ghi chú đồng sở hữu ở cả hai bên thì bị chặn và chuyển Trưởng/phó BQL |
 | Hậu điều kiện | Quan hệ ở trạng thái chờ duyệt, chưa cấp quyền nào trên ứng dụng; thao tác được ghi nhật ký |
 | Quy trình nghiệp vụ | P-01 Khai báo và biến động cư trú ([@fig:bp01]) |
+| Thiết kế tuần tự | [@fig:uc01-sq] |
 | Yêu cầu liên quan | FR-RES-02, FR-RES-06, FR-RES-09; BR-101, BR-103, BR-104, BR-105 |
 
 ![Hoạt động UC-01 lập quan hệ cư trú ở trạng thái chờ duyệt](../../diagrams/detail/png/uc-01-ad.png){#fig:uc01-ad}
-
-![Trình tự UC-01 tạo quan hệ cư trú và yêu cầu duyệt](../../diagrams/detail/png/uc-01-sq.png){#fig:uc01-sq}
 
 Quan hệ mới tạo chưa mở quyền cho cư dân, vì quyền chỉ có hiệu lực sau khi một người khác duyệt và từ ngày bắt đầu. Một căn có thể có nhiều quan hệ cùng lúc và một người có thể gắn với nhiều căn. Riêng trường hợp hai chủ sở hữu chồng thời gian phải có ghi chú đồng sở hữu, để tránh ghi nhầm hai chủ khác nhau cho cùng một căn.
 
 #### UC-02: Duyệt hoặc từ chối quan hệ cư trú
 
-Trưởng hoặc phó ban quản lý quyết định các quan hệ đang chờ, và đây là bước mở quyền cư dân. Đặc tả nằm ở [@tab:uc02], luồng hoạt động ở [@fig:uc02ad] của chương 4 và trình tự ở [@fig:uc02-sq].
+Trưởng hoặc phó ban quản lý quyết định các quan hệ đang chờ, và đây là bước mở quyền cư dân. Đặc tả nằm ở [@tab:uc02], luồng hoạt động ở [@fig:uc02-ad].
 
 Bảng: Đặc tả use case UC-02 {#tab:uc02}
 | Mục | Nội dung |
@@ -42,15 +41,16 @@ Bảng: Đặc tả use case UC-02 {#tab:uc02}
 | Ngoại lệ | Vai không được duyệt bị từ chối. Từ chối mà không nhập lý do bị chặn. Quan hệ không còn chờ duyệt thì báo xung đột trạng thái. Người lập tự duyệt bị chặn |
 | Hậu điều kiện | Quan hệ ở trạng thái hiệu lực hoặc bị từ chối; quyết định lưu cùng người duyệt và thời điểm |
 | Quy trình nghiệp vụ | P-01 Khai báo và biến động cư trú ([@fig:bp01]) |
+| Thiết kế tuần tự | [@fig:uc02-sq] |
 | Yêu cầu liên quan | FR-RES-03, FR-AUTH-04; BR-105, BR-111 |
 
-![Trình tự UC-02 duyệt hoặc từ chối quan hệ cư trú](../../diagrams/detail/png/uc-02-sq.png){#fig:uc02-sq}
+![Luồng hoạt động UC-02 duyệt hoặc từ chối quan hệ cư trú](../../diagrams/detail/png/uc-02-ad.png){#fig:uc02-ad}
 
 Quy tắc tách người lập và người duyệt luôn bật cho quan hệ cư trú, nên Hành chính không thể tự mở quyền cho hồ sơ mình nhập. Hệ thống khóa dòng quan hệ trước khi kiểm trạng thái, do đó hai người duyệt cùng lúc không thể cùng ghi quyết định. Chỉ Trưởng/phó BQL có quyền ở bước này.
 
 #### UC-03: Kết thúc quan hệ, thu hồi quyền, đổi chủ hoặc người thuê
 
-Khi cư dân chuyển đi, hệ thống kết thúc quan hệ theo ngày và thu hồi những quyền gắn với quan hệ đó. [@tab:uc03] mô tả các bước, còn [@fig:uc03-ad] và [@fig:uc03-sq] thể hiện hai trường hợp kết thúc ngay và kết thúc theo lịch.
+Khi cư dân chuyển đi, hệ thống kết thúc quan hệ theo ngày và thu hồi những quyền gắn với quan hệ đó. [@tab:uc03] mô tả các bước, còn [@fig:uc03-ad] thể hiện hai trường hợp kết thúc ngay và kết thúc theo lịch.
 
 Bảng: Đặc tả use case UC-03 {#tab:uc03}
 | Mục | Nội dung |
@@ -63,17 +63,16 @@ Bảng: Đặc tả use case UC-03 {#tab:uc03}
 | Ngoại lệ | Quan hệ không còn hiệu lực, ngày trước ngày bắt đầu hoặc kéo dài quan hệ đã quá hạn thì bị từ chối. Hồi tố mà thiếu lý do bị chặn |
 | Hậu điều kiện | Quan hệ kết thúc, lịch sử giữ nguyên; công nợ vẫn thuộc căn hộ |
 | Quy trình nghiệp vụ | P-01 Khai báo và biến động cư trú ([@fig:bp01]) |
+| Thiết kế tuần tự | [@fig:uc03-sq] |
 | Yêu cầu liên quan | FR-RES-04, FR-RES-05, FR-RES-07, FR-RES-10; BR-102, BR-106, BR-107 |
 
 ![Hoạt động UC-03 kết thúc quan hệ và thu hồi quyền liên quan](../../diagrams/detail/png/uc-03-ad.png){#fig:uc03-ad}
-
-![Trình tự UC-03 kết thúc quan hệ và phát sự kiện thu hồi](../../diagrams/detail/png/uc-03-sq.png){#fig:uc03-sq}
 
 Thu hồi quyền được gắn với sự kiện kết thúc cư trú, nên người thực hiện không phải nhớ khóa từng chức năng. Xe chờ duyệt bị từ chối, xe đang hiệu lực kết thúc và thẻ đang cấp hết hiệu lực. Khi kết thúc hồi tố, hệ thống lưu lý do nhưng chưa tự đề nghị điều chỉnh phí; việc đó kế toán thực hiện qua UC-24.
 
 #### UC-04: Quản lý dự án, tòa, tầng, căn hộ
 
-Ban quản lý duy trì danh sách căn hộ cùng diện tích và loại diện tích, là đầu vào của phí quản lý. Use case được đặc tả ở [@tab:uc04] và mô hình hóa bằng [@fig:uc04-ad], [@fig:uc04-sq].
+Ban quản lý duy trì danh sách căn hộ cùng diện tích và loại diện tích, là đầu vào của phí quản lý. Use case được đặc tả ở [@tab:uc04] và mô hình hóa bằng [@fig:uc04-ad].
 
 Bảng: Đặc tả use case UC-04 {#tab:uc04}
 | Mục | Nội dung |
@@ -86,17 +85,16 @@ Bảng: Đặc tả use case UC-04 {#tab:uc04}
 | Ngoại lệ | Không có quyền trên tòa bị từ chối. Mã căn đã tồn tại trong tòa thì báo trùng. Yêu cầu sửa không có trường nào bị từ chối. Căn không tồn tại hoặc ngoài phạm vi được báo là không tìm thấy |
 | Hậu điều kiện | Danh sách căn được cập nhật và có dấu vết trong nhật ký |
 | Quy trình nghiệp vụ | P-01 Khai báo và biến động cư trú ([@fig:bp01]) |
+| Thiết kế tuần tự | [@fig:uc04-sq] |
 | Yêu cầu liên quan | FR-RES-01; BR-110, BR-302 |
 
 ![Hoạt động UC-04 thêm và sửa căn hộ](../../diagrams/detail/png/uc-04-ad.png){#fig:uc04-ad}
-
-![Trình tự UC-04 gọi giao diện không gian và căn hộ](../../diagrams/detail/png/uc-04-sq.png){#fig:uc04-sq}
 
 Hệ thống hiện chỉ cho tạo và sửa căn hộ; dự án và tòa được nạp từ dữ liệu khởi tạo, tầng là một thuộc tính của căn. Căn thiếu loại diện tích vẫn lưu được nhưng sẽ bị chặn khi lập phí (UC-15). Vì vậy dữ liệu căn cần được hoàn thiện trước kỳ phí đầu tiên.
 
 #### UC-05: Rà soát danh sách cư dân định kỳ
 
-Hệ thống nhắc Hành chính đối chiếu danh sách cư dân của từng tòa theo chu kỳ ba tháng. [@tab:uc05] tóm tắt luồng, [@fig:uc05-ad] và [@fig:uc05-sq] vẽ việc nền sinh cảnh báo và bước xác nhận.
+Hệ thống nhắc Hành chính đối chiếu danh sách cư dân của từng tòa theo chu kỳ ba tháng. [@tab:uc05] tóm tắt luồng, [@fig:uc05-ad] vẽ việc nền sinh cảnh báo và bước xác nhận.
 
 Bảng: Đặc tả use case UC-05 {#tab:uc05}
 | Mục | Nội dung |
@@ -109,17 +107,16 @@ Bảng: Đặc tả use case UC-05 {#tab:uc05}
 | Ngoại lệ | Lần rà soát gần nhất chưa quá ba tháng thì tòa được bỏ qua. Người không có quyền tạo quan hệ cư trú bị từ chối. Tòa ngoài phạm vi được báo là không tìm thấy |
 | Hậu điều kiện | Lần rà soát được ghi nhật ký và chu kỳ mới bắt đầu |
 | Quy trình nghiệp vụ | P-01 Khai báo và biến động cư trú ([@fig:bp01]) |
+| Thiết kế tuần tự | [@fig:uc05-sq] |
 | Yêu cầu liên quan | FR-RES-08; BR-108 |
 
 ![Hoạt động UC-05 nhắc và hoàn thành rà soát danh sách cư dân](../../diagrams/detail/png/uc-05-ad.png){#fig:uc05-ad}
-
-![Trình tự UC-05 việc nền nhắc rà soát và xác nhận hoàn thành](../../diagrams/detail/png/uc-05-sq.png){#fig:uc05-sq}
 
 Cảnh báo chỉ sinh một lần mỗi chu kỳ để tránh lặp lại trong hộp thư của Hành chính. Bước xác nhận hiện mới có ở giao diện lập trình, trên web chưa có nút bấm. Việc nhắc khi dữ liệu thay đổi, được nêu trong yêu cầu, cũng chưa được hiện thực.
 
 #### UC-06: Đăng ký, ngừng xe và thẻ
 
-Cư dân đăng ký xe cho căn mình đang ở và có thể gửi kèm yêu cầu cấp thẻ. [@tab:uc06] đặc tả use case, đi cùng [@fig:uc06-ad] và [@fig:uc06-sq].
+Cư dân đăng ký xe cho căn mình đang ở và có thể gửi kèm yêu cầu cấp thẻ. [@tab:uc06] đặc tả use case, đi cùng [@fig:uc06-ad].
 
 Bảng: Đặc tả use case UC-06 {#tab:uc06}
 | Mục | Nội dung |
@@ -132,17 +129,16 @@ Bảng: Đặc tả use case UC-06 {#tab:uc06}
 | Ngoại lệ | Không có quan hệ hiệu lực tại căn thì báo không tìm thấy. Nhiều quan hệ cùng căn chưa xác định được, hoặc ngày hiệu lực trước ngày bắt đầu cư trú, bị chặn. Biển số trùng hoặc vượt giới hạn xe của căn chỉ gắn cảnh báo, không chặn |
 | Hậu điều kiện | Xe ở trạng thái chờ duyệt, có cảnh báo nếu cần |
 | Quy trình nghiệp vụ | P-15 Đăng ký và ngừng xe, thẻ ([@fig:bp15]) |
+| Thiết kế tuần tự | [@fig:uc06-sq] |
 | Yêu cầu liên quan | FR-RES-11, FR-RES-13, FR-RES-14; BR-601, BR-602, BR-606 |
 
 ![Hoạt động UC-06 cư dân đăng ký xe và yêu cầu thẻ](../../diagrams/detail/png/uc-06-ad.png){#fig:uc06-ad}
-
-![Trình tự UC-06 đăng ký xe và tạo bước duyệt](../../diagrams/detail/png/uc-06-sq.png){#fig:uc06-sq}
 
 Biển số trùng và vượt giới hạn là tình huống cần người xem xét, nên hệ thống chỉ ghi cảnh báo để Hành chính quyết định ở bước duyệt. Yêu cầu cấp thẻ hiện chỉ để lại dấu vết trong nhật ký, chưa thành một bản ghi theo dõi riêng. Cư dân cũng chưa tự ngừng được xe của mình trên ứng dụng.
 
 #### UC-07: Duyệt xe và thẻ, khóa, báo mất, cấp lại
 
-Ban quản lý duyệt đăng ký xe và quản lý vòng đời của thẻ gắn với xe. [@tab:uc07] đặc tả use case, [@fig:uc07-ad] vẽ phần xe, [@fig:uc07-ad-the] vẽ phần thẻ và [@fig:uc07-sq] vẽ trình tự.
+Ban quản lý duyệt đăng ký xe và quản lý vòng đời của thẻ gắn với xe. [@tab:uc07] đặc tả use case, [@fig:uc07-ad] vẽ phần xe, còn [@fig:uc07-ad-the] vẽ phần thẻ.
 
 Bảng: Đặc tả use case UC-07 {#tab:uc07}
 | Mục | Nội dung |
@@ -155,19 +151,18 @@ Bảng: Đặc tả use case UC-07 {#tab:uc07}
 | Ngoại lệ | Xe không còn chờ duyệt, hoặc người lập tự duyệt, bị chặn. Từ chối thiếu lý do bị chặn. Ngày ngừng ở tương lai hoặc trước ngày hiệu lực bị từ chối. Trạng thái thẻ không cho phép thao tác thì báo xung đột |
 | Hậu điều kiện | Xe và thẻ ở trạng thái mới, mọi thao tác có nhật ký |
 | Quy trình nghiệp vụ | P-15 Đăng ký và ngừng xe, thẻ ([@fig:bp15]) |
+| Thiết kế tuần tự | [@fig:uc07-sq] |
 | Yêu cầu liên quan | FR-RES-11, FR-RES-12; BR-603, BR-604, BR-609 |
 
 ![Hoạt động UC-07 duyệt, từ chối và ngừng xe](../../diagrams/detail/png/uc-07-ad.png){#fig:uc07-ad}
 
 ![Hoạt động UC-07 cấp, khóa, báo mất và cấp lại thẻ](../../diagrams/detail/png/uc-07-ad-the.png){#fig:uc07-ad-the}
 
-![Trình tự UC-07 các thao tác trên xe và thẻ](../../diagrams/detail/png/uc-07-sq.png){#fig:uc07-sq}
-
 Thẻ trong hệ thống chỉ là bản ghi trạng thái, hệ thống không gọi tới thiết bị đọc thẻ nên việc khóa thẻ vật lý phải làm ở hệ thống kiểm soát cửa. Cấp lại không sửa thẻ cũ mà tạo bản ghi mới có liên kết, nhờ đó tra được chuỗi thẻ của một xe. Số xe còn hiệu lực tại ngày chốt kỳ được dùng để tính phí gửi xe.
 
 #### UC-08: Tra cứu xe và thẻ (chỉ đọc)
 
-Bảo vệ tại chốt tra biển số để biết xe có đăng ký hợp lệ hay không. [@tab:uc08] đặc tả use case, kèm [@fig:uc08-ad] và [@fig:uc08-sq].
+Bảo vệ tại chốt tra biển số để biết xe có đăng ký hợp lệ hay không. [@tab:uc08] đặc tả use case, kèm [@fig:uc08-ad].
 
 Bảng: Đặc tả use case UC-08 {#tab:uc08}
 | Mục | Nội dung |
@@ -180,17 +175,16 @@ Bảng: Đặc tả use case UC-08 {#tab:uc08}
 | Ngoại lệ | Không có quyền tra cứu bị từ chối. Mọi thao tác ghi trên dữ liệu xe bị từ chối |
 | Hậu điều kiện | Không dữ liệu nào bị thay đổi |
 | Quy trình nghiệp vụ | P-15 Đăng ký và ngừng xe, thẻ ([@fig:bp15]) |
+| Thiết kế tuần tự | [@fig:uc08-sq] |
 | Yêu cầu liên quan | FR-RES-15, FR-AUTH-06; BR-608 |
 
 ![Hoạt động UC-08 bảo vệ tra cứu xe và thẻ](../../diagrams/detail/png/uc-08-ad.png){#fig:uc08-ad}
-
-![Trình tự UC-08 truy vấn theo biển số trong phạm vi tòa](../../diagrams/detail/png/uc-08-sq.png){#fig:uc08-sq}
 
 Kết quả chỉ gồm những trường cần cho việc kiểm tra tại cổng, không có tên, số điện thoại hay công nợ của cư dân. Giới hạn theo tòa được áp ngay trong truy vấn nên bảo vệ tòa này không dò được xe của tòa khác. Việc cho xe vào hay không vẫn do bảo vệ quyết định.
 
 #### UC-09: Quản lý tài khoản, vai trò, phạm vi
 
-Quản trị hệ thống tạo tài khoản và gán vai trò nhân sự theo phạm vi, tách khỏi quyền cư dân. Use case được tóm tắt ở [@tab:uc09]; [@fig:uc09-ad] vẽ phần tài khoản, [@fig:uc09-ad-vai] phần vai trò và [@fig:uc09-sq] trình tự.
+Quản trị hệ thống tạo tài khoản và gán vai trò nhân sự theo phạm vi, tách khỏi quyền cư dân. Use case được tóm tắt ở [@tab:uc09]; [@fig:uc09-ad] vẽ phần tài khoản, [@fig:uc09-ad-vai] vẽ phần vai trò.
 
 Bảng: Đặc tả use case UC-09 {#tab:uc09}
 | Mục | Nội dung |
@@ -203,19 +197,18 @@ Bảng: Đặc tả use case UC-09 {#tab:uc09}
 | Ngoại lệ | Trùng tên đăng nhập bị từ chối. Tự đặt lại mật khẩu của mình qua chức năng quản trị hoặc tự gán vai cho mình bị chặn. Không gán tay vai cư dân. Vai quản trị và vai đại diện BQT chỉ gán phạm vi toàn dự án. Không cho khóa hoặc thu hồi quản trị hệ thống cuối cùng |
 | Hậu điều kiện | Tài khoản hoặc vai trò được cập nhật, phiên cũ bị thu hồi, có nhật ký |
 | Quy trình nghiệp vụ | P-01 Khai báo và biến động cư trú ([@fig:bp01]) |
+| Thiết kế tuần tự | [@fig:uc09-sq] |
 | Yêu cầu liên quan | FR-AUTH-01, FR-AUTH-02, FR-AUTH-04, FR-AUTH-05, FR-AUTH-07; BR-103, BR-105 |
 
 ![Hoạt động UC-09 tạo tài khoản, đặt lại mật khẩu, khóa và mở khóa](../../diagrams/detail/png/uc-09-ad.png){#fig:uc09-ad}
 
 ![Hoạt động UC-09 gán và thu hồi vai trò theo phạm vi](../../diagrams/detail/png/uc-09-ad-vai.png){#fig:uc09-ad-vai}
 
-![Trình tự UC-09 quản trị tài khoản và vai trò](../../diagrams/detail/png/uc-09-sq.png){#fig:uc09-sq}
-
 Quyền cư dân đi theo quan hệ cư trú, còn vai nhân sự được gán tay theo phạm vi, nên hai nguồn quyền không lẫn vào nhau. Thu hồi phiên ngay sau mỗi thay đổi bảo đảm quyền mới có hiệu lực mà không chờ phiên cũ hết hạn. Hệ thống chưa có xác thực nhiều yếu tố cho tài khoản quản trị.
 
 #### UC-10: Đăng nhập và xem dữ liệu căn của mình
 
-Cư dân đăng nhập rồi chỉ xem được dữ liệu của những căn mà mình có quan hệ. [@tab:uc10] đặc tả use case, [@fig:uc10-ad] vẽ đăng nhập, [@fig:uc10-ad-xem] vẽ bước xem dữ liệu và [@fig:uc10-sq] vẽ trình tự.
+Cư dân đăng nhập rồi chỉ xem được dữ liệu của những căn mà mình có quan hệ. [@tab:uc10] đặc tả use case, [@fig:uc10-ad] vẽ đăng nhập, còn [@fig:uc10-ad-xem] vẽ bước xem dữ liệu.
 
 Bảng: Đặc tả use case UC-10 {#tab:uc10}
 | Mục | Nội dung |
@@ -228,13 +221,12 @@ Bảng: Đặc tả use case UC-10 {#tab:uc10}
 | Ngoại lệ | Quá giới hạn tần suất thì tạm từ chối. Sai mật khẩu, tài khoản bị khóa hoặc ngừng chỉ nhận một thông báo chung; sai năm lần thì khóa tạm 15 phút. Mật khẩu mới yếu hoặc trùng mật khẩu cũ bị từ chối. Phiên hết hạn hoặc bị thu hồi phải đăng nhập lại. Yêu cầu dữ liệu căn khác được báo là không tìm thấy |
 | Hậu điều kiện | Có phiên hợp lệ; dữ liệu trả về giới hạn theo quan hệ cư trú |
 | Quy trình nghiệp vụ | P-01 Khai báo và biến động cư trú ([@fig:bp01]) |
+| Thiết kế tuần tự | [@fig:uc10-sq] |
 | Yêu cầu liên quan | FR-AUTH-01, FR-AUTH-02, FR-AUTH-03, FR-AUTH-06; BR-103 |
 
 ![Hoạt động UC-10 đăng nhập, khóa tạm và đổi mật khẩu bắt buộc](../../diagrams/detail/png/uc-10-ad.png){#fig:uc10-ad}
 
 ![Hoạt động UC-10 xem dữ liệu căn của mình và chặn căn khác](../../diagrams/detail/png/uc-10-ad-xem.png){#fig:uc10-ad-xem}
-
-![Trình tự UC-10 đăng nhập, lấy phiên và đọc lịch sử cư trú](../../diagrams/detail/png/uc-10-sq.png){#fig:uc10-sq}
 
 Thông báo lỗi đăng nhập được giữ chung chung để người dò mật khẩu không biết tên đăng nhập nào tồn tại. Truy cập căn khác trả kết quả «không tìm thấy», nên phản hồi không tiết lộ căn đó có dữ liệu hay không. Mọi thao tác ghi còn phải kèm mã chống giả mạo yêu cầu (CSRF).
 
@@ -244,7 +236,7 @@ Nhóm này đi từ tham số tính phí, qua chỉ số nước của từng k�
 
 #### UC-11: Cấu hình tham số có ngày hiệu lực
 
-Mọi tham số nghiệp vụ như đơn giá, bậc nước hay hạn thanh toán được đổi bằng một đề nghị có ngày hiệu lực. [@tab:uc11] đặc tả use case, [@fig:uc11-ad] và [@fig:uc11-sq] vẽ luồng đề nghị, duyệt và áp dụng.
+Mọi tham số nghiệp vụ như đơn giá, bậc nước hay hạn thanh toán được đổi bằng một đề nghị có ngày hiệu lực. [@tab:uc11] đặc tả use case, [@fig:uc11-ad] vẽ luồng đề nghị, duyệt và áp dụng.
 
 Bảng: Đặc tả use case UC-11 {#tab:uc11}
 | Mục | Nội dung |
@@ -257,17 +249,16 @@ Bảng: Đặc tả use case UC-11 {#tab:uc11}
 | Ngoại lệ | Ngày hiệu lực đã qua (khi đề nghị hoặc khi duyệt), khóa liên quan đến tiền thiếu căn cứ, bậc nước không liên tục, đổi kiểu giá trị đều bị từ chối. Khóa đang có đề nghị chờ thì không tạo thêm. Người đề nghị tự duyệt bị chặn |
 | Hậu điều kiện | Giá trị mới có hiệu lực từ ngày đã chọn; thông báo phí đã phát hành không bị tính lại |
 | Quy trình nghiệp vụ | P-03 Lập và phát hành thông báo phí ([@fig:bp03]) |
+| Thiết kế tuần tự | [@fig:uc11-sq] |
 | Yêu cầu liên quan | FR-CFG-01, FR-CFG-02, FR-FEE-10; BR-205, BR-306, BR-310 |
 
 ![Hoạt động UC-11 đề nghị và duyệt tham số có ngày hiệu lực](../../diagrams/detail/png/uc-11-ad.png){#fig:uc11-ad}
-
-![Trình tự UC-11 đề nghị, duyệt và áp dụng cấu hình](../../diagrams/detail/png/uc-11-sq.png){#fig:uc11-sq}
 
 Chặn ngày hiệu lực trong quá khứ giữ cho lịch sử tính phí không bị viết lại sau khi đã phát hành. Giá trị áp dụng tại một ngày là phiên bản đã duyệt gần nhất tính đến ngày đó, nên tra được vì sao một kỳ dùng đơn giá nào. Trên web hiện chỉ xem được bậc nước, còn đề nghị bậc nước thực hiện qua giao diện lập trình và chưa đính kèm được tệp căn cứ.
 
 #### UC-12: Nhập chỉ số nước kèm ảnh
 
-Người phụ trách ghi chỉ số đồng hồ mỗi kỳ cùng ảnh chụp làm bằng chứng. [@tab:uc12] đặc tả use case; [@fig:uc12-ad] và [@fig:uc12-sq] vẽ các bước kiểm tra trước khi lưu.
+Người phụ trách ghi chỉ số đồng hồ mỗi kỳ cùng ảnh chụp làm bằng chứng. [@tab:uc12] đặc tả use case; [@fig:uc12-ad] vẽ các bước kiểm tra trước khi lưu.
 
 Bảng: Đặc tả use case UC-12 {#tab:uc12}
 | Mục | Nội dung |
@@ -280,17 +271,16 @@ Bảng: Đặc tả use case UC-12 {#tab:uc12}
 | Ngoại lệ | Thiếu ảnh, đồng hồ đã ngừng, kỳ đã khóa, ngày đo ngoài kỳ, đã có chỉ số cùng hoặc sau ngày đo, ảnh đã dùng đều bị chặn. Số giảm không có hồ sơ thay đồng hồ đã duyệt bị chặn và ghi nhật ký |
 | Hậu điều kiện | Chỉ số ở trạng thái chờ kiểm lần hai, ảnh được giữ 12 tháng |
 | Quy trình nghiệp vụ | P-02 Ghi chỉ số nước ([@fig:bp02]) |
+| Thiết kế tuần tự | [@fig:uc12-sq] |
 | Yêu cầu liên quan | FR-MTR-01, FR-MTR-02, FR-MTR-05, FR-MTR-06, FR-MTR-08; BR-201, BR-202, BR-204, BR-206 |
 
 ![Hoạt động UC-12 nhập chỉ số kèm ảnh, chặn trùng và số giảm](../../diagrams/detail/png/uc-12-ad.png){#fig:uc12-ad}
-
-![Trình tự UC-12 tải ảnh, kiểm tra và lưu chỉ số](../../diagrams/detail/png/uc-12-sq.png){#fig:uc12-sq}
 
 Ảnh được tải lên trước, rồi chỉ số mới tham chiếu đến ảnh, và một ảnh không dùng được cho hai chỉ số. Lần chặn số giảm cũng được ghi lại để người duyệt thấy đồng hồ có vấn đề. Việc gắn cờ bất thường không diễn ra lúc nhập mà do chức năng phát hiện bất thường chạy trên kỳ đã khóa.
 
 #### UC-13: Duyệt ngoại lệ thay hoặc quay vòng đồng hồ
 
-Khi đồng hồ bị thay hoặc quay vòng, người phụ trách lập hồ sơ để số mới thấp hơn vẫn tính được tiêu thụ đúng. [@tab:uc13] đặc tả use case, đi cùng [@fig:uc13-ad] và [@fig:uc13-sq].
+Khi đồng hồ bị thay hoặc quay vòng, người phụ trách lập hồ sơ để số mới thấp hơn vẫn tính được tiêu thụ đúng. [@tab:uc13] đặc tả use case, đi cùng [@fig:uc13-ad].
 
 Bảng: Đặc tả use case UC-13 {#tab:uc13}
 | Mục | Nội dung |
@@ -303,17 +293,16 @@ Bảng: Đặc tả use case UC-13 {#tab:uc13}
 | Ngoại lệ | Kỳ đã khóa hoặc đã có chỉ số chốt thì không lập được. Số cuối cũ nhỏ hơn chỉ số kỳ trước bị từ chối. Người lập tự duyệt, hoặc hồ sơ không còn chờ duyệt, bị chặn |
 | Hậu điều kiện | Hồ sơ đã duyệt cho phép lưu chỉ số thấp hơn chỉ số trước |
 | Quy trình nghiệp vụ | P-02 Ghi chỉ số nước ([@fig:bp02]) |
+| Thiết kế tuần tự | [@fig:uc13-sq] |
 | Yêu cầu liên quan | FR-MTR-03; BR-201 |
 
 ![Hoạt động UC-13 lập và duyệt hồ sơ thay đồng hồ](../../diagrams/detail/png/uc-13-ad.png){#fig:uc13-ad}
-
-![Trình tự UC-13 lập hồ sơ, duyệt và ghi quyết định](../../diagrams/detail/png/uc-13-sq.png){#fig:uc13-sq}
 
 Hồ sơ giữ cả hai đầu số nên phần nước đã dùng trên đồng hồ cũ không bị mất. Yêu cầu duyệt tách người lập và người duyệt, vì ngoại lệ này mở khóa kiểm tra số giảm. Hệ thống chưa có thao tác từ chối hồ sơ, nên hồ sơ không đạt vẫn nằm ở trạng thái chờ.
 
 #### UC-14: Kiểm tra lần hai và khóa kỳ chỉ số
 
-Trước khi tính phí, chỉ số được đối chiếu lại với ảnh và kỳ được khóa bằng một đề nghị có người duyệt. [@tab:uc14] đặc tả use case, [@fig:uc14-ad] và [@fig:uc14-sq] vẽ kiểm tra rồi khóa.
+Trước khi tính phí, chỉ số được đối chiếu lại với ảnh và kỳ được khóa bằng một đề nghị có người duyệt. [@tab:uc14] đặc tả use case, [@fig:uc14-ad] vẽ kiểm tra rồi khóa.
 
 Bảng: Đặc tả use case UC-14 {#tab:uc14}
 | Mục | Nội dung |
@@ -326,17 +315,16 @@ Bảng: Đặc tả use case UC-14 {#tab:uc14}
 | Ngoại lệ | Kỳ đã khóa hoặc chỉ số không còn chờ kiểm thì không kiểm được. Tự kiểm số mình ghi bị chặn khi tách quyền được bật. Đã có đề nghị khóa đang chờ, chưa có đề nghị, hoặc người đề nghị tự duyệt đều bị chặn |
 | Hậu điều kiện | Chỉ số kỳ ở trạng thái khóa, có thời điểm khóa; đồng hồ thiếu số được đánh dấu, không tính bằng 0 |
 | Quy trình nghiệp vụ | P-02 Ghi chỉ số nước ([@fig:bp02]) |
+| Thiết kế tuần tự | [@fig:uc14-sq] |
 | Yêu cầu liên quan | FR-MTR-04, FR-MTR-07; BR-203, BR-206, BR-207 |
 
 ![Hoạt động UC-14 kiểm tra lần hai, đề nghị và duyệt khóa kỳ](../../diagrams/detail/png/uc-14-ad.png){#fig:uc14-ad}
-
-![Trình tự UC-14 kiểm chỉ số và khóa kỳ](../../diagrams/detail/png/uc-14-sq.png){#fig:uc14-sq}
 
 Khóa kỳ là mốc bắt buộc trước khi lập phí, nhờ đó dữ liệu đầu vào không đổi trong lúc tính. Hệ thống không bắt kiểm lần hai hết mọi chỉ số, nên chỉ số chưa kiểm vẫn được khóa cùng kỳ. Đính chính chỉ số hiện mới có ở giao diện lập trình, chưa có màn hình riêng.
 
 #### UC-15: Lập dự thảo thông báo phí hàng loạt
 
-Kế toán lập dự thảo thông báo phí cho toàn bộ căn của một tòa trong một kỳ. [@tab:uc15] đặc tả use case; [@fig:uc15-ad] vẽ việc nền tính phí, [@fig:uc15-ad-sua] vẽ sửa dự thảo và [@fig:uc15-sq] vẽ trình tự.
+Kế toán lập dự thảo thông báo phí cho toàn bộ căn của một tòa trong một kỳ. [@tab:uc15] đặc tả use case; [@fig:uc15-ad] vẽ việc nền tính phí, còn [@fig:uc15-ad-sua] vẽ bước sửa dự thảo.
 
 Bảng: Đặc tả use case UC-15 {#tab:uc15}
 | Mục | Nội dung |
@@ -349,19 +337,18 @@ Bảng: Đặc tả use case UC-15 {#tab:uc15}
 | Ngoại lệ | Chỉ số chưa khóa, kỳ đã đóng sổ hoặc lô đã qua dự thảo thì không lập được. Căn thiếu diện tích bị bỏ ra khỏi lô và được đếm riêng. Thiếu chỉ số thì gắn cờ và không tính tiền nước. Thiếu cấu hình bắt buộc thì việc nền thất bại. Không sửa được dòng tính tự động bằng thao tác xóa |
 | Hậu điều kiện | Lô dự thảo có thông báo nháp cho các căn tính được, sẵn sàng trình |
 | Quy trình nghiệp vụ | P-03 Lập và phát hành thông báo phí ([@fig:bp03]) |
+| Thiết kế tuần tự | [@fig:uc15-sq] |
 | Yêu cầu liên quan | FR-FEE-01, FR-FEE-02, FR-FEE-03, FR-FEE-04, FR-FEE-05, FR-FEE-06, FR-FEE-09; BR-301, BR-302, BR-303, BR-304, BR-305, BR-306 |
 
 ![Hoạt động UC-15 lập dự thảo thông báo phí bằng việc nền theo nhóm căn](../../diagrams/detail/png/uc-15-ad.png){#fig:uc15-ad}
 
 ![Hoạt động UC-15 sửa dự thảo và thêm khoản thủ công](../../diagrams/detail/png/uc-15-ad-sua.png){#fig:uc15-ad-sua}
 
-![Trình tự UC-15 lập dự thảo, chạy việc nền và sửa thông báo nháp](../../diagrams/detail/png/uc-15-sq.png){#fig:uc15-sq}
-
 Việc tính chạy nền theo nhóm căn để người dùng không phải chờ một yêu cầu dài và có thể theo dõi tiến độ. Lập lại dự thảo tạo phiên bản mới của lô nhưng giữ các dòng nhập tay, nên công sức chỉnh sửa không bị mất. Các căn thiếu dữ liệu được nêu rõ để người lập xử lý trước khi trình duyệt.
 
 #### UC-16: Kiểm tra và duyệt phát hành thông báo phí
 
-UC-16 thể hiện nguyên tắc người lập khác người duyệt và nội dung được trình là nội dung được duyệt. [@tab:uc16] tóm tắt đặc tả, [@fig:uc16-ad] vẽ luồng hoạt động và [@fig:uc16-sq] vẽ chuỗi duyệt.
+UC-16 thể hiện nguyên tắc người lập khác người duyệt và nội dung được trình là nội dung được duyệt. [@tab:uc16] tóm tắt đặc tả, [@fig:uc16-ad] vẽ luồng hoạt động.
 
 Bảng: Đặc tả use case UC-16 {#tab:uc16}
 | Mục | Nội dung |
@@ -374,17 +361,16 @@ Bảng: Đặc tả use case UC-16 {#tab:uc16}
 | Ngoại lệ | Lô không ở trạng thái nháp, rỗng hoặc thiếu hạn thanh toán thì không trình được. Người duyệt trùng người trình bị từ chối, người kiểm trùng người trình cũng bị từ chối khi tách quyền được bật. Nội dung lô đổi sau khi trình thì không duyệt được, lô phải trình lại |
 | Hậu điều kiện | Lô ở trạng thái chờ BQT, sẵn sàng phát hành hoặc đã quay về dự thảo; mọi bước ghi nhật ký |
 | Quy trình nghiệp vụ | P-03 Lập và phát hành thông báo phí ([@fig:bp03]) |
+| Thiết kế tuần tự | [@fig:uc16-sq] |
 | Yêu cầu liên quan | FR-FEE-07, FR-AUTH-04; BR-307, BR-308 |
 
 ![Luồng hoạt động UC-16 kiểm tra và duyệt phát hành thông báo phí](../../diagrams/detail/png/uc-16-ad.png){#fig:uc16-ad}
-
-![Trình tự UC-16 trình, kiểm và duyệt lô thông báo phí](../../diagrams/detail/png/uc-16-sq.png){#fig:uc16-sq}
 
 Dữ liệu tiền trong luồng này được bảo vệ bằng hai cơ chế. Dấu nội dung chốt lúc trình giúp phát hiện mọi sửa đổi sau đó, nên một lô đã trình mà bị sửa phải trình lại từ đầu. Việc tách người lập, người kiểm và người duyệt ngăn một người tự thông qua thông báo phí do chính mình lập.
 
 #### UC-17: Ban quản trị duyệt nối tiếp
 
-Bước duyệt của đại diện BQT là tùy chọn và nằm sau bước của ban quản lý. Cơ chế này dùng chung cho lô phí, đề nghị điều chỉnh, đề nghị cấu hình và kế hoạch bảo trì; [@tab:uc17], [@fig:uc17-ad] và [@fig:uc17-sq] minh họa bằng lô phí.
+Bước duyệt của đại diện BQT là tùy chọn và nằm sau bước của ban quản lý. Cơ chế này dùng chung cho lô phí, đề nghị điều chỉnh, đề nghị cấu hình và kế hoạch bảo trì; [@tab:uc17] và [@fig:uc17-ad] minh họa bằng lô phí.
 
 Bảng: Đặc tả use case UC-17 {#tab:uc17}
 | Mục | Nội dung |
@@ -397,17 +383,16 @@ Bảng: Đặc tả use case UC-17 {#tab:uc17}
 | Ngoại lệ | Bước một bị từ chối thì bước BQT bị hủy. Chứng từ không chờ BQT hoặc nội dung đã đổi bị từ chối. Người lập hoặc người đã duyệt bước một không được duyệt bước hai |
 | Hậu điều kiện | Chứng từ được duyệt đủ chuỗi hoặc quay về trạng thái trước |
 | Quy trình nghiệp vụ | P-03 Lập và phát hành thông báo phí ([@fig:bp03]), P-05 Điều chỉnh sau phát hành ([@fig:bp05]), P-08 Bảo trì định kỳ ([@fig:bp08]) |
+| Thiết kế tuần tự | [@fig:uc17-sq] |
 | Yêu cầu liên quan | FR-FEE-07; BR-307 |
 
 ![Hoạt động UC-17 bước duyệt của Ban quản trị, bật tắt bằng cấu hình](../../diagrams/detail/png/uc-17-ad.png){#fig:uc17-ad}
-
-![Trình tự UC-17 đại diện BQT duyệt hoặc trả về lô phí](../../diagrams/detail/png/uc-17-sq.png){#fig:uc17-sq}
 
 Trạng thái bật tắt được đọc lúc trình, nên đổi cấu hình giữa chừng không làm chứng từ đang chờ thay đổi số bước. Đại diện BQT chỉ duyệt hoặc trả về và không sửa dữ liệu vận hành. Yêu cầu ba người khác nhau giữ cho bước hai thực sự là một lần kiểm tra độc lập.
 
 #### UC-18: Phát hành thông báo phí
 
-Sau khi được duyệt, lô được phát hành bằng việc nền để ghi khoản phải thu và đưa thông báo đến cư dân. [@tab:uc18] đặc tả use case, luồng hoạt động xem [@fig:uc18ad] ở chương 4, còn [@fig:uc18-sq] vẽ trình tự.
+Sau khi được duyệt, lô được phát hành bằng việc nền để ghi khoản phải thu và đưa thông báo đến cư dân. [@tab:uc18] đặc tả use case, [@fig:uc18-ad] vẽ luồng hoạt động.
 
 Bảng: Đặc tả use case UC-18 {#tab:uc18}
 | Mục | Nội dung |
@@ -420,15 +405,16 @@ Bảng: Đặc tả use case UC-18 {#tab:uc18}
 | Ngoại lệ | Lô chưa duyệt, đã đổi, đang hoặc đã phát hành, kỳ đã đóng sổ thì bị từ chối. Khi cấu hình chọn chờ chỉ số, thông báo thiếu chỉ số được giữ lại |
 | Hậu điều kiện | Thông báo đã phát hành không sửa được; khoản phải thu có trong sổ công nợ của căn |
 | Quy trình nghiệp vụ | P-03 Lập và phát hành thông báo phí ([@fig:bp03]) |
+| Thiết kế tuần tự | [@fig:uc18-sq] |
 | Yêu cầu liên quan | FR-FEE-08, FR-FEE-09, FR-FEE-11; BR-309, BR-311, BR-312 |
 
-![Trình tự UC-18 việc nền phát hành, sổ công nợ và công bố thông báo](../../diagrams/detail/png/uc-18-sq.png){#fig:uc18-sq}
+![Luồng hoạt động UC-18 phát hành thông báo phí](../../diagrams/detail/png/uc-18-ad.png){#fig:uc18-ad}
 
 Mỗi nhóm căn là một giao dịch riêng nên lỗi ở một nhóm không làm mất kết quả của nhóm khác. Khi phát hành riêng một thông báo bị giữ, hạn thanh toán được lùi nếu đã quá gần, để cư dân không nhận một thông báo quá hạn ngay lúc nhận. Hệ thống chỉ phát hành khi người dùng yêu cầu và công bố thông báo trong ứng dụng, chưa phát hành theo lịch hay gửi qua kênh ngoài.
 
 #### UC-19: Xem thông báo phí và công nợ của căn mình
 
-Cư dân xem từng khoản phí, hạn thanh toán, số còn nợ và biên nhận của căn mình. [@tab:uc19] đặc tả use case, cùng [@fig:uc19-ad] và [@fig:uc19-sq].
+Cư dân xem từng khoản phí, hạn thanh toán, số còn nợ và biên nhận của căn mình. [@tab:uc19] đặc tả use case, cùng [@fig:uc19-ad].
 
 Bảng: Đặc tả use case UC-19 {#tab:uc19}
 | Mục | Nội dung |
@@ -441,11 +427,10 @@ Bảng: Đặc tả use case UC-19 {#tab:uc19}
 | Ngoại lệ | Không có quan hệ cư trú hiệu lực bị từ chối. Thông báo hoặc công nợ của căn khác được báo là không tìm thấy |
 | Hậu điều kiện | Không dữ liệu nào bị thay đổi |
 | Quy trình nghiệp vụ | P-03 Lập và phát hành thông báo phí ([@fig:bp03]), P-04 Thu tiền và công nợ ([@fig:bp04]) |
+| Thiết kế tuần tự | [@fig:uc19-sq] |
 | Yêu cầu liên quan | FR-AUTH-03, FR-FEE-08, FR-FEE-11; BR-107, BR-311 |
 
 ![Hoạt động UC-19 cư dân xem thông báo phí, công nợ và biên nhận](../../diagrams/detail/png/uc-19-ad.png){#fig:uc19-ad}
-
-![Trình tự UC-19 đọc thông báo phí và công nợ](../../diagrams/detail/png/uc-19-sq.png){#fig:uc19-sq}
 
 Thông báo phí có nhãn nêu rõ đây không phải hóa đơn thuế hay biên nhận. Công nợ gắn với căn hộ, nên người mới chuyển vào nhìn thấy số nợ của căn theo quyền của mình. Biên nhận hiển thị cho cư dân không có tên người nộp, và danh sách trên web chỉ hiện các thông báo đang ở trạng thái đã phát hành.
 
@@ -455,7 +440,7 @@ Nhóm này ghi tiền vào sổ công nợ, nhắc nợ, báo cáo và sửa sai
 
 #### UC-20: Ghi nhận thu (tiền mặt, chuyển khoản, QR)
 
-Thủ quỹ hoặc kế toán ghi một khoản thu, hệ thống gạch nợ và cấp biên nhận. [@tab:uc20] đặc tả use case, [@fig:uc20-ad] vẽ luồng hoạt động và [@fig:idemseq] ở chương 4 vẽ trình tự chống ghi lặp.
+Thủ quỹ hoặc kế toán ghi một khoản thu, hệ thống gạch nợ và cấp biên nhận. [@tab:uc20] đặc tả use case, [@fig:uc20-ad] vẽ luồng hoạt động.
 
 Bảng: Đặc tả use case UC-20 {#tab:uc20}
 | Mục | Nội dung |
@@ -468,6 +453,7 @@ Bảng: Đặc tả use case UC-20 {#tab:uc20}
 | Ngoại lệ | Thiếu tham chiếu hoặc ngày nhận ở tương lai bị từ chối. Không có quyền hoặc căn ngoài phạm vi bị từ chối. Không còn kỳ mở thì không ghi được. Cảnh báo trùng chưa được xác nhận kèm lý do thì giao dịch không được ghi |
 | Hậu điều kiện | Giao dịch và biên nhận được lưu; công nợ và dư có của căn được cập nhật |
 | Quy trình nghiệp vụ | P-04 Thu tiền và công nợ ([@fig:bp04]) |
+| Thiết kế tuần tự | [@fig:uc20-sq] |
 | Yêu cầu liên quan | FR-PAY-01, FR-PAY-02, FR-PAY-03, FR-PAY-05, FR-PAY-06, FR-PAY-08; BR-401, BR-402, BR-403, BR-404, BR-406 |
 
 ![Hoạt động UC-20 ghi thu thủ công, cảnh báo trùng và phân bổ](../../diagrams/detail/png/uc-20-ad.png){#fig:uc20-ad}
@@ -476,7 +462,7 @@ Việc ghi thu nằm trong một giao dịch cơ sở dữ liệu có khóa kỳ
 
 #### UC-21: Xử lý giao dịch chưa định danh, nhập sao kê tay
 
-Kế toán đưa các dòng sao kê ngân hàng vào hệ thống và gán những khoản chưa rõ chủ sau khi có bằng chứng. [@tab:uc21] đặc tả use case, đi cùng [@fig:uc21-ad] và [@fig:uc21-sq].
+Kế toán đưa các dòng sao kê ngân hàng vào hệ thống và gán những khoản chưa rõ chủ sau khi có bằng chứng. [@tab:uc21] đặc tả use case, đi cùng [@fig:uc21-ad].
 
 Bảng: Đặc tả use case UC-21 {#tab:uc21}
 | Mục | Nội dung |
@@ -489,17 +475,16 @@ Bảng: Đặc tả use case UC-21 {#tab:uc21}
 | Ngoại lệ | Tệp đã nhập bị từ chối. Dòng đã xác nhận hoặc đã bỏ qua không xử lý lại. Gán sang căn khác tòa, giao dịch đã có căn hoặc đã gán thì bị từ chối |
 | Hậu điều kiện | Giao dịch được ghi; công nợ chỉ đổi khi đã xác định được căn |
 | Quy trình nghiệp vụ | P-04 Thu tiền và công nợ ([@fig:bp04]) |
+| Thiết kế tuần tự | [@fig:uc21-sq] |
 | Yêu cầu liên quan | FR-PAY-04, FR-PAY-07; BR-405 |
 
 ![Hoạt động UC-21 nhập sao kê thủ công và gán căn cho giao dịch chưa định danh](../../diagrams/detail/png/uc-21-ad.png){#fig:uc21-ad}
-
-![Trình tự UC-21 nhập sao kê, xác nhận dòng và gán căn](../../diagrams/detail/png/uc-21-sq.png){#fig:uc21-sq}
 
 Gợi ý căn chỉ là đề xuất, tiền chỉ được gạch khi người dùng xác nhận từng dòng. Máy chủ không đọc nội dung tệp mà nhận các dòng trong yêu cầu, tệp được giữ làm chứng từ gốc. Chức năng này hiện chỉ gọi qua giao diện lập trình; trên web mới ghi được giao dịch chưa định danh, và một giao dịch trả cho nhiều căn chưa có cách tách.
 
 #### UC-22: Nhắc nợ theo lịch
 
-Hệ thống nhắc các căn có khoản quá hạn theo các mốc ngày đã cấu hình. [@tab:uc22] đặc tả use case; [@fig:uc22-ad] và [@fig:uc22-sq] vẽ việc nền hằng ngày và lần chạy tay.
+Hệ thống nhắc các căn có khoản quá hạn theo các mốc ngày đã cấu hình. [@tab:uc22] đặc tả use case; [@fig:uc22-ad] vẽ việc nền hằng ngày và lần chạy tay.
 
 Bảng: Đặc tả use case UC-22 {#tab:uc22}
 | Mục | Nội dung |
@@ -512,17 +497,16 @@ Bảng: Đặc tả use case UC-22 {#tab:uc22}
 | Ngoại lệ | Căn chưa đạt mốc, dư có đã phủ nợ quá hạn, đã nhắc mốc này hoặc không có người nhận thì được bỏ qua |
 | Hậu điều kiện | Mỗi mốc của một căn được ghi nhận đã nhắc; không dịch vụ nào bị cắt |
 | Quy trình nghiệp vụ | P-04 Thu tiền và công nợ ([@fig:bp04]) |
+| Thiết kế tuần tự | [@fig:uc22-sq] |
 | Yêu cầu liên quan | FR-PAY-09; BR-408 |
 
 ![Hoạt động UC-22 nhắc nợ theo mốc ngày](../../diagrams/detail/png/uc-22-ad.png){#fig:uc22-ad}
-
-![Trình tự UC-22 việc nền nhắc nợ hằng ngày và chạy tay](../../diagrams/detail/png/uc-22-sq.png){#fig:uc22-sq}
 
 Khóa toàn cục và bản ghi lần nhắc cùng bảo đảm cư dân không nhận hai thông báo cho cùng một mốc. Dư có được xét trước khi gửi, vì căn đã nộp thừa đủ phủ nợ không cần bị nhắc. Hệ thống không có chức năng khóa nước hay hạn chế dịch vụ vì nợ phí.
 
 #### UC-23: Xem báo cáo công nợ
 
-Ban quản lý theo dõi tuổi nợ theo căn, kỳ hoặc tòa, còn Ban quản trị chỉ xem số tổng. [@tab:uc23] đặc tả use case, [@fig:uc23-ad] và [@fig:uc23-sq] phân biệt hai mức xem.
+Ban quản lý theo dõi tuổi nợ theo căn, kỳ hoặc tòa, còn Ban quản trị chỉ xem số tổng. [@tab:uc23] đặc tả use case, [@fig:uc23-ad] phân biệt hai mức xem.
 
 Bảng: Đặc tả use case UC-23 {#tab:uc23}
 | Mục | Nội dung |
@@ -535,17 +519,16 @@ Bảng: Đặc tả use case UC-23 {#tab:uc23}
 | Ngoại lệ | Thiếu quyền xem báo cáo bị từ chối. Đại diện BQT không xem được số liệu từng căn |
 | Hậu điều kiện | Không dữ liệu nào bị thay đổi; lần xuất tệp có trong nhật ký |
 | Quy trình nghiệp vụ | P-04 Thu tiền và công nợ ([@fig:bp04]) |
+| Thiết kế tuần tự | [@fig:uc23-sq] |
 | Yêu cầu liên quan | FR-PAY-10, FR-AUTH-05; BR-409, BR-410 |
 
 ![Hoạt động UC-23 xem tuổi nợ theo vai trò và xuất tệp](../../diagrams/detail/png/uc-23-ad.png){#fig:uc23-ad}
-
-![Trình tự UC-23 báo cáo công nợ, lịch sử nợ của căn và xuất tệp](../../diagrams/detail/png/uc-23-sq.png){#fig:uc23-sq}
 
 Dòng tổng được tính trên toàn bộ dữ liệu trong phạm vi, không chỉ trên trang đang hiển thị. Cách phân quyền hai mức cho phép Ban quản trị giám sát tình hình thu mà không tiếp cận thông tin của từng hộ. Lịch sử nợ của căn hiển thị theo kỳ kèm các quan hệ cư trú của kỳ đó, còn khoản nợ vẫn thuộc về căn hộ.
 
 #### UC-24: Đề nghị điều chỉnh hoặc đảo giao dịch
 
-Khi phát hiện sai sót sau phát hành, kế toán chọn thay thế thông báo hoặc lập đề nghị điều chỉnh, đảo, hoàn tiền. [@tab:uc24] đặc tả use case, [@fig:uc24-ad] vẽ luồng chính, [@fig:uc24-ad-ex] vẽ các điều kiện từ chối và [@fig:uc24-sq] vẽ trình tự.
+Khi phát hiện sai sót sau phát hành, kế toán chọn thay thế thông báo hoặc lập đề nghị điều chỉnh, đảo, hoàn tiền. [@tab:uc24] đặc tả use case, [@fig:uc24-ad] vẽ luồng chính, còn [@fig:uc24-ad-ex] vẽ các điều kiện từ chối.
 
 Bảng: Đặc tả use case UC-24 {#tab:uc24}
 | Mục | Nội dung |
@@ -558,19 +541,18 @@ Bảng: Đặc tả use case UC-24 {#tab:uc24}
 | Ngoại lệ | Thông báo đã thu thì không thay thế được, phải điều chỉnh. Thiếu lý do hoặc chứng cứ bị từ chối. Thông báo không còn phát hành, số tiền bằng 0 hoặc giảm vượt số phải thu bị từ chối. Giao dịch chưa gán căn, đã đảo, hoặc dư có từ nó đã dùng thì không đảo được. Hoàn vượt dư có còn lại hoặc căn còn nợ bị từ chối |
 | Hậu điều kiện | Đề nghị chờ duyệt; sổ công nợ chưa thay đổi |
 | Quy trình nghiệp vụ | P-05 Điều chỉnh sau phát hành ([@fig:bp05]) |
+| Thiết kế tuần tự | [@fig:uc24-sq] |
 | Yêu cầu liên quan | FR-PAY-11, FR-PAY-12, FR-PAY-15; BR-501, BR-502, BR-503 |
 
 ![Hoạt động UC-24 lập đề nghị điều chỉnh hoặc thay thế thông báo](../../diagrams/detail/png/uc-24-ad.png){#fig:uc24-ad}
 
 ![Hoạt động UC-24 các điều kiện từ chối đề nghị theo loại](../../diagrams/detail/png/uc-24-ad-ex.png){#fig:uc24-ad-ex}
 
-![Trình tự UC-24 lập đề nghị và tạo chuỗi duyệt](../../diagrams/detail/png/uc-24-sq.png){#fig:uc24-sq}
-
 Thông báo chưa có khoản thu được thay bằng bản mới, còn thông báo đã thu chỉ được bù trừ bằng bút toán. Điều kiện theo loại được kiểm ngay khi lập, nên người lập sớm biết đề nghị không khả thi. Các điều kiện đó được kiểm lại ở bước duyệt cuối, vì sổ công nợ có thể đã đổi trong lúc chờ.
 
 #### UC-25: Duyệt điều chỉnh, thực hiện, thông báo cư dân
 
-Trưởng hoặc phó ban quản lý, và đại diện BQT nếu được bật, duyệt đề nghị rồi hệ thống ghi bút toán. [@tab:uc25] đặc tả use case, [@fig:uc25-ad] vẽ chuỗi duyệt, [@fig:uc25-ad-ex] vẽ ghi sổ theo loại và [@fig:uc25sq] ở chương 4 vẽ trình tự.
+Trưởng hoặc phó ban quản lý, và đại diện BQT nếu được bật, duyệt đề nghị rồi hệ thống ghi bút toán. [@tab:uc25] đặc tả use case, [@fig:uc25-ad] vẽ chuỗi duyệt, còn [@fig:uc25-ad-ex] vẽ việc ghi sổ theo loại.
 
 Bảng: Đặc tả use case UC-25 {#tab:uc25}
 | Mục | Nội dung |
@@ -583,6 +565,7 @@ Bảng: Đặc tả use case UC-25 {#tab:uc25}
 | Ngoại lệ | Đề nghị không còn chờ hoặc sai bước bị từ chối. Người lập tự duyệt bị chặn. Từ chối thiếu lý do bị chặn. Điều kiện không còn đúng lúc ghi sổ thì cả quyết định duyệt bị hoàn tác, đề nghị vẫn chờ |
 | Hậu điều kiện | Sổ công nợ có bút toán mới, chứng từ gốc giữ nguyên, cư dân nhận thông báo |
 | Quy trình nghiệp vụ | P-05 Điều chỉnh sau phát hành ([@fig:bp05]) |
+| Thiết kế tuần tự | [@fig:uc25-sq] |
 | Yêu cầu liên quan | FR-PAY-13, FR-PAY-14, FR-PAY-16, FR-PAY-17; BR-504, BR-505, BR-506 |
 
 ![Hoạt động UC-25 duyệt một hoặc hai bước, thực hiện và thông báo](../../diagrams/detail/png/uc-25-ad.png){#fig:uc25-ad}
