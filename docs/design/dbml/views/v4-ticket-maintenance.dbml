@@ -38,8 +38,6 @@ Enum wo_status {
   in_progress
   submitted
   confirmed
-  on_hold [note: 'CHỜ CR-002 (đổi SD-08/mô hình, AF-016, D-081): tạm hoãn kèm lý do; chưa áp vào SRS/docs/models']
-  cancelled [note: 'CHỜ CR-002 (AF-016): hủy kèm cancel_reason; giao lại ticket hủy WO mở (replaces_work_order_id)']
 }
 
 Enum incident_status {
@@ -69,14 +67,22 @@ Table ticket {
   external_party text [note: 'người phụ trách ngoài, nhà thầu/CĐT (FR-TKT-03)']
   due_at timestamptz
   waiting_reason text
+  waiting_until timestamptz
   confirm_deadline_at timestamptz
   reopen_until timestamptz
   closed_reason varchar(50)
+  handover_checked_by bigint
+  handover_checked_at timestamptz
+  assign_approved_by bigint
+  row_version integer [not null, default: 1]
+  created_by bigint [not null]
   created_at timestamptz [not null, default: `now()`]
   indexes {
     (building_id, status, due_at)
     (unit_id)
     (parent_ticket_id)
+    (confirm_deadline_at) [name: 'ticket_confirm_deadline_idx', note: 'partial: WHERE status = \'pending_confirm\'']
+    (incident_id) [name: 'ticket_incident_idx', note: 'partial: WHERE incident_id IS NOT NULL']
   }
   Note: 'FR-TKT-01..09. Lịch sử trạng thái ở ticket_status_history.'
 }
@@ -109,20 +115,16 @@ Table work_order {
   qr_exception boolean [not null, default: false, note: 'FR-QR-03']
   qr_exception_confirmed_by bigint
   confirmed_by bigint [note: 'xác nhận BQL (FR-TKT-07, FR-MNT-05)']
-  hold_reason text [note: 'CHỜ CR-002 (AF-016): bắt buộc khi status=on_hold']
-  cancel_reason varchar(200) [note: 'CHỜ CR-002 (AF-016): bắt buộc khi status=cancelled; vd reassigned, ticket_closed, plan_cancelled']
-  cancelled_by bigint [note: 'CHỜ CR-002 (AF-016)']
-  cancelled_at timestamptz [note: 'CHỜ CR-002 (AF-016)']
-  replaces_work_order_id bigint [note: 'CHỜ CR-002 (AF-016): WO mới trỏ WO bị hủy khi giao lại ticket']
   created_at timestamptz [not null, default: `now()`]
   indexes {
     (assignee_id, status)
     (ticket_id)
     (maintenance_task_id)
+    (maintenance_task_id) [unique, name: 'work_order_task_uq', note: 'partial: WHERE maintenance_task_id IS NOT NULL']
   }
   Note: '''FR-TKT-03, FR-MNT-03..05. CHECK ticket_id IS NOT NULL OR maintenance_task_id IS NOT NULL.
   AF-012 (PROPOSAL, D-081 AQ-09): shift = mã ca; "đúng ca" khi quét QR thiết bị = thời điểm quét (Asia/Ho_Chi_Minh) nằm trong cửa sổ giờ của ca đó (config_value khóa shift.<mã>) vào ngày maintenance_task.due_date; không có lịch trực theo người, chỉ so assignee_id với người quét.
-  AF-016 (PROPOSAL, CHỜ CR-002 - đổi SD-08/mô hình, chưa áp vào SRS): (1) thêm trạng thái on_hold, cancelled(reason); (2) giao lại ticket hủy mọi WO mở của ticket (cancelled, cancel_reason=reassigned) trong cùng giao dịch rồi tạo WO mới (replaces_work_order_id), không để hai WO in_progress; (3) QR thiết bị chỉ bắt buộc khi maintenance_task_id IS NOT NULL (WO bảo trì có thiết bị); WO sửa chữa trong căn (chỉ ticket_id) chuyển in_progress không cần QR.'''
+  Hủy/tạm hoãn phiếu việc và replaces_work_order_id (AF-016, CR-002) chưa có trong migration.'''
 }
 
 Table incident {
@@ -139,10 +141,16 @@ Table incident {
   clearance_file_id bigint [note: 'bằng chứng xác nhận an toàn bên ngoài']
   downgrade_requested_by bigint
   downgrade_reason text
+  downgraded_by bigint
   recovery_confirmed_by bigint
   recovery_confirmed_at timestamptz
   opened_at timestamptz [not null, default: `now()`]
+  closed_by bigint
   closed_at timestamptz
+  indexes {
+    (building_id, status, opened_at) [name: 'incident_building_status_idx']
+    (lead_user_id) [name: 'incident_lead_idx']
+  }
   Note: 'FR-EMG-01..04. CHECK (status=closed) => recovery_confirmed_by NOT NULL AND (NOT requires_external_clearance OR clearance_file_id NOT NULL); recovery_confirmed_by = recovery_confirmer_id; người đóng là BQL và khác người xác nhận. Hạ mức không được khi requires_external_clearance và chưa có clearance_file_id (EMG-05). Không tham chiếu AI.'
 }
 
@@ -182,6 +190,9 @@ Table contractor_record {
   report_file_id bigint [not null]
   entered_by bigint [not null]
   entered_at timestamptz [not null, default: `now()`]
+  indexes {
+    (ticket_id) [name: 'contractor_record_ticket_idx']
+  }
   Note: 'FR-MNT-09, FR-TKT-03: nhà thầu không có tài khoản, BQL nhập hộ.'
 }
 
@@ -209,6 +220,7 @@ Table asset_qr {
   deactivated_at timestamptz
   indexes {
     (asset_id, active)
+    (asset_id) [unique, name: 'asset_qr_active_uq', note: 'partial: WHERE active']
   }
   Note: 'FR-QR-01: thay QR = vô hiệu bản cũ, tạo bản mới.'
 }
@@ -218,6 +230,9 @@ Table checklist_template {
   asset_id bigint [not null]
   name varchar(200) [not null]
   effective_from date [not null]
+  indexes {
+    (asset_id) [name: 'checklist_template_asset_idx']
+  }
   Note: 'FR-MNT-02: cấu hình có ngày hiệu lực.'
 }
 
@@ -238,8 +253,10 @@ Table maintenance_plan {
   template_id bigint [not null]
   interval_days integer [not null]
   effective_from date [not null]
+  shift varchar(20)
   status approval_status [not null, default: 'pending']
   created_by bigint [not null]
+  created_at timestamptz [not null, default: `now()`]
   indexes {
     (asset_id, effective_from)
   }
@@ -255,6 +272,7 @@ Table maintenance_task {
   shift varchar(20)
   status task_status [not null, default: 'due']
   assignee_id bigint
+  overdue_at timestamptz
   indexes {
     (plan_id, due_date) [unique, note: 'job sinh việc idempotent']
     (building_id, status, due_date)
@@ -297,7 +315,7 @@ Ref: ticket.reporter_residency_id > residency.id
 Ref: ticket.parent_ticket_id > ticket.id
 Ref: ticket_status_history.ticket_id > ticket.id
 Ref: work_order.ticket_id > ticket.id
-Ref: work_order.maintenance_task_id > maintenance_task.id
+Ref: work_order.maintenance_task_id - maintenance_task.id
 Ref: incident.building_id > building.id
 Ref: incident.ticket_id > ticket.id
 Ref: incident_log.incident_id > incident.id
@@ -313,9 +331,11 @@ Ref: checklist_result.work_order_id > work_order.id
 Ref: checklist_result.item_id > checklist_item.id
 Ref: checklist_result.linked_ticket_id > ticket.id
 Ref: contractor_record.work_order_id > work_order.id
-Ref: work_order.replaces_work_order_id - work_order.id
 Ref: incident_responder.incident_id > incident.id
 Ref: ticket.incident_id > incident.id
+Ref: contractor_record.ticket_id > ticket.id
+Ref: maintenance_task.building_id > building.id
+Ref: work_order.building_id > building.id
 
 TableGroup ticket_maintenance {
   ticket

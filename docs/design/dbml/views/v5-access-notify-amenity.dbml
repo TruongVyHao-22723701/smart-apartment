@@ -77,6 +77,7 @@ Table gate {
   ended_on date [note: 'BV đề nghị, BQL duyệt (gate_change)']
   indexes {
     (building_id, code) [unique]
+    (id, building_id) [unique, name: 'gate_building_id_key']
   }
   Note: 'Cổng/chốt bảo vệ (FR-QR-07). Chỉ định danh, không điều khiển thiết bị.'
 }
@@ -95,6 +96,12 @@ Table move_request {
   decided_by bigint [note: 'người duyệt']
   decided_at timestamptz
   created_at timestamptz [not null, default: `now()`]
+  reject_reason varchar(300)
+  indexes {
+    (building_id, planned_date) [name: 'move_request_building_date_idx', note: 'partial: WHERE status IN (\'pending\', \'approved\')']
+    (residency_id) [name: 'move_request_residency_idx', note: 'partial: WHERE status = \'pending\'']
+    (unit_id, status) [name: 'move_request_unit_idx']
+  }
   Note: 'FR-QR-05 (S14-2): duyệt bởi Hành chính/BQL trong một giao dịch, không qua approval_request; chưa duyệt thì không có QR. UNIQUE một access_pass cho mỗi yêu cầu.'
 }
 
@@ -120,6 +127,8 @@ Table access_pass {
   indexes {
     (unit_id, status)
     (valid_until)
+    (move_request_id) [unique, name: 'access_pass_move_request_key', note: 'partial: WHERE move_request_id IS NOT NULL']
+    (creator_residency_id) [name: 'access_pass_creator_idx', note: 'partial: WHERE status IN (\'pending\', \'active\')']
   }
   Note: '''Giảm lượt: UPDATE access_pass SET remaining_uses = remaining_uses - 1 WHERE id=? AND status='active' AND remaining_uses>0 AND now() BETWEEN valid_from AND valid_until AND (gate_id IS NULL OR gate_id=?) RETURNING; ghi gate_scan_log cùng giao dịch. Giới hạn QR hiệu lực mỗi căn (cấu hình) kiểm trong giao dịch có khóa hàng unit.'''
 }
@@ -155,7 +164,7 @@ Table announcement {
   title varchar(200) [not null]
   body text [not null]
   push_topic varchar(20) [note: 'D-135: debt = nhắc nợ được gửi Web Push']
-  fee_notice_id bigint
+  fee_notice_id bigint [note: 'không có FK trong CSDL']
   corrects_announcement_id bigint [note: 'đính chính (FR-NTF-08)']
   valid_from timestamptz [not null]
   valid_until timestamptz
@@ -167,6 +176,7 @@ Table announcement {
   created_at timestamptz [not null, default: `now()`]
   indexes {
     (building_id, status, valid_from)
+    (corrects_announcement_id) [name: 'announcement_corrects_idx', note: 'partial: WHERE corrects_announcement_id IS NOT NULL']
   }
   Note: 'FR-NTF-01..08. Thông báo phí qua duyệt FR-FEE-07; thông báo chung duyệt BQL.'
 }
@@ -187,6 +197,7 @@ Table notice_delivery {
   indexes {
     (announcement_id, residency_id, channel) [unique]
     (person_id, status)
+    (status, attempts) [name: 'notice_delivery_retry_idx', note: 'partial: WHERE status IN (\'queued\', \'failed\')']
   }
   Note: 'FR-NTF-03..05: Đã gửi khác Đã đọc, theo từng người nhận (BR-732). status/attempts/last_error đã có (khớp seq-07). Điều kiện thử lại: status IN (queued, failed) AND attempts < max_delivery_attempts; max_delivery_attempts là khóa cấu hình kỹ thuật trong config_key (PROPOSAL rev.3, mặc định 5, chưa duyệt).'
 }
@@ -242,6 +253,7 @@ Table amenity {
   building_id bigint [note: 'null = dùng chung toàn dự án']
   name varchar(200) [not null]
   open_state varchar(20) [not null, default: 'open', note: 'open, maintenance']
+  created_at timestamptz [not null, default: `now()`]
   indexes {
     (project_id, name) [unique]
   }
@@ -264,6 +276,8 @@ Table amenity_rule {
   cancel_before_minutes integer
   noshow_threshold integer
   rules_text text
+  created_by bigint
+  created_at timestamptz [not null, default: `now()`]
   indexes {
     (amenity_id, effective_from) [unique]
   }
@@ -284,12 +298,16 @@ Table amenity_booking {
   status booking_status [not null, default: 'requested']
   quota_consumed boolean [not null, default: true]
   rule_id bigint [not null, note: 'amenity_rule đã áp dụng']
+  slot_start timestamptz [not null]
   cancelled_at timestamptz
+  cancel_reason varchar(40)
+  created_by bigint [not null]
   created_at timestamptz [not null, default: `now()`]
   indexes {
     (amenity_id, start_at)
     (residency_id, start_at)
     (unit_id, start_at)
+    (end_at) [name: 'amenity_booking_open_end_idx', note: 'partial: WHERE status IN (\'requested\', \'confirmed\')']
   }
   Note: '''Chế độ slot: EXCLUDE USING gist (amenity_id WITH =, blocked_range WITH &&) WHERE (slot_exclusive AND status IN ('requested','confirmed')) [btree_gist] (INV-11, FR-AMN-04). Chế độ sức chứa (slot_exclusive=false, không bị EXCLUDE): xem amenity_slot_load. Không có cột phí/cọc (FR-AMN-06).'''
 }
@@ -317,11 +335,7 @@ Table residency [headercolor: #888888] {
 
 Table unit [headercolor: #888888] {
   id bigint [pk]
-  Note: 'tham chiếu - bảng thuộc hình khác'
-}
-
-Table fee_notice [headercolor: #888888] {
-  id bigint [pk]
+  building_id bigint
   Note: 'tham chiếu - bảng thuộc hình khác'
 }
 
@@ -335,16 +349,20 @@ Table project [headercolor: #888888] {
   Note: 'tham chiếu - bảng thuộc hình khác'
 }
 
+Table ticket [headercolor: #888888] {
+  id bigint [pk]
+  Note: 'tham chiếu - bảng thuộc hình khác'
+}
+
 Ref: gate.building_id > building.id
 Ref: move_request.residency_id > residency.id
 Ref: access_pass.unit_id > unit.id
 Ref: access_pass.creator_residency_id > residency.id
-Ref: access_pass.move_request_id > move_request.id
-Ref: access_pass.gate_id > gate.id
+Ref: access_pass.move_request_id - move_request.id
+Ref: access_pass.(gate_id, building_id) > gate.(id, building_id)
 Ref: gate_scan_log.pass_id > access_pass.id
 Ref: gate_scan_log.gate_id > gate.id
-Ref: announcement.fee_notice_id > fee_notice.id
-Ref: announcement.corrects_announcement_id - announcement.id
+Ref: announcement.corrects_announcement_id > announcement.id
 Ref: notice_delivery.announcement_id > announcement.id
 Ref: staff_alert.building_id > building.id
 Ref: notice_delivery.residency_id > residency.id
@@ -355,6 +373,23 @@ Ref: amenity_booking.amenity_id > amenity.id
 Ref: amenity_booking.residency_id > residency.id
 Ref: amenity_booking.rule_id > amenity_rule.id
 Ref: amenity_slot_load.amenity_id > amenity.id
+Ref: access_pass.building_id > building.id
+Ref: access_pass.(unit_id, building_id) > unit.(id, building_id)
+Ref: amenity.building_id > building.id
+Ref: amenity_booking.building_id > building.id
+Ref: amenity_booking.unit_id > unit.id
+Ref: amenity_booking.(unit_id, building_id) > unit.(id, building_id)
+Ref: announcement.building_id > building.id
+Ref: announcement.(unit_id, building_id) > unit.(id, building_id)
+Ref: gate_scan_log.building_id > building.id
+Ref: move_request.building_id > building.id
+Ref: move_request.(gate_id, building_id) > gate.(id, building_id)
+Ref: move_request.unit_id > unit.id
+Ref: move_request.(unit_id, building_id) > unit.(id, building_id)
+Ref: notice_delivery.building_id > building.id
+Ref: push_message.person_id > person.id
+Ref: push_message.ticket_id > ticket.id
+Ref: push_subscription.person_id > person.id
 
 TableGroup access_notify_amenity {
   gate

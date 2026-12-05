@@ -27,22 +27,6 @@ Enum reading_status {
   locked
 }
 
-Enum notice_status {
-  draft
-  pending_review
-  pending_bqt
-  issued
-  replaced
-  cancelled
-}
-
-Enum batch_issue_state {
-  not_started
-  issuing
-  issued
-  partially_failed
-}
-
 Enum config_category {
   money
   deadline
@@ -112,7 +96,7 @@ Table config_value {
   created_by bigint [not null]
   created_at timestamptz [not null, default: `now()`]
   indexes {
-    (param_key, building_id, effective_from) [unique, note: 'dùng COALESCE(building_id,0) trong chỉ mục vật lý']
+    (param_key, `COALESCE(building_id, 0)`, effective_from) [unique, name: 'config_value_key_uq']
   }
   Note: '[APPEND-ONLY] CR-001: chỉ chứa phiên bản đã duyệt cuối (hoặc khóa technical). Mỗi thay đổi = một dòng mới (FR-CFG-01/02). Lấy giá trị: dòng có effective_from lớn nhất <= ngày áp dụng. Không giá trị nghiệp vụ cứng trong mã (NFR-09).'
 }
@@ -205,6 +189,7 @@ Table meter_reading {
     (meter_id, period_id) [unique, note: 'partial: WHERE reading_kind = period_close']
     (meter_id, measured_on) [unique]
     (building_id, period_id, status)
+    (photo_file_id) [unique, name: 'meter_reading_photo_uq', note: 'partial: WHERE photo_file_id IS NOT NULL']
   }
   Note: 'FR-MTR-01..08. Sau khóa kỳ: UPDATE bị trigger chặn; sửa qua adjustment (FR-MTR-07).'
 }
@@ -218,6 +203,9 @@ Table meter_replacement {
   reason text [not null]
   requested_by bigint [not null]
   created_at timestamptz [not null, default: `now()`]
+  indexes {
+    (meter_id, period_id) [name: 'meter_replacement_meter_period_idx']
+  }
   Note: 'FR-MTR-03; duyệt qua approval_request (subject_type=meter_replacement).'
 }
 
@@ -238,29 +226,12 @@ Table meter_reading_correction {
   Note: '[APPEND-ONLY trừ status] Đính chính chỉ-thêm, BQL duyệt (FR-MTR-07, FR-MTR-09, D-063). Giá trị hiệu lực của điểm đọc = đính chính đã duyệt mới nhất. Duyệt và tính chênh lệch dưới khóa CHUNG theo căn (unit_id) lấy trước mọi khóa đồng hồ; đồng hồ tổng không sinh tiền thì khóa theo meter_id (REV1-03).'
 }
 
-Table ocr_attempt {
-  id bigint [pk, increment]
-  file_id bigint [not null]
-  meter_id bigint [not null]
-  period_id bigint [not null]
-  suggested_value_x1000 bigint
-  confidence numeric(5,4)
-  model_name varchar(100)
-  model_version varchar(50)
-  outcome varchar(20) [not null, default: 'pending', note: 'pending, confirmed, corrected, discarded']
-  confirmed_value_x1000 bigint
-  confirmed_by bigint
-  confirmed_at timestamptz
-  reading_id bigint [note: 'chỉ có sau khi người xác nhận (FR-OCR-01/02)']
-  Note: 'Đợt 4, điều kiện bật FR-OCR-03. Số chưa xác nhận không bao giờ thành meter_reading.'
-}
-
 Table fee_batch {
   id bigint [pk, increment]
   period_id bigint [not null]
   building_id bigint [not null]
   version integer [not null, default: 1, note: 'tăng khi sửa nội dung/thành viên lô; phải trình lại']
-  status notice_status [not null, default: 'draft', note: 'PROPOSAL S06-3: ngoài notice_status còn giá trị approved (BQL, và BQT nếu bật, đã duyệt, chưa phát hành); CHECK trong migration, fee_notice không nhận giá trị này']
+  status text [not null, default: 'draft', note: 'CSDL: text + CHECK (draft, pending_review, pending_bqt, approved, issued, cancelled). PROPOSAL S06-3: giá trị approved (BQL, và BQT nếu bật, đã duyệt, chưa phát hành); CHECK trong migration, fee_notice không nhận giá trị này']
   content_hash char(64) [note: 'băm danh sách thông báo + phiên bản lúc trình; khác ⇒ trình lại']
   submitted_by bigint
   submitted_at timestamptz
@@ -269,8 +240,10 @@ Table fee_batch {
   approved_by bigint [note: 'PROPOSAL S06-3: người duyệt cuối']
   approved_at timestamptz
   draft_job_id bigint [note: 'PROPOSAL S06-3: job cha của lần lập dự thảo gần nhất']
+  created_by bigint [not null]
+  created_at timestamptz [not null, default: `now()`]
   issued_at timestamptz
-  issue_state batch_issue_state [not null, default: 'not_started', note: 'PROPOSAL rev.3 (SEQ-F2): not_started → issuing (job cha được tạo) → issued (mọi job con done, đặt issued_at và status=issued dưới khóa lô) | partially_failed (có con failed/dead; chunk đã COMMIT vẫn issued, INV-6)']
+  issue_state text [not null, default: 'not_started', note: 'CSDL: text + CHECK (not_started, issuing, issued, partially_failed). PROPOSAL rev.3 (SEQ-F2): not_started → issuing (job cha được tạo) → issued (mọi job con done, đặt issued_at và status=issued dưới khóa lô) | partially_failed (có con failed/dead; chunk đã COMMIT vẫn issued, INV-6)']
   issue_job_id bigint [note: 'job cha fee.generate của lần phát hành; tiến độ/kết quả cộng dồn từ job con (job_queue.parent_job_id, result), không lưu bộ đếm ở đây để tránh tranh chấp hàng']
   indexes {
     (period_id, building_id, version) [unique]
@@ -287,7 +260,7 @@ Table fee_notice {
   batch_id bigint [note: 'null với bản thay thế/ngoại lệ duyệt riêng (D-075)']
   version integer [not null, default: 1]
   replaces_notice_id bigint [note: 'bản cũ được thay (FR-PAY-12)']
-  status notice_status [not null, default: 'draft', note: 'PROPOSAL S08-2: ngoài notice_status còn approved (bản duyệt riêng đã duyệt, chưa phát hành; CHECK trong migration, chỉ khi batch_id null)']
+  status text [not null, default: 'draft', note: 'CSDL: text + CHECK (draft, pending_review, pending_bqt, approved, issued, replaced, cancelled). PROPOSAL S08-2: approved (bản duyệt riêng đã duyệt, chưa phát hành; CHECK trong migration, chỉ khi batch_id null)']
   missing_reading boolean [not null, default: false, note: 'FR-FEE-09']
   total_vnd bigint [not null, default: 0]
   due_date date
@@ -304,6 +277,7 @@ Table fee_notice {
     (unit_id, period_id) [unique, name: 'fee_notice_unit_period_open_key', note: 'partial: WHERE status IN (draft, pending_review, pending_bqt, approved): tối đa một bản mở song song bản issued (AF-003)']
     replaces_notice_id [unique, name: 'fee_notice_replaces_key', note: 'partial: WHERE replaces_notice_id IS NOT NULL AND status <> cancelled']
     (building_id, period_id, status)
+    (batch_id, unit_id) [name: 'fee_notice_batch_idx']
   }
   Note: 'FR-FEE-06..08, FR-FEE-11 (nhãn "không phải hóa đơn thuế" là hằng giao diện). Sau issued: trigger chặn UPDATE nội dung/xóa dòng (INV-6).'
 }
@@ -340,6 +314,7 @@ Table building [headercolor: #888888] {
 
 Table unit [headercolor: #888888] {
   id bigint [pk]
+  building_id bigint
   Note: 'tham chiếu - bảng thuộc hình khác'
 }
 
@@ -353,17 +328,15 @@ Ref: meter.building_id > building.id
 Ref: meter.unit_id > unit.id
 Ref: meter_reading.meter_id > meter.id
 Ref: meter_reading.period_id > billing_period.id
-Ref: meter_reading.prev_reading_id - meter_reading.id
+Ref: meter_reading.prev_reading_id > meter_reading.id
 Ref: meter_replacement.meter_id > meter.id
 Ref: meter_replacement.period_id > billing_period.id
-Ref: fee_notice.unit_id > unit.id
+Ref: fee_notice.(unit_id, building_id) > unit.(id, building_id)
 Ref: fee_notice.period_id > billing_period.id
 Ref: fee_notice.replaces_notice_id - fee_notice.id
 Ref: fee_notice_line.notice_id > fee_notice.id
 Ref: fee_notice_line.fee_type_id > fee_type.id
 Ref: fee_batch.issue_job_id > job_queue.id
-Ref: ocr_attempt.meter_id > meter.id
-Ref: ocr_attempt.reading_id > meter_reading.id
 Ref: config_value.change_request_id > config_change_request.id
 Ref: water_tier.change_request_id > config_change_request.id
 Ref: water_tier_draft.change_request_id > config_change_request.id
@@ -373,6 +346,12 @@ Ref: fee_batch.building_id > building.id
 Ref: fee_notice.batch_id > fee_batch.id
 Ref: fee_notice_line.source_correction_id > meter_reading_correction.id
 Ref: fee_notice_line.tariff_change_request_id > config_change_request.id
+Ref: config_change_request.building_id > building.id
+Ref: config_value.building_id > building.id
+Ref: fee_batch.draft_job_id > job_queue.id
+Ref: fee_notice_line.adjust_origin_period_id > billing_period.id
+Ref: meter_reading.building_id > building.id
+Ref: meter_reading.unit_id > unit.id
 
 TableGroup config_metering_fee {
   config_key
@@ -386,7 +365,6 @@ TableGroup config_metering_fee {
   meter_reading
   meter_replacement
   meter_reading_correction
-  ocr_attempt
   fee_batch
   fee_notice
   fee_notice_line
