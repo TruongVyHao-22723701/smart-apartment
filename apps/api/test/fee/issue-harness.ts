@@ -89,6 +89,7 @@ export async function startHarness(): Promise<FeeHarness> {
     .overrideProvider(ProjectReader)
     .useValue({
       onlyProject: async () => project,
+      buildingsOf: async () => [...buildings],
       projectOfBuilding: async (_tx: unknown, b: string) =>
         buildings.has(b) ? project : undefined,
     })
