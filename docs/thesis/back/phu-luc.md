@@ -619,7 +619,7 @@ Bảng hỏi có tên «Khảo sát thực tế nghiệp vụ quản lý vận h
 
 ### Các phần không có câu trả lời
 
-Từ phần tiếp nhận phản ánh và yêu cầu sửa chữa trở đi, bản kết quả mà nhóm lưu không có câu trả lời. Vì vậy các nghiệp vụ phản ánh, bảo trì và các mảng còn lại không dựa trên bằng chứng khảo sát; Chương 3 nêu nguồn bổ sung và giả định đã dùng. [[TODO: nhóm bổ sung nội dung câu hỏi của phần phản ánh, sửa chữa và các phần sau từ biểu mẫu gốc, ghi «không trả lời»]]
+Từ phần tiếp nhận phản ánh và yêu cầu sửa chữa trở đi, bản kết quả mà nhóm lưu không có câu trả lời. Vì vậy các nghiệp vụ phản ánh, bảo trì và các mảng còn lại không dựa trên bằng chứng khảo sát; Chương 3 nêu nguồn bổ sung và giả định đã dùng. Theo bản xuất kết quả, bảng hỏi có 80 trường câu hỏi, trong đó 39 trường có nội dung: 36 trên 75 câu nghiệp vụ và thông tin chung, cùng 3 trên 5 câu chọn nhánh. Toàn bộ phần tiếp nhận phản ánh và yêu cầu sửa chữa cùng các phần sau đều để trống trong dữ liệu nguồn, nên các bảng ở trên chỉ gồm thông tin chung, quản lý cư dân và thu phí.
 
 ## Việc sử dụng công cụ trí tuệ nhân tạo hỗ trợ
 
@@ -629,7 +629,7 @@ Mỗi thay đổi mã nguồn được thực hiện trên một nhánh riêng, 
 
 Cách làm này có giới hạn cần nêu rõ. Mã, kiểm thử và dữ liệu đánh giá đều có phần do công cụ sinh ra, nên một sai sót mang tính hệ thống có thể không bị phát hiện bởi chính các lớp kiểm tra đó. Dữ liệu dùng để phát triển và kiểm thử hệ thống là dữ liệu tổng hợp, không chứa thông tin cư dân thật.
 
-Hai sinh viên chịu trách nhiệm về nội dung khóa luận và sản phẩm nộp kèm. [[TODO: nhóm đọc lại, xác nhận mô tả trên và bổ sung cách khai báo theo quy định của Khoa nếu có]]
+Hai sinh viên chịu trách nhiệm về nội dung khóa luận và sản phẩm nộp kèm.
 
 ## Hướng dẫn cài đặt và chạy
 
@@ -646,7 +646,7 @@ npm run seed
 
 Lệnh `env:init` tạo tệp cấu hình `.env` với mật khẩu ngẫu nhiên, và tệp này không được đưa vào kho mã. Lệnh `docker compose up -d` khởi động PostgreSQL, áp dụng các tệp thay đổi lược đồ, rồi chạy máy chủ ở cổng 3000 và giao diện web ở cổng 5173. Chờ bước áp dụng lược đồ hoàn tất rồi mới chạy `seed`, lệnh nạp bộ dữ liệu tổng hợp gồm hai tòa và in mật khẩu tài khoản thử một lần.
 
-Sau đó mở `http://localhost:5173` để đăng nhập. Khi cần làm lại từ đầu, lệnh `npm run db:reset` dựng lại cơ sở dữ liệu và nạp dữ liệu mẫu. Các lệnh kiểm tra gồm `npm run lint`, `npm run typecheck`, `npm test` và `npm run test:authz`; kiểm thử giao diện đầu cuối chạy bằng `npm run e2e`. [[TODO: nhóm chạy thử chuỗi lệnh này trên một máy sạch trước khi nộp]]
+Sau đó mở `http://localhost:5173` để đăng nhập. Khi cần làm lại từ đầu, lệnh `npm run db:reset` dựng lại cơ sở dữ liệu và nạp dữ liệu mẫu. Các lệnh kiểm tra gồm `npm run lint`, `npm run typecheck`, `npm test` và `npm run test:authz`; kiểm thử giao diện đầu cuối chạy bằng `npm run e2e`.
 
 ### Triển khai lên máy chủ
 

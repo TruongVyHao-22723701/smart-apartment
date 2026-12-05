@@ -1,6 +1,6 @@
 """Build the thesis Word file from docs/thesis/**/*.md and the faculty template.
 
-Usage: python scripts/thesis/build_docx.py [--out docs/thesis/build/khoa-luan.docx] [--no-appendix-diagrams]
+Usage: python scripts/thesis/build_docx.py [--out docs/thesis/build/khoa-luan.docx] [--appendix-diagrams] [--work-log]
 
 Only the Python standard library is used. SVG/HTML figures are rendered to PNG by
 scripts/thesis/render.mjs (Playwright Chromium, already a dev dependency).
@@ -804,6 +804,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(THESIS / "build" / "khoa-luan.docx"))
     ap.add_argument("--appendix-diagrams", action="store_true", help="append the full detail diagram set (off: diagrams live in chapters 3-4)")
+    ap.add_argument("--work-log", action="store_true", help="include the work log (NHẬT KÍ LÀM VIỆC); off by default")
     args = ap.parse_args()
 
     z = zipfile.ZipFile(TEMPLATE)
@@ -863,19 +864,21 @@ def main() -> int:
         warn("back/phu-luc.md missing")
     if args.appendix_diagrams:
         back.append(appendix_diagrams(ctx, letters + 1))
-    back.append(PAGE_BREAK)
-    back.append(els[log_h].replace('<w:br w:type="page"/>', ""))
-    nk = THESIS / "back" / "nhat-ky.md"
-    if nk.exists():
-        back.append(render_md(nk, None, ctx, mode="back"))
-    else:
-        warn("back/nhat-ky.md missing; template log kept")
-        back.extend(els[log_h + 1:last_sect])
-    back.append(els[last_sect] if not nk.exists() else re.sub(r"<w:r>.*?</w:r>", "", els[last_sect], flags=re.S))
+    if args.work_log:
+        back.append(PAGE_BREAK)
+        back.append(els[log_h].replace('<w:br w:type="page"/>', ""))
+        nk = THESIS / "back" / "nhat-ky.md"
+        if nk.exists():
+            back.append(render_md(nk, None, ctx, mode="back"))
+        else:
+            warn("back/nhat-ky.md missing; template log kept")
+            back.extend(els[log_h + 1:last_sect])
+    # the last paragraph carries the final sectPr: keep it, drop its text
+    back.append(re.sub(r"<w:r>.*?</w:r>", "", els[last_sect], flags=re.S))
     back.extend(els[last_sect + 1:])
 
     toc_entries = [(f"TOC{lv}", (f"{num}. {txt.upper()}" if lv == 1 else f"{num} {txt}"), bid) for lv, num, txt, bid in ctx.toc]
-    toc_entries += [("TOC1", t, None) for t in ("TÀI LIỆU THAM KHẢO", "PHỤ LỤC", "NHẬT KÍ LÀM VIỆC")]
+    toc_entries += [("TOC1", t, None) for t in ("TÀI LIỆU THAM KHẢO", "PHỤ LỤC") + (("NHẬT KÍ LÀM VIỆC",) if args.work_log else ())]
     fields = {
         "TOC": toc_field('TOC \\o "1-3" \\h \\z \\u', toc_entries),
         "LOF": toc_field('TOC \\h \\z \\c "Hình"', [("TableofFigures", f"{a}. {b}", c) for a, b, c in ctx.lof["Hình"]]),
