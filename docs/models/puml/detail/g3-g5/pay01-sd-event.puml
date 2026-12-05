@@ -1,0 +1,26 @@
+@startuml pay01-sd-event
+!pragma layout smetana
+!include ../_style.iuml
+
+state "received" as received
+state "matched" as matched
+state "exception" as exception
+state "resolved" as resolved
+state "dismissed" as dismissed
+
+[*] --> received : webhook hoặc giả lập
+received --> matched : job khớp, đã ghi phiếu thu
+received --> exception : NO_CODE, UNKNOWN_CODE, DUPLICATE,\nEXPIRED, SUPERSEDED, UNDERPAID, OVERPAID,\nBALANCE_CHANGED, NO_PERIOD,\nNO_SYSTEM_ACCOUNT, PROVIDER_MISMATCH,\nMATCH_FAILED (lần thử cuối)
+received --> resolved : ghi thu tay\n[chờ quá 15 phút]
+received --> dismissed : bỏ qua\n[chờ quá 15 phút]
+exception --> resolved : ghi thu vào căn\n(có lý do)
+exception --> dismissed : bỏ qua (có lý do)
+matched --> [*]
+resolved --> [*]
+dismissed --> [*]
+
+note bottom of exception
+  matched, resolved, dismissed là cuối:
+  trigger trong CSDL chặn mọi thay đổi tiếp.
+end note
+@enduml

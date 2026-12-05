@@ -1,0 +1,63 @@
+' Kiểu dùng chung cho bộ sơ đồ chi tiết (DIAG-01, §3 của docs/plan/plan-diagrams-full.md).
+' Đơn sắc, UML 2.5.1; chỉ một màu xám nhạt cho tiêu đề làn, khung và ghi chú.
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam defaultFontColor #000000
+skinparam roundCorner 6
+skinparam captionFontSize 12
+skinparam ArrowColor #000000
+skinparam ArrowThickness 1
+skinparam ArrowFontSize 11
+skinparam ArrowFontColor #000000
+skinparam maxMessageSize 300
+!pragma useVerticalIf on
+
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #000000
+skinparam ActivityBorderThickness 1
+skinparam ActivityDiamondBackgroundColor #FFFFFF
+skinparam ActivityDiamondBorderColor #000000
+skinparam ActivityDiamondFontSize 11
+skinparam ActivityStartColor #000000
+skinparam ActivityEndColor #000000
+skinparam ActivityBarColor #000000
+skinparam SwimlaneBorderColor #000000
+skinparam SwimlaneBorderThickness 1
+skinparam SwimlaneTitleBackgroundColor #F2F2F2
+skinparam SwimlaneTitleFontSize 12
+skinparam SwimlaneTitleFontStyle bold
+
+skinparam ActorBackgroundColor #FFFFFF
+skinparam ActorBorderColor #000000
+skinparam ParticipantBackgroundColor #FFFFFF
+skinparam ParticipantBorderColor #000000
+skinparam DatabaseBackgroundColor #FFFFFF
+skinparam DatabaseBorderColor #000000
+skinparam QueueBackgroundColor #FFFFFF
+skinparam QueueBorderColor #000000
+skinparam BoundaryBackgroundColor #FFFFFF
+skinparam BoundaryBorderColor #000000
+skinparam ControlBackgroundColor #FFFFFF
+skinparam ControlBorderColor #000000
+skinparam SequenceLifeLineBorderColor #000000
+skinparam SequenceLifeLineBackgroundColor #FFFFFF
+skinparam SequenceGroupBorderColor #000000
+skinparam SequenceGroupBackgroundColor #F2F2F2
+skinparam SequenceGroupBodyBackgroundColor transparent
+skinparam SequenceGroupFontSize 11
+skinparam SequenceDividerBackgroundColor #F2F2F2
+skinparam SequenceReferenceBackgroundColor #FFFFFF
+skinparam SequenceReferenceHeaderBackgroundColor #F2F2F2
+skinparam SequenceReferenceBorderColor #000000
+skinparam ResponseMessageBelowArrow false
+
+skinparam StateBackgroundColor #FFFFFF
+skinparam StateBorderColor #000000
+skinparam StateStartColor #000000
+skinparam StateEndColor #000000
+
+skinparam NoteBackgroundColor #F2F2F2
+skinparam NoteBorderColor #000000
+skinparam NoteFontSize 11

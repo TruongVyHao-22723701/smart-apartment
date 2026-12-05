@@ -1,0 +1,63 @@
+@startuml pay01-sq
+!include ../_style.iuml
+hide footbox
+actor "Cư dân" as res
+boundary "Công nợ và biên nhận\n(QrPayment)" as ui
+participant "GatewayController\nGatewayService" as gw
+database "PostgreSQL" as db
+participant "Job worker\n(job_queue)" as job
+participant "SePay" as sepay <<hệ thống ngoài>>
+
+res -> ui : Bấm "Thanh toán bằng QR"
+ui -> gw : POST /api/v1/units/{id}/payment-intents\n{period_id}
+activate gw
+gw -> db : kiểm quyền receivable.read_own,\nđọc nợ đến hạn của kỳ
+alt Live tắt / không còn nợ / vượt trần Live
+  gw --> ui : 409 PAYMENT_QR_DISABLED\n422 NOTHING_DUE | LIVE_AMOUNT_OVER_CAP
+else hợp lệ
+  gw -> db : khóa tư vấn theo căn + kỳ;\nsuperseded mã cũ, INSERT payment_intent,\naudit payment_intent.create
+  gw --> ui : mã, số tiền, tài khoản, chuỗi VietQR
+end
+deactivate gw
+ui --> res : Hiện QR và nội dung chuyển khoản
+
+opt cư dân bấm "Tôi đã chuyển"
+  ui -> gw : POST /api/v1/payment-intents/{id}/mark-sent
+  gw -> db : UPDATE marked_sent_at
+  gw --> ui : awaiting_confirmation
+end
+
+res ->> sepay : Chuyển khoản (qua ngân hàng)
+sepay -> gw : POST /api/v1/payments/webhooks/sepay\nAuthorization: Apikey … | X-SePay-Signature
+activate gw
+alt sai API key và sai HMAC (lệch quá 5 phút)
+  gw --> sepay : 401 UNAUTHENTICATED
+else tiền ra / tài khoản khác / chế độ mock
+  gw --> sepay : 200, không lưu
+else tiền vào đúng tài khoản
+  gw -> db : INSERT provider_event\nON CONFLICT (provider, provider_txn_id) DO NOTHING
+  opt sự kiện mới
+    gw -> db : INSERT job_queue\n(pay.gateway_match)
+  end
+  gw --> sepay : 200 {success: true}
+end
+deactivate gw
+
+job -> gw : chạy pay.gateway_match(event_id)
+activate gw
+gw -> db : khóa provider_event, payment_intent,\nkỳ ghi sổ (shared), căn
+alt không khớp
+  gw -> db : provider_event = exception\n(exception_reason)
+else khớp
+  gw -> db : INSERT payment_txn (bank_qr),\nphân bổ ledger, audit payment.gateway_record
+  gw -> db : payment_intent = paid,\nprovider_event = matched
+  gw -> db : thông báo "Đã nhận thanh toán" cho căn\n(lỗi thông báo không hủy phiếu thu)
+end
+deactivate gw
+
+loop mỗi 5 giây khi mã còn mở và trang đang hiện
+  ui -> gw : GET /api/v1/payment-intents/{id}
+  gw --> ui : trạng thái, receipt_no
+end
+ui --> res : "Đã ghi nhận …, biên nhận …"
+@enduml

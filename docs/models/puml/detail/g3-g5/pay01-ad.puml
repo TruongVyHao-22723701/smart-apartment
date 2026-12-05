@@ -1,0 +1,71 @@
+@startuml pay01-ad
+!include ../_style.iuml
+|res|Cư dân
+|api|API pay
+|bank|Ngân hàng / SePay
+|job|Job pay.gateway_match
+|res|
+start
+:Mở "Công nợ và biên nhận",
+chọn kỳ, bấm "Thanh toán bằng QR";
+|api|
+if (sepay_live mà công tắc Live tắt?) then ([có])
+  :409 PAYMENT_QR_DISABLED;
+  stop
+endif
+-> [không];
+if (Kỳ còn khoản phải nộp?) then ([không])
+  :422 NOTHING_DUE;
+  stop
+endif
+-> [còn];
+if (sepay_live và số tiền > trần?) then ([vượt trần])
+  :422 LIVE_AMOUNT_OVER_CAP;
+  stop
+endif
+-> [hợp lệ];
+:Dùng lại mã đang chờ nếu cùng số tiền và còn hạn,
+nếu không: thay mã cũ, tạo payment_intent mới
+(mã SA + 8 ký tự, hạn 72 giờ);
+note right: FR-PAY-19
+|res|
+:Quét VietQR hoặc chép số tài khoản,
+số tiền, nội dung; chuyển khoản;
+:Bấm "Tôi đã chuyển" (không bắt buộc,
+chỉ đổi trạng thái hiển thị);
+|bank|
+:Gửi webhook báo tiền vào;
+|api|
+if (API key hoặc HMAC hợp lệ?) then ([không])
+  :401, không ghi gì;
+  stop
+endif
+-> [hợp lệ];
+if (Tiền vào đúng số tài khoản nhận?) then ([không])
+  :Trả 200, bỏ qua;
+  stop
+endif
+-> [đúng];
+:Lưu provider_event một lần theo mã giao dịch,
+xếp job khớp, trả 200 ngay
+(gửi lặp: không thêm gì);
+note right: FR-PAY-20
+|job|
+if (Mã, số tiền, hạn, chế độ khớp
+và nợ còn ≥ số tiền?) then ([khớp])
+  :Ghi phiếu thu QR bằng tài khoản hệ thống,
+  phân bổ nợ cũ trước, cấp biên nhận, audit;
+  :payment_intent = paid,
+  thông báo "Đã nhận thanh toán" cho căn;
+  note right: FR-PAY-21
+  |res|
+  :Thấy "Đã ghi nhận thanh toán" và số biên nhận
+  (màn hình hỏi lại mỗi 5 giây);
+else ([không khớp])
+  |job|
+  :Đưa giao dịch vào hàng ngoại lệ
+  kèm lý do, không đổi công nợ;
+  note right: FR-PAY-22\nXử lý: sơ đồ pay01-ad-ex
+endif
+stop
+@enduml
