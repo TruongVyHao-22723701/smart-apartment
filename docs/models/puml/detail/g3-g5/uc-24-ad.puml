@@ -1,0 +1,54 @@
+@startuml uc-24-ad
+!include ../_style.iuml
+|kt|Kế toán / Thủ quỹ
+|api|API pay
+|fee|API fee
+|kt|
+start
+:Phát hiện sai sót;
+if (Hủy, thay thông báo đã phát hành?) then ([thay thế])
+  :Mở "Thay thế thông báo phí",
+  lập bản thay thế;
+  |fee|
+  if (Thông báo đã có thu?) then ([có])
+    :409 NOTICE_COLLECTED
+    (chuyển sang điều chỉnh);
+    stop
+  endif
+  -> [chưa thu];
+  :Tạo dự thảo thay thế, bản cũ giữ
+  đến khi bản mới phát hành;
+  note right: FR-PAY-12, BR-502
+  stop
+endif
+-> [điều chỉnh / đảo / hoàn];
+|kt|
+:Mở "Điều chỉnh và hoàn tiền",
+chọn loại đề nghị và đối tượng,
+nhập lý do, đính kèm chứng cứ;
+:Bấm "Gửi đề nghị";
+|api|
+if (Thiếu lý do hoặc chứng cứ?) then ([có])
+  :422 REASON_REQUIRED
+  / EVIDENCE_REQUIRED;
+  note right: FR-PAY-11
+  stop
+endif
+-> [đủ];
+if (Có quyền adjustment.request?) then ([không])
+  :403 / 404;
+  stop
+endif
+-> [có];
+if (Đối tượng hợp lệ theo loại?) then ([không])
+  :Từ chối với mã lỗi theo loại
+  (sơ đồ uc-24-ad-ex);
+  stop
+endif
+-> [hợp lệ];
+:Lưu adjustment (pending), tạo bước duyệt
+BQL, thêm bước BQT nếu đang bật;
+:Audit adjustment.request;
+note right: FR-PAY-13\nChưa đổi sổ cái; duyệt: UC-25
+stop
+@enduml

@@ -5,12 +5,14 @@ thêm **một dòng** vào đầu `docs/plan/state-history.md` §1 và sửa dò
 
 **Updated:** 05/12/2026 (coordinator, sau deploy) · **Phase:** ĐÃ DEPLOY ONLINE, đóng băng mã 18h 05/12, trình bày GVHD 22h 05/12, phản biện 08–18/12. Không chạy bộ test cục bộ, CI `checks` là cổng (D-137); đồng bộ main bằng `npm run sync:main -- --push` (D-138). S20 cắt (D-117).
 **Đã trên `main` (01/12):** đến #203: S14-3, S14-4 + S15-1 QR, S16-2 (A1 + gợi ý đội), S17 FAQ, S19 OCR (D-139, ảnh tổng hợp 97/100, mặc định tắt), Web Push (D-135, mặc định tắt), FE BQT/thu–công nợ/quản trị/cư dân, spec DEMO-01…08, sửa menu cư dân + lô phí BQT (#199), cột duyệt chuyển đồ + seed tiện ích/hỏi đáp (#202), CSKH chọn Kỹ thuật theo họ tên (#203, D-140). Spec không có `fixme`/`skip`. Sau đó đến #229 (02/12): hết QA mức Chặn/Cao/Vừa (QA-01, QA-07 đã đóng), DEP-02/03, tài liệu RC, FAQ toàn dự án (D-149), dọn log QR + ảnh đồng hồ 12 tháng (D-153). Quyết định 02/12: D-149…D-164 (DM-09/SEC-09 giữ mã, D-161).
-**Online (05/12):** staging `https://staging.sa-chungcu.site` chạy `sha-6a6941588f7c` (#248); prod `https://app.sa-chungcu.site` chạy `sha-ec2e4fa1114d`. `/api/v1/ready` 200, timer `sa-backup@prod|staging` bật, khôi phục thử prod đạt 2 lần. Thanh toán `PAYMENT_PROVIDER=mock` (SePay Live hoãn, `ops/deploy/README.md` §11). Đang mở: PR sơ đồ DIAG-01 (`docs/plan/plan-diagrams-full.md`).
-**QA (`docs/plan/qa-findings-0312.md`):** kiểm thử online 15 luồng, 0 Lỗi; QA-45 đã sửa; còn QA-46…48 (Thấp), QA-49 (dữ liệu demo), **QA-50 Cao: giao đơn vị ngoài làm phiếu kẹt, tránh khi demo, sửa sau đóng băng** (cần opus review grants).
-**Next:** prod lên `sha-6a6941588f7c` khi người dùng xác nhận · merge PR sơ đồ DIAG-01 · người dùng thử prod trên điện thoại thật, quay video dự phòng, slide · sau đóng băng: QA-50, QA-46…48.
+**Online (05/12):** staging `https://staging.sa-chungcu.site` và prod `https://app.sa-chungcu.site` cùng chạy `sha-6a6941588f7c` (#248, prod deploy 05/12 chiều). `/api/v1/ready` 200, timer `sa-backup@prod|staging` bật, khôi phục thử prod đạt 2 lần. Thanh toán `PAYMENT_PROVIDER=mock` (SePay Live hoãn, `ops/deploy/README.md` §11). Sơ đồ DIAG-01: #249 (G1–G2), #251 (G6–G8, ERD, kiến trúc) đã merge; #252 (G3–G5) đang mở.
+**QA (`docs/plan/qa-findings-0312.md`):** kiểm thử online 15 luồng, 0 Lỗi; QA-45 đã sửa; còn QA-46…48 (Thấp), QA-49 (dữ liệu demo). **QA-50 (giao đơn vị ngoài làm phiếu kẹt) đã sửa ở #253 (D-169, phương án A, không đổi grants)**; bản đang chạy online chưa có bản sửa cho tới khi build + deploy lại.
+**Next:** merge #252 · quyết định build + deploy #253 (QA-50) trước hay sau đóng băng 18h · người dùng thử prod trên điện thoại thật, quay video dự phòng, slide · sau đóng băng: QA-46…48; cập nhật sơ đồ UC-28 theo #253.
 Coordinator merge theo D-110 nới bởi D-137; bàn giao: `docs/plan/handoff-coordinator-0512b.md` (cách làm việc với VPS).
 
 DEP-02/03 (D-141): đã chạy thật trên VPS 05/12 (prepare → edge → seed online → deploy), hướng dẫn `ops/deploy/README.md`, `docs/plan/huong-dan-deploy-tu-dau.md`.
+
+- DIAG-B (05/12): 54 sơ đồ G3–G5 + PAY-01 ở PR #252, chờ coordinator merge; sau #249/#251 phải lấy `_style.iuml` của `main` và render lại (docs/plan/handoff-diag-b.md).
 
 ## Chờ người dùng
 - Xác nhận deploy prod `sha-6a6941588f7c`; xóa `/srv/sa/seed-prod.env`, `seed-staging.env` (sau khi cất mật khẩu) và tệp khóa/chứng chỉ trong Downloads;

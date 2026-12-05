@@ -1,0 +1,141 @@
+@startuml erd-mtr
+!include ../_style.iuml
+hide circle
+skinparam wrapWidth 400
+skinparam class {
+  BackgroundColor white
+  HeaderBackgroundColor #F2F2F2
+  BorderColor black
+  ArrowColor black
+  AttributeFontSize 11
+  FontSize 12
+  StereotypeFontSize 10
+}
+skinparam nodesep 45
+skinparam ranksep 70
+
+entity "billing_period" as billing_period {
+  * id : bigint <<PK>>
+  --
+  * project_id : bigint <<FK>>
+  * code : char(7)
+  * cutoff_date : date
+  * period_start : date
+  * kind : period_kind
+    financial_closed_at : timestamptz
+    reconciliation_file_id : bigint <<FK>>
+    reading_locked_at : timestamptz
+  ..
+  FK tới user_account (* = NOT NULL):
+    readings_lock_requested_by, financial_closed_by
+    locked_by
+  ..
+  UQ (project_id, code)
+}
+entity "meter" as meter {
+  * id : bigint <<PK>>
+  --
+  * building_id : bigint <<FK>>
+    unit_id : bigint <<FK>>
+  * kind : meter_kind
+    serial_no : varchar(50)
+  * digits : smallint
+  * active : boolean
+    ended_on : date
+}
+entity "meter_reading" as meter_reading {
+  * id : bigint <<PK>>
+  --
+  * meter_id : bigint <<FK>>
+  * period_id : bigint <<FK>>
+  * building_id : bigint <<FK>>
+    unit_id : bigint <<FK>>
+    value_m3_x1000 : bigint
+    prev_reading_id : bigint <<FK>>
+    consumption_m3_x1000 : bigint
+    photo_file_id : bigint <<FK>> <<UQ>>
+  * reading_kind : varchar(12)
+  * measured_on : date
+  * source : reading_source
+  * data_origin : data_origin
+  * status : reading_status
+    verified_at : timestamptz
+  * recorded_at : timestamptz
+  * is_backfill : boolean
+  ..
+  FK tới user_account (* = NOT NULL):
+    recorded_by*, verified_by
+  ..
+  UQ (meter_id, measured_on)
+}
+entity "meter_reading_correction" as meter_reading_correction {
+  * id : bigint <<PK>>
+  --
+  * reading_id : bigint <<FK>>
+  * corrected_value_x1000 : bigint
+  * reason : text
+  * evidence_file_id : bigint <<FK>>
+  * status : approval_status
+  ..
+  FK tới user_account (* = NOT NULL):
+    requested_by*
+}
+entity "meter_replacement" as meter_replacement {
+  * id : bigint <<PK>>
+  --
+  * meter_id : bigint <<FK>>
+  * period_id : bigint <<FK>>
+  * old_final_value_x1000 : bigint
+  * new_initial_value_x1000 : bigint
+  * reason : text
+  ..
+  FK tới user_account (* = NOT NULL):
+    requested_by*
+}
+
+entity "project" as project <<module khác>> {
+  * id : bigint <<PK>>
+}
+entity "building" as building <<module khác>> {
+  * id : bigint <<PK>>
+}
+entity "unit" as unit <<module khác>> {
+  * id : bigint <<PK>>
+}
+entity "file_object" as file_object <<module khác>> {
+  * id : bigint <<PK>>
+}
+
+project ||--o{ billing_period : project_id
+file_object |o--o{ billing_period : reconciliation_file_id
+building ||--o{ meter : building_id
+unit |o--o{ meter : unit_id
+meter ||--o{ meter_reading : meter_id
+billing_period ||--o{ meter_reading : period_id
+file_object |o--o| meter_reading : photo_file_id
+meter_reading |o--o{ meter_reading : prev_reading_id
+unit |o--o{ meter_reading : unit_id
+file_object ||--o{ meter_reading_correction : evidence_file_id
+meter_reading ||--o{ meter_reading_correction : reading_id
+meter ||--o{ meter_replacement : meter_id
+billing_period ||--o{ meter_replacement : period_id
+note left of meter_reading
+  UNIQUE một phần: (meter_id, period_id)
+  khi reading_kind = period_close;
+  photo_file_id khi khác NULL
+  CHECK: chỉ số thủ công bắt buộc có ảnh;
+  missing khi và chỉ khi value NULL
+  TRIGGER: chặn DELETE, guard khi UPDATE
+end note
+note bottom of meter_reading_correction
+  UNIQUE một phần: 1 đề nghị pending/chỉ số
+  TRIGGER guard, chặn DELETE
+end note
+note bottom of meter_replacement
+  append-only (trigger)
+end note
+note right of billing_period
+  TRIGGER billing_period_close_guard:
+  khóa tài chính kỳ
+end note
+@enduml

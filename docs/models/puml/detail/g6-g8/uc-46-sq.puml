@@ -1,0 +1,37 @@
+@startuml uc-46-sq
+!include ../_style.iuml
+actor "Kỹ thuật/bảo trì\n(A-08)" as U
+boundary ":AnomalyPage\n/anomalies" as UI
+control ":AnomalyService" as S
+database "PostgreSQL" as DB
+
+U -> UI : mở danh sách cờ
+activate UI
+UI -> S : GET /api/v1/anomaly-flags?status=open
+activate S
+S -> S : phạm vi anomaly_flag.read,\nnếu không có: anomaly_summary.read
+break không có quyền nào
+  S --> UI : 403
+end
+S -> DB : SELECT anomaly_flag (tối đa 200)
+S --> UI : 200 detail = full / summary
+deactivate S
+UI --> U : hiện cờ "cần kiểm tra"
+U -> UI : chọn kết luận, đóng cờ
+UI -> S : POST /api/v1/anomaly-flags/{id}/close\n{conclusion} + Idempotency-Key
+activate S
+S -> DB : đọc tòa của cờ, kiểm anomaly_flag.close
+break ngoài quyền hoặc không thấy
+  S --> UI : 403 / 404
+end
+S -> DB : SELECT anomaly_flag FOR UPDATE
+alt đã đóng
+  S --> UI : 409 FLAG_CLOSED
+else đang mở
+  S -> DB : UPDATE closed, conclusion\nINSERT audit_log (anomaly_flag.close)
+  S --> UI : 200 AnomalyFlagDto
+end
+deactivate S
+UI --> U : cập nhật danh sách
+deactivate UI
+@enduml

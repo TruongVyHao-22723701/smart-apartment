@@ -1,0 +1,45 @@
+@startuml uc-20-sq
+!include ../_style.iuml
+hide footbox
+actor "Thủ quỹ / Kế toán" as tq
+boundary "Ghi thu\n(PaymentPage)" as ui
+participant "PaymentController\nPaymentService" as svc
+participant "BookingLock\nLedgerService" as led
+database "PostgreSQL" as db
+
+tq -> ui : Nhập phiếu thu, bấm "Ghi thu"
+ui -> svc : POST /api/v1/payments\n(Idempotency-Key)
+activate svc
+svc -> svc : Kiểm tham chiếu, ngày nhận,\nquyền payment.record
+svc -> db : BEGIN, giữ Idempotency-Key
+alt khóa đã dùng cho cùng nội dung
+  svc --> ui : Trả lại kết quả cũ
+else khóa mới
+  opt có căn
+    svc -> led : forToday (khóa kỳ shared), lockUnits (khóa căn)
+    led --> svc : kỳ ghi sổ
+  end
+  svc -> db : Tìm trùng theo dấu vân tay\nhoặc số tham chiếu trong tòa
+  alt trùng, chưa confirm_duplicate
+    svc --> ui : 409 PAYMENT_DUPLICATE_WARNING (ROLLBACK)
+    tq -> ui : Nhập lý do, bấm "Vẫn ghi"
+    ui -> svc : POST /api/v1/payments\n(khóa mới, confirm_duplicate, duplicate_reason)
+    note right of svc: Chạy lại toàn bộ các bước kiểm
+  else không trùng
+    svc -> db : INSERT payment_txn (số BN)
+    opt có căn
+      svc -> led : postPayment (nợ cũ trước, thừa thành Dư có)
+      led -> db : INSERT ledger_entry
+    end
+    svc -> db : audit payment.record, lưu phản hồi, COMMIT
+    svc --> ui : 201 biên nhận, phân bổ, còn nợ, Dư có
+  end
+end
+deactivate svc
+ui --> tq : Hiện biên nhận
+opt xem lại giao dịch gần đây
+  tq -> ui : Bấm "Xem BN-…"
+  ui -> svc : GET /api/v1/payments/{id}/receipt
+  svc --> ui : biên nhận
+end
+@enduml

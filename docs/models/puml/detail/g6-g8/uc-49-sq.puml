@@ -1,0 +1,41 @@
+@startuml uc-49-sq
+!include ../_style.iuml
+actor "Trưởng/phó BQL\n(A-04)" as U
+boundary ":AuditLogsPage\n/audit-logs" as UI
+control ":AuditLogService" as S
+database "PostgreSQL" as DB
+
+U -> UI : đặt bộ lọc
+activate UI
+UI -> S : GET /api/v1/audit-logs?building_id&action&...
+activate S
+alt có audit.read
+  S -> DB : SELECT audit_log (theo phạm vi, phân trang)
+  S --> UI : 200 items (đã che PII)
+else chỉ audit_summary.read (BQT)
+  S -> DB : đếm theo action, object_type
+  S --> UI : 200 summary / 400 nếu lọc bị cấm
+else không có quyền
+  S --> UI : 403
+end
+deactivate S
+UI --> U : hiện nhật ký
+opt đính chính một bản ghi
+  U -> UI : nhập lý do, ghi chú
+  UI -> S : POST /api/v1/audit-logs/{id}/corrections
+  activate S
+  break không có audit.correct / ngoài tòa
+    S --> UI : 403 / 404
+  end
+  S -> DB : đọc bản ghi gốc
+  alt gốc là bản đính chính
+    S --> UI : 422 AUDIT_CORRECTION_OF_CORRECTION
+  else bản ghi thường
+    S -> DB : INSERT audit_log\n(audit.correction, corrects_audit_id)
+    S --> UI : 201 {id, corrects_audit_id}
+  end
+  deactivate S
+end
+deactivate UI
+note over S, DB : Vai sa_app chỉ có SELECT, INSERT\ntrên audit_log.
+@enduml

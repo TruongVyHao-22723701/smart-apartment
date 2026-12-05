@@ -1,0 +1,131 @@
+@startuml erd-mnt
+!include ../_style.iuml
+hide circle
+skinparam wrapWidth 400
+skinparam class {
+  BackgroundColor white
+  HeaderBackgroundColor #F2F2F2
+  BorderColor black
+  ArrowColor black
+  AttributeFontSize 11
+  FontSize 12
+  StereotypeFontSize 10
+}
+skinparam nodesep 45
+skinparam ranksep 70
+
+entity "asset" as asset {
+  * id : bigint <<PK>>
+  --
+  * building_id : bigint <<FK>>
+    area : varchar(100)
+  * code : varchar(40)
+  * name : varchar(200)
+  * active : boolean
+    ended_on : date
+  ..
+  UQ (building_id, code)
+}
+entity "asset_qr" as asset_qr {
+  * id : bigint <<PK>>
+  --
+  * asset_id : bigint <<FK>>
+  * token_hash : char(64) <<UQ>>
+  * active : boolean
+    deactivated_at : timestamptz
+  ..
+  FK tới user_account (* = NOT NULL):
+    created_by*
+}
+entity "checklist_template" as checklist_template {
+  * id : bigint <<PK>>
+  --
+  * asset_id : bigint <<FK>>
+  * name : varchar(200)
+  * effective_from : date
+}
+entity "checklist_item" as checklist_item {
+  * id : bigint <<PK>>
+  --
+  * template_id : bigint <<FK>>
+  * seq : smallint
+  * text : varchar(300)
+  * photo_required : boolean
+  ..
+  UQ (template_id, seq)
+}
+entity "maintenance_plan" as maintenance_plan {
+  * id : bigint <<PK>>
+  --
+  * asset_id : bigint <<FK>>
+  * template_id : bigint <<FK>>
+  * interval_days : integer
+  * effective_from : date
+    shift : varchar(20)
+  * status : approval_status
+  ..
+  FK tới user_account (* = NOT NULL):
+    created_by*
+}
+entity "maintenance_task" as maintenance_task {
+  * id : bigint <<PK>>
+  --
+  * asset_id : bigint <<FK>>
+  * plan_id : bigint <<FK>>
+  * building_id : bigint <<FK>>
+  * due_date : date
+    shift : varchar(20)
+  * status : task_status
+    overdue_at : timestamptz
+  ..
+  FK tới user_account (* = NOT NULL):
+    assignee_id
+  ..
+  UQ (plan_id, due_date)
+}
+entity "checklist_result" as checklist_result {
+  * id : bigint <<PK>>
+  --
+  * work_order_id : bigint <<FK>>
+  * item_id : bigint <<FK>>
+  * passed : boolean
+    photo_file_id : bigint <<FK>>
+    linked_ticket_id : bigint <<FK>>
+    note : text
+  ..
+  UQ (work_order_id, item_id)
+}
+
+entity "building" as building <<module khác>> {
+  * id : bigint <<PK>>
+}
+entity "work_order" as work_order <<module khác>> {
+  * id : bigint <<PK>>
+}
+entity "ticket" as ticket <<module khác>> {
+  * id : bigint <<PK>>
+}
+entity "file_object" as file_object <<module khác>> {
+  * id : bigint <<PK>>
+}
+
+building ||--o{ asset : building_id
+asset ||--o{ asset_qr : asset_id
+asset ||--o{ checklist_template : asset_id
+checklist_template ||--o{ checklist_item : template_id
+asset ||--o{ maintenance_plan : asset_id
+checklist_template ||--o{ maintenance_plan : template_id
+asset ||--o{ maintenance_task : asset_id
+maintenance_plan ||--o{ maintenance_task : plan_id
+checklist_item ||--o{ checklist_result : item_id
+ticket |o--o{ checklist_result : linked_ticket_id
+file_object |o--o{ checklist_result : photo_file_id
+work_order ||--o{ checklist_result : work_order_id
+note bottom of asset_qr
+  UNIQUE một phần: 1 QR active/thiết bị
+  chỉ lưu băm token
+end note
+note bottom of checklist_result
+  TRIGGER sa_checklist_result_guard
+end note
+@enduml

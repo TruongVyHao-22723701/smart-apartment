@@ -555,6 +555,8 @@ export class TicketService {
         patch.external_party = external;
         if (input.expected_at !== undefined) patch.due_at = new Date(input.expected_at);
       }
+      // A Kỹ thuật takes over from an outside party of an earlier round: the ticket is no longer outside.
+      if (input.assignee_id !== undefined) patch.external_party = null;
       if (t.status === 'reopened') {
         patch.due_at ??= await this.dueAt(
           tx,
@@ -723,7 +725,11 @@ export class TicketService {
     return this.dto(actor, await this.tx.run((tx) => this.load(tx, id)));
   }
 
-  /** `POST /tickets/{id}/handover-check` (FR-TKT-07): the BQL head checks the finished work; pass → Chờ xác nhận. */
+  /**
+   * `POST /tickets/{id}/handover-check` (FR-TKT-07): the BQL head checks the finished work; pass → Chờ xác nhận.
+   * An outside party has no account and no work order (FR-TKT-03, BR-710): its ticket is checked from Đã phân
+   * công on the contractor report, and a pass records Đang xử lý on its behalf.
+   */
   async handoverCheck(
     actor: Actor,
     id: string,
@@ -748,7 +754,9 @@ export class TicketService {
         .orderBy('id', 'desc')
         .forUpdate()
         .executeTakeFirst();
-      if (t.status !== 'in_progress' || !wo) {
+      const outside = await this.isOutsideAssignment(tx, t);
+      if (outside) await this.requireContractorReport(tx, t.id);
+      else if (t.status !== 'in_progress' || !wo) {
         throw conflict('Chưa có work order nào được nộp để kiểm', `trạng thái ${t.status}`);
       }
       const now = this.clock.now();
@@ -759,22 +767,38 @@ export class TicketService {
           t.building_id,
           FALLBACK_SECONDS.autoclose,
         );
-        await tx.db
-          .updateTable('work_order')
-          .set({ status: 'confirmed', confirmed_by: actor.userId })
-          .where('id', '=', wo.id)
-          .execute();
-        await this.move(tx, t, 'pending_confirm', actor.userId, input.note ?? null, {
+        let working = t;
+        if (outside) {
+          // Not `move`: the reporter gets one push for the whole step, the one to Chờ xác nhận.
+          working = await this.touch(tx, t, { status: 'in_progress' });
+          await this.history(
+            tx,
+            t.id,
+            t.status,
+            'in_progress',
+            actor.userId,
+            'BQL cập nhật hộ đơn vị ngoài',
+          );
+        } else if (wo) {
+          await tx.db
+            .updateTable('work_order')
+            .set({ status: 'confirmed', confirmed_by: actor.userId })
+            .where('id', '=', wo.id)
+            .execute();
+        }
+        await this.move(tx, working, 'pending_confirm', actor.userId, input.note ?? null, {
           handover_checked_by: actor.userId,
           handover_checked_at: now,
           confirm_deadline_at: new Date(now.getTime() + autoclose * 1000),
         });
       } else {
-        await tx.db
-          .updateTable('work_order')
-          .set({ status: 'in_progress' })
-          .where('id', '=', wo.id)
-          .execute();
+        if (!outside && wo) {
+          await tx.db
+            .updateTable('work_order')
+            .set({ status: 'in_progress' })
+            .where('id', '=', wo.id)
+            .execute();
+        }
         await this.touch(tx, t, {});
         await this.history(
           tx,
@@ -791,12 +815,53 @@ export class TicketService {
         objectType: OWNER,
         objectId: id,
         buildingId: ref.buildingId,
-        after: { passed: input.passed },
+        after: { passed: input.passed, external: outside },
         correlationId: req.requestId,
       });
       await this.finish(tx, req, 200, id);
     });
     return this.dto(actor, await this.tx.run((tx) => this.load(tx, id)));
+  }
+
+  /** Đã phân công to an outside party: its name is on the ticket and no Kỹ thuật holds a work order. */
+  private async isOutsideAssignment(tx: TxContext, t: TicketRow): Promise<boolean> {
+    if (t.status !== 'assigned' || t.external_party === null) return false;
+    const open = await tx.db
+      .selectFrom('work_order')
+      .select('id')
+      .where('ticket_id', '=', t.id)
+      .where('status', 'in', ['assigned', 'in_progress', 'submitted'])
+      .limit(1)
+      .executeTakeFirst();
+    return open === undefined;
+  }
+
+  /** BR-710: the report attached for this round; one from before the latest assignment does not count. */
+  private async requireContractorReport(tx: TxContext, ticketId: string): Promise<void> {
+    const assignment = await tx.db
+      .selectFrom('ticket_status_history')
+      .select('at')
+      .where('ticket_id', '=', ticketId)
+      .where('from_status', 'in', ['triaged', 'reopened'])
+      .where('to_status', '=', 'assigned')
+      .orderBy('id', 'desc')
+      .limit(1)
+      .executeTakeFirstOrThrow();
+    const report = await tx.db
+      .selectFrom('contractor_record')
+      .select('id')
+      .where('ticket_id', '=', ticketId)
+      .where('entered_at', '>=', assignment.at)
+      .limit(1)
+      .executeTakeFirst();
+    if (!report) {
+      throw new AppError(
+        409,
+        'CONTRACTOR_REPORT_REQUIRED',
+        'Chưa có biên bản nhà thầu cho lần giao này',
+        'Ghi biên bản nhà thầu rồi kiểm lại',
+      );
+    }
   }
 
   // ------------------------------------------------- resident confirmation
@@ -962,6 +1027,7 @@ export class TicketService {
           contractor_name: input.contractor_name,
           report_file_id: input.report_file_id,
           entered_by: actor.userId,
+          entered_at: this.clock.now(),
         })
         .returning(['id', 'ticket_id', 'entered_at'])
         .executeTakeFirstOrThrow();

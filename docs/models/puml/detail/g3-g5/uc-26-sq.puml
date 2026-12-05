@@ -1,0 +1,35 @@
+@startuml uc-26-sq
+!include ../_style.iuml
+hide footbox
+actor "Cư dân /\nHành chính-CSKH" as res
+boundary "Trang phản ánh\n(TicketPage)" as ui
+participant "FilesController" as files
+participant "TicketController\nTicketService" as tkt
+database "PostgreSQL" as db
+
+res -> ui : Nhập mô tả, vị trí, mức khẩn, ảnh
+loop mỗi ảnh đã chọn
+  ui -> files : POST /api/v1/files (ticket_photo)
+  files -> db : INSERT file
+  files --> ui : file id
+end
+res -> ui : Bấm "Gửi phản ánh"
+ui -> tkt : POST /api/v1/tickets\n{unit_id, description, ...} + Idempotency-Key
+activate tkt
+tkt -> db : đọc căn, quan hệ cư trú hiệu lực,\nkiểm quyền ticket.create | create_on_behalf
+alt không có quyền / căn ngoài phạm vi
+  tkt --> ui : 403 | 404 NOT_FOUND
+else nhiều quan hệ cư trú trên căn
+  tkt --> ui : 422 RESIDENCY_AMBIGUOUS
+else hợp lệ
+  tkt -> db : claim idempotency
+  alt gửi lặp cùng khóa
+    tkt -> db : đọc ticket đã tạo
+  else khóa mới
+    tkt -> db : INSERT ticket (new),\nticket_status_history, gắn tệp,\naudit ticket.create
+  end
+  tkt --> ui : 201 ticket
+end
+deactivate tkt
+ui --> res : Hiện phản ánh mới trong danh sách
+@enduml

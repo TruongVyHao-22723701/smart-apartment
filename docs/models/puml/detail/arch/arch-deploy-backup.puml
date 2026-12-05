@@ -1,0 +1,45 @@
+@startuml arch-deploy-backup
+!include ../_style.iuml
+!include _arch.iuml
+skinparam nodesep 40
+skinparam ranksep 60
+
+node "VPS" <<device>> as vps {
+  node "systemd" <<executionEnvironment>> as sd {
+    artifact "sa-backup@<env>.timer\n02:30 giờ Việt Nam, Persistent" as timer
+    artifact "sa-backup@<env>.service\nbackup.sh, sau đó status.sh" as svc
+  }
+  artifact "deploy.sh (chỉ prod)\nbackup.sh --label pre-deploy" as dep
+  node "Stack sa-<env>" <<compose project>> as stack {
+    artifact "db" as db
+    database "volume file-data" as fvol
+    database "CSDL tạm\nsa_restore_check_*" as tmp
+  }
+  folder "/srv/sa/backups/<env>/<mốc UTC>" as dir {
+    artifact "db.dump, files.tar.gz,\nmanifest.env, SHA256SUMS" as set
+  }
+  artifact "restore-check.sh\ndiễn tập, không phá dữ liệu" as check
+  artifact "restore.sh\n~--into / ~--replace-live" as restore
+}
+
+node "Máy người vận hành" <<device>> as pc {
+  folder "bản sao ngoài VPS" as off
+}
+
+timer --> svc : kích hoạt
+svc --> db : pg_dump -Fc\nvai sa_backup
+svc --> fvol : tar chỉ đọc
+svc --> set : ghi; giữ 7 bản ngày\n+ 5 bản gắn nhãn
+dep --> set : trước migrate
+set <.. check : kiểm sha256
+tmp <-- check : khôi phục, đối chiếu\nsố dòng, migration, tệp
+set <.. restore : đọc bản sao
+db <-- restore : khôi phục thật
+fvol <-- restore : thay tệp\n(~--replace-live)
+set --> off : scp / rclone, làm tay
+
+note bottom of dir
+  Mục tiêu D-098: RPO 24 giờ, RTO 4 giờ.
+  status.sh báo lỗi khi bản mới nhất quá 26 giờ hoặc hỏng.
+end note
+@enduml

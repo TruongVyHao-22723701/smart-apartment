@@ -1,0 +1,44 @@
+' Kiểu cho sơ đồ component và deployment (bổ sung _style.iuml, vẫn đơn sắc).
+skinparam wrapWidth 300
+skinparam componentStyle uml2
+skinparam component {
+  BackgroundColor white
+  BorderColor black
+  FontSize 12
+  StereotypeFontSize 10
+}
+skinparam package {
+  BackgroundColor white
+  BorderColor black
+  FontSize 13
+}
+skinparam node {
+  BackgroundColor white
+  BorderColor black
+  FontSize 12
+  StereotypeFontSize 10
+}
+skinparam artifact {
+  BackgroundColor white
+  BorderColor black
+}
+skinparam database {
+  BackgroundColor white
+  BorderColor black
+}
+skinparam cloud {
+  BackgroundColor white
+  BorderColor black
+}
+skinparam folder {
+  BackgroundColor white
+  BorderColor black
+}
+skinparam rectangle {
+  BackgroundColor white
+  BorderColor black
+}
+skinparam interface {
+  BackgroundColor white
+  BorderColor black
+}

@@ -1,0 +1,43 @@
+@startuml arch-component-ai
+!include ../_style.iuml
+!include _arch.iuml
+skinparam nodesep 70
+skinparam ranksep 80
+
+component "composition root\napp.module, ocr-gate.ts" as app
+
+package "ai (L5)" {
+  component "anomaly\nbất thường nước" as anom
+  component "a1\nphân loại phản ánh" as a1
+  component "kb\ntài liệu FAQ,\ntrợ lý trích đoạn" as kb
+  component "gateway\ncổng gọi AI,\nghi ai_usage_log" as gw
+  component "control\ncờ AI, kill switch" as ctl
+}
+
+component "ntf" as ntf
+component "tkt" as tkt
+component "cfg" as cfg
+component "mtr\nchỉ số, OCR" as mtr
+
+anom ..> gw : AiUsageLogger
+anom ..> ctl : AiRunGate
+anom ..> cfg
+anom ..> mtr : WaterSeriesReader
+a1 ..> gw : hiện thực\nLocalAiProvider
+kb ..> gw : hiện thực\nLocalAiProvider
+gw ..> ctl : AiRunGate
+kb ..> ctl : AiRunGate
+app ..> ctl : dùng AiRunGate
+app ..> mtr : hiện thực\nOcrGate
+
+a1 ..> tkt
+a1 ..> ntf
+a1 ..> cfg
+
+legend bottom
+  gateway chỉ chạy AI cục bộ; external_llm cố định mức L0,
+  chưa có adapter gọi dịch vụ ngoài (D-022, D-122).
+  mtr không import ai: OcrGate do composition root nối vào.
+  Không vẽ phụ thuộc vào auth và platform.
+end legend
+@enduml

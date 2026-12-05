@@ -1,0 +1,49 @@
+@startuml uc-24-ad-ex
+!include ../_style.iuml
+|api|API pay: kiểm đối tượng khi lập đề nghị
+start
+switch (Loại đề nghị?)
+case ([adjust_notice])
+  if (Thông báo không còn\nđã phát hành?) then ([có])
+    :409 NOTICE_NOT_ISSUED;
+    stop
+  endif
+  -> [còn];
+  if (Số tiền 0, hoặc giảm vượt\nsố phải thu của khoản?) then ([có])
+    :422 INVALID_AMOUNT
+    / ADJUSTMENT_EXCEEDS_CHARGE;
+    stop
+  endif
+  :Đạt các kiểm tra;
+case ([reverse_payment,\nmove_payment])
+  if (Giao dịch chưa gán căn\nhoặc đã đảo?) then ([có])
+    :409 PAYMENT_UNIDENTIFIED
+    / PAYMENT_ALREADY_REVERSED;
+    stop
+  endif
+  -> [không];
+  if (move_payment: căn đích trùng\nhoặc khác tòa?) then ([có])
+    :422 SAME_UNIT
+    / UNIT_BUILDING_MISMATCH;
+    stop
+  endif
+  -> [không];
+  if (Dư có từ giao dịch này\nđã được dùng?) then ([có])
+    :409 CREDIT_ALREADY_APPLIED;
+    stop
+  endif
+  :Đạt các kiểm tra;
+  note right: FR-PAY-15, EX-405
+case ([refund])
+  if (Vượt Dư có còn lại (trừ đề nghị\nhoàn đang chờ)?) then ([có])
+    :422 REFUND_EXCEEDS_CREDIT
+    (REFUND_UNIT_HAS_DEBT
+    nếu vướng nợ mở);
+    stop
+  endif
+  :Đạt các kiểm tra;
+  note right: FR-PAY-03, EX-406
+endswitch
+:Tạo đề nghị chờ duyệt;
+stop
+@enduml

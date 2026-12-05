@@ -1,0 +1,41 @@
+@startuml uc-38-ad-dinhchinh
+!include ../_style.iuml
+|Hành chính/CSKH (A-05)|
+start
+:Chọn thông báo đã phát hành,
+chọn "Thu hồi" hoặc "Đính chính",
+nhập lý do (EX-732);
+|Hệ thống|
+if () then ([thiếu lý do, hoặc đính chính
+thiếu tiêu đề/nội dung])
+  :Trả 400 theo trường;
+  stop
+else ([đủ])
+endif
+if () then ([thông báo không ở published])
+  :Trả 409 STATE_CONFLICT;
+  stop
+else ([published])
+endif
+:Chuyển bản gốc sang withdrawn;
+if () then ([đính chính])
+  :Tạo announcement loại correction
+  trỏ corrects_announcement_id;
+  :Gửi đúng danh sách người đã nhận
+  bản gốc (FR-NTF-08);
+  :Ghi announcement.publish
+  và announcement.correct;
+else ([thu hồi])
+  :Ghi announcement.withdraw;
+endif
+|Hành chính/CSKH (A-05)|
+if () then ([có người nhận không dùng ứng dụng])
+  :Dán thông báo giấy tại sảnh,
+  bấm "Đã dán bản giấy";
+  |Hệ thống|
+  :Lưu paper_posted_at/by,
+  ghi announcement.paper_posted (FR-NTF-06);
+else ([không])
+endif
+stop
+@enduml

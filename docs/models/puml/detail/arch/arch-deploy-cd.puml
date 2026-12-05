@@ -1,0 +1,48 @@
+@startuml arch-deploy-cd
+!include ../_style.iuml
+!include _arch.iuml
+skinparam nodesep 45
+skinparam ranksep 60
+
+actor "Người vận hành" as op
+
+node "GitHub (kho riêng tư)" as gh {
+  artifact "nhánh main\nthay đổi qua pull request" as repo
+  node "GitHub Actions runner" <<executionEnvironment>> as run {
+    artifact "ci.yml: checks\ne2e.yml: Playwright" as ci
+    artifact "images.yml\nPR: build + ci-smoke.sh\nmain / tag v*: publish" as img
+    artifact "deploy.yml (workflow_dispatch)\nvalidate → deploy" as dep
+  }
+  folder "Environment staging, prod\nsecret DEPLOY_*, known_hosts ghim" as env
+  database "GHCR\nsmart-apartment-api, -migrate,\n-web, -seed : sha-<12>" as ghcr
+}
+
+node "VPS" <<device>> as vps {
+  artifact "/srv/sa/repo\nops/deploy, ops/backup" as files
+  artifact "deploy.sh\nprepare / deploy / rollback" as sh
+  artifact "/srv/sa/<env>.env\n/srv/sa/state: tag, lịch sử, khóa" as state
+  node "Docker Engine" <<executionEnvironment>> as docker {
+    artifact "sa-staging, sa-prod" as stacks
+  }
+}
+
+repo --> ci : PR, push main
+repo --> img : PR; chạy tay trên main; tag v*
+img --> ghcr : docker push
+op --> dep : chạy tay từ main;\nprod phải gõ xác nhận
+dep ..> env
+dep --> files : SSH: chép tar
+dep --> sh : SSH: gọi
+sh ..> files
+sh ..> state
+sh --> stacks : migrate rồi\nup -d ~--wait
+ghcr --> stacks : pull theo tag\n(token read:packages)
+op --> stacks : seed-online.sh\nmột lần sau prepare
+
+note bottom of sh
+  prod: cổng D-098 (timer sao lưu bật, bản hằng ngày ≤ 26 giờ,
+  đúng sha256, diễn tập khôi phục ĐẠT, sao lưu pre-deploy).
+  rollback: chỉ tag đã chạy, không đảo migration.
+  Xác nhận prod: chuỗi prod <image_tag>.
+end note
+@enduml

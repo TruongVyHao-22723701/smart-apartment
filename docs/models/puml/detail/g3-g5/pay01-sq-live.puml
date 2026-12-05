@@ -1,0 +1,36 @@
+@startuml pay01-sq-live
+!include ../_style.iuml
+hide footbox
+actor "Quản trị HT (A-12)" as admin
+boundary "Cổng thanh toán QR\n(GatewayPages)" as ui
+participant "GatewayController\nGatewayService" as gw
+database "PostgreSQL" as db
+
+admin -> ui : Mở "Cổng thanh toán QR"
+ui -> gw : GET /api/v1/payment-gateway
+gw -> db : kiểm config.system,\nđọc payment_gateway_setting
+gw --> ui : provider, live_enabled, trần Live\n(không trả khóa bí mật)
+
+opt bật / tắt thanh toán thật (demo)
+  admin -> ui : Nhập lý do, xác nhận
+  ui -> gw : PUT /api/v1/payment-gateway/live\n{enabled, reason}
+  alt lý do trống
+    gw --> ui : 422 REASON_REQUIRED
+  else có lý do
+    gw -> db : khóa dòng cấu hình, UPDATE live_enabled,\naudit payment_gateway.live_enable | live_disable
+    gw --> ui : trạng thái mới
+  end
+end
+
+opt giả lập ngân hàng báo tiền vào
+  admin -> ui : Nhập mã và số tiền, bấm "Giả lập"
+  ui -> gw : POST /api/v1/payment-gateway/simulate
+  alt PAYMENT_PROVIDER = sepay_live
+    gw --> ui : 409 SIMULATION_DISABLED
+  else mock hoặc sepay_sandbox
+    gw -> db : INSERT provider_event (provider = mock),\njob pay.gateway_match,\naudit payment_gateway.simulate
+    gw --> ui : event_id
+  end
+end
+note over gw, db : Khớp giao dịch giả lập theo cùng job như pay01-sq.\nMã Live và tiền giả không khớp nhau (PROVIDER_MISMATCH).
+@enduml

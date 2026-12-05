@@ -1,0 +1,57 @@
+@startuml fn-webpush-sq
+!include ../_style.iuml
+actor "Cư dân" as R
+boundary ":PushOptIn\n(PWA)" as UI
+participant "Service worker\nworker.js" as SW
+control ":PushService" as S
+database "PostgreSQL" as DB
+queue "job_queue" as Q
+participant "Dịch vụ push\ncủa trình duyệt" as P
+
+R -> UI : bật thông báo đẩy
+activate UI
+UI -> S : GET /api/v1/me/push
+activate S
+S --> UI : {enabled, eligible, public_key}
+deactivate S
+UI -> SW : pushManager.subscribe(public_key)
+activate SW
+SW -> P : đăng ký
+activate P
+P --> SW : endpoint, p256dh, auth
+deactivate P
+SW --> UI : subscription
+deactivate SW
+UI -> S : POST /api/v1/me/push-subscriptions
+activate S
+break tắt / không đủ điều kiện / endpoint lạ
+  S --> UI : 409 / 403 / 400
+end
+S -> DB : UPSERT push_subscription theo endpoint,\nthu hồi bản cũ quá 5
+S -> DB : INSERT audit_log (push_subscription.create)
+S --> UI : 200 {subscribed: true}
+deactivate S
+deactivate UI
+
+== Cập nhật phản ánh ==
+S -> DB : INSERT push_message (person_id, ticket_id)
+activate S
+S ->> Q : enqueue ntf.push
+deactivate S
+Q -> S : chạy job
+activate S
+S -> DB : đọc push_message, đăng ký còn hiệu lực
+S -> P : sendNotification (VAPID)
+activate P
+P --> S : 201 / 404, 410 / lỗi
+deactivate P
+S -> DB : UPDATE push_message (sent | failed),\nthu hồi đăng ký chết
+opt lỗi và attempts < 5
+  S ->> Q : enqueue lại có trễ
+end
+deactivate S
+P ->> SW : đẩy bản tin
+activate SW
+SW --> R : hiển thị thông báo chung, không PII
+deactivate SW
+@enduml

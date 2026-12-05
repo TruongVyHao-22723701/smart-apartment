@@ -1,0 +1,46 @@
+@startuml bp-13
+!include ../_style.iuml
+|Kỹ thuật/bảo trì (A-08)|
+start
+:Ghi, kiểm và khóa chỉ số kỳ (P-02);
+|Quản trị hệ thống (A-12)|
+:Chạy A3 cho tòa / kỳ trên /anomalies;
+|Hệ thống|
+if () then ([Kill Switch bật])
+  :Từ chối 403 AI_STOPPED;
+  stop
+else ([đang tắt])
+endif
+if () then ([cờ A3 hoặc AI cục bộ tắt])
+  :Trả skipped, không tạo cờ;
+  stop
+else ([bật])
+endif
+if () then ([chỉ định tòa và kỳ chưa khóa])
+  :Trả 422 PERIOD_NOT_LOCKED;
+  stop
+else ([có kỳ đã khóa])
+endif
+:Bỏ qua căn thay đồng hồ, kỳ không thường,
+thiếu chỉ số (EX-771);
+:Áp quy tắc 0 kéo dài, nhảy vượt ngưỡng,
+z-score; thiếu lịch sử thì không tính
+(BR-772, 775);
+:Đối chiếu đồng hồ tổng với tổng căn
+(BR-774);
+:Tạo cờ "cần kiểm tra" không trùng, lưu
+ngưỡng và nguồn dữ liệu (BR-773, EX-774),
+ghi ai.a3_run;
+|Kỹ thuật/bảo trì (A-08)|
+if () then ([có cờ mở])
+  :Xác minh, đóng cờ đúng / sai /
+  không rõ (UC-46);
+  note right
+    Căn trống, mùa cao điểm
+    (EX-772, 773): chỉ thể hiện
+    qua kết luận khi đóng cờ.
+  end note
+else ([không có])
+endif
+stop
+@enduml

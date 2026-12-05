@@ -112,6 +112,11 @@ export function TicketDetail({
   const t = ticket;
   const status = t?.status;
   const resident = can('RESIDENT');
+  // An outside party has no account or work order: the BQL checks its work from Đã phân công (BR-710).
+  const outside =
+    status === 'assigned' &&
+    !!t?.external_party &&
+    t.work_orders.every((w) => w.status === 'confirmed');
   const reopenOpen =
     !!t &&
     (status === 'pending_confirm' ||
@@ -267,8 +272,8 @@ export function TicketDetail({
                 Duyệt phân công
               </Button>
             )}
-            {can('BQL_HEAD') && status === 'in_progress' && (
-              <HandoverPanel api={api} ticket={t} busy={busy} act={act} />
+            {can('BQL_HEAD') && (status === 'in_progress' || outside) && (
+              <HandoverPanel api={api} ticket={t} busy={busy} act={act} outside={outside} />
             )}
             {can('BQL_HEAD') && status !== 'new' && (
               <ContractorPanel api={api} ticket={t} busy={busy} act={act} />
@@ -517,6 +522,7 @@ function AssignPanel({ api, ticket, busy, act }: PanelProps) {
   const [mode, setMode] = useState<'tech' | 'external'>('tech');
   const [assignee, setAssignee] = useState('');
   const [external, setExternal] = useState('');
+  const [expected, setExpected] = useState('');
   const [empty, setEmpty] = useState(false);
   const [techs, setTechs] = useState<Assignee[] | null>(null);
   const [loadProblem, setLoadProblem] = useState<UiProblem | null>(null);
@@ -550,7 +556,14 @@ function AssignPanel({ api, ticket, busy, act }: PanelProps) {
     void act('Đã phân công', () =>
       api.client.POST('/tickets/{id}/assign', {
         params: { path: { id: ticket.id } },
-        body: mode === 'tech' ? { assignee_id: value } : { external_party: value },
+        body:
+          mode === 'tech'
+            ? { assignee_id: value }
+            : {
+                external_party: value,
+                // End of that day in Vietnam, so the ticket is not overdue on the promised date.
+                ...(expected ? { expected_at: `${expected}T23:59:59+07:00` } : {}),
+              },
         headers: idem(),
       }),
     );
@@ -598,13 +611,21 @@ function AssignPanel({ api, ticket, busy, act }: PanelProps) {
           )}
         </>
       ) : (
-        <TextField
-          label="Người hoặc đơn vị phụ trách"
-          maxLength={300}
-          value={external}
-          onChange={(e) => setExternal(e.target.value)}
-          error={empty ? 'Vui lòng nhập đơn vị phụ trách' : undefined}
-        />
+        <>
+          <TextField
+            label="Người hoặc đơn vị phụ trách"
+            maxLength={300}
+            value={external}
+            onChange={(e) => setExternal(e.target.value)}
+            error={empty ? 'Vui lòng nhập đơn vị phụ trách' : undefined}
+          />
+          <TextField
+            label="Ngày dự kiến hoàn tất"
+            type="date"
+            value={expected}
+            onChange={(e) => setExpected(e.target.value)}
+          />
+        </>
       )}
       <Button type="submit" disabled={busy}>
         Phân công
@@ -642,7 +663,7 @@ function MergePanel({ api, ticket, busy, act }: PanelProps) {
   );
 }
 
-function HandoverPanel({ api, ticket, busy, act }: PanelProps) {
+function HandoverPanel({ api, ticket, busy, act, outside }: PanelProps & { outside: boolean }) {
   const [note, setNote] = useState('');
   const check = (passed: boolean) =>
     void act(passed ? 'Đã kiểm tra đạt, chuyển chờ xác nhận' : 'Đã trả lại làm lại', () =>
@@ -655,6 +676,11 @@ function HandoverPanel({ api, ticket, busy, act }: PanelProps) {
   return (
     <div className="space-y-3 rounded-control border border-line p-4">
       <h3 className="font-semibold">Kiểm tra bàn giao</h3>
+      {outside && (
+        <p className="text-sm">
+          Đơn vị ngoài phụ trách: ghi biên bản nhà thầu bên dưới trước khi kiểm tra.
+        </p>
+      )}
       <TextArea label="Ghi chú" value={note} onChange={(e) => setNote(e.target.value)} />
       <div className="flex flex-wrap gap-3">
         <Button disabled={busy} onClick={() => check(true)}>

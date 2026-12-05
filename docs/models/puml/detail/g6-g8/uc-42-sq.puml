@@ -1,0 +1,55 @@
+@startuml uc-42-sq
+!include ../_style.iuml
+actor "Hành chính/CSKH\n(A-05)" as A
+boundary ":AmenityPage\n/amenities" as UI
+control ":BookingService" as S
+database "PostgreSQL" as DB
+control ":NotificationPort" as N
+control "Worker\namn.complete" as W
+
+A -> UI : mở danh sách chờ duyệt
+activate UI
+UI -> S : GET /api/v1/amenity-bookings?status=requested
+activate S
+S -> DB : SELECT theo tòa được phân công
+S --> UI : 200 {items}
+deactivate S
+A -> UI : duyệt hoặc từ chối
+UI -> S : POST /api/v1/amenity-bookings/{id}/approve\nhoặc /reject
+activate S
+S -> DB : UPDATE ... WHERE status = requested
+break không còn chờ duyệt
+  S --> UI : 409 STATE_CONFLICT
+end
+opt từ chối
+  S -> DB : trả amenity_slot_load, quota_consumed = false
+end
+S -> DB : INSERT audit_log (amenity.approve | amenity.reject)
+S --> UI : 200 BookingDto
+deactivate S
+
+== Mỗi giờ ==
+W -> DB : requested đã tới giờ → cancelled (not_approved)
+activate W
+W -> DB : confirmed đã hết giờ → completed
+deactivate W
+
+== Sau giờ sử dụng ==
+A -> UI : đánh dấu vắng mặt
+UI -> S : POST /api/v1/amenity-bookings/{id}/no-show
+activate S
+break chưa tới giờ / sai trạng thái
+  S --> UI : 409 STATE_CONFLICT
+end
+S -> DB : UPDATE no_show, audit_log (amenity.no_show)
+S -> DB : đếm no_show của căn trong quý
+opt đạt ngưỡng
+  S -> N : raiseStaffAlert (ADMIN_CSKH)
+  activate N
+  N -> DB : INSERT staff_alert
+  deactivate N
+end
+S --> UI : 200
+deactivate S
+deactivate UI
+@enduml

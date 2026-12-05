@@ -1,0 +1,52 @@
+@startuml uc-20-ad
+!include ../_style.iuml
+|tq|Thủ quỹ / Kế toán
+|api|API pay
+|db|Sổ cái và nhật ký
+|tq|
+start
+:Mở "Ghi thu", chọn tòa và căn
+(hoặc "Chưa định danh"), nhập số tiền,
+hình thức, số tham chiếu, ngày nhận;
+:Bấm "Ghi thu";
+|api|
+if (Thiếu tham chiếu hoặc\nngày nhận ở tương lai?) then ([có])
+  :422 REFERENCE_REQUIRED
+  / DATE_IN_FUTURE;
+  stop
+endif
+-> [không];
+if (Có quyền payment.record\ntrên tòa/căn?) then ([không])
+  :403 / 404;
+  stop
+endif
+-> [có];
+if (Có căn và không còn kỳ mở\nđể ghi sổ?) then ([có])
+  :409 NO_BILLING_PERIOD
+  / PERIOD_CLOSED;
+  stop
+endif
+-> [không];
+if (Trùng giao dịch đã ghi mà\nchưa xác nhận ghi dù trùng?) then ([có])
+  :409 PAYMENT_DUPLICATE_WARNING;
+  note right: FR-PAY-06, EX-404\nNhập "Lý do vẫn ghi", bấm "Vẫn ghi"\n(thiếu lý do: 422 DUPLICATE_REASON_REQUIRED)
+  stop
+endif
+-> [không trùng hoặc đã nêu lý do];
+|db|
+:Lưu payment_txn, cấp số biên nhận BN-năm-số;
+if (Có căn?) then ([có])
+  :Phân bổ nợ cũ nhất trước,
+  phần thừa thành Dư có;
+  note right: FR-PAY-02, 03\nCùng hạn: theo ưu tiên loại phí
+else ([chưa định danh])
+  :Không ghi sổ cái;
+  note right: FR-PAY-04\nXử lý: UC-21
+endif
+:Ghi audit payment.record
+(thêm payment.duplicate_confirmed nếu ghi dù trùng);
+|tq|
+:Xem biên nhận, bấm in nếu cần;
+note right: FR-PAY-08\nGiao dịch đã ghi không sửa, không xóa (FR-PAY-05)
+stop
+@enduml

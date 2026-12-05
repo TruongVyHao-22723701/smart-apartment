@@ -1,0 +1,49 @@
+@startuml uc-44-ad
+!include ../_style.iuml
+|Cư dân (A-01…A-03)|
+start
+:Mở /faq, nhập câu hỏi;
+|Hệ thống|
+:Kiểm quyền ai.faq.ask;
+if () then ([Kill Switch bật])
+  :Trả 403 AI_STOPPED,
+  ghi refused_kill_switch;
+  |Cư dân (A-01…A-03)|
+  :Thấy "trợ lý tạm dừng";
+  stop
+else ([đang tắt])
+endif
+|Hệ thống|
+if () then ([cờ A2 hoặc AI cục bộ tắt])
+  :Từ chối ai_disabled;
+else ([bật])
+  if () then ([hỏi pháp lý, căn hộ, công nợ,
+dữ liệu cá nhân])
+    :Từ chối legal / private_data,
+    ghi blocked_by_guard (FR-AI-09, 11);
+  else ([nội quy chung])
+    :Truy hồi tài liệu đã duyệt, còn hiệu lực
+    theo tòa đang cư trú (fn-faq);
+    if () then ([không đoạn nào đủ từ khớp])
+      :Từ chối insufficient_evidence
+      (EX-762);
+    else ([có đoạn đạt])
+      if () then ([quá giờ hoặc lỗi mô hình])
+        :Từ chối ai_unavailable;
+      else ([có kết quả])
+        :Kiểm lại quyền và nguồn còn thấy được;
+        if () then ([nguồn đã đổi])
+          :Từ chối source_no_longer_visible;
+        else ([còn hợp lệ])
+          :Trả nguyên văn đoạn trích,
+          mã, mục, phiên bản (FR-AI-08);
+        endif
+      endif
+    endif
+  endif
+endif
+|Cư dân (A-01…A-03)|
+:Đọc câu trả lời có trích dẫn,
+hoặc lời từ chối kèm hướng dẫn liên hệ BQL;
+stop
+@enduml

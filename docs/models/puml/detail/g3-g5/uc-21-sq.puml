@@ -1,0 +1,44 @@
+@startuml uc-21-sq
+!include ../_style.iuml
+hide footbox
+actor "Kế toán / Thủ quỹ" as kt
+boundary "Máy khách API\n(web chưa có màn hình)" as cl
+participant "PaymentController\nStatementService" as st
+participant "QueueService\nPaymentService" as pay
+database "PostgreSQL" as db
+
+kt -> cl : Tải tệp sao kê và dòng
+cl -> st : POST /api/v1/statement-imports
+activate st
+st -> db : Gắn tệp, INSERT statement_import,\nstatement_line (gợi ý căn), audit statement.import
+alt tệp đã nhập
+  st --> cl : 409 STATEMENT_ALREADY_IMPORTED
+else thành công
+  st --> cl : 201 các dòng và căn gợi ý
+end
+deactivate st
+
+loop từng dòng được người dùng xác nhận
+  cl -> st : POST /api/v1/statement-lines/{id}/confirm\n(Idempotency-Key)
+  st -> pay : record(dòng, căn nếu có)
+  pay -> db : Khóa dòng, ghi thu, dòng = confirmed
+  alt dòng đã xử lý / trùng
+    pay --> cl : 409 STATEMENT_LINE_HANDLED\n/ PAYMENT_DUPLICATE_WARNING
+  else ghi được
+    pay --> cl : 201 recorded hoặc unidentified
+  end
+end
+
+cl -> pay : GET /api/v1/payments?status=unidentified
+pay --> cl : hàng chờ chưa định danh
+cl -> pay : POST /api/v1/payments/{id}/assign\n(unit_id, evidence_file_id, reason)
+activate pay
+pay -> db : Khóa kỳ rồi khóa căn
+alt không còn là chưa định danh
+  pay --> cl : 409 PAYMENT_NOT_UNIDENTIFIED\n/ PAYMENT_ALREADY_ASSIGNED
+else gán được
+  pay -> db : payment_assignment, ledger_entry,\naudit payment.assign
+  pay --> cl : 200 giao dịch đã gán
+end
+deactivate pay
+@enduml

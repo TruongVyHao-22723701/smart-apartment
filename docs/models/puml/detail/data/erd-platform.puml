@@ -1,0 +1,149 @@
+@startuml erd-platform
+!include ../_style.iuml
+hide circle
+skinparam wrapWidth 400
+skinparam class {
+  BackgroundColor white
+  HeaderBackgroundColor #F2F2F2
+  BorderColor black
+  ArrowColor black
+  AttributeFontSize 11
+  FontSize 12
+  StereotypeFontSize 10
+}
+skinparam nodesep 45
+skinparam ranksep 70
+
+entity "approval_request" as approval_request {
+  * id : bigint <<PK>>
+  --
+  * subject_type : varchar(40)
+  * subject_id : bigint
+    building_id : bigint <<FK>>
+  * step : smallint
+  * round : smallint
+  * step_role : varchar(30)
+  * status : approval_status
+    decided_at : timestamptz
+    reason : text
+  ..
+  FK tới user_account (* = NOT NULL):
+    requested_by*, decided_by
+  ..
+  UQ (subject_type, subject_id, round, step)
+}
+entity "audit_log" as audit_log {
+  * id : bigint <<PK>>
+  --
+  * occurred_at : timestamptz
+  * action : varchar(60)
+  * object_type : varchar(40)
+    object_id : bigint
+    building_id : bigint <<FK>>
+    before_data : jsonb
+    after_data : jsonb
+    reason : text
+    corrects_audit_id : bigint <<FK>>
+    correlation_id : varchar(40)
+  ..
+  FK tới user_account (* = NOT NULL):
+    actor_user_id
+}
+entity "master_data_change" as master_data_change {
+  * id : bigint <<PK>>
+  --
+  * object_type : varchar(20)
+    object_id : bigint
+  * building_id : bigint <<FK>>
+  * action : varchar(10)
+  * proposed : jsonb
+  * status : approval_status
+  ..
+  FK tới user_account (* = NOT NULL):
+    requested_by*
+}
+entity "job_queue" as job_queue {
+  * id : bigint <<PK>>
+  --
+  * kind : varchar(50)
+  * payload : jsonb
+    parent_job_id : bigint <<FK>>
+    dedupe_key : varchar(150) <<UQ>>
+  * run_at : timestamptz
+  * status : job_status
+  * attempts : smallint
+  * max_attempts : smallint
+    locked_by : varchar(60)
+    locked_until : timestamptz
+    last_error : varchar(500)
+    result : jsonb
+  * created_at : timestamptz
+    finished_at : timestamptz
+}
+entity "idempotency_key" as idempotency_key {
+  * key : varchar(80) <<PK>>
+  --
+  * user_id : bigint
+  * endpoint : varchar(100)
+  * request_hash : char(64)
+    response_status : smallint
+    response_body : jsonb
+  * created_at : timestamptz
+  * expires_at : timestamptz
+}
+entity "file_object" as file_object {
+  * id : bigint <<PK>>
+  --
+    building_id : bigint <<FK>>
+  * storage_key : varchar(300) <<UQ>>
+  * sha256 : char(64)
+  * mime_type : varchar(100)
+  * size_bytes : bigint
+  * purpose : varchar(40)
+  * data_origin : data_origin
+  * created_at : timestamptz
+    retention_until : date
+    deleted_at : timestamptz
+  ..
+  FK tới user_account (* = NOT NULL):
+    uploaded_by*
+}
+entity "attachment" as attachment {
+  * id : bigint <<PK>>
+  --
+  * owner_type : varchar(40)
+  * owner_id : bigint
+  * file_id : bigint <<FK>> <<UQ>>
+    role : varchar(30)
+}
+
+entity "building" as building <<module khác>> {
+  * id : bigint <<PK>>
+}
+
+building |o--o{ approval_request : building_id
+building |o--o{ audit_log : building_id
+audit_log |o--o{ audit_log : corrects_audit_id
+building ||--o{ master_data_change : building_id
+job_queue |o--o{ job_queue : parent_job_id
+building |o--o{ file_object : building_id
+file_object ||--o| attachment : file_id
+approval_request -[hidden]- idempotency_key
+note bottom of approval_request
+  UNIQUE (subject_type, subject_id, round, step)
+  người duyệt khác người lập; chặn DELETE
+  subject đa hình, không FK
+end note
+note bottom of audit_log
+  append-only; cấm đính chính bản đính chính
+end note
+note bottom of attachment
+  owner_type + owner_id: đa hình, không FK
+end note
+note bottom of job_queue
+  UQ dedupe_key; running cần locked_by, locked_until
+end note
+note bottom of idempotency_key
+  user_id không có FK
+end note
+@enduml

@@ -1,0 +1,48 @@
+@startuml uc-29-ad
+!include ../_style.iuml
+|res|Cư dân
+|job|Lập lịch\n(job tkt.autoclose)
+|api|API tkt
+|res|
+start
+:Xem phản ánh Chờ xác nhận
+và ảnh trước/sau;
+if (Phản hồi trước hạn xác nhận?) then ([có])
+  if (Kết quả đạt?) then ([chưa đạt])
+    :Bấm "Chưa đạt", nêu lý do;
+    |api|
+    :Chuyển Mở lại, audit ticket.reopen;
+    note right: FR-TKT-04\nCSKH phân công lại (UC-28)
+    stop
+  endif
+  -> [đạt];
+  |res|
+  :Bấm "Xác nhận hoàn tất";
+  |api|
+  :Đóng (resident_confirmed),
+  đặt hạn mở lại, audit ticket.confirm;
+else ([không])
+  |job|
+  :Mỗi giờ: tìm ticket quá
+  confirm_deadline_at;
+  |api|
+  :Đóng (no_response)
+  "Chưa có phản hồi của cư dân";
+  note right: FR-TKT-06, EX-703
+endif
+|api|
+:Đóng theo cả ticket con đang mở;
+|res|
+if (Sau khi đóng muốn mở lại?) then ([có])
+  :Bấm "Chưa đạt", nêu lý do;
+  |api|
+  if (Còn trong reopen_until?) then ([quá hạn])
+    :409 REOPEN_WINDOW_PASSED;
+    stop
+  endif
+  -> [còn hạn];
+  :Chuyển Mở lại, audit ticket.reopen;
+else ([không])
+endif
+stop
+@enduml

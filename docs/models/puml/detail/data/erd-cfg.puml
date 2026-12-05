@@ -1,0 +1,121 @@
+@startuml erd-cfg
+!include ../_style.iuml
+hide circle
+skinparam wrapWidth 400
+skinparam class {
+  BackgroundColor white
+  HeaderBackgroundColor #F2F2F2
+  BorderColor black
+  ArrowColor black
+  AttributeFontSize 11
+  FontSize 12
+  StereotypeFontSize 10
+}
+skinparam nodesep 45
+skinparam ranksep 70
+
+entity "fee_type" as fee_type {
+  * id : bigint <<PK>>
+  --
+  * code : varchar(30) <<UQ>>
+  * name : varchar(100)
+  * enabled : boolean
+  * alloc_priority : smallint
+}
+entity "config_key" as config_key {
+  * id : bigint <<PK>>
+  --
+  * param_key : varchar(80) <<UQ>>
+  * category : config_category
+  * requires_approval : boolean
+  * basis_required : boolean
+  * scope_level : varchar(10)
+}
+entity "config_change_request" as config_change_request {
+  * id : bigint <<PK>>
+  --
+  * param_key : varchar(80)
+    building_id : bigint <<FK>>
+    value_text : varchar(500)
+  * value_type : varchar(20)
+  * effective_from : date
+    basis_type : varchar(30)
+    basis_file_id : bigint <<FK>>
+  * status : approval_status
+  ..
+  FK tới user_account (* = NOT NULL):
+    requested_by*
+}
+entity "config_value" as config_value {
+  * id : bigint <<PK>>
+  --
+  * param_key : varchar(80)
+    building_id : bigint <<FK>>
+  * value_text : varchar(500)
+  * value_type : varchar(20)
+  * effective_from : date
+    change_request_id : bigint <<FK>>
+  ..
+  FK tới user_account (* = NOT NULL):
+    created_by*
+}
+entity "water_tier" as water_tier {
+  * id : bigint <<PK>>
+  --
+  * effective_from : date
+  * tier_no : smallint
+  * from_m3 : integer
+    to_m3 : integer
+  * price_vnd_per_m3 : bigint
+  * change_request_id : bigint <<FK>>
+  * norm_basis : varchar(12)
+  ..
+  FK tới user_account (* = NOT NULL):
+    created_by*
+  ..
+  UQ (effective_from, tier_no)
+}
+entity "water_tier_draft" as water_tier_draft {
+  * id : bigint <<PK>>
+  --
+  * change_request_id : bigint <<FK>>
+  * tier_no : smallint
+  * from_m3 : integer
+    to_m3 : integer
+  * price_vnd_per_m3 : bigint
+  ..
+  UQ (change_request_id, tier_no)
+}
+
+entity "building" as building <<module khác>> {
+  * id : bigint <<PK>>
+}
+entity "file_object" as file_object <<module khác>> {
+  * id : bigint <<PK>>
+}
+
+file_object |o--o{ config_change_request : basis_file_id
+building |o--o{ config_change_request : building_id
+building |o--o{ config_value : building_id
+config_change_request |o--o{ config_value : change_request_id
+config_change_request ||--o{ water_tier : change_request_id
+config_change_request ||--o{ water_tier_draft : change_request_id
+note bottom of config_key
+  param_key của config_change_request và
+  config_value tham chiếu theo giá trị, không có FK
+end note
+note bottom of fee_type
+  được fee_notice_line, receivable tham chiếu
+end note
+note bottom of config_value
+  append-only; UNIQUE (param_key,
+  COALESCE(building_id,0), effective_from)
+end note
+note right of config_change_request
+  TRIGGER guard, chặn DELETE;
+  duyệt qua approval_request
+end note
+note bottom of water_tier
+  append-only (cả water_tier_draft)
+end note
+@enduml

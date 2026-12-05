@@ -1,0 +1,63 @@
+@startuml arch-component-modules
+!include ../_style.iuml
+!include _arch.iuml
+skinparam nodesep 35
+skinparam ranksep 60
+skinparam linetype polyline
+
+component "ai" <<L5>> as ai
+component "ops" <<L5>> as rep
+component "fee" <<L4>> as fee
+component "mnt" <<L3>> as mnt
+component "tkt" <<L3>> as tkt
+component "pay" <<L3>> as pay
+component "mtr" <<L3>> as mtr
+component "amn" <<L3>> as amn
+component "qr" <<L3>> as qr
+component "ntf" <<L2>> as ntf
+component "res" <<L2>> as res
+component "cfg" <<L2>> as cfg
+component "files" <<L1>> as files
+
+fee ..> pay
+fee ..> mtr
+fee ..> cfg
+fee ..> ntf
+fee ..> res
+mnt ..> tkt
+mnt ..> cfg
+mnt ..> ntf
+mnt ..> files
+tkt ..> ntf
+tkt ..> cfg
+tkt ..> res
+tkt ..> files
+pay ..> ntf
+pay ..> cfg
+pay ..> res
+pay ..> files
+mtr ..> cfg
+mtr ..> res
+mtr ..> files
+amn ..> ntf
+amn ..> res
+qr ..> cfg
+qr ..> res
+ntf ..> res
+ntf ..> files
+cfg ..> files
+ai ..> tkt
+ai ..> mtr
+ai ..> cfg
+ai ..> ntf
+
+note right of rep
+  ops chỉ import auth và platform;
+  số liệu đọc qua view v_report_*.
+end note
+
+legend bottom
+  Mũi tên = «import» giữa các module (apps/api/src), bỏ platform (L0) và auth (L1) vì gần như module nào cũng dùng.
+  Hai cạnh ngang lớp được phép: mnt → tkt, ntf → res.
+end legend
+@enduml

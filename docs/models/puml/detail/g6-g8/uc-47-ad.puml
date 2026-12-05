@@ -1,0 +1,47 @@
+@startuml uc-47-ad
+!include ../_style.iuml
+|Kỹ thuật/bảo trì (A-08)|
+start
+:Mở /meters, chọn đồng hồ,
+chụp hoặc tải ảnh;
+|Hệ thống|
+if () then ([OCR tắt: cờ feature_ocr (mặc định tắt),
+AI cục bộ tắt hoặc Kill Switch])
+  :Chỉ cho nhập tay;
+else ([OCR được dùng])
+  :Đọc số trong trình duyệt (tesseract.js),
+  không gửi ảnh đi để nhận dạng;
+  if () then ([không đọc được, lỗi, quá 45 giây])
+    :Báo "vui lòng nhập tay";
+  else ([đọc được phần m³ nguyên])
+    :Điền gợi ý nếu ô số còn trống;
+  endif
+endif
+|Kỹ thuật/bảo trì (A-08)|
+if () then ([giữ nguyên số gợi ý])
+  :Đánh dấu "đã đối chiếu số với ảnh"
+  (nguồn ocr, FR-OCR-01);
+else ([tự nhập hoặc sửa số])
+  :Dùng số nhập tay (nguồn manual,
+  FR-OCR-02);
+endif
+:Nhập ngày đo, lưu chỉ số;
+|Hệ thống|
+:Tải ảnh lên, kiểm quyền
+meter_reading.record;
+if () then ([nguồn ocr mà OCR vừa bị tắt])
+  :Từ chối 403 AI_STOPPED / AI_DISABLED,
+  quay lại nhập tay;
+  stop
+else ([hợp lệ])
+endif
+if () then ([kỳ khóa, trùng, ngoài kỳ,
+số giảm, ảnh đã dùng])
+  :Trả 409 / 422 (xem UC-12);
+  stop
+else ([đạt])
+endif
+:Lưu chỉ số kèm source,
+ghi meter_reading.record;
+stop
+@enduml

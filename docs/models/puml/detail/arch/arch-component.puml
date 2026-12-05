@@ -1,0 +1,75 @@
+@startuml arch-component
+!include ../_style.iuml
+!include _arch.iuml
+skinparam nodesep 40
+skinparam ranksep 55
+
+package "Trình duyệt (PWA, React + TypeScript)" as web {
+  component "Giao diện theo vai trò\napps/web: app, features, ui" as ui
+  component "API client\nopenapi-fetch + schema sinh tự động" as client
+  component "Service worker\nbộ đệm vỏ, nhận push" as sw
+  component "OCR chỉ số\ntesseract.js tự phục vụ" as ocr
+  component "Quét QR\nBarcodeDetector" as qrs
+}
+
+interface "REST /api/v1" as rest
+interface "Webhook SePay" as hook
+
+package "API NestJS (modular monolith, một tiến trình)" as api {
+  component "auth\nphiên cookie, CSRF, Policy" as auth
+  package "Module nghiệp vụ" as biz {
+    component "res, cfg\ncư trú, cấu hình" as core
+    component "mtr, fee, pay\nchỉ số, phí, thu tiền" as money
+    component "tkt, mnt, qr, amn\nphản ánh, bảo trì, ra vào, tiện ích" as opsw
+    component "ntf\nthông báo, Web Push" as ntf
+  }
+  component "ai\na1, anomaly, control, gateway, kb" as ai
+  component "ops\nbáo cáo, nhật ký" as rep
+  component "files\ntệp đính kèm" as files
+  component "platform\ngiao dịch, audit, phê duyệt, idempotency,\njob worker + scheduler, event bus" as plat
+}
+
+database "PostgreSQL 17\n(một cơ sở dữ liệu)" as db
+database "Volume tệp" as vol
+
+cloud "SePay" as sepay
+cloud "Dịch vụ push\ncủa trình duyệt" as push
+
+ui --> client
+ui ..> ocr
+ui ..> qrs
+client --( rest
+rest -- auth
+sepay --( hook
+hook -- money
+
+auth ..> plat
+biz ..> auth
+money ..> core
+money ..> ntf
+opsw ..> core
+opsw ..> ntf
+ntf ..> core
+core ..> files
+money ..> files
+opsw ..> files
+ntf ..> files
+ai ..> opsw : tkt
+ai ..> money : mtr
+ai ..> ntf
+ai ..> core : cfg
+rep ..> auth
+files ..> plat
+rep ..> plat
+
+plat --> db : SQL (Kysely)
+rep ..> db : đọc view v_report_*
+files --> vol
+ntf --> push : HTTPS\n(mặc định tắt)
+push ..> sw : sự kiện push
+
+note bottom of plat
+  Mọi module phụ thuộc platform; mọi module có REST đi qua auth.
+  Chỉ import xuống lớp thấp hơn, qua index.ts (npm run deps:check).
+end note
+@enduml

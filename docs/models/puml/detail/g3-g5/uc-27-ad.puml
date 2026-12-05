@@ -1,0 +1,52 @@
+@startuml uc-27-ad
+!include ../_style.iuml
+|cskh|Điều phối viên\n(Hành chính/CSKH)
+|api|API tkt
+|cskh|
+start
+:Mở phản ánh Mới, đọc mô tả và ảnh;
+:Chọn phạm vi, ưu tiên, nhóm sự cố;
+if (Gắn vào phản ánh gốc?) then ([trùng sự cố])
+  :Nhập mã phản ánh gốc, bấm "Gộp";
+  |api|
+  if (Cả hai đang mở, cùng tòa,\nkhông lồng hai cấp?) then ([không])
+    :404 khác tòa | 409 STATE_CONFLICT
+    422 SELF, PARENT_IS_CHILD,
+    TICKET_HAS_CHILDREN;
+    stop
+  endif
+  -> [hợp lệ];
+  :Gán parent_ticket_id, ghi lịch sử,
+  audit ticket.merge;
+  note right: FR-TKT-08, EX-704
+  stop
+else ([phân loại])
+endif
+|cskh|
+:Bấm "Lưu phân loại" hoặc
+"Đóng kèm hướng dẫn";
+|api|
+if (If-Match đúng row_version?) then ([người khác đã sửa])
+  :412 PRECONDITION_FAILED;
+  stop
+endif
+-> [đúng];
+if (Ngoài phạm vi BQL hoặc spam\nmà thiếu hướng dẫn?) then ([thiếu])
+  :422 VALIDATION (guidance);
+  stop
+endif
+-> [đủ];
+:Ticket Mới thành Đã tiếp nhận,
+đặt hạn xử lý theo ưu tiên (nếu không đóng),
+audit ticket.triage;
+if (Ngoài phạm vi hoặc spam?) then ([có])
+  :Đóng ticket kèm hướng dẫn;
+  note right
+    FR-TKT-02, EX-705
+    Spam: không đặt hạn mở lại
+  end note
+else ([không])
+  :Chờ phân công (UC-28);
+endif
+stop
+@enduml

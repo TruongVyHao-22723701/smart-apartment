@@ -1,0 +1,41 @@
+@startuml uc-26-ad
+!include ../_style.iuml
+|res|Cư dân hoặc\nHành chính/CSKH
+|api|API tkt, files
+|res|
+start
+:Mở "Gửi phản ánh mới", chọn căn,
+nhập mô tả, vị trí, mức khẩn, ảnh;
+|api|
+:Nhận từng ảnh (POST /api/v1/files),
+trả mã tệp;
+|res|
+:Bấm "Gửi phản ánh"
+(CSKH nhập hộ khi nhận qua điện thoại);
+|api|
+if (Cư dân: ticket.create trên căn của mình?\nNhân viên: ticket.create_on_behalf?) then ([không])
+  :403 hoặc 404 theo phạm vi;
+  stop
+endif
+-> [được phép];
+if (Idempotency-Key đã dùng?) then ([gửi lặp])
+  :Trả lại phản ánh đã tạo;
+  stop
+endif
+-> [khóa mới];
+if (Cư dân có nhiều quan hệ cư trú\ntrên căn mà không chọn?) then ([nhiều quan hệ])
+  :422 RESIDENCY_AMBIGUOUS;
+  stop
+endif
+-> [xác định được người gửi];
+:Tạo ticket trạng thái Mới, ghi lịch sử,
+gắn ảnh, audit ticket.create;
+note right
+  FR-TKT-01, BR-701
+  Mô tả có thể chứa PII:
+  không ghi vào audit (EX-707)
+end note
+|res|
+:Thấy phản ánh trạng thái "Mới";
+stop
+@enduml

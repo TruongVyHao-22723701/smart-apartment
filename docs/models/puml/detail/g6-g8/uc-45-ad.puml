@@ -1,0 +1,48 @@
+@startuml uc-45-ad
+!include ../_style.iuml
+|Hành chính/CSKH (A-05)|
+start
+:Mở /staff/faq-documents,
+soạn tài liệu hoặc phiên bản mới
+(nội dung, ngày hiệu lực, ngày hết);
+|Hệ thống|
+if () then ([thiếu quyền kb.manage theo phạm vi])
+  :Từ chối 403;
+  stop
+else ([đủ quyền])
+endif
+if () then ([rỗng hoặc ngày hết trước ngày hiệu lực])
+  :Trả 422 VALIDATION;
+  stop
+else ([hợp lệ])
+endif
+if () then ([đổi mã, tiêu đề, phạm vi của
+tài liệu cũ, hoặc trùng mã])
+  :Trả 409 CONFLICT;
+  stop
+else ([nhất quán])
+endif
+:Lưu phiên bản nháp, lập approval_request
+bước BQL_HEAD, ghi kb.version_create;
+|Trưởng/phó BQL (A-04)|
+:Xem phiên bản nháp, bấm duyệt;
+|Hệ thống|
+if () then ([người duyệt là người soạn])
+  :Từ chối 403 SEPARATION_OF_DUTIES;
+  stop
+else ([người khác])
+endif
+if () then ([không còn nháp, hoặc đã quá ngày hết])
+  :Trả 409 CONFLICT / 422 VALIDATION;
+  stop
+else ([được duyệt])
+endif
+:Đặt approved, nội dung bất biến,
+ghi kb.version_approve (FR-AI-10);
+note right
+  Không có thao tác từ chối
+  hay gỡ phiên bản. Muốn thay:
+  soạn phiên bản mới.
+end note
+stop
+@enduml
