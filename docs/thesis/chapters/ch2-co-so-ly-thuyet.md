@@ -1,208 +1,230 @@
 <!--
-Dàn ý chương 2 (W1)
-2.1 Nghiệp vụ quản lý vận hành chung cư: 2.1.1 Mô hình tổ chức; 2.1.2 Các mảng nghiệp vụ
-2.2 Khung pháp lý liên quan: 2.2.1 Nhà ở và giá dịch vụ; 2.2.2 Dữ liệu cá nhân và an ninh mạng; 2.2.3 Cư trú, hóa đơn và phần chưa tra (bảng, D-156)
-2.3 Hệ thống thông tin và phân tích yêu cầu: 2.3.1 HTTT; 2.3.2 Phân tích yêu cầu và chất lượng (29148, 25010)
-2.4 Ngôn ngữ mô hình hóa: 2.4.1 UML 2.5.1; 2.4.2 BPMN và sơ đồ quy trình; 2.4.3 ERD Crow's Foot và DBML
-2.5 Kiến trúc phần mềm: 2.5.1 Modular monolith; 2.5.2 Nhất quán dữ liệu và việc nền
-2.6 Phân quyền và bảo mật: 2.6.1 RBAC; 2.6.2 Chính sách theo thuộc tính và quan hệ; 2.6.3 Tách nhiệm vụ, nhật ký, ASVS
-2.7 Trí tuệ nhân tạo: 2.7.1 Phân loại văn bản; 2.7.2 RAG; 2.7.3 Bất thường; 2.7.4 OCR; 2.7.5 Người quyết định
-2.8 QR và VietQR: 2.8.1 Mã QR; 2.8.2 VietQR và đối soát
-2.9 Hệ thống tương tự (chỉ nguồn kiểm chứng được)
+Dàn ý chương 2
+2.1 Nghiệp vụ quản lý vận hành chung cư: mô hình tổ chức; các mảng nghiệp vụ; đặc điểm dữ liệu
+2.2 Khung pháp lý liên quan: nhà ở và giá nước; dữ liệu cá nhân và an ninh mạng; cư trú, hóa đơn và giới hạn
+2.3 Hệ thống thông tin và phân tích yêu cầu: HTTT quản lý; thu thập yêu cầu; yêu cầu và chất lượng
+2.4 Mô hình hóa: UML; sơ đồ quy trình và BPMN; ERD và DBML
+2.5 Kiến trúc phần mềm: ứng dụng web và API; modular monolith; giao dịch và việc nền
+2.6 Phân quyền và bảo mật: RBAC; thuộc tính và quan hệ; tách nhiệm vụ, nhật ký, kiểm thử bảo mật
+2.7 Trí tuệ nhân tạo: phân loại văn bản; RAG; bất thường; OCR; con người quyết định
+2.8 Mã QR và VietQR: mã QR; VietQR và đối soát
 Tiểu kết
-Nguồn pháp lý: docs/reports/legal-appendix-v0.1.md (D-156). Không tuyên bố tuân thủ.
+Nguồn pháp lý: docs/reports/legal-appendix-v0.1.md (chỉ liệt kê, không tuyên bố tuân thủ).
 -->
 
 # Cơ sở lý thuyết
 
-Chương này tập hợp các khái niệm, chuẩn và khung pháp lý mà phân tích và thiết kế ở các chương sau dựa vào. Phần đầu nói về nghiệp vụ quản lý vận hành chung cư và các văn bản pháp luật liên quan. Phần giữa trình bày hệ thống thông tin, các ký pháp mô hình hóa và nguyên lý kiến trúc, phân quyền. Phần cuối giới thiệu các kỹ thuật AI, mã QR và thanh toán VietQR mà hệ thống sử dụng, rồi khảo sát những sản phẩm tương tự.
+Chương này trình bày các khái niệm, chuẩn kỹ thuật và khung pháp lý mà phân tích và thiết kế ở các chương sau dựa vào. Phần đầu nói về nghiệp vụ quản lý vận hành chung cư và văn bản pháp luật liên quan. Phần tiếp theo trình bày hệ thống thông tin, ngôn ngữ mô hình hóa, kiến trúc phần mềm và phân quyền. Phần cuối giới thiệu các kỹ thuật trí tuệ nhân tạo (AI), mã QR và thanh toán VietQR được dùng trong hệ thống.
 
 ## Nghiệp vụ quản lý vận hành chung cư
 
 ### Mô hình tổ chức
 
-Một dự án chung cư gồm một hoặc nhiều tòa, mỗi tòa có nhiều tầng và căn hộ. Căn hộ là đơn vị gắn với diện tích, chỉ số nước, số xe và công nợ, còn con người gắn với căn hộ thông qua quan hệ cư trú là chủ sở hữu, người thuê hoặc người ở cùng. Nhóm tách ba khái niệm cá nhân, quan hệ cư trú và tài khoản ứng dụng, vì một người có thể đứng ở nhiều căn và quan hệ có thời hạn.
+Một dự án chung cư gồm một hoặc nhiều tòa, mỗi tòa có nhiều tầng và căn hộ. Căn hộ là đơn vị gắn với diện tích, đồng hồ nước, phương tiện và công nợ. Con người gắn với căn hộ thông qua quan hệ cư trú, có thể là chủ sở hữu, người thuê hoặc thành viên ở cùng.
 
-Về tổ chức, các tài liệu khảo sát phân biệt BQT là đại diện của chủ sở hữu với BQL là bộ phận vận hành. Chủ đầu tư bàn giao và bảo hành phần chung trong một giai đoạn, còn đơn vị vận hành có thể là công ty được BQT ký hợp đồng. Các mô tả này là SOURCE CLAIM, chưa đối chiếu với văn bản pháp luật gốc. Hệ thống vì vậy cho phép bật hoặc tắt bước duyệt của BQT ở từng luồng thay vì cố định thẩm quyền.
+Hệ thống cần phân biệt ba khái niệm cá nhân, quan hệ cư trú và tài khoản đăng nhập. Một người có thể sở hữu nhiều căn, một căn có thể có nhiều người ở, và mỗi quan hệ có thời điểm bắt đầu và kết thúc. Nếu gộp ba khái niệm làm một, người đã chuyển đi vẫn có thể nhìn thấy dữ liệu của căn hộ cũ.
+
+Về tổ chức, ban quản trị (BQT) đại diện cho chủ sở hữu, còn ban quản lý (BQL) hoặc đơn vị vận hành thực hiện công việc hằng ngày. Chủ đầu tư bàn giao nhà và chịu trách nhiệm bảo hành trong một thời gian. Thẩm quyền cụ thể giữa các bên có thể khác nhau giữa các dự án, nên hệ thống cho phép bật hoặc tắt bước duyệt của BQT ở từng luồng thay vì cố định.
 
 ### Các mảng nghiệp vụ
 
-Nghiệp vụ vận hành chia thành sáu mảng. Mảng cư trú quản lý hồ sơ căn hộ, quan hệ cư trú, xe và thẻ. Mảng tài chính gồm chỉ số nước, thông báo phí, thu tiền, công nợ và điều chỉnh. Mảng kỹ thuật gồm phản ánh, sự cố khẩn, tài sản và bảo trì định kỳ.
+Công việc vận hành chung cư có thể chia thành sáu mảng liên kết với nhau, tóm tắt trong [@tab:mang-nv]. Ba mảng đầu tạo ra dữ liệu và dòng tiền chính, ba mảng sau hỗ trợ giao tiếp, an ninh và giám sát.
 
-Ba mảng còn lại là truyền thông, ra vào và giám sát. Truyền thông gồm thông báo theo phạm vi và đặt tiện ích chung. Ra vào gồm mã QR cho khách, người giao hàng, chuyển đồ và thi công. Giám sát gồm nhật ký thao tác và báo cáo. Chương 3 mô tả từng mảng thành quy trình P-01 đến P-16.
+Bảng: Các mảng nghiệp vụ quản lý vận hành chung cư {#tab:mang-nv}
 
-Điểm chung của các mảng là cần lưu vết. Với tiền, nguyên tắc kế toán quen thuộc là không xóa bút toán đã ghi mà chỉ đảo hoặc điều chỉnh bằng bút toán mới. Hệ thống áp nguyên tắc đó cho giao dịch thu, thông báo phí đã phát hành và nhật ký.
+| Mảng | Công việc chính | Dữ liệu liên quan |
+|---|---|---|
+| Cư trú | Hồ sơ căn hộ, quan hệ cư trú, xe và thẻ | Căn hộ, cư dân, phương tiện |
+| Tài chính | Chỉ số nước, thông báo phí, thu tiền, công nợ, điều chỉnh | Biểu phí, chỉ số, giao dịch |
+| Kỹ thuật | Phản ánh, sự cố khẩn, tài sản và bảo trì định kỳ | Yêu cầu sửa chữa, thiết bị |
+| Truyền thông và tiện ích | Thông báo theo phạm vi, đặt tiện ích chung | Thông báo, lịch đặt |
+| Ra vào | Khách, người giao hàng, chuyển đồ, thi công | Mã QR, nhật ký ra vào |
+| Giám sát | Nhật ký thao tác, báo cáo | Nhật ký, số liệu tổng hợp |
+
+### Đặc điểm của dữ liệu vận hành
+
+Điểm chung của các mảng nghiệp vụ là dữ liệu phải giải trình được. Với dòng tiền, thực hành kế toán quen thuộc là không xóa giao dịch đã ghi mà đảo hoặc điều chỉnh bằng giao dịch mới. Nhờ đó người kiểm tra luôn đọc được lịch sử vì sao một số dư thay đổi.
+
+Nhiều dữ liệu cũng phụ thuộc thời gian. Đơn giá, bậc giá nước và quan hệ cư trú đều có ngày hiệu lực, nên một phép tính của kỳ cũ phải dùng đúng giá trị đang hiệu lực tại kỳ đó. Đây là lý do các tham số nghiệp vụ được lưu thành phiên bản có ngày bắt đầu áp dụng.
 
 ## Khung pháp lý liên quan
 
-### Nhà ở và giá dịch vụ
+### Nhà ở và giá nước
 
-Hoạt động quản lý, sử dụng nhà chung cư chịu sự điều chỉnh của Luật Nhà ở, được hợp nhất trong văn bản số 79/VBHN-VPQH [@ref:vbhn79], và của Thông tư 05/2024/TT-BXD cùng các thông tư sửa đổi [@ref:tt05]. Các văn bản này liên quan đến cách tính phí quản lý vận hành, phí trông giữ xe, bảo trì phần sở hữu chung và hồ sơ cư dân. Về giá nước, Thông tư 145/2025/TT-BTC [@ref:tt145] hướng dẫn phương pháp định giá nước sạch do Nhà nước định giá.
+Việc quản lý, sử dụng nhà chung cư chịu sự điều chỉnh của Luật Nhà ở, được hợp nhất trong văn bản số 79/VBHN-VPQH [@ref:vbhn79], và Thông tư 05/2024/TT-BXD cùng các thông tư sửa đổi [@ref:tt05]. Các văn bản này liên quan đến phí quản lý vận hành, trông giữ xe, bảo trì phần sở hữu chung và hồ sơ cư dân. Đối với giá nước, Thông tư 145/2025/TT-BTC [@ref:tt145] hướng dẫn nội dung định giá nước sạch do Nhà nước định giá.
 
-Hệ thống không cố định đơn giá hay công thức trong mã nguồn. Biểu phí, bậc giá nước và các ngưỡng là cấu hình có ngày hiệu lực, lấy từ phiếu đề nghị có căn cứ. Nhờ đó khi văn bản pháp luật hoặc quyết định giá thay đổi, người có quyền chỉ cần tạo phiên bản cấu hình mới mà không sửa chương trình.
+Hệ thống không cố định đơn giá hay công thức pháp định trong mã nguồn. Biểu phí, bậc giá nước và các ngưỡng là cấu hình có ngày hiệu lực do người có quyền nhập kèm căn cứ. Khi quyết định giá thay đổi, người quản lý tạo phiên bản cấu hình mới mà không cần sửa chương trình.
 
 ### Dữ liệu cá nhân và an ninh mạng
 
-Khung bảo vệ dữ liệu cá nhân mà đề tài chọn (quyết định D-136) gồm Luật 91/2025/QH15 [@ref:luat91] và Nghị định 356/2025/NĐ-CP [@ref:nd356]. Luật An ninh mạng số 116/2025/QH15 [@ref:luat116] là văn bản thứ ba trong nhóm này. Nhóm ghi nhận các văn bản và gắn chúng với những yêu cầu như NFR-04 và việc lưu giữ nhật ký, nhưng chưa đối chiếu điều khoản và không đánh giá mức đáp ứng.
+Thông tin cư dân là dữ liệu cá nhân, nên đề tài lấy Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 [@ref:luat91] và Nghị định 356/2025/NĐ-CP [@ref:nd356] làm khung tham chiếu. Luật An ninh mạng số 116/2025/QH15 [@ref:luat116] là văn bản liên quan đến bảo vệ hệ thống thông tin nói chung. Các văn bản này định hướng yêu cầu tối thiểu hóa dữ liệu, kiểm soát truy cập và lưu vết.
 
-Vì hệ thống chỉ dùng dữ liệu tổng hợp, nguyên tắc thiết kế là tối thiểu hóa dữ liệu cá nhân và không gửi dữ liệu cư dân hoặc ảnh sang dịch vụ AI bên ngoài (quyết định D-022). Quyền yêu cầu xóa dữ liệu so với nhật ký chỉ ghi thêm là một điểm chưa có đường xử lý, được nêu như hạn chế ở Chương 8.
+Vì hệ thống chỉ chạy trên dữ liệu tổng hợp, nguyên tắc thiết kế là không đưa dữ liệu cá nhân thật vào hệ thống và không gửi dữ liệu cư dân hay hình ảnh sang dịch vụ AI bên ngoài. Một vấn đề còn mở là quyền yêu cầu xóa dữ liệu cá nhân so với nhật ký chỉ cho phép ghi thêm. Đề tài chưa giải quyết vấn đề này và ghi nhận nó như một hạn chế ở Chương 8.
 
-### Cư trú, hóa đơn và phần chưa tra
+### Cư trú, hóa đơn và giới hạn của việc tra cứu
 
-Hệ thống ghi nhận trạng thái hướng dẫn tạm trú trong phạm vi BQL và không thay thế đăng ký cư trú của nhà nước. Thông báo phí được gắn nhãn không phải hóa đơn thuế, vì hóa đơn điện tử và kế toán thuế nằm ngoài phạm vi, trong khi Nghị định 254/2026/NĐ-CP [@ref:nd254] là văn bản gần nhất về hóa đơn điện tử mà nhóm ghi nhận. [@tab:phap-ly] tóm tắt các văn bản chính và tính năng liên quan.
+Hệ thống chỉ ghi nhận việc BQL hướng dẫn cư dân đăng ký tạm trú, không thay thế thủ tục với cơ quan nhà nước. Thông báo phí được ghi rõ không phải hóa đơn thuế, vì hóa đơn điện tử, được quy định tại Nghị định 254/2026/NĐ-CP [@ref:nd254], nằm ngoài phạm vi đề tài. Các văn bản chính và phần chức năng liên quan được tổng hợp trong [@tab:phap-ly].
 
-Bảng: Văn bản pháp luật liên quan và phạm vi ghi nhận {#tab:phap-ly}
+Bảng: Văn bản pháp luật liên quan và chức năng chạm tới {#tab:phap-ly}
 
-| Văn bản | Nhóm | Tính năng liên quan |
+| Văn bản | Lĩnh vực | Chức năng liên quan |
 |---|---|---|
 | VBHN 79/VBHN-VPQH (Luật Nhà ở hợp nhất) | Nhà ở | Phí quản lý, phí trông giữ xe, bảo trì |
-| Thông tư 05/2024/TT-BXD và các thông tư sửa đổi | Nhà ở | Phí dịch vụ, kế hoạch bảo trì, hồ sơ cư trú |
+| Thông tư 05/2024/TT-BXD và các thông tư sửa đổi | Nhà chung cư | Phí dịch vụ, bảo trì, hồ sơ cư dân |
 | Thông tư 145/2025/TT-BTC | Giá nước | Bậc giá nước cấu hình |
-| Luật 91/2025/QH15 | Dữ liệu cá nhân | NFR-04, lưu giữ nhật ký, AI không gửi dữ liệu cư dân |
-| Nghị định 356/2025/NĐ-CP | Dữ liệu cá nhân | Như dòng trên |
+| Luật 91/2025/QH15, Nghị định 356/2025/NĐ-CP | Dữ liệu cá nhân | Phân quyền, hiển thị thông tin, lưu giữ nhật ký |
 | Luật An ninh mạng 116/2025/QH15 | An ninh mạng | Bảo mật chung của hệ thống |
-| Nghị định 254/2026/NĐ-CP | Hóa đơn điện tử | Nhãn "không phải hóa đơn" trên thông báo phí |
+| Nghị định 254/2026/NĐ-CP | Hóa đơn điện tử | Ghi chú "không phải hóa đơn" trên thông báo phí |
 
-Phụ lục pháp lý của đề tài ghi mười ba văn bản ở mức đã mở trang chính thức, chưa đọc toàn văn và chưa xác nhận tình trạng hiệu lực. Những chủ đề chưa tra gồm Luật Cư trú 2020, quyết định giá nước của địa phương, quy định về phí trông giữ xe, pháp luật phòng cháy chữa cháy và pháp luật về giao dịch điện tử. Nhóm không tư vấn pháp lý và không tuyên bố hệ thống tuân thủ bất kỳ văn bản nào (quyết định D-156).
+Nhóm đã mở trang công bố chính thức của các văn bản nhưng chưa nghiên cứu toàn văn từng điều khoản và chưa xác nhận tình trạng hiệu lực. Các chủ đề như pháp luật cư trú, phòng cháy chữa cháy, giao dịch điện tử và quyết định giá của địa phương chưa được tra cứu. Đề tài không đưa ra ý kiến pháp lý và không tuyên bố hệ thống tuân thủ bất kỳ văn bản nào.
 
 ## Hệ thống thông tin và phân tích yêu cầu
 
 ### Hệ thống thông tin quản lý
 
-Hệ thống thông tin quản lý là tập hợp con người, quy trình, dữ liệu và công nghệ phối hợp để thu thập, xử lý và phân phối thông tin hỗ trợ điều hành tổ chức [@ref:laudon]. Với một BQL chung cư, thông tin cần quản lý gồm hồ sơ căn hộ, số liệu tiêu thụ, khoản phải thu và yêu cầu dịch vụ. Hệ thống tốt phải bảo đảm dữ liệu có một nguồn đúng duy nhất và mọi thay đổi có người chịu trách nhiệm.
+Hệ thống thông tin là sự phối hợp giữa con người, quy trình, dữ liệu và công nghệ để thu thập, xử lý, lưu trữ và phân phối thông tin phục vụ điều hành tổ chức [@ref:laudon]. Với một BQL chung cư, thông tin cần quản lý gồm hồ sơ căn hộ, số liệu tiêu thụ, khoản phải thu và yêu cầu dịch vụ. Một hệ thống tốt bảo đảm mỗi dữ liệu có một nguồn chính và mỗi thay đổi có người chịu trách nhiệm.
 
-Giáo trình phân tích thiết kế hệ thống đi theo chuỗi xác định nhu cầu, mô hình hóa quy trình và dữ liệu, thiết kế, hiện thực rồi đánh giá [@ref:kendall]. Phân tích thiết kế hướng đối tượng bổ sung cách nhìn từ lớp khái niệm, hành vi và trách nhiệm của từng đối tượng, với use case làm đơn vị mô tả yêu cầu [@ref:larman]. Đề tài theo chuỗi này nhưng rút ngắn bằng cách chia sản phẩm thành các lát cắt chức năng, mỗi lát làm trọn từ dữ liệu đến giao diện.
+Phát triển hệ thống thông tin thường đi qua các bước xác định nhu cầu, phân tích, thiết kế, hiện thực và đánh giá [@ref:kendall]. Phân tích và thiết kế hướng đối tượng bổ sung cách nhìn theo lớp khái niệm, hành vi và trách nhiệm của đối tượng, trong đó use case là đơn vị mô tả yêu cầu từ góc nhìn người dùng [@ref:larman]. Đề tài kết hợp hai hướng này và xây dựng sản phẩm tăng dần theo từng nhóm nghiệp vụ.
 
-### Phân tích yêu cầu và chất lượng
+### Thu thập yêu cầu
 
-Về tài liệu yêu cầu, nhóm tham chiếu cấu trúc của ISO/IEC/IEEE 29148 ở mức chọn lọc [@ref:iso29148]. Mỗi yêu cầu chức năng có mã (FR), có tiêu chí chấp nhận viết theo dạng Given, When, Then và có truy vết về quy trình, quy tắc nghiệp vụ và tiêu chí thành công. Cách này làm cho yêu cầu kiểm chứng được và cho phép kiểm tra tự động xem còn yêu cầu nào thiếu tiêu chí.
+Các kỹ thuật thu thập yêu cầu phổ biến gồm phỏng vấn, bảng hỏi, quan sát và nghiên cứu tài liệu [@ref:kendall]. Bảng hỏi tiết kiệm thời gian và cho câu trả lời có cấu trúc, nhưng khó đào sâu khi câu trả lời chưa rõ. Nghiên cứu tài liệu cho thấy quy trình trên giấy, song không bảo đảm quy trình đó còn được thực hiện đúng.
 
-Yêu cầu phi chức năng được nhóm theo mô hình chất lượng của ISO/IEC 25010 [@ref:iso25010], gồm tám đặc tính: tính phù hợp chức năng, hiệu quả hiệu năng, tương thích, khả năng sử dụng, độ tin cậy, bảo mật, khả năng bảo trì và tính khả chuyển. Đề tài không dùng đủ tám nhóm mà chọn những nhóm gắn với rủi ro của hệ thống như bảo mật, toàn vẹn dữ liệu, sao lưu và khả năng kiểm thử. Chuẩn này chỉ là khung tham chiếu, nhóm không tuyên bố đạt chứng nhận.
+Vì mỗi kỹ thuật có điểm mù riêng, người phân tích cần đối chiếu nhiều nguồn và phân biệt điều đã được xác nhận với giả định. Chương 3 áp dụng nguyên tắc này khi trình bày kết quả khảo sát và tài liệu quy trình mà nhóm thu được.
+
+### Yêu cầu và chất lượng phần mềm
+
+Tiêu chuẩn ISO/IEC/IEEE 29148 hướng dẫn quy trình kỹ thuật yêu cầu và đặc tính của một yêu cầu tốt [@ref:iso29148]. Đề tài áp dụng có chọn lọc: mỗi yêu cầu chức năng (Functional Requirement, FR) có mã định danh, mô tả một hành vi kiểm chứng được và có tiêu chí chấp nhận theo mẫu Given, When, Then. Mỗi yêu cầu cũng truy vết được về quy trình, quy tắc nghiệp vụ và tiêu chí thành công.
+
+Yêu cầu phi chức năng (Non-Functional Requirement, NFR) mô tả chất lượng mà hệ thống phải đạt. Mô hình chất lượng của ISO/IEC 25010, phiên bản 2011, gồm tám đặc tính: phù hợp chức năng, hiệu quả hiệu năng, tương thích, khả dụng, tin cậy, bảo mật, bảo trì được và khả chuyển [@ref:iso25010]. Đề tài chọn những đặc tính gắn với rủi ro của hệ thống như bảo mật, toàn vẹn dữ liệu, sao lưu và khả năng kiểm thử, và dùng chuẩn này làm khung tham chiếu chứ không để chứng nhận.
 
 ## Ngôn ngữ mô hình hóa
 
 ### UML 2.5.1
 
-Ngôn ngữ mô hình hóa thống nhất (Unified Modeling Language, UML) phiên bản 2.5.1 của Object Management Group định nghĩa mười bốn loại sơ đồ, chia thành nhóm cấu trúc và nhóm hành vi [@ref:uml]. Đề tài dùng năm loại. Sơ đồ use case mô tả mục tiêu của tác nhân với hệ thống, sơ đồ lớp thể hiện khái niệm miền, sơ đồ hoạt động có làn bơi mô tả luồng xử lý, sơ đồ tuần tự mô tả thông điệp giữa các thành phần và sơ đồ trạng thái mô tả vòng đời đối tượng.
+UML (Unified Modeling Language) phiên bản 2.5.1 của Object Management Group định nghĩa các sơ đồ cấu trúc và sơ đồ hành vi để mô tả hệ thống phần mềm [@ref:uml]. Đề tài sử dụng năm loại chính. Sơ đồ use case mô tả mục tiêu của tác nhân; sơ đồ lớp thể hiện khái niệm miền; sơ đồ hoạt động mô tả luồng xử lý; sơ đồ tuần tự mô tả thông điệp giữa các thành phần; sơ đồ trạng thái mô tả vòng đời đối tượng.
 
-Nhóm giữ các điểm ký pháp dễ sai. Tác nhân nằm ngoài ranh giới hệ thống, use case là mục tiêu chứ không phải màn hình, và sơ đồ hoạt động có nút đầu, nút cuối, điều kiện rẽ nhánh. Nguồn của mọi sơ đồ UML là tệp PlantUML, ảnh được xuất từ đó ([@fig:uml-mau]).
+Khi vẽ, nhóm tuân theo các quy ước ký pháp cơ bản. Tác nhân đứng ngoài ranh giới hệ thống, use case là mục tiêu chứ không phải màn hình, và sơ đồ hoạt động có nút bắt đầu, nút kết thúc cùng điều kiện ở mỗi nhánh rẽ. Mã nguồn sơ đồ được viết bằng PlantUML để quản lý phiên bản như mã chương trình. [@fig:uml-mau] minh họa quan hệ tổng quát hóa giữa các tác nhân cư dân.
 
-![Ví dụ sơ đồ use case: phân cấp tác nhân cư dân thành chủ sở hữu, người thuê và thành viên ở cùng](../../diagrams/svg/uc-g0.svg){#fig:uml-mau}
+![Ví dụ sơ đồ use case: quan hệ tổng quát hóa giữa các tác nhân cư dân](../../diagrams/svg/uc-g0.svg){#fig:uml-mau}
 
-Sơ đồ trạng thái dùng cho các đối tượng có vòng đời rõ, như lượt đặt tiện ích trong [@fig:st-mau]. Trạng thái và điều kiện chuyển được dùng làm cơ sở cho kiểm thử các ca biên.
+Sơ đồ trạng thái đặc biệt hữu ích với đối tượng có vòng đời rõ, ví dụ một lượt đặt tiện ích trong [@fig:st-mau]. Mỗi trạng thái và điều kiện chuyển có thể chuyển trực tiếp thành ca kiểm thử, nhất là các trường hợp biên.
 
-![Ví dụ sơ đồ trạng thái: vòng đời lượt đặt tiện ích theo mã đang chạy](../../diagrams/detail/png/st-amenity-booking.png){#fig:st-mau}
+![Ví dụ sơ đồ trạng thái: vòng đời một lượt đặt tiện ích](../../diagrams/detail/png/st-amenity-booking.png){#fig:st-mau}
 
-### BPMN và sơ đồ quy trình
+### Sơ đồ quy trình nghiệp vụ và BPMN
 
-Ký pháp mô hình quy trình nghiệp vụ BPMN 2.0 được chuẩn hóa thành ISO/IEC 19510 [@ref:bpmn]. Ký pháp này có sự kiện, nhiệm vụ, cổng rẽ nhánh và làn bơi, phù hợp để người nghiệp vụ đọc được quy trình. Đề tài không dựng mô hình BPMN đầy đủ. Quy trình P-01 đến P-16 được vẽ bằng sơ đồ hoạt động UML có làn bơi, cùng ý tưởng về làn và cổng nhưng chung một ký pháp với các sơ đồ còn lại.
+BPMN (Business Process Model and Notation) là ký pháp chuẩn cho quy trình nghiệp vụ, được công bố thành ISO/IEC 19510 [@ref:bpmn]. BPMN dùng sự kiện, công việc, cổng rẽ nhánh và làn để người làm nghiệp vụ đọc được quy trình. Sơ đồ hoạt động của UML cũng có làn và nhánh rẽ nên đáp ứng cùng mục đích.
 
-### ERD Crow's Foot và DBML
+Đề tài mô tả mười sáu quy trình nghiệp vụ bằng sơ đồ hoạt động UML chia làn theo tác nhân. Cách này giữ một ký pháp thống nhất giữa mô hình nghiệp vụ và mô hình thiết kế, giảm công sức chuyển đổi giữa hai bộ ký hiệu.
 
-Mô hình thực thể liên kết do Chen đề xuất mô tả dữ liệu bằng thực thể, thuộc tính và mối quan hệ [@ref:chen]. Biến thể Crow's Foot (chân chim) biểu diễn bản số của quan hệ bằng ký hiệu ở đầu đường nối, được dùng rộng rãi cho cơ sở dữ liệu quan hệ. Lược đồ vật lý của hệ thống được viết bằng DBML và vẽ thành sơ đồ theo từng cụm module ([@fig:erd-mau]).
+### Sơ đồ thực thể liên kết và DBML
 
-![Ví dụ sơ đồ thực thể liên kết Crow's Foot: cụm bảng của module QR](../../diagrams/detail/png/erd-qr.png){#fig:erd-mau}
+Mô hình thực thể liên kết do Chen đề xuất mô tả dữ liệu bằng thực thể, thuộc tính và mối quan hệ [@ref:chen]. Ký pháp Crow's Foot biểu diễn bản số của quan hệ bằng ký hiệu ở đầu đường nối và được dùng rộng rãi khi thiết kế cơ sở dữ liệu quan hệ. Sơ đồ thực thể liên kết (Entity Relationship Diagram, ERD) của đề tài được chia theo cụm module để dễ đọc.
+
+Lược đồ vật lý được mô tả bằng DBML (Database Markup Language), một ngôn ngữ văn bản có thể quản lý phiên bản và kết xuất thành sơ đồ. [@fig:erd-mau] là ví dụ cho cụm bảng của chức năng mã QR.
+
+![Ví dụ sơ đồ thực thể liên kết ký pháp Crow's Foot: cụm bảng mã QR](../../diagrams/detail/png/erd-qr.png){#fig:erd-mau}
 
 ## Kiến trúc phần mềm
 
-### Modular monolith
+### Ứng dụng web và giao diện lập trình
 
-Kiến trúc nguyên khối chia module (modular monolith) đóng gói toàn bộ ứng dụng thành một đơn vị triển khai, nhưng chia mã bên trong thành các module có ranh giới và giao diện rõ ràng. Newman phân tích rằng vi dịch vụ giải quyết bài toán quy mô tổ chức và triển khai độc lập, nhưng kéo theo chi phí vận hành và nhất quán dữ liệu phân tán [@ref:newman]. Với một nhóm hai người và một máy chủ, nguyên khối chia module là lựa chọn phù hợp.
+Hệ thống web điển hình tách giao diện chạy trên trình duyệt với máy chủ xử lý nghiệp vụ, hai bên trao đổi qua giao diện lập trình ứng dụng (Application Programming Interface, API). Phong cách REST do Fielding mô tả tổ chức API quanh tài nguyên, dùng giao thức không lưu trạng thái giữa các yêu cầu [@ref:fielding]. Mọi quy tắc nghiệp vụ và kiểm tra quyền được thực hiện ở máy chủ.
 
-Ý tưởng chia module bám theo ranh giới nghiệp vụ lấy từ thiết kế hướng miền, nơi mỗi miền con có mô hình và ngôn ngữ riêng [@ref:evans]. Trong đề tài, ranh giới đó là các module cư trú, phí, chỉ số nước, thu tiền, phản ánh, bảo trì, QR, thông báo, đặt tiện ích và AI. Quy tắc phụ thuộc giữa các lớp có công cụ kiểm tra tự động. Quyết định kiến trúc được ghi dạng ADR (architecture decision record), mỗi bản ghi nêu bối cảnh, lựa chọn và hệ quả [@ref:nygard].
+Ứng dụng web tiến bộ (Progressive Web App, PWA) cho phép người dùng cài trang web lên màn hình chính điện thoại, dùng được camera và nhận thông báo đẩy trên các nền tảng hỗ trợ [@ref:pwa]. So với ứng dụng riêng cho từng hệ điều hành, PWA chỉ cần một mã nguồn và không phải phát hành qua kho ứng dụng. Đổi lại, một số khả năng phụ thuộc trình duyệt và phiên bản hệ điều hành.
 
-### Nhất quán dữ liệu và việc nền
+### Kiến trúc nguyên khối chia module
 
-Một cơ sở dữ liệu quan hệ duy nhất cho phép dùng giao dịch ACID ở những chỗ cần toàn vẹn, như ghi thu tiền, giảm số lượt QR và giữ chỗ tiện ích [@ref:fowler]. Giao dịch bảo đảm một thao tác hoặc ghi đủ hoặc không ghi gì. Cách này tránh được sự phức tạp của giao dịch phân tán.
+Kiến trúc nguyên khối chia module (modular monolith) đóng gói ứng dụng thành một đơn vị triển khai nhưng chia mã bên trong thành các module có ranh giới và giao diện rõ ràng. Newman chỉ ra rằng vi dịch vụ giải quyết bài toán triển khai và mở rộng độc lập, nhưng kéo theo chi phí vận hành và nhất quán dữ liệu phân tán [@ref:newman]. [@tab:kien-truc] so sánh ba lựa chọn theo các tiêu chí quan trọng với đề tài.
 
-Với việc chạy nền như gửi thông báo, khớp thanh toán hay dọn dữ liệu, một hàng đợi đặt ngay trong cơ sở dữ liệu cho phép ghi việc cần làm cùng giao dịch với dữ liệu nghiệp vụ. Bộ xử lý phải idempotent, nghĩa là xử lý lại cùng một việc không tạo thêm kết quả, vì không có cơ chế nào bảo đảm một thông điệp chỉ được giao đúng một lần. Nhóm không dùng Redis, Kafka hay nền tảng điều phối container, một ràng buộc đã được duyệt ở cổng thiết kế.
+Bảng: So sánh ba kiểu tổ chức ứng dụng {#tab:kien-truc}
+
+| Tiêu chí | Nguyên khối thường | Nguyên khối chia module | Vi dịch vụ |
+|---|---|---|---|
+| Triển khai | Đơn giản | Đơn giản | Phức tạp, nhiều dịch vụ |
+| Ranh giới nghiệp vụ | Dễ lẫn | Rõ, kiểm tra được | Rõ, tách tiến trình |
+| Giao dịch dữ liệu | Một cơ sở dữ liệu | Một cơ sở dữ liệu | Phân tán |
+| Phù hợp nhóm nhỏ | Giai đoạn đầu | Phù hợp | Khó duy trì |
+
+Cách chia module theo ranh giới nghiệp vụ lấy ý tưởng từ thiết kế hướng miền, trong đó mỗi phân vùng có mô hình và ngôn ngữ riêng [@ref:evans]. Các quyết định kiến trúc quan trọng được ghi lại dưới dạng bản ghi quyết định gồm bối cảnh, lựa chọn và hệ quả [@ref:nygard]. Chương 4 trình bày lựa chọn kiến trúc cụ thể và lý do.
+
+### Giao dịch và xử lý việc nền
+
+Một cơ sở dữ liệu quan hệ cho phép dùng giao dịch ACID (nguyên tử, nhất quán, cô lập, bền vững) tại những thao tác cần toàn vẹn [@ref:fowler]. Ghi thu tiền, trừ lượt mã QR và giữ chỗ tiện ích phải thành công trọn vẹn hoặc không thay đổi gì. Cập nhật có điều kiện trong một câu lệnh giúp hai yêu cầu đồng thời không cùng chiếm một tài nguyên.
+
+Các việc không cần trả kết quả ngay, như gửi thông báo, đối soát thanh toán hay dọn dữ liệu, được đưa vào hàng đợi việc nền. Khi hàng đợi nằm trong cùng cơ sở dữ liệu, việc cần làm được ghi trong cùng giao dịch với dữ liệu nghiệp vụ nên không bị mất. Bộ xử lý phải có tính lũy đẳng (idempotent), tức là chạy lại cùng một việc không tạo thêm tác dụng, vì một việc có thể được thực hiện nhiều hơn một lần sau lỗi.
 
 ## Phân quyền và bảo mật
 
 ### Kiểm soát truy cập theo vai trò
 
-Kiểm soát truy cập theo vai trò (RBAC) gán quyền cho vai trò, rồi gán vai trò cho người dùng. Họ mô hình của Sandhu và cộng sự gồm lõi RBAC, phân cấp vai trò và ràng buộc [@ref:sandhu], còn chuẩn đề xuất của NIST thêm tách nhiệm vụ tĩnh và động [@ref:ferraiolo]. Ưu điểm là bảng quyền gọn, dễ kiểm toán.
+Kiểm soát truy cập theo vai trò (Role-Based Access Control, RBAC) gán quyền cho vai trò rồi gán vai trò cho người dùng. Mô hình của Sandhu và cộng sự gồm lõi RBAC, phân cấp vai trò và ràng buộc [@ref:sandhu], còn đề xuất chuẩn của NIST bổ sung tách nhiệm vụ tĩnh và động [@ref:ferraiolo]. Ưu điểm của RBAC là bảng quyền gọn và dễ kiểm tra.
 
-RBAC thuần chưa đủ cho chung cư, vì cùng vai Kế toán nhưng chỉ được thao tác trong tòa mình, còn cư dân chỉ thấy căn mình có quan hệ cư trú còn hiệu lực. Nhóm vì vậy dùng quyền là tích của vai trò, phạm vi tòa hoặc căn và quan hệ hiệu lực. Ma trận quyền của hệ thống được viết thành dữ liệu và chạy bộ kiểm thử quyền trên đó.
+Trong chung cư, vai trò chưa đủ để quyết định quyền. Cùng là kế toán nhưng chỉ được thao tác trong tòa được phân công, và cư dân chỉ được xem căn hộ mà mình còn quan hệ cư trú. Hệ thống vì thế kết hợp vai trò với phạm vi và quan hệ.
 
-### Chính sách theo thuộc tính và quan hệ
+### Kiểm soát theo thuộc tính và quan hệ
 
-Kiểm soát truy cập theo thuộc tính (ABAC) quyết định dựa trên thuộc tính của người dùng, tài nguyên và ngữ cảnh [@ref:abac]. Phần phạm vi tòa và quan hệ cư trú trong hệ thống thuộc về hướng này. Việc kiểm tra luôn thực hiện ở máy chủ, giao diện ẩn nút chỉ để thuận tiện.
+Kiểm soát truy cập theo thuộc tính (Attribute-Based Access Control, ABAC) ra quyết định dựa trên thuộc tính của người dùng, tài nguyên và ngữ cảnh [@ref:abac]. Phạm vi tòa, căn hộ và thời hạn quan hệ cư trú là những thuộc tính như vậy. Máy chủ kiểm tra quyền ở mọi yêu cầu, còn việc ẩn nút trên giao diện chỉ giúp thuận tiện.
 
-Một nguyên tắc khác là khi cư dân truy cập mã dữ liệu của căn không thuộc mình, hệ thống trả về không tồn tại thay vì từ chối, để không lộ sự tồn tại của dữ liệu. Nhóm áp dụng nguyên tắc này cho phí, công nợ, phản ánh, đặt tiện ích và xe.
+Một biện pháp bổ sung là trả lời "không tồn tại" khi cư dân truy cập dữ liệu của căn hộ khác, thay vì "không có quyền". Cách này tránh để lộ việc một mã dữ liệu có tồn tại hay không.
 
-### Tách nhiệm vụ, nhật ký và danh sách kiểm bảo mật
+### Tách nhiệm vụ, nhật ký và kiểm thử bảo mật
 
-Tách nhiệm vụ (separation of duties) yêu cầu hai người khác nhau cho các bước lập và duyệt, một ý tưởng có từ mô hình toàn vẹn của Clark và Wilson [@ref:clark]. Hệ thống áp dụng cho thông báo phí, điều chỉnh, quan hệ cư trú, đăng ký xe và đính chính chỉ số, với cấu hình bật hoặc tắt. Nhật ký thao tác chỉ ghi thêm, không có chức năng sửa hay xóa.
+Tách nhiệm vụ yêu cầu những người khác nhau thực hiện bước lập và bước duyệt, một nguyên tắc được hình thức hóa trong mô hình toàn vẹn của Clark và Wilson [@ref:clark]. Đề tài áp dụng cho lô thông báo phí, điều chỉnh, quan hệ cư trú, đăng ký xe và đính chính chỉ số. Nhật ký thao tác chỉ cho phép ghi thêm, không có chức năng sửa hay xóa.
 
-Về kiểm thử bảo mật, nhóm chọn một tập con của OWASP Application Security Verification Standard [@ref:asvs] làm danh sách kiểm, gồm xác thực, quản lý phiên, kiểm soát truy cập, xác thực đầu vào và ghi nhật ký. Mức này không phải chứng nhận. Mật khẩu được lưu dạng băm có muối, tài khoản bị khóa tạm sau nhiều lần sai và phiên có thời hạn.
+Dự án OWASP Application Security Verification Standard (ASVS) cung cấp danh sách yêu cầu kiểm chứng bảo mật cho ứng dụng web [@ref:asvs]. Nhóm chọn một tập con về xác thực, quản lý phiên, kiểm soát truy cập, kiểm tra đầu vào và ghi nhật ký. Mật khẩu được lưu dưới dạng băm có muối, tài khoản bị khóa tạm sau nhiều lần đăng nhập sai và phiên đăng nhập có thời hạn.
 
 ## Trí tuệ nhân tạo trong hệ thống
 
 ### Phân loại văn bản
 
-Phân loại văn bản gán nhãn cho một đoạn văn như nhóm sự cố hay mức ưu tiên. Với tiếng Việt, các mô hình ngôn ngữ huấn luyện trước như PhoBERT là hướng tiêu biểu [@ref:phobert], còn luật từ khóa là baseline đơn giản và minh bạch. Nhóm giữ luật từ khóa luôn sẵn sàng, để hệ thống chạy được khi mô hình AI tắt hoặc lỗi.
+Phân loại văn bản gán nhãn cho một đoạn văn, ví dụ nhóm sự cố hoặc mức ưu tiên của một phản ánh. Với tiếng Việt, mô hình ngôn ngữ huấn luyện trước như PhoBERT là một hướng tiêu biểu [@ref:phobert]. Phương pháp đơn giản hơn dựa trên từ khóa có độ chính xác thấp hơn nhưng minh bạch và luôn chạy được, nên thường được dùng làm mốc so sánh và phương án dự phòng.
 
-Chỉ số đánh giá dùng macro-F1, tức trung bình điểm F1 của từng lớp, để lớp hiếm không bị che bởi lớp phổ biến [@ref:sokolova]. Với phản ánh, recall của ca khẩn quan trọng hơn độ chính xác chung. Ca khẩn được thiết kế đi luồng riêng, không chờ mô hình.
+Chất lượng phân loại nhiều lớp thường đo bằng độ chính xác (precision), độ phủ (recall) và F1. Chỉ số macro-F1 lấy trung bình F1 của từng lớp nên lớp hiếm không bị lớp phổ biến che khuất [@ref:sokolova]. Với phản ánh, độ phủ của các ca khẩn quan trọng hơn độ chính xác trung bình, vì bỏ sót một ca khẩn gây hậu quả lớn.
 
 ### Sinh văn bản có truy hồi
 
-Sinh văn bản có truy hồi (retrieval-augmented generation, RAG) kết hợp bước tìm đoạn tài liệu liên quan với bước sinh câu trả lời dựa trên các đoạn đó [@ref:lewis]. Ưu điểm là câu trả lời có nguồn dẫn và nội dung có thể cập nhật bằng cách đổi tài liệu, không phải huấn luyện lại. Hệ thống hỏi đáp nội quy của đề tài chỉ truy hồi từ tài liệu đã duyệt và còn hiệu lực, trả lời kèm trích dẫn và từ chối khi thiếu căn cứ.
+Sinh văn bản có truy hồi (Retrieval-Augmented Generation, RAG) kết hợp bước tìm đoạn tài liệu liên quan với bước tạo câu trả lời dựa trên các đoạn đó [@ref:lewis]. Câu trả lời có thể kèm nguồn dẫn, và nội dung được cập nhật bằng cách thay tài liệu mà không phải huấn luyện lại mô hình. Hạn chế là chất lượng phụ thuộc mạnh vào bước truy hồi.
 
-Bước truy hồi dùng tìm kiếm toàn văn của PostgreSQL [@ref:pgfts], không cần cơ sở dữ liệu vector riêng. Chất lượng truy hồi được đo bằng Recall@K và MRR, hai chỉ số quen thuộc của truy hồi thông tin [@ref:manning]. Nhóm đặt thêm yêu cầu không trả lời dữ liệu cá nhân hay công nợ của căn khác và không đưa ý kiến pháp lý.
+Bước truy hồi có thể dùng tìm kiếm toàn văn sẵn có của PostgreSQL [@ref:pgfts] mà không cần cơ sở dữ liệu vector riêng. Chất lượng truy hồi thường đo bằng tỉ lệ tìm được đoạn đúng trong K kết quả đầu (Recall@K) và thứ hạng nghịch đảo trung bình (Mean Reciprocal Rank, MRR) [@ref:manning]. Hệ thống còn yêu cầu từ chối trả lời khi thiếu căn cứ.
 
 ### Phát hiện bất thường
 
-Phát hiện bất thường tìm các điểm dữ liệu lệch khỏi mô thức thông thường. Chandola và cộng sự phân loại thành bất thường điểm, bất thường theo ngữ cảnh và bất thường tập thể [@ref:chandola]. Với chỉ số nước, số đọc giảm hoặc nhảy vượt ngưỡng là bất thường điểm, còn chuỗi tiêu thụ lệch so với lịch sử của chính căn đó là bất thường theo ngữ cảnh.
+Phát hiện bất thường tìm các điểm dữ liệu lệch khỏi mô thức thông thường. Chandola và cộng sự phân biệt bất thường điểm, bất thường theo ngữ cảnh và bất thường tập thể [@ref:chandola]. Với chỉ số nước, số đọc giảm hoặc tăng vọt là bất thường điểm, còn mức tiêu thụ lệch nhiều so với lịch sử của chính căn hộ là bất thường theo ngữ cảnh.
 
-Hệ thống kết hợp quy tắc cứng với thống kê trung bình trượt và điểm z. Căn thiếu đủ số kỳ lịch sử thì không tính thống kê. Kết quả chỉ là cờ cần kiểm tra, không gọi là rò rỉ đã xác nhận, và kỹ thuật viên đóng cờ kèm kết luận.
+Một đại lượng đơn giản để đo độ lệch là điểm z:
+
+```
+z = (x - trung bình các kỳ trước) / độ lệch chuẩn các kỳ trước
+```
+
+Giá trị tuyệt đối của z càng lớn thì kỳ hiện tại càng khác lịch sử. Phương pháp này cần đủ số kỳ quan sát, nên căn hộ mới chưa đủ lịch sử chỉ được kiểm tra bằng các quy tắc cứng. Kết quả chỉ là dấu hiệu cần kiểm tra, chưa phải kết luận rò rỉ.
 
 ### Nhận dạng ký tự quang học
 
-Nhận dạng ký tự quang học (OCR) chuyển ảnh chứa chữ thành văn bản. Tesseract là một công cụ mã nguồn mở tiêu biểu, được mô tả trong bài báo của Smith [@ref:smith]. Với đồng hồ nước, ảnh có số dạng cơ khí, phản chiếu và nghiêng, nên độ chính xác phụ thuộc mạnh vào dữ liệu.
+Nhận dạng ký tự quang học (Optical Character Recognition, OCR) chuyển ảnh chứa chữ hoặc số thành văn bản. Tesseract là một công cụ OCR mã nguồn mở tiêu biểu [@ref:smith]. Ảnh đồng hồ nước thường có số cơ khí đang lăn dở, bị phản chiếu hoặc chụp nghiêng, nên độ chính xác phụ thuộc nhiều vào chất lượng ảnh.
 
-Vì thế đề tài đặt OCR sau cùng trong các chức năng AI, mặc định tắt, và luôn để người xác nhận trước khi lưu. Số sai hoặc chưa xác nhận không được lưu, và nhập tay luôn dùng được. Việc dùng ảnh có quyền sử dụng được kiểm soát để không đưa ảnh chưa rõ nguồn vào đánh giá.
+Vì rủi ro đọc sai ảnh hưởng trực tiếp đến tiền nước, kết quả OCR chỉ được dùng như gợi ý điền sẵn. Người ghi chỉ số phải xác nhận trước khi lưu, và nhập tay luôn dùng được.
 
-### Người quyết định cuối cùng
+### Con người quyết định cuối cùng
 
-Nguyên tắc chung cho cả bốn chức năng là AI chỉ gợi ý, người xác nhận mọi thao tác ảnh hưởng đến tiền, quyền ra vào hoặc chỉ số. Hệ thống lưu gợi ý, độ tin cậy, phiên bản mô hình và quyết định của người để sau này đánh giá. Một công tắc ngắt (kill switch) toàn cục cho phép tắt mọi chức năng AI mà nghiệp vụ thủ công vẫn chạy bình thường.
+Nguyên tắc chung cho các chức năng AI của đề tài là AI chỉ gợi ý, con người quyết định mọi thao tác ảnh hưởng đến tiền, quyền ra vào hoặc chỉ số. Hệ thống lưu gợi ý, độ tin cậy, phiên bản mô hình và quyết định của người để đánh giá sau này. Một công tắc ngắt chung cho phép tắt toàn bộ AI khi có sự cố, trong khi nghiệp vụ thủ công vẫn hoạt động.
 
 ## Mã QR và thanh toán VietQR
 
 ### Mã QR
 
-Mã QR theo chuẩn ISO/IEC 18004 là ma trận hai chiều mã hóa dữ liệu và có mã sửa lỗi [@ref:iso18004]. Mã chỉ là cách mang một chuỗi, không tự chứng minh người cầm mã là ai hay đang có mặt ở đâu. Hệ thống do đó mã hóa một định danh ngẫu nhiên, và máy chủ tra cứu để kiểm tra hạn, số lượt, cổng và trạng thái thu hồi.
+Mã QR theo chuẩn ISO/IEC 18004 là mã ma trận hai chiều có khả năng sửa lỗi [@ref:iso18004]. Mã chỉ mang một chuỗi dữ liệu, không tự chứng minh người cầm mã là ai hoặc đang ở đâu. Vì vậy hệ thống chỉ đặt vào mã một định danh ngẫu nhiên và để máy chủ kiểm tra thời hạn, số lượt, cổng và trạng thái thu hồi.
 
-Rủi ro điển hình là mã bị chụp lại và dùng trong thời hạn. Nhóm giảm rủi ro bằng hạn ngắn, giới hạn lượt, thu hồi ngay và cập nhật lượt bằng giao dịch nguyên tử, và nêu rủi ro còn lại ở Chương 8. Quét QR thiết bị chỉ mở điều kiện cho đúng checklist của người được giao, không chứng minh có mặt thật.
+Rủi ro điển hình là mã bị chụp lại và dùng trong thời hạn. Hạn ngắn, giới hạn số lượt, khả năng thu hồi ngay và trừ lượt bằng giao dịch nguyên tử làm giảm rủi ro này nhưng không loại bỏ hoàn toàn. Bảo vệ vẫn cần đối chiếu thông tin hiển thị với người đến.
 
 ### VietQR và đối soát
 
-Chuẩn mã QR thanh toán EMV cho hình thức người bán xuất mã quy định cấu trúc dữ liệu mà ứng dụng ngân hàng đọc được [@ref:emvco]. VietQR là mã chuyển khoản tại Việt Nam dùng cấu trúc tương tự, trong đó số tài khoản, số tiền và nội dung chuyển khoản được mã hóa sẵn. [[TODO: dẫn trang đặc tả VietQR của NAPAS; chưa kiểm chứng được nguồn chính thức trong lúc viết]]
+EMVCo công bố đặc tả mã QR cho hình thức người bán trình mã, quy định cấu trúc dữ liệu mà ứng dụng thanh toán đọc được [@ref:emvco]. Theo Công ty Cổ phần Thanh toán Quốc gia Việt Nam (NAPAS), chuẩn VietQR tuân theo chuẩn thanh toán QR của EMVCo và tiêu chuẩn cơ sở về mã QR do Ngân hàng Nhà nước ban hành [@ref:napas]. Mã VietQR có thể điền sẵn tài khoản nhận, số tiền và nội dung chuyển khoản, giúp giảm nhập sai.
 
-Để biết tiền đã vào, hệ thống cần nhận thông báo từ ngân hàng hoặc từ nhà cung cấp trung gian. Tài liệu của SePay mô tả cơ chế webhook gửi giao dịch về hệ thống của người bán [@ref:sepay]. Đề tài xử lý webhook theo hướng xác thực, lưu sự kiện một lần, khớp qua việc nền và cho phép xử lý thủ công các trường hợp không khớp; chế độ mặc định là mô phỏng.
-
-## Hệ thống tương tự
-
-Nhóm khảo sát bằng tài liệu công khai của nhà cung cấp, nên kết quả là mô tả chức năng do chính nhà cung cấp công bố, chưa phải đánh giá độc lập. HomeID là phần mềm quản lý tòa nhà của một công ty Việt Nam, trang chủ nêu chức năng lập hóa đơn định kỳ, thông báo đến căn hộ, tiếp nhận phản ánh và thanh toán trực tuyến, kèm bảng giá theo căn hộ mỗi tháng [@ref:homeid]. Ứng dụng phía cư dân được cung cấp miễn phí theo trang giới thiệu.
-
-Condo Control là sản phẩm nước ngoài với phần đặt tiện ích có khung giờ, giới hạn theo căn, thời gian đệm và sức chứa. Tài liệu hỗ trợ của hãng cho biết lượt đặt có thể tự duyệt hoặc duyệt tay, và có tùy chọn thu tiền cọc [@ref:condo]. Nhóm đối chiếu các điểm đó khi thiết kế phân hệ đặt tiện ích, nhưng quyết định không thu phí hay cọc trong hệ thống (quyết định D-025).
-
-[@tab:so-sanh] so sánh theo nhóm chức năng, chỉ ghi những gì có trong tài liệu công khai đã dẫn. Nhóm cũng đọc tài liệu giới thiệu của một số sản phẩm khác, nhưng chúng là tài liệu quảng bá chưa kiểm chứng độc lập nên không đưa vào bảng.
-
-Bảng: So sánh chức năng theo tài liệu công khai của nhà cung cấp {#tab:so-sanh}
-
-| Nhóm chức năng | HomeID | Condo Control | Đề tài này |
-|---|---|---|---|
-| Hồ sơ cư dân, căn hộ | Có | Có | Có, kèm quan hệ cư trú có thời hạn |
-| Hóa đơn, thông báo phí | Có | Không rõ trong nguồn đã dẫn | Có, lô phí qua kiểm và duyệt |
-| Phản ánh, yêu cầu dịch vụ | Có | Không rõ trong nguồn đã dẫn | Có, kèm sự cố khẩn riêng |
-| Đặt tiện ích | Không rõ trong nguồn đã dẫn | Có | Có, không thu phí |
-| Thanh toán trực tuyến | Có | Có | VietQR, mặc định mô phỏng |
-| QR khách, chuyển đồ | Không rõ trong nguồn đã dẫn | Không rõ trong nguồn đã dẫn | Có |
-| AI gợi ý, hỏi đáp có nguồn | Không rõ trong nguồn đã dẫn | Không rõ trong nguồn đã dẫn | Có, người quyết định cuối |
-
-Khoảng trống rõ nhất nằm ở cột cuối: tài liệu công khai nhóm tìm được không nêu QR ra vào có số lượt hoặc AI có kiểm soát. Nhóm không kết luận các sản phẩm đó không có chức năng này, chỉ ghi rằng nguồn đã dẫn không mô tả.
+Mã QR chỉ khởi tạo việc chuyển khoản, còn để biết tiền đã đến thì hệ thống cần thông báo từ ngân hàng hoặc nhà cung cấp trung gian. SePay là một dịch vụ gửi thông báo giao dịch về hệ thống của người bán qua webhook, tức một lời gọi HTTP tự động khi có sự kiện [@ref:sepay]. Hệ thống phải xác thực nguồn gửi, chỉ ghi nhận mỗi giao dịch một lần và chuyển các trường hợp không khớp cho người xử lý.
 
 ## Tiểu kết chương
 
-Chương này đã trình bày nghiệp vụ quản lý chung cư, các văn bản pháp luật được ghi nhận mà không tuyên bố tuân thủ, và nền tảng về hệ thống thông tin, mô hình hóa, kiến trúc, phân quyền, AI, QR và VietQR. Các sản phẩm tương tự có chung lõi quản lý cư dân, phí và phản ánh, còn lớp QR và AI có kiểm soát là phần đề tài tập trung. Chương tiếp theo dùng các khái niệm này để phân tích tác nhân, quy trình và yêu cầu của hệ thống.
+Chương này đã trình bày nghiệp vụ quản lý vận hành chung cư, các văn bản pháp luật liên quan và nền tảng lý thuyết về hệ thống thông tin, mô hình hóa, kiến trúc, phân quyền, AI, mã QR và VietQR. Hai nguyên tắc xuyên suốt là dữ liệu phải giải trình được và con người giữ quyền quyết định cuối cùng. Chương 3 áp dụng các khái niệm này để thu thập và phân tích yêu cầu của hệ thống.
