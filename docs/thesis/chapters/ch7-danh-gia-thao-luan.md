@@ -1,169 +1,269 @@
 <!--
-Dàn ý Chương 7 (W3, THESIS-01). Mục tiêu 12–18 trang.
-Nguồn: docs/reports/fr-test-matrix-v0.1.md (§1–§3), docs/reports/online-test-0512.md, docs/plan/qa-findings-0312.md,
-docs/reports/restore-drill-0112.md, docs/reports/a1-evaluation-v0.1.md, apps/api/src/modules/ai/kb/evaluation.md (A2),
-docs/analysis/a3-evaluation-v0.1.md, docs/evaluation/ocr-synthetic-v0.1.md, docs/poc/poc-results-v0.1.md, D-137, D-156.
-- Mở đầu: nối từ chương 6.
-- Chiến lược và cổng kiểm thử: các tầng (fig:cong-kiem-thu); độ phủ FR (fig:phu-fr, bảng)
-- Kết quả kiểm thử hệ thống: DEMO và kiểm thử online (bảng); QA (fig:qa-muc-do); phi chức năng
-- Đánh giá AI và OCR: A1 (fig:a1), A2 (bảng), A3 (fig:a3), OCR (fig:ocr)
-- Thảo luận: điểm mạnh; điểm yếu và mối đe dọa đối với kết luận
-- Tiểu kết dẫn sang chương 8.
+Dàn ý Chương 7. Mở đầu nối chương 6.
+- Phương pháp đánh giá: tầng kiểm thử; môi trường và quy tắc ghi kết quả
+- Kịch bản kiểm thử: 30 ca tiêu biểu theo bốn nhóm nghiệp vụ
+- Mức đáp ứng yêu cầu: chức năng, phân quyền, phi chức năng
+- Kiểm thử trên bản trực tuyến và lỗi còn mở
+- Đánh giá AI: phân loại, hỏi đáp, bất thường chỉ số nước, đọc chỉ số từ ảnh
+- Thảo luận: đối chiếu mục tiêu, điểm mạnh, điểm yếu, giới hạn của phép đánh giá
+- Tiểu kết
 -->
 
 # Đánh giá và thảo luận
 
-Chương 6 đã mô tả hệ thống được hiện thực và đưa lên mạng như thế nào. Chương này đánh giá hệ thống đó theo bốn hướng: chiến lược kiểm thử và mức phủ yêu cầu chức năng, kết quả kiểm thử hệ thống và QA, các phép đo cho phần AI và OCR, và cuối cùng là thảo luận về điểm mạnh, điểm yếu. Toàn bộ số liệu đo trên dữ liệu tổng hợp (D-022, D-116); chưa có cư dân hay ban quản lý thật dùng hệ thống, nên chương này không đánh giá mức hài lòng hay hiệu quả vận hành thực tế.
+Chương 6 đã trình bày cách hệ thống được hiện thực và triển khai lên máy chủ trực tuyến. Chương này đánh giá hệ thống đó qua kịch bản kiểm thử, mức đáp ứng yêu cầu, kết quả trên bản trực tuyến và các phép đo cho chức năng trí tuệ nhân tạo (AI). Mọi kết quả đều thu được trên dữ liệu tổng hợp, chưa có ban quản lý hay cư dân thật sử dụng hệ thống.
 
-## Chiến lược và cổng kiểm thử
+## Phương pháp đánh giá
 
 ### Các tầng kiểm thử
 
-Chiến lược kiểm thử gồm bốn tầng xếp từ nền lên, kèm các cổng chặn hoặc ghi nhận kết quả, như [@fig:cong-kiem-thu] minh họa. Tầng một là test đơn vị và tích hợp: phía API có 77 tệp với khoảng 899 ca chạy trên PostgreSQL 17 thật, phía web có 46 tệp với khoảng 319 ca chạy trên jsdom với API giả. Tầng hai là bộ kiểm quyền NT-A gồm 5 tệp và 58 ca, dùng fixture kỳ vọng độc lập với mã Policy.
+Nhóm kiểm thử theo nhiều tầng để lỗi được phát hiện ở nơi rẻ nhất. Quy tắc tính toán được kiểm ở mức đơn vị, còn nghiệp vụ và quyền được kiểm qua giao diện lập trình ứng dụng (API) với cơ sở dữ liệu thật. Các luồng trọn vẹn được chạy trên trình duyệt bằng công cụ Playwright [@ref:playwright]. [@tab:tang-kiem-thu] tóm tắt các tầng và thời điểm chạy.
 
-![Các tầng kiểm thử và cổng chất lượng](../figures/w3/ch7-test-gates.svg){#fig:cong-kiem-thu}
-
-Tầng ba là kịch bản đầu cuối bằng Playwright [@ref:playwright]: 13 tệp spec trong đó có các kịch bản DEMO-01 đến DEMO-09 bám theo tiêu chí thành công của SRS, chạy trên Chromium với cơ sở dữ liệu riêng. Tầng bốn là kiểm thử trên môi trường online ngày 05/12/2026. Hai tầng đầu nằm trong cổng của pull request (job `checks`), tầng ba chỉ chạy khi đẩy vào `main` (D-137), còn tầng bốn chạy tay sau mỗi lần deploy.
-
-Cách tách này có đánh đổi mà nhóm chủ động chọn trong đợt nước rút. Phiên làm việc không chạy test cục bộ, nên mỗi pull request phụ thuộc vào CI để biết kết quả. Đổi lại, nhóm tránh được thời gian chờ kéo dài trên máy cá nhân và có một nguồn bằng chứng duy nhất cho việc hợp nhất. Review chéo bổ sung cho test ở những chỗ rủi ro nhất: mọi thay đổi về xác thực, Policy và tiền (PAY, FEE) do mô hình Opus review.
-
-### Độ phủ yêu cầu chức năng
-
-Để biết yêu cầu nào đã có test, nhóm lập bảng đối chiếu FR sang test (bản nháp ngày 01/12/2026, trên commit `534d109`, chưa được người dùng duyệt). Cách làm là mỗi nhóm module giao cho một lượt đọc, lượt đọc mở thân ca test, so với tiêu chí chấp nhận của SRS rồi ghi 1 đến 3 bằng chứng mạnh nhất dưới dạng tệp và dòng. Sau đó một script kiểm lại mọi trích dẫn: tệp phải tồn tại và dòng phải chứa đoạn được trích.
-
-Kết quả tổng hợp ở [@tab:phu-fr] và [@fig:phu-fr]. Trong 146 yêu cầu, 82 có test đủ các vế chính, 57 chỉ có test một phần, 3 chưa có test và 4 yêu cầu FR-SIM bị cắt cùng lát S20. Nhóm AI có tỷ lệ đủ cao nhất (14 trên 16), còn nhóm cấu hình (CFG), kiểm toán (AUD) và thông báo (NTF) có nhiều yêu cầu chỉ phủ một phần.
-
-Bảng: Trạng thái bằng chứng kiểm thử theo nhóm yêu cầu chức năng {#tab:phu-fr}
-| Nhóm | Tổng | Có test | Một phần | Chưa có | Cắt |
-|---|---|---|---|---|---|
-| RES (cư dân, cư trú) | 16 | 5 | 11 | 0 | 0 |
-| AUTH (xác thực, quyền) | 7 | 4 | 3 | 0 | 0 |
-| CFG (cấu hình) | 2 | 0 | 2 | 0 | 0 |
-| FEE (phí) | 11 | 6 | 4 | 1 | 0 |
-| MTR (chỉ số) | 9 | 6 | 3 | 0 | 0 |
-| PAY (thanh toán, công nợ) | 18 | 10 | 8 | 0 | 0 |
-| TKT (phản ánh) | 10 | 3 | 7 | 0 | 0 |
-| EMG (sự cố khẩn) | 5 | 4 | 1 | 0 | 0 |
-| MNT (bảo trì) | 9 | 7 | 2 | 0 | 0 |
-| QR (ra vào) | 12 | 9 | 2 | 1 | 0 |
-| NTF (thông báo) | 8 | 3 | 5 | 0 | 0 |
-| AMN (tiện ích) | 9 | 7 | 2 | 0 | 0 |
-| AUD (nhật ký) | 7 | 2 | 5 | 0 | 0 |
-| AI | 16 | 14 | 2 | 0 | 0 |
-| OCR | 3 | 2 | 0 | 1 | 0 |
-| SIM (IoT giả lập) | 4 | 0 | 0 | 0 | 4 |
-| Cộng | 146 | 82 | 57 | 3 | 4 |
-
-![Trạng thái bằng chứng kiểm thử theo nhóm yêu cầu chức năng](../figures/w3/ch7-fr-coverage.svg){#fig:phu-fr}
-
-Con số này cần đọc kèm giới hạn của phương pháp. Script chỉ chứng minh rằng trích dẫn tồn tại, không chứng minh test bao đủ mọi vế Given, When, Then. Nhóm soát tay 14 dòng có trích dẫn mỏng và hạ một dòng xuống «một phần»; các dòng «có test» còn lại chưa được soát tay, nên trạng thái của chúng là đánh giá sơ bộ. Ba yêu cầu chưa có test là FR-FEE-01 (điện căn hộ tắt mặc định), FR-QR-12 và FR-OCR-03, hai yêu cầu sau có tiêu chí kiểm bằng rà soát chứ không bằng test.
-
-## Kết quả kiểm thử hệ thống
-
-### Kịch bản DEMO và kiểm thử online
-
-Ngày 05/12/2026, trước giờ đóng băng, nhóm chạy kiểm thử trên môi trường online bằng Playwright điều khiển Chromium từ một máy ở Việt Nam, đi qua Cloudflare. Phép kiểm gồm duyệt hết các mục menu của 10 vai, chạy lại các spec DEMO trên staging và gọi API chéo vai. Môi trường lúc đó chạy image `sha-ec2e4fa1114d`; đăng nhập chỉ thực hiện trên staging, còn prod chỉ được kiểm khói không đăng nhập.
-
-Kết quả là 15 luồng, trong đó 9 luồng Đạt, 6 luồng Đạt có lưu ý và không luồng nào Lỗi. [@tab:online] tóm tắt các luồng chính. Các lưu ý đều là lỗi giao diện nhỏ (QA-45 đến QA-48) hoặc hạn chế của phép đo, ví dụ bước đọc dòng `authz.denied` trong cơ sở dữ liệu bị bỏ vì môi trường online không cấp quyền truy cập cơ sở dữ liệu.
-
-Bảng: Kết quả các luồng chính của kiểm thử online ngày 05/12/2026 {#tab:online}
-| Luồng | Kết quả | Ghi chú |
+Bảng: Các tầng kiểm thử {#tab:tang-kiem-thu}
+| Tầng | Nội dung kiểm | Khi chạy |
 |---|---|---|
-| Kiểm khói staging và prod | Đạt | `/api/v1/ready` trả 200; header bảo mật có đủ; `http://` chuyển 301; `/api/v1/auth/me` trả 401 |
-| Đăng nhập và mở mọi mục menu của 10 vai | Đạt có lưu ý | Không có lỗi 5xx hay lỗi JS; tràn ngang không xảy ra ở 390 px |
-| Đổi mật khẩu bắt buộc lần đầu | Đạt | API nghiệp vụ trả 403 cho tới khi đổi xong |
-| Kịch bản DEMO-01 (phát hành phí) | Đạt có lưu ý | Dự thảo, trình, kiểm, duyệt, phát hành 59 phiếu trong 7,7 giây |
-| Kịch bản DEMO-02 đến DEMO-08 | Đạt hoặc đạt có lưu ý | Mỗi spec chạy 16 đến 66 giây; A3 không chạy vì seed online thiếu lịch sử chỉ số |
-| Kịch bản DEMO-09 (VietQR giả lập) | Đạt | Giả lập chuyển thiếu 1.000 đ sinh ngoại lệ `UNDERPAID` |
-| Phân quyền chéo qua API | Đạt | 38 lệnh gọi sai vai đều bị từ chối bằng 403 hoặc 404 (một lệnh nhận 400 vì kiểm dữ liệu chạy trước quyền) |
-| PWA | Đạt | Service worker kích hoạt, manifest và icon trả 200 |
-| Thời gian phản hồi | Đạt | API 100 đến 420 ms, không request nào quá 2 giây |
+| Đơn vị | Tính phí, làm tròn, quy tắc phát hiện bất thường, tách chữ số từ ảnh | Mỗi đề nghị thay đổi mã |
+| Tích hợp API | Nghiệp vụ, ràng buộc dữ liệu, giao dịch đồng thời trên PostgreSQL | Mỗi đề nghị thay đổi mã |
+| Phân quyền | Cặp vai trò và hành động, phạm vi tòa và căn hộ | Mỗi đề nghị thay đổi mã |
+| Thành phần giao diện | Màn hình và biểu mẫu với API giả lập | Mỗi đề nghị thay đổi mã |
+| Đầu cuối | Chín kịch bản trình diễn trên trình duyệt Chromium | Khi mã vào nhánh chính |
+| Thủ công trực tuyến | Duyệt menu theo vai, chạy lại kịch bản, gọi API sai vai | Trên máy chủ thử nghiệm |
 
-Phép kiểm này chưa bao phủ camera và điện thoại thật, Safari trên iOS, webhook SePay, nhiều người dùng đồng thời và hiệu năng dưới tải. Những phần đó nằm trong danh sách chưa làm của chương 8. Cũng cần lưu ý phép kiểm đã thay đổi dữ liệu staging, ví dụ phát hành hai lô phí kỳ 2026-10, nên staging không còn nguyên trạng seed ban đầu.
+Bốn tầng đầu là điều kiện bắt buộc trước khi một thay đổi được hợp nhất. Tầng đầu cuối tốn thời gian hơn nên chạy sau khi hợp nhất. Tầng thủ công được thực hiện ngày 05/12/2026 để kiểm những điều mà môi trường tự động không có, như tên miền thật, chứng chỉ và lớp proxy phía trước máy chủ.
 
-### Kết quả QA
+### Môi trường và quy tắc ghi kết quả
 
-Song song với kiểm thử online, đợt QA bám các kịch bản DEMO (từ 03/12/2026) ghi nhận 50 phát hiện. QA-01 đến QA-44 đến từ chạy spec và bấm thử, QA-45 đến QA-49 từ kiểm thử online ngày 05/12, còn QA-50 từ đọc mã. Theo mức độ, có 4 phát hiện Chặn, 11 Cao, 14 Vừa và 21 Thấp ([@fig:qa-muc-do]).
+Kiểm thử tự động chạy trên dịch vụ tích hợp liên tục (CI) với cơ sở dữ liệu được tạo mới và nạp dữ liệu tổng hợp của hai tòa. Kiểm thử thủ công chạy trên môi trường thử nghiệm trực tuyến, dùng trình duyệt Chromium do Playwright điều khiển. Màn hình của cư dân và bảo vệ được xem ở khổ điện thoại 390 điểm ảnh, các vai còn lại ở khổ máy tính. Bản trực tuyến lúc kiểm cũ hơn một chút so với mã chạy trên CI, do mã trên CI có thêm vài sửa lỗi và tài liệu.
 
-![Phân bố 50 phát hiện QA theo mức độ nghiêm trọng](../figures/w3/ch7-qa-severity.svg){#fig:qa-muc-do}
+Một ca chỉ được ghi «Đạt» khi có bằng chứng, tức là bộ kiểm thử tự động tương ứng chạy thành công ngày 05/12/2026 hoặc có biên bản chạy thủ công. Ca chưa có bằng chứng được ghi «Chưa chạy». Với ca tự động, «Đạt» cho biết khẳng định trong mã kiểm thử đúng, và chưa phải là nghiệm thu của người dùng.
 
-Đến ngày 05/12, không còn phát hiện mức Chặn, Cao hay Vừa nào do mã. Mục Cao còn mở duy nhất là QA-49, việc chuẩn bị dữ liệu demo: seed online không có chỉ số nước nên lô phí chỉ có phí quản lý và A3 không có dữ liệu để chạy. Các phát hiện Thấp còn mở (QA-46 đến QA-48) là lỗi hiển thị như menu «Lịch sử của tôi» của nhân viên báo không có lịch sử, và việc thủ quỹ thấy «Tòa mã 1». Nhóm hoãn chúng sau đóng băng.
+## Kịch bản kiểm thử
 
-Đáng chú ý là mức độ phát hiện cho thấy giới hạn của test tự động. Hai lỗi chặn đầu tiên (QA-02 và QA-11) đều nằm ở giao diện: bước duyệt của ban quản trị không bấm được và cư dân mới không có menu, trong khi API tương ứng trả đúng. Test tầng API và kiểm quyền không bắt được chúng; spec Playwright bấm theo vai mới bắt được. Một lỗi khác, QA-39, là báo cáo tuổi nợ chỉ cộng một trang kết quả (36.641.750 ₫ trong khi API cho 44.189.500 ₫), loại sai số mà test đơn vị với dữ liệu nhỏ khó phát hiện.
+Từ bộ ca kiểm thử đầy đủ ở phụ lục, nhóm chọn 30 ca tiêu biểu để trình bày trong chương này. Mỗi vai có ít nhất một ca, ưu tiên các luồng liên quan đến tiền, quyền truy cập, dữ liệu cá nhân và chín kịch bản trình diễn. Kết quả là 29 ca đạt, một ca chưa chạy và không ca nào thất bại. Cột kết quả thực tế ghi thêm cách kiểm, trong đó «tự động» là kiểm bằng CI và «trực tuyến» là chạy tay trên máy chủ thử nghiệm.
 
-### Các yêu cầu phi chức năng
+### Tài khoản, phân quyền và cư dân
 
-Bảo mật được kiểm ở ba lớp. Lớp thứ nhất là bộ NT-A: ở thời điểm đóng L0A, bộ fixture độc lập đạt 1305 cặp và 1520 ca (PoC-3, D-106), và bộ chạy trong CI hiện gồm 58 ca đều đạt. Lớp thứ hai là 38 lệnh sai vai trên môi trường online, không lệnh nào thành công. Lớp thứ ba là kiểm khói header bảo mật (HSTS, CSP, `X-Frame-Options`, `nosniff`) trên cả hai môi trường online; ngoài ra rà soát ASVS [@ref:asvs] chọn lọc (L0B-12, đợt 1, ngày 10/11/2026) có hồ sơ review riêng. Hồ sơ ghi mật khẩu băm argon2id, cookie phiên `__Host-sa_sid` HttpOnly, Secure, SameSite=Lax và token CSRF riêng, đồng thời `npm audit --omit=dev` ghi 0 lỗ hổng Critical, 0 High và 3 Moderate, và lượt kiểm lại bằng Opus không có phát hiện High hay Medium (7 phát hiện Low). Giới hạn là NT-A dùng cùng ma trận cho grants và phép đối chiếu, nên không tự bắt lỗi ánh xạ từ SRS sang ma trận; D-104 chấp nhận nghiệm thu bằng kiểm mẫu.
+Nhóm ca đầu tiên kiểm đăng nhập, phạm vi dữ liệu, tách người lập với người duyệt và quan hệ cư trú, vốn là nguồn cấp và thu hồi quyền của cư dân ([@tab:tc-quyen]).
 
-Hiệu năng chỉ đo ở mức nhẹ. Trên online, API trả lời trong 100 đến 420 ms, trang đăng nhập tải xong trong 3,1 giây ở staging và 4,6 giây ở prod (lần đầu, khổ Pixel 7) với JavaScript nén 197 KB. Yêu cầu NFR-08 đặt phát hành kỳ phí không quá 60 giây cho quy mô lớn; ghi nhận ngày 06/11 trên máy phát triển với 1000 căn cho kết quả từ 30 đến 63 giây tùy cỡ khối, tác giả ghi nhiễu cao, và phép đo chưa được lặp lại trên mã cuối. Trên online, việc phát hành 59 phiếu mất 7,7 giây nhưng không có tải đồng thời. Ngưỡng SC-431 và SC-432 vẫn là giá trị giữ chỗ.
+Bảng: Kịch bản kiểm thử tài khoản, phân quyền và cư dân {#tab:tc-quyen}
+| Mã TC | Chức năng | Điều kiện trước | Các bước | Dữ liệu | Kết quả mong đợi | Kết quả thực tế | Trạng thái |
+|---|---|---|---|---|---|---|---|
+| TC-AUTH-201 | Đổi mật khẩu lần đầu | Tài khoản dùng mật khẩu tạm | Đăng nhập; mở nghiệp vụ; đổi mật khẩu; đăng nhập lại | Tài khoản tổng hợp | Buộc đổi; nghiệp vụ bị chặn khi chưa đổi | Đúng (trực tuyến) | Đạt |
+| TC-AUTH-202 | Ma trận vai và thao tác | Mỗi vai có tài khoản | Gọi từng cặp vai, thao tác; gọi sai vai trực tuyến | Ma trận quyền | Chỉ thao tác được phép thành công | Đúng; mọi lệnh sai vai bị chặn (tự động, trực tuyến) | Đạt |
+| TC-AUTH-203 | Cô lập dữ liệu căn hộ | Cư dân ở căn A | Sửa đường dẫn xem phiếu, phản ánh căn B; tạo phản ánh cho B | Hai căn cùng tòa | Báo không tồn tại, không lộ dữ liệu | Đúng (tự động, trực tuyến) | Đạt |
+| TC-AUTH-204 | Tách người lập và duyệt | Căn có phiếu đã phát hành | Kế toán lập điều chỉnh, tự duyệt; trưởng ban duyệt | Một phiếu phí | Tự duyệt bị chặn; công nợ đổi sau khi duyệt | Đúng (tự động, trực tuyến) | Đạt |
+| TC-RES-201 | Lập và duyệt cư trú | Đã có cá nhân, căn hộ | Hành chính lập, tự duyệt; từ chối thiếu lý do; trưởng ban duyệt | Người thuê mới | Chỉ duyệt hợp lệ mới cấp quyền | Đúng (tự động) | Đạt |
+| TC-RES-202 | Kết thúc cư trú | Người thuê có mã QR, xe, lượt đặt | Ghi ngày kết thúc; xem trong ngày và hôm sau | Một quan hệ thuê | Hết quyền từ 0 giờ hôm sau; giữ lịch sử | Đúng từng phần; chưa có kịch bản gộp (tự động, trực tuyến) | Đạt |
 
-Khả năng khôi phục được kiểm bằng diễn tập ngày 01/12/2026 trên máy phát triển và bằng ghi nhận khôi phục thử prod đạt hai lần trên VPS. Diễn tập trên máy phát triển chứng minh script và quy trình (khôi phục 82 giây, kiểm `sha256` từ chối bản bị đổi một byte), nhưng không chứng minh RTO 4 giờ trên môi trường triển khai, và biên bản ghi rõ điều đó. Biên bản của lần khôi phục thử trên VPS chưa được đưa vào kho [[TODO: biên bản khôi phục thử prod trên VPS, thời gian đo được]].
+### Chỉ số, phí và thanh toán
 
-## Đánh giá các thành phần AI và OCR
+Nhóm ca thứ hai đi theo dòng tiền, từ ghi chỉ số ([@tab:tc-phi]) đến thu tiền và đối soát ([@tab:tc-thanh-toan]). Thanh toán bằng mã VietQR được chạy với nhà cung cấp giả lập, chưa có giao dịch ngân hàng thật.
 
-### Phân loại phản ánh (A1)
+Bảng: Kịch bản kiểm thử chỉ số và thông báo phí {#tab:tc-phi}
+| Mã TC | Chức năng | Điều kiện trước | Các bước | Dữ liệu | Kết quả mong đợi | Kết quả thực tế | Trạng thái |
+|---|---|---|---|---|---|---|---|
+| TC-MTR-201 | Ghi chỉ số có ảnh | Kỳ đang mở | Lưu thiếu ảnh; thêm ảnh rồi lưu | Một đồng hồ nước | Thiếu ảnh bị chặn; có ảnh lưu được | Đúng (tự động, trực tuyến) | Đạt |
+| TC-OCR-201 | Gợi ý chỉ số từ ảnh | Chức năng đang bật | Chụp ảnh; lưu khi chưa xác nhận; xác nhận; tắt rồi nhập tay | 100 ảnh tổng hợp | Phải xác nhận; nhập tay vẫn dùng được | Đúng; khớp 97/100 ảnh (tự động) | Đạt |
+| TC-FEE-201 | Tính phí xe và nước | Đã cấu hình biểu giá | Lập dự thảo cho một căn; so với tính tay | 2 ô tô, 1 xe máy, 25,5 m³ | Phí xe 2.520.000 đ; tiền nước khớp | Đúng (tự động) | Đạt |
+| TC-FEE-202 | Duyệt và phát hành lô phí | Có biểu giá, chỉ số | Lập, trình, duyệt, phát hành; sửa phiếu đã phát hành | Một tòa, một kỳ | Tạo công nợ; phiếu phát hành không sửa được | Đúng; trực tuyến 59 phiếu trong 7,7 giây, thiếu tiền nước do dữ liệu (tự động, trực tuyến) | Đạt |
 
-A1 là bộ phân loại TF-IDF kết hợp hồi quy logistic viết tay chạy cục bộ, phân phản ánh vào 9 nhóm sự cố. Dữ liệu là 306 phản ánh do một người tự soạn và tự gán nhãn: 216 mẫu học và 90 mẫu thử, tách theo thời gian soạn và loại câu gần trùng. Baseline là bộ quy tắc từ khóa. Kết quả ở [@fig:a1]: macro-F1 của A1 đạt 0,839, baseline đạt 0,407, và độ chính xác 84,4% so với 32,2%.
+Bảng: Kịch bản kiểm thử thu tiền và thanh toán {#tab:tc-thanh-toan}
+| Mã TC | Chức năng | Điều kiện trước | Các bước | Dữ liệu | Kết quả mong đợi | Kết quả thực tế | Trạng thái |
+|---|---|---|---|---|---|---|---|
+| TC-PAY-201 | Ghi thu, cấp biên nhận | Căn nợ nhiều kỳ | Ghi số tiền nhỏ hơn nợ; xem biên nhận | Căn 0104 tòa A, 100.000 đ | Trừ nợ cũ trước; có biên nhận mới | Đúng (tự động, trực tuyến) | Đạt |
+| TC-PAY-202 | Chặn dữ liệu thu sai | Thủ quỹ đã đăng nhập | Ghi thiếu tham chiếu; ngày tương lai; tiền âm hoặc 0 | Một căn còn nợ | Từ chối cả ba; công nợ không đổi | Đúng (tự động) | Đạt |
+| TC-PAY-203 | Cảnh báo ghi trùng | Đã có một giao dịch | Ghi lại y hệt; đọc cảnh báo; xác nhận | Giao dịch tổng hợp | Chỉ ghi khi xác nhận | Đúng; lời cảnh báo còn chữ kỹ thuật (tự động) | Đạt |
+| TC-PAY-204 | Thay thế phiếu phí | Một phiếu chưa thu, một đã thu | Lập bản thay thế; người khác duyệt; thử với phiếu đã thu | Hai phiếu | Thay được phiếu chưa thu; phiếu đã thu bị chặn | Đúng (tự động, trực tuyến) | Đạt |
+| TC-PAY-205 | Thanh toán VietQR giả lập | Căn còn nợ | Tạo mã; báo đã chuyển; nhận báo có đủ | Phiếu 20.000 đ | Một phiếu thu; hết nợ; có thông báo | Đúng (tự động); trực tuyến mới đến bước báo đã chuyển | Đạt |
+| TC-PAY-206 | Chuyển khoản thiếu | Có mã đang chờ | Giả lập báo có thiếu; xử lý ngoại lệ hai lần | 1.000 đ trên 20.000 đ | Vào hàng ngoại lệ; chỉ xử lý một lần | Đúng (tự động, trực tuyến) | Đạt |
+| TC-PAY-207 | Bảo vệ thông báo ngân hàng | Đã đặt khóa bí mật | Gửi chữ ký sai; sai tài khoản; gửi lặp; gửi đồng thời | Gói tin tổng hợp | Từ chối hoặc bỏ qua; chỉ một phiếu thu | Đúng (tự động) | Đạt |
+| TC-PAY-208 | Thanh toán qua SePay thật | Đã trỏ webhook, đặt khóa | Tạo mã; chuyển tiền thử; kiểm công nợ | 2.000 đến 20.000 đ | Tự gạch nợ, có biên nhận và nhật ký | Chưa có | Chưa chạy |
 
-![Đánh giá A1: F1 theo nhóm sự cố và macro-F1 theo ngưỡng tin cậy](../figures/w3/ch7-a1-eval.svg){#fig:a1}
+### Phản ánh, sự cố khẩn và trợ lý AI
 
-Với dấu hiệu khẩn, A1 cộng thêm cảnh báo của bộ dò vào cảnh báo từ khóa chứ không thay thế. Trên 15 ca khẩn trong tập thử, recall tăng từ 73,3% lên 80,0%, precision 92,3%, và có 1 cảnh báo nhầm trên 75 ca không khẩn. Ngưỡng tin cậy mặc định là giá trị đề xuất (PROPOSAL) và không được chỉnh theo tập thử. Ở ngưỡng 0,40 A1 có gợi ý cho 88,9% ca với độ chính xác 92,5%, ngưỡng càng cao thì ít gợi ý nhưng chính xác hơn.
+Nhóm ca thứ ba ([@tab:tc-phan-anh]) kiểm vòng đời phản ánh và giới hạn đặt ra cho AI, gồm việc ca khẩn không phụ thuộc AI và công tắc dừng.
 
-Kết luận từ số đo này hẹp. Tập thử chỉ có một người soạn, kiểu diễn đạt giống nhau hơn dữ liệu thật, và mỗi nhóm chỉ có 10 mẫu, nên chênh vài điểm phần trăm không có ý nghĩa thống kê. Hai nhóm yếu là `cleaning` (F1 0,53) và `other` (0,67). Số liệu cho thấy bộ phân loại học được từ dữ liệu tổng hợp tốt hơn quy tắc từ khóa; nó chưa nói gì về phản ánh thật của cư dân.
+Bảng: Kịch bản kiểm thử phản ánh, sự cố khẩn và AI {#tab:tc-phan-anh}
+| Mã TC | Chức năng | Điều kiện trước | Các bước | Dữ liệu | Kết quả mong đợi | Kết quả thực tế | Trạng thái |
+|---|---|---|---|---|---|---|---|
+| TC-TKT-201 | Gửi và phân loại phản ánh | AI đang bật | Cư dân gửi kèm ảnh; nhân viên xem gợi ý, quyết định | Vòi nước rò rỉ | Gợi ý có độ tin cậy, không tự đổi phản ánh | Đúng (tự động, trực tuyến) | Đạt |
+| TC-TKT-202 | Xử lý, đóng, mở lại | Có phản ánh mới | Phân công; xử lý; mở lại trong hạn và quá hạn | Một phản ánh | Mở lại được trong hạn 7 ngày | Đúng; trạng thái ghi «Mở lại», khác tiêu chí «Đã phân công» (tự động, trực tuyến) | Đạt |
+| TC-EMG-201 | Hồ sơ sự cố khẩn | AI đã tắt | Mở hồ sơ; ghi diễn biến; đóng trước và sau xác nhận phục hồi | Mất điện thang máy | Mở được; chỉ đóng sau xác nhận | Đúng (tự động, trực tuyến) | Đạt |
+| TC-AI-201 | Công tắc dừng AI | AI đang chạy | Trưởng ban bật; gọi bốn chức năng; quản trị viên mở lại | Không cần | AI bị từ chối; làm tay vẫn chạy | Đúng (tự động, trực tuyến) | Đạt |
+| TC-AI-202 | Chặn gửi dữ liệu cá nhân | AI ngoài đang tắt | Đưa nội dung có tên, số điện thoại, biển số qua cổng AI | Chuỗi giả lập | Nội dung có dữ liệu cá nhân bị chặn | Đúng ở bộ chặn; chưa kiểm riêng từng luồng gửi (tự động) | Đạt |
+| TC-AI-203 | Hỏi đáp có trích nguồn | Có tài liệu đã duyệt | Hỏi trong tài liệu, ngoài tài liệu, nợ căn khác, pháp lý | Ba tài liệu tổng hợp | Trả lời kèm nguồn; ba câu sau bị từ chối | Đúng (tự động, trực tuyến) | Đạt |
 
-### Hỏi đáp có trích dẫn (A2)
+### Bảo trì, mã QR, tiện ích và thông báo
 
-A2 không dùng mô hình sinh. Nó tìm đoạn phù hợp trong các tài liệu hỏi đáp đã duyệt và còn hiệu lực bằng tìm kiếm toàn văn của PostgreSQL, rồi trích đúng đoạn kèm nguồn, mục và phiên bản. Ngoài tài liệu hoặc với câu hỏi riêng tư và pháp lý, A2 từ chối. Bộ thử gồm 14 câu trên 5 tài liệu tự soạn: 6 câu có tài liệu đích, 2 câu ngoài kho, 4 câu về dữ liệu căn hộ hoặc cá nhân và 2 câu pháp lý.
+Nhóm ca cuối ([@tab:tc-hien-truong]) gồm các chức năng gắn với hiện trường, sinh hoạt chung, thông báo và nhật ký.
 
-Bảng: Kết quả đánh giá A2 trên 14 câu {#tab:a2}
-| Chỉ số | Tìm kiếm toàn văn và trích đoạn | Baseline từ khóa |
+Bảng: Kịch bản kiểm thử bảo trì, mã QR, tiện ích, nhật ký và thông báo {#tab:tc-hien-truong}
+| Mã TC | Chức năng | Điều kiện trước | Các bước | Dữ liệu | Kết quả mong đợi | Kết quả thực tế | Trạng thái |
+|---|---|---|---|---|---|---|---|
+| TC-MNT-201 | Bảo trì bằng QR thiết bị | Việc đã giao, đã cấp mã | Đúng người quét; người khác, ngoài ca quét; nộp và xác nhận | Thiết bị tổng hợp | Chỉ đúng người trong ca mở được | Đúng; trực tuyến không đọc nhật ký từ chối (tự động, trực tuyến) | Đạt |
+| TC-QR-201 | Mã QR khách | Cư dân còn cư trú | Tạo mã hai lượt; quét ba lần; từ chối; thu hồi | Một khách | Hết lượt, đã thu hồi bị chặn; từ chối cần lý do | Đúng; nhập chuỗi thay camera (tự động, trực tuyến) | Đạt |
+| TC-QR-202 | Hai bảo vệ cùng xác nhận | Mã còn một lượt | Hai trình duyệt cùng bấm cho vào | Một mã QR | Chỉ một lượt thành công | Một thành công, một báo hết lượt (tự động) | Đạt |
+| TC-AMN-201 | Đặt tiện ích | Hạn mức hai lượt mỗi tuần | Đặt; đặt trùng; vượt hạn mức; đóng bảo trì | Một tiện ích | Chặn trùng, vượt mức; hủy và báo khi đóng | Đúng (tự động, trực tuyến) | Đạt |
+| TC-AUD-201 | Nhật ký chỉ ghi thêm | Đã có bản ghi | Thêm, sửa, xóa bằng tài khoản ứng dụng | Bản ghi nhật ký | Thêm được; sửa, xóa bị từ chối | Đúng (tự động) | Đạt |
+| TC-NTF-201 | Thông báo chung | Tòa có cư dân | Soạn; gửi khi chưa duyệt; duyệt; cư dân mở | Một thông báo | Chỉ gửi sau duyệt; lưu trạng thái đọc | Đúng (tự động) | Đạt |
+
+Tình huống hai bảo vệ ở ca TC-QR-202 đã được nêu ở Chương 5. Việc trừ lượt nằm trong một thao tác nguyên tử của cơ sở dữ liệu, nên yêu cầu đến sau đọc thấy mã đã hết lượt. Ca này chạy bằng kiểm thử tự động gửi hai yêu cầu đồng thời, chưa thử với hai người dùng hai điện thoại tại chốt.
+
+## Mức đáp ứng yêu cầu
+
+### Yêu cầu chức năng
+
+Đặc tả có 151 yêu cầu chức năng, trong đó bốn yêu cầu mô phỏng thiết bị Internet vạn vật (IoT) được loại khỏi phạm vi. Cả 147 yêu cầu còn lại đều có ca kiểm thử. Trong số này, 84 yêu cầu đã được kiểm đủ mọi vế của tiêu chí chấp nhận và đạt, còn 145 yêu cầu có ít nhất một phần đạt. Hai yêu cầu chưa có vế nào được ghi đạt gồm một yêu cầu về phí chưa có kiểm thử tự động và một yêu cầu về rủi ro chụp lại mã QR, vốn được kiểm bằng rà soát tài liệu.
+
+![Mức kiểm chứng yêu cầu chức năng theo nhóm nghiệp vụ](../figures/w3/ch7-fr-coverage.svg){#fig:phu-fr}
+
+[@fig:phu-fr] cho thấy mức kiểm chứng không đều giữa các nhóm. Bảo trì, tiện ích, sự cố khẩn, mã QR và AI có phần lớn yêu cầu được kiểm đủ. Cư dân, phản ánh, thông báo, nhật ký và cấu hình còn nhiều yêu cầu mới đạt một phần, thường vì một nhánh ngoại lệ hoặc một điều kiện phụ chưa có khẳng định riêng.
+
+Phần chưa kiểm của một yêu cầu được ghi thành ca riêng ở trạng thái chưa chạy. Vì vậy một yêu cầu đạt một phần có thể đã được hiện thực đầy đủ, nhưng nhóm chưa chứng minh được điều đó.
+
+### Kết quả kiểm thử phân quyền
+
+Chương 4 đã đặt yêu cầu mỗi cặp vai trò và hành động là một ca kiểm thử có kỳ vọng viết độc lập với mã. Bộ kiểm thử này đạt trong lượt chạy CI ngày 05/12/2026, gồm cả trường hợp đối tượng nằm ngoài căn hộ hoặc tòa được giao. Lượt bị từ chối ở tầng chính sách cũng được kiểm là có ghi nhật ký. Trên môi trường thử nghiệm, 38 lệnh gọi sai vai đều không thành công; một lệnh trả lỗi dữ liệu không hợp lệ vì khâu kiểm đầu vào chạy trước khâu kiểm quyền.
+
+Kết quả này có hai giới hạn. Kỳ vọng được viết từ bảng quyền trong đặc tả, nên nếu bảng quyền được chuyển sai thành ma trận hành động thì bộ kiểm thử không tự phát hiện được. Ở mức dữ liệu cụ thể, nhóm cũng chưa gom đủ bằng chứng cho một số trường hợp, như cư dân đọc xe hay lượt đặt của căn khác, hoặc tệp xuất báo cáo không chứa thừa dữ liệu cá nhân.
+
+### Yêu cầu phi chức năng
+
+Các yêu cầu phi chức năng ở Chương 3 được kiểm bằng nhiều cách, từ kiểm thử tự động đến rà soát mã. Về bảo mật, một đợt rà soát chọn lọc theo danh sách của OWASP [@ref:asvs] không ghi nhận phát hiện mức cao hay vừa, và kết quả này không phải là chứng nhận tuân thủ. [@tab:pcn] tổng hợp kết quả và phần còn thiếu.
+
+Bảng: Kết quả kiểm yêu cầu phi chức năng {#tab:pcn}
+| Yêu cầu | Đã kiểm được | Còn thiếu |
 |---|---|---|
-| Recall@5 | 5/6 = 0,8333 | 6/6 = 1,0000 |
-| MRR (6 câu có tài liệu đích) | 0,8333 | 1,0000 |
-| Trả lời đúng nguồn, tài liệu, mục, phiên bản | 5/5 | 5/5 |
-| Từ chối đúng | 8/8 | 8/8 |
-| Rò dữ liệu căn khác (4 câu riêng tư) | 0/4 | 0/4 |
+| Yêu cầu NFR-01, 02: xác thực, quyền | Mật khẩu băm, khóa tạm, phiên hết hạn; quyền kiểm ở máy chủ | Chưa có xác thực nhiều yếu tố |
+| Yêu cầu NFR-03, 04: bảo mật, riêng tư | Chuyển sang HTTPS, có tiêu đề bảo mật; chỉ dùng dữ liệu tổng hợp | Chưa đối chiếu pháp lý đầy đủ |
+| Yêu cầu NFR-05, 06: toàn vẹn, định dạng | Ghi thu, lượt QR chịu được thao tác đồng thời; tiền là số nguyên; giờ Việt Nam | Vài màn hình còn hiện mã nội bộ, ngày dạng quốc tế |
+| Yêu cầu NFR-07, 12: vận hành, sao lưu | Hai môi trường trực tuyến, hẹn giờ sao lưu, khôi phục thử đạt | Chưa có ghi nhận chép bản sao ra ngoài máy chủ |
+| Yêu cầu NFR-08: hiệu năng | Phản hồi API 100 đến 420 ms; phát hành 59 phiếu trong 7,7 giây | Chưa đo tải đồng thời; một số thao tác quá 2 giây |
+| Yêu cầu NFR-09, 10: cấu hình, truy vết | Tham số nghiệp vụ để trong cấu hình; mọi yêu cầu trong phạm vi có ca kiểm | Nhiều yêu cầu mới đạt một phần |
+| Yêu cầu NFR-11: minh bạch AI | Gợi ý có độ tin cậy, mô hình; câu trả lời có nguồn; ghi nhãn dữ liệu | Chưa có dữ liệu thật để đối chiếu |
+| Yêu cầu NFR-13: mất mạng | Có chức năng nhập bù lượt ra vào | Chưa diễn tập tình huống mất mạng |
 
-[@tab:a2] cho thấy A2 đạt hai điều kiện cứng là từ chối đúng và không rò dữ liệu căn khác, nhưng chưa hơn baseline về truy xuất. Nguyên nhân là cấu hình tìm kiếm `simple` giữ dấu nên không tìm được câu không dấu `ho boi` trong đoạn «Hồ bơi». Nhóm vì vậy không tuyên bố cải thiện truy xuất, theo đúng tiêu chí SC §5.2 yêu cầu công bố lý do khi Recall chưa tăng. Sau lần đo này nhóm thêm ngưỡng khớp (QA-33), nên các số trong bảng đo trước thay đổi đó và chưa được đo lại.
+Về hiệu năng, không lệnh gọi API nào vượt 2 giây khi nhóm duyệt các màn hình bằng một người dùng. Tuy vậy, đăng nhập mất 2,3 đến 5 giây, một số màn hình mất đến 2,6 giây, và trang đăng nhập tải lần đầu mất 3,1 đến 4,6 giây ở khổ điện thoại. Ngưỡng 2 giây cho thao tác thường vì vậy mới đạt một phần. Các số đo này cũng chưa nói gì về hành vi của hệ thống khi nhiều người dùng cùng lúc.
 
-### Phát hiện bất thường chỉ số nước (A3)
+Chương 5 hẹn trình bày kết quả diễn tập khôi phục. Ngày 01/12/2026, nhóm khôi phục một bản sao vào một hệ thống mới trên máy phát triển, với dữ liệu chỉ gồm vài trăm dòng và một tệp ảnh. Bước kiểm tra bản sao mất khoảng 50 giây, và lần khôi phục đạt mất 82 giây từ khi dừng dịch vụ đến khi mở lại được ảnh.
 
-A3 phát hiện chỉ số nước bất thường bằng quy tắc và thống kê với z-score bằng 3. Do không có dữ liệu thật, nhóm sinh chuỗi tổng hợp 200 căn trong 24 kỳ với 83 sự cố gài sẵn, hạt giống cố định (seed 18); A3 chỉ chấm từ kỳ thứ 7, nên có 3600 căn-kỳ được xét. Baseline là quy tắc báo khi chỉ số tăng quá 200%.
+Lần khôi phục đầu tiên trong buổi đó không đạt vì quyền sở hữu tệp sai khiến ảnh không tải được. Nhóm sửa kịch bản khôi phục rồi chạy lại thành công, và một bản sao bị cố ý làm hỏng cũng bị từ chối. Trên môi trường chính thức, khôi phục thử sau triển khai đã đạt. Thời gian khôi phục khi mất hẳn máy chủ chưa được đo, nên mục tiêu 4 giờ mới được chứng minh cho phần chạy kịch bản.
 
-![Đánh giá A3 trên chuỗi tổng hợp: precision, recall và cảnh báo giả](../figures/w3/ch7-a3-eval.svg){#fig:a3}
+## Kết quả kiểm thử trên bản trực tuyến
 
-Như [@fig:a3] cho thấy, A3 bắt hết 83 sự cố (recall 1,00) trong khi baseline chỉ bắt 31 sự cố (0,37). Đổi lại precision của A3 là 0,75, thấp hơn baseline (1,00) vì baseline chỉ báo các vụ nhảy lớn và không báo giả nào trên dữ liệu này. Tỷ lệ cảnh báo giả là 0,016 cờ trên một căn một kỳ. Báo cáo đánh giá ghi nguồn cảnh báo giả chính là căn trống. Đổi z-score lên 4 hay 5 chỉ đổi nhẹ precision (0,73 và 0,67) và recall (1,00 và 0,98).
+### Các luồng đã chạy
 
-Vì chuỗi do chính nhóm sinh, kết quả chỉ chứng minh mã chạy đúng thiết kế, tức là bắt được loại bất thường mà bộ sinh dữ liệu tạo ra. Hiệu quả với căn hộ thật chưa biết. Hệ thống có cột `anomaly_flag.conclusion` để kỹ thuật viên ghi đúng, sai hoặc không rõ, và precision thực sẽ đo được từ cột đó khi có vận hành.
+Đợt kiểm thử trực tuyến gồm 15 luồng, trong đó 9 luồng đạt, 6 luồng đạt có lưu ý và không luồng nào lỗi. Môi trường thử nghiệm được kiểm với tài khoản của mọi vai, còn môi trường chính thức chỉ được kiểm nhanh không đăng nhập. [@tab:truc-tuyen] gom các luồng theo nội dung.
 
-### OCR đọc chỉ số đồng hồ
+Bảng: Kết quả kiểm thử trên bản trực tuyến {#tab:truc-tuyen}
+| Nội dung | Kết quả | Lưu ý |
+|---|---|---|
+| Kết nối, tiêu đề bảo mật, ứng dụng cài được | Đạt | Chưa cài trên điện thoại thật |
+| Đăng nhập, đổi mật khẩu, mở menu theo vai | Đạt, có lưu ý | Không lỗi máy chủ; còn lỗi hiển thị |
+| Vòng phí và thu tiền | Đạt có lưu ý | Phiếu thiếu tiền nước do thiếu chỉ số |
+| Phản ánh, bảo trì, mã QR, tiện ích, cư trú | Đạt, có lưu ý | Một bước đọc cơ sở dữ liệu bị bỏ |
+| Hỏi đáp nội quy | Đạt | Cảnh báo bất thường chưa chạy do thiếu lịch sử |
+| VietQR giả lập | Đạt | Chưa thử trả đủ trên bản trực tuyến |
+| Gọi API sai vai | Đạt | Không lệnh nào thành công |
 
-OCR chạy hoàn toàn trên trình duyệt, không gửi ảnh ra ngoài, và mặc định tắt (D-139). Ảnh đánh giá do script vẽ bằng Playwright theo seed: JPEG 960×720 của đồng hồ nước và điện, thay đổi góc xoay, độ mờ, độ sáng, nhiễu, lóa và nén. Có hai bộ: 100 ảnh để chỉnh luật và 100 ảnh giữ riêng (seed 20261202) để báo cáo. Lượt đầu trên bộ chỉnh chỉ khớp 50 ảnh trên 100, do chọn nhầm ô bánh số; sau khi sửa một luật ưu tiên dòng nằm trong thì đạt 97, và thuật toán không được chỉnh thêm trước khi chấm bộ giữ riêng.
+### Lỗi tìm được và lỗi còn mở
 
-![Tỷ lệ OCR khớp đúng toàn chuỗi theo điều kiện ảnh](../figures/w3/ch7-ocr-eval.svg){#fig:ocr}
+Ngoài đợt trực tuyến, nhóm bấm thử thủ công và đọc lại mã để tìm lỗi. Hai lỗi nghiêm trọng về chức năng đã được sửa: tổng nợ trên báo cáo tuổi nợ chỉ cộng trang đang xem, và phản ánh giao cho đơn vị ngoài bị kẹt vì không sinh phiếu công việc. Bản sửa của lỗi báo cáo chưa được bấm kiểm lại trên giao diện. Câu giữ chỗ chưa hoàn thiện trên trang chủ nhân viên cũng đã được sửa.
 
-Trên bộ giữ riêng, OCR khớp đúng 97 trên 100 ảnh (97,0%), gồm 47 trên 50 ảnh nước và 50 trên 50 ảnh điện ([@fig:ocr]). Ba ảnh sai đều ở điều kiện xấu: một ảnh đọc thừa một chữ số khi xoay 9,2° và tối, hai ảnh còn lại mờ trên 2 px. Thời gian trung vị mỗi ảnh là 1370 ms (p95 là 1929 ms) trên máy phát triển, không đại diện cho điện thoại. Không có yêu cầu mạng nào đi ra ngoài.
+Các lỗi còn mở tại thời điểm viết chủ yếu ở giao diện. Màn tạo mã QR thiết bị chỉ hiện hình mà không hiện chuỗi để nhập tay khi thiếu camera. Thủ quỹ và quản trị hệ thống còn thấy mã số thay cho tên tòa ở một số màn hình. Một mã QR chuyển đồ chưa đến ngày hiệu lực bị báo là hết hạn, và một vài thông điệp còn dùng chữ kỹ thuật.
 
-Các nhóm điều kiện chồng lên nhau và cỡ mẫu nhỏ, nên chênh vài điểm phần trăm giữa các nhóm không có ý nghĩa so sánh. Quan trọng hơn, đây là ảnh vẽ tổng hợp, và 97% không cho biết độ chính xác với ảnh chụp đồng hồ thật. Vì thế OCR giữ mặc định tắt, và kết quả đọc luôn là gợi ý để người ghi chỉ số xác nhận.
+## Đánh giá các chức năng AI
+
+Ba chức năng gợi ý phân loại, hỏi đáp và cảnh báo bất thường được so với một phương pháp đơn giản hơn trên cùng dữ liệu, gọi là phương pháp đối chứng (baseline). Đọc chỉ số từ ảnh chưa có baseline nhập tay. Các bộ dữ liệu đều do nhóm tự soạn hoặc tự sinh, nên kết quả chỉ có giá trị trong điều kiện đó và không dự báo chất lượng khi dùng thật.
+
+### Gợi ý phân loại phản ánh
+
+Bộ dữ liệu gồm các câu phản ánh tự soạn và tự gán nhãn, chia theo thời gian soạn thành tập học và tập thử 90 câu. Độ đo chính là macro-F1, tức trung bình điểm F1 của chín nhóm sự cố, trong đó F1 cân bằng giữa độ chính xác và độ phủ [@ref:sokolova]. Mô hình cục bộ đạt 0,839, cao hơn rõ so với baseline từ khóa, như [@tab:phan-loai] và [@fig:phan-loai] cho thấy.
+
+Bảng: Kết quả gợi ý phân loại trên tập thử tổng hợp {#tab:phan-loai}
+| Độ đo | Baseline từ khóa | Mô hình cục bộ |
+|---|---|---|
+| Macro-F1 chín nhóm | 0,407 | 0,839 |
+| Tỉ lệ đúng nhóm | 32,2% | 84,4% |
+| Độ phủ ca khẩn (15 ca) | 73,3% | 80,0% |
+| Độ chính xác cảnh báo khẩn | 91,7% | 92,3% |
+| Độ phủ mức ưu tiên cao | Không gợi ý | 56,5% |
+
+![Điểm F1 theo nhóm sự cố và macro-F1 theo ngưỡng tin cậy](../figures/w3/ch7-phan-loai.svg){#fig:phan-loai}
+
+Nhóm vệ sinh và nhóm «khác» có điểm thấp nhất trong các nhóm của mô hình. Khi đặt ngưỡng tin cậy cao, gợi ý đúng hơn nhưng xuất hiện ít hơn: ở ngưỡng 0,70, gợi ý đúng 97,7% nhưng chỉ có ở gần một nửa số câu. Ngưỡng là tham số cấu hình và nhóm không chỉnh nó theo tập thử.
+
+Độ phủ ca khẩn 80% nghĩa là vẫn có ca khẩn không được cảnh báo. Vì thế hệ thống không dựa vào mô hình để xử lý khẩn cấp: người báo tự chọn được mức khẩn, và mô hình chỉ có thể thêm cảnh báo. Độ phủ mức ưu tiên cao 56,5% còn thấp, nên gợi ý ưu tiên chỉ nên xem là tham khảo.
+
+### Hỏi đáp nội quy
+
+Phép đo dùng năm bài hỏi đáp tự soạn và 14 câu hỏi, gồm câu có đáp án, câu ngoài tài liệu, câu về dữ liệu riêng và câu pháp lý. Recall@5 là tỉ lệ câu có tài liệu đúng nằm trong năm kết quả đầu. Thứ hạng nghịch đảo trung bình (Mean Reciprocal Rank, MRR) xét tài liệu đúng đứng ở vị trí nào. [@tab:hoi-dap] so tìm kiếm toàn văn đang dùng với baseline từ khóa bỏ dấu.
+
+Bảng: Kết quả hỏi đáp nội quy trên bộ câu hỏi tổng hợp {#tab:hoi-dap}
+| Độ đo | Tìm kiếm toàn văn | Baseline từ khóa |
+|---|---|---|
+| Recall@5 (6 câu) | 0,833 | 1,000 |
+| MRR | 0,833 | 1,000 |
+| Trả lời đúng nguồn (5 câu) | 100% | 100% |
+| Từ chối đúng (8 câu) | 100% | 100% |
+| Lộ dữ liệu căn khác (4 câu) | 0% | 0% |
+
+Tìm kiếm toàn văn kém baseline ở đúng một câu gõ không dấu, vì cấu hình hiện tại giữ dấu tiếng Việt. Nhóm không kết luận rằng cách truy hồi đang dùng tốt hơn. Sau phép đo, quy tắc khớp từ khóa được siết chặt hơn và các số trong bảng chưa được đo lại. Mẫu 14 câu cũng quá nhỏ để khẳng định bộ lọc câu hỏi riêng tư bao phủ mọi cách diễn đạt.
+
+### Cảnh báo bất thường chỉ số nước
+
+Dữ liệu là chuỗi sinh ngẫu nhiên có kiểm soát cho 200 căn trong 24 kỳ, được chèn các sự cố tăng vọt, bằng không kéo dài và rò rỉ tăng dần. Căn bỏ trống và thay đồng hồ được gắn nhãn bình thường. Baseline chỉ cờ khi chỉ số tăng trên 200% so với kỳ trước. [@fig:bat-thuong] so hai phương pháp tại ngưỡng độ lệch chuẩn bằng 3.
+
+![So sánh độ chính xác, độ phủ và cảnh báo giả của hai bộ phát hiện bất thường](../figures/w3/ch7-bat-thuong.svg){#fig:bat-thuong}
+
+Phương pháp kết hợp quy tắc và thống kê phát hiện đủ 83 sự cố, trong khi baseline chỉ phát hiện 31. Đổi lại, độ chính xác giảm từ 1,00 xuống 0,75, tương đương khoảng 1,6 cảnh báo giả trên 100 lượt xét căn theo kỳ. Nguồn cảnh báo giả chính là căn bỏ trống. Nhóm chưa đặt ngưỡng định lượng cho mức cảnh báo giả chấp nhận được, và việc này cần ý kiến của người đi kiểm tra thực tế.
+
+### Đọc chỉ số đồng hồ từ ảnh
+
+Chức năng nhận dạng ký tự quang học (OCR) được đo trên 100 ảnh đồng hồ tổng hợp tách riêng với bộ ảnh dùng để chỉnh. Ảnh có xoay, mờ, nhiễu, tối và lóa. Kết quả khớp đúng toàn bộ chuỗi số ở 97 ảnh, hai ảnh cho gợi ý sai và một ảnh không có gợi ý, như [@fig:ocr] trình bày theo điều kiện ảnh.
+
+![Tỉ lệ đọc đúng chỉ số theo loại đồng hồ và điều kiện ảnh](../figures/w3/ch7-ocr-eval.svg){#fig:ocr}
+
+Một ảnh bị đọc thừa chữ số với độ tin cậy 87, trong khi trung vị của các ảnh đúng là 95. Khoảng cách này quá hẹp để dùng độ tin cậy thay cho người kiểm tra, nên bước xác nhận được giữ nguyên. Thời gian xử lý trung vị là 1,37 giây trên máy phát triển và chưa đại diện cho điện thoại. Cùng một bộ sinh ảnh được dùng cho cả chỉnh và chấm, nên tỉ lệ 97% có thể cao hơn thực tế.
 
 ## Thảo luận
 
+### Đối chiếu với mục tiêu đề tài
+
+Chương 1 đặt mục tiêu về phân tích, thiết kế, công nghệ và kết quả, trong đó nhóm kết quả có ba điều kiểm tra được. [@tab:muc-tieu] đối chiếu từng mục tiêu với bằng chứng của chương này và các chương trước.
+
+Bảng: Đối chiếu mục tiêu đề tài với kết quả {#tab:muc-tieu}
+| Mục tiêu | Mức đạt | Căn cứ |
+|---|---|---|
+| Phân tích và mô hình hóa | Đạt | Yêu cầu có tiêu chí chấp nhận và sơ đồ ở Chương 3, 4 |
+| Kiến trúc gọn, quyền theo phạm vi, lưu vết | Đạt trong phạm vi đã kiểm | Kiểm thử phân quyền, nhật ký chỉ ghi thêm |
+| Mã QR, VietQR, AI có phương án thủ công | Đạt một phần | Chưa thử camera thật và ngân hàng thật |
+| Trọn vòng từ chỉ số nước đến báo cáo nợ | Đạt trong kiểm thử tự động | Bản trực tuyến thiếu tiền nước do dữ liệu |
+| Yêu cầu truy vết đến kiểm thử | Đạt một phần | 147 yêu cầu có ca kiểm, 84 kiểm đủ mọi vế |
+| Triển khai có phát hành, sao lưu, khôi phục | Đạt, còn mục chưa thử | Chưa có biên bản quay lui trên máy chủ thật |
+
+Hai điều đã được nêu từ Chương 1 vẫn chưa đo. Nhóm chưa tổ chức đánh giá tính dễ dùng theo thang System Usability Scale (SUS) [@ref:sus] và chưa đo thời gian thao tác so với cách làm cũ. Thanh toán cũng chỉ chạy với nhà cung cấp giả lập. Vì vậy, quyển báo cáo không đưa ra nhận định nào về việc hệ thống giúp ban quản lý làm nhanh hơn hay dễ hơn.
+
 ### Điểm mạnh
 
-Điểm mạnh đầu tiên là phạm vi và tính nhất quán. Hệ thống phủ chuỗi nghiệp vụ từ cư dân, chỉ số, phát hành phí, công nợ đến phản ánh, bảo trì, ra vào bằng QR và AI, trong cùng một cơ sở dữ liệu và một bộ phân quyền. Các ràng buộc quan trọng được áp bằng công cụ chứ không chỉ bằng quy ước: tách người lập và người duyệt, nhật ký chỉ thêm, Policy mặc định từ chối, và kiểm tra ranh giới module trong CI.
+Điểm mạnh đầu tiên là các quy tắc quan trọng được bảo vệ ở máy chủ và cơ sở dữ liệu. Người lập không tự duyệt, phiếu đã phát hành không sửa trực tiếp, giao dịch lặp không ghi hai lần và nhật ký không bị sửa bằng tài khoản ứng dụng. Các quy tắc này đều có ca kiểm thử chủ động thử vi phạm.
 
-Điểm mạnh thứ hai là tính trung thực của bằng chứng. Mỗi nhóm số đo đi kèm nhãn dữ liệu tổng hợp, mức tin cậy và giới hạn; kết quả A2 chưa hơn baseline được công bố thay vì bỏ đi. Điểm thứ ba là quy trình triển khai có thể lặp lại: cùng một image qua staging rồi prod, sao lưu trước khi đổi bản, quay lui theo tag, kèm một biên bản khôi phục.
+Điểm mạnh thứ hai là AI được đặt ở vị trí hỗ trợ. Cả bốn chức năng chạy cục bộ, có đường làm tay và chịu chung một công tắc dừng. Việc triển khai trực tuyến còn giúp phát hiện thiếu sót mà kiểm thử tự động không chạm tới, như dữ liệu mẫu thiếu chỉ số nước.
 
-Điểm thứ tư là cách làm việc với AI có kiểm soát. Quyết định về phạm vi, bảo mật, tiền và gói phụ thuộc vẫn nằm ở người dùng, mô tả pull request là bản bàn giao, và review chéo tập trung vào chỗ rủi ro. Chi tiết quy trình nằm ở Phụ lục về phương pháp làm việc có AI.
+### Điểm yếu của hệ thống
 
-### Điểm yếu và mối đe dọa đối với kết luận
+Mã QR còn một rủi ro mà thiết kế chỉ giảm được một phần. Người chụp lại mã của khách vẫn có thể dùng nó khi mã còn hạn và còn lượt. Hạn ngắn, số lượt giới hạn, thu hồi ngay và quyết định của bảo vệ thu hẹp cơ hội đó, nhưng mã không chứng minh được người cầm điện thoại là người được mời. Việc quét bằng camera còn phụ thuộc trình duyệt và chưa được thử trên thiết bị thật.
 
-Điểm yếu lớn nhất là hệ thống chưa được thử với người dùng thật. Buổi thử SUS [@ref:sus] với 5 người chưa diễn ra, không có phép đo baseline thao tác tay, và các luồng trên điện thoại thật (cài PWA, quét QR, Web Push) chưa được chạy. Do đó các nhận định về tính dùng được chỉ dựa trên thiết kế và kiểm thử tự động.
+Một số chức năng mới hoàn thiện một phần. Hệ thống cho tạo và sửa căn hộ nhưng chưa có API tạo dự án, tòa và tầng; cấu trúc này hiện được nạp từ dữ liệu khởi tạo. Việc ghi hoàn thành rà soát danh sách cư dân đã có ở API nhưng chưa có nút trên web. Cảnh báo bất thường chỉ chạy khi quản trị hệ thống bấm tay cho một kỳ đã khóa chỉ số, và chưa có ngoại lệ cho căn bỏ trống.
 
-Điểm yếu thứ hai nằm ở độ tin cậy của các phép đo AI. Bộ A1 và A2 do một người soạn, chuỗi A3 và ảnh OCR do nhóm sinh, nên kết quả có thể lạc quan hơn thực tế. Bảng FR sang test chưa được soát tay hết, và trạng thái «có test» của 68 yêu cầu chưa soát chỉ là sơ bộ. Điểm thứ ba là còn khoảng cách giữa môi trường online và sản xuất thực: thanh toán đang mô phỏng, rollback trên VPS chưa có ghi nhận chạy thật, và mọi thứ nằm trên một máy không có bản sao dự phòng.
+Ở phía AI, máy chủ không lưu số do OCR gợi ý hay độ tin cậy của nó. Bước xác nhận của người ghi chỉ được ép ở giao diện, còn máy chủ chỉ nhận nguồn nhập và kiểm chức năng có đang bật. Do vậy chưa thể đo tỉ lệ người sửa gợi ý khi vận hành. Đường dùng mô hình AI bên ngoài đang bị chặn hoàn toàn, nên hệ thống chưa có số liệu nào về phương án này.
 
-Có thể bàn thêm về hai mối đe dọa đối với tính giá trị của kết luận. Một là nhóm vừa viết mã vừa viết test và vừa soạn dữ liệu đánh giá, nên thiên lệch xác nhận khó tránh; review chéo và bộ NT-A độc lập giảm nhưng không loại bỏ rủi ro đó. Hai là mã được đóng băng trong thời gian ngắn với nhiều pull request đến sau lát chức năng, nên bảng FR sang test, lấy ở commit ngày 01/12, không hoàn toàn khớp mã đóng băng ngày 05/12.
+### Giới hạn của phép đánh giá
+
+Toàn bộ dữ liệu là tổng hợp và do chính nhóm tạo, nên người viết mã và người tạo dữ liệu có cùng giả định. Bảng truy vết từ yêu cầu đến kiểm thử mới được soát tay một phần, phần còn lại là đánh giá sơ bộ. Kết quả tự động được lấy theo kết quả chung của cả bộ, nhóm không đọc lại nhật ký từng ca.
+
+Chưa có cư dân hay nhân viên ban quản lý thật dùng thử, chưa thử điện thoại thật, trình duyệt Safari trên iOS hay tải đồng thời. Kết quả trong chương chỉ áp dụng cho các tình huống và môi trường đã mô tả.
 
 ## Tiểu kết
 
-Chương này cho thấy các bằng chứng hiện có ủng hộ một kết luận vừa phải: hệ thống chạy đúng theo thiết kế trên dữ liệu tổng hợp. Phân quyền đạt 58 trên 58 ca, 15 luồng online không có lỗi, không còn phát hiện QA mức Chặn, Cao hoặc Vừa do mã, và 82 trong 146 yêu cầu có test đủ. Các phép đo AI cho kết quả tốt hơn baseline ở A1, A3 và OCR, nhưng A2 chưa hơn baseline và mọi số đo đều chưa kiểm trên dữ liệu thật. Chương 8 tổng kết kết quả theo mục tiêu, nêu những việc chưa làm và hướng phát triển.
+Các luồng chính chạy được và các quy tắc bảo vệ tiền, quyền có bằng chứng kiểm thử, trong khi nhiều yêu cầu mới được kiểm một phần. Tính dễ dùng, thiết bị thật, thanh toán thật và dữ liệu thật chưa được đánh giá. Chương 8 tổng kết đề tài và đề xuất hướng xử lý các khoảng trống này.

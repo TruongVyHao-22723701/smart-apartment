@@ -1,70 +1,54 @@
 <!--
-Dàn ý Chương 8 (W3, THESIS-01). Mục tiêu 3–4 trang, khoảng 850–1.150 từ chữ.
-Nguồn số liệu: w3-facts.md mục E, F, I; docs/analysis/business-domain-and-boundary-v0.1.md §16 (H-01…H-12);
-docs/reports/fr-test-matrix-v0.1.md (bản nháp 01/12); docs/reports/online-test-0512.md; ops/deploy/README.md §0.
-- Mở đầu: nối từ chương 7, nêu việc của chương.
-- Kết quả đạt được
-  - Kết quả theo mục tiêu (bảng tab:ket-qua: mục tiêu, kết quả, bằng chứng)
-  - Kết quả đo được và mức tin cậy (kiểm thử online, QA, AI, khôi phục; nhãn dữ liệu tổng hợp)
-- Việc chưa làm được (chưa đo, chưa làm, chưa thử thật)
-- Hạn chế (nhóm: nguồn nghiệp vụ, pháp lý, dữ liệu, đánh giá, kỹ thuật; H-01…H-12)
-- Hướng phát triển (thứ tự ưu tiên và điều kiện)
-- Câu cuối: nhận định cụ thể về kết quả.
+Dàn ý Chương 8. Mở đầu nối chương 7.
+- Kết quả đạt được theo mục tiêu
+- Những việc chưa làm được
+- Hạn chế của đề tài
+- Hướng phát triển theo ưu tiên
+- Tiểu kết
 -->
 
 # Kết luận
 
-Chương 7 đã đối chiếu hệ thống với yêu cầu bằng bảng FR → test, các kịch bản DEMO, kiểm thử trên môi trường online và bốn bộ đánh giá AI. Chương này tổng kết kết quả theo mục tiêu đặt ra ở chương 1, nêu những việc chưa làm được và các hạn chế của nguồn, dữ liệu và phép đo, rồi đề xuất hướng phát triển theo thứ tự ưu tiên.
+Chương 7 đã đánh giá hệ thống qua kiểm thử, bản chạy trực tuyến và các phép đo cho chức năng trí tuệ nhân tạo (AI). Chương này tổng kết kết quả theo mục tiêu đặt ra ở Chương 1, nêu những việc chưa làm được và các hạn chế, rồi đề xuất hướng phát triển.
 
 ## Kết quả đạt được
 
-### Kết quả theo mục tiêu
+Về phân tích, nhóm đã xác định tác nhân, quy trình và yêu cầu có tiêu chí chấp nhận từ khảo sát ban quản lý và tài liệu quy trình. Các mô hình UML (Unified Modeling Language) và sơ đồ dữ liệu là căn cứ chung cho thiết kế, hiện thực và kiểm thử.
 
-Hệ thống Smart Apartment chạy trực tuyến trên dữ liệu tổng hợp, mã nguồn đóng băng lúc 18 giờ ngày 05/12/2026. Phía API có 12 module nghiệp vụ, lược đồ cơ sở dữ liệu có 78 bảng trong DBML và 54 tệp migration SQL. Kế hoạch gồm 22 lát; lát S20 (mô phỏng IoT, FR-SIM-01 đến FR-SIM-04) bị cắt theo D-117, nên nhóm hoàn thành 21 lát gồm L0A, L0B và S01 đến S19 qua 251 pull request đã merge.
+Về thiết kế và hiện thực, hệ thống gồm một ứng dụng máy chủ chia module theo nghiệp vụ, cơ sở dữ liệu PostgreSQL, giao diện web cho nhân viên và ứng dụng web cài được cho cư dân. Quyền truy cập gắn với vai trò, phạm vi tòa hoặc căn hộ và quan hệ cư trú còn hiệu lực. Các thao tác về tiền và quyền ra vào được lưu vết.
 
-Nhìn theo từng nhóm mục tiêu, kết quả và bằng chứng được tóm tắt ở [@tab:ket-qua].
+Về công nghệ, đề tài dùng mã QR cho ra vào và kiểm tra thiết bị, cùng mã VietQR có đối soát tự động ở chế độ giả lập. Ba chức năng AI và chức năng đọc chỉ số từ ảnh đều chạy cục bộ, có phương án làm tay và chịu một công tắc dừng chung. Trên dữ liệu tổng hợp, gợi ý phân loại và cảnh báo chỉ số nước có độ phủ cao hơn phương pháp đối chứng, còn hỏi đáp nội quy thì chưa.
 
-Bảng: Đối chiếu mục tiêu với kết quả {#tab:ket-qua}
-| Nhóm mục tiêu | Kết quả | Bằng chứng |
-|---|---|---|
-| Phân tích và mô hình hóa | SRS có 146 FR; mô hình UML, ERD và thiết kế qua Gate 1 đến Gate 4 | Chương 3, 4 |
-| Hiện thực chức năng | 142 FR còn lại sau khi cắt 4 FR-SIM đều có mã; 82 có test đủ, 57 mới một phần, 3 chưa có test | Bảng FR → test (bản nháp 01/12), chương 7 |
-| Phân quyền | Ma trận quyền độc lập NT-A đạt 58/58 ca | Chương 7 |
-| AI cục bộ | A1 macro-F1 0,839 (baseline từ khóa 0,407); A3 recall 1,00, precision 0,75; OCR khớp 97/100 | Chương 5, 7 |
-| Triển khai online | Staging và prod chạy cùng một image; rollback theo tag; khôi phục thử prod đạt 2 lần | Chương 6, 7 |
+Về kết quả kiểm tra được, vòng nghiệp vụ từ ghi chỉ số nước đến báo cáo công nợ chạy trọn trong kiểm thử tự động. Mọi yêu cầu chức năng trong phạm vi đều có ca kiểm thử, dù chỉ một phần được kiểm đủ mọi vế. Hệ thống đã được triển khai trên hai môi trường trực tuyến có quy trình phát hành, sao lưu theo lịch và khôi phục thử.
 
-### Kết quả đo được và mức tin cậy
+## Những việc chưa làm được
 
-Kiểm thử online ngày 05/12/2026 chạy 15 luồng bằng Playwright: 9 luồng Đạt, 6 luồng Đạt có lưu ý và không luồng nào Lỗi. Thời gian trả lời của API nằm trong khoảng 100 đến 420 ms, và không lệnh gọi sai vai nào thành công trong 38 lệnh được thử. Đợt QA ngày 03/12 ghi 50 phát hiện, và đến ngày 05/12 không còn phát hiện mức Chặn, Cao hay Vừa nào do mã; mục Cao còn mở (QA-49) là việc chuẩn bị dữ liệu demo.
+Hai phép đo về người dùng chưa được thực hiện. Nhóm chưa đánh giá tính dễ dùng theo thang System Usability Scale (SUS) và chưa đo thời gian xử lý so với cách làm cũ. Do đó đề tài chưa trả lời được câu hỏi về giá trị thực tế, tức là ban quản lý có làm việc tốt hơn khi dùng hệ thống hay không.
 
-Các số này có mức tin cậy khác nhau. Bộ A1, A2 do một thành viên tự soạn, chuỗi dữ liệu của A3 do nhóm sinh với seed cố định và OCR chấm trên ảnh tổng hợp, nên chúng cho thấy mã chạy đúng thiết kế, còn hiệu quả với dữ liệu thật chưa được biết. Riêng A2, tìm kiếm toàn văn đạt Recall@5 là 0,8333, chưa hơn baseline từ khóa (1,0), nên nhóm không tuyên bố cải thiện truy xuất.
+Một số phần chưa được kiểm trong điều kiện thật, gồm thanh toán qua SePay, cài ứng dụng và quét camera trên điện thoại, thông báo đẩy và đọc chỉ số từ ảnh thực địa. Quay lui phiên bản trên máy chủ và tải đồng thời cũng chưa có biên bản.
 
-## Việc chưa làm được
-
-Một số phép đo trong kế hoạch chưa thực hiện. Buổi thử SUS với 5 người (D-136 Q11) chưa diễn ra và phép đo thao tác tay làm baseline chưa có, nên D-156 ghi cả hai là hạn chế. Các ngưỡng SC-431 và SC-432 vẫn là giá trị giữ chỗ, và hiệu năng phát hành phí cho 1000 căn chưa đo lại trên mã cuối; phép đo online chỉ gồm 59 phiếu trong 7,7 giây, không có tải đồng thời.
-
-Một số chức năng được cắt hoặc hoãn có chủ đích. S20 bị cắt từ ngày 05/11 (D-117). Thanh toán SePay Live bị hoãn nên cả hai môi trường đang dùng `PAYMENT_PROVIDER=mock` (D-123); thiết kế VietQR và webhook đã có, nhưng chưa chạy sandbox hay Live. MFA/TOTP không làm (D-136 Q12), còn LLM ngoài mặc định tắt và chỉ được dùng với dữ liệu tổng hợp đã che (D-122).
-
-Phần còn lại là những việc cần thiết bị hoặc người dùng thật mà nhóm chưa có. Cài PWA, camera quét QR trên iPhone và Android (PoC-6 ghi NOT RUN), Web Push và OCR trên ảnh thực địa đều chưa thử. Trên VPS, lệnh `rollback` của workflow và chế độ SSL Full (strict) chưa có ghi nhận chạy thử, và hệ thống chưa pilot với ban quản lý hay cư dân thật.
+Phần mô phỏng thiết bị Internet vạn vật (IoT) được loại khỏi phạm vi. Một số chức năng còn thiếu giao diện hoặc API, như tạo tòa và tầng, ghi hoàn thành rà soát cư dân trên web, và lịch chạy tự động cho cảnh báo bất thường. Xác thực nhiều yếu tố chưa được làm, và đường dùng mô hình AI bên ngoài đang bị chặn.
 
 ## Hạn chế
 
-Các hạn chế chia thành năm nhóm. Nhóm thứ nhất là nguồn nghiệp vụ: quy trình hiện hành chỉ có từ khảo sát một phía của ban quản lý (H-01), khảo sát thiếu phần phản ánh và sửa chữa nên luồng này là thiết kế đề xuất (H-02), vài mặc định chưa kiểm với ban quản lý (H-05), thẩm quyền ban quản trị và quy tắc tiện ích là cấu hình giả định (H-10), và một số nguồn chỉ đọc được một phần (H-11, H-12).
+Hạn chế lớn nhất về nghiệp vụ là nguồn khảo sát hẹp. Chỉ một người thuộc ban quản lý trả lời bảng hỏi, nhóm không phỏng vấn thêm và không khảo sát cư dân, bảo vệ hay ban quản trị. Luồng phản ánh, quy tắc tiện ích và thẩm quyền của ban quản trị vì thế dựa một phần trên giả định, dù nhiều quy tắc đã được thiết kế thành cấu hình.
 
-Nhóm thứ hai là pháp lý. Phụ lục liệt kê 13 văn bản, nhưng nhóm chưa đọc toàn văn và chưa xác nhận hiệu lực trên `vbpl.vn`, vì vậy quyển không tuyên bố hệ thống tuân thủ văn bản nào (H-03, H-04, D-156). Thời hạn lưu 12 tháng là tham số cấu hình, và quyền yêu cầu xóa dữ liệu chưa có đường xử lý khi nhật ký chỉ cho thêm.
+Về pháp lý, nhóm chưa đối chiếu toàn văn và hiệu lực của các văn bản được nhắc đến, nên quyển báo cáo không khẳng định hệ thống tuân thủ quy định nào. Một vấn đề còn mở, đã nêu ở Chương 2, là quyền yêu cầu xóa dữ liệu cá nhân so với nhật ký chỉ cho phép ghi thêm. Đề tài chưa giải quyết được mâu thuẫn này.
 
-Nhóm thứ ba là dữ liệu. Toàn bộ dữ liệu là tổng hợp, gồm 120 căn trong 2 tòa (2 × 10 tầng × 6 căn) và không có cư dân thật (H-06, H-09). Nhóm thứ tư là đánh giá: hiệu quả quy trình chỉ đo trên mô phỏng, không phải trước và sau tại một ban quản lý (H-07); các bộ AI tự soạn đã nêu ở trên.
+Về dữ liệu và đánh giá, toàn bộ cư dân, căn hộ và giao dịch là dữ liệu tổng hợp của hai tòa. Dữ liệu huấn luyện và dữ liệu đo AI do nhóm tự soạn hoặc tự sinh, cỡ mẫu nhỏ. Các số đo vì vậy chỉ cho phép so sánh trong điều kiện thử, còn hiệu quả với dữ liệu thật chưa được biết.
 
-Nhóm thứ năm là kỹ thuật. IoT chỉ giả lập, mã QR không chứng minh người quét có mặt, và hệ thống không tích hợp camera giám sát, barrier, BMS hay cổng thanh toán thật (H-08). Toàn bộ chạy trên một VPS, không có bản sao dự phòng, và chưa có ghi nhận kéo bản sao lưu ra ngoài VPS. Với A3, căn trống là nguồn cảnh báo giả chính.
+Về kỹ thuật, mọi thành phần chạy trên một máy chủ ảo không có máy dự phòng. Bản sao lưu nằm cùng máy chủ nếu người vận hành không chép ra ngoài, và dữ liệu phát sinh sau bản sao gần nhất, tối đa khoảng một ngày, có thể mất. Mã QR có thể bị chụp lại và không chứng minh người cầm mã là người được mời. Hệ thống cũng không điều khiển cửa, barrier hay thang máy.
 
 ## Hướng phát triển
 
-Ưu tiên thứ nhất là pilot với một ban quản lý thật, vì việc này giải quyết nhiều hạn chế cùng lúc: dữ liệu thật, quy trình thực tế, buổi thử SUS và phép đo baseline. Điều kiện là cư dân đồng ý dùng dữ liệu, nhóm đối chiếu toàn văn các văn bản ở phụ lục pháp lý và ban quản lý chấp thuận phạm vi pilot.
+Ưu tiên thứ nhất là xác nhận nghiệp vụ và dùng thử có kiểm soát với một ban quản lý. Trước đó cần phỏng vấn thêm nhiều vai, đối chiếu văn bản pháp luật và thống nhất cách xử lý yêu cầu xóa dữ liệu. Một đề xuất là tách thông tin định danh khỏi bản ghi nhật ký để ẩn danh hóa được hồ sơ mà vẫn giữ dấu vết nghiệp vụ, và hướng này cần được tư vấn pháp lý. Đợt dùng thử cũng là dịp đo SUS và thời gian thao tác.
 
-Ưu tiên thứ hai là nghiệm thu trên thiết bị thật: cài PWA, quét QR trên iPhone và Android, Web Push, rồi SePay sandbox trước Live. Việc này cần thiết bị, tài khoản nhà cung cấp và một lần chạy rollback thật trên VPS; chỉ sau đó mới nên bật cờ OCR và Web Push.
+Ưu tiên thứ hai là nghiệm thu những phần đã xây dựng trong điều kiện thật. Công việc gồm thử SePay ở chế độ thử nghiệm trước khi dùng tiền thật, quét mã và cài ứng dụng trên điện thoại Android và iPhone, bổ sung cách giải mã cho trình duyệt thiếu hỗ trợ, và chạy thử quay lui. Bản sao lưu cần được tự động chép sang nơi lưu trữ khác, và tài khoản đặc quyền nên có xác thực nhiều yếu tố.
 
-Ưu tiên thứ ba là đánh giá lại AI trên dữ liệu thật hoặc ảnh thực địa, với điều kiện dữ liệu được phép dùng và đã che thông tin cá nhân (D-022). Kết quả quyết định có giữ ngưỡng A1 hiện tại, thay tìm kiếm toàn văn của A2 và chấp nhận cảnh báo giả của A3 hay không.
+Ưu tiên thứ ba là hoàn thiện các chức năng còn dở. Nhóm cần bổ sung giao diện quản lý cấu trúc tòa nhà, sửa các lỗi hiển thị còn mở và viết thêm kiểm thử cho những vế yêu cầu chưa có bằng chứng. Với AI, các bước trước mắt là bỏ dấu khi lập chỉ mục hỏi đáp, cho cảnh báo chỉ số nước biết căn đang bỏ trống, chạy cảnh báo theo lịch và lưu gợi ý OCR để đo tỉ lệ người sửa.
 
-Sau ba việc trên mới nên cân nhắc các hạng mục tốn kém hơn, gồm MFA cho vai quản trị, sao lưu ngoài VPS và bản sao dự phòng, tích hợp IoT hoặc camera thật (phần S20 đã cắt), nhiều tòa hay nhiều dự án, ứng dụng native và LLM ngoài có kiểm soát theo D-122, mỗi hạng mục chỉ khi pilot cho thấy nhu cầu.
+Ưu tiên cuối là mở rộng khi nhu cầu đã được chứng minh, như tích hợp thiết bị IoT, hỗ trợ nhiều dự án hoặc mô hình AI bên ngoài chỉ nhận dữ liệu đã che. Mỗi hạng mục làm tăng chi phí hoặc rủi ro dữ liệu nên cần được đánh giá riêng.
 
-Kết quả của nhóm là một hệ thống 12 module đã chạy được trên staging và prod, kiểm thử bằng 58 ca phân quyền và 15 luồng online, nhưng mức dùng được với cư dân thật vẫn chưa được chứng minh vì chưa có thiết bị thật, buổi thử SUS và dữ liệu ngoài bộ tổng hợp.
+## Tiểu kết
+
+Kết quả của đề tài mới được chứng minh trên dữ liệu tổng hợp và trong môi trường thử. Bước tiếp theo có ý nghĩa nhất là kiểm chứng các giả định với người dùng thật.
