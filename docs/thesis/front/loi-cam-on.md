@@ -1,6 +1,4 @@
-Trong quá trình thực hiện khóa luận, nhóm đã nhận được nhiều sự giúp đỡ quý báu.
-
-Trước hết, nhóm xin gửi lời cảm ơn chân thành đến giảng viên hướng dẫn đã định hướng đề tài, góp ý về phương pháp và theo dõi tiến độ trong suốt quá trình thực hiện. Những nhận xét của thầy/cô giúp nhóm sửa nhiều chỗ chưa chặt chẽ trong phân tích và cách trình bày.
+Nhóm xin cảm ơn giảng viên hướng dẫn đã định hướng đề tài, góp ý về phương pháp và theo dõi tiến độ trong suốt quá trình thực hiện. Những nhận xét của thầy/cô giúp nhóm sửa nhiều chỗ chưa chặt chẽ trong phân tích và cách trình bày.
 
 Nhóm xin cảm ơn quý thầy cô Khoa Công nghệ Thông tin, Trường Đại học Công nghiệp Thành phố Hồ Chí Minh đã truyền đạt kiến thức nền tảng về hệ thống thông tin, phân tích thiết kế và phát triển phần mềm trong những năm học vừa qua.
 
