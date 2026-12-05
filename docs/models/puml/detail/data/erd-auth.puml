@@ -1,0 +1,97 @@
+@startuml erd-auth
+!include ../_style.iuml
+hide circle
+skinparam wrapWidth 400
+skinparam class {
+  BackgroundColor white
+  HeaderBackgroundColor #F2F2F2
+  BorderColor black
+  ArrowColor black
+  AttributeFontSize 11
+  FontSize 12
+  StereotypeFontSize 10
+}
+skinparam nodesep 45
+skinparam ranksep 70
+
+entity "user_account" as user_account {
+  * id : bigint <<PK>>
+  --
+  * person_id : bigint <<FK>> <<UQ>>
+  * login_id : varchar(100)
+  * password_hash : varchar(255)
+  * status : account_status
+  * failed_count : integer
+    locked_until : timestamptz
+  * password_changed_at : timestamptz
+    created_by : bigint
+  * must_change_password : boolean
+}
+entity "role" as role {
+  * code : varchar(30) <<PK>>
+  --
+  * name : varchar(100)
+}
+entity "role_assignment" as role_assignment {
+  * id : bigint <<PK>>
+  --
+  * user_id : bigint <<FK>>
+  * role_code : varchar(30) <<FK>>
+  * scope : scope_type
+    building_id : bigint <<FK>>
+    unit_id : bigint <<FK>>
+  * valid_from : date
+    valid_to : date
+  * granted_by : bigint <<FK>>
+}
+entity "auth_session" as auth_session {
+  * id_hash : char(64) <<PK>>
+  --
+  * user_id : bigint <<FK>>
+  * csrf_secret_hash : char(64)
+  * created_at : timestamptz
+  * last_seen_at : timestamptz
+  * idle_expires_at : timestamptz
+  * absolute_expires_at : timestamptz
+    revoked_at : timestamptz
+    revoked_reason : varchar(50)
+    ip_hash : char(64)
+    user_agent : varchar(300)
+}
+entity "login_attempt" as login_attempt {
+  * id : bigint <<PK>>
+  --
+  * login_id_hash : char(64)
+  * occurred_at : timestamptz
+  * success : boolean
+    ip_hash : char(64)
+}
+
+entity "person" as person <<module khác>> {
+  * id : bigint <<PK>>
+}
+entity "building" as building <<module khác>> {
+  * id : bigint <<PK>>
+}
+entity "unit" as unit <<module khác>> {
+  * id : bigint <<PK>>
+}
+
+person ||--o| user_account : person_id
+building |o--o{ role_assignment : building_id
+user_account ||--o{ role_assignment : granted_by\nuser_id
+role ||--o{ role_assignment : role_code
+unit |o--o{ role_assignment : unit_id
+user_account ||--o{ auth_session : user_id
+note left of user_account
+  UNIQUE lower(login_id)
+  password_hash: argon2id
+end note
+note bottom of login_attempt
+  append-only; chỉ lưu băm login_id, IP
+  không có FK
+end note
+note right of role_assignment
+  CHECK scope khớp building_id / unit_id
+end note
+@enduml

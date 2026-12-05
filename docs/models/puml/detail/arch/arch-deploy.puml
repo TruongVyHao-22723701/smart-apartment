@@ -1,0 +1,52 @@
+@startuml arch-deploy
+!include ../_style.iuml
+!include _arch.iuml
+skinparam nodesep 45
+skinparam ranksep 65
+
+node "Điện thoại / máy tính người dùng" <<device>> as client {
+  artifact "Trình duyệt, PWA đã cài" as pwa
+}
+cloud "Cloudflare\nDNS proxy, SSL Full (strict)" as cf
+cloud "SePay" as sepay
+cloud "Dịch vụ push\ncủa trình duyệt" as push
+
+node "VPS Linux 2 vCPU / 4 GB" <<device>> as vps {
+  artifact "/srv/sa/certs\nOrigin Certificate (chỉ đọc)" as cert
+  node "Docker Engine" <<executionEnvironment>> as docker {
+    node "sa-edge" <<compose project>> as edgep {
+      artifact "edge\ncaddy:2.11.7-alpine\ncổng host duy nhất: 443" as edge
+    }
+    node "sa-prod" <<compose project>> as prod {
+      artifact "web\nCaddy + SPA :8080" as web
+      artifact "api\nNode 22, NestJS :3000\nREST + job worker" as api
+      artifact "migrate\nchạy một lần rồi thoát" as mig
+      artifact "db\npostgres:17.10" as db
+      database "volume db-data" as dbvol
+      database "volume file-data" as fvol
+    }
+    node "sa-staging" <<compose project>> as stg {
+      artifact "web, api, migrate, db\ncùng compose.app.yaml,\nDB và volume riêng" as stgall
+    }
+  }
+}
+
+pwa --> cf : HTTPS
+sepay --> cf : HTTPS webhook\n(khi bật SePay)
+cf --> edge : HTTPS 443\n(chỉ dải IP Cloudflare;\nAOP tùy chọn)
+edge ..> cert
+edge --> web : HTTP, mạng\nsa-edge-prod
+edge --> stgall : HTTP, mạng\nsa-edge-staging
+web --> api : HTTP /api
+api --> db : TCP 5432\nvai sa_app
+mig --> db : vai sa_owner
+db --> dbvol
+api --> fvol
+api --> push : HTTPS\n(khi bật Web Push)
+push --> pwa : thông báo đẩy
+
+legend bottom
+  Mỗi stack có mạng internal riêng. api: read_only, bỏ mọi capability.
+  Biến môi trường: /srv/sa/<env>.env, quyền 600.
+end legend
+@enduml

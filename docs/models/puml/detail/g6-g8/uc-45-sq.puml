@@ -1,0 +1,55 @@
+@startuml uc-45-sq
+!include ../_style.iuml
+actor "Hành chính/CSKH\n(A-05)" as A
+actor "Trưởng/phó BQL\n(A-04)" as H
+boundary ":FaqDocumentsPage\n/staff/faq-documents" as UI
+control ":KbService" as S
+control ":ApprovalPort" as AP
+database "PostgreSQL" as DB
+
+A -> UI : soạn nội dung, ngày hiệu lực
+activate UI
+UI -> S : POST /api/v1/kb/documents
+activate S
+break thiếu quyền / sai dữ liệu / lệch tài liệu
+  S --> UI : 403 / 422 VALIDATION / 409 CONFLICT
+end
+S -> DB : INSERT kb_document (nếu mới),\nkb_document_version (draft)
+S -> AP : create(kb_document_version, BQL_HEAD)
+activate AP
+AP -> DB : INSERT approval_request
+AP --> S : đã lập yêu cầu duyệt
+deactivate AP
+S -> DB : INSERT audit_log (kb.version_create)
+S --> UI : 201 KbVersionDto
+deactivate S
+deactivate UI
+
+H -> UI : mở danh sách, xem nháp
+activate UI
+UI -> S : GET /api/v1/kb/documents
+activate S
+S -> DB : đọc theo phạm vi quyền
+S --> UI : 200 danh sách phiên bản
+deactivate S
+H -> UI : duyệt phiên bản
+UI -> S : POST /api/v1/kb/documents/{id}/approve\n{version_id}
+activate S
+S -> DB : khóa tài liệu, phiên bản
+break không còn nháp / đã hết hạn
+  S --> UI : 409 CONFLICT / 422 VALIDATION
+end
+S -> AP : decide(approved)
+activate AP
+break người soạn tự duyệt
+  AP --> UI : 403 SEPARATION_OF_DUTIES
+end
+AP -> DB : UPDATE approval_request
+AP --> S : chuỗi duyệt hoàn tất
+deactivate AP
+S -> DB : UPDATE approved, approved_by\nINSERT audit_log (kb.version_approve)
+S --> UI : 200 KbVersionDto
+deactivate S
+UI --> H : hiện "Đã duyệt"
+deactivate UI
+@enduml

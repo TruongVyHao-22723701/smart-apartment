@@ -1,0 +1,33 @@
+@startuml uc-50-sq-baocao
+!include ../_style.iuml
+actor "Trưởng/phó BQL\n(A-04)" as U
+boundary ":ReportsPage\n/reports" as UI
+control ":ReportService" as S
+database "PostgreSQL" as DB
+
+U -> UI : chọn báo cáo, tòa
+activate UI
+UI -> S : GET /api/v1/reports/{name}?building_id
+activate S
+break tên lạ / không có quyền
+  S --> UI : 404 / 403
+end
+S -> DB : tổng hợp từ view v_report_*\ntheo tòa được cấp
+S --> UI : 200 {as_of, detail, columns, rows, totals}
+deactivate S
+UI --> U : hiện bảng
+opt xuất tệp
+  U -> UI : bấm "Tải CSV"
+  UI -> S : POST /api/v1/reports/{name}/export
+  activate S
+  break không có report.read
+    S --> UI : 403
+  end
+  S -> DB : tổng hợp lại số liệu
+  S -> DB : INSERT audit_log (report.export)
+  S --> UI : 200 text/csv
+  deactivate S
+  UI --> U : tải tệp
+end
+deactivate UI
+@enduml

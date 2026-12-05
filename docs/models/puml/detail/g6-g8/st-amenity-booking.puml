@@ -1,0 +1,28 @@
+@startuml st-amenity-booking
+!include ../_style.iuml
+skinparam StateBackgroundColor white
+skinparam StateBorderColor black
+skinparam StateFontSize 12
+skinparam StateAttributeFontSize 11
+hide empty description
+state "requested\n(chờ duyệt)" as R
+state "confirmed\n(đã xác nhận)" as C
+state "completed\n(đã sử dụng)" as D
+state "no_show\n(vắng mặt)" as N
+state "rejected" as J
+state "cancelled" as X
+
+[*] --> R : đặt [tiện ích cần duyệt]
+[*] --> C : đặt [tự động xác nhận]
+R --> C : Hành chính duyệt
+R --> J : Hành chính từ chối / trả quota
+R --> X : cư dân hủy trong hạn,\ntới giờ chưa duyệt,\nđóng bảo trì, hết cư trú / trả quota
+C --> X : cư dân hủy trong hạn,\nđóng bảo trì, hết cư trú / trả quota
+C --> D : amn.complete [đã hết giờ]
+C --> N : đánh dấu vắng [đã tới giờ]
+D --> N : đánh dấu vắng
+J --> [*]
+X --> [*]
+D --> [*]
+N --> [*]
+@enduml

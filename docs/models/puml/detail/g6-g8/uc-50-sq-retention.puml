@@ -1,0 +1,34 @@
+@startuml uc-50-sq-retention
+!include ../_style.iuml
+actor "Quản trị hệ thống\n(A-12)" as U
+control ":RetentionController" as C
+queue "job_queue" as Q
+control "Worker\nretention.sweep" as W
+control "Handler\n(gate_scan_log, tệp)" as H
+database "PostgreSQL" as DB
+
+alt chạy tay (chưa có màn hình)
+  U -> C : POST /api/v1/retention/run\n+ Idempotency-Key
+  activate C
+  break không có config.system / chưa cấu hình
+    C --> U : 403 / 503 RETENTION_NOT_CONFIGURED
+  end
+  C ->> Q : enqueue retention.sweep
+  C --> U : 202 {job_id}
+  deactivate C
+else lịch 02:00 hằng ngày
+  W ->> Q : bộ lập lịch xếp job
+end
+W -> Q : lấy job đến hạn
+activate W
+W -> DB : INSERT audit_log (retention.run started)
+loop mỗi handler đã đăng ký
+  W -> H : sweep(mốc từ Clock)
+  activate H
+  H -> DB : DELETE / đánh dấu theo lô\n(đăng nhập sa_retention)
+  H --> W : marked, removed
+  deactivate H
+end
+W -> DB : INSERT audit_log (completed), job done
+deactivate W
+@enduml

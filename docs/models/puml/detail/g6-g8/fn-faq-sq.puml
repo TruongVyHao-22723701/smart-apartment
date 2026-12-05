@@ -1,0 +1,43 @@
+@startuml fn-faq-sq
+!include ../_style.iuml
+control ":KbService" as S
+control ":ResidencyReader" as R
+database "PostgreSQL" as DB
+control "extract()\nfts-extractive-v1" as X
+
+[-> S : search(actor, câu hỏi)
+activate S
+S -> S : blockedQuestion(), tách từ khóa,\nbỏ từ dừng
+break câu hỏi bị chặn hoặc không còn từ khóa
+  [<-- S : danh sách rỗng
+end
+S -> R : forPerson(người hỏi)
+activate R
+R --> S : quan hệ cư trú đang hiệu lực
+deactivate R
+break không cư trú tòa nào
+  [<-- S : danh sách rỗng
+end
+S -> DB : SELECT kb_document_version\n(approved, trong hiệu lực,\ntoàn dự án hoặc tòa cư trú,\nkhông có bản duyệt mới hơn còn hiệu lực)
+activate DB
+note right of DB : body_tsv khớp từng từ khóa,\nđủ số từ tối thiểu\n(≤ 4 từ: tất cả; > 4: 75%)
+DB --> S : tối đa 5, xếp theo số từ khớp,\nts_rank_cd
+deactivate DB
+[<-- S : ứng viên
+deactivate S
+
+[-> X : extract(câu hỏi, ứng viên)
+activate X
+loop mỗi đoạn của mỗi ứng viên
+  X -> X : đếm từ khớp trong đoạn
+  opt đủ ngưỡng, cao nhất, ≤ 3000 ký tự,\nkhông chứa định danh
+    X -> X : chọn làm câu trả lời
+  end
+end
+alt có đoạn được chọn
+  [<-- X : answered: nguyên văn đoạn,\ntài liệu, phiên bản, mục
+else không có đoạn
+  [<-- X : refused insufficient_evidence
+end
+deactivate X
+@enduml

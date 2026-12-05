@@ -1,0 +1,40 @@
+@startuml uc-50-ad-baocao
+!include ../_style.iuml
+|Trưởng/phó BQL (A-04)|
+start
+:Mở /reports, chọn báo cáo và tòa;
+note right
+  6 báo cáo: tuổi nợ, phản ánh quá hạn,
+  bảo trì quá hạn, ngoại lệ chỉ số,
+  thất thoát nước, lượt quét QR.
+end note
+|Hệ thống|
+if () then ([vai không được mở báo cáo này])
+  :Từ chối 403 (tên lạ: 404);
+  stop
+else ([được mở])
+endif
+if () then ([có report.read hoặc
+report.read_technical])
+  :Trả chi tiết trong phạm vi;
+else ([chỉ report.read_summary])
+  :Trả tổng theo tòa (BQT, FR-AUD-04);
+endif
+|Trưởng/phó BQL (A-04)|
+:Xem bảng và dòng tổng;
+if () then ([bấm "Tải CSV"])
+  |Hệ thống|
+  if () then ([không có report.read])
+    :Từ chối 403;
+    stop
+  else ([có quyền])
+  endif
+  :Tạo CSV UTF-8 có BOM, chặn công thức,
+  ghi report.export (FR-AUD-05);
+  |Trưởng/phó BQL (A-04)|
+  :Mở tệp bằng Excel
+  (không nhập ngược, BR-787);
+else ([chỉ xem])
+endif
+stop
+@enduml

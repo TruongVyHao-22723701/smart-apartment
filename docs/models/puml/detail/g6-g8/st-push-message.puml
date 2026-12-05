@@ -1,0 +1,19 @@
+@startuml st-push-message
+!include ../_style.iuml
+skinparam StateBackgroundColor white
+skinparam StateBorderColor black
+skinparam StateFontSize 12
+skinparam StateAttributeFontSize 11
+hide empty description
+state "queued" as Q
+state "failed" as F
+state "sent" as S
+
+[*] --> Q : cập nhật phản ánh / xếp ntf.push
+Q --> S : ít nhất một thiết bị nhận
+Q --> F : lỗi mọi thiết bị
+F --> S : thử lại thành công
+F --> F : thử lại lỗi [attempts < 5]
+S --> [*]
+F --> [*] : [attempts = 5]
+@enduml

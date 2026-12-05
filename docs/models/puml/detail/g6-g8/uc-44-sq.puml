@@ -1,0 +1,52 @@
+@startuml uc-44-sq
+!include ../_style.iuml
+actor "Cư dân\n(A-01…A-03)" as U
+boundary ":FaqPage\n/faq" as UI
+control ":KbService" as S
+control ":AiGateway\n(riêng của KB)" as G
+control "LocalFaq\n(trích đoạn)" as M
+database "PostgreSQL" as DB
+
+U -> UI : gửi câu hỏi
+activate UI
+UI -> S : POST /api/v1/ai/faq/ask {question}
+activate S
+S -> G : run(a2, ai.faq.ask)
+activate G
+G -> DB : đọc v_ai_control_state
+break Kill Switch bật
+  G -> DB : INSERT ai_usage_log (refused_kill_switch)
+  G --> S : lỗi AI_STOPPED
+  S --> UI : 403 AI_STOPPED
+end
+alt cờ A2 tắt
+  G --> S : skipped (feature_off)
+else cờ bật
+  G -> S : loadContext()
+  activate S
+  alt câu hỏi pháp lý hoặc dữ liệu riêng
+    S --> G : blocked
+    G -> DB : INSERT ai_usage_log (blocked_by_guard)
+  else câu hỏi nội quy
+    S -> DB : tìm kb_document_version\n(duyệt, còn hiệu lực, đúng tòa)
+    DB --> S : tối đa 5 phiên bản
+    S --> G : câu hỏi + ứng viên
+    deactivate S
+    G -> M : infer(a2)
+    activate M
+    M --> G : đoạn trích + trích dẫn, hoặc từ chối
+    deactivate M
+    G -> DB : INSERT ai_usage_log (ok / error / timeout)
+  end
+  G --> S : kết quả
+end
+deactivate G
+opt kết quả answered
+  S -> DB : kiểm lại quyền, truy hồi lại nguồn
+end
+S --> UI : 200 answered / refused (reason, handoff)
+deactivate S
+UI --> U : hiện trả lời có nguồn hoặc lời từ chối
+deactivate UI
+note over S, DB : Không lưu nội dung câu hỏi.\nKhông gọi dịch vụ AI ngoài.
+@enduml

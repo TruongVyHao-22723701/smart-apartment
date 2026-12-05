@@ -1,0 +1,130 @@
+@startuml erd-fee
+!include ../_style.iuml
+hide circle
+skinparam wrapWidth 400
+skinparam class {
+  BackgroundColor white
+  HeaderBackgroundColor #F2F2F2
+  BorderColor black
+  ArrowColor black
+  AttributeFontSize 11
+  FontSize 12
+  StereotypeFontSize 10
+}
+skinparam nodesep 45
+skinparam ranksep 70
+
+entity "fee_batch" as fee_batch {
+  * id : bigint <<PK>>
+  --
+  * period_id : bigint <<FK>>
+  * building_id : bigint <<FK>>
+  * version : integer
+  * status : text
+    content_hash : char(64)
+    submitted_at : timestamptz
+    reviewed_at : timestamptz
+    approved_at : timestamptz
+    issued_at : timestamptz
+  * issue_state : text
+    issue_job_id : bigint <<FK>>
+    draft_job_id : bigint <<FK>>
+  ..
+  FK tới user_account (* = NOT NULL):
+    submitted_by, reviewed_by
+    approved_by, created_by*
+  ..
+  UQ (period_id, building_id)
+  UQ (period_id, building_id, version)
+}
+entity "fee_notice" as fee_notice {
+  * id : bigint <<PK>>
+  --
+  * unit_id : bigint <<FK>>
+  * building_id : bigint <<FK>>
+  * period_id : bigint <<FK>>
+    batch_id : bigint <<FK>>
+  * version : integer
+    replaces_notice_id : bigint <<FK>>
+  * status : text
+  * missing_reading : boolean
+  * total_vnd : bigint
+    due_date : date
+    issued_at : timestamptz
+    submitted_at : timestamptz
+    reviewed_at : timestamptz
+  ..
+  FK tới user_account (* = NOT NULL):
+    issued_by, created_by*
+    submitted_by, reviewed_by
+}
+entity "fee_notice_line" as fee_notice_line {
+  * id : bigint <<PK>>
+  --
+  * notice_id : bigint <<FK>>
+  * fee_type_id : bigint <<FK>>
+  * amount_vnd : bigint
+  * basis : jsonb
+    manual_reason : text
+    adjust_origin_period_id : bigint <<FK>>
+    source_correction_id : bigint <<FK>>
+    consumption_from : date
+    consumption_to : date
+    tariff_change_request_id : bigint <<FK>>
+  ..
+  FK tới user_account (* = NOT NULL):
+    created_by*
+}
+
+entity "billing_period" as billing_period <<module khác>> {
+  * id : bigint <<PK>>
+}
+entity "unit" as unit <<module khác>> {
+  * id : bigint <<PK>>
+}
+entity "building" as building <<module khác>> {
+  * id : bigint <<PK>>
+}
+entity "fee_type" as fee_type <<module khác>> {
+  * id : bigint <<PK>>
+}
+entity "meter_reading_correction" as meter_reading_correction <<module khác>> {
+  * id : bigint <<PK>>
+}
+entity "config_change_request" as config_change_request <<module khác>> {
+  * id : bigint <<PK>>
+}
+entity "job_queue" as job_queue <<module khác>> {
+  * id : bigint <<PK>>
+}
+
+building ||--o{ fee_batch : building_id
+job_queue |o--o{ fee_batch : draft_job_id\nissue_job_id
+billing_period ||--o{ fee_batch : period_id
+fee_batch |o--o{ fee_notice : batch_id
+billing_period ||--o{ fee_notice : period_id
+fee_notice |o--o{ fee_notice : replaces_notice_id
+unit ||--o{ fee_notice : unit_id
+billing_period |o--o{ fee_notice_line : adjust_origin_period_id
+fee_type ||--o{ fee_notice_line : fee_type_id
+fee_notice ||--o{ fee_notice_line : notice_id
+meter_reading_correction |o--o{ fee_notice_line : source_correction_id
+config_change_request |o--o{ fee_notice_line : tariff_change_request_id
+note left of fee_notice
+  UNIQUE một phần theo (unit_id, period_id):
+  một bản issued; một bản đang mở
+  UNIQUE một phần replaces_notice_id (bỏ cancelled)
+  TRIGGER fee_notice_guard
+end note
+note right of fee_notice_line
+  UNIQUE một phần (source_correction_id,
+  adjust_origin_period_id, fee_type_id)
+  TRIGGER fee_notice_line_guard
+end note
+note right of fee_batch
+  CHECK status: draft, pending_review,
+  pending_bqt, approved, issued, cancelled
+  issue_state: not_started, issuing,
+  issued, partially_failed
+end note
+@enduml

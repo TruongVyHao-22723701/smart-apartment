@@ -1,0 +1,43 @@
+@startuml fn-webpush-ad
+!include ../_style.iuml
+|Cư dân (A-01…A-03)|
+start
+:Bấm bật thông báo đẩy trên PWA;
+|Hệ thống|
+if () then ([máy chủ tắt Web Push hoặc người dùng
+không có quan hệ cư trú hiệu lực])
+  :Ẩn nút bật (GET /me/push);
+  stop
+else ([được bật])
+endif
+|Trình duyệt|
+if () then ([từ chối quyền thông báo
+hoặc không hỗ trợ])
+  stop
+else ([cho phép])
+endif
+:Đăng ký PushManager với khóa VAPID,
+nhận endpoint và khóa p256dh, auth;
+|Hệ thống|
+if () then ([endpoint không thuộc dịch vụ push
+được phép hoặc khóa sai độ dài])
+  :Trả 400 theo trường;
+  stop
+else ([hợp lệ])
+endif
+:Lưu push_subscription, giữ tối đa 5
+thiết bị mới nhất, ghi push_subscription.create;
+|Cư dân (A-01…A-03)|
+if () then ([tự tắt trên thiết bị này])
+  :Bấm tắt thông báo đẩy;
+  |Hệ thống|
+  :Đặt revoked_at,
+  ghi push_subscription.delete;
+else ([quan hệ cư trú kết thúc])
+  |Hệ thống|
+  :Nhận sự kiện ResidencyEnded; <<acceptEvent>>
+  :Không còn cư trú nào thì thu hồi
+  mọi đăng ký, ghi push_subscription.revoke;
+endif
+stop
+@enduml
