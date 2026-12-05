@@ -1,0 +1,56 @@
+@startuml bp-08
+!include ../_style.iuml
+|tech|Kỹ thuật (A-08)
+|bql|Trưởng/phó BQL (A-04)
+|bqt|BQT (A-13)
+|sys|Hệ thống
+|tech|
+start
+:Đề nghị thiết bị, lập kế hoạch
+chu kỳ và checklist;
+note right: BR-723, FR-MNT-01, FR-MNT-02
+|bql|
+:Duyệt thay đổi thiết bị
+và kế hoạch (bước 1);
+|bqt|
+:Duyệt bước 2 nếu công tắc bật;
+note right: BR-726\nBị từ chối: lập phiên bản mới
+|sys|
+:Hằng ngày sinh công việc đến hạn,
+giao Kỹ thuật ít việc nhất của tòa;
+note right: FR-MNT-03
+|bql|
+:Tạo / thay QR dán tại thiết bị;
+note right: FR-QR-01, BR-724
+|tech|
+:Đến thiết bị, quét QR;
+if (QR đọc được?) then ([hỏng])
+  :Nhập mã thiết bị và ảnh (EX-722);
+else ([được])
+endif
+|sys|
+if (Đúng người, thiết bị, ca?) then ([sai])
+  :Từ chối, ghi nhật ký (EX-721);
+  stop
+endif
+-> [đúng];
+|tech|
+:Điền checklist, chụp ảnh bắt buộc, nộp;
+note right: BR-725\nEX-725: QR không chứng minh có mặt
+|sys|
+if (Có mục không đạt?) then ([có])
+  :Mở phản ánh liên kết (quy trình P-06);
+else ([không])
+endif
+:Quá ngày hạn mà chưa nộp: đánh dấu
+quá hạn, cảnh báo BQL và Kỹ thuật;
+note right: BR-727
+|bql|
+:Nhập biên bản nhà thầu nếu có (BR-728);
+:Xác nhận kết quả và ngoại lệ QR;
+|sys|
+:Đóng công việc; kỳ kế tiếp theo chu kỳ;
+|bql|
+:Xem báo cáo tỷ lệ quá hạn;
+stop
+@enduml

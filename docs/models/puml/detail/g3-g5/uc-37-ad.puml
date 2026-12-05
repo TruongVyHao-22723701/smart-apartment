@@ -1,0 +1,55 @@
+@startuml uc-37-ad
+!include ../_style.iuml
+|x01|Người mang QR (X-01)
+|guard|Bảo vệ (A-09)
+|api|API qr
+|x01|
+start
+:Xuất trình mã QR tại chốt;
+|guard|
+:Mở "Quét QR tại chốt", chọn cổng
+và chiều Vào/Ra, quét hoặc nhập mã;
+|api|
+if (Quyền gate.scan tại tòa,\ncổng hoạt động, QR bật,\nchưa quá giới hạn tần suất?) then ([không])
+  :403, 409 STATE_CONFLICT,
+  409 QR_DISABLED hoặc 429;
+  stop
+endif
+-> [đạt];
+:Kiểm tra mã, không ghi, không trừ lượt,
+trả lý do, tên khách, căn, loại;
+|guard|
+:Đối chiếu khách với tên và căn;
+if (Chiều ra?) then ([ra, bấm "Ghi nhận ra"])
+  |api|
+  :Ghi gate_scan_log recorded_out,
+  không trừ lượt, không chặn;
+  note right: FR-QR-08, BR-742
+  stop
+endif
+|guard|
+-> [vào];
+if (Bảo vệ từ chối?) then ([có, bắt buộc lý do])
+  |api|
+  :Ghi gate_scan_log denied_by_guard,
+  không trừ lượt;
+  note right: FR-QR-09, BR-746
+  stop
+endif
+|guard|
+-> [bấm "Cho vào"];
+|api|
+if (Còn hạn, còn lượt, đúng cổng,\nchưa thu hồi, người tạo còn cư trú?) then ([không])
+  :Ghi gate_scan_log denied_*
+  (expired, no_uses, gate, revoked, unknown);
+  note right: EX-741
+else ([đạt])
+  :Trừ 1 lượt bằng một UPDATE có điều kiện,
+  ghi gate_scan_log allowed;
+  note right: FR-QR-07, EX-742\nHai chốt cùng lượt cuối: chỉ một thành công
+endif
+|guard|
+:Xem kết quả; màn hình tự về quét sau 3 giây
+(không mở cửa, barrier: D-010);
+stop
+@enduml

@@ -1,0 +1,60 @@
+@startuml uc-32-ad
+!include ../_style.iuml
+|tech|Kỹ thuật (A-08)
+|api|API mnt
+|bql|Trưởng/phó BQL (A-04)
+|bqt|BQT (A-13)
+|tech|
+start
+:Mở "Bảo trì định kỳ", bấm
+"Lập kế hoạch bảo trì";
+:Chọn thiết bị, chu kỳ, ngày hiệu lực,
+ca (tùy chọn), các mục checklist
+và mục bắt buộc ảnh;
+|api|
+if (Ngày hiệu lực trước hôm nay?) then ([đã qua])
+  :422 EFFECTIVE_IN_PAST;
+  stop
+endif
+-> [hợp lệ];
+if (Thiết bị còn hiệu lực?) then ([đã ngừng])
+  :409 ASSET_ENDED;
+  stop
+endif
+-> [còn];
+:Tạo checklist và phiên bản kế hoạch "pending",
+tạo yêu cầu duyệt, audit maintenance_plan.create;
+note right: FR-MNT-02\nKế hoạch, checklist đã lập không sửa
+|bql|
+:Bấm "Duyệt" hoặc "Từ chối"
+(người lập không tự duyệt);
+if (Quyết định bước 1?) then ([từ chối, có lý do])
+  |api|
+  :Kế hoạch = rejected;
+  stop
+else ([duyệt])
+endif
+|api|
+if (Công tắc bước BQT bật?) then ([bật])
+  |bqt|
+  :Bấm "Duyệt bước 2" hoặc "Từ chối";
+  if (Quyết định bước 2?) then ([từ chối, có lý do])
+    |api|
+    :Kế hoạch = rejected;
+    stop
+  else ([duyệt])
+  endif
+else ([tắt])
+endif
+|api|
+if (Duyệt sau ngày hiệu lực?) then ([đã qua])
+  :409 EFFECTIVE_PASSED,
+  lập phiên bản mới;
+  stop
+endif
+-> [còn kịp];
+:Kế hoạch = approved; nếu đến hạn hôm nay
+thì sinh công việc và giao ngay;
+note right: FR-MNT-03, FR-MNT-06\nJob mnt.generate chạy hằng ngày: bp-08
+stop
+@enduml

@@ -1,0 +1,61 @@
+@startuml bp-04
+!include ../_style.iuml
+|res|Cư dân / người nộp
+|tq|Thủ quỹ / Kế toán
+|sys|Hệ thống
+|res|
+start
+:Nhận thông báo phí;
+if (Hình thức nộp?) then ([QR trong ứng dụng])
+  :Chuyển khoản theo mã QR;
+  |sys|
+  :Tự khớp và ghi thu;
+  note right: FR-PAY-19…22\nChi tiết: sơ đồ pay01
+  if (Khớp được?) then ([không])
+    :Vào hàng ngoại lệ chuyển khoản;
+    |tq|
+    :Xử lý ngoại lệ;
+    |sys|
+  else ([khớp])
+  endif
+else ([tiền mặt, chuyển khoản khác])
+  |res|
+  :Nộp tiền, đưa chứng từ;
+  |tq|
+  :Ghi thu hoặc xác nhận dòng sao kê
+  nhập thủ công, ghi người nộp;
+  note right: EX-407, FR-PAY-01, 07
+  |sys|
+  if (Cảnh báo trùng?) then ([trùng])
+    |tq|
+    :Kiểm tra, ghi dù trùng kèm lý do
+    hoặc bỏ;
+    note right: EX-404
+    |sys|
+  else ([không trùng])
+  endif
+  if (Xác định được căn?) then ([không])
+    :Giao dịch chưa định danh,
+    không đổi công nợ;
+    |tq|
+    :Thu bằng chứng, gán căn (UC-21);
+    note right: EX-401, BR-405
+    |sys|
+  else ([có])
+  endif
+endif
+:Gạch nợ cũ nhất trước, thiếu thì còn nợ,
+thừa thành Dư có, cấp biên nhận;
+note right: EX-402
+:Cập nhật công nợ, báo cáo tuổi nợ;
+if (Còn khoản quá hạn đạt mốc nhắc?) then ([có])
+  :Gửi nhắc nợ cho căn (UC-22);
+  |res|
+  :Nhận nhắc, nộp tiếp hoặc liên hệ BQL;
+else ([không])
+endif
+|tq|
+:Phát hiện ghi nhầm hoặc cần hoàn Dư có:
+chuyển quy trình P-05 (EX-405, EX-406);
+stop
+@enduml

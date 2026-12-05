@@ -1,0 +1,54 @@
+@startuml uc-32-sq
+!include ../_style.iuml
+hide footbox
+actor "Kỹ thuật\n(A-08)" as tech
+actor "Trưởng/phó BQL\n(A-04)" as bql
+actor "BQT (A-13)" as bqt
+boundary "Bảo trì định kỳ\n(PlanForm, ApprovalQueue)" as ui
+participant "MntController\nPlanService" as svc
+database "PostgreSQL" as db
+
+tech -> ui : Bấm "Gửi kế hoạch chờ duyệt"
+ui -> svc : POST /api/v1/maintenance-plans
+activate svc
+svc -> svc : quyền maintenance_plan.write\ntheo tòa của thiết bị
+alt ngày đã qua / thiết bị đã ngừng
+  svc --> ui : 422 EFFECTIVE_IN_PAST | 409 ASSET_ENDED
+else hợp lệ
+  svc -> db : INSERT checklist_template, checklist_item,\nmaintenance_plan (pending), approval_request;\naudit maintenance_plan.create
+  svc --> ui : 201 kế hoạch chờ bước 1
+end
+deactivate svc
+
+bql -> ui : "Duyệt" / "Từ chối"
+ui -> svc : POST /api/v1/maintenance-plans/{id}/approve\n{decision, reason}
+activate svc
+svc -> svc : quyền maintenance_plan.approve\n(người lập không được duyệt)
+svc -> db : khóa maintenance_plan FOR UPDATE
+alt từ chối thiếu lý do
+  svc --> ui : 422 REASON_REQUIRED
+else không còn chờ / ngày hiệu lực đã qua
+  svc --> ui : 409 PLAN_NOT_PENDING | EFFECTIVE_PASSED
+else từ chối
+  svc -> db : plan = rejected; audit maintenance_plan.reject
+  svc --> ui : 200 rejected
+else duyệt
+  svc -> db : ghi quyết định bước duyệt;\naudit maintenance_plan.approve
+  svc --> ui : 200 (còn chờ bước 2 hoặc approved)
+end
+deactivate svc
+
+opt công tắc BQT bật (còn bước 2)
+  bqt -> ui : "Duyệt bước 2"
+  ui -> svc : POST /api/v1/maintenance-plans/{id}/approve
+  activate svc
+  svc -> svc : quyền maintenance_plan.approve_bqt
+  svc -> db : chuỗi duyệt xong: plan = approved
+  deactivate svc
+end
+
+opt plan vừa approved và đến hạn hôm nay
+  svc -> db : INSERT maintenance_task, work_order\n(giao Kỹ thuật ít việc nhất)
+end
+svc --> ui : trạng thái kế hoạch
+@enduml

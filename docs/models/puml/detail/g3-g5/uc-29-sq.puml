@@ -1,0 +1,39 @@
+@startuml uc-29-sq
+!include ../_style.iuml
+hide footbox
+actor "Cư dân" as res
+boundary "Chi tiết phản ánh\n(TicketDetail)" as ui
+participant "TicketController\nTicketService" as tkt
+participant "TicketJobsService\n(Job worker)" as job
+participant "NotificationPort" as ntf
+database "PostgreSQL" as db
+
+alt cư dân đồng ý
+  res -> ui : Bấm "Xác nhận hoàn tất"
+  ui -> tkt : POST /api/v1/tickets/{id}/confirm
+  tkt -> db : khóa ticket
+  alt không còn Chờ xác nhận
+    tkt --> ui : 409 STATE_CONFLICT
+  else hợp lệ
+    tkt -> db : closed, reopen_until, đóng ticket con,\naudit ticket.confirm
+    tkt -> ntf : announce cho căn của ticket con
+    tkt --> ui : ticket đóng
+  end
+else cư dân không đạt (hoặc mở lại sau khi đóng)
+  res -> ui : Bấm "Chưa đạt", nêu lý do
+  ui -> tkt : POST /api/v1/tickets/{id}/reopen
+  alt đã đóng và quá reopen_until
+    tkt --> ui : 409 REOPEN_WINDOW_PASSED
+  else hợp lệ
+    tkt -> db : status reopened, lịch sử,\naudit ticket.reopen
+    tkt --> ui : ticket mở lại
+  end
+else không phản hồi
+  loop mỗi giờ (tối đa 200 ticket)
+    job -> db : ticket pending_confirm\ncó confirm_deadline_at <= hiện tại
+    job -> tkt : close(no_response)
+    tkt -> db : closed, reopen_until, đóng ticket con
+    tkt -> ntf : pushTicketUpdate (nếu đã bật)
+  end
+end
+@enduml

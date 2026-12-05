@@ -1,0 +1,38 @@
+@startuml uc-23-ad
+!include ../_style.iuml
+|u|Kế toán / Thủ quỹ / Trưởng BQL
+|bqt|Đại diện BQT
+|api|API pay và ops
+|u|
+start
+if (Vai trò xem?) then ([kế toán, thủ quỹ,\ntrưởng BQL])
+  :Mở "Công nợ", chọn tòa,
+  nhóm theo Căn, Kỳ hoặc Tòa;
+  |api|
+  :Tính tuổi nợ tại ngày hôm nay trong phạm vi:
+  chưa đến hạn, 1-30, 31-60, 61-90, trên 90 ngày;
+  note right: FR-PAY-10; thiếu quyền report.read: 403\nTổng tính trên mọi dòng, không chỉ trang đang xem
+  |u|
+  :Xem bảng, tải thêm theo trang (nhóm Căn);
+  :Chọn căn để xem lịch sử nợ theo kỳ
+  gắn với quan hệ cư trú;
+  if (Cần tệp?) then ([có])
+    :Ở "Báo cáo", xuất CSV
+    (cần report.read);
+    |api|
+    :Trả tệp CSV tổng hợp,
+    audit report.export;
+  else ([không])
+  endif
+else ([đại diện BQT])
+  |bqt|
+  :Mở "Báo cáo",
+  chọn "Công nợ theo tuổi nợ";
+  |api|
+  :Quyền report.read_summary:
+  chỉ trả tổng theo tòa;
+  |bqt|
+  :Xem số tổng, không thấy từng căn;
+endif
+stop
+@enduml

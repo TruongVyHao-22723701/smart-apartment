@@ -1,0 +1,50 @@
+@startuml uc-34-ad
+!include ../_style.iuml
+|job|Job mnt.overdue (hằng ngày)
+|api|API mnt
+|bql|Trưởng/phó BQL (A-04)
+|job|
+start
+if (Công việc due / assigned\nđã qua ngày hạn?) then ([quá hạn])
+  :Đặt overdue, ghi overdue_at một lần,
+  cảnh báo maintenance_overdue
+  cho BQL_HEAD và TECH;
+  note right: FR-MNT-07\nVẫn quét và nộp được sau đó
+else ([còn hạn])
+endif
+|bql|
+:Mở work order đã nộp, xem checklist,
+ảnh, phản ánh liên kết, ngoại lệ QR;
+if (Có nhà thầu thực hiện?) then ([có])
+  :Nhập tên nhà thầu, đính tệp biên bản;
+  |api|
+  :Lưu contractor_record,
+  audit contractor_record.write;
+  note right: FR-MNT-09, BR-728\nNhà thầu không có tài khoản
+else ([không])
+endif
+|bql|
+:Bấm "Xác nhận hoàn tất";
+|api|
+if (Work order đang submitted?) then ([chưa nộp / đã xác nhận])
+  :409 STATE_CONFLICT;
+  stop
+endif
+-> [đúng];
+:Work order = confirmed, công việc = done,
+chấp nhận ngoại lệ QR nếu có,
+audit work_order.confirm;
+note right: FR-MNT-05, FR-QR-03
+|bql|
+:Xem báo cáo tỷ lệ quá hạn
+theo khoảng ngày;
+|api|
+if (Khoảng ngày hợp lệ?) then ([sai])
+  :422 RANGE_INVALID;
+  stop
+endif
+-> [hợp lệ];
+:Trả tổng việc đến hạn, số từng quá hạn,
+tỷ lệ, số theo trạng thái;
+stop
+@enduml

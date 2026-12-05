@@ -12,6 +12,8 @@ Coordinator merge theo D-110 nới bởi D-137; bàn giao: `docs/plan/handoff-co
 
 DEP-02/03 (D-141): đã chạy thật trên VPS 05/12 (prepare → edge → seed online → deploy), hướng dẫn `ops/deploy/README.md`, `docs/plan/huong-dan-deploy-tu-dau.md`.
 
+- DIAG-B (05/12): 54 sơ đồ G3–G5 + PAY-01 ở PR #252, chờ coordinator merge; sau #249/#251 phải lấy `_style.iuml` của `main` và render lại (docs/plan/handoff-diag-b.md).
+
 ## Chờ người dùng
 - Xác nhận deploy prod `sha-6a6941588f7c`; xóa `/srv/sa/seed-prod.env`, `seed-staging.env` (sau khi cất mật khẩu) và tệp khóa/chứng chỉ trong Downloads;
 - Thiết bị thật (`L0B-11`, PoC-6): HTTPS demo, cài PWA, camera/QR trên Android và iPhone, Web Push;

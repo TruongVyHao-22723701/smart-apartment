@@ -1,0 +1,33 @@
+@startuml uc-30-sq
+!include ../_style.iuml
+hide footbox
+participant "TicketJobsService\n(Job worker)" as job
+actor "Điều phối viên /\nTrưởng-phó BQL" as staff
+boundary "TicketPage,\nAlertsPage" as ui
+participant "API tkt\nTicketService,\nTicketReportService" as tkt
+participant "API ntf\nAlertService" as ntf
+database "PostgreSQL" as db
+
+loop mỗi giờ (tkt.sla_check)
+  job -> db : ticket quá due_at, đang xử lý được
+  job -> ntf : raiseStaffAlert(ticket_overdue,\nADMIN_CSKH, BQL_HEAD)
+  ntf -> db : INSERT staff_alert\nON CONFLICT (dedupe_key) DO NOTHING
+end
+staff -> ui : Mở "Cảnh báo của tôi"
+ui -> ntf : GET /api/v1/me/alerts
+ntf --> ui : cảnh báo của tôi
+ui -> ntf : POST /api/v1/me/alerts/{id}/read
+staff -> ui : Lọc "Chỉ phản ánh quá hạn"
+ui -> tkt : GET /api/v1/tickets?overdue=true
+tkt -> db : lọc theo quyền và due_at
+tkt --> ui : danh sách
+staff -> ui : Chọn kỳ báo cáo
+ui -> tkt : GET /api/v1/reports/tickets?period=week|month
+alt không có quyền báo cáo
+  tkt --> ui : 403 FORBIDDEN
+else có quyền
+  tkt -> db : đếm theo ngày giờ Việt Nam
+  tkt --> ui : số liệu tổng hợp (không có mô tả)
+end
+ui --> staff : Hiện báo cáo
+@enduml

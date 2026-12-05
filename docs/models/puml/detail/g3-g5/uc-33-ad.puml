@@ -1,0 +1,53 @@
+@startuml uc-33-ad
+!include ../_style.iuml
+|tech|Kỹ thuật (A-08)
+|web|Web bảo trì
+|api|API mnt
+|tech|
+start
+:Mở "Việc bảo trì của tôi",
+vào "Quét QR thiết bị";
+if (Mã QR trên thiết bị đọc được?) then ([đọc được])
+  :Quét camera hoặc nhập chuỗi mã QR;
+  |api|
+  if (Mã còn hiệu lực, được giao việc,\nđúng thiết bị, đúng ca?) then ([sai])
+    :403 QR_SCAN_DENIED,
+    audit qr.asset_denied kèm lý do;
+    note right: FR-QR-02, EX-721
+    stop
+  endif
+else ([hỏng / mờ])
+  |tech|
+  :Chọn công việc, nhập mã thiết bị,
+  chụp ảnh tại thiết bị, "Mở checklist";
+  |api|
+  if (Đúng người, mã thiết bị, ca?) then ([sai])
+    :403 QR_SCAN_DENIED;
+    stop
+  endif
+  -> [đạt];
+  :Gắn ảnh, đánh dấu qr_exception;
+  note right: FR-QR-03, EX-722
+endif
+|api|
+:Work order: assigned → in_progress,
+audit qr.asset_scan;
+|tech|
+:Điền Đạt / Không đạt, chụp ảnh,
+gửi checklist;
+|web|
+:Tải ảnh lên POST /files;
+|api|
+if (Trả lời đủ mục, đủ ảnh bắt buộc?) then ([thiếu])
+  :422 CHECKLIST_INCOMPLETE
+  hoặc PHOTO_REQUIRED;
+  stop
+endif
+-> [đủ];
+:Lưu checklist_result; mỗi mục không đạt
+mở một phản ánh liên kết (category maintenance);
+note right: FR-MNT-04, FR-MNT-08
+:Work order và công việc = submitted,
+audit checklist.submit;
+stop
+@enduml

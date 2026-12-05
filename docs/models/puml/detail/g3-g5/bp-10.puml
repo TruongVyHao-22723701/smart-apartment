@@ -1,0 +1,58 @@
+@startuml bp-10
+!include ../_style.iuml
+|res|Cư dân (A-01…A-03)
+|staff|Hành chính / BQL (A-05, A-04)
+|x01|Người mang QR (X-01)
+|guard|Bảo vệ (A-09)
+|sys|Hệ thống
+|res|
+start
+if (Loại nhu cầu?) then ([khách / shipper])
+  :Tự tạo QR: hạn, số lượt, cổng;
+  note right: BR-744, BR-745
+else ([chuyển đồ / thi công])
+  :Gửi yêu cầu theo ngày, ca, cổng;
+  |staff|
+  if (Duyệt?) then ([không])
+    :Từ chối kèm lý do;
+    stop
+  endif
+  -> [duyệt];
+  |sys|
+  :Cấp QR theo ngày, ca, cổng;
+endif
+|res|
+:Chuyển QR cho người cần vào;
+note right: Thu hồi bởi người tạo hoặc\nTrưởng BQL (BR-748); chuyển đi thì tự thu hồi
+|x01|
+:Xuất trình QR tại chốt;
+|guard|
+if (Chốt có mạng?) then ([mất mạng])
+  :Ghi sổ giấy, nhập bù sau (EX-743);
+  |sys|
+  :Lưu nhật ký đánh dấu "nhập bù";
+  stop
+endif
+-> [có mạng];
+|guard|
+:Quét mã, đối chiếu tên khách và căn;
+note right: EX-744, EX-745
+if (Cho vào?) then ([bảo vệ từ chối])
+  |guard|
+  :Nhập lý do từ chối (BR-746);
+else ([chấp nhận])
+  |sys|
+  if (Còn hạn, còn lượt, đúng cổng,\nchưa thu hồi?) then ([không])
+    :Từ chối (EX-741, EX-742);
+  else ([đạt])
+    :Trừ một lượt, cho vào;
+  endif
+endif
+|sys|
+:Ghi nhật ký chốt; xóa sau 12 tháng;
+note right: BR-749, FR-QR-11
+|guard|
+:Khi ra: chỉ ghi nhận, không khóa;
+note right: BR-742, FR-QR-08\nKhông điều khiển thiết bị (BR-743)
+stop
+@enduml

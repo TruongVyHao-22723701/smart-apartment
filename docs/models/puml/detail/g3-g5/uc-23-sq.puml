@@ -1,0 +1,35 @@
+@startuml uc-23-sq
+!include ../_style.iuml
+hide footbox
+actor "Kế toán / Thủ quỹ /\nTrưởng BQL" as u
+actor "Đại diện BQT" as bqt
+boundary "Công nợ (DebtPage)\nBáo cáo (ReportsPage)" as ui
+participant "DebtController\nDebtService" as debt
+participant "OpsController\nReportService" as ops
+database "PostgreSQL" as db
+
+u -> ui : Chọn nhóm theo
+ui -> debt : GET /api/v1/reports/debt-aging\n?group_by&building_id&cursor
+alt thiếu quyền report.read
+  debt --> ui : 403
+else được phép
+  debt -> db : v_receivable_balance: nhóm tuổi nợ và tổng\n(cùng một câu lệnh)
+  debt --> ui : rows, totals, next_cursor
+end
+opt xem một căn
+  u -> ui : Chọn "Xem công nợ của căn"
+  ui -> debt : GET /api/v1/units/{id}/debt-history
+  debt -> db : khoản phải thu theo kỳ, quan hệ cư trú
+  debt --> ui : kỳ, còn nợ, cư trú lúc đó
+end
+bqt -> ui : Chọn "Công nợ theo tuổi nợ"
+ui -> ops : GET /api/v1/reports/debt-aging-summary
+ops -> db : tổng theo tòa
+ops --> ui : số tổng (không chi tiết căn)
+opt xuất tệp (report.read)
+  u -> ui : Bấm xuất CSV
+  ui -> ops : POST /api/v1/reports/{name}/export
+  ops -> db : đọc số liệu, audit report.export
+  ops --> ui : CSV
+end
+@enduml

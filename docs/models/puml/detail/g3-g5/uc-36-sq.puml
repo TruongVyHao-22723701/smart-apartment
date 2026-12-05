@@ -1,0 +1,50 @@
+@startuml uc-36-sq
+!include ../_style.iuml
+hide footbox
+actor "Cư dân" as res
+actor "Hành chính / BQL" as staff
+boundary "AccessPassPage\nmục MoveRequests" as ui
+participant "MoveRequestController\nMoveRequestService" as svc
+database "PostgreSQL" as db
+
+res -> ui : Bấm "Gửi yêu cầu"
+ui -> svc : POST /api/v1/move-requests\n(Idempotency-Key bắt buộc)
+activate svc
+alt tắt / không có quan hệ / ngày quá khứ / cổng lạ
+  svc --> ui : 409 QR_DISABLED | 404 | 422 VALIDATION
+else hợp lệ
+  svc -> db : INSERT move_request (pending);\naudit move_request.create
+  svc --> ui : 201 chờ duyệt
+end
+deactivate svc
+
+staff -> ui : Mở danh sách yêu cầu
+ui -> svc : GET /api/v1/move-requests
+svc --> ui : yêu cầu của tòa (không kèm mã QR)
+
+alt "Duyệt và cấp QR"
+  staff -> ui : Bấm duyệt
+  ui -> svc : POST /api/v1/move-requests/{id}/approve
+  activate svc
+  svc -> svc : quyền move_request.approve theo tòa
+  svc -> db : khóa theo căn, khóa move_request
+  alt không còn pending / tắt / ca đã qua
+    svc --> ui : 409 STATE_CONFLICT | QR_DISABLED\n422 WINDOW_PASSED
+  else hợp lệ
+    svc -> db : INSERT access_pass (active, token_hash);\nrequest = approved; audit move_request.approve
+    svc --> ui : 200 approved
+  end
+  deactivate svc
+else "Từ chối" kèm lý do
+  staff -> ui : Nhập lý do
+  ui -> svc : POST /api/v1/move-requests/{id}/reject
+  activate svc
+  svc -> db : request = rejected, reject_reason;\naudit move_request.reject
+  svc --> ui : 200 (không còn pending: 409)
+  deactivate svc
+end
+
+res -> ui : Mở lại trang
+ui -> svc : GET /api/v1/move-requests
+svc --> ui : trạng thái, lý do, mã QR\n(chỉ cư dân của căn, khi pass active)
+@enduml
