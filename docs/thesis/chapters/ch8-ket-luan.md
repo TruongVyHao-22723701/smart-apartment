@@ -25,7 +25,6 @@ Hệ thống Smart Apartment chạy trực tuyến trên dữ liệu tổng hợ
 Nhìn theo từng nhóm mục tiêu, kết quả và bằng chứng được tóm tắt ở [@tab:ket-qua].
 
 Bảng: Đối chiếu mục tiêu với kết quả {#tab:ket-qua}
-
 | Nhóm mục tiêu | Kết quả | Bằng chứng |
 |---|---|---|
 | Phân tích và mô hình hóa | SRS có 146 FR; mô hình UML, ERD và thiết kế qua Gate 1 đến Gate 4 | Chương 3, 4 |
