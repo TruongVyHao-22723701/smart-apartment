@@ -58,7 +58,6 @@ Người dùng có tài khoản được chia thành hai nhóm lớn. Nhóm cư 
 Phạm vi chức năng được chia thành lõi nghiệp vụ và các lớp công nghệ bổ sung, như trong [@tab:pham-vi]. Lõi nghiệp vụ được ưu tiên trước, vì các lớp QR, thanh toán và AI đều dựa trên dữ liệu mà lõi tạo ra.
 
 Bảng: Phạm vi chức năng của đề tài {#tab:pham-vi}
-
 | Nhóm | Nội dung | Mức hoàn thành |
 |---|---|---|
 | Lõi nghiệp vụ | Cư dân, căn hộ, xe và thẻ; phân quyền; chỉ số nước; thông báo phí; thu tiền, công nợ, điều chỉnh; phản ánh, sự cố khẩn; bảo trì; thông báo; tiện ích; nhật ký, báo cáo | Hoàn thành |
@@ -105,7 +104,6 @@ Về sản phẩm, hệ thống gồm một ứng dụng máy chủ viết bằn
 Quyển báo cáo gồm tám chương theo mẫu của Khoa, được tóm tắt trong [@tab:bo-cuc].
 
 Bảng: Bố cục các chương của quyển báo cáo {#tab:bo-cuc}
-
 | Chương | Tên chương | Nội dung chính |
 |---|---|---|
 | 1 | Giới thiệu | Bối cảnh, mục tiêu, phạm vi, phương pháp, kết quả |

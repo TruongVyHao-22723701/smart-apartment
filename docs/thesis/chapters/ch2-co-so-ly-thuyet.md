@@ -31,7 +31,6 @@ Về tổ chức, ban quản trị (BQT) đại diện cho chủ sở hữu, cò
 Công việc vận hành chung cư có thể chia thành sáu mảng liên kết với nhau, tóm tắt trong [@tab:mang-nv]. Ba mảng đầu tạo ra dữ liệu và dòng tiền chính, ba mảng sau hỗ trợ giao tiếp, an ninh và giám sát.
 
 Bảng: Các mảng nghiệp vụ quản lý vận hành chung cư {#tab:mang-nv}
-
 | Mảng | Công việc chính | Dữ liệu liên quan |
 |---|---|---|
 | Cư trú | Hồ sơ căn hộ, quan hệ cư trú, xe và thẻ | Căn hộ, cư dân, phương tiện |
@@ -66,7 +65,6 @@ Vì hệ thống chỉ chạy trên dữ liệu tổng hợp, nguyên tắc thi�
 Hệ thống chỉ ghi nhận việc BQL hướng dẫn cư dân đăng ký tạm trú, không thay thế thủ tục với cơ quan nhà nước. Thông báo phí được ghi rõ không phải hóa đơn thuế, vì hóa đơn điện tử, được quy định tại Nghị định 254/2026/NĐ-CP [@ref:nd254], nằm ngoài phạm vi đề tài. Các văn bản chính và phần chức năng liên quan được tổng hợp trong [@tab:phap-ly].
 
 Bảng: Văn bản pháp luật liên quan và chức năng chạm tới {#tab:phap-ly}
-
 | Văn bản | Lĩnh vực | Chức năng liên quan |
 |---|---|---|
 | VBHN 79/VBHN-VPQH (Luật Nhà ở hợp nhất) | Nhà ở | Phí quản lý, phí trông giữ xe, bảo trì |
@@ -139,7 +137,6 @@ Hệ thống web điển hình tách giao diện chạy trên trình duyệt v�
 Kiến trúc nguyên khối chia module (modular monolith) đóng gói ứng dụng thành một đơn vị triển khai nhưng chia mã bên trong thành các module có ranh giới và giao diện rõ ràng. Newman chỉ ra rằng vi dịch vụ giải quyết bài toán triển khai và mở rộng độc lập, nhưng kéo theo chi phí vận hành và nhất quán dữ liệu phân tán [@ref:newman]. [@tab:kien-truc] so sánh ba lựa chọn theo các tiêu chí quan trọng với đề tài.
 
 Bảng: So sánh ba kiểu tổ chức ứng dụng {#tab:kien-truc}
-
 | Tiêu chí | Nguyên khối thường | Nguyên khối chia module | Vi dịch vụ |
 |---|---|---|---|
 | Triển khai | Đơn giản | Đơn giản | Phức tạp, nhiều dịch vụ |
