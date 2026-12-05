@@ -73,6 +73,7 @@ Table unit {
   indexes {
     (building_id, code) [unique]
     (building_id, floor)
+    (id, building_id) [unique, name: 'unit_id_building_key']
   }
   Note: 'FR-RES-01, FR-RES-07: nợ gắn Căn hộ.'
 }
@@ -83,6 +84,7 @@ Table person {
   phone varchar(30) [note: 'PII:direct']
   email varchar(200) [note: 'PII:direct']
   created_at timestamptz [not null, default: `now()`]
+  created_by bigint
   Note: 'BR-103. Tách khỏi tài khoản và quan hệ cư trú. Dữ liệu tổng hợp (D-022).'
 }
 
@@ -118,7 +120,7 @@ Table residency {
 Table user_account {
   id bigint [pk, increment]
   person_id bigint [not null, unique]
-  login_id varchar(100) [not null, unique, note: 'PII:indirect; so khớp không phân biệt hoa thường (citext/lower index)']
+  login_id varchar(100) [not null, note: 'PII:indirect; so khớp không phân biệt hoa thường (citext/lower index)']
   password_hash varchar(255) [not null, note: 'SECRET: băm chậm có muối; không bao giờ log']
   status account_status [not null, default: 'active']
   failed_count integer [not null, default: 0, note: 'khóa tạm lưu DB (ADR-P04, NFR-01)']
@@ -127,6 +129,9 @@ Table user_account {
   must_change_password boolean [not null, default: false, note: 'CR-004 (D-107): bật khi Quản trị HT đặt lại mật khẩu hoặc tạo tài khoản; khi bật chỉ được đổi mật khẩu/đăng xuất/xem phiên']
   created_by bigint
   created_at timestamptz [not null, default: `now()`]
+  indexes {
+    (`lower(login_id)`) [unique, name: 'user_account_login_id_key']
+  }
   Note: 'FR-AUTH-01, NFR-01. Ngưỡng/thời gian khóa là cấu hình (SR-03). Ràng buộc: UNIQUE chỉ mục lower(login_id); CHECK failed_count >= 0 (CR-003 A4).'
 }
 
@@ -150,6 +155,7 @@ Table role_assignment {
   indexes {
     (user_id, valid_to)
     (role_code, building_id)
+    (unit_id) [name: 'role_assignment_unit_idx', note: 'partial: WHERE unit_id IS NOT NULL']
   }
   Note: 'FR-AUTH-02, FR-AUTH-07. Thay đổi ghi audit_log. Role RESIDENT: quyền thực tế suy từ residency hiệu lực, không từ scope. CHECK hình dạng theo scope: global ⇒ không tòa/căn; building ⇒ có tòa, không căn; unit ⇒ có căn.'
 }
@@ -202,6 +208,7 @@ Table vehicle {
     (unit_id, status)
     (plate_no)
     (building_id, vehicle_type, status)
+    (`regexp_replace(upper(plate_no), '[^A-Z0-9]', '', 'g')`) [name: 'vehicle_plate_norm_idx']
   }
   Note: 'FR-RES-11, 13, 14. Đếm xe tại ngày chốt kỳ = valid_from <= cutoff AND (valid_to IS NULL OR valid_to >= cutoff) AND status in (active, ended).'
 }
@@ -220,6 +227,8 @@ Table card {
   indexes {
     (building_id, card_no) [unique]
     (residency_id, status)
+    (replaces_card_id) [unique, name: 'card_replaces_key']
+    (vehicle_id) [name: 'card_vehicle_idx']
   }
   Note: 'BR-604: chỉ là bản ghi, không điều khiển thiết bị.'
 }
@@ -227,9 +236,8 @@ Table card {
 Ref: building.project_id > project.id
 Ref: unit.building_id > building.id
 Ref: residency.person_id > person.id
-Ref: residency.unit_id > unit.id
-Ref: residency.building_id > building.id
-Ref: residency.replaces_residency_id - residency.id
+Ref: residency.(unit_id, building_id) > unit.(id, building_id)
+Ref: residency.replaces_residency_id > residency.id
 Ref: residency.created_by > user_account.id
 Ref: residency.approved_by > user_account.id
 Ref: user_account.person_id - person.id
@@ -240,10 +248,13 @@ Ref: role_assignment.unit_id > unit.id
 Ref: role_assignment.granted_by > user_account.id
 Ref: auth_session.user_id > user_account.id
 Ref: vehicle.residency_id > residency.id
-Ref: vehicle.unit_id > unit.id
+Ref: vehicle.(unit_id, building_id) > unit.(id, building_id)
 Ref: card.residency_id > residency.id
 Ref: card.vehicle_id > vehicle.id
 Ref: card.replaces_card_id - card.id
+Ref: card.(unit_id, building_id) > unit.(id, building_id)
+Ref: person.created_by > user_account.id
+Ref: vehicle.created_by > user_account.id
 
 TableGroup space_people_iam {
   project

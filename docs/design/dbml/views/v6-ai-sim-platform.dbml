@@ -27,8 +27,8 @@ Enum flag_status {
 }
 
 Enum flag_conclusion {
-  true_positive
-  false_positive
+  confirmed
+  false_alarm
   unknown
 }
 
@@ -44,7 +44,10 @@ Table kb_document {
   title varchar(200) [not null]
   owner_user_id bigint [not null, note: 'chủ nội dung']
   scope_building_id bigint [note: 'null = toàn dự án (kiểm quyền xem FR-AI-07)']
-  created_at timestamptz [not null, default: `now()`]
+  created_at timestamptz [not null]
+  indexes {
+    (scope_building_id) [name: 'kb_document_building_idx']
+  }
   Note: 'FR-AI-10.'
 }
 
@@ -55,13 +58,15 @@ Table kb_document_version {
   body text [not null]
   body_tsv tsvector [note: 'FTS tiếng Việt/simple; chỉ mục GIN']
   status kb_status [not null, default: 'draft']
-  effective_from date
+  effective_from date [not null]
   effective_to date
+  created_by bigint [not null]
   approved_by bigint
   approved_at timestamptz
   indexes {
     (document_id, version_no) [unique]
     (status, effective_from)
+    (body_tsv) [name: 'kb_version_fts_idx', note: 'gin']
   }
   Note: 'FR-AI-07/10: A2 chỉ dùng status=approved và trong khoảng hiệu lực. Nội dung đã duyệt không sửa; sửa = phiên bản mới.'
 }
@@ -76,14 +81,15 @@ Table ai_suggestion {
   suggested_priority varchar(20)
   confidence numeric(5,4) [note: 'null với baseline không có độ tin cậy; hiển thị theo ngưỡng (FR-AI-05)']
   shown boolean [not null, default: true]
+  urgent_hint boolean [not null, default: false, note: 'FR-AI-03: cảnh báo có dấu hiệu khẩn; AI không tự đặt mức khẩn (BR-753)']
   human_category varchar(40)
   human_priority varchar(20)
   decided_by bigint
   decided_at timestamptz
   created_at timestamptz [not null, default: `now()`]
   indexes {
-    (ticket_id)
     (created_at)
+    (ticket_id, engine) [unique, name: 'ai_suggestion_one_per_engine']
   }
   Note: 'FR-AI-01..06. Quyết định cuối của người; ticket chỉ đổi khi người xác nhận.'
 }
@@ -104,6 +110,7 @@ Table anomaly_flag {
   indexes {
     (building_id, status)
     (reading_id)
+    (building_id, rule_code, `COALESCE(reading_id, 0)`, `COALESCE(unit_id, 0)`, `(params_snapshot ->> 'period_code')`) [unique, name: 'anomaly_flag_dedupe_uq']
   }
   Note: 'FR-AI-12..15. CHECK status=closed => conclusion NOT NULL. Nhãn "cần kiểm tra", không là kết luận rò rỉ.'
 }
@@ -139,31 +146,6 @@ Table ai_usage_log {
     (feature, at)
   }
   Note: '[APPEND-ONLY] Siêu dữ liệu, không lưu nội dung (ADR-P15 #11, NFR-11).'
-}
-
-Table iot_device {
-  id bigint [pk, increment]
-  building_id bigint [not null]
-  device_code varchar(50) [not null, unique]
-  unit_id bigint
-  last_seen_at timestamptz
-  state varchar(20) [not null, default: 'unknown', note: 'unknown, normal, fault (FR-SIM-04)']
-  data_origin data_origin [not null, default: 'simulated']
-}
-
-Table iot_event {
-  id bigint [pk, increment]
-  event_id varchar(80) [not null, unique, note: 'chống xử lý trùng (FR-SIM-02, ADR-P05)']
-  device_id bigint [not null]
-  event_type varchar(40) [not null]
-  payload jsonb [not null]
-  occurred_at timestamptz [not null]
-  received_at timestamptz [not null, default: `now()`]
-  data_origin data_origin [not null, default: 'simulated']
-  indexes {
-    (device_id, occurred_at)
-  }
-  Note: '[APPEND-ONLY] Đợt 5. Gắn nguồn = giả lập (FR-SIM-03).'
 }
 
 Table approval_request {
@@ -229,7 +211,6 @@ Table job_queue {
   id bigint [pk, increment]
   kind varchar(50) [not null, note: 'notify.deliver, notify.remind, fee.generate, maintenance.generate, ticket.overdue, retention.sweep, ai.a3.run, ticket.autoclose, residency.apply_end, residency.sweep_end (AF-006), alert.generate (AF-011)']
   payload jsonb [not null]
-  requested_by bigint [note: 'người khởi tạo (null = hệ thống/cron); quyền xem GET /jobs/{id}; thay khóa requested_by trong payload (D-103, CR-003 B5)']
   parent_job_id bigint [note: 'PROPOSAL rev.3 (SEQ-F1): job con trỏ job cha (fee.generate chunk ~50 căn); GET /jobs/{cha} tổng hợp từ con']
   dedupe_key varchar(150) [unique, note: 'chống tạo việc trùng; consumer idempotent. Quy ước chứa slot/kỳ (SEQ-F5): cron:<kind>:<slot>, fee.generate:{batch}:{version} (cha), fee.generate:{batch}:{version}:{chunk} (con). Không xóa dòng done trước hạn khử trùng (retention cấu hình): xóa dòng done = mất chống trùng']
   run_at timestamptz [not null, default: `now()`]
@@ -248,7 +229,7 @@ Table job_queue {
     (locked_until) [name: 'ix_job_reaper', note: 'partial: WHERE status = running — reaper trả job hết lease về queued/dead (SEQ-F3)']
     (parent_job_id, status)
   }
-  Note: 'ADR-P07: hàng đợi/outbox trong PostgreSQL, claim bằng FOR UPDATE SKIP LOCKED; INSERT cùng giao dịch nghiệp vụ. Không chứa PII trong payload (dùng id). CHECK: payload là object JSON; attempts >= 0; max_attempts >= 1; status=running ⇔ có locked_by/locked_until; finished_at đặt ⇔ status in (done, failed, dead) (CR-003 A4).'
+  Note: 'ADR-P07: hàng đợi/outbox trong PostgreSQL, claim bằng FOR UPDATE SKIP LOCKED; INSERT cùng giao dịch nghiệp vụ. Không chứa PII trong payload (dùng id). CHECK: payload là object JSON; attempts >= 0; max_attempts >= 1; status=running ⇔ có locked_by/locked_until; finished_at đặt ⇔ status in (done, failed, dead) (CR-003 A4). Người khởi tạo job nằm trong payload.requested_by; cột riêng theo CR-003 B5 (D-097) chưa có migration.'
 }
 
 Table idempotency_key {
@@ -260,6 +241,9 @@ Table idempotency_key {
   response_body jsonb
   created_at timestamptz [not null, default: `now()`]
   expires_at timestamptz [not null]
+  indexes {
+    (expires_at) [name: 'idempotency_key_expires_idx']
+  }
   Note: 'Phát lại kỹ thuật (retry/mạng) trả đúng kết quả cũ; khác trùng nghiệp vụ FR-PAY-06. Cùng key khác request_hash = 422. PROPOSAL (AF-023): key là PK toàn cục (giữ nguyên); replay CHỈ khi cùng user_id + endpoint chuẩn hóa (method + route kèm id đối tượng) + request_hash, kiểm ở service trước khi trả response_body; sai ⇒ 422 IDEMPOTENCY_MISMATCH, không lộ response_body. Cân nhắc khóa tổng hợp (key, user_id, endpoint) đã bị loại. payment_txn.idempotency_key UNIQUE chỉ là lớp dự phòng.'
 }
 
@@ -290,6 +274,7 @@ Table attachment {
   role varchar(30)
   indexes {
     (owner_type, owner_id)
+    (file_id) [unique, name: 'attachment_file_id_key']
   }
   Note: 'Liên kết đa hình tới tệp (không FK tới owner; kiểm ở service). FR-NTF-07, FR-TKT-01.'
 }
@@ -309,18 +294,23 @@ Table meter_reading [headercolor: #888888] {
   Note: 'tham chiếu - bảng thuộc hình khác'
 }
 
+Table unit [headercolor: #888888] {
+  id bigint [pk]
+  Note: 'tham chiếu - bảng thuộc hình khác'
+}
+
 Ref: approval_request.building_id > building.id
 Ref: job_queue.parent_job_id > job_queue.id
-Ref: attachment.file_id > file_object.id
+Ref: attachment.file_id - file_object.id
 Ref: kb_document_version.document_id > kb_document.id
 Ref: ai_suggestion.ticket_id > ticket.id
 Ref: anomaly_flag.reading_id > meter_reading.id
 Ref: anomaly_flag.building_id > building.id
-Ref: iot_device.building_id > building.id
-Ref: iot_event.device_id > iot_device.id
 Ref: audit_log.building_id > building.id
-Ref: audit_log.corrects_audit_id - audit_log.id
+Ref: audit_log.corrects_audit_id > audit_log.id
 Ref: master_data_change.building_id > building.id
+Ref: anomaly_flag.unit_id > unit.id
+Ref: kb_document.scope_building_id > building.id
 
 TableGroup ai_sim_platform {
   kb_document
@@ -329,8 +319,6 @@ TableGroup ai_sim_platform {
   anomaly_flag
   ai_control_event
   ai_usage_log
-  iot_device
-  iot_event
   approval_request
   audit_log
   master_data_change

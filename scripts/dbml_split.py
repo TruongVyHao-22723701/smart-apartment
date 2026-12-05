@@ -11,7 +11,7 @@ VIEWS = {
  'v3-payment': ['payment'],
  'v4-ticket-maintenance': ['ticket', 'maintenance'],
  'v5-access-notify-amenity': ['access', 'notify', 'amenity'],
- 'v6-ai-sim-platform': ['ai', 'sim', 'platform', 'files'],
+ 'v6-ai-sim-platform': ['ai', 'platform', 'files'],  # nhóm sim đã bỏ (S20 cắt, D-117); giữ tên tệp
 }
 lines = SRC.read_text(encoding='utf8').split('\n')
 tables, enums, i = {}, {}, 0
@@ -23,7 +23,8 @@ while i < len(lines):
         (tables if m.group(1) == 'Table' else enums)[m.group(2)] = lines[i:j + 1]
         i = j
     i += 1
-refs = [re.match(r'Ref: (\w+)\.(\w+) ([<>-]) (\w+)\.(\w+)', l).groups() for l in lines if l.startswith('Ref:')]
+# cột có thể là một tên hoặc khóa ghép "(unit_id, building_id)"
+refs = [re.match(r'Ref: (\w+)\.(\([^)]*\)|\w+) ([<>-]) (\w+)\.(\([^)]*\)|\w+)', l).groups() for l in lines if l.startswith('Ref:')]
 groups = {}
 for m in re.finditer(r'^TableGroup (\w+) \{\n(.*?)\n\}', '\n'.join(lines), re.M | re.S):
     groups[m.group(1)] = m.group(2).split()
@@ -37,7 +38,7 @@ for name, gs in VIEWS.items():
     stubs = {}
     for a, ac, op, b, bc in rs:
         for t, c in ((a, ac), (b, bc)):
-            if t not in inview: stubs.setdefault(t, set()).add(c)
+            if t not in inview: stubs.setdefault(t, set()).update(re.findall(r'\w+', c))
     out = [f'// Hình {name} - SINH TỰ ĐỘNG từ smart-apartment.dbml bằng scripts/dbml_split.py. Không sửa tay.', '']
     body = []
     for t in inview: body += tables[t] + ['']

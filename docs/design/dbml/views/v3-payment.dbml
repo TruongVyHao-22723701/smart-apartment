@@ -55,6 +55,8 @@ Table receivable {
   indexes {
     (unit_id, period_id)
     (building_id, due_date)
+    (id, unit_id) [unique, name: 'receivable_id_unit_key']
+    (unit_id, due_date, id) [name: 'receivable_unit_due_idx']
   }
   Note: '[APPEND-ONLY] Số còn nợ = SUM(ledger_entry.amount_vnd) theo receivable (view v_receivable_balance). Không lưu số còn nợ để tránh lệch.'
 }
@@ -84,6 +86,9 @@ Table payment_txn {
     (dup_fingerprint)
     (reverses_txn_id)
     (building_id, recorded_at)
+    (reverses_txn_id) [unique, name: 'payment_txn_reverses_key', note: 'partial: WHERE kind = \'reversal\'']
+    (statement_line_id) [unique, name: 'payment_txn_statement_line_key', note: 'partial: WHERE statement_line_id IS NOT NULL']
+    (`lower(btrim(reference_no))`) [name: 'payment_txn_reference_idx']
   }
   Note: '[APPEND-ONLY] FR-PAY-01..06, 08, 15. Không UPDATE/DELETE (BR-406). CHECK (kind=reversal) => reverses_txn_id NOT NULL.'
 }
@@ -98,6 +103,7 @@ Table payment_assignment {
   assigned_at timestamptz [not null, default: `now()`]
   indexes {
     txn_id [unique]
+    (unit_id) [name: 'payment_assignment_unit_idx']
   }
   Note: '[APPEND-ONLY] Gán giao dịch chưa định danh vào căn (FR-PAY-04); sau đó mới sinh ledger_entry.'
 }
@@ -114,6 +120,8 @@ Table payment_payer_link {
   indexes {
     (txn_id, status)
     (person_id, status)
+    (txn_id) [unique, name: 'payment_payer_link_approved_key', note: 'partial: WHERE status = \'approved\'']
+    (txn_id, person_id) [unique, name: 'payment_payer_link_open_key', note: 'partial: WHERE status IN (\'pending\', \'approved\')']
   }
   Note: 'Liên kết giao dịch ↔ người nộp, BQL xác minh qua approval_request (CR-001 RES-16, D-070, D-077). Thay cho cột payment_txn.payer_person_id trong CR vì payment_txn là chỉ-thêm (không UPDATE được sau khi ghi).'
 }
@@ -141,6 +149,8 @@ Table adjustment {
     (target_receivable_id)
     (target_txn_id)
     (source_correction_id, origin_period_id) [unique, note: 'partial: WHERE source_correction_id IS NOT NULL — mỗi đính chính ghi tối đa một lần mỗi kỳ gốc (FR-MTR-09)']
+    (building_id, status, id) [name: 'adjustment_building_status_idx']
+    (origin_period_id, status) [name: 'adjustment_origin_status_idx']
   }
   Note: 'SEQ-F6 (xác nhận, không thêm cột): move_payment gồm đảo giao dịch gốc + ghi lại sang căn đúng, cùng một adjustment; hai nhóm ledger_entry nối bằng ledger_entry.adjustment_id, người đề nghị/duyệt bằng approval_request (subject_type=adjustment). FR-PAY-11..17. Quy trình mutable; hiệu lực tài chính chỉ qua ledger_entry sinh khi duyệt. Duyệt qua approval_request.'
 }
@@ -160,11 +170,13 @@ Table ledger_entry {
   posted_by bigint [not null]
   posted_at timestamptz [not null, default: `now()`]
   indexes {
-    (unit_id, account)
+    (unit_id, account, id)
     (receivable_id)
     (txn_id)
     (adjustment_id)
     (building_id, posted_at)
+    (receivable_id) [unique, name: 'ledger_entry_charge_key', note: 'partial: WHERE entry_type = \'charge\'']
+    (reverses_entry_id) [unique, name: 'ledger_entry_reverses_key', note: 'partial: WHERE reverses_entry_id IS NOT NULL']
   }
   Note: '''[APPEND-ONLY] Sổ cái duy nhất của công nợ và Dư có (INV-4, INV-7). Phân bổ (Alloc) = các dòng entry_type=allocation của một txn_id (không có bảng riêng). Ghi cùng giao dịch DB với payment_txn/adjustment và audit_log.'''
 }
@@ -172,8 +184,12 @@ Table ledger_entry {
 Table statement_import {
   id bigint [pk, increment]
   file_id bigint [not null]
+  building_id bigint [not null, note: 'cột phạm vi tòa: một lần nhập thuộc một tòa']
   imported_by bigint [not null]
   imported_at timestamptz [not null, default: `now()`]
+  indexes {
+    (file_id) [unique, name: 'statement_import_file_key']
+  }
   Note: 'FR-PAY-07: nhập sao kê thủ công; adapter ngân hàng mô phỏng.'
 }
 
@@ -186,7 +202,28 @@ Table statement_line {
   suggested_unit_id bigint
   status varchar(20) [not null, default: 'unmatched', note: 'unmatched, suggested, confirmed, ignored']
   confirmed_txn_id bigint
+  indexes {
+    (import_id, id) [name: 'statement_line_import_idx']
+  }
   Note: 'Gợi ý ghép; chỉ người xác nhận mới ghi giao dịch (FR-PAY-07).'
+}
+
+Table debt_reminder {
+  id bigint [pk, increment]
+  unit_id bigint [not null]
+  building_id bigint [not null, note: 'cột phạm vi tòa']
+  anchor_due_date date [not null, note: 'hạn của khoản quá hạn cũ nhất lúc nhắc']
+  stage_days integer [not null, note: 'mốc ngày sau hạn; CHECK >= 0']
+  overdue_vnd bigint [not null, note: 'CHECK > 0']
+  outstanding_vnd bigint [not null, note: 'CHECK >= overdue_vnd']
+  announcement_id bigint [note: 'thông báo đã gửi; không có FK trong CSDL']
+  sent_on date [not null]
+  created_at timestamptz [not null, default: `now()`]
+  indexes {
+    (unit_id, anchor_due_date, stage_days) [unique, name: 'debt_reminder_once_key']
+    (building_id, sent_on) [name: 'debt_reminder_building_idx', note: 'sent_on DESC']
+  }
+  Note: '[APPEND-ONLY] FR-PAY-09: nhắc nợ đã gửi, mỗi (căn, hạn, mốc) một lần; không tự cắt dịch vụ.'
 }
 
 Table payment_intent {
@@ -248,6 +285,7 @@ Table payment_gateway_setting {
 
 Table unit [headercolor: #888888] {
   id bigint [pk]
+  building_id bigint
   Note: 'tham chiếu - bảng thuộc hình khác'
 }
 
@@ -286,21 +324,21 @@ Table building [headercolor: #888888] {
   Note: 'tham chiếu - bảng thuộc hình khác'
 }
 
-Ref: receivable.unit_id > unit.id
+Ref: receivable.(unit_id, building_id) > unit.(id, building_id)
 Ref: receivable.period_id > billing_period.id
 Ref: receivable.fee_type_id > fee_type.id
 Ref: receivable.notice_line_id - fee_notice_line.id
-Ref: payment_txn.unit_id > unit.id
+Ref: payment_txn.(unit_id, building_id) > unit.(id, building_id)
 Ref: payment_txn.reverses_txn_id - payment_txn.id
 Ref: payment_txn.statement_line_id - statement_line.id
 Ref: payment_assignment.txn_id - payment_txn.id
 Ref: payment_assignment.unit_id > unit.id
-Ref: adjustment.unit_id > unit.id
+Ref: adjustment.(unit_id, building_id) > unit.(id, building_id)
 Ref: adjustment.target_notice_id > fee_notice.id
 Ref: adjustment.target_receivable_id > receivable.id
 Ref: adjustment.target_txn_id > payment_txn.id
-Ref: ledger_entry.unit_id > unit.id
-Ref: ledger_entry.receivable_id > receivable.id
+Ref: ledger_entry.(unit_id, building_id) > unit.(id, building_id)
+Ref: ledger_entry.(receivable_id, unit_id) > receivable.(id, unit_id)
 Ref: ledger_entry.txn_id > payment_txn.id
 Ref: ledger_entry.adjustment_id > adjustment.id
 Ref: ledger_entry.reverses_entry_id - ledger_entry.id
@@ -309,12 +347,21 @@ Ref: statement_line.import_id > statement_import.id
 Ref: adjustment.source_correction_id > meter_reading_correction.id
 Ref: payment_payer_link.txn_id > payment_txn.id
 Ref: payment_payer_link.person_id > person.id
-Ref: payment_intent.unit_id > unit.id
+Ref: payment_intent.(unit_id, building_id) > unit.(id, building_id)
 Ref: payment_intent.period_id > billing_period.id
 Ref: payment_intent.paid_txn_id > payment_txn.id
 Ref: provider_event.intent_id > payment_intent.id
 Ref: provider_event.building_id > building.id
 Ref: provider_event.txn_id - payment_txn.id
+Ref: adjustment.booking_period_id > billing_period.id
+Ref: adjustment.origin_period_id > billing_period.id
+Ref: adjustment.(target_receivable_id, unit_id) > receivable.(id, unit_id)
+Ref: debt_reminder.building_id > building.id
+Ref: debt_reminder.unit_id > unit.id
+Ref: payment_txn.building_id > building.id
+Ref: statement_import.building_id > building.id
+Ref: statement_line.confirmed_txn_id > payment_txn.id
+Ref: statement_line.suggested_unit_id > unit.id
 
 TableGroup payment {
   receivable
@@ -325,6 +372,7 @@ TableGroup payment {
   ledger_entry
   statement_import
   statement_line
+  debt_reminder
   payment_intent
   provider_event
   payment_gateway_setting
