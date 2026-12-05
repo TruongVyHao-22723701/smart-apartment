@@ -1,34 +1,59 @@
-# Bàn giao điều phối THESIS-01 (viết quyển khóa luận) — 05/12/2026 tối
+# Bàn giao điều phối THESIS-01 (viết quyển khóa luận) — 05/12/2026, bản 2
 
-**Mục tiêu:** một tệp Word theo mẫu Khoa (`docs/thesis/template/mau-kltn-is.docx`), đủ sơ đồ, đủ mọi thứ đã làm, văn
-theo rubric của Khoa + skill `humanizer`. Kế hoạch, quy ước Markdown, phân công: `docs/thesis/PLAN.md` (đã merge, #258).
+**Mục tiêu:** một tệp Word theo mẫu Khoa (`docs/thesis/template/mau-kltn-is.docx`), giọng khóa luận học thuật, đủ sơ đồ và
+màn hình, văn theo rubric của Khoa + skill `humanizer`. Kế hoạch và quy ước: `docs/thesis/PLAN.md`, **đọc §0 trước tiên**
+(hướng viết mới người dùng chốt 05/12/2026).
 
-## Đã xong
-- Online: staging + prod chạy `sha-170cdd6a04b1` (QA-50 + L-14), ready 200; STATE cập nhật (#257). #254, #255 đã merge.
-- Skill `humanizer` (github.com/blader/humanizer, MIT, chỉ SKILL.md) cài ở `.claude/skills/humanizer` (#258).
-- Script Word: `scripts/thesis/build_docx.py` + `render.mjs` — PR #259 (`claude/thesis-build`), CI đang chạy, **chưa merge**.
-  Chạy: `python scripts/thesis/build_docx.py` → `docs/thesis/build/khoa-luan.docx` (gitignore). In WARN cho nhãn/tài liệu/ảnh
-  thiếu và số `[[TODO]]`. Phụ lục tự chèn 160 sơ đồ chi tiết. Đã thử với chương mẫu (13 MB); chưa mở bằng Word.
-- Ba session viết đang chạy (Sonnet high, mỗi session worktree + PR riêng, file tách biệt):
-  - W1 `local_9c698ccb-010e-4e3e-8e1a-f7b1587eb6ec`: chương 1–3 (+ `refs/w1.md`, `abbr/w1.md`).
-  - W2 `local_608347a6-6b58-4ff7-977b-741091256309`: chương 4–5.
-  - W3 `local_a12d4805-6dad-4cd0-b9e5-fb87ab923e62`: chương 6–8, `back/phu-luc.md`, `back/nhat-ky.md`, ảnh màn hình.
+## Trạng thái
+- Script Word đã merge (#259): `python scripts/thesis/build_docx.py` → `docs/thesis/build/khoa-luan.docx` (gitignore). In WARN
+  cho nhãn/tài liệu/ảnh thiếu và đếm `[[TODO]]`. Phụ lục tự chèn 160 sơ đồ chi tiết. Đã kiểm cấu trúc bằng Python: zip/XML hợp
+  lệ, không thiếu liên kết ảnh, lề 3/3/3,5/2 cm đúng mẫu, có 3 field TOC, `updateFields` bật. Chưa ai mở bằng Word (máy không có
+  Word/LibreOffice). Hình phụ lục ghi «Hình PL.n» tĩnh (không vào danh mục hình, chủ ý).
+- Bản nháp đầu đã viết xong, PR mở, **chưa merge, CHƯA ĐẠT** theo PLAN §0 (kiểu nhật ký kỹ thuật, nhiều mã D-xxx, dài):
+  | PR | Nhánh | Nội dung | Số từ (≈ trang, 280 từ/trang) | Mã D-xxx |
+  |---|---|---|---|---|
+  | #260 | `claude/thesis-w1-82b932` | ch1, ch2, ch3 | 2960 (~11), 4519 (~16), 8725 (~31) | 4, 6, 9 |
+  | #261 | `claude/thesis-w2-85dbe7` | ch4, ch5 | 10913 (~39), 4686 (~17) | 20, 20 |
+  | #262 | `claude/thesis-w3-85c617` | ch6, ch7, ch8, phụ lục, nhật ký, 12 SVG | 3386 (~12), 4019 (~14), 1532 (~5,5) | 25, 8, 10 |
+  Mục tiêu trang ở PLAN §5. Ngoài D-xxx còn các mã khác (S01…, QA-, L-, PR) phải bỏ.
+- Bằng chứng thu thập yêu cầu thật trong repo (để viết trung thực): một khảo sát ban quản lý, 1 người trả lời (trưởng/phó BQL,
+  5–10 năm), gửi 17/10/2026 (`research/gptwork-synthesis/01-source-inventory.md:28`); không phỏng vấn
+  (`docs/analysis/business-domain-and-boundary-v0.1.md:5`, SRS C-5). Có thêm tài liệu quy trình do nhân viên BQL cung cấp (S02).
 
-## Việc còn lại (coordinator mới)
-1. Merge #259 khi CI xanh (`gh pr checks 259`).
-2. Khi W1–W3 mở PR: kiểm nhanh (đúng quy ước PLAN §2, rubric §3, `trace_lint` 0 ERROR, không bịa số), merge từng PR (chỉ docs,
-   file tách biệt nên không cần `sync:main`). Nếu một session dừng giữa chừng, gửi tiếp việc qua `SendMessage` tới id của nó.
-3. Viết phần đầu (sau khi có chương): `docs/thesis/front/abstract-en.md` (EN, 1 trang + Keywords), `tom-tat.md` (VN, 1 trang +
-   Từ khóa), `loi-cam-on.md`. Thêm viết tắt chung vào `abbr/coord.md` nếu thiếu (bảng phải > 10 mục, xếp A–Z tự động).
-4. Build Word, sửa mọi WARN (nhãn `[@fig:]` sai, `ref:` chưa khai, ảnh thiếu), đọc lướt câu chuyển tiếp giữa các chương, chạy
-   humanizer lượt cuối trên đoạn mở/kết mỗi chương. Gửi tệp `.docx` cho người dùng (SendUserFile) kèm lưu ý: mở Word → Ctrl+A → F9
-   để cập nhật mục lục, danh mục hình/bảng và số caption.
-5. Hỏi người dùng tên GVHD (đang là `[[GVHD]]` trong `CONFIG` của `build_docx.py`), và danh sách `[[TODO]]` còn lại.
+## Quyết định người dùng 05/12/2026
+1. Chương thu thập yêu cầu **chỉ đưa khảo sát ban quản lý**; **không viết** về các ứng dụng HomeID/SaLink/Sity.
+2. **Không trích** báo cáo do ChatGPT/Gemini tạo làm tài liệu tham khảo.
+3. Bỏ mã nội bộ, bỏ kể từng phiên/lát; chương 6 kể chức năng chính kèm màn hình; chương 7 tóm kết quả đánh giá; FR đầy đủ
+   vào phụ lục. Khóa luận vẫn nhiều trang (PLAN §5).
+4. Người dùng chuyển sang tài khoản khác làm tiếp: phiên mới đọc tệp này, không dựa vào các session cũ.
+
+## Việc còn lại
+1. Viết lại theo PLAN §0 trên chính ba nhánh PR (mỗi nhánh một người viết, tệp tách biệt), hoặc gộp về một nhánh rồi một
+   phiên viết lại tuần tự để giọng thống nhất. Đề xuất: ba phiên song song (W1: ch1–3, W2: ch4–5, W3: ch6–8 + phụ lục), mỗi
+   phiên checkout đúng nhánh PR cũ, viết lại, push, cập nhật PR. Cho phiên đọc PLAN §0, §2–§5 và skill `humanizer`.
+2. Câu hỏi mở cần người dùng (hỏi khi gặp, có mặc định):
+   - Tài liệu quy trình do nhân viên BQL cung cấp (S02) có được nêu là nguồn không? Mặc định: có, như tài liệu phía BQL.
+   - Có tệp kết quả khảo sát gốc để vẽ biểu đồ không? Mặc định: chỉ dùng phần tóm tắt trong `01-source-inventory.md`/`02-discovery-synthesis.md`.
+   - Tên GVHD (ô `[[GVHD]]` trong `CONFIG` của `build_docx.py`).
+2b. **Bộ test case (chưa có, người dùng hỏi 05/12/2026):** `docs/plan/prompt-test-cases.md` đã soạn nhưng chưa chạy; repo chưa
+   có `docs/testing/test-cases-v0.1.md`. Chạy prompt đó trong một phiên riêng (Opus/Sonnet high, worktree, nhánh
+   `claude/test-cases`) TRƯỚC khi viết lại ch7. Nguồn sẵn có: `docs/reports/fr-test-matrix-v0.1.md` (FR → test tự động, RC
+   04/12), `docs/reports/online-test-0512.md` (biên bản kiểm thử bản online), `docs/evaluation/*`, `docs/reports/a1-evaluation-v0.1.md`,
+   `docs/plan/qa-findings-0312.md`. Ch7 dùng 20–30 ca tiêu biểu, bộ đầy đủ vào phụ lục (PLAN §0).
+3. Kiểm từng PR trước khi merge: `grep -nE '\b(D|A|CR|QA|L|DN)-[0-9]+|\bS[0-9]{2}\b|T08-|L0[AB]|#[0-9]{3}'` trên các chương
+   = rỗng; độ dài trong PLAN §5; `trace_lint` 0 ERROR; CI xanh. Merge từng PR (chỉ docs, tệp tách biệt).
+4. Viết phần đầu: `docs/thesis/front/abstract-en.md` (EN, 1 trang + Keywords), `tom-tat.md` (VN, 1 trang + Từ khóa),
+   `loi-cam-on.md`; viết tắt chung vào `abbr/coord.md` (> 10 mục).
+5. Build Word, sửa mọi WARN, đọc câu chuyển tiếp giữa các chương, lượt humanizer cuối trên đoạn mở/kết. Gửi `.docx` cho người
+   dùng kèm lưu ý: mở Word → Ctrl+A → F9 để cập nhật mục lục, danh mục hình/bảng, số caption; xem bằng mắt ngắt trang, cỡ hình,
+   bảng tràn lề. Gửi kèm danh sách `[[TODO]]` còn lại.
 6. Cuối việc: một dòng `docs/plan/state-history.md` §1, sửa Next trong `STATE.md`, PR docs.
 
 ## Lưu ý
-- Hook `worktree_guard` chặn mọi lệnh có `git switch`/`git checkout --` khi còn thay đổi chưa commit (kể cả trong cùng lệnh với
-  bước dọn dẹp): tách lệnh, khôi phục tệp bằng `git show HEAD:<path> > <path>`.
-- Không có LibreOffice/pandoc trên máy: không render PDF để xem; người dùng mở Word kiểm.
-- Người dùng: không detach session con (memory); tối đa 3 session Claude mở cùng lúc (D-129) — đang dùng đủ 3.
-- `docs/plan/prompt-task-008.md` untracked trong repo chính, không rõ chủ: không động vào.
+- Hook `worktree_guard` chặn lệnh có `git switch`/`git checkout --` khi còn thay đổi chưa commit: tách lệnh, khôi phục tệp bằng
+  `git show HEAD:<path> > <path>`.
+- Không có LibreOffice/pandoc/Word trên máy: không render để xem; người dùng mở Word kiểm.
+- Người dùng: không detach session con; tối đa 3 session Claude mở cùng lúc (D-129). Subagent chạy nền từng dừng giữa chừng
+  (phiên W3 đầu): giao việc chạy foreground hoặc làm trực tiếp.
+- `docs/plan/prompt-task-008.md` và `docs/thesis/`, `.claude/skills/humanizer/` untracked trong repo chính (bản cũ trước #258):
+  không động vào; `git pull` ở repo chính đang bị chặn vì các tệp untracked này, làm việc trong worktree.
