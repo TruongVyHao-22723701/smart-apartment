@@ -31,7 +31,9 @@ màn hình, văn theo rubric của Khoa + skill `humanizer`. Kế hoạch và qu
 1. Viết lại theo PLAN §0 trên chính ba nhánh PR (mỗi nhánh một người viết, tệp tách biệt), hoặc gộp về một nhánh rồi một
    phiên viết lại tuần tự để giọng thống nhất. Đề xuất: ba phiên song song (W1: ch1–3, W2: ch4–5, W3: ch6–8 + phụ lục), mỗi
    phiên checkout đúng nhánh PR cũ, viết lại, push, cập nhật PR. Cho phiên đọc PLAN §0, §2–§5 và skill `humanizer`.
-2. Câu hỏi mở cần người dùng (hỏi khi gặp, có mặc định):
+2. **Đã trả lời 05/12/2026 (phiên điều phối tài khoản mới):** có nêu tài liệu quy trình của BQL làm nguồn; không có tệp khảo sát
+   gốc (dùng bản tóm tắt, không vẽ biểu đồ); GVHD để trống `[[GVHD]]`, người dùng điền sau. Đã mở phiên test case, W1, W2; W3 chờ
+   test case xong. Câu hỏi gốc:
    - Tài liệu quy trình do nhân viên BQL cung cấp (S02) có được nêu là nguồn không? Mặc định: có, như tài liệu phía BQL.
    - Có tệp kết quả khảo sát gốc để vẽ biểu đồ không? Mặc định: chỉ dùng phần tóm tắt trong `01-source-inventory.md`/`02-discovery-synthesis.md`.
    - Tên GVHD (ô `[[GVHD]]` trong `CONFIG` của `build_docx.py`).
