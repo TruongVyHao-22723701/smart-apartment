@@ -5,6 +5,7 @@ Thêm dòng mới ở đầu mục 1 khi kết thúc task; `STATE.md` chỉ gi�
 
 ## 1. Nhật ký
 
+- 05/12/2026: bộ test case khóa luận `docs/testing/test-cases-v0.1.md` (212 TC, 30 ca tiêu biểu cho chương 7, truy vết 151 FR, 0 Fail) và `docs/testing/manual-run-checklist.md` (64 ca thủ công chưa chạy); nhánh `claude/test-cases-783846`.
 - 05/12/2026: coordinator: build + deploy staging và prod `sha-170cdd6a04b1` (có #254 L-14, #255), ready 200.
 - 05/12/2026: coordinator (account mới): deploy staging + prod `sha-abb37de78d46` (QA-50), ready 200; merge #254 (L-14, D-170, đổi mã từ D-169) và #255 (DBML theo migration 78/78 bảng, CR-011 PROPOSAL chờ duyệt).
 - 05/12/2026 — L-14 xác nhận là lỗi và sửa (D-170): thông báo phí bị giữ do `hold` được Trưởng/phó BQL phát hành lẻ; nhánh `claude/fee-l14-hold`.
