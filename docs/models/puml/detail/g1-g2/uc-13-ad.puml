@@ -1,0 +1,46 @@
+@startuml uc-13-ad
+!include ../_style.iuml
+|Kỹ thuật (A-08)\nhoặc Kế toán, Thủ quỹ (A-06, A-07)|
+start
+:Trên "Chỉ số nước" chọn đồng hồ thay,
+nhập số cuối cũ, số đầu mới, lý do (EX-202);
+|Hệ thống|
+if () then ([kỳ đã khóa hoặc
+đã có chỉ số chốt])
+  :Trả 409 PERIOD_LOCKED,
+  READING_EXISTS;
+  stop
+else ([còn nhập được])
+endif
+if () then ([số cuối cũ nhỏ hơn
+chỉ số kỳ trước])
+  :Trả 422 OLD_FINAL_BELOW_PREVIOUS;
+  stop
+else ([hợp lệ])
+endif
+:Lưu meter_replacement,
+tạo yêu cầu duyệt BQL_HEAD,
+ghi meter_replacement.request;
+|Trưởng/phó BQL (A-04)|
+:Xem hồ sơ thay đồng hồ, bấm Duyệt;
+|Hệ thống|
+if () then ([kỳ đã khóa,
+hoặc không còn chờ duyệt])
+  :Trả 409 PERIOD_LOCKED,
+  NOT_PENDING;
+  stop
+else ([còn chờ])
+endif
+if () then ([người duyệt là người lập])
+  :Trả 403 SEPARATION_OF_DUTIES;
+  stop
+else ([người khác])
+endif
+:Ghi quyết định, nhật ký
+meter_replacement.approve;
+|Kỹ thuật (A-08)\nhoặc Kế toán, Thủ quỹ (A-06, A-07)|
+:Nhập chỉ số kỳ (UC-12); tiêu thụ =
+(cuối cũ − kỳ trước) + (mới − đầu mới);
+note right: Không có thao tác từ chối\nhồ sơ thay đồng hồ.
+stop
+@enduml

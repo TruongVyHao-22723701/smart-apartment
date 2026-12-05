@@ -1,0 +1,51 @@
+@startuml uc-12-ad
+!include ../_style.iuml
+|Kỹ thuật (A-08)\nhoặc Kế toán, Thủ quỹ (A-06, A-07)|
+start
+:Mở "Chỉ số nước", chọn kỳ, đồng hồ;
+:Chụp ảnh đồng hồ, nhập số đọc (m³),
+ngày đo, loại điểm đọc;
+note right: Gợi ý OCR (UC-47) chỉ khi bật,\nngười nhập phải xác nhận.\nĐọc giữa kỳ khi chuyển nhà (FR-MTR-08).
+|Hệ thống|
+if () then ([đồng hồ ngoài phạm vi])
+  :Trả 404;
+  stop
+else ([trong phạm vi])
+endif
+if () then ([thiếu ảnh (EX-206)])
+  :Trả 422 PHOTO_REQUIRED;
+  stop
+else ([có ảnh])
+endif
+if () then ([đồng hồ ngừng, kỳ đã khóa])
+  :Trả 409 METER_INACTIVE,
+  PERIOD_LOCKED;
+  stop
+else ([còn nhập được])
+endif
+if () then ([ngày đo ngoài kỳ])
+  :Trả 422 OUT_OF_PERIOD;
+  stop
+else ([trong kỳ])
+endif
+if () then ([đã có chỉ số chốt, hoặc có số
+cùng/sau ngày đo, ảnh đã dùng])
+  :Trả 409 READING_EXISTS,
+  READING_OUT_OF_ORDER, PHOTO_IN_USE;
+  stop
+else ([không trùng])
+endif
+if () then ([số giảm mà không có thay đồng hồ
+đã duyệt (EX-201)])
+  :Ghi meter_reading.decrease_blocked;
+  :Trả 422 READING_DECREASE;
+  stop
+else ([hợp lệ])
+endif
+:Tính tiêu thụ, gắn ảnh (giữ 12 tháng),
+lưu trạng thái recorded;
+:Ghi nhật ký meter_reading.record;
+|Kỹ thuật (A-08)\nhoặc Kế toán, Thủ quỹ (A-06, A-07)|
+:Thấy chỉ số chờ kiểm (UC-14);
+stop
+@enduml

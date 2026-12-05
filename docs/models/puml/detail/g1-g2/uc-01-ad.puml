@@ -1,0 +1,45 @@
+@startuml uc-01-ad
+!include ../_style.iuml
+|Cư dân (A-01)|
+start
+:Cung cấp hồ sơ cư trú cho Ban quản lý;
+|Hành chính/CSKH (A-05)|
+:Mở "Hồ sơ căn và cư trú", chọn căn;
+if () then ([chưa có hồ sơ cá nhân])
+  :Tạo cá nhân (họ tên, SĐT, email);
+else ([đã có])
+endif
+:Nhập loại quan hệ, từ ngày, đến hết ngày,
+ghi chú đồng sở hữu, mã quan hệ được thay thế;
+|Hệ thống|
+if () then ([ngày sai, hoặc ghi chú đồng sở hữu
+cho người không phải chủ])
+  :Từ chối 400 / 422 BEFORE_VALID_FROM;
+  stop
+else ([hợp lệ])
+endif
+if () then ([không có quyền residency.create])
+  :Từ chối 403;
+  stop
+else ([có quyền])
+endif
+if () then ([căn hoặc người ngoài phạm vi tòa])
+  :Trả 404 NOT_FOUND;
+  stop
+else ([trong phạm vi])
+endif
+if () then ([chồng chủ sở hữu, thiếu ghi chú
+đồng sở hữu ở cả hai bên (EX-102)])
+  :Trả 409 STATE_CONFLICT
+  "chuyển Trưởng/phó BQL";
+  stop
+else ([không chồng])
+endif
+:Lưu quan hệ trạng thái pending;
+:Tạo yêu cầu duyệt cho BQL_HEAD;
+:Ghi nhật ký residency.create;
+|Hành chính/CSKH (A-05)|
+:Thấy quan hệ "Chờ duyệt"
+(chưa cấp quyền trên ứng dụng);
+stop
+@enduml

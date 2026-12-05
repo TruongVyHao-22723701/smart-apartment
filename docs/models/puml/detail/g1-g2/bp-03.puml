@@ -1,0 +1,48 @@
+@startuml bp-03
+!include ../_style.iuml
+|Kế toán (A-06)\nhoặc Quản trị hệ thống (A-12)|
+start
+:Đề nghị đơn giá, bậc nước, hạn nộp
+có ngày hiệu lực (UC-11);
+|Trưởng/phó BQL (A-04)|
+:Duyệt cấu hình (BQT nếu bật, UC-17);
+|Kế toán (A-06)\nhoặc Thủ quỹ (A-07)|
+:Sau khi khóa chỉ số (bp-02),
+lập dự thảo lô kỳ × tòa (UC-15);
+|Hệ thống|
+:Tính từng căn theo giá tại ngày chốt
+(BR-302…304, EX-303);
+note right: Thiếu diện tích: chặn căn (EX-302).\nThiếu chỉ số: không tính nước (EX-301).
+|Kế toán (A-06)\nhoặc Thủ quỹ (A-07)|
+  :Rà soát, sửa dự thảo, trình lô;
+  |Người kiểm\n(A-04 hoặc A-06)|
+  :Xác nhận đã kiểm (UC-16);
+  |Trưởng/phó BQL (A-04)|
+  :Duyệt hoặc trả về lô;
+  |BQT (A-13)|
+  :Duyệt nối tiếp nếu bật (UC-17),
+  từ chối thì trả về (EX-304);
+  |Kế toán (A-06)\nhoặc Thủ quỹ (A-07)|
+if () then ([bị trả về])
+  :Trả lô về dự thảo kèm lý do,
+  lặp lại từ rà soát (UC-15, UC-16);
+  stop
+else ([duyệt đủ chuỗi])
+endif
+|Trưởng/phó BQL (A-04)|
+:Phát hành lô (UC-18);
+|Hệ thống|
+:Khóa nội dung, ghi khoản phải thu,
+cấn trừ Dư có, công bố cho cư dân;
+if () then ([phát hành dở dang])
+  :Đánh dấu partially_failed;
+  |Trưởng/phó BQL (A-04)|
+  :Phát hành lại phần còn lại;
+else ([đủ])
+endif
+|Cư dân (A-01…A-03)|
+:Xem thông báo phí, công nợ (UC-19),
+thu tiền theo P-04;
+note right: Sai sau phát hành: thay thế\nhoặc điều chỉnh (P-05).
+stop
+@enduml

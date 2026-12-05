@@ -1,0 +1,48 @@
+@startuml uc-17-sq
+!include ../_style.iuml
+actor "BQT (A-13)" as B
+boundary ":FeeBatchPage\n/fee-batches" as UI
+control ":FeeController\n:BatchService" as S
+control ":ApprovalPort" as AP
+database "PostgreSQL" as DB
+
+B -> UI : mở lô chờ BQT
+activate UI
+UI -> S : GET /api/v1/fee-batches/{id}
+activate S
+S --> UI : lô pending_bqt, các bước duyệt
+deactivate S
+alt duyệt
+  UI -> S : POST /api/v1/fee-batches/{id}/approve-bqt
+  activate S
+  S -> S : quyền fee_notice.approve_bqt
+  break 409 BATCH_NOT_PENDING_BQT, BATCH_CHANGED, APPROVAL_NOT_PENDING
+    S --> UI : mã lỗi
+  end
+  S -> AP : decide(bước 2)
+  activate AP
+  break người lập hoặc người duyệt bước 1
+    AP --> UI : 403 SEPARATION_OF_DUTIES
+  end
+  AP --> S : chainApproved
+  deactivate AP
+  S -> DB : UPDATE fee_batch (approved)
+  S -> DB : INSERT audit_log fee_batch.approve_bqt
+  S --> UI : 200 lô
+  deactivate S
+else trả về
+  UI -> S : POST /api/v1/fee-batches/{id}/reject {reason}
+  activate S
+  S -> AP : decide(bước 2, rejected)
+  activate AP
+  AP -> DB : UPDATE approval_request
+  deactivate AP
+  S -> DB : UPDATE fee_batch, fee_notice (draft)
+  S -> DB : INSERT audit_log fee_batch.reject
+  S --> UI : 200 lô nháp
+  deactivate S
+end
+UI --> B : hiển thị trạng thái
+deactivate UI
+note over B, DB : Cùng cơ chế bước 2 cho cấu hình (UC-11), thông báo thay thế,\nđiều chỉnh (UC-25) và kế hoạch bảo trì (UC-32).
+@enduml

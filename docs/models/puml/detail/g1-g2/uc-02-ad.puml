@@ -1,0 +1,52 @@
+@startuml uc-02-ad
+!include ../_style.iuml
+|Trưởng/phó BQL (A-04)|
+start
+:Mở "Hồ sơ căn và cư trú",
+xem quan hệ "Chờ duyệt";
+if () then ([duyệt])
+  :Bấm Duyệt;
+else ([từ chối])
+  :Nhập "Lý do từ chối";
+endif
+|Hệ thống|
+if () then ([vai không được duyệt])
+  :Từ chối 403;
+  stop
+else ([vai được duyệt])
+endif
+if () then ([quan hệ ngoài phạm vi])
+  :Trả 404;
+  stop
+else ([trong phạm vi])
+endif
+if () then ([từ chối mà không có lý do])
+  :Trả 422 REASON_REQUIRED;
+  stop
+else ([đủ])
+endif
+:Khóa dòng quan hệ;
+if () then ([không còn pending])
+  :Trả 409 STATE_CONFLICT;
+  stop
+else ([còn pending])
+endif
+if () then ([người duyệt là người lập
+(luôn bật, D-072)])
+  :Trả 403 SEPARATION_OF_DUTIES;
+  stop
+else ([người khác])
+endif
+:Ghi quyết định vào approval_request;
+if () then ([từ chối])
+  :Đặt rejected, lưu reject_reason;
+else ([duyệt hết chuỗi])
+  :Đặt active, approved_by, approved_at
+  (quyền cư dân có hiệu lực theo valid_from);
+endif
+:Ghi nhật ký residency.approve
+hoặc residency.reject;
+|Trưởng/phó BQL (A-04)|
+:Thấy trạng thái mới của quan hệ;
+stop
+@enduml

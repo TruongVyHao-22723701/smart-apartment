@@ -1,0 +1,48 @@
+@startuml uc-10-sq
+!include ../_style.iuml
+actor "Cư dân\n(A-01…A-03)" as R
+boundary ":LoginPage\n/login" as L
+boundary ":RoleShell, HistoryPage\n/, /history" as UI
+control ":AuthController\n:AuthService" as S
+control ":PeopleController\n:HistoryService" as H
+database "PostgreSQL" as DB
+
+R -> L : nhập tên đăng nhập, mật khẩu
+activate L
+L -> S : POST /api/v1/auth/login
+activate S
+S -> DB : kiểm giới hạn, INSERT login_attempt
+break 429 quá tần suất / 401 UNAUTHENTICATED
+  S --> L : mã lỗi
+end
+S -> DB : thu hồi phiên cũ, INSERT auth_session
+S -> DB : INSERT audit_log auth.login_success
+S --> L : 200 + cookie __Host-sa_session, __Host-sa_csrf
+deactivate S
+opt phải đổi mật khẩu
+  L -> S : POST /api/v1/auth/password
+  activate S
+  break 422 PASSWORD_INVALID
+    S --> L : mã lỗi
+  end
+  S -> DB : UPDATE user_account, INSERT audit_log auth.password_changed
+  S --> L : thành công
+  deactivate S
+end
+L --> R : chuyển trang chủ
+deactivate L
+R -> UI : mở trang chủ
+activate UI
+UI -> S : GET /api/v1/auth/me
+activate S
+S --> UI : vai trò, căn
+deactivate S
+UI -> H : GET /api/v1/me/history
+activate H
+H -> DB : SELECT residency (của chính mình)
+H --> UI : quan hệ active, ended
+deactivate H
+note over UI, H : Đọc dữ liệu căn khác trả 404 (FR-AUTH-03).
+UI --> R : hiển thị dữ liệu căn đang chọn
+deactivate UI
+@enduml

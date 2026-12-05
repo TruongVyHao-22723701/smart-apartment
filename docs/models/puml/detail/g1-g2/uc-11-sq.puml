@@ -1,0 +1,60 @@
+@startuml uc-11-sq
+!include ../_style.iuml
+actor "Kế toán\n(A-06, A-12)" as M
+actor "Người duyệt\n(A-04, A-13)" as A
+boundary ":ConfigPage\n/admin/config" as UI
+control ":ConfigController\n:ChangeRequestService" as S
+control ":ApprovalPort" as AP
+database "PostgreSQL" as DB
+
+M -> UI : nhập đề nghị thay đổi
+activate UI
+UI -> S : POST /api/v1/config/change-requests (Idempotency-Key)
+activate S
+S -> DB : SELECT config_key
+S -> S : quyền config.fee.write hoặc config.system
+break 403 / 422 EFFECTIVE_DATE_PAST, BASIS_REQUIRED, TIERS_NOT_CONTINUOUS, VALUE_TYPE_CHANGED / 409
+  S --> UI : mã lỗi
+end
+alt khóa kỹ thuật
+  S -> DB : INSERT config_value, audit_log config.technical_set
+else khóa cần duyệt
+  S -> DB : INSERT config_change_request, water_tier_draft
+  S -> AP : create(BQL_HEAD, bqtEligible)
+  activate AP
+  AP -> DB : INSERT approval_request (1 hoặc 2 bước)
+  deactivate AP
+  S -> DB : INSERT audit_log config.request
+end
+S --> UI : 201 kết quả
+deactivate S
+deactivate UI
+A -> UI : duyệt hoặc từ chối đề nghị
+activate UI
+UI -> S : POST /api/v1/config/change-requests/{id}/approve {decision, reason}
+activate S
+S -> DB : SELECT config_change_request FOR UPDATE
+S -> S : quyền theo bước (config.fee.approve | approve_bqt)
+break 422 REASON_REQUIRED / 409 STATE_CONFLICT / 403 SEPARATION_OF_DUTIES
+  S --> UI : mã lỗi
+end
+S -> AP : decide(bước đang chờ)
+activate AP
+AP -> DB : UPDATE approval_request
+AP --> S : chainApproved
+deactivate AP
+alt từ chối
+  S -> DB : UPDATE config_change_request (rejected)
+else duyệt hết chuỗi
+  break 422 EFFECTIVE_DATE_PAST
+    S --> UI : mã lỗi
+  end
+  S -> DB : INSERT config_value | water_tier
+  S -> DB : UPDATE config_change_request (approved)
+end
+S -> DB : INSERT audit_log config.approve | config.reject
+S --> UI : 200 đề nghị
+deactivate S
+UI --> A : cập nhật danh sách
+deactivate UI
+@enduml

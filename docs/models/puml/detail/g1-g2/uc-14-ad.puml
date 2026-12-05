@@ -1,0 +1,57 @@
+@startuml uc-14-ad
+!include ../_style.iuml
+|Kỹ thuật (A-08)|
+start
+:Xem danh sách chỉ số kỳ,
+đối chiếu số với ảnh, bấm kiểm đạt;
+|Hệ thống|
+if () then ([kỳ đã khóa hoặc chỉ số
+không còn recorded])
+  :Trả 409 PERIOD_LOCKED,
+  READING_NOT_VERIFIABLE;
+  stop
+else ([chờ kiểm])
+endif
+if () then ([tự kiểm số mình ghi
+khi bật tách quyền])
+  :Trả 403 SEPARATION_OF_DUTIES;
+  stop
+else ([được kiểm])
+endif
+:Đặt verified,
+ghi meter_reading.verify;
+|Người phụ trách\n(A-08, A-06, A-07)|
+:Bấm "Đề nghị khóa chỉ số";
+|Hệ thống|
+if () then ([kỳ đã khóa hoặc
+đã có đề nghị chờ])
+  :Trả 409 PERIOD_LOCKED,
+  APPROVAL_PENDING;
+  stop
+else ([chưa có])
+endif
+:Tạo yêu cầu duyệt khóa, ghi
+billing_period.lock_readings_request;
+|Trưởng/phó BQL (A-04)|
+:Bấm "Duyệt khóa chỉ số";
+|Hệ thống|
+if () then ([chưa có đề nghị
+hoặc kỳ đã khóa])
+  :Trả 409 LOCK_NOT_REQUESTED,
+  PERIOD_LOCKED;
+  stop
+else ([có đề nghị])
+endif
+if () then ([người duyệt là người đề nghị])
+  :Trả 403 SEPARATION_OF_DUTIES;
+  stop
+else ([người khác])
+endif
+:Đồng hồ chưa có chỉ số chốt:
+thêm dòng missing, không tính 0 (BR-206);
+:Đổi recorded, verified → locked,
+đóng dấu reading_locked_at;
+:Ghi billing_period.lock_readings_approve;
+note right: Không bắt buộc kiểm lần hai\nhết mọi chỉ số trước khi khóa.
+stop
+@enduml

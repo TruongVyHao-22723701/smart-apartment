@@ -1,0 +1,39 @@
+@startuml uc-19-ad
+!include ../_style.iuml
+|Cư dân (A-01…A-03)|
+start
+:Mở "Thông báo phí của tôi";
+|Hệ thống|
+if () then ([không có quan hệ cư trú
+đang hiệu lực])
+  :Từ chối 403;
+  stop
+else ([có căn])
+endif
+:Lọc trong truy vấn: thông báo
+đã phát hành của căn mình;
+|Cư dân (A-01…A-03)|
+:Chọn kỳ, xem từng dòng, tổng, hạn,
+nhãn không phải hóa đơn thuế;
+|Hệ thống|
+if () then ([thông báo ngoài phạm vi])
+  :Trả 404 (FR-AUTH-03);
+  stop
+else ([của căn mình])
+endif
+|Cư dân (A-01…A-03)|
+:Mở "Công nợ và biên nhận", chọn căn;
+|Hệ thống|
+if () then ([căn khác])
+  :Trả 404;
+  stop
+else ([căn mình])
+endif
+:Tính số còn nợ, quá hạn, Dư có
+từ sổ; liệt kê khoản phải thu,
+biên nhận (không tên người nộp);
+|Cư dân (A-01…A-03)|
+:Xem công nợ; thanh toán QR nếu bật;
+note right: Nợ gắn căn (BR-107).\nVietQR: nhóm hình thu tiền.
+stop
+@enduml

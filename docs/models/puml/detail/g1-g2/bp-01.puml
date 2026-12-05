@@ -1,0 +1,47 @@
+@startuml bp-01
+!include ../_style.iuml
+|Cư dân (A-01…A-03)|
+start
+:Cung cấp hồ sơ: mới, đổi chủ/thuê
+hoặc rời đi;
+|Hành chính/CSKH (A-05)|
+if () then ([hồ sơ thiếu, không khớp (EX-101)])
+  :Trả lại yêu cầu bổ sung
+  (ngoài hệ thống);
+  stop
+else ([đủ])
+endif
+if () then ([mới hoặc đổi chủ/thuê])
+  :Lập cá nhân và quan hệ pending (UC-01);
+  note right: Chồng chủ sở hữu không ghi chú\nđồng sở hữu: 409 (EX-102).\nMột người nhiều căn: cho phép (EX-103).
+  |Trưởng/phó BQL (A-04)|
+  if () then ([duyệt (UC-02)])
+    :Đặt active, quyền ứng dụng
+    theo ngày hiệu lực (BR-103);
+  else ([từ chối])
+    :Đặt rejected kèm lý do;
+    stop
+  endif
+  |Hành chính/CSKH (A-05)|
+  :Kết thúc quan hệ cũ nếu đổi chủ/thuê
+  (UC-03, BR-102);
+else ([rời đi, hết hạn])
+  :Ghi ngày kết thúc (UC-03),
+  hồi tố phải có lý do (EX-104);
+endif
+|Hệ thống|
+if () then ([có quan hệ vừa kết thúc])
+  :Thu hồi xe, thẻ, QR, đặt tiện ích,
+  yêu cầu chuyển đồ, Web Push (BR-106);
+  note right: Nợ vẫn thuộc căn (BR-107).\nThông báo đã phát hành không tự sửa,\nđiều chỉnh qua UC-24 (EX-105).
+else ([không])
+endif
+:Ghi nhật ký thao tác (BR-111);
+|Bộ lập lịch|
+:Đến hạn 3 tháng: cảnh báo
+rà soát cư dân (BR-108);
+|Hành chính/CSKH (A-05)|
+:Rà soát, cập nhật và xác nhận
+hoàn thành (UC-05);
+stop
+@enduml

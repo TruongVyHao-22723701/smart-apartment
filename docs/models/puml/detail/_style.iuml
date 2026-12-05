@@ -1,63 +1,73 @@
-' Kiểu dùng chung cho bộ sơ đồ chi tiết (DIAG-01, §3 của docs/plan/plan-diagrams-full.md).
-' Đơn sắc, UML 2.5.1; chỉ một màu xám nhạt cho tiêu đề làn, khung và ghi chú.
-skinparam backgroundColor #FFFFFF
+' Kiểu chung cho bộ sơ đồ chi tiết DIAG-01 (docs/plan/plan-diagrams-full.md §3).
+' Đơn sắc, ký pháp UML 2.5.1: nền trắng, nét đen 1 px, một màu xám nhạt cho tiêu đề làn và ghi chú.
+skinparam style strictuml
 skinparam shadowing false
+skinparam backgroundColor white
 skinparam defaultFontName Arial
 skinparam defaultFontSize 12
-skinparam defaultFontColor #000000
+skinparam defaultFontColor black
 skinparam roundCorner 6
-skinparam captionFontSize 12
-skinparam ArrowColor #000000
+skinparam padding 2
+skinparam wrapWidth 230
+skinparam conditionStyle diamond
+
+skinparam ArrowColor black
 skinparam ArrowThickness 1
 skinparam ArrowFontSize 11
-skinparam ArrowFontColor #000000
-skinparam maxMessageSize 300
-!pragma useVerticalIf on
 
-skinparam ActivityBackgroundColor #FFFFFF
-skinparam ActivityBorderColor #000000
+' Activity
+skinparam ActivityBackgroundColor white
+skinparam ActivityBorderColor black
 skinparam ActivityBorderThickness 1
-skinparam ActivityDiamondBackgroundColor #FFFFFF
-skinparam ActivityDiamondBorderColor #000000
+skinparam ActivityDiamondBackgroundColor white
+skinparam ActivityDiamondBorderColor black
 skinparam ActivityDiamondFontSize 11
-skinparam ActivityStartColor #000000
-skinparam ActivityEndColor #000000
-skinparam ActivityBarColor #000000
-skinparam SwimlaneBorderColor #000000
+skinparam ActivityStartColor black
+skinparam ActivityStopColor black
+skinparam ActivityEndColor black
+skinparam ActivityBarColor black
+skinparam SwimlaneBorderColor black
 skinparam SwimlaneBorderThickness 1
 skinparam SwimlaneTitleBackgroundColor #F2F2F2
-skinparam SwimlaneTitleFontSize 12
-skinparam SwimlaneTitleFontStyle bold
+skinparam SwimlaneTitleFontSize 13
 
-skinparam ActorBackgroundColor #FFFFFF
-skinparam ActorBorderColor #000000
-skinparam ParticipantBackgroundColor #FFFFFF
-skinparam ParticipantBorderColor #000000
-skinparam DatabaseBackgroundColor #FFFFFF
-skinparam DatabaseBorderColor #000000
-skinparam QueueBackgroundColor #FFFFFF
-skinparam QueueBorderColor #000000
-skinparam BoundaryBackgroundColor #FFFFFF
-skinparam BoundaryBorderColor #000000
-skinparam ControlBackgroundColor #FFFFFF
-skinparam ControlBorderColor #000000
-skinparam SequenceLifeLineBorderColor #000000
-skinparam SequenceLifeLineBackgroundColor #FFFFFF
-skinparam SequenceGroupBorderColor #000000
+' Ghi chú
+skinparam NoteBackgroundColor #F2F2F2
+skinparam NoteBorderColor black
+skinparam NoteFontSize 11
+
+' Sequence
+skinparam ParticipantBackgroundColor white
+skinparam ParticipantBorderColor black
+skinparam ActorBackgroundColor white
+skinparam ActorBorderColor black
+skinparam BoundaryBackgroundColor white
+skinparam BoundaryBorderColor black
+skinparam ControlBackgroundColor white
+skinparam ControlBorderColor black
+skinparam EntityBackgroundColor white
+skinparam EntityBorderColor black
+skinparam DatabaseBackgroundColor white
+skinparam DatabaseBorderColor black
+skinparam QueueBackgroundColor white
+skinparam QueueBorderColor black
+skinparam SequenceLifeLineBorderColor black
+skinparam SequenceLifeLineBackgroundColor white
 skinparam SequenceGroupBackgroundColor #F2F2F2
 skinparam SequenceGroupBodyBackgroundColor transparent
-skinparam SequenceGroupFontSize 11
-skinparam SequenceDividerBackgroundColor #F2F2F2
-skinparam SequenceReferenceBackgroundColor #FFFFFF
+skinparam SequenceGroupBorderColor black
+skinparam SequenceReferenceBackgroundColor white
 skinparam SequenceReferenceHeaderBackgroundColor #F2F2F2
-skinparam SequenceReferenceBorderColor #000000
-skinparam ResponseMessageBelowArrow false
+skinparam SequenceReferenceBorderColor black
+skinparam SequenceDividerBackgroundColor #F2F2F2
+skinparam SequenceDividerBorderColor black
+skinparam SequenceMessageAlign left
+skinparam maxMessageSize 260
 
-skinparam StateBackgroundColor #FFFFFF
-skinparam StateBorderColor #000000
-skinparam StateStartColor #000000
-skinparam StateEndColor #000000
+hide footbox
 
-skinparam NoteBackgroundColor #F2F2F2
-skinparam NoteBorderColor #000000
-skinparam NoteFontSize 11
+' Trạng thái (bổ sung từ DIAG-B)
+skinparam StateBackgroundColor white
+skinparam StateBorderColor black
+skinparam StateStartColor black
+skinparam StateEndColor black

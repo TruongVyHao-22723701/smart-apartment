@@ -1,0 +1,41 @@
+@startuml uc-03-sq
+!include ../_style.iuml
+actor "Hành chính/CSKH\n(A-05)" as A
+boundary ":ResidencyPage\n/res" as UI
+control ":ResidencyEndService" as S
+database "PostgreSQL" as DB
+queue "job_queue" as Q
+control "Worker\n(bộ lập lịch)" as W
+control ":DomainEvents\n(vehicle, amn, qr, ntf)" as EV
+
+A -> UI : nhập ngày kết thúc, lý do hồi tố
+activate UI
+UI -> S : POST /api/v1/residencies/{id}/end\n{valid_to, retro_end_reason}
+activate S
+S -> DB : SELECT residency FOR UPDATE
+break không active / ngày sai / thiếu lý do hồi tố
+  S --> UI : 409 STATE_CONFLICT / 422
+end
+S -> DB : UPDATE residency.valid_to
+alt valid_to < hôm nay (hồi tố)
+  S -> DB : UPDATE residency (ended)
+  S -> EV : publish ResidencyEnded
+  EV -> DB : xe, thẻ, lượt đặt, QR,\nyêu cầu chuyển đồ, push (cùng giao dịch)
+else chưa đến hạn
+  S ->> Q : enqueue residency.apply_end\n(runAt = đầu ngày sau valid_to)
+end
+S -> DB : INSERT audit_log (residency.end)
+S --> UI : 200 ResidencyDto
+deactivate S
+UI --> A : hiển thị ngày kết thúc
+deactivate UI
+
+== Qua ngày valid_to (chỉ khi không hồi tố) ==
+W -> Q : lấy job đến hạn
+activate W
+W -> DB : UPDATE residency (ended)
+W -> EV : publish ResidencyEnded
+EV -> DB : thu hồi quyền kèm theo
+W -> DB : INSERT audit_log (residency.end_applied)
+deactivate W
+@enduml

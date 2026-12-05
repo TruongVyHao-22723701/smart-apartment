@@ -1,0 +1,29 @@
+@startuml uc-10-ad-xem
+!include ../_style.iuml
+|Cư dân (A-01…A-03)|
+start
+:Mở trang chủ;
+|Hệ thống|
+if () then ([phiên hết hạn hoặc bị thu hồi])
+  :Trả 401, chuyển về đăng nhập;
+  stop
+else ([còn phiên])
+endif
+:Đọc GET /auth/me, lấy vai trò
+và quan hệ cư trú đang hiệu lực;
+|Cư dân (A-01…A-03)|
+:Chọn căn, mở "Lịch sử" hoặc
+chức năng của căn;
+|Hệ thống|
+if () then ([dữ liệu căn khác])
+  :Trả 404 (FR-AUTH-03);
+  stop
+else ([căn của mình])
+endif
+:Trả lịch sử cư trú của chính người dùng
+(GET /me/history);
+|Cư dân (A-01…A-03)|
+:Xem dữ liệu căn của mình;
+note right: Thao tác ghi thiếu CSRF\ntrả 403 CSRF_INVALID.
+stop
+@enduml

@@ -1,0 +1,72 @@
+@startuml uc-11-ad
+!include ../_style.iuml
+|Kế toán (A-06)\nhoặc Quản trị hệ thống (A-12)|
+start
+:Mở "Cấu hình và đề nghị thay đổi",
+nhập khóa, giá trị, ngày hiệu lực, căn cứ;
+|Hệ thống|
+if () then ([sai quyền hoặc ngoài phạm vi
+(khóa kỹ thuật chỉ A-12)])
+  :Từ chối 403;
+  stop
+else ([được phép])
+endif
+if () then ([ngày hiệu lực trước hôm nay,
+thiếu căn cứ khóa tiền, bậc nước hở,
+đổi kiểu giá trị])
+  :Trả 422 EFFECTIVE_DATE_PAST,
+  BASIS_REQUIRED, TIERS_NOT_CONTINUOUS,
+  VALUE_TYPE_CHANGED;
+  stop
+else ([hợp lệ])
+endif
+if () then ([khóa kỹ thuật])
+  :Ghi config_value ngay,
+  nhật ký config.technical_set;
+  stop
+else ([khóa cần duyệt])
+endif
+if () then ([khóa đang có đề nghị chờ])
+  :Trả 409 STATE_CONFLICT;
+  stop
+else ([chưa có])
+endif
+:Lưu config_change_request (kèm bậc nháp),
+tạo bước duyệt BQL_HEAD (và BQT nếu bật),
+ghi config.request;
+|Trưởng/phó BQL (A-04)|
+if () then ([duyệt])
+  :Bấm Duyệt đề nghị;
+else ([từ chối])
+  :Nhập lý do (bắt buộc,
+  thiếu: 422 REASON_REQUIRED);
+endif
+|Hệ thống|
+if () then ([người duyệt là người đề nghị])
+  :Trả 403 SEPARATION_OF_DUTIES;
+  stop
+else ([người khác])
+endif
+if () then ([từ chối])
+  :Đặt rejected, ghi config.reject;
+  stop
+else ([đồng ý])
+endif
+if () then ([còn bước BQT chờ])
+  :Chờ BQT duyệt (UC-17);
+  |BQT (A-13)|
+  :Duyệt bước 2;
+  |Hệ thống|
+else ([hết chuỗi])
+endif
+if () then ([ngày hiệu lực đã qua])
+  :Trả 422 EFFECTIVE_DATE_PAST
+  (từ chối, đề nghị lại);
+  stop
+else ([còn hợp lệ])
+endif
+:Ghi config_value hoặc water_tier,
+đặt approved, ghi config.approve;
+note right: Không tính lại thông báo\nđã phát hành (FR-CFG-02).
+stop
+@enduml

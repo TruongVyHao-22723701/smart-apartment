@@ -1,0 +1,39 @@
+@startuml uc-12-sq
+!include ../_style.iuml
+actor "Người ghi\n(A-08, A-06, A-07)" as R
+boundary ":MeterPage\n/meters" as UI
+control ":FilesController" as F
+control ":MeterController\n:ReadingService" as S
+database "PostgreSQL" as DB
+
+R -> UI : chọn đồng hồ, ảnh, số đọc, ngày đo
+activate UI
+UI -> F : POST /api/v1/files (purpose=meter_photo)
+activate F
+F --> UI : id tệp
+deactivate F
+UI -> S : POST /api/v1/meter-readings (Idempotency-Key)
+activate S
+S -> S : quyền meter_reading.record trên đồng hồ
+break 404 / 422 PHOTO_REQUIRED
+  S --> UI : mã lỗi
+end
+S -> DB : SELECT meter FOR UPDATE, billing_period, chỉ số trước
+break 409 METER_INACTIVE, PERIOD_LOCKED, READING_EXISTS, READING_OUT_OF_ORDER / 422 OUT_OF_PERIOD
+  S --> UI : mã lỗi
+end
+S -> DB : SELECT meter_replacement đã duyệt của kỳ
+break số giảm không hợp lệ
+  S -> DB : INSERT audit_log meter_reading.decrease_blocked
+  S --> UI : 422 READING_DECREASE
+end
+S -> DB : nhận tệp ảnh, INSERT meter_reading (recorded)
+break trùng khóa duy nhất
+  S --> UI : 409 PHOTO_IN_USE | READING_EXISTS
+end
+S -> DB : INSERT audit_log meter_reading.record
+S --> UI : 201 chỉ số, tiêu thụ
+deactivate S
+UI --> R : hiển thị chỉ số đã lưu
+deactivate UI
+@enduml
