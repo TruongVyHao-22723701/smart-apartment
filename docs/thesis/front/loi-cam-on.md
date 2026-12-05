@@ -1,4 +1,4 @@
-Nhóm xin cảm ơn giảng viên hướng dẫn đã định hướng đề tài, góp ý về phương pháp và theo dõi tiến độ trong suốt quá trình thực hiện. Những nhận xét của thầy/cô giúp nhóm sửa nhiều chỗ chưa chặt chẽ trong phân tích và cách trình bày.
+Nhóm xin cảm ơn thầy Ngô Hữu Dũng, giảng viên hướng dẫn, đã định hướng đề tài, góp ý về phương pháp và theo dõi tiến độ trong suốt quá trình thực hiện. Những nhận xét của thầy giúp nhóm sửa nhiều chỗ chưa chặt chẽ trong phân tích và cách trình bày.
 
 Nhóm xin cảm ơn quý thầy cô Khoa Công nghệ Thông tin, Trường Đại học Công nghiệp Thành phố Hồ Chí Minh đã truyền đạt kiến thức nền tảng về hệ thống thông tin, phân tích thiết kế và phát triển phần mềm trong những năm học vừa qua.
 
