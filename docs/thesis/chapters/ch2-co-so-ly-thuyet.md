@@ -49,7 +49,7 @@ Vì hệ thống chỉ dùng dữ liệu tổng hợp, nguyên tắc thiết k�
 
 ### Cư trú, hóa đơn và phần chưa tra
 
-Hệ thống ghi nhận trạng thái hướng dẫn tạm trú trong phạm vi BQL và không thay thế đăng ký cư trú của nhà nước. Thông báo phí được gắn nhãn không phải hóa đơn thuế, vì hóa đơn điện tử và kế toán thuế nằm ngoài phạm vi, trong khi Nghị định 254/2026/NĐ-CP [@ref:nd254] là văn bản gần nhất về hóa đơn điện tử mà nhóm ghi nhận. Bảng [@tab:phap-ly] tóm tắt các văn bản chính và tính năng liên quan.
+Hệ thống ghi nhận trạng thái hướng dẫn tạm trú trong phạm vi BQL và không thay thế đăng ký cư trú của nhà nước. Thông báo phí được gắn nhãn không phải hóa đơn thuế, vì hóa đơn điện tử và kế toán thuế nằm ngoài phạm vi, trong khi Nghị định 254/2026/NĐ-CP [@ref:nd254] là văn bản gần nhất về hóa đơn điện tử mà nhóm ghi nhận. [@tab:phap-ly] tóm tắt các văn bản chính và tính năng liên quan.
 
 Bảng: Văn bản pháp luật liên quan và phạm vi ghi nhận {#tab:phap-ly}
 
@@ -85,11 +85,11 @@ Yêu cầu phi chức năng được nhóm theo mô hình chất lượng của 
 
 Ngôn ngữ mô hình hóa thống nhất (Unified Modeling Language, UML) phiên bản 2.5.1 của Object Management Group định nghĩa mười bốn loại sơ đồ, chia thành nhóm cấu trúc và nhóm hành vi [@ref:uml]. Đề tài dùng năm loại. Sơ đồ use case mô tả mục tiêu của tác nhân với hệ thống, sơ đồ lớp thể hiện khái niệm miền, sơ đồ hoạt động có làn bơi mô tả luồng xử lý, sơ đồ tuần tự mô tả thông điệp giữa các thành phần và sơ đồ trạng thái mô tả vòng đời đối tượng.
 
-Nhóm giữ các điểm ký pháp dễ sai. Tác nhân nằm ngoài ranh giới hệ thống, use case là mục tiêu chứ không phải màn hình, và sơ đồ hoạt động có nút đầu, nút cuối, điều kiện rẽ nhánh. Nguồn của mọi sơ đồ UML là tệp PlantUML, ảnh được xuất từ đó (Hình [@fig:uml-mau]).
+Nhóm giữ các điểm ký pháp dễ sai. Tác nhân nằm ngoài ranh giới hệ thống, use case là mục tiêu chứ không phải màn hình, và sơ đồ hoạt động có nút đầu, nút cuối, điều kiện rẽ nhánh. Nguồn của mọi sơ đồ UML là tệp PlantUML, ảnh được xuất từ đó ([@fig:uml-mau]).
 
 ![Ví dụ sơ đồ use case: phân cấp tác nhân cư dân thành chủ sở hữu, người thuê và thành viên ở cùng](../../diagrams/svg/uc-g0.svg){#fig:uml-mau}
 
-Sơ đồ trạng thái dùng cho các đối tượng có vòng đời rõ, như lượt đặt tiện ích trong Hình [@fig:st-mau]. Trạng thái và điều kiện chuyển được dùng làm cơ sở cho kiểm thử các ca biên.
+Sơ đồ trạng thái dùng cho các đối tượng có vòng đời rõ, như lượt đặt tiện ích trong [@fig:st-mau]. Trạng thái và điều kiện chuyển được dùng làm cơ sở cho kiểm thử các ca biên.
 
 ![Ví dụ sơ đồ trạng thái: vòng đời lượt đặt tiện ích theo mã đang chạy](../../diagrams/detail/png/st-amenity-booking.png){#fig:st-mau}
 
@@ -99,7 +99,7 @@ Ký pháp mô hình quy trình nghiệp vụ BPMN 2.0 được chuẩn hóa thà
 
 ### ERD Crow's Foot và DBML
 
-Mô hình thực thể liên kết do Chen đề xuất mô tả dữ liệu bằng thực thể, thuộc tính và mối quan hệ [@ref:chen]. Biến thể Crow's Foot (chân chim) biểu diễn bản số của quan hệ bằng ký hiệu ở đầu đường nối, được dùng rộng rãi cho cơ sở dữ liệu quan hệ. Lược đồ vật lý của hệ thống được viết bằng DBML và vẽ thành sơ đồ theo từng cụm module (Hình [@fig:erd-mau]).
+Mô hình thực thể liên kết do Chen đề xuất mô tả dữ liệu bằng thực thể, thuộc tính và mối quan hệ [@ref:chen]. Biến thể Crow's Foot (chân chim) biểu diễn bản số của quan hệ bằng ký hiệu ở đầu đường nối, được dùng rộng rãi cho cơ sở dữ liệu quan hệ. Lược đồ vật lý của hệ thống được viết bằng DBML và vẽ thành sơ đồ theo từng cụm module ([@fig:erd-mau]).
 
 ![Ví dụ sơ đồ thực thể liên kết Crow's Foot: cụm bảng của module QR](../../diagrams/detail/png/erd-qr.png){#fig:erd-mau}
 
@@ -107,7 +107,7 @@ Mô hình thực thể liên kết do Chen đề xuất mô tả dữ liệu b�
 
 ### Modular monolith
 
-Kiến trúc nguyên khối chia module (modular monolith) đóng gói toàn bộ ứng dụng thành một đơn vị triển khai, nhưng chia mã bên trong thành các module có ranh giới và giao diện rõ ràng. Newman phân tích rằng vi dịch vụ giải quyết bài toán quy mô tổ chức và triển khai độc lập, nhưng kéo theo chi phí vận hành và nhất quán dữ liệu phân tán [@ref:newman]. Với một nhóm hai người và một máy chủ, nguyên khối chia module là điểm cân bằng hợp lý.
+Kiến trúc nguyên khối chia module (modular monolith) đóng gói toàn bộ ứng dụng thành một đơn vị triển khai, nhưng chia mã bên trong thành các module có ranh giới và giao diện rõ ràng. Newman phân tích rằng vi dịch vụ giải quyết bài toán quy mô tổ chức và triển khai độc lập, nhưng kéo theo chi phí vận hành và nhất quán dữ liệu phân tán [@ref:newman]. Với một nhóm hai người và một máy chủ, nguyên khối chia module là lựa chọn phù hợp.
 
 Ý tưởng chia module bám theo ranh giới nghiệp vụ lấy từ thiết kế hướng miền, nơi mỗi miền con có mô hình và ngôn ngữ riêng [@ref:evans]. Trong đề tài, ranh giới đó là các module cư trú, phí, chỉ số nước, thu tiền, phản ánh, bảo trì, QR, thông báo, đặt tiện ích và AI. Quy tắc phụ thuộc giữa các lớp có công cụ kiểm tra tự động. Quyết định kiến trúc được ghi dạng ADR (architecture decision record), mỗi bản ghi nêu bối cảnh, lựa chọn và hệ quả [@ref:nygard].
 
@@ -187,7 +187,7 @@ Nhóm khảo sát bằng tài liệu công khai của nhà cung cấp, nên kế
 
 Condo Control là sản phẩm nước ngoài với phần đặt tiện ích có khung giờ, giới hạn theo căn, thời gian đệm và sức chứa. Tài liệu hỗ trợ của hãng cho biết lượt đặt có thể tự duyệt hoặc duyệt tay, và có tùy chọn thu tiền cọc [@ref:condo]. Nhóm đối chiếu các điểm đó khi thiết kế phân hệ đặt tiện ích, nhưng quyết định không thu phí hay cọc trong hệ thống (quyết định D-025).
 
-Bảng [@tab:so-sanh] so sánh theo nhóm chức năng, chỉ ghi những gì có trong tài liệu công khai đã dẫn. Nhóm cũng đọc tài liệu giới thiệu của một số sản phẩm khác, nhưng chúng là tài liệu quảng bá chưa kiểm chứng độc lập nên không đưa vào bảng.
+[@tab:so-sanh] so sánh theo nhóm chức năng, chỉ ghi những gì có trong tài liệu công khai đã dẫn. Nhóm cũng đọc tài liệu giới thiệu của một số sản phẩm khác, nhưng chúng là tài liệu quảng bá chưa kiểm chứng độc lập nên không đưa vào bảng.
 
 Bảng: So sánh chức năng theo tài liệu công khai của nhà cung cấp {#tab:so-sanh}
 

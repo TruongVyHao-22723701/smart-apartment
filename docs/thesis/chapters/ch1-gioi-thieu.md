@@ -54,7 +54,7 @@ Ngoài ra còn các bên không đăng nhập: khách, người giao hàng và �
 
 ### Phạm vi chức năng
 
-Phạm vi chức năng gồm lõi nghiệp vụ, lớp QR và lớp AI, được đề xuất ở giai đoạn đầu rồi chốt qua các cổng duyệt (Bảng [@tab:pham-vi]).
+Phạm vi chức năng gồm lõi nghiệp vụ, lớp QR và lớp AI, được đề xuất ở giai đoạn đầu rồi chốt qua các cổng duyệt ([@tab:pham-vi]).
 
 Bảng: Phạm vi chức năng của đề tài và trạng thái cuối {#tab:pham-vi}
 
@@ -105,7 +105,7 @@ Về kiểm thử, các yêu cầu được truy vết tới bộ kiểm thử t
 
 ## Bố cục quyển báo cáo
 
-Quyển báo cáo gồm tám chương theo mẫu của Khoa (Bảng [@tab:bo-cuc]). Các chương đầu đặt nền cho phân tích, các chương giữa là thiết kế và hiện thực, hai chương cuối là đánh giá và kết luận.
+Quyển báo cáo gồm tám chương theo mẫu của Khoa ([@tab:bo-cuc]). Các chương đầu đặt nền cho phân tích, các chương giữa là thiết kế và hiện thực, hai chương cuối là đánh giá và kết luận.
 
 Bảng: Bố cục các chương của quyển báo cáo {#tab:bo-cuc}
 
