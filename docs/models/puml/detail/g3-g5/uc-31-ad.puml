@@ -1,0 +1,59 @@
+@startuml uc-31-ad
+!include ../_style.iuml
+|rep|Cư dân
+|staff|Bảo vệ, Kỹ thuật,\nCSKH (người phụ trách)
+|bql|Trưởng/phó BQL
+|api|API tkt
+|rep|
+start
+:Gọi điện thoại trực, hoặc bấm
+"Báo sự cố khẩn qua ứng dụng";
+|api|
+:Nếu báo qua ứng dụng: tạo ticket
+ưu tiên khẩn, cảnh báo CSKH và BQL;
+note right: FR-EMG-01, FR-EMG-04\nCư dân không mở hồ sơ
+|staff|
+:Bấm "Mở hồ sơ", chọn loại,
+tòa, người phụ trách;
+|api|
+if (Người phụ trách là nhân viên của tòa;\ngiao người khác có lý do?) then ([không])
+  :422 NOT_STAFF_OF_BUILDING
+  hoặc thiếu assign_reason;
+  stop
+endif
+-> [hợp lệ];
+:Hồ sơ Mở, audit incident.open,
+cảnh báo urgent_report;
+|staff|
+:Liên kết ticket, thêm người ứng cứu,
+ghi diễn biến, bằng chứng (nhập bù nếu mất mạng);
+note right: FR-EMG-02, 03, 05; không dùng AI
+|bql|
+:Gửi thông báo cư dân khi ghi diễn biến (tùy chọn);
+:Chỉ định người xác nhận phục hồi
+(Trưởng/phó BQL hoặc Kỹ thuật);
+|staff|
+:Người được chỉ định bấm
+"Xác nhận đã phục hồi";
+|bql|
+:Bấm "Đóng hồ sơ";
+|api|
+if (Đã xác nhận phục hồi?) then ([chưa])
+  :409 RECOVERY_NOT_CONFIRMED;
+  stop
+endif
+-> [rồi];
+if (Người đóng khác người xác nhận?) then ([trùng])
+  :409 CLOSER_MUST_DIFFER;
+  stop
+endif
+-> [khác];
+if (Loại cần xác nhận bên ngoài\nthiếu hoặc lệch bằng chứng?) then ([có])
+  :409 CLEARANCE_EVIDENCE_REQUIRED
+  hoặc CLEARANCE_MISMATCH;
+  stop
+endif
+-> [đạt];
+:Đóng hồ sơ, audit incident.close;
+stop
+@enduml

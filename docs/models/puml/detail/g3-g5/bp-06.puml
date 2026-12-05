@@ -1,0 +1,56 @@
+@startuml bp-06
+!include ../_style.iuml
+|res|Cư dân
+|cskh|Hành chính/CSKH\n(điều phối)
+|tech|Kỹ thuật
+|bql|Trưởng/phó BQL
+|sys|Hệ thống
+|res|
+start
+:Gửi phản ánh (hoặc báo qua điện thoại,
+CSKH nhập hộ);
+if (Báo khẩn?) then ([có])
+  :Theo quy trình P-07;
+  stop
+endif
+-> [không];
+|cskh|
+:Tiếp nhận, phân loại phạm vi và ưu tiên,
+gộp phản ánh trùng (EX-704);
+if (Ngoài phạm vi BQL hoặc spam?) then ([có])
+  :Đóng kèm hướng dẫn (EX-705);
+  stop
+endif
+-> [thuộc BQL];
+:Phân công;
+if (Bảo hành CĐT hoặc nhà thầu?) then ([có])
+  |bql|
+  :Ghi người phụ trách ngoài,
+  nhập biên bản nhà thầu (BR-710);
+  note right: Phản ánh dừng ở\nĐã phân công
+  stop
+endif
+-> [nội bộ];
+repeat
+  |tech|
+  :Xử lý, chờ vật tư nếu thiếu (EX-702),
+  nộp ảnh trước và sau;
+  |bql|
+  :Kiểm tra sơ bộ (đạt thì bàn giao,
+  không đạt trả Kỹ thuật làm lại);
+  |res|
+  :Xác nhận đạt hoặc báo chưa đạt;
+  note right: Không phản hồi: tự đóng\n"chưa có phản hồi" (EX-703)
+|cskh|
+backward :CSKH phân công lại
+phản ánh mở lại;
+|res|
+repeat while (Chưa đạt, mở lại?) is ([có]) not ([không])
+|sys|
+:Đóng phản ánh và phản ánh con,
+đặt hạn mở lại;
+|bql|
+:Theo dõi cảnh báo quá hạn
+và báo cáo tuần, tháng;
+stop
+@enduml
