@@ -1,0 +1,37 @@
+@startuml uc-06-sq
+!include ../_style.iuml
+actor "Cư dân\n(A-01…A-03)" as R
+boundary ":VehiclePage\n/vehicles" as UI
+control ":VehicleController\n:VehicleService" as S
+control ":ApprovalPort" as AP
+database "PostgreSQL" as DB
+
+R -> UI : nhập loại xe, biển số, ngày hiệu lực
+activate UI
+UI -> S : POST /api/v1/vehicles
+activate S
+S -> S : quyền vehicle.register
+break 400 ngày sai / 404 không có cư trú / 422 RESIDENCY_AMBIGUOUS, BEFORE_RESIDENCY
+  S --> UI : mã lỗi
+end
+S -> DB : SELECT residency, đếm xe và biển trùng
+S -> DB : INSERT vehicle (pending, warning_note)
+S -> AP : create(bước ADMIN_CSKH)
+activate AP
+AP -> DB : INSERT approval_request
+deactivate AP
+S -> DB : INSERT audit_log vehicle.register
+S --> UI : 201 xe chờ duyệt (kèm cảnh báo)
+deactivate S
+UI --> R : hiển thị "Chờ duyệt"
+opt yêu cầu cấp thẻ
+  R -> UI : bấm yêu cầu thẻ
+  UI -> S : POST /api/v1/cards
+  activate S
+  S -> S : quyền card.request
+  S -> DB : INSERT audit_log card.request
+  S --> UI : 202 {status: requested}
+  deactivate S
+end
+deactivate UI
+@enduml

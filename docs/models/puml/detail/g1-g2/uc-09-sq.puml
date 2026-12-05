@@ -1,0 +1,57 @@
+@startuml uc-09-sq
+!include ../_style.iuml
+actor "Quản trị hệ thống\n(A-12)" as A
+boundary ":AccountAdminPage\n/admin/accounts" as UI
+control ":AccountAdminController
+:AccountAdminService" as S
+database "PostgreSQL" as DB
+
+A -> UI : thao tác trên tài khoản
+activate UI
+alt tạo tài khoản
+  UI -> S : POST /api/v1/accounts
+  activate S
+  S -> S : quyền account.manage
+  break 422 VALIDATION_FAILED / 409 STATE_CONFLICT
+    S --> UI : mã lỗi
+  end
+  S -> DB : INSERT user_account (buộc đổi mật khẩu)
+  S -> DB : INSERT audit_log account.create
+  S --> UI : 201 tài khoản
+  deactivate S
+else đặt lại mật khẩu, khóa, mở khóa
+  UI -> S : PATCH /api/v1/accounts/{id}
+  activate S
+  break 403 FORBIDDEN (tự đặt lại) / 409 hết SYSADMIN
+    S --> UI : mã lỗi
+  end
+  S -> DB : UPDATE user_account
+  S -> DB : thu hồi auth_session
+  S -> DB : INSERT audit_log account.password_reset | lock | unlock
+  S --> UI : 200 (mật khẩu tạm hiện một lần)
+  deactivate S
+else gán vai trò
+  UI -> S : POST /api/v1/accounts/{id}/roles
+  activate S
+  S -> S : quyền role.assign
+  break 403 SEPARATION_OF_DUTIES / 422 vai hoặc phạm vi sai
+    S --> UI : mã lỗi
+  end
+  S -> DB : INSERT role_assignment, thu hồi auth_session
+  S -> DB : INSERT audit_log role.assign
+  S --> UI : 201 phân vai
+  deactivate S
+else thu hồi vai trò
+  UI -> S : DELETE /api/v1/accounts/{id}/roles/{rid}
+  activate S
+  break 422 ngày lùi quá hôm qua / 409 hết SYSADMIN
+    S --> UI : mã lỗi
+  end
+  S -> DB : UPDATE role_assignment, thu hồi auth_session
+  S -> DB : INSERT audit_log role.revoke
+  S --> UI : 200
+  deactivate S
+end
+UI --> A : hiển thị kết quả
+deactivate UI
+@enduml
