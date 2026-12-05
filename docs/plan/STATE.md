@@ -8,6 +8,7 @@ thêm **một dòng** vào đầu `docs/plan/state-history.md` §1 và sửa dò
 **Online (05/12):** staging `https://staging.sa-chungcu.site` chạy `sha-6a6941588f7c` (#248); prod `https://app.sa-chungcu.site` chạy `sha-ec2e4fa1114d`. `/api/v1/ready` 200, timer `sa-backup@prod|staging` bật, khôi phục thử prod đạt 2 lần. Thanh toán `PAYMENT_PROVIDER=mock` (SePay Live hoãn, `ops/deploy/README.md` §11). Đang mở: PR sơ đồ DIAG-01 (`docs/plan/plan-diagrams-full.md`).
 **QA (`docs/plan/qa-findings-0312.md`):** kiểm thử online 15 luồng, 0 Lỗi; QA-45 đã sửa; còn QA-46…48 (Thấp), QA-49 (dữ liệu demo), **QA-50 Cao: giao đơn vị ngoài làm phiếu kẹt, tránh khi demo, sửa sau đóng băng** (cần opus review grants).
 **Next:** prod lên `sha-6a6941588f7c` khi người dùng xác nhận · merge PR sơ đồ DIAG-01 · người dùng thử prod trên điện thoại thật, quay video dự phòng, slide · sau đóng băng: QA-50, QA-46…48.
+**PR #255** (đồng bộ DBML, README deploy, CR-011) đang nháp, chờ #251; làm tiếp theo `docs/plan/handoff-docs-sync-0512.md`.
 Coordinator merge theo D-110 nới bởi D-137; bàn giao: `docs/plan/handoff-coordinator-0512b.md` (cách làm việc với VPS).
 
 DEP-02/03 (D-141): đã chạy thật trên VPS 05/12 (prepare → edge → seed online → deploy), hướng dẫn `ops/deploy/README.md`, `docs/plan/huong-dan-deploy-tu-dau.md`.
