@@ -1,0 +1,69 @@
+@startuml uc-38-sq
+!include ../_style.iuml
+actor "Hành chính/CSKH\n(A-05)" as A
+actor "Trưởng/phó BQL\n(A-04)" as B
+boundary ":StaffNoticesPage\n/staff/notices" as UI
+control ":AnnouncementService" as S
+database "PostgreSQL" as DB
+queue "job_queue" as Q
+control "Worker\nntf.deliver" as W
+participant "Kênh ngoài\n(Web Push / mô phỏng)" as X
+
+A -> UI : soạn thông báo
+activate UI
+UI -> S : POST /api/v1/announcements\n(Idempotency-Key)
+activate S
+S -> DB : đọc tòa của căn, kiểm announcement.write
+break ngoài phạm vi / dữ liệu sai
+  S --> UI : 403 / 404 / 400
+end
+S -> DB : INSERT announcement\n(pending_approval nếu general, ngược lại draft)
+opt loại general
+  S -> DB : INSERT approval_request (BQL_HEAD)
+end
+S -> DB : INSERT audit_log (announcement.create)
+S --> UI : 201 AnnouncementDto
+deactivate S
+opt loại general
+  B -> UI : duyệt hoặc từ chối
+  UI -> S : POST /api/v1/announcements/{id}/approve\nhoặc /reject {reason}
+  activate S
+  break tự duyệt
+    S --> UI : 403 SEPARATION_OF_DUTIES
+  end
+  S -> DB : UPDATE approval_request\n(từ chối: announcement withdrawn)
+  S -> DB : INSERT audit_log (announcement.approve | reject)
+  S --> UI : 200
+  deactivate S
+end
+A -> UI : phát hành
+UI -> S : POST /api/v1/announcements/{id}/publish
+activate S
+S -> DB : SELECT announcement FOR UPDATE
+break chưa duyệt / đã phát / hết hiệu lực
+  S --> UI : 409 STATE_CONFLICT / 422
+end
+S -> DB : đọc người nhận theo cư trú hiệu lực
+S -> DB : UPDATE published,\nINSERT notice_delivery (in_app, sim_external)
+S ->> Q : enqueue ntf.deliver
+S -> DB : INSERT audit_log (announcement.publish)
+S --> UI : 200 {recipients}
+deactivate S
+UI --> A : hiển thị số người nhận
+deactivate UI
+
+== Chạy nền ==
+Q -> W : giao job đến hạn
+activate W
+loop mỗi dòng sim_external chờ gửi
+  W -> X : gửi
+  activate X
+  X --> W : được / lỗi
+  deactivate X
+  W -> DB : UPDATE notice_delivery (sent | failed)
+end
+opt còn lỗi và attempts < 5
+  W ->> Q : enqueue lại có trễ
+end
+deactivate W
+@enduml

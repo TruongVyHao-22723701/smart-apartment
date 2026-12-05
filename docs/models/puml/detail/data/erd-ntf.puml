@@ -1,0 +1,130 @@
+@startuml erd-ntf
+!include ../_style.iuml
+hide circle
+skinparam wrapWidth 400
+skinparam class {
+  BackgroundColor white
+  HeaderBackgroundColor #F2F2F2
+  BorderColor black
+  ArrowColor black
+  AttributeFontSize 11
+  FontSize 12
+  StereotypeFontSize 10
+}
+skinparam nodesep 45
+skinparam ranksep 70
+
+entity "announcement" as announcement {
+  * id : bigint <<PK>>
+  --
+  * kind : varchar(20)
+  * scope : announcement_scope
+    building_id : bigint <<FK>>
+    floor : smallint
+    unit_id : bigint <<FK>>
+  * title : varchar(200)
+  * body : text
+    fee_notice_id : bigint
+    corrects_announcement_id : bigint <<FK>>
+  * valid_from : timestamptz
+    valid_until : timestamptz
+  * status : varchar(20)
+    paper_posted_at : timestamptz
+    published_at : timestamptz
+    push_topic : varchar(20)
+  ..
+  FK tới user_account (* = NOT NULL):
+    paper_posted_by, created_by*
+}
+entity "notice_delivery" as notice_delivery {
+  * id : bigint <<PK>>
+  --
+  * announcement_id : bigint <<FK>>
+  * residency_id : bigint <<FK>>
+  * person_id : bigint <<FK>>
+  * building_id : bigint <<FK>>
+  * channel : varchar(20)
+  * status : delivery_status
+  * attempts : smallint
+    last_error : varchar(300)
+    sent_at : timestamptz
+    delivered_at : timestamptz
+    read_at : timestamptz
+  ..
+  UQ (announcement_id, residency_id, channel)
+}
+entity "push_subscription" as push_subscription {
+  * id : bigint <<PK>>
+  --
+  * person_id : bigint <<FK>>
+  * endpoint : varchar(1000) <<UQ>>
+  * p256dh : varchar(100)
+  * auth : varchar(50)
+    revoked_at : timestamptz
+  ..
+  FK tới user_account (* = NOT NULL):
+    user_id*
+}
+entity "push_message" as push_message {
+  * id : bigint <<PK>>
+  --
+  * person_id : bigint <<FK>>
+  * ticket_id : bigint <<FK>>
+  * status : delivery_status
+  * attempts : smallint
+    last_error : varchar(300)
+    sent_at : timestamptz
+}
+entity "staff_alert" as staff_alert {
+  * id : bigint <<PK>>
+  --
+    building_id : bigint <<FK>>
+  * kind : varchar(40)
+  * object_type : varchar(40)
+  * object_id : bigint
+  * dedupe_key : varchar(150) <<UQ>>
+    read_at : timestamptz
+  ..
+  FK tới user_account (* = NOT NULL):
+    user_id*
+}
+
+entity "building" as building <<module khác>> {
+  * id : bigint <<PK>>
+}
+entity "unit" as unit <<module khác>> {
+  * id : bigint <<PK>>
+}
+entity "residency" as residency <<module khác>> {
+  * id : bigint <<PK>>
+}
+entity "person" as person <<module khác>> {
+  * id : bigint <<PK>>
+}
+entity "ticket" as ticket <<module khác>> {
+  * id : bigint <<PK>>
+}
+
+building |o--o{ announcement : building_id
+announcement |o--o{ announcement : corrects_announcement_id
+unit |o--o{ announcement : unit_id
+announcement ||--o{ notice_delivery : announcement_id
+person ||--o{ notice_delivery : person_id
+residency ||--o{ notice_delivery : residency_id
+person ||--o{ push_subscription : person_id
+person ||--o{ push_message : person_id
+ticket ||--o{ push_message : ticket_id
+building |o--o{ staff_alert : building_id
+note left of announcement
+  CHECK phạm vi project/building/floor/unit
+  khớp cột; correction cần bản gốc
+  fee_notice_id: cột không có FK
+end note
+note bottom of notice_delivery
+  UNIQUE (announcement_id, residency_id, channel)
+end note
+note bottom of staff_alert
+  UQ dedupe_key: không cảnh báo lặp;
+  object_type + object_id: tham chiếu đa hình
+end note
+@enduml

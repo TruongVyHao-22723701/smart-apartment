@@ -1,0 +1,39 @@
+@startuml fn-webpush-ad-gui
+!include ../_style.iuml
+|Hệ thống|
+start
+if () then ([nguồn là cập nhật phản ánh])
+  :Ghi push_message,
+  xếp job ntf.push;
+else ([nguồn là thông báo khẩn, phí, nhắc nợ])
+  :ntf.deliver gọi PushChannel
+  cho dòng sim_external;
+endif
+if () then ([không còn cư trú hiệu lực
+hoặc không có đăng ký])
+  :Ghi lỗi PUSH_NO_SUBSCRIPTION /
+  PUSH_RESIDENCY_ENDED hoặc dùng kênh mô phỏng;
+  stop
+else ([có thiết bị])
+endif
+:Dựng nội dung chung theo chủ đề
+report / debt / urgent, không PII (D-022, D-135);
+|Dịch vụ push của trình duyệt|
+:Nhận bản tin mã hóa VAPID,
+TTL 24 giờ, hết hạn gửi 5 giây;
+|Hệ thống|
+if () then ([404 hoặc 410])
+  :Thu hồi đăng ký đã chết;
+else ([khác])
+endif
+if () then ([ít nhất một thiết bị nhận])
+  :Đánh dấu sent;
+  |Cư dân (A-01…A-03)|
+  :Chạm thông báo, mở /tickets/{id}
+  hoặc /notifications và đăng nhập để xem;
+else ([lỗi hết])
+  :Đánh dấu failed, thử lại có trễ
+  (tối đa 5 lần);
+endif
+stop
+@enduml

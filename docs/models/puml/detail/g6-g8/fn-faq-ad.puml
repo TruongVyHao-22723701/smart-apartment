@@ -1,0 +1,43 @@
+@startuml fn-faq-ad
+!include ../_style.iuml
+|Hành chính/CSKH (A-05)|
+start
+:Soạn phiên bản n của tài liệu (UC-45);
+|Hệ thống|
+:Lưu draft; sinh cột body_tsv
+và chỉ mục GIN tìm toàn văn;
+|Trưởng/phó BQL (A-04)|
+:Duyệt phiên bản;
+|Hệ thống|
+:Chuyển approved (nội dung bất biến);
+if () then ([chưa tới effective_from])
+  :Chờ hiệu lực: chưa được truy hồi,
+  bản cũ còn hiệu lực vẫn dùng;
+  :Đến ngày
+
+
+; <<timeEvent>>
+else ([đã tới ngày])
+endif
+:Được truy hồi: là bản approved,
+còn hiệu lực, số phiên bản lớn nhất;
+note right
+  Phạm vi: toàn dự án, hoặc
+  tòa người hỏi đang cư trú.
+end note
+if () then ([có bản mới hơn được duyệt
+và tới hiệu lực])
+  :Loại bản này khỏi truy hồi
+  (EX-761, EX-763);
+else ([tới hết ngày effective_to])
+  :Qua ngày hết hạn
+
+
+; <<timeEvent>>
+  :Hiển thị expired (suy ra khi đọc),
+  loại khỏi truy hồi;
+endif
+:Ngừng được dùng; lịch sử
+phiên bản vẫn giữ;
+stop
+@enduml

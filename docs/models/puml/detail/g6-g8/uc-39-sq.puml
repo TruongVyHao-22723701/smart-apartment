@@ -1,0 +1,51 @@
+@startuml uc-39-sq
+!include ../_style.iuml
+actor "Cư dân\n(A-01…A-03)" as R
+actor "Hành chính/CSKH\n(A-05)" as A
+boundary ":ResidentInboxPage\n/notices" as UI
+boundary ":StaffNoticesPage\n/staff/notices" as SUI
+control ":AnnouncementService" as S
+database "PostgreSQL" as DB
+
+R -> UI : mở trang chủ (UnreadSummary)
+activate UI
+UI -> S : GET /api/v1/me/notifications
+activate S
+S -> DB : SELECT chưa đọc,\nUPDATE notice_delivery sent -> delivered
+S --> UI : 200 {items}
+deactivate S
+R -> UI : mở "Thông báo của tôi"
+UI -> S : GET /api/v1/announcements?limit=25
+activate S
+S -> DB : SELECT announcement giao cho person_id\n+ read_at
+S --> UI : 200 {items, next_cursor}
+deactivate S
+R -> UI : mở thông báo
+UI -> S : POST /api/v1/announcements/{id}/read
+activate S
+S -> DB : tìm notice_delivery in_app của người gọi
+break không phải người nhận
+  S --> UI : 404
+end
+S -> DB : UPDATE status = read (nếu chưa đọc)
+opt vừa đổi trạng thái
+  S -> DB : INSERT audit_log (announcement.read)
+end
+S --> UI : 200 {read_at}
+deactivate S
+deactivate UI
+
+== Theo dõi chưa đọc ==
+A -> SUI : xem trạng thái gửi/đọc
+activate SUI
+SUI -> S : GET /api/v1/announcements/{id}/deliveries?unread=true
+activate S
+break không có announcement.write trong tòa
+  S --> SUI : 403 / 404
+end
+S -> DB : SELECT notice_delivery + mã căn, đếm theo trạng thái
+S --> SUI : 200 {items, totals}
+deactivate S
+SUI --> A : danh sách chưa đọc
+deactivate SUI
+@enduml

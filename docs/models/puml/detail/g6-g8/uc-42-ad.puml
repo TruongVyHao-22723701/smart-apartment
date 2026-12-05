@@ -1,0 +1,56 @@
+@startuml uc-42-ad
+!include ../_style.iuml
+|Hành chính/CSKH (A-05)|
+start
+:Mở "Quản lý đặt tiện ích",
+xem lượt chờ duyệt;
+:Chọn một lượt;
+if () then ([duyệt])
+  |Hệ thống|
+  if () then ([không còn requested])
+    :Trả 409 STATE_CONFLICT;
+    stop
+  else ([còn chờ])
+  endif
+  :Chuyển confirmed,
+  ghi amenity.approve;
+else ([từ chối])
+  |Hệ thống|
+  if () then ([không còn requested])
+    :Trả 409 STATE_CONFLICT;
+    stop
+  else ([còn chờ])
+  endif
+  :Chuyển rejected, trả chỗ và quota,
+  ghi amenity.reject;
+endif
+|Bộ lập lịch|
+:Mỗi giờ
+(amn.complete)
+
+; <<timeEvent>>
+|Hệ thống|
+:Lượt chờ duyệt đã tới giờ → cancelled
+(not_approved), trả quota,
+lượt confirmed đã hết giờ → completed;
+|Hành chính/CSKH (A-05)|
+if () then ([khách không đến])
+  :Đánh dấu vắng mặt;
+  |Hệ thống|
+  if () then ([chưa tới giờ hoặc không phải
+  confirmed / completed])
+    :Trả 409 STATE_CONFLICT;
+    stop
+  else ([đánh dấu được])
+  endif
+  :Chuyển no_show, ghi amenity.no_show;
+  if () then ([đủ ngưỡng trong quý
+  (mặc định 3)])
+    :Nhắc Hành chính, không khóa quyền đặt
+    (amenity_noshow_threshold); <<sendSignal>>
+  else ([chưa đủ])
+  endif
+else ([đã đến])
+endif
+stop
+@enduml

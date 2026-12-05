@@ -1,0 +1,148 @@
+@startuml erd-ai
+!include ../_style.iuml
+hide circle
+skinparam wrapWidth 400
+skinparam class {
+  BackgroundColor white
+  HeaderBackgroundColor #F2F2F2
+  BorderColor black
+  ArrowColor black
+  AttributeFontSize 11
+  FontSize 12
+  StereotypeFontSize 10
+}
+skinparam nodesep 45
+skinparam ranksep 70
+
+entity "kb_document" as kb_document {
+  * id : bigint <<PK>>
+  --
+  * code : varchar(40) <<UQ>>
+  * title : varchar(200)
+    scope_building_id : bigint <<FK>>
+  ..
+  FK tới user_account (* = NOT NULL):
+    owner_user_id*
+}
+entity "kb_document_version" as kb_document_version {
+  * id : bigint <<PK>>
+  --
+  * document_id : bigint <<FK>>
+  * version_no : integer
+  * body : text
+    body_tsv : tsvector
+  * status : kb_status
+  * effective_from : date
+    effective_to : date
+    approved_at : timestamptz
+  ..
+  FK tới user_account (* = NOT NULL):
+    created_by*, approved_by
+  ..
+  UQ (document_id, version_no)
+}
+entity "ai_suggestion" as ai_suggestion {
+  * id : bigint <<PK>>
+  --
+  * ticket_id : bigint <<FK>>
+  * engine : varchar(20)
+  * model_name : varchar(100)
+  * model_version : varchar(50)
+    suggested_category : varchar(40)
+    suggested_priority : varchar(20)
+    confidence : numeric(5,4)
+  * shown : boolean
+  * urgent_hint : boolean
+    human_category : varchar(40)
+    human_priority : varchar(20)
+    decided_at : timestamptz
+  ..
+  FK tới user_account (* = NOT NULL):
+    decided_by
+  ..
+  UQ (ticket_id, engine)
+}
+entity "anomaly_flag" as anomaly_flag {
+  * id : bigint <<PK>>
+  --
+  * building_id : bigint <<FK>>
+    unit_id : bigint <<FK>>
+    reading_id : bigint <<FK>>
+  * rule_code : varchar(40)
+  * params_snapshot : jsonb
+  * data_origin : data_origin
+  * status : flag_status
+    conclusion : flag_conclusion
+    closed_at : timestamptz
+  ..
+  FK tới user_account (* = NOT NULL):
+    closed_by
+}
+entity "ai_control_event" as ai_control_event {
+  * id : bigint <<PK>>
+  --
+  * control_key : varchar(40)
+  * new_value : varchar(100)
+    old_value : varchar(100)
+  * reason : text
+  * at : timestamptz
+  ..
+  FK tới user_account (* = NOT NULL):
+    changed_by*
+}
+entity "ai_usage_log" as ai_usage_log {
+  * id : bigint <<PK>>
+  --
+  * feature : varchar(20)
+  * branch : varchar(20)
+    model_name : varchar(100)
+    model_version : varchar(50)
+  * status : varchar(30)
+    latency_ms : integer
+    tokens_in : integer
+    tokens_out : integer
+    cost_micro_vnd : bigint
+  * at : timestamptz
+  ..
+  FK tới user_account (* = NOT NULL):
+    requested_by
+}
+
+entity "building" as building <<module khác>> {
+  * id : bigint <<PK>>
+}
+entity "unit" as unit <<module khác>> {
+  * id : bigint <<PK>>
+}
+entity "ticket" as ticket <<module khác>> {
+  * id : bigint <<PK>>
+}
+entity "meter_reading" as meter_reading <<module khác>> {
+  * id : bigint <<PK>>
+}
+
+building |o--o{ kb_document : scope_building_id
+kb_document ||--o{ kb_document_version : document_id
+ticket ||--o{ ai_suggestion : ticket_id
+building ||--o{ anomaly_flag : building_id
+meter_reading |o--o{ anomaly_flag : reading_id
+unit |o--o{ anomaly_flag : unit_id
+note bottom of kb_document_version
+  TRIGGER kb_guard_version;
+  draft chưa có người duyệt
+end note
+note bottom of ai_suggestion
+  UNIQUE (ticket_id, engine); chỉ ghi quyết định 1 lần
+end note
+note bottom of anomaly_flag
+  UNIQUE biểu thức chống cờ trùng theo kỳ
+  TRIGGER guard, chặn DELETE
+end note
+note bottom of ai_control_event
+  append-only; trạng thái hiện hành:
+  view v_ai_control_state
+end note
+note bottom of ai_usage_log
+  append-only
+end note
+@enduml

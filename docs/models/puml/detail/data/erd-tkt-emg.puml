@@ -1,0 +1,92 @@
+@startuml erd-tkt-emg
+!include ../_style.iuml
+hide circle
+skinparam wrapWidth 400
+skinparam class {
+  BackgroundColor white
+  HeaderBackgroundColor #F2F2F2
+  BorderColor black
+  ArrowColor black
+  AttributeFontSize 11
+  FontSize 12
+  StereotypeFontSize 10
+}
+skinparam nodesep 45
+skinparam ranksep 70
+
+entity "incident" as incident {
+  * id : bigint <<PK>>
+  --
+  * building_id : bigint <<FK>>
+  * incident_type : varchar(40)
+    location_text : varchar(300)
+  * status : incident_status
+    ticket_id : bigint <<FK>>
+  * requires_external_clearance : boolean
+    clearance_file_id : bigint <<FK>>
+    downgrade_reason : text
+    recovery_confirmed_at : timestamptz
+  * opened_at : timestamptz
+    closed_at : timestamptz
+  ..
+  FK tới user_account (* = NOT NULL):
+    lead_user_id*, opened_by*
+    recovery_confirmer_id, downgrade_requested_by
+    downgraded_by, recovery_confirmed_by
+    closed_by
+}
+entity "incident_responder" as incident_responder {
+  * id : bigint <<PK>>
+  --
+  * incident_id : bigint <<FK>>
+    assigned_reason : text
+  * assigned_at : timestamptz
+  ..
+  FK tới user_account (* = NOT NULL):
+    user_id*, assigned_by*
+  ..
+  UQ (incident_id, user_id)
+}
+entity "incident_log" as incident_log {
+  * id : bigint <<PK>>
+  --
+  * incident_id : bigint <<FK>>
+  * step_text : text
+    evidence_file_id : bigint <<FK>>
+  * actual_at : timestamptz
+  * recorded_at : timestamptz
+  * is_backfill : boolean
+  ..
+  FK tới user_account (* = NOT NULL):
+    actor_id*
+}
+
+entity "building" as building <<module khác>> {
+  * id : bigint <<PK>>
+}
+entity "ticket" as ticket <<module khác>> {
+  * id : bigint <<PK>>
+}
+entity "file_object" as file_object <<module khác>> {
+  * id : bigint <<PK>>
+}
+
+building ||--o{ incident : building_id
+file_object |o--o{ incident : clearance_file_id
+ticket |o--o{ incident : ticket_id
+incident ||--o{ incident_responder : incident_id
+file_object |o--o{ incident_log : evidence_file_id
+incident ||--o{ incident_log : incident_id
+note right of incident
+  CHECK closed: đã xác nhận phục hồi,
+  người đóng khác người xác nhận
+  CHECK downgraded: có ticket, người hạ cấp
+  TRIGGER chặn sửa trạng thái cuối
+end note
+note bottom of incident_log
+  append-only; backfill: actual_at <= recorded_at
+end note
+note bottom of incident_responder
+  append-only
+end note
+@enduml

@@ -1,0 +1,33 @@
+@startuml st-kb-version
+!include ../_style.iuml
+skinparam StateBackgroundColor white
+skinparam StateBorderColor black
+skinparam StateFontSize 12
+skinparam StateAttributeFontSize 11
+hide empty description
+state "draft\n(bản nháp)" as D
+state "approved" as A {
+  state "chưa hiệu lực" as W
+  state "đang hiệu lực" as E
+  state "bị bản mới thay" as S
+  state "hết hạn\n(hiển thị expired)" as X
+  [*] --> W : [effective_from > hôm nay]
+  [*] --> E : [effective_from <= hôm nay]
+  W --> E : đến effective_from
+  E --> S : bản số lớn hơn đã duyệt\nbắt đầu hiệu lực
+  E --> X : qua effective_to
+}
+
+[*] --> D : thêm phiên bản (kb.version_create)
+D --> A : người khác duyệt (kb.version_approve)\n[chưa quá effective_to]
+
+note right of A
+  Cột status giữ approved; "hết hạn" và "bị thay"
+  được tính khi đọc. Chỉ bản đang hiệu lực
+  được truy hồi để trả lời.
+end note
+note bottom of D
+  Phiên bản bất biến, không xóa (trigger
+  kb_version_guard); sửa nội dung = thêm bản mới.
+end note
+@enduml

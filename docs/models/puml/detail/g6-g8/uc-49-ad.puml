@@ -1,0 +1,48 @@
+@startuml uc-49-ad
+!include ../_style.iuml
+|Trưởng/phó BQL (A-04)|
+start
+:Mở /audit-logs, lọc theo tòa,
+hành động, đối tượng, người, ngày;
+note right
+  Quản trị HT (A-12) cũng
+  xem chi tiết; BQT (A-13)
+  chỉ xem tổng hợp.
+end note
+|Hệ thống|
+if () then ([có audit.read trong phạm vi])
+  :Trả từng bản ghi, che trường
+  dữ liệu cá nhân thành "[ẩn]";
+else ([chỉ có audit_summary.read])
+  if () then ([lọc theo người, đối tượng, ngày])
+    :Trả 400 not_allowed_for_summary;
+    stop
+  else ([lọc được phép])
+    :Trả số lượng theo hành động,
+    không trả dòng nào (BR-784);
+    stop
+  endif
+endif
+|Trưởng/phó BQL (A-04)|
+if () then ([phát hiện bản ghi sai])
+  :Nhập lý do, ghi chú đính chính;
+  |Hệ thống|
+  if () then ([không có audit.correct
+hoặc ngoài tòa])
+    :Từ chối 403 / 404;
+    stop
+  else ([được phép])
+  endif
+  if () then ([bản gốc đã là bản đính chính])
+    :Trả 422 AUDIT_CORRECTION_OF_CORRECTION;
+    stop
+  else ([bản ghi thường])
+  endif
+  :Thêm bản ghi audit.correction liên kết,
+  không sửa bản gốc (FR-AUD-01, 07);
+else ([không])
+endif
+|Trưởng/phó BQL (A-04)|
+:Đọc kết quả;
+stop
+@enduml

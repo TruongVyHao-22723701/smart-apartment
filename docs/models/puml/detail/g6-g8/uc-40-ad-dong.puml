@@ -1,0 +1,33 @@
+@startuml uc-40-ad-dong
+!include ../_style.iuml
+|Trưởng/phó BQL (A-04)|
+start
+:Chọn tiện ích, chọn đóng bảo trì
+hoặc mở lại, nhập lý do;
+|Hệ thống|
+if () then ([không có amenity.close_for_maintenance
+trong phạm vi])
+  :Trả 403 / 404;
+  stop
+else ([được phép])
+endif
+if () then ([đóng bảo trì])
+  :Đặt open_state = maintenance;
+  :Hủy mọi lượt tương lai đang
+  requested / confirmed (maintenance),
+  trả chỗ và quota (EX-793);
+  if () then ([có căn bị hủy lượt])
+    :Gửi thông báo cho từng căn bị ảnh hưởng; <<sendSignal>>
+  else ([không có])
+  endif
+  :Ghi amenity.close kèm số lượt đã hủy;
+else ([mở lại])
+  :Đặt open_state = open,
+  ghi amenity.reopen;
+endif
+stop
+note right
+  Không gọi thiết bị khóa
+  tại tiện ích (FR-AMN-09).
+end note
+@enduml

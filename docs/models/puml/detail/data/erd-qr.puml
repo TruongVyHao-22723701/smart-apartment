@@ -1,0 +1,120 @@
+@startuml erd-qr
+!include ../_style.iuml
+hide circle
+skinparam wrapWidth 400
+skinparam class {
+  BackgroundColor white
+  HeaderBackgroundColor #F2F2F2
+  BorderColor black
+  ArrowColor black
+  AttributeFontSize 11
+  FontSize 12
+  StereotypeFontSize 10
+}
+skinparam nodesep 45
+skinparam ranksep 70
+
+entity "gate" as gate {
+  * id : bigint <<PK>>
+  --
+  * building_id : bigint <<FK>>
+  * code : varchar(20)
+  * name : varchar(100)
+  * active : boolean
+    ended_on : date
+  ..
+  UQ (building_id, code)
+}
+entity "move_request" as move_request {
+  * id : bigint <<PK>>
+  --
+  * residency_id : bigint <<FK>>
+  * unit_id : bigint <<FK>>
+  * building_id : bigint <<FK>>
+  * kind : pass_kind
+  * planned_date : date
+  * shift : varchar(20)
+    gate_id : bigint <<FK>>
+  * status : approval_status
+    note : text
+    decided_at : timestamptz
+    reject_reason : varchar(300)
+  ..
+  FK tới user_account (* = NOT NULL):
+    decided_by
+}
+entity "access_pass" as access_pass {
+  * id : bigint <<PK>>
+  --
+  * unit_id : bigint <<FK>>
+  * building_id : bigint <<FK>>
+  * creator_residency_id : bigint <<FK>>
+    move_request_id : bigint <<FK>> <<UQ>>
+  * kind : pass_kind
+  * token_hash : char(64) <<UQ>>
+    guest_label : varchar(200)
+  * valid_from : timestamptz
+  * valid_until : timestamptz
+  * max_uses : integer
+  * remaining_uses : integer
+    gate_id : bigint <<FK>>
+  * status : pass_status
+    revoked_at : timestamptz
+    revoke_reason : varchar(100)
+  ..
+  FK tới user_account (* = NOT NULL):
+    revoked_by
+}
+entity "gate_scan_log" as gate_scan_log {
+  * id : bigint <<PK>>
+  --
+    pass_id : bigint <<FK>>
+  * gate_id : bigint <<FK>>
+  * building_id : bigint <<FK>>
+  * direction : scan_direction
+  * result : scan_result
+    deny_reason : text
+    presented_hash : char(64)
+  * occurred_at : timestamptz
+  * recorded_at : timestamptz
+  * is_backfill : boolean
+  ..
+  FK tới user_account (* = NOT NULL):
+    guard_user_id*
+}
+
+entity "building" as building <<module khác>> {
+  * id : bigint <<PK>>
+}
+entity "unit" as unit <<module khác>> {
+  * id : bigint <<PK>>
+}
+entity "residency" as residency <<module khác>> {
+  * id : bigint <<PK>>
+}
+
+building ||--o{ gate : building_id
+gate |o--o{ move_request : gate_id
+residency ||--o{ move_request : residency_id
+unit ||--o{ move_request : unit_id
+residency ||--o{ access_pass : creator_residency_id
+gate |o--o{ access_pass : gate_id
+move_request |o--o| access_pass : move_request_id
+unit ||--o{ access_pass : unit_id
+gate ||--o{ gate_scan_log : gate_id
+access_pass |o--o{ gate_scan_log : pass_id
+note right of access_pass
+  chỉ lưu token_hash
+  CHECK 0 <= remaining_uses <= max_uses;
+  valid_until > valid_from
+  UNIQUE một phần move_request_id
+end note
+note bottom of gate_scan_log
+  append-only; chỉ ngoại lệ retention
+  qua sa_gate_scan_log_guard (D-153)
+end note
+note left of move_request
+  CHECK: approved/rejected cần decided_at;
+  rejected cần reject_reason
+end note
+@enduml

@@ -1,0 +1,49 @@
+@startuml uc-40-sq
+!include ../_style.iuml
+actor "Quản trị hệ thống\n(A-12)" as AD
+actor "Trưởng/phó BQL\n(A-04)" as B
+boundary ":AmenityPage\n/amenities" as UI
+control ":AmenityService" as S
+database "PostgreSQL" as DB
+control ":NotificationPort" as N
+
+AD -> UI : khai báo tiện ích
+activate UI
+UI -> S : POST /api/v1/amenities
+activate S
+break trùng tên / không có amenity.configure
+  S --> UI : 409 / 403
+end
+S -> DB : INSERT amenity, audit_log (amenity.create)
+S --> UI : 201 AmenityDto
+deactivate S
+AD -> UI : thêm phiên bản cấu hình
+UI -> S : POST /api/v1/amenities/{id}/rules
+activate S
+break dữ liệu sai / trùng ngày hiệu lực
+  S --> UI : 400 / 409
+end
+S -> DB : INSERT amenity_rule, audit_log (amenity.rule_add)
+S --> UI : 201
+deactivate S
+
+== Đóng bảo trì ==
+B -> UI : đóng tiện ích, nhập lý do
+UI -> S : POST /api/v1/amenities/{id}/maintenance-close\n{closed, reason}
+activate S
+S -> DB : SELECT amenity FOR UPDATE
+S -> DB : UPDATE amenity.open_state
+opt closed = true
+  S -> DB : UPDATE amenity_booking tương lai (cancelled),\ntrả amenity_slot_load
+  loop mỗi căn có lượt bị hủy
+    S -> N : announce (phạm vi căn)
+    activate N
+    N -> DB : INSERT announcement, notice_delivery
+    deactivate N
+  end
+end
+S -> DB : INSERT audit_log (amenity.close | amenity.reopen)
+S --> UI : 200 {open_state, cancelled_bookings}
+deactivate S
+deactivate UI
+@enduml
