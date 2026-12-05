@@ -64,5 +64,6 @@ Không có finding High hoặc Medium.
 - RV-03 là văn bản gửi cư dân (PROPOSAL); mặc định: không đổi trong PR này, để follow-up nếu muốn.
 
 ## Checkpoint
-Done: review tiền độc lập PR #254 tại `43aab00`. Decisions: không có (D-169 giữ nguyên). Open: RV-01…05 đều Low,
+Ghi chú: quyết định đổi mã từ D-169 sang D-170 khi gộp `main` (D-169 đã thuộc PR #253).
+Done: review tiền độc lập PR #254 tại `43aab00`. Decisions: không có (D-170 giữ nguyên). Open: RV-01…05 đều Low,
 không chặn merge theo D-110/D-137. Next: tác giả trả lời bảng, CI xanh rồi merge.
