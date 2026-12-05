@@ -134,9 +134,7 @@ export function ResidentArea({
       )}
       {showHistory && (
         <>
-          <p>
-            Chỉ đọc: các quan hệ cư trú của chính bạn.
-          </p>
+          <p>Chỉ đọc: các quan hệ cư trú của chính bạn.</p>
           <SelectField
             label="Lọc căn đã cư trú"
             value={unit}
@@ -174,9 +172,7 @@ export function ResidentArea({
             ]}
           />
         ) : (
-          <p>
-            Dùng menu để xem phí, gửi phản ánh, đặt tiện ích và tạo QR khách cho căn của bạn.
-          </p>
+          <p>Dùng menu để xem phí, gửi phản ánh, đặt tiện ích và tạo QR khách cho căn của bạn.</p>
         )}
       </PageData>
       <Link className="inline-block min-h-12 py-3 text-brand-900 underline" to="/">

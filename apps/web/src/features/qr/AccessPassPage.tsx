@@ -281,8 +281,8 @@ function ShownPass({ pass, onClose }: { pass: Created; onClose: () => void }) {
         QR vừa tạo
       </h2>
       <p role="note" className="rounded-control bg-warning-soft p-3 text-warning-text">
-        <strong>Mã chỉ hiển thị một lần.</strong> Tải ảnh, chia sẻ hoặc chụp màn hình ngay để gửi cho
-        khách. Đóng hoặc tải lại trang là không xem lại được; khi đó hãy thu hồi và tạo QR mới.
+        <strong>Mã chỉ hiển thị một lần.</strong> Tải ảnh, chia sẻ hoặc chụp màn hình ngay để gửi
+        cho khách. Đóng hoặc tải lại trang là không xem lại được; khi đó hãy thu hồi và tạo QR mới.
       </p>
       <QrImage value={pass.token} label={`Mã QR ${KIND_LABEL[pass.kind] ?? ''}`} />
       <p>
