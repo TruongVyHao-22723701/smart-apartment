@@ -1,0 +1,111 @@
+@startuml erd-amn
+!include ../_style.iuml
+hide circle
+skinparam wrapWidth 400
+skinparam class {
+  BackgroundColor white
+  HeaderBackgroundColor #F2F2F2
+  BorderColor black
+  ArrowColor black
+  AttributeFontSize 11
+  FontSize 12
+  StereotypeFontSize 10
+}
+skinparam nodesep 45
+skinparam ranksep 70
+
+entity "amenity" as amenity {
+  * id : bigint <<PK>>
+  --
+  * project_id : bigint <<FK>>
+    building_id : bigint <<FK>>
+  * name : varchar(200)
+  * open_state : varchar(20)
+  ..
+  UQ (project_id, name)
+}
+entity "amenity_rule" as amenity_rule {
+  * id : bigint <<PK>>
+  --
+  * amenity_id : bigint <<FK>>
+  * effective_from : date
+  * mode : booking_mode
+    open_time : time
+    close_time : time
+    slot_minutes : smallint
+    capacity : integer
+    quota_count : integer
+    quota_period : varchar(10)
+  * buffer_minutes : smallint
+  * requires_approval : boolean
+    cancel_before_minutes : integer
+    noshow_threshold : integer
+    rules_text : text
+  ..
+  FK tới user_account (* = NOT NULL):
+    created_by
+  ..
+  UQ (amenity_id, effective_from)
+}
+entity "amenity_booking" as amenity_booking {
+  * id : bigint <<PK>>
+  --
+  * amenity_id : bigint <<FK>>
+  * residency_id : bigint <<FK>>
+  * unit_id : bigint <<FK>>
+  * building_id : bigint <<FK>>
+  * start_at : timestamptz
+  * end_at : timestamptz
+  * slot_exclusive : boolean
+  * blocked_range : tstzrange
+  * guests : smallint
+  * status : booking_status
+  * quota_consumed : boolean
+  * rule_id : bigint <<FK>>
+  * slot_start : timestamptz
+    cancelled_at : timestamptz
+    cancel_reason : varchar(40)
+  ..
+  FK tới user_account (* = NOT NULL):
+    created_by*
+}
+entity "amenity_slot_load" as amenity_slot_load {
+  * amenity_id : bigint <<PK>> <<FK>>
+  * slot_start : timestamptz <<PK>>
+  --
+  * booked : integer
+  * capacity : integer
+}
+
+entity "project" as project <<module khác>> {
+  * id : bigint <<PK>>
+}
+entity "building" as building <<module khác>> {
+  * id : bigint <<PK>>
+}
+entity "unit" as unit <<module khác>> {
+  * id : bigint <<PK>>
+}
+entity "residency" as residency <<module khác>> {
+  * id : bigint <<PK>>
+}
+
+building |o--o{ amenity : building_id
+project ||--o{ amenity : project_id
+amenity ||--o{ amenity_rule : amenity_id
+amenity ||--o{ amenity_booking : amenity_id
+residency ||--o{ amenity_booking : residency_id
+amenity_rule ||--o{ amenity_booking : rule_id
+unit ||--o{ amenity_booking : unit_id
+amenity ||--o{ amenity_slot_load : amenity_id
+note bottom of amenity_booking
+  EXCLUDE (amenity_id, blocked_range):
+  không trùng lượt độc quyền requested/confirmed
+end note
+note bottom of amenity_slot_load
+  CHECK 0 <= booked <= capacity
+end note
+note left of amenity_rule
+  append-only; phiên bản theo effective_from
+end note
+@enduml

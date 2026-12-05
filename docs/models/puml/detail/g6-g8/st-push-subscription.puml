@@ -1,0 +1,14 @@
+@startuml st-push-subscription
+!include ../_style.iuml
+skinparam StateBackgroundColor white
+skinparam StateBorderColor black
+skinparam StateFontSize 12
+skinparam StateAttributeFontSize 11
+hide empty description
+state "còn hiệu lực\n(revoked_at rỗng)" as A
+state "đã thu hồi" as R
+
+[*] --> A : đăng ký thiết bị
+A --> R : cư dân tắt,\nquá 5 thiết bị (bản cũ nhất),\ndịch vụ push trả 404 / 410,\nResidencyEnded [không còn cư trú]
+R --> A : đăng ký lại\ncùng endpoint
+@enduml

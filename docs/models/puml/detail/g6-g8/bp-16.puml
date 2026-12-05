@@ -1,0 +1,52 @@
+@startuml bp-16
+!include ../_style.iuml
+|Quản trị hệ thống (A-12)|
+start
+:Cấu hình tiện ích và quy tắc đặt
+có ngày hiệu lực (UC-40);
+|Cư dân (A-01…A-03)|
+:Xem khung trống, đặt lượt
+kèm số khách đi cùng (UC-41);
+|Hệ thống|
+if () then ([đóng bảo trì, hết quota, hết chỗ
+hoặc trùng khung (EX-791, EX-792)])
+  :Từ chối kèm lý do;
+  stop
+else ([hợp lệ])
+endif
+if () then ([cấu hình cần duyệt])
+  :Giữ chỗ, trạng thái requested;
+  |Hành chính/CSKH (A-05)|
+  if () then ([từ chối, hoặc tới giờ chưa duyệt])
+    |Hệ thống|
+    :Chuyển rejected / cancelled,
+    trả chỗ và quota;
+    stop
+  else ([duyệt (UC-42)])
+  endif
+else ([tự động])
+endif
+|Hệ thống|
+:Xác nhận lượt (confirmed),
+căn còn nợ chỉ cảnh báo BQL (EX-795);
+if () then ([cư dân hủy trong hạn, đóng bảo trì
+hoặc quan hệ cư trú kết thúc (EX-793, EX-794)])
+  :Chuyển cancelled, trả chỗ và quota,
+  thông báo căn nếu do bảo trì;
+  stop
+else ([giữ lượt])
+endif
+|Cư dân (A-01…A-03)|
+:Sử dụng tiện ích theo nội quy;
+|Hành chính/CSKH (A-05)|
+if () then ([không đến (EX-796)])
+  :Đánh dấu no_show;
+  |Hệ thống|
+  :Đủ ngưỡng trong quý thì nhắc
+  Hành chính, không phạt tiền (D-025);
+else ([đã dùng])
+  |Hệ thống|
+  :Job amn.complete chuyển completed;
+endif
+stop
+@enduml

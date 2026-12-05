@@ -1,0 +1,62 @@
+@startuml uc-38-ad
+!include ../_style.iuml
+|Hành chính/CSKH (A-05)|
+start
+:Soạn tiêu đề, nội dung, loại,
+phạm vi, hiệu lực, tệp đính kèm;
+|Hệ thống|
+if () then ([thiếu tiêu đề/nội dung hoặc
+hết hiệu lực trước khi bắt đầu])
+  :Trả 400 theo trường;
+  stop
+else ([hợp lệ])
+endif
+if () then ([phạm vi ngoài tòa được phân công])
+  :Trả 403 / 404;
+  stop
+else ([trong phạm vi])
+endif
+if () then ([loại general])
+  :Lưu announcement pending_approval,
+  tạo approval_request bước BQL_HEAD;
+  |Trưởng/phó BQL (A-04)|
+  if () then ([người duyệt là người soạn])
+    |Hệ thống|
+    :Trả 403 SEPARATION_OF_DUTIES;
+    stop
+  else ([người khác])
+  endif
+  |Trưởng/phó BQL (A-04)|
+  if () then ([từ chối, nhập lý do])
+    |Hệ thống|
+    :Chuyển announcement withdrawn,
+    ghi announcement.reject;
+    stop
+  else ([duyệt])
+    :Duyệt thông báo;
+  endif
+else ([khẩn, phí, điều chỉnh])
+  |Hệ thống|
+  :Lưu announcement draft
+  (không cần duyệt);
+endif
+|Hành chính/CSKH (A-05)|
+:Bấm "Phát hành";
+|Hệ thống|
+if () then ([general chưa duyệt, đã phát hành
+hoặc đã hết hiệu lực])
+  :Trả 409 STATE_CONFLICT / 422;
+  stop
+else ([được phát])
+endif
+:Chụp danh sách người nhận theo
+quan hệ cư trú hiệu lực (EX-734);
+:Chuyển published; tạo notice_delivery
+in_app (sent) và sim_external (queued);
+fork
+  :Ghi nhật ký announcement.publish;
+fork again
+  :Xếp job ntf.deliver gửi kênh ngoài;
+end fork
+stop
+@enduml

@@ -1,0 +1,132 @@
+@startuml erd-pay-b
+!include ../_style.iuml
+hide circle
+skinparam wrapWidth 400
+skinparam class {
+  BackgroundColor white
+  HeaderBackgroundColor #F2F2F2
+  BorderColor black
+  ArrowColor black
+  AttributeFontSize 11
+  FontSize 12
+  StereotypeFontSize 10
+}
+skinparam nodesep 45
+skinparam ranksep 70
+
+entity "statement_import" as statement_import {
+  * id : bigint <<PK>>
+  --
+  * file_id : bigint <<FK>> <<UQ>>
+  * building_id : bigint <<FK>>
+  * imported_at : timestamptz
+  ..
+  FK tới user_account (* = NOT NULL):
+    imported_by*
+}
+entity "statement_line" as statement_line {
+  * id : bigint <<PK>>
+  --
+  * import_id : bigint <<FK>>
+  * line_date : date
+  * amount_vnd : bigint
+    description : varchar(300)
+    suggested_unit_id : bigint <<FK>>
+  * status : varchar(20)
+    confirmed_txn_id : bigint <<FK>>
+}
+entity "payment_intent" as payment_intent {
+  * id : bigint <<PK>>
+  --
+  * unit_id : bigint <<FK>>
+  * building_id : bigint <<FK>>
+  * period_id : bigint <<FK>>
+  * amount_vnd : bigint
+  * code : varchar(20) <<UQ>>
+  * provider : varchar(20)
+  * status : varchar(20)
+  * expires_at : timestamptz
+    marked_sent_at : timestamptz
+    paid_txn_id : bigint <<FK>>
+    paid_at : timestamptz
+  ..
+  FK tới user_account (* = NOT NULL):
+    created_by*
+}
+entity "provider_event" as provider_event {
+  * id : bigint <<PK>>
+  --
+  * provider : varchar(20)
+  * provider_txn_id : varchar(64)
+  * amount_vnd : bigint
+  * account_tail : varchar(4)
+    code : varchar(40)
+    reference_code : varchar(100)
+    transaction_date : varchar(30)
+  * payload : jsonb
+  * status : varchar(20)
+    exception_reason : varchar(30)
+    intent_id : bigint <<FK>>
+    building_id : bigint <<FK>>
+    txn_id : bigint <<FK>> <<UQ>>
+    resolved_at : timestamptz
+    resolve_note : text
+  * received_at : timestamptz
+  ..
+  FK tới user_account (* = NOT NULL):
+    resolved_by
+  ..
+  UQ (provider, provider_txn_id)
+}
+entity "payment_gateway_setting" as payment_gateway_setting {
+  * id : smallint <<PK>>
+  --
+  * live_enabled : boolean
+  ..
+  FK tới user_account (* = NOT NULL):
+    system_user_id, updated_by
+}
+
+entity "file_object" as file_object <<module khác>> {
+  * id : bigint <<PK>>
+}
+entity "building" as building <<module khác>> {
+  * id : bigint <<PK>>
+}
+entity "unit" as unit <<module khác>> {
+  * id : bigint <<PK>>
+}
+entity "billing_period" as billing_period <<module khác>> {
+  * id : bigint <<PK>>
+}
+entity "payment_txn" as payment_txn <<module khác>> {
+  * id : bigint <<PK>>
+}
+
+building ||--o{ statement_import : building_id
+file_object ||--o| statement_import : file_id
+payment_txn |o--o{ statement_line : confirmed_txn_id
+statement_import ||--o{ statement_line : import_id
+unit |o--o{ statement_line : suggested_unit_id
+payment_txn |o--o{ payment_intent : paid_txn_id
+billing_period ||--o{ payment_intent : period_id
+unit ||--o{ payment_intent : unit_id
+building |o--o{ provider_event : building_id
+payment_intent |o--o{ provider_event : intent_id
+payment_txn |o--o| provider_event : txn_id
+note bottom of payment_intent
+  UNIQUE một phần: 1 intent pending
+  mỗi (unit_id, period_id)
+  CHECK paid khi và chỉ khi có paid_txn_id
+end note
+note bottom of provider_event
+  UNIQUE (provider, provider_txn_id): chống lặp webhook
+  TRIGGER provider_event_guard
+end note
+note bottom of payment_gateway_setting
+  một dòng duy nhất (CHECK id = 1)
+end note
+note left of statement_import
+  append-only
+end note
+@enduml
