@@ -19,14 +19,30 @@ và CSRF giữ nguyên như đã duyệt, không cần CORS.
 
 ## 0. Đã chạy thử gì, chưa chạy thử gì
 
-| Đã chạy thử | Ở đâu |
-|---|---|
-| Build image `api`, `migrate`, `web`; stack lên `healthy`; `caddy validate` (05/11/2026) | máy dev, Docker 27.1.1 |
-| `ci-smoke.sh`: build 4 image; `deploy.sh` prepare / deploy / rollback; seed online và các ca từ chối; cổng D-098 với sao lưu và khôi phục thử thật; edge AOP tắt/bật bằng chứng chỉ tự ký | job `images` trên PR (runner GitHub, dùng một lần) |
+Cập nhật 05/12/2026. Tag đang chạy trên từng môi trường: `docs/plan/STATE.md`; lịch sử trên VPS: `/srv/sa/state/<env>.history`.
 
-**CHƯA chạy thử** (chưa có VPS, domain, Cloudflare): VPS thật; DNS, Full (strict), Origin Certificate và AOP của Cloudflare;
-GitHub Environments và secret; workflow `deploy` và kết nối SSH; kéo image từ GHCR về VPS; lịch systemd trên VPS (gồm drop-in `User=`);
-đường thủ công §8; khóa VAPID trên môi trường online. Làm theo thứ tự dưới đây và thử trên **staging** trước.
+| Đã chạy thử | Ở đâu | Bằng chứng |
+|---|---|---|
+| Build image `api`, `migrate`, `web`; stack lên `healthy`; `caddy validate` (05/11/2026) | máy dev, Docker 27.1.1 | §0 bản trước |
+| `ci-smoke.sh`: build 4 image; `deploy.sh` prepare / deploy / rollback; seed online và các ca từ chối; cổng D-098 với sao lưu và khôi phục thử thật; edge AOP tắt/bật bằng chứng chỉ tự ký | job `images` trên PR (runner GitHub, dùng một lần) | workflow `images` |
+| VPS thật (Ubuntu 24.04): SSH chỉ bằng khóa, `sadeploy`, `/srv/sa/*`; tường lửa `ufw` + quy tắc `DOCKER-USER` cho cổng 443, còn sau khi khởi động lại | VPS, 05/12/2026 | `docs/plan/huong-dan-deploy-tu-dau.md` «Trạng thái thực tế» |
+| GitHub Environments + secret; workflow `deploy` qua SSH; kéo image từ GHCR về VPS; `prepare` và `deploy` cho staging và prod | VPS, 05/12/2026 | các lượt chạy workflow `deploy` ngày 05/12; `docs/plan/STATE.md` |
+| Trình tự lần đầu `prepare` → edge → seed online (DEP-03) → `deploy`, cả staging và prod | VPS, 05/12/2026 | `docs/plan/state-history.md` §1, `docs/plan/handoff-coordinator-0512b.md` |
+| Cổng D-098 trên prod: sao lưu trước deploy; timer `sa-backup@prod` và `sa-backup@staging` đã bật; khôi phục thử prod đạt 2 lần | VPS, 05/12/2026 | `docs/plan/handoff-coordinator-0512b.md`, log workflow `deploy` |
+| Qua Cloudflare: HTTPS, `http://` → 301, header bảo mật, `/api/v1/ready` 200 ở cả hai; 15 luồng trên staging, prod chỉ kiểm khói không đăng nhập (image `sha-ec2e4fa1114d`) | online, 05/12/2026 | `docs/reports/online-test-0512.md` |
+
+**CHƯA chạy thử, hoặc chưa có ghi nhận trong repo** (đừng coi là đạt):
+
+- workflow `deploy` với `rollback` trên VPS (mới thử trong `ci-smoke.sh`);
+- đường thủ công §8;
+- lượt sao lưu do timer tự chạy theo lịch, drop-in `User=` và việc chép bản sao lưu ra ngoài VPS (mới ghi nhận timer đã bật);
+- chế độ SSL "Full (strict)" trên bảng điều khiển Cloudflare (chưa có ghi nhận kiểm) và Authenticated Origin Pulls (§10);
+- chặn truy cập 443 từ IP ngoài Cloudflare (đã ghi quy tắc, chưa có ghi nhận thử từ ngoài);
+- khóa VAPID và Web Push trên môi trường online;
+- thiết bị thật: cài PWA, camera/QR trên Android và iPhone;
+- webhook SePay sandbox và Live (§11); cả hai môi trường đang `PAYMENT_PROVIDER=mock`.
+
+Khi thử thêm mục nào, chuyển nó lên bảng kèm bằng chứng. Thay đổi mới vẫn thử trên **staging** trước.
 
 Mọi giá trị bí mật (khóa SSH, mật khẩu, token, khóa chứng chỉ, VAPID) chỉ nằm trên VPS, trong GitHub Environment hoặc trình quản lý
 mật khẩu của bạn. **Không gửi qua chat, không đưa vào repo, issue, PR hay ảnh chụp.**
