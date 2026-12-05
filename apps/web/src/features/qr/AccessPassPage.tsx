@@ -18,6 +18,7 @@ import { useSession } from '../auth/session';
 import { createSessionApi } from '../auth/session-api';
 import { useUnitCodes } from '../res/shared';
 import { MoveRequests } from './MoveRequests';
+import { QrActions } from './QrActions';
 import { QrImage } from './QrImage';
 
 type Pass = components['schemas']['AccessPassDto'];
@@ -264,17 +265,24 @@ function Passes({ roles, units }: { roles: string[]; units: string[] }) {
 }
 
 function ShownPass({ pass, onClose }: { pass: Created; onClose: () => void }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  // The block sits above the form the resident has just submitted: bring it into view and into focus.
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+    const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    heading.current?.scrollIntoView?.({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+  }, [pass.id]);
   return (
     <section
       aria-labelledby="shown-h"
       className="space-y-3 rounded-control border border-accent-strong bg-surface p-5"
     >
-      <h2 id="shown-h" className="text-2xl">
+      <h2 ref={heading} tabIndex={-1} id="shown-h" className="scroll-mt-20 text-2xl">
         QR vừa tạo
       </h2>
-      <p>
-        Mã chỉ hiển thị một lần: chụp màn hình hoặc gửi ngay cho khách. Tải lại trang sẽ không xem
-        lại được.
+      <p role="note" className="rounded-control bg-warning-soft p-3 text-warning-text">
+        <strong>Mã chỉ hiển thị một lần.</strong> Tải ảnh, chia sẻ hoặc chụp màn hình ngay để gửi cho
+        khách. Đóng hoặc tải lại trang là không xem lại được; khi đó hãy thu hồi và tạo QR mới.
       </p>
       <QrImage value={pass.token} label={`Mã QR ${KIND_LABEL[pass.kind] ?? ''}`} />
       <p>
@@ -284,6 +292,7 @@ function ShownPass({ pass, onClose }: { pass: Created; onClose: () => void }) {
       <p>
         Mã nhập tay tại chốt: <code className="break-all font-mono">{pass.token}</code>
       </p>
+      <QrActions value={pass.token} filename={`qr-ra-vao-${pass.id}.png`} />
       <Button variant="secondary" onClick={onClose}>
         Đã lưu mã, đóng
       </Button>
