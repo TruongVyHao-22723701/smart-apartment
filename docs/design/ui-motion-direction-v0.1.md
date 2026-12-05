@@ -24,8 +24,8 @@ Trạng thái: hướng đã duyệt (D-114, D-115, 31/10/2026). Mọi giá tr�
 - Nền phẳng, viền hairline; shadow chỉ cho lớp nổi (dialog, sheet). Không glassmorphism, không card lồng card; dữ liệu
   dạng bảng thì dùng bảng kẻ mảnh, tiêu đề cột chữ hoa nhỏ màu `muted`.
 - Màu mang nghĩa nghiệp vụ (chip `ui-flows` §3.2), luôn kèm chữ; một hành động chính mỗi màn (nút đất nung), nút phụ viền mực.
-- Radius 3 mức (sm 4, control 6, sheet 12); spacing thang 4 px; elevation 0/1/2.
-- Desktop (HC, BQL, KT/TQ, QT, BQT): sidebar mực tối + bảng đặc. Mobile PWA (RES, BV, KY): một cột.
+- Góc gần vuông: mọi mức radius (sm, control, sheet và thang Tailwind) = 2 px, `rounded-full` chỉ cho chấm tròn (vòng 2, 05/12); spacing thang 4 px; elevation 0/1/2.
+- Sidebar mực tối giữ trên mọi trang đã đăng nhập (`AppShell` là layout route), menu chia nhóm theo mảng việc, mục đang mở có gạch đất nung (vòng 2, 05/12). Desktop (mọi vai trò, ≥ lg): sidebar cố định bên trái + bảng đặc. Dưới lg: thanh trên cùng có nút "Menu" mở danh sách; trang "Đổi mật khẩu" đứng riêng (C4C-06).
 - **Ngoại lệ có chủ đích của §8:** màn đăng nhập dùng ảnh tòa chung cư (Unsplash License, nguồn ở
   `apps/web/public/img/CREDITS.md`) phủ lớp fade mực theo đường chéo; chỉ màn này, không lặp ở màn nghiệp vụ.
 - WCAG AA đã đo (tỷ lệ tương phản): ink/canvas 13.96, muted/canvas 5.63, muted/wash 5.06, accent-strong/canvas 6.01,

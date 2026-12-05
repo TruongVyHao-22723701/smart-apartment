@@ -1,5 +1,6 @@
 import { Fragment } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { AppShell } from './app/AppShell';
 import { RoleShell } from './app/RoleShell';
 import { ChangePasswordPage } from './features/auth/ChangePasswordPage';
 import { LoginPage } from './features/auth/LoginPage';
@@ -54,148 +55,152 @@ function SessionRoutes() {
   return (
     <Routes>
       <Route path="/dev/qr-poc" element={<QrPocPage key={user?.id ?? 'dev'} />} />
-      <Route
-        path="/res"
-        element={user ? <ResidencyPage key={user.id} /> : <Navigate to="/login" replace />}
-      />
-      <Route
-        path="/history"
-        element={user ? <HistoryPage key={user.id} /> : <Navigate to="/login" replace />}
-      />
+      {/* A focused page of its own (C4C-06): the way out is back to the home page. */}
       <Route
         path="/change-password"
         element={user ? <ChangePasswordPage key={user.id} /> : <Navigate to="/login" replace />}
       />
-      <Route
-        path="/admin/accounts"
-        element={user ? <AccountAdminPage key={user.id} /> : <Navigate to="/login" replace />}
-      />
-      <Route
-        path="/admin/ai"
-        element={user ? <AiControlPage key={user.id} /> : <Navigate to="/login" replace />}
-      />
-      <Route
-        path="/admin/config"
-        element={user ? <ConfigPage key={user.id} /> : <Navigate to="/login" replace />}
-      />
-      <Route
-        path="/notices"
-        element={user ? <ResidentInboxPage key={user.id} /> : <Navigate to="/login" replace />}
-      />
-      <Route
-        path="/staff/notices"
-        element={user ? <StaffNoticesPage key={user.id} /> : <Navigate to="/login" replace />}
-      />
-      <Route
-        path="/alerts"
-        element={user ? <AlertsPage key={user.id} /> : <Navigate to="/login" replace />}
-      />
-      <Route
-        path="/meters"
-        element={user ? <MeterPage key={user.id} /> : <Navigate to="/login" replace />}
-      />
-      <Route
-        path="/vehicles"
-        element={user ? <VehiclePage key={user.id} /> : <Navigate to="/login" replace />}
-      />
-      <Route
-        path="/access-passes"
-        element={user ? <AccessPassPage key={user.id} /> : <Navigate to="/login" replace />}
-      />
-      <Route
-        path="/gate"
-        element={user ? <GateScanPage key={user.id} /> : <Navigate to="/login" replace />}
-      />
-      <Route
-        path="/gate/logs"
-        element={user ? <GateLogPage key={user.id} /> : <Navigate to="/login" replace />}
-      />
-      <Route
-        path="/fee-batches"
-        element={user ? <FeeBatchPage key={user.id} /> : <Navigate to="/login" replace />}
-      />
-      <Route
-        path="/my-fees"
-        element={user ? <ResidentFeePage key={user.id} /> : <Navigate to="/login" replace />}
-      />
-      <Route
-        path="/tickets"
-        element={user ? <TicketPage key={user.id} /> : <Navigate to="/login" replace />}
-      />
-      <Route
-        path="/tickets/:id"
-        element={user ? <TicketPage key={user.id} /> : <Navigate to="/login" replace />}
-      />
-      <Route
-        path="/incidents"
-        element={user ? <IncidentPage key={user.id} /> : <Navigate to="/login" replace />}
-      />
-      <Route
-        path="/incidents/:id"
-        element={user ? <IncidentPage key={user.id} /> : <Navigate to="/login" replace />}
-      />
-      <Route
-        path="/maintenance"
-        element={user ? <MaintenancePage key={user.id} /> : <Navigate to="/login" replace />}
-      />
-      <Route
-        path="/maintenance/scan"
-        element={user ? <AssetScanPage key={user.id} /> : <Navigate to="/login" replace />}
-      />
-      <Route
-        path="/maintenance/work-orders/:id"
-        element={user ? <MaintenancePage key={user.id} /> : <Navigate to="/login" replace />}
-      />
-      {opsRoutes.map((route) => (
+      {/* FE-UI-01: every signed-in screen keeps the role sidebar (AppShell as a layout route). */}
+      <Route element={user ? <AppShell key={user.id} /> : <Navigate to="/login" replace />}>
         <Route
-          key={route.path}
-          path={route.path}
-          element={
-            user ? (
-              <Fragment key={user.id}>{route.element}</Fragment>
-            ) : (
-              <Navigate to="/login" replace />
-            )
-          }
+          path="/res"
+          element={user ? <ResidencyPage key={user.id} /> : <Navigate to="/login" replace />}
         />
-      ))}
-      <Route
-        path="/admin/staff"
-        element={user ? <StaffListPage key={user.id} /> : <Navigate to="/login" replace />}
-      />
-      {PAY_ROUTES.map(({ path, Page }) => (
         <Route
-          key={path}
-          path={path}
-          element={user ? <Page key={user.id} /> : <Navigate to="/login" replace />}
+          path="/history"
+          element={user ? <HistoryPage key={user.id} /> : <Navigate to="/login" replace />}
         />
-      ))}
-      <Route
-        path="/amenities"
-        element={user ? <AmenityPage key={user.id} /> : <Navigate to="/login" replace />}
-      />
-      <Route
-        path="/faq"
-        element={user ? <FaqPage key={user.id} /> : <Navigate to="/login" replace />}
-      />
-      <Route
-        path="/anomalies"
-        element={user ? <AnomalyPage key={user.id} /> : <Navigate to="/login" replace />}
-      />
-      {/* The path a push notification opens (D-135): the resident's notice list. */}
-      <Route
-        path="/notifications"
-        element={user ? <ResidentInboxPage key={user.id} /> : <Navigate to="/login" replace />}
-      />
-      <Route
-        path="/staff/faq-documents"
-        element={user ? <FaqDocumentsPage key={user.id} /> : <Navigate to="/login" replace />}
-      />
+        <Route
+          path="/admin/accounts"
+          element={user ? <AccountAdminPage key={user.id} /> : <Navigate to="/login" replace />}
+        />
+        <Route
+          path="/admin/ai"
+          element={user ? <AiControlPage key={user.id} /> : <Navigate to="/login" replace />}
+        />
+        <Route
+          path="/admin/config"
+          element={user ? <ConfigPage key={user.id} /> : <Navigate to="/login" replace />}
+        />
+        <Route
+          path="/notices"
+          element={user ? <ResidentInboxPage key={user.id} /> : <Navigate to="/login" replace />}
+        />
+        <Route
+          path="/staff/notices"
+          element={user ? <StaffNoticesPage key={user.id} /> : <Navigate to="/login" replace />}
+        />
+        <Route
+          path="/alerts"
+          element={user ? <AlertsPage key={user.id} /> : <Navigate to="/login" replace />}
+        />
+        <Route
+          path="/meters"
+          element={user ? <MeterPage key={user.id} /> : <Navigate to="/login" replace />}
+        />
+        <Route
+          path="/vehicles"
+          element={user ? <VehiclePage key={user.id} /> : <Navigate to="/login" replace />}
+        />
+        <Route
+          path="/access-passes"
+          element={user ? <AccessPassPage key={user.id} /> : <Navigate to="/login" replace />}
+        />
+        <Route
+          path="/gate"
+          element={user ? <GateScanPage key={user.id} /> : <Navigate to="/login" replace />}
+        />
+        <Route
+          path="/gate/logs"
+          element={user ? <GateLogPage key={user.id} /> : <Navigate to="/login" replace />}
+        />
+        <Route
+          path="/fee-batches"
+          element={user ? <FeeBatchPage key={user.id} /> : <Navigate to="/login" replace />}
+        />
+        <Route
+          path="/my-fees"
+          element={user ? <ResidentFeePage key={user.id} /> : <Navigate to="/login" replace />}
+        />
+        <Route
+          path="/tickets"
+          element={user ? <TicketPage key={user.id} /> : <Navigate to="/login" replace />}
+        />
+        <Route
+          path="/tickets/:id"
+          element={user ? <TicketPage key={user.id} /> : <Navigate to="/login" replace />}
+        />
+        <Route
+          path="/incidents"
+          element={user ? <IncidentPage key={user.id} /> : <Navigate to="/login" replace />}
+        />
+        <Route
+          path="/incidents/:id"
+          element={user ? <IncidentPage key={user.id} /> : <Navigate to="/login" replace />}
+        />
+        <Route
+          path="/maintenance"
+          element={user ? <MaintenancePage key={user.id} /> : <Navigate to="/login" replace />}
+        />
+        <Route
+          path="/maintenance/scan"
+          element={user ? <AssetScanPage key={user.id} /> : <Navigate to="/login" replace />}
+        />
+        <Route
+          path="/maintenance/work-orders/:id"
+          element={user ? <MaintenancePage key={user.id} /> : <Navigate to="/login" replace />}
+        />
+        {opsRoutes.map((route) => (
+          <Route
+            key={route.path}
+            path={route.path}
+            element={
+              user ? (
+                <Fragment key={user.id}>{route.element}</Fragment>
+              ) : (
+                <Navigate to="/login" replace />
+              )
+            }
+          />
+        ))}
+        <Route
+          path="/admin/staff"
+          element={user ? <StaffListPage key={user.id} /> : <Navigate to="/login" replace />}
+        />
+        {PAY_ROUTES.map(({ path, Page }) => (
+          <Route
+            key={path}
+            path={path}
+            element={user ? <Page key={user.id} /> : <Navigate to="/login" replace />}
+          />
+        ))}
+        <Route
+          path="/amenities"
+          element={user ? <AmenityPage key={user.id} /> : <Navigate to="/login" replace />}
+        />
+        <Route
+          path="/faq"
+          element={user ? <FaqPage key={user.id} /> : <Navigate to="/login" replace />}
+        />
+        <Route
+          path="/anomalies"
+          element={user ? <AnomalyPage key={user.id} /> : <Navigate to="/login" replace />}
+        />
+        {/* The path a push notification opens (D-135): the resident's notice list. */}
+        <Route
+          path="/notifications"
+          element={user ? <ResidentInboxPage key={user.id} /> : <Navigate to="/login" replace />}
+        />
+        <Route
+          path="/staff/faq-documents"
+          element={user ? <FaqDocumentsPage key={user.id} /> : <Navigate to="/login" replace />}
+        />
+        <Route
+          path="/"
+          element={user ? <RoleShell key={user.id} /> : <Navigate to="/login" replace />}
+        />
+      </Route>
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <LoginPage />} />
-      <Route
-        path="/"
-        element={user ? <RoleShell key={user.id} /> : <Navigate to="/login" replace />}
-      />
       <Route path="*" element={<Navigate to={user ? '/' : '/login'} replace />} />
     </Routes>
   );
