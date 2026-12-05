@@ -1,0 +1,18 @@
+@startuml
+skinparam dpi 160
+skinparam defaultFontName Arial
+hide empty description
+state "Mở" as mo
+state "Đã khóa chỉ số" as khoachiso
+state "Đã phát hành" as phathanh
+state "Đã đóng sổ" as dongso
+[*] --> mo : mở kỳ [theo lịch chốt hằng tháng]
+mo --> khoachiso : khóa chỉ số [đề nghị, BQL duyệt]
+khoachiso --> phathanh : phát hành lô [đã duyệt]
+phathanh --> dongso : đóng sổ [Trưởng/phó BQL; checklist 4 điều kiện]
+dongso --> [*]
+note right of dongso
+  Nợ chưa thu không chặn đóng sổ; vẫn thu trong kỳ đang mở.
+  Điều chỉnh sau đóng sổ ghi vào kỳ chưa đóng sổ sớm nhất.
+end note
+@enduml

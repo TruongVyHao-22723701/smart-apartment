@@ -108,6 +108,8 @@ Lược đồ gồm gần 80 bảng và một số view báo cáo trên PostgreS
 
 Quy ước chung gồm khóa chính là số nguyên 64 bit tự tăng, tiền là số nguyên đồng kèm ràng buộc CHECK, thời điểm có múi giờ và ngày nghiệp vụ theo giờ Việt Nam. Dữ liệu thuộc một tòa mang cột mã tòa, và khóa ngoại ghép căn với tòa khiến cơ sở dữ liệu tự từ chối bản ghi gắn nhầm tòa. Thời gian trong nghiệp vụ lấy từ một thành phần đồng hồ riêng, nên quy tắc về hạn nộp hay ngày kết thúc cư trú kiểm thử được.
 
+<!-- @include ch4-lop.md -->
+
 ### Sơ đồ quan hệ thực thể theo nhóm
 
 Lược đồ được vẽ thành các sơ đồ quan hệ thực thể (ERD) theo ký pháp Crow's Foot, mỗi sơ đồ ứng với nhóm bảng của một module. Chương này trình bày năm sơ đồ của các nghiệp vụ trung tâm: tài khoản, cư trú, thông báo phí, công nợ và phản ánh; các sơ đồ còn lại nằm ở phụ lục.

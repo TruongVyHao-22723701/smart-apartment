@@ -1,0 +1,22 @@
+@startuml
+skinparam dpi 160
+skinparam defaultFontName Arial
+hide empty description
+state "Đã tạo" as datao
+state "Chờ duyệt" as choduyet
+state "Đã phát hành" as daphathanh
+state "Đã gửi" as dagui
+state "Gửi lỗi" as guiloi
+state "Đã nhận" as danhan
+state "Đã đọc" as dadoc
+[*] --> datao
+datao --> choduyet : cần duyệt
+choduyet --> daphathanh : duyệt
+datao --> daphathanh : không cần duyệt
+daphathanh --> dagui : gửi từng người
+dagui --> guiloi : kênh lỗi
+guiloi --> dagui : thử lại
+dagui --> danhan : nhận
+danhan --> dadoc : đọc
+dadoc --> [*]
+@enduml

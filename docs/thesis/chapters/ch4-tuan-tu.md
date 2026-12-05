@@ -265,3 +265,5 @@ Một số đối tượng có vòng đời nhiều bước, nên nhóm vẽ th�
 ![Trạng thái đăng ký nhận thông báo đẩy](../../diagrams/detail/png/st-push-subscription.png){#fig:stpushsub}
 
 ![Trạng thái một thông báo đẩy](../../diagrams/detail/png/st-push-message.png){#fig:stpushmsg}
+
+<!-- @include ch4-trang-thai.md -->

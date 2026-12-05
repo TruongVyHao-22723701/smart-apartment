@@ -1,0 +1,13 @@
+@startuml
+skinparam dpi 160
+skinparam defaultFontName Arial
+hide empty description
+state "Chưa định danh" as chuadinhdanh
+state "Đã ghi" as daghi
+state "Đã đảo" as dadao
+[*] --> chuadinhdanh : [không xác định căn/khoản]
+[*] --> daghi : [xác định được]
+chuadinhdanh --> daghi : gán căn/khoản
+daghi --> dadao : đảo [có lý do và duyệt]
+dadao --> [*]
+@enduml

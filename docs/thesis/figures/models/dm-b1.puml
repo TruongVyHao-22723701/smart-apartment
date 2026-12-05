@@ -1,0 +1,69 @@
+@startuml
+skinparam dpi 160
+skinparam defaultFontName Arial
+hide methods
+hide circle
+skinparam classAttributeIconSize 0
+class "Đồng hồ nước" as Meter {
+  loại: tổng / căn hộ
+  số chữ số
+}
+class "Chỉ số nước kỳ" as Reading {
+  số đọc
+  ảnh bắt buộc
+  nguồn dữ liệu
+  tiêu thụ
+  cờ bất thường
+  trạng thái
+  lý do thay đồng hồ
+}
+class "Kỳ thanh toán" as Period {
+  mã kỳ
+  ngày chốt chỉ số
+  trạng thái khóa kỳ
+}
+class "Căn hộ" as Unit <<tham chiếu>> {
+  mã căn
+  diện tích
+  loại diện tích
+}
+class "Thông báo phí" as Notice {
+  kỳ
+  trạng thái
+  phiên bản
+  bản cũ được thay
+  hạn thanh toán
+}
+class "Khoản phải thu" as Recv {
+  căn
+  kỳ
+  loại phí
+  số phải thu
+  số còn nợ
+}
+class "Dòng phí" as Line {
+  loại phí
+  căn cứ tính
+  số tiền
+  khoản thủ công: lý do
+}
+class "Tham số cấu hình" as Config {
+  khóa: đơn giá, bậc nước, hạn, ngưỡng
+  giá trị
+  hiệu lực từ ngày
+}
+class "Loại phí" as FeeType {
+  tên loại
+  bật / tắt (điện căn hộ mặc định tắt)
+}
+Meter "1" -- "0..*" Reading : ghi nhận
+Period "1" -- "0..*" Reading : thuộc kỳ
+Unit "1" -- "0..*" Meter : có
+Period "1" -- "0..*" Notice : phát hành theo
+Unit "1" -- "0..*" Notice : nhận
+Notice "1" *-- "1..*" Line : gồm
+FeeType "1" -- "0..*" Line : phân loại
+Line "1" -- "1" Recv : sinh ra
+Unit "1" -- "0..*" Recv : nợ gắn căn
+Line ..> Config : tính theo
+@enduml

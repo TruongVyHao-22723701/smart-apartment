@@ -1,0 +1,15 @@
+@startuml
+skinparam dpi 160
+skinparam defaultFontName Arial
+hide empty description
+state "Chờ duyệt" as choduyet
+state "Hiệu lực" as hieuluc
+state "Kết thúc" as ketthuc
+state "Bị từ chối" as bituchoi
+[*] --> choduyet
+choduyet --> hieuluc : duyệt
+choduyet --> bituchoi : từ chối [có lý do]
+hieuluc --> ketthuc : ghi ngày kết thúc
+ketthuc --> [*]
+bituchoi --> [*]
+@enduml
