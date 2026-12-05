@@ -141,6 +141,54 @@ describe('staff ticket screens', () => {
     });
   });
 
+  it('sends the expected day when the ticket goes to an outside party', async () => {
+    as('ADMIN_CSKH');
+    serve('triaged');
+    mocked.post.mockResolvedValue({ data: {} });
+    renderAt('/tickets/5');
+    fireEvent.change(await screen.findByLabelText('Giao cho'), { target: { value: 'external' } });
+    fireEvent.change(screen.getByLabelText('Người hoặc đơn vị phụ trách'), {
+      target: { value: 'Đội CĐT' },
+    });
+    fireEvent.change(screen.getByLabelText('Ngày dự kiến hoàn tất'), {
+      target: { value: '2026-12-10' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Phân công' }));
+    await waitFor(() => expect(mocked.post).toHaveBeenCalled());
+    expect(mocked.post.mock.calls[0]?.[1]).toMatchObject({
+      body: { external_party: 'Đội CĐT', expected_at: '2026-12-10T23:59:59+07:00' },
+    });
+  });
+
+  it('lets the BQL check an outside party ticket from Đã phân công', async () => {
+    as('BQL_HEAD');
+    serve('assigned');
+    mocked.post.mockResolvedValue({ data: {} });
+    renderAt('/tickets/5');
+    fireEvent.click(await screen.findByRole('button', { name: 'Đạt' }));
+    await waitFor(() => expect(mocked.post).toHaveBeenCalled());
+    expect(mocked.post.mock.calls[0]?.[0]).toBe('/tickets/{id}/handover-check');
+  });
+
+  it('shows no handover check while a Kỹ thuật holds the assigned ticket', async () => {
+    as('BQL_HEAD');
+    serve('assigned');
+    const base = mocked.get.getMockImplementation()!;
+    mocked.get.mockImplementation(async (path: string) =>
+      path === '/tickets/{id}'
+        ? {
+            data: {
+              ...detail('assigned'),
+              work_orders: [{ id: '3', assignee_id: '7', status: 'assigned', result: null }],
+            },
+          }
+        : base(path),
+    );
+    renderAt('/tickets/5');
+    await screen.findByText('Vòi nước bếp bị rò');
+    expect(screen.queryByRole('button', { name: 'Đạt' })).toBeNull();
+  });
+
   it('has no contractor form before triage', async () => {
     as('BQL_HEAD');
     serve('new');
