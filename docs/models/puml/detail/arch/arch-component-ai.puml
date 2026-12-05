@@ -35,8 +35,8 @@ a1 ..> ntf
 a1 ..> cfg
 
 legend bottom
-  gateway chỉ chạy AI cục bộ; external_llm cố định mức L0,
-  chưa có adapter gọi dịch vụ ngoài (D-022, D-122).
+  gateway chỉ chạy AI cục bộ; dịch vụ AI bên ngoài đang tắt,
+  chưa có adapter gọi dịch vụ ngoài.
   mtr không import ai: OcrGate do composition root nối vào.
   Không vẽ phụ thuộc vào auth và platform.
 end legend

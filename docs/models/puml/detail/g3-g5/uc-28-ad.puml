@@ -32,7 +32,7 @@ if (Giao người phụ trách ngoài?) then ([có])
   endif
   -> [đạt];
   :Ghi Đang xử lý "BQL cập nhật hộ đơn vị ngoài";
-  note right: Không có work order;\nQA-50, D-169
+  note right: Không có work order;\nđi tiếp bằng bước kiểm bàn giao\ncủa Trưởng/phó BQL
 else ([giao Kỹ thuật])
   :Tạo work_order, ticket Đã phân công,\nxóa external_party cũ, audit ticket.assign;
   |bql|

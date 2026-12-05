@@ -39,7 +39,7 @@ fvol <-- restore : thay tệp\n(~--replace-live)
 set --> off : scp / rclone, làm tay
 
 note bottom of dir
-  Mục tiêu D-098: RPO 24 giờ, RTO 4 giờ.
+  Mục tiêu khôi phục: RPO 24 giờ, RTO 4 giờ.
   status.sh báo lỗi khi bản mới nhất quá 26 giờ hoặc hỏng.
 end note
 @enduml

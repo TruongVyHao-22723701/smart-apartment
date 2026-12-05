@@ -43,7 +43,7 @@ if () then ([không đến (EX-796)])
   :Đánh dấu no_show;
   |Hệ thống|
   :Đủ ngưỡng trong quý thì nhắc
-  Hành chính, không phạt tiền (D-025);
+  Hành chính, không phạt tiền;
 else ([đã dùng])
   |Hệ thống|
   :Job amn.complete chuyển completed;
