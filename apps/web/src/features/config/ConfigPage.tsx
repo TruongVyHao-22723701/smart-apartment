@@ -46,8 +46,13 @@ export function ConfigPage() {
   if (!user || !canRead) {
     return (
       <main className="p-6">
-        <h1 className="text-2xl font-semibold">Không có quyền xem cấu hình</h1>
-        <Link to="/">Về trang chủ</Link>
+        <h1 className="text-4xl">Không có quyền xem cấu hình</h1>
+        <Link
+          to="/"
+          className="kicker inline-flex min-h-12 items-center underline-offset-4 hover:underline"
+        >
+          Về trang chủ
+        </Link>
       </main>
     );
   }
@@ -191,21 +196,27 @@ function Config({
   }
 
   return (
-    <main className="mx-auto max-w-7xl space-y-6 p-4 text-slate-900 sm:p-8">
-      <Link className="inline-block min-h-12 py-3 text-teal-800 underline" to="/">
+    <main className="mx-auto max-w-7xl space-y-6 p-4 text-ink sm:p-8">
+      <Link
+        className="inline-block min-h-12 py-3 text-accent-strong underline decoration-1 underline-offset-4 hover:decoration-2"
+        to="/"
+      >
         ← Trang chủ
       </Link>
-      <h1 className="text-3xl font-semibold">Cấu hình và đề nghị thay đổi</h1>
+      <h1 className="text-4xl">Cấu hình và đề nghị thay đổi</h1>
       <ProblemNotice problem={problem} />
       {message && (
-        <p role="status" className="rounded-lg bg-teal-50 p-4">
+        <p role="status" className="rounded-control bg-accent-soft p-4">
           {message}
         </p>
       )}
       {loading && <p role="status">Đang tải…</p>}
 
-      <section className="rounded-xl border border-slate-200 bg-white p-5" aria-labelledby="values">
-        <h2 id="values" className="mb-4 text-xl font-semibold">
+      <section
+        className="rounded-control border border-line bg-surface p-5"
+        aria-labelledby="values"
+      >
+        <h2 id="values" className="mb-4 text-2xl">
           Giá trị đang hiệu lực
         </h2>
         <div className="overflow-x-auto">
@@ -234,10 +245,10 @@ function Config({
 
       {canPropose && (
         <section
-          className="rounded-xl border border-slate-200 bg-white p-5"
+          className="rounded-control border border-line bg-surface p-5"
           aria-labelledby="propose"
         >
-          <h2 id="propose" className="mb-4 text-xl font-semibold">
+          <h2 id="propose" className="mb-4 text-2xl">
             Đề nghị thay đổi
           </h2>
           <p className="mb-4 text-sm">
@@ -295,8 +306,8 @@ function Config({
         </section>
       )}
 
-      <section className="rounded-xl border border-slate-200 bg-white p-5" aria-labelledby="reqs">
-        <h2 id="reqs" className="mb-4 text-xl font-semibold">
+      <section className="rounded-control border border-line bg-surface p-5" aria-labelledby="reqs">
+        <h2 id="reqs" className="mb-4 text-2xl">
           Đề nghị
         </h2>
         {canApprove && (
@@ -309,7 +320,7 @@ function Config({
         )}
         <ul className="mt-4 space-y-3">
           {requests.map((r) => (
-            <li key={r.id} className="rounded-lg border border-slate-200 p-3">
+            <li key={r.id} className="rounded-control border border-line p-3">
               <p className="font-mono">{r.param_key}</p>
               <p>
                 {r.value_text ?? `${r.tiers.length} bậc nước`} · hiệu lực {r.effective_from} ·{' '}
@@ -336,8 +347,11 @@ function Config({
       </section>
 
       {(isAdmin || canPropose) && feeTypes.length > 0 && (
-        <section className="rounded-xl border border-slate-200 bg-white p-5" aria-labelledby="fees">
-          <h2 id="fees" className="mb-4 text-xl font-semibold">
+        <section
+          className="rounded-control border border-line bg-surface p-5"
+          aria-labelledby="fees"
+        >
+          <h2 id="fees" className="mb-4 text-2xl">
             Loại phí
           </h2>
           <ul className="space-y-2">

@@ -73,10 +73,13 @@ export function AlertsPage() {
   return (
     <main className="mx-auto max-w-3xl space-y-5 p-4 lg:p-8">
       <header className="space-y-1">
-        <Link to="/" className="text-teal-800 underline">
+        <Link
+          to="/"
+          className="kicker inline-flex min-h-12 items-center underline-offset-4 hover:underline"
+        >
           Về trang chủ
         </Link>
-        <h1 className="text-2xl font-semibold">Cảnh báo của tôi</h1>
+        <h1 className="text-4xl">Cảnh báo của tôi</h1>
         <label className="flex min-h-12 items-center gap-3">
           <input
             type="checkbox"
@@ -105,7 +108,7 @@ export function AlertsPage() {
           {items.map((a) => (
             <li
               key={a.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-slate-300 bg-white p-4"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-line bg-surface p-4"
             >
               <div className="space-y-1">
                 <p className="font-semibold">{KIND[a.kind] ?? a.kind}</p>

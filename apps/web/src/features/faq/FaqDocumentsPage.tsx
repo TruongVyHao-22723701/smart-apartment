@@ -182,10 +182,13 @@ export function FaqDocumentsPage() {
   return (
     <main className="space-y-5 p-4 lg:p-10">
       <header className="space-y-2">
-        <Link to="/" className="text-teal-800 underline">
+        <Link
+          to="/"
+          className="kicker inline-flex min-h-12 items-center underline-offset-4 hover:underline"
+        >
           Về trang chủ
         </Link>
-        <h1 className="text-3xl font-semibold">Tài liệu hỏi đáp</h1>
+        <h1 className="text-4xl">Tài liệu hỏi đáp</h1>
         <p className="max-w-2xl text-muted">
           Trợ lý hỏi đáp chỉ trích tài liệu đã duyệt và còn hiệu lực. Phiên bản đã lưu không sửa tại
           chỗ; muốn đổi nội dung thì soạn phiên bản mới.
@@ -194,7 +197,7 @@ export function FaqDocumentsPage() {
       </header>
       {!composing && !viewing && <ProblemNotice problem={problem} />}
       {message && (
-        <p role="status" className="font-medium text-teal-900">
+        <p role="status" className="font-medium text-accent-strong">
           {message}
         </p>
       )}
@@ -325,7 +328,7 @@ export function FaqDocumentsPage() {
               tabIndex={0}
               role="region"
               aria-label="Nội dung tài liệu"
-              className="max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-control border border-slate-300 p-4"
+              className="max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-control border border-line p-4"
             >
               {viewing.body}
             </div>

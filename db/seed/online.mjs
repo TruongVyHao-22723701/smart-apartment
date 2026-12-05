@@ -6,7 +6,7 @@
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { ACCOUNTS } from './data.mjs';
-import { assertEmpty, insertSeedData } from './insert.mjs';
+import { assertEmpty, insertSeedData, seedLiveDemo } from './insert.mjs';
 import { checkOnlineSeed } from './online-guard.mjs';
 
 /** Seeds the database named by env and returns [{ login, role, scope }], without passwords. */
@@ -23,6 +23,7 @@ export async function seedOnline(argv, env) {
       'seed online chỉ chạy một lần, trên cơ sở dữ liệu mới (trước lần deploy đầu tiên).',
     );
     const accounts = await insertSeedData(client, (login) => passwords.get(login));
+    await seedLiveDemo(client); // PAY-01 Live demo debt (D-166), online only
     await client.query('COMMIT');
     return accounts.map(({ login, role, scope }) => ({ login, role, scope }));
   } catch (err) {

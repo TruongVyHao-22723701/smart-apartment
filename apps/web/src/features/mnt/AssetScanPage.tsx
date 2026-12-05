@@ -17,8 +17,11 @@ export function AssetScanPage() {
   if (!user?.roles.some((r) => r.role_code === 'TECH')) {
     return (
       <main className="p-6">
-        <h1 className="text-2xl font-semibold">Không có quyền quét QR thiết bị</h1>
-        <Link to="/" className="text-teal-800 underline">
+        <h1 className="text-4xl">Không có quyền quét QR thiết bị</h1>
+        <Link
+          to="/"
+          className="kicker inline-flex min-h-12 items-center underline-offset-4 hover:underline"
+        >
           Về trang chủ
         </Link>
       </main>
@@ -54,10 +57,13 @@ function AssetScan({ api }: { api: Api }) {
 
   return (
     <main className="mx-auto max-w-md space-y-6 p-4">
-      <Link to="/maintenance" className="inline-block min-h-12 py-3 text-teal-800 underline">
+      <Link
+        to="/maintenance"
+        className="inline-block min-h-12 py-3 text-accent-strong underline decoration-1 underline-offset-4 hover:decoration-2"
+      >
         Về danh sách việc bảo trì
       </Link>
-      <h1 className="text-2xl font-semibold">Quét QR thiết bị</h1>
+      <h1 className="text-4xl">Quét QR thiết bị</h1>
       <ProblemNotice problem={problem} />
       <QrScanner
         onCode={(value) => void scan(value)}
@@ -150,7 +156,7 @@ function ManualScanForm({
       onSubmit={(e) => void submit(e)}
       aria-label="Nhập tay khi QR hỏng"
       noValidate
-      className="space-y-3 rounded-control border border-slate-300 bg-white p-4"
+      className="space-y-3 rounded-control border border-line bg-surface p-4"
     >
       <p>Ngoại lệ này chờ Ban quản lý xác nhận khi duyệt kết quả công việc.</p>
       <ProblemNotice problem={problem} />
@@ -181,7 +187,7 @@ function ManualScanForm({
         disabled={busy}
       />
       {error && (
-        <p role="alert" className="text-red-800">
+        <p role="alert" className="text-danger-text">
           {error}
         </p>
       )}

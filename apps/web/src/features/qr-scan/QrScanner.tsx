@@ -161,7 +161,7 @@ export function QrScanner({
   return (
     <section aria-label="Quét mã QR" className="space-y-4">
       <div className="space-y-2">
-        <div className="relative aspect-square max-h-80 w-full overflow-hidden rounded-control border border-slate-400 bg-slate-900">
+        <div className="relative aspect-square max-h-80 w-full overflow-hidden rounded-control border border-line-strong bg-sidebar">
           <video ref={video} muted playsInline className="h-full w-full object-cover" />
           {camera !== 'on' && (
             <p className="absolute inset-0 flex items-center justify-center p-4 text-center text-white">

@@ -8,7 +8,7 @@ import {
 } from 'react';
 
 export const controlClass =
-  'min-h-12 w-full rounded-control border border-slate-400 bg-surface px-3 py-2 text-base text-ink disabled:bg-slate-100 disabled:text-muted';
+  'min-h-12 w-full rounded-control border border-line-strong bg-surface px-3 py-2 text-base text-ink transition-colors duration-100 hover:border-ink disabled:bg-wash disabled:text-muted';
 
 export function Button({
   variant = 'primary',
@@ -18,14 +18,14 @@ export function Button({
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'danger' }) {
   const color =
     variant === 'primary'
-      ? 'bg-brand-900 text-white hover:bg-teal-950'
+      ? 'bg-accent text-white hover:bg-accent-strong'
       : variant === 'danger'
-        ? 'bg-red-900 text-white hover:bg-red-800'
-        : 'border border-slate-400 bg-white text-ink hover:bg-slate-100';
+        ? 'bg-danger text-white hover:bg-danger-text'
+        : 'border border-ink/70 bg-transparent text-ink hover:bg-wash';
   return (
     <button
       type={type}
-      className={`min-h-12 min-w-12 rounded-control px-4 py-3 text-base font-semibold disabled:cursor-not-allowed disabled:opacity-60 ${color} ${className}`}
+      className={`min-h-12 min-w-12 rounded-control px-5 py-3 text-base font-semibold tracking-wide transition-colors duration-100 disabled:cursor-not-allowed disabled:opacity-60 ${color} ${className}`}
       {...props}
     />
   );
@@ -55,7 +55,7 @@ function Field({
         </p>
       )}
       {error && (
-        <p id={`${id}-error`} className="font-medium text-red-800">
+        <p id={`${id}-error`} className="font-medium text-danger-text">
           {error}
         </p>
       )}

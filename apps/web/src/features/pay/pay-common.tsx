@@ -314,12 +314,13 @@ export function Screen({
   return (
     <main className="mx-auto max-w-5xl space-y-8 p-4 lg:p-8">
       <header>
-        <Link to="/" className="text-teal-800 underline">
+        <Link
+          to="/"
+          className="kicker inline-flex min-h-12 items-center underline-offset-4 hover:underline"
+        >
           Về trang chủ
         </Link>
-        <h1 className="mt-2 text-2xl font-semibold">
-          {allowed ? title : `Không có quyền xem: ${title}`}
-        </h1>
+        <h1 className="mt-2 text-4xl">{allowed ? title : `Không có quyền xem: ${title}`}</h1>
       </header>
       {allowed && (
         <div key={user?.id} className="space-y-8">
@@ -335,7 +336,7 @@ export function Notices({ problem, message }: { problem: UiProblem | null; messa
     <>
       <ProblemNotice problem={problem} />
       {message && (
-        <p role="status" className="rounded-control bg-teal-50 p-3 text-teal-900">
+        <p role="status" className="rounded-control bg-accent-soft p-3 text-accent-strong">
           {message}
         </p>
       )}

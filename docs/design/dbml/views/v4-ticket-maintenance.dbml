@@ -303,7 +303,6 @@ Ref: incident.ticket_id > ticket.id
 Ref: incident_log.incident_id > incident.id
 Ref: asset.building_id > building.id
 Ref: asset_qr.asset_id > asset.id
-Ref: asset_qr.created_by > user_account.id
 Ref: checklist_template.asset_id > asset.id
 Ref: checklist_item.template_id > checklist_template.id
 Ref: maintenance_plan.asset_id > asset.id

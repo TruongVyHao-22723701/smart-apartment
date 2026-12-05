@@ -9,13 +9,15 @@ export function StatusBadge({
   tone?: 'neutral' | 'warning' | 'success' | 'danger';
 }) {
   const color = {
-    neutral: 'bg-slate-100 text-slate-800',
-    warning: 'bg-amber-100 text-amber-950',
-    success: 'bg-teal-100 text-teal-950',
-    danger: 'bg-red-100 text-red-900',
+    neutral: 'border-line bg-wash text-ink',
+    warning: 'border-warning/40 bg-warning-soft text-warning-text',
+    success: 'border-success/40 bg-success-soft text-success-text',
+    danger: 'border-danger/40 bg-danger-soft text-danger-text',
   }[tone];
   return (
-    <span className={`inline-flex rounded-full px-3 py-1 font-medium ${color}`}>{children}</span>
+    <span className={`inline-flex rounded-sm border px-2.5 py-0.5 text-sm font-medium ${color}`}>
+      {children}
+    </span>
   );
 }
 
@@ -28,16 +30,19 @@ export function DataRegion({ state, children }: { state: DataState; children?: R
   if (state.kind === 'ready') return <>{children}</>;
   if (state.kind === 'loading')
     return (
-      <div role="status" className="space-y-3 rounded-control bg-canvas p-5">
+      <div
+        role="status"
+        className="space-y-3 rounded-control border border-line bg-surface p-5 text-muted"
+      >
         <p>Đang tải dữ liệu…</p>
-        <div aria-hidden="true" className="h-12 rounded bg-slate-200 motion-safe:animate-pulse" />
+        <div aria-hidden="true" className="h-12 rounded-sm bg-wash motion-safe:animate-pulse" />
       </div>
     );
   if (state.kind === 'error')
     return (
       <div
         role="alert"
-        className="space-y-3 rounded-control border border-red-300 bg-red-50 p-5 text-red-950"
+        className="space-y-3 rounded-control border border-danger/40 bg-danger-soft p-5 text-danger-text"
       >
         <p>{state.message}</p>
         {state.requestId && <p>Mã hỗ trợ: {state.requestId}</p>}
@@ -49,7 +54,7 @@ export function DataRegion({ state, children }: { state: DataState; children?: R
       </div>
     );
   return (
-    <div className="space-y-3 rounded-control border border-dashed border-slate-400 p-5 text-muted">
+    <div className="space-y-3 rounded-control border border-dashed border-line-strong bg-surface p-5 text-muted">
       <p>{state.message}</p>
       {state.action}
     </div>
@@ -77,14 +82,20 @@ export function DataTable<T>({
       tabIndex={0}
       role="region"
       aria-label={caption}
-      className="overflow-x-auto rounded-control border border-slate-300"
+      className="overflow-x-auto rounded-control border border-line bg-surface"
     >
       <table className="w-full border-collapse text-left">
-        <caption className="bg-canvas px-4 py-3 text-left font-semibold">{caption}</caption>
-        <thead className="bg-slate-100">
+        <caption className="border-b border-line px-4 py-3 text-left font-display text-xl font-semibold">
+          {caption}
+        </caption>
+        <thead className="bg-wash/60">
           <tr>
             {columns.map((c) => (
-              <th key={c.key} scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">
+              <th
+                key={c.key}
+                scope="col"
+                className="whitespace-nowrap px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted"
+              >
                 {c.header}
               </th>
             ))}
@@ -92,7 +103,10 @@ export function DataTable<T>({
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={rowKey(row)} className="border-t border-slate-200">
+            <tr
+              key={rowKey(row)}
+              className="border-t border-line transition-colors duration-100 hover:bg-canvas"
+            >
               {columns.map((c) => (
                 <td key={c.key} className="px-4 py-4 align-top">
                   {c.render(row)}
@@ -121,7 +135,7 @@ export function LoadMore({
   return (
     <div className="space-y-3 pt-4 text-center">
       {error && (
-        <p role="alert" className="text-red-800">
+        <p role="alert" className="text-danger-text">
           {error}
         </p>
       )}

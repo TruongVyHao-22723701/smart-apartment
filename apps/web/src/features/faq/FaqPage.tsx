@@ -24,8 +24,11 @@ export function FaqPage() {
   if (!user?.roles.some((r) => r.role_code === 'RESIDENT')) {
     return (
       <main className="p-6">
-        <h1 className="text-2xl font-semibold">Hỏi đáp dành cho cư dân</h1>
-        <Link to="/" className="text-teal-800 underline">
+        <h1 className="text-4xl">Hỏi đáp dành cho cư dân</h1>
+        <Link
+          to="/"
+          className="kicker inline-flex min-h-12 items-center underline-offset-4 hover:underline"
+        >
           Về trang chủ
         </Link>
       </main>
@@ -82,10 +85,13 @@ function Faq() {
   return (
     <main className="mx-auto max-w-2xl space-y-6 p-4 lg:p-8">
       <header>
-        <Link to="/" className="text-teal-800 underline">
+        <Link
+          to="/"
+          className="kicker inline-flex min-h-12 items-center underline-offset-4 hover:underline"
+        >
           Về trang chủ
         </Link>
-        <h1 className="mt-2 text-2xl font-semibold">Hỏi đáp nội quy</h1>
+        <h1 className="mt-2 text-4xl">Hỏi đáp nội quy</h1>
         <p className="text-muted">
           Trả lời trích từ tài liệu đã được Ban quản lý duyệt. Không nhập thông tin cá nhân vào câu
           hỏi.
@@ -118,11 +124,11 @@ function Faq() {
       )}
       {answer?.status === 'answered' && (
         <section aria-labelledby="answer-h" aria-live="polite" className="space-y-4">
-          <h2 id="answer-h" className="text-xl font-semibold">
+          <h2 id="answer-h" className="text-2xl">
             Trả lời
           </h2>
           <p className="text-muted">Câu hỏi: {asked}</p>
-          <div className="rounded-control border border-slate-300 bg-surface p-4">
+          <div className="rounded-control border border-line bg-surface p-4">
             <AnswerText text={answer.answer ?? ''} />
           </div>
           <h3 className="font-semibold">Nguồn trích dẫn</h3>
@@ -130,7 +136,7 @@ function Faq() {
             {answer.citations.map((c) => (
               <li
                 key={`${c.version_id}-${c.section}`}
-                className="rounded-control border border-slate-300 bg-surface p-4"
+                className="rounded-control border border-line bg-surface p-4"
               >
                 <p className="font-medium">
                   {c.title} ({c.code})
@@ -139,10 +145,10 @@ function Faq() {
                   Mục {c.section} · Phiên bản {c.version_no}
                 </p>
                 <details className="mt-2">
-                  <summary className="min-h-12 cursor-pointer py-3 text-teal-800">
+                  <summary className="min-h-12 cursor-pointer py-3 text-accent-strong">
                     Xem đoạn trích
                   </summary>
-                  <blockquote className="border-l-4 border-slate-300 pl-3">
+                  <blockquote className="border-l-4 border-line pl-3">
                     <AnswerText text={c.quote} />
                   </blockquote>
                 </details>
@@ -158,7 +164,7 @@ function Faq() {
 /** Refusal or stop: say why and where to go. No ticket is created automatically. */
 function Handoff({ title, text }: { title: string; text: string }) {
   return (
-    <div role="status" className="space-y-2 rounded-control bg-amber-50 p-4 text-amber-950">
+    <div role="status" className="space-y-2 rounded-control bg-warning-soft p-4 text-warning-text">
       <p className="font-semibold">{title}</p>
       <p>{text}</p>
       <Link to="/tickets" className="inline-block min-h-12 py-3 underline">

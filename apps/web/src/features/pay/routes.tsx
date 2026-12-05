@@ -4,6 +4,7 @@ import { DebtPage } from '../debt/DebtPage';
 import { MyDebtPage } from '../debt/MyDebtPage';
 import { ReplacementPage } from '../fee/ReplacementPage';
 import { AdjustmentPage } from './AdjustmentPage';
+import { PaymentExceptionsPage, PaymentGatewayPage } from './GatewayPages';
 import { PaymentPage } from './PaymentPage';
 import { PeriodClosePage } from './PeriodClosePage';
 
@@ -40,13 +41,29 @@ export const PAY_ROUTES: {
     roles: ['ACCOUNTANT', 'BQL_HEAD'],
     Page: PeriodClosePage,
   },
+  {
+    path: '/payment-exceptions',
+    label: 'Ngoại lệ chuyển khoản QR',
+    roles: ['ACCOUNTANT', 'TREASURER'],
+    Page: PaymentExceptionsPage,
+  },
+  {
+    path: '/payment-gateway',
+    label: 'Cổng thanh toán QR',
+    roles: ['SYSADMIN'],
+    Page: PaymentGatewayPage,
+  },
 ];
 
 export function PayMenu({ role }: { role: string | undefined }) {
   return (
     <>
       {PAY_ROUTES.filter((r) => role !== undefined && r.roles.includes(role)).map((r) => (
-        <Link key={r.path} className="block min-h-12 py-3 text-teal-800 underline" to={r.path}>
+        <Link
+          key={r.path}
+          className="block min-h-12 py-3 text-accent-strong underline decoration-1 underline-offset-4 hover:decoration-2"
+          to={r.path}
+        >
           {r.label}
         </Link>
       ))}

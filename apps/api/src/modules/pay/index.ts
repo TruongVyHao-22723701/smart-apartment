@@ -33,3 +33,13 @@ export {
   type PeriodNoticeState,
 } from './notice-facts';
 export { ReminderService, parseReminderDays, stageFor } from './reminder.service';
+export { GatewayService, JOB_GATEWAY_MATCH } from './gateway.service';
+export {
+  GATEWAY_CONFIG,
+  type GatewayConfig,
+  crc16,
+  findPaymentCode,
+  gatewayConfigFromEnv,
+  verifySepay,
+  vietQr,
+} from './gateway.config';

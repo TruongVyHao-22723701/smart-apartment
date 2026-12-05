@@ -7,12 +7,13 @@ import {
   PEOPLE,
   PROJECT,
   RESIDENCIES,
+  RESIDENT_UNIT,
   SEED_DATE,
   SEED_TIME,
   units,
 } from './data.mjs';
 import { APPROVED_VALUES, EFFECTIVE_FROM, TECHNICAL_VALUES, WATER_TIERS } from './cfg-data.mjs';
-import { AMENITIES, DEMO_BUILDING, KB_DOCUMENTS } from './demo-data.mjs';
+import { AMENITIES, DEMO_BUILDING, KB_DOCUMENTS, LIVE_DEMO } from './demo-data.mjs';
 
 // Same parameters as apps/api/src/auth/password.ts (ARGON2_OPTIONS); a test checks they agree.
 export const ARGON2_OPTIONS = {
@@ -23,9 +24,19 @@ export const ARGON2_OPTIONS = {
 };
 export const hashPassword = (password) => argon2.hash(password.normalize('NFC'), ARGON2_OPTIONS);
 
+/** Login of the payment gateway's system account (no password, disabled). */
+export const PAYMENT_GATEWAY_LOGIN = 'system.payment_gateway';
+
 /** Reference data loaded by migrations; every other public table must be empty before seeding. */
 // config_key and fee_type are filled by the CFG migration (catalogue), like role.
-const REFERENCE_TABLES = ['role', 'pgmigrations', 'config_key', 'fee_type'];
+// payment_gateway_setting is the single Live-switch row of the PAY-01 migration.
+const REFERENCE_TABLES = [
+  'role',
+  'pgmigrations',
+  'config_key',
+  'fee_type',
+  'payment_gateway_setting',
+];
 
 /** A table that should be empty already holds rows. */
 export class DatabaseNotEmptyError extends Error {
@@ -314,5 +325,105 @@ export async function insertSeedData(client, passwordFor) {
     authorId: userIdByLogin[ACCOUNTS.find((a) => a.role === 'ADMIN_CSKH').login],
     approverId: bqlId,
   });
+  await seedPaymentGateway(client);
   return result;
+}
+
+/**
+ * The account VietQR receipts are recorded as (PAY-01, FR-PAY-21, actor PAYMENT_GATEWAY): disabled, a hash no
+ * password matches, no role. Made last so the demo accounts keep their ids.
+ */
+async function seedPaymentGateway(client) {
+  const person = await client.query(
+    'INSERT INTO person (full_name, created_at) VALUES ($1, $2) RETURNING id',
+    ['Cổng thanh toán (hệ thống)', SEED_TIME],
+  );
+  const user = await client.query(
+    `INSERT INTO user_account (person_id, login_id, password_hash, status, password_changed_at, created_at)
+     VALUES ($1, $2, $3, 'disabled', $4, $4) RETURNING id`,
+    [person.rows[0].id, PAYMENT_GATEWAY_LOGIN, '!system-account-no-login', SEED_TIME],
+  );
+  // updated_at too: the migration row carries now(), and the seed must be deterministic (T08-L0A-11).
+  await client.query(
+    'UPDATE payment_gateway_setting SET system_user_id = $1, updated_at = $2 WHERE id = 1',
+    [user.rows[0].id, SEED_TIME],
+  );
+}
+
+/**
+ * The Live payment demo debt (LIVE_DEMO, online seed only; the dev/CI seed and the e2e specs do not see it): period
+ * LIVE_DEMO.period, one issued notice on the demo resident's unit with one manual line, its receivable and charge.
+ * Made by the accountant, reviewed and issued by the BQL head (maker != checker), at LIVE_DEMO.issuedAt (the day after the cutoff): deterministic.
+ */
+export async function seedLiveDemo(client) {
+  const one = async (text, params) => (await client.query(text, params)).rows[0];
+  const project = await one('SELECT id FROM project ORDER BY id LIMIT 1');
+  const unit = await one('SELECT id, building_id FROM unit WHERE code = $1', [RESIDENT_UNIT]);
+  const roleUser = async (role) =>
+    (
+      await one(
+        `SELECT u.id FROM user_account u JOIN role_assignment r ON r.user_id = u.id
+          WHERE r.role_code = $1 ORDER BY u.id LIMIT 1`,
+        [role],
+      )
+    ).id;
+  const accountant = await roleUser('ACCOUNTANT');
+  const head = await roleUser('BQL_HEAD');
+  const fee = await one("SELECT id FROM fee_type WHERE code = 'manual'");
+  const period = await one(
+    `INSERT INTO billing_period (project_id, code, cutoff_date, period_start) VALUES ($1, $2, $3, $4) RETURNING id`,
+    [project.id, LIVE_DEMO.period, LIVE_DEMO.cutoff, LIVE_DEMO.periodStart],
+  );
+  const notice = await one(
+    `INSERT INTO fee_notice (unit_id, building_id, period_id, created_by, created_at)
+     VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+    [unit.id, unit.building_id, period.id, accountant, LIVE_DEMO.issuedAt],
+  );
+  const line = await one(
+    `INSERT INTO fee_notice_line (notice_id, fee_type_id, amount_vnd, basis, manual_reason, created_by)
+     VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+    [
+      notice.id,
+      fee.id,
+      LIVE_DEMO.amountVnd,
+      JSON.stringify({ seed: 'live_demo' }),
+      LIVE_DEMO.reason,
+      accountant,
+    ],
+  );
+  await client.query(
+    `UPDATE fee_notice SET status = 'issued', total_vnd = $2, due_date = $3, submitted_by = $4, submitted_at = $5,
+            reviewed_by = $6, reviewed_at = $5, issued_by = $6, issued_at = $5
+      WHERE id = $1`,
+    [notice.id, LIVE_DEMO.amountVnd, LIVE_DEMO.due, accountant, LIVE_DEMO.issuedAt, head],
+  );
+  const receivable = await one(
+    `INSERT INTO receivable (unit_id, building_id, period_id, fee_type_id, notice_line_id, amount_vnd, due_date,
+                             created_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+    [
+      unit.id,
+      unit.building_id,
+      period.id,
+      fee.id,
+      line.id,
+      LIVE_DEMO.amountVnd,
+      LIVE_DEMO.due,
+      LIVE_DEMO.issuedAt,
+    ],
+  );
+  await client.query(
+    `INSERT INTO ledger_entry (unit_id, building_id, account, receivable_id, entry_type, amount_vnd, period_id,
+                               posted_by, posted_at)
+     VALUES ($1, $2, 'receivable', $3, 'charge', $4, $5, $6, $7)`,
+    [
+      unit.id,
+      unit.building_id,
+      receivable.id,
+      LIVE_DEMO.amountVnd,
+      period.id,
+      accountant,
+      LIVE_DEMO.issuedAt,
+    ],
+  );
 }
