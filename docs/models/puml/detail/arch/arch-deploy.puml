@@ -33,10 +33,10 @@ node "VPS Linux 2 vCPU / 4 GB" <<device>> as vps {
 
 pwa --> cf : HTTPS
 sepay --> cf : HTTPS webhook\n(khi bật SePay)
-cf --> edge : HTTPS 443\n(chỉ dải IP Cloudflare;\nAOP tùy chọn)
+cf --> edgep : HTTPS 443\n(chỉ dải IP Cloudflare;\nAOP tùy chọn)
 edge ..> cert
-edge --> web : HTTP, mạng\nsa-edge-prod
-edge --> stgall : HTTP, mạng\nsa-edge-staging
+edge --> prod : HTTP, mạng\nsa-edge-prod
+edge --> stg : HTTP, mạng\nsa-edge-staging
 web --> api : HTTP /api
 api --> db : TCP 5432\nvai sa_app
 mig --> db : vai sa_owner

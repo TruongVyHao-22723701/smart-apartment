@@ -18,36 +18,44 @@ if (Giao người phụ trách ngoài?) then ([có])
   :Ghi external_party, hạn dự kiến;
   note right: FR-TKT-03, BR-710\nNhà thầu không có tài khoản
   |bql|
-  :Nhập biên bản nhà thầu (tùy chọn);
-  :Ticket dừng ở Đã phân công
-  (không có work order để cập nhật);
-  note right: Xem mục Lệch SRS
-  stop
-else ([giao Kỹ thuật])
+  :Nhập biên bản nhà thầu của lần giao này;
+  :Bấm "Kiểm tra bàn giao";
   |api|
-  :Tạo work_order, ticket Đã phân công,
-  audit ticket.assign;
-endif
-|bql|
-:Duyệt phân công (tùy chọn,
-không đổi trạng thái);
-|tech|
-:Bấm "Bắt đầu xử lý";
-:Khi thiếu vật tư: "Chờ vật tư"
-kèm lý do, ngày dự kiến; rồi tiếp tục;
-repeat
-  :Chụp ảnh trước và sau, bấm "Báo hoàn tất";
-  |api|
-  if (Đủ ảnh trước và sau?) then ([thiếu])
-    :422 PHOTOS_REQUIRED;
+  if (Có biên bản từ sau lần giao gần nhất?) then ([không])
+    :409 CONTRACTOR_REPORT_REQUIRED;
     stop
   endif
-  -> [đủ];
-  :Work order Đã nộp;
+  -> [có];
+  if (Kết quả đạt?) then ([không đạt])
+    :Ghi lịch sử trả lại, giữ Đã phân công;
+    stop
+  endif
+  -> [đạt];
+  :Ghi Đang xử lý "BQL cập nhật hộ đơn vị ngoài";
+  note right: Không có work order;\nQA-50, D-169
+else ([giao Kỹ thuật])
+  :Tạo work_order, ticket Đã phân công,\nxóa external_party cũ, audit ticket.assign;
   |bql|
-  :Kiểm tra bàn giao;
-backward :Trả lại làm lại, ghi chú;
-repeat while (Kết quả đạt?) is ([không đạt]) not ([đạt])
+  :Duyệt phân công (tùy chọn,
+  không đổi trạng thái);
+  |tech|
+  :Bấm "Bắt đầu xử lý";
+  :Khi thiếu vật tư: "Chờ vật tư"
+  kèm lý do, ngày dự kiến; rồi tiếp tục;
+  repeat
+    :Chụp ảnh trước và sau, bấm "Báo hoàn tất";
+    |api|
+    if (Đủ ảnh trước và sau?) then ([thiếu])
+      :422 PHOTOS_REQUIRED;
+      stop
+    endif
+    -> [đủ];
+    :Work order Đã nộp;
+    |bql|
+    :Kiểm tra bàn giao;
+  backward :Trả lại làm lại, ghi chú;
+  repeat while (Kết quả đạt?) is ([không đạt]) not ([đạt])
+endif
 |api|
 :Ticket Chờ xác nhận, đặt hạn xác nhận,
 audit ticket.handover_check;

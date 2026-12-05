@@ -36,19 +36,24 @@ else hợp lệ
   tkt -> db : UPDATE ticket, work_order (submitted),\ngắn ảnh, lịch sử, audit ticket.progress
   tkt --> ui : ticket
 end
-bql -> ui : "Đạt" / "Không đạt, trả lại"
-ui -> tkt : POST /api/v1/tickets/{id}/handover-check
-alt chưa có work order đã nộp
-  tkt --> ui : 409 STATE_CONFLICT
-else đạt
-  tkt -> db : work_order confirmed, ticket pending_confirm,\nconfirm_deadline_at, job ntf.push
-else không đạt
-  tkt -> db : work_order in_progress, lịch sử trả lại
-end
-tkt --> ui : ticket
-opt biên bản nhà thầu
+opt biên bản nhà thầu (bắt buộc trước khi kiểm bàn giao nếu giao đơn vị ngoài)
   bql -> ui : Nhập tên nhà thầu và tệp biên bản
   ui -> tkt : POST /api/v1/tickets/{id}/contractor-records
   tkt -> db : INSERT contractor_record,\naudit contractor_record.write
 end
+bql -> ui : "Đạt" / "Không đạt, trả lại"
+ui -> tkt : POST /api/v1/tickets/{id}/handover-check
+alt giao đơn vị ngoài, chưa có biên bản của lần giao này
+  tkt --> ui : 409 CONTRACTOR_REPORT_REQUIRED
+else giao Kỹ thuật, chưa có work order đã nộp
+  tkt --> ui : 409 STATE_CONFLICT
+else đạt
+  opt giao đơn vị ngoài
+    tkt -> db : UPDATE ticket in_progress,\nlịch sử "BQL cập nhật hộ đơn vị ngoài"
+  end
+  tkt -> db : work_order confirmed (nếu có), ticket pending_confirm,\nconfirm_deadline_at, job ntf.push
+else không đạt
+  tkt -> db : work_order in_progress (nếu có), lịch sử trả lại
+end
+tkt --> ui : ticket
 @enduml
