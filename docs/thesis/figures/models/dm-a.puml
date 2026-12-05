@@ -1,0 +1,63 @@
+@startuml
+skinparam dpi 160
+skinparam defaultFontName Arial
+hide methods
+hide circle
+skinparam classAttributeIconSize 0
+class "Dự án" as Project {
+  tên dự án
+}
+class "Tòa" as Building {
+  mã tòa
+  tên tòa
+}
+class "Căn hộ" as Unit {
+  mã căn
+  tầng
+  diện tích
+  loại diện tích
+  tình trạng sử dụng
+}
+class "Cá nhân" as Person {
+  họ tên [PII]
+  liên hệ [PII]
+}
+class "Quan hệ cư trú" as Residency {
+  loại: chủ / thuê / ở cùng
+  ngày bắt đầu
+  ngày kết thúc
+  trạng thái
+  ghi chú đồng sở hữu
+  quan hệ cũ được thay
+  ghi nhận đã kiểm hồ sơ
+}
+class "Tài khoản ứng dụng" as Account {
+  định danh đăng nhập
+  trạng thái khóa
+}
+class "Xe" as Vehicle {
+  loại xe
+  biển số [PII]
+  ngày hiệu lực
+  ngày kết thúc
+}
+class "Thẻ xe / thẻ cư dân" as Card {
+  loại thẻ
+  trạng thái
+  thẻ cũ được thay
+}
+class "Gán vai trò" as RoleAssign {
+  vai trò
+  phạm vi: tòa / căn
+  người gán
+}
+Project "1" *-- "1..*" Building : gồm
+Building "1" *-- "1..*" Unit : gồm
+Person "1" -- "0..*" Residency : có
+Unit "1" -- "0..*" Residency : có
+Person "1" -- "0..1" Account : dùng
+Account "1" -- "1..*" RoleAssign : được gán
+Residency "1" -- "0..*" Vehicle : chủ xe
+Vehicle "0..1" -- "0..*" Card : thẻ xe
+Residency "1" -- "0..*" Card : thẻ cư dân
+@enduml

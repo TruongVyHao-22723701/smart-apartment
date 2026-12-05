@@ -1,0 +1,21 @@
+@startuml
+skinparam dpi 160
+skinparam defaultFontName Arial
+hide empty description
+state "Đề nghị" as denghi
+state "Chờ duyệt BQL" as choduyetbql
+state "Chờ duyệt BQT" as choduyetbqt
+state "Đã duyệt" as daduyet
+state "Đã thực hiện" as dathuchien
+state "Từ chối" as tuchoi
+[*] --> denghi
+denghi --> choduyetbql : gửi duyệt
+choduyetbql --> daduyet : BQL đồng ý [BQT tắt]
+choduyetbql --> choduyetbqt : BQL đồng ý [BQT bật]
+choduyetbql --> tuchoi : từ chối
+choduyetbqt --> daduyet : BQT đồng ý
+choduyetbqt --> tuchoi : BQT từ chối
+daduyet --> dathuchien : thực hiện
+dathuchien --> [*]
+tuchoi --> [*]
+@enduml

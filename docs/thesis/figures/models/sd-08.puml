@@ -1,0 +1,20 @@
+@startuml
+skinparam dpi 160
+skinparam defaultFontName Arial
+hide empty description
+state "Đã tạo" as datao
+state "Đã giao" as dagiao
+state "Đang làm" as dang
+state "Đã nộp" as danop
+state "Đã xác nhận" as daxacnhan
+state "Tạm hoãn" as tamhoan
+[*] --> datao
+datao --> dagiao : giao việc
+dagiao --> dang : quét QR đúng [đúng người, thiết bị, ca]
+dang --> danop : nộp kết quả
+danop --> daxacnhan : BQL xác nhận
+danop --> dang : không đạt
+dagiao --> tamhoan : tạm hoãn
+tamhoan --> dagiao : tiếp tục
+daxacnhan --> [*]
+@enduml

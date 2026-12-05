@@ -1,0 +1,26 @@
+@startuml
+skinparam dpi 160
+skinparam defaultFontName Arial
+hide empty description
+state "Đã nhập" as danhap
+state "Cần kiểm tra" as cankiemtra
+state "Đã kiểm" as dakiem
+state "Đã khóa" as dakhoa
+state "Thiếu chỉ số" as thieu
+[*] --> danhap : [nhập số + ảnh]
+[*] --> thieu : [chốt kỳ, không có số đọc]
+danhap --> cankiemtra : gắn cờ [bất thường theo ngưỡng]
+danhap --> dakiem : kiểm đạt [không bất thường]
+cankiemtra --> dakiem : xác nhận
+cankiemtra --> danhap : nhập lại
+thieu --> danhap : bổ sung số [trước khóa]
+dakiem --> dakhoa : khóa chỉ số [người phụ trách đề nghị, BQL duyệt]
+thieu --> dakhoa : khóa chỉ số [vẫn thiếu; không tính tiền nước]
+dakhoa --> dakhoa : đính chính [bản chỉ-thêm, BQL duyệt; bản gốc giữ nguyên]
+dakhoa --> [*]
+note left of dakhoa
+  Sau khóa: không sửa bản gốc.
+  Đính chính / số bổ sung sinh chênh lệch
+  phân bổ theo số ngày.
+end note
+@enduml

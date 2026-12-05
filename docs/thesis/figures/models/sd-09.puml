@@ -1,0 +1,15 @@
+@startuml
+skinparam dpi 160
+skinparam defaultFontName Arial
+hide empty description
+state "Đến hạn" as denhan
+state "Đã giao" as dagiao
+state "Quá hạn" as quahan
+state "Hoàn thành" as hoanthanh
+[*] --> denhan
+denhan --> dagiao : giao
+dagiao --> hoanthanh : hoàn thành
+dagiao --> quahan : quá hạn
+quahan --> hoanthanh : hoàn thành
+hoanthanh --> [*]
+@enduml

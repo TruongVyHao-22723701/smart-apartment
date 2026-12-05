@@ -1,0 +1,51 @@
+@startuml
+skinparam dpi 160
+skinparam defaultFontName Arial
+hide methods
+hide circle
+skinparam classAttributeIconSize 0
+class "Thông báo phí" as Notice <<tham chiếu>> {
+  kỳ
+  trạng thái
+  phiên bản
+}
+class "Khoản phải thu" as Recv <<tham chiếu>> {
+  căn
+  kỳ
+  số phải thu
+  số còn nợ
+}
+class "Căn hộ" as Unit <<tham chiếu>> {
+  mã căn
+}
+class "Điều chỉnh" as Adj {
+  lý do
+  chứng cứ
+  kỳ gốc
+  trạng thái
+  người đề nghị
+  người duyệt
+}
+class "Phân bổ" as Alloc {
+  số được gạch
+}
+class "Dư có của căn" as Credit {
+  số dư
+}
+class "Giao dịch thu" as Pay {
+  số tiền thực thu
+  hình thức
+  chứng từ / tham chiếu
+  ngày
+  người nộp
+  trạng thái
+}
+Notice "1" -- "1..*" Recv : phát sinh
+Recv "0..*" -- "1" Unit : nợ của
+Alloc "0..*" -- "1" Recv : gạch vào
+Pay "1" *-- "1..*" Alloc : chia thành
+Unit "1" -- "0..1" Credit : có
+Pay ..> Credit : phần dư
+Adj ..> Notice : điều chỉnh / thay thế
+Adj ..> Pay : đảo
+@enduml

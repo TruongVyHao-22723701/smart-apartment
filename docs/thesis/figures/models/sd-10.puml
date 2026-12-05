@@ -1,0 +1,22 @@
+@startuml
+skinparam dpi 160
+skinparam defaultFontName Arial
+hide empty description
+state "Chờ duyệt" as choduyet
+state "Hiệu lực" as hieuluc
+state "Đã dùng" as dadung
+state "Hết hạn" as hethan
+state "Thu hồi" as thuhoi
+state "Từ chối" as tuchoi
+[*] --> choduyet : [chuyển đồ / thi công]
+[*] --> hieuluc : [khách / shipper]
+choduyet --> hieuluc : duyệt
+choduyet --> tuchoi : từ chối
+hieuluc --> dadung : lượt cuối [hết lượt]
+hieuluc --> hethan : hết hạn [quá hạn]
+hieuluc --> thuhoi : thu hồi
+dadung --> [*]
+hethan --> [*]
+thuhoi --> [*]
+tuchoi --> [*]
+@enduml
