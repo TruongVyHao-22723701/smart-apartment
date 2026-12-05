@@ -143,6 +143,41 @@ def field_para(style: str, instr: str, placeholder: str) -> str:
             '<w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>')
 
 
+def plain(t: str) -> str:
+    t = re.sub(r"\[@[^\]]+\]", "", t)
+    t = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", t)
+    t = re.sub(r"[*`]", "", t)
+    return re.sub(r"\s+", " ", t).strip()
+
+
+TAB_POS = 9060
+
+
+def toc_field(instr: str, entries: list[tuple[str, str, int | None]]) -> str:
+    """A complex field whose cached result lists the entries with PAGEREF page numbers (filled by Word on F9)."""
+    if not entries:
+        return field_para("TOC1", instr, "Nhấn F9 để cập nhật.")
+    out = []
+    last = len(entries) - 1
+    for i, (style, text, bid) in enumerate(entries):
+        r = []
+        if i == 0:
+            r.append('<w:r><w:fldChar w:fldCharType="begin" w:dirty="true"/></w:r>'
+                     f'<w:r><w:instrText xml:space="preserve"> {instr} </w:instrText></w:r>'
+                     '<w:r><w:fldChar w:fldCharType="separate"/></w:r>')
+        body = f'<w:r><w:t xml:space="preserve">{esc(text)}</w:t></w:r>'
+        if bid is not None:
+            body += ('<w:r><w:tab/></w:r>'
+                     f'<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGEREF _TocThesis{bid} \\h </w:instrText></w:r>'
+                     '<w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t></w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>')
+            body = f'<w:hyperlink w:anchor="_TocThesis{bid}" w:history="1">{body}</w:hyperlink>'
+        r.append(body)
+        if i == last:
+            r.append('<w:r><w:fldChar w:fldCharType="end"/></w:r>')
+        out.append(f'<w:p><w:pPr><w:pStyle w:val="{style}"/><w:tabs><w:tab w:val="right" w:leader="dot" w:pos="{TAB_POS}"/></w:tabs></w:pPr>{"".join(r)}</w:p>')
+    return "".join(out)
+
+
 # ---------------------------------------------------------------- inline markdown
 
 class Ctx:
@@ -152,6 +187,8 @@ class Ctx:
         self.images: list[tuple[str, bytes]] = []
         self.docpr = 1000
         self.bookmark = 5000
+        self.toc: list[tuple[int, str, str, int]] = []   # level, number, text, bookmark
+        self.lof: dict[str, list[tuple[str, str, int]]] = {"Hình": [], "Bảng": []}
 
 
 INLINE = re.compile(
@@ -302,6 +339,8 @@ def caption(kind: str, chap: int, n: int, text: str, ctx: Ctx, seq: bool = True)
                f'<w:fldSimple w:instr=" SEQ {kind} \\* ARABIC \\s 1 "><w:r><w:rPr><w:noProof/></w:rPr><w:t>{n}</w:t></w:r></w:fldSimple>')
     else:
         num = f"<w:r><w:t>PL.{n}</w:t></w:r>"
+    if seq:
+        ctx.lof.setdefault(kind, []).append((f"{kind} {chap}.{n}", plain(text), bid))
     keep = "<w:keepNext/>" if kind == "Bảng" else ""
     return (f'<w:p><w:pPr><w:pStyle w:val="Caption"/>{keep}<w:ind w:firstLine="0"/></w:pPr>'
             f'<w:bookmarkStart w:id="{bid}" w:name="_TocThesis{bid}"/>'
@@ -452,10 +491,25 @@ def blocks(md: str):
         i = j
 
 
+INCLUDE = re.compile(r"^\s*<!--\s*@include\s+([\w./-]+)\s*-->\s*$", re.M)
+
+
+def read_md(path: Path) -> str:
+    """Read a Markdown file, expanding <!-- @include file.md --> lines (paths relative to the file)."""
+    txt = path.read_text(encoding="utf-8")
+    def sub(m):
+        inc = (path.parent / m.group(1)).resolve()
+        if not inc.exists():
+            warn(f"include missing: {m.group(1)} (in {path.name})")
+            return ""
+        return "\n" + read_md(inc) + "\n"
+    return INCLUDE.sub(sub, txt)
+
+
 def prescan(files: list[tuple[int, Path]], ctx: Ctx) -> None:
     for chap, path in files:
         nfig = ntab = 0
-        for b in blocks(path.read_text(encoding="utf-8")):
+        for b in blocks(read_md(path)):
             if b[0] == "img":
                 nfig += 1
                 if b[1].group(4):
@@ -469,7 +523,7 @@ def prescan(files: list[tuple[int, Path]], ctx: Ctx) -> None:
 def collect_render(paths: list[Path]) -> list[Path]:
     need = []
     for p in paths:
-        for b in blocks(p.read_text(encoding="utf-8")):
+        for b in blocks(read_md(p)):
             if b[0] == "img":
                 src = (p.parent / b[1].group(2)).resolve()
                 if src.suffix.lower() in (".svg", ".html", ".htm") and src.exists():
@@ -484,15 +538,28 @@ def render_md(path: Path, chap: int | None, ctx: Ctx, mode: str = "chapter") -> 
     out = []
     nfig = ntab = 0
     appx_letter = [0]
-    for b in blocks(path.read_text(encoding="utf-8")):
+    hnum = [0, 0, 0]
+    for b in blocks(read_md(path)):
         kind = b[0]
         if kind == "h":
             level, text = b[1], LABEL.sub("", b[2])
             if mode == "chapter":
-                if level == 1:
-                    out.append(para("Heading1", run(text)))
-                else:
-                    out.append(para(f"Heading{level}", inline(text, ctx)))
+                xml = para("Heading1", run(text)) if level == 1 else para(f"Heading{level}", inline(text, ctx))
+                if level <= 4:
+                    if level == 1:
+                        num = f"CHƯƠNG {chap}"
+                    else:
+                        hnum[level - 2] += 1
+                        for k in range(level - 1, 3):
+                            hnum[k] = 0
+                        num = ".".join([str(chap)] + [str(x) for x in hnum[:level - 1]])
+                if level <= 3:
+                    ctx.bookmark += 1
+                    bid = ctx.bookmark
+                    xml = xml.replace("</w:pPr>", f'</w:pPr><w:bookmarkStart w:id="{bid}" w:name="_TocThesis{bid}"/>', 1)
+                    xml = xml[:-len("</w:p>")] + f'<w:bookmarkEnd w:id="{bid}"/></w:p>'
+                    ctx.toc.append((level, num, plain(text), bid))
+                out.append(xml)
             else:
                 if level == 1:
                     continue
@@ -706,15 +773,15 @@ def build_front(els: list[str], ctx: Ctx) -> list[str]:
             i = j
             continue
         if el.startswith("<w:sdt") and "TOC \\o" in el:
-            out.append(field_para("TOC1", 'TOC \\o "1-3" \\h \\z \\u', "Nhấn chuột phải, chọn Update Field (F9) để tạo mục lục."))
+            out.append("@@FIELD:TOC@@")
             i += 1
             continue
         if 'TOC \\h \\z \\c "Hình"' in el:
-            out.append(field_para("TableofFigures", 'TOC \\h \\z \\c "Hình"', "Nhấn F9 để cập nhật danh mục hình."))
+            out.append("@@FIELD:LOF@@")
             i += 1
             continue
         if 'TOC \\h \\z \\c "Bảng"' in el:
-            out.append(field_para("TableofFigures", 'TOC \\h \\z \\c "Bảng"', "Nhấn F9 để cập nhật danh mục bảng."))
+            out.append("@@FIELD:LOT@@")
             i += 1
             continue
         if el.startswith("<w:tbl") and "Từ viết tắt" in el:
@@ -736,7 +803,7 @@ def strip_stray_field_ends(xml: str) -> str:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(THESIS / "build" / "khoa-luan.docx"))
-    ap.add_argument("--no-appendix-diagrams", action="store_true")
+    ap.add_argument("--appendix-diagrams", action="store_true", help="append the full detail diagram set (off: diagrams live in chapters 3-4)")
     args = ap.parse_args()
 
     z = zipfile.ZipFile(TEMPLATE)
@@ -794,7 +861,7 @@ def main() -> int:
         back.append(render_md(pl, None, ctx, mode="back"))
     else:
         warn("back/phu-luc.md missing")
-    if not args.no_appendix_diagrams:
+    if args.appendix_diagrams:
         back.append(appendix_diagrams(ctx, letters + 1))
     back.append(PAGE_BREAK)
     back.append(els[log_h].replace('<w:br w:type="page"/>', ""))
@@ -807,6 +874,15 @@ def main() -> int:
     back.append(els[last_sect] if not nk.exists() else re.sub(r"<w:r>.*?</w:r>", "", els[last_sect], flags=re.S))
     back.extend(els[last_sect + 1:])
 
+    toc_entries = [(f"TOC{lv}", (f"{num}. {txt.upper()}" if lv == 1 else f"{num} {txt}"), bid) for lv, num, txt, bid in ctx.toc]
+    toc_entries += [("TOC1", t, None) for t in ("TÀI LIỆU THAM KHẢO", "PHỤ LỤC", "NHẬT KÍ LÀM VIỆC")]
+    fields = {
+        "TOC": toc_field('TOC \\o "1-3" \\h \\z \\u', toc_entries),
+        "LOF": toc_field('TOC \\h \\z \\c "Hình"', [("TableofFigures", f"{a}. {b}", c) for a, b, c in ctx.lof["Hình"]]),
+        "LOT": toc_field('TOC \\h \\z \\c "Bảng"', [("TableofFigures", f"{a}. {b}", c) for a, b, c in ctx.lof["Bảng"]]),
+    }
+    front = [fields[f[8:-2]] if f.startswith("@@FIELD:") else f for f in front]
+    print(f"toc entries: {len(ctx.toc)}, figures: {len(ctx.lof['Hình'])}, tables: {len(ctx.lof['Bảng'])}")
     new_body = "".join(front) + chapters_xml + "".join(back)
     doc = doc[:b0] + new_body + doc[b1:]
     parts["word/document.xml"] = doc.encode("utf-8")
@@ -845,7 +921,7 @@ def main() -> int:
     size = out.stat().st_size / 1e6
     print(f"wrote {out.relative_to(ROOT) if out.is_relative_to(ROOT) else out} ({size:.1f} MB, {len(ctx.images)} images, "
           f"{len(present)}/8 chapters, {len(refs)} references)")
-    todos = sum(len(re.findall(r"\[\[TODO", p.read_text(encoding="utf-8"))) for _, p in present)
+    todos = sum(len(re.findall(r"\[\[TODO", read_md(p))) for _, p in present)
     print(f"TODO markers in chapters: {todos}")
     for w in warnings:
         print("WARN", w)

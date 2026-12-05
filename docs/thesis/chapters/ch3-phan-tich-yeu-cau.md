@@ -4,7 +4,7 @@ Dàn ý chương 3
 3.2 Tác nhân và vai trò: tác nhân có tài khoản; tác nhân bên ngoài và phân quyền
 3.3 Quy trình nghiệp vụ: cư trú, chỉ số, xe và phí; thu tiền và điều chỉnh; vận hành; AI và giám sát
 3.4 Mô hình use case: tổng quan; các nhóm
-3.5 Đặc tả use case tiêu biểu: UC-16, UC-37, UC-41
+3.5 Đặc tả use case: bảng đặc tả và sơ đồ hoạt động của từng use case, theo nhóm G1–G8
 3.6 Yêu cầu chức năng theo nhóm
 3.7 Yêu cầu phi chức năng
 3.8 Quy tắc nghiệp vụ và ngoại lệ chính
@@ -281,45 +281,13 @@ G8 ([@fig:uc-g8]) nhỏ nhất, chỉ có xem nhật ký thao tác và xem, xu�
 
 ![Use case nhóm G8: nhật ký và báo cáo](../../diagrams/svg/uc-g8.svg){#fig:uc-g8}
 
-## Đặc tả use case tiêu biểu
+## Đặc tả use case
 
-### UC-16: Kiểm tra và duyệt phát hành thông báo phí
+Mục này đặc tả lần lượt từng use case trong phạm vi hệ thống, theo tám nhóm chức năng đã nêu ở mục mô hình use case. Mỗi use case có một bảng đặc tả gồm tác nhân, điều kiện trước, luồng chính, luồng thay thế, ngoại lệ, điều kiện sau và các yêu cầu liên quan. Bảng ghi rõ quy trình nghiệp vụ mà use case thuộc về, tham chiếu tới sơ đồ quy trình ở mục quy trình nghiệp vụ. Ngay sau bảng là sơ đồ hoạt động mô tả luồng xử lý và các nhánh quyết định. Sơ đồ tuần tự của từng use case, thuộc phần thiết kế, được trình bày ở chương 4 và được tham chiếu trong dòng «Thiết kế tuần tự» của bảng. Use case mô phỏng sự kiện thiết bị IoT đã được loại khỏi phạm vi nên không đặc tả.
 
-Nhóm chọn hai use case có nhiều ràng buộc nhất để đặc tả đầy đủ, một thuộc nghiệp vụ phí và một thuộc kiểm soát ra vào. UC-16 minh họa nguyên tắc người lập khác người duyệt, và nội dung được trình là nội dung được duyệt. [@tab:uc16] tóm tắt đặc tả, [@fig:uc16-ad] vẽ luồng hoạt động.
+<!-- @include ch3-uc-a.md -->
 
-Bảng: Đặc tả use case UC-16 {#tab:uc16}
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Chính: Trưởng/phó BQL. Phụ: Kế toán hoặc Thủ quỹ (lập và trình), người kiểm, BQT khi luồng được bật |
-| Tiền điều kiện | Lô dự thảo của một kỳ và một tòa ở trạng thái nháp, không rỗng, đã có hạn thanh toán |
-| Luồng chính | 1. Người lập trình lô, hệ thống chốt dấu nội dung và tạo vòng duyệt. 2. Người kiểm xác nhận đã đối chiếu. 3. Trưởng/phó BQL duyệt lô. 4. Nếu BQT được bật, lô chờ BQT (UC-17), nếu không thì lô sẵn sàng phát hành (UC-18) |
-| Luồng thay thế | Trả về: người duyệt nhập lý do, lô quay về dự thảo |
-| Ngoại lệ | Lô không ở trạng thái nháp, rỗng hoặc thiếu hạn thanh toán thì không trình được. Người duyệt trùng người trình bị từ chối, người kiểm trùng người trình cũng bị từ chối khi tách quyền được bật. Nội dung lô đổi sau khi trình thì không duyệt được, lô phải trình lại |
-| Hậu điều kiện | Lô ở trạng thái chờ BQT, sẵn sàng phát hành hoặc đã quay về dự thảo; mọi bước ghi nhật ký |
-| Yêu cầu liên quan | FR-FEE-07, FR-AUTH-04; BR-307, BR-308 |
-
-![Luồng hoạt động UC-16 kiểm tra và duyệt phát hành thông báo phí](../../diagrams/detail/png/uc-16-ad.png){#fig:uc16-ad}
-
-Luồng này tạo ra hai bảo đảm cho dữ liệu tiền. Dấu nội dung chốt lúc trình giúp phát hiện mọi sửa đổi sau đó, nên một lô đã trình mà bị sửa phải trình lại từ đầu. Việc tách người lập, người kiểm và người duyệt ngăn một người tự thông qua thông báo phí do chính mình lập.
-
-### UC-37: Quét và xác nhận tại chốt, nhập bù
-
-UC-37 là điểm nhạy cảm nhất của lớp QR vì hai bảo vệ có thể quét cùng một mã gần như đồng thời. Yêu cầu quy định việc kiểm tra và giảm lượt diễn ra ở máy chủ, không dựa vào thiết bị của bảo vệ. [@tab:uc37] tóm tắt đặc tả và [@fig:uc37-sq] vẽ trình tự giữa bảo vệ và máy chủ.
-
-Bảng: Đặc tả use case UC-37 {#tab:uc37}
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Chính: Bảo vệ. Phụ: người mang mã QR |
-| Tiền điều kiện | Bảo vệ có quyền quét tại tòa, cổng đang hoạt động, QR còn bật |
-| Luồng chính | 1. Bảo vệ chọn cổng và chiều vào hoặc ra, quét hoặc nhập mã. 2. Máy chủ kiểm tra mã nhưng chưa ghi hay trừ lượt, trả lý do, tên khách và căn. 3. Bảo vệ đối chiếu rồi bấm cho vào. 4. Máy chủ kiểm lại còn hạn, còn lượt, đúng cổng, chưa thu hồi, rồi trừ một lượt bằng một thao tác có điều kiện và ghi nhật ký |
-| Luồng thay thế | Chiều ra chỉ ghi nhận, không trừ lượt, không chặn. Bảo vệ từ chối bắt buộc nhập lý do. Mất mạng thì nhập bù có đánh dấu "nhập bù" |
-| Ngoại lệ | Mã hết hạn, hết lượt, sai cổng, đã thu hồi hoặc không tồn tại bị từ chối và ghi nhật ký. Hai bảo vệ cùng quét lượt cuối thì chỉ một người thành công (EX-741, EX-742) |
-| Hậu điều kiện | Nhật ký ra vào có kết quả cho vào, từ chối hoặc ghi nhận ra; hệ thống không mở cửa, barrier hay thang máy |
-| Yêu cầu liên quan | FR-QR-07 đến FR-QR-11; BR-741, BR-742, BR-746 |
-
-![Trình tự UC-37 quét và xác nhận tại chốt](../../diagrams/detail/png/uc-37-sq.png){#fig:uc37-sq}
-
-Việc tách hai bước kiểm tra và quyết định cho bảo vệ thời gian đối chiếu khách với tên và căn trước khi lượt bị tiêu hao. Lượt chỉ bị trừ ở bước quyết định, trong một câu lệnh có điều kiện nên hai chốt cùng lượt cuối không thể cùng thành công. Hệ thống dừng ở việc ghi nhận và hiển thị kết quả, còn việc mở cổng vẫn do con người hoặc thiết bị ngoài hệ thống thực hiện.
+<!-- @include ch3-uc-b.md -->
 
 ## Yêu cầu chức năng theo nhóm
 

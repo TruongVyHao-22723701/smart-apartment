@@ -90,7 +90,7 @@ Mã thông thường được sinh từ 16 byte ngẫu nhiên của hệ điều
 
 ### Quét hai bước và xử lý đồng thời
 
-Tại cổng, bảo vệ quét mã theo hai bước kiểm tra và quyết định, như sơ đồ tuần tự [@fig:uc37sq] ở Chương 4. Hai bước có giới hạn tốc độ riêng, nên một lượt quét đầy đủ không bị tính hai lần. Khi hai bảo vệ cùng xác nhận một mã chỉ còn một lượt, việc trừ lượt được thực hiện nguyên tử trong cơ sở dữ liệu nên đúng một người thành công; tình huống này có trong kịch bản kiểm thử ở Chương 7.
+Tại cổng, bảo vệ quét mã theo hai bước kiểm tra và quyết định, như sơ đồ tuần tự [@fig:uc37-sq] ở Chương 4. Hai bước có giới hạn tốc độ riêng, nên một lượt quét đầy đủ không bị tính hai lần. Khi hai bảo vệ cùng xác nhận một mã chỉ còn một lượt, việc trừ lượt được thực hiện nguyên tử trong cơ sở dữ liệu nên đúng một người thành công; tình huống này có trong kịch bản kiểm thử ở Chương 7.
 
 Chiều ra vẫn được ghi nhận dù mã đã hết lượt vào, để nhật ký phản ánh đúng ai đã rời đi. Khi mất mạng, bảo vệ nhập bù sau khi có mạng lại; bản ghi được gắn nhãn nhập bù, lưu cả thời điểm thực tế và thời điểm nhập, và chỉ cho nhập trong 72 giờ. Với mã thiết bị, hệ thống chỉ chấp nhận người được giao đúng thiết bị trong ca làm việc. Khi mã dán trên thiết bị bị hỏng, kỹ thuật viên nhập mã thiết bị kèm ảnh, và lần làm việc đó được đánh dấu ngoại lệ chờ ban quản lý xác nhận.
 
