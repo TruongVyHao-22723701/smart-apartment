@@ -27,6 +27,11 @@ cầu → kết quả phân tích → thiết kế → hiện thực → đánh 
 - **Không trích báo cáo do ChatGPT/Gemini tạo làm tài liệu tham khảo** (nguồn S03–S07, S13 trong
   `research/gptwork-synthesis/01-source-inventory.md`). Chỉ trích nguồn gốc: văn bản pháp luật, tài liệu kỹ thuật chính
   thức, sách/bài báo. Việc dùng công cụ AI hỗ trợ được nêu ngắn ở phương pháp thực hiện hoặc phụ lục.
+- **Test case (bắt buộc, người dùng hỏi 05/12/2026):** chương 7 có mục «Kịch bản kiểm thử» với bảng test case mẫu của
+  khóa luận (Mã TC, chức năng, điều kiện trước, các bước, dữ liệu, kết quả mong đợi, kết quả thực tế, trạng thái), khoảng
+  20–30 ca tiêu biểu theo vai trò và luồng chính; bộ đầy đủ ở phụ lục. Nguồn: `docs/testing/test-cases-v0.1.md` (tạo theo
+  `docs/plan/prompt-test-cases.md`). Kết quả thực tế chỉ điền khi có bằng chứng (CI, `docs/reports/online-test-0512.md`,
+  ảnh màn hình), không có thì «Chưa chạy». Mã TC-xx là mã của khóa luận, được dùng.
 - **Danh sách FR đầy đủ đưa vào phụ lục**; chương 3 trình bày yêu cầu theo nhóm chức năng (bảng tóm tắt, mô tả ngắn).
 - Vẫn giữ độ dài mục tiêu ở §5 (khóa luận nhiều trang); độ dài đến từ giải thích, sơ đồ, màn hình, không từ liệt kê nội bộ.
 

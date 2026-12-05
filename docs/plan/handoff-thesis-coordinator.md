@@ -35,6 +35,11 @@ màn hình, văn theo rubric của Khoa + skill `humanizer`. Kế hoạch và qu
    - Tài liệu quy trình do nhân viên BQL cung cấp (S02) có được nêu là nguồn không? Mặc định: có, như tài liệu phía BQL.
    - Có tệp kết quả khảo sát gốc để vẽ biểu đồ không? Mặc định: chỉ dùng phần tóm tắt trong `01-source-inventory.md`/`02-discovery-synthesis.md`.
    - Tên GVHD (ô `[[GVHD]]` trong `CONFIG` của `build_docx.py`).
+2b. **Bộ test case (chưa có, người dùng hỏi 05/12/2026):** `docs/plan/prompt-test-cases.md` đã soạn nhưng chưa chạy; repo chưa
+   có `docs/testing/test-cases-v0.1.md`. Chạy prompt đó trong một phiên riêng (Opus/Sonnet high, worktree, nhánh
+   `claude/test-cases`) TRƯỚC khi viết lại ch7. Nguồn sẵn có: `docs/reports/fr-test-matrix-v0.1.md` (FR → test tự động, RC
+   04/12), `docs/reports/online-test-0512.md` (biên bản kiểm thử bản online), `docs/evaluation/*`, `docs/reports/a1-evaluation-v0.1.md`,
+   `docs/plan/qa-findings-0312.md`. Ch7 dùng 20–30 ca tiêu biểu, bộ đầy đủ vào phụ lục (PLAN §0).
 3. Kiểm từng PR trước khi merge: `grep -nE '\b(D|A|CR|QA|L|DN)-[0-9]+|\bS[0-9]{2}\b|T08-|L0[AB]|#[0-9]{3}'` trên các chương
    = rỗng; độ dài trong PLAN §5; `trace_lint` 0 ERROR; CI xanh. Merge từng PR (chỉ docs, tệp tách biệt).
 4. Viết phần đầu: `docs/thesis/front/abstract-en.md` (EN, 1 trang + Keywords), `tom-tat.md` (VN, 1 trang + Từ khóa),
