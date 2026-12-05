@@ -1,0 +1,55 @@
+@startuml uc-41-sq
+!include ../_style.iuml
+actor "Cư dân\n(A-01…A-03)" as R
+boundary ":AmenityPage\n/amenities" as UI
+control ":BookingService" as S
+database "PostgreSQL" as DB
+control ":NotificationPort" as N
+
+R -> UI : chọn tiện ích và ngày
+activate UI
+UI -> S : GET /api/v1/amenities/{id}/availability
+activate S
+S -> DB : đọc amenity_rule, lượt đã đặt
+S --> UI : 200 khung giờ còn trống
+deactivate S
+R -> UI : đặt khung giờ
+UI -> S : POST /api/v1/amenity-bookings\n(Idempotency-Key)
+activate S
+S -> DB : SELECT amenity (share), amenity_rule theo ngày
+S -> DB : khóa quota theo căn, đếm lượt trong kỳ
+break đóng / sai khung / hết quota
+  S --> UI : 409 AMENITY_CLOSED / 400 /\n422 QUOTA_EXCEEDED
+end
+alt chế độ capacity
+  S -> DB : UPDATE amenity_slot_load\nbooked + (1 + khách) nếu còn chỗ
+else chế độ slot
+  S -> DB : ràng buộc loại trừ blocked_range\nchặn chồng lịch (23P01)
+end
+break hết chỗ / trùng khung
+  S --> UI : 409 CAPACITY_FULL / SLOT_TAKEN
+end
+S -> DB : INSERT amenity_booking, audit_log (amenity.book)
+S -> DB : đọc công nợ của căn
+opt còn nợ
+  S -> N : raiseStaffAlert (booking_debt_warning, BQL_HEAD)
+  activate N
+  N -> DB : INSERT staff_alert
+  deactivate N
+end
+S --> UI : 201 {id, status}
+deactivate S
+UI --> R : đã xác nhận / chờ duyệt
+
+== Hủy lượt ==
+R -> UI : hủy lượt đặt
+UI -> S : POST /api/v1/amenity-bookings/{id}/cancel
+activate S
+break quá hạn hủy
+  S --> UI : 422 CANCEL_WINDOW_PASSED
+end
+S -> DB : UPDATE amenity_booking (cancelled),\ntrả chỗ, audit_log (amenity.cancel)
+S --> UI : 200
+deactivate S
+deactivate UI
+@enduml

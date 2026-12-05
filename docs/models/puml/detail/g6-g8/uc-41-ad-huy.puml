@@ -1,0 +1,28 @@
+@startuml uc-41-ad-huy
+!include ../_style.iuml
+|Cư dân (A-01…A-03)|
+start
+:Chọn lượt của mình, bấm hủy;
+|Hệ thống|
+if () then ([không phải lượt của mình])
+  :Trả 404;
+  stop
+else ([của mình])
+endif
+if () then ([đã quá hạn hủy trước giờ
+cancel_before_minutes])
+  :Trả 422 CANCEL_WINDOW_PASSED;
+  stop
+else ([còn hạn])
+endif
+if () then ([lượt không còn requested / confirmed])
+  :Trả lại trạng thái hiện tại,
+  không đổi gì;
+  stop
+else ([hủy được])
+endif
+:Chuyển cancelled (resident),
+trả chỗ và quota (FR-AMN-05);
+:Ghi amenity.cancel;
+stop
+@enduml

@@ -1,0 +1,38 @@
+@startuml uc-39-ad
+!include ../_style.iuml
+|Cư dân (A-01…A-03)|
+start
+:Mở "Thông báo của tôi";
+|Hệ thống|
+:Trả thông báo đã giao cho đúng người,
+đang hoặc từng hiệu lực (FR-NTF-04, 07);
+|Cư dân (A-01…A-03)|
+if () then ([danh sách rỗng])
+  stop
+else ([có thông báo])
+endif
+:Mở một thông báo;
+|Hệ thống|
+if () then ([không phải người nhận])
+  :Trả 404;
+  stop
+else ([là người nhận])
+endif
+if () then ([chưa đọc])
+  :Chuyển dòng in_app sang read,
+  lưu read_at (giữ sent_at);
+  :Ghi nhật ký announcement.read;
+else ([đã đọc])
+  :Giữ nguyên read_at đầu tiên;
+endif
+|Hành chính/CSKH (A-05)|
+:Mở "Trạng thái gửi, nhận, đọc",
+lọc chưa đọc (FR-NTF-03, 06);
+|Hệ thống|
+:Trả trạng thái từng người nhận
+theo kênh kèm mã căn và tổng số;
+|Hành chính/CSKH (A-05)|
+:Nhắc ngoài hệ thống hoặc dán
+bản giấy tại sảnh (EX-731);
+stop
+@enduml
