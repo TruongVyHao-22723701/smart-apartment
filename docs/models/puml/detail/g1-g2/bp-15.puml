@@ -1,0 +1,46 @@
+@startuml bp-15
+!include ../_style.iuml
+|Cư dân (A-01…A-03)|
+start
+:Gửi đăng ký xe (UC-06);
+|Hệ thống|
+if () then ([không có cư trú hiệu lực (EX-601)])
+  :Từ chối;
+  stop
+else ([có cư trú])
+endif
+:Lưu pending, cảnh báo biển trùng,
+vượt giới hạn (EX-602, BR-606);
+|Hành chính/CSKH (A-05)\nhoặc Trưởng/phó BQL (A-04)|
+if () then ([hợp lệ])
+  :Duyệt xe (UC-07);
+else ([không hợp lệ])
+  :Từ chối kèm lý do;
+  stop
+endif
+:Cấp thẻ cho xe;
+|Hệ thống|
+:Xe hiệu lực được đếm vào phí xe
+tại ngày chốt kỳ (BR-605, UC-15);
+|Bảo vệ (A-09)|
+:Tra cứu xe, thẻ tại chốt (UC-08);
+|Hành chính/CSKH (A-05)\nhoặc Trưởng/phó BQL (A-04)|
+if () then ([mất thẻ (BR-609)])
+  :Ghi báo mất, cấp lại thẻ liên kết;
+  :Lệ phí cấp lại: khoản thủ công
+  trên dự thảo phí (UC-15);
+else ([không])
+endif
+if () then ([ngừng gửi xe])
+  :Ghi ngày ngừng xe (UC-07);
+else ([không])
+endif
+|Hệ thống|
+if () then ([cư trú kết thúc (UC-03, BR-607)])
+  :Tự ngừng xe, hết hiệu lực thẻ;
+else ([còn cư trú])
+endif
+|Hệ thống|
+:Ghi nhật ký thao tác;
+stop
+@enduml

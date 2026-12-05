@@ -1,0 +1,51 @@
+@startuml uc-17-ad
+!include ../_style.iuml
+|Hệ thống|
+start
+:Khi trình chứng từ: đọc cấu hình
+approval.bqt_step_enabled hôm nay;
+if () then ([tắt hoặc chưa có giá trị])
+  :Chỉ tạo bước 1;
+  :Chứng từ duyệt xong sau bước 1;
+  stop
+else ([bật])
+endif
+:Tạo bước 1 và bước 2 (BQT_REP);
+:Chờ duyệt bước 1 (UC-16, UC-25,
+UC-32, UC-11);
+if () then ([bước 1 bị từ chối])
+  :Hủy bước 2 đang chờ;
+  stop
+else ([bước 1 đạt])
+endif
+|BQT (A-13)|
+:Mở chứng từ chờ BQT,
+ví dụ lô ở "Thông báo phí";
+if () then ([đồng ý])
+  :Bấm "Ban quản trị duyệt";
+else ([không đồng ý (EX-304)])
+  :Bấm "Trả về", nhập lý do;
+endif
+|Hệ thống|
+if () then ([không chờ BQT hoặc
+nội dung đã đổi])
+  :Trả 409 BATCH_NOT_PENDING_BQT,
+  BATCH_CHANGED;
+  stop
+else ([hợp lệ])
+endif
+if () then ([BQT là người lập hoặc đã
+duyệt bước 1])
+  :Trả 403 SEPARATION_OF_DUTIES;
+  stop
+else ([người khác])
+endif
+if () then ([từ chối])
+  :Trả lô về draft,
+  ghi fee_batch.reject;
+else ([duyệt])
+  :Đặt approved,
+  ghi fee_batch.approve_bqt;
+endif
+stop
+@enduml

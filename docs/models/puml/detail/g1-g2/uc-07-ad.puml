@@ -4,9 +4,10 @@
 start
 :Mở "Xe và thẻ", chọn xe;
 if () then ([xe chờ duyệt])
+  :Bấm Duyệt, hoặc nhập lý do
+  rồi bấm Từ chối;
+  |Hệ thống|
   if () then ([duyệt])
-    :Bấm Duyệt xe;
-    |Hệ thống|
     if () then ([không còn pending])
       :Trả 409 STATE_CONFLICT;
       stop
@@ -17,19 +18,16 @@ if () then ([xe chờ duyệt])
       stop
     else ([người khác])
     endif
-    :Đặt active;
-    :Ghi nhật ký vehicle.approve;
+    :Đặt active,
+    ghi nhật ký vehicle.approve;
   else ([từ chối])
-    |Hành chính/CSKH (A-05)\nhoặc Trưởng/phó BQL (A-04)|
-    :Nhập lý do, bấm Từ chối;
-    |Hệ thống|
     if () then ([thiếu lý do])
       :Trả 422 REASON_REQUIRED;
       stop
     else ([đủ])
     endif
-    :Đặt rejected;
-    :Ghi nhật ký vehicle.reject;
+    :Đặt rejected,
+    ghi nhật ký vehicle.reject;
   endif
 else ([xe đang hiệu lực: ngừng])
   |Hành chính/CSKH (A-05)\nhoặc Trưởng/phó BQL (A-04)|
@@ -41,8 +39,8 @@ hoặc trước valid_from])
     stop
   else ([hợp lệ])
   endif
-  :Đặt ended;
-  :Chuyển thẻ đang cấp sang expired;
+  :Đặt ended,
+  chuyển thẻ đang cấp sang expired;
   :Ghi nhật ký vehicle.end;
 endif
 |Hành chính/CSKH (A-05)\nhoặc Trưởng/phó BQL (A-04)|

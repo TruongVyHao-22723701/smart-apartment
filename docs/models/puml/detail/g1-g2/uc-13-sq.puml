@@ -1,0 +1,48 @@
+@startuml uc-13-sq
+!include ../_style.iuml
+actor "Người lập\n(A-08, A-06, A-07)" as M
+actor "Trưởng/phó BQL\n(A-04)" as A
+boundary ":MeterPage\n/meters" as UI
+control ":MeterController\n:ReplacementService" as S
+control ":ApprovalPort" as AP
+database "PostgreSQL" as DB
+
+M -> UI : nhập hồ sơ thay đồng hồ
+activate UI
+UI -> S : POST /api/v1/meter-replacements
+activate S
+S -> S : quyền meter_replacement.request
+break 409 PERIOD_LOCKED, READING_EXISTS / 422 OLD_FINAL_BELOW_PREVIOUS
+  S --> UI : mã lỗi
+end
+S -> DB : INSERT meter_replacement
+S -> AP : create(BQL_HEAD)
+activate AP
+AP -> DB : INSERT approval_request
+deactivate AP
+S -> DB : INSERT audit_log meter_replacement.request
+S --> UI : 201 hồ sơ chờ duyệt
+deactivate S
+deactivate UI
+A -> UI : duyệt hồ sơ
+activate UI
+UI -> S : POST /api/v1/meter-replacements/{id}/approve
+activate S
+S -> S : quyền meter_replacement.approve
+S -> DB : SELECT billing_period FOR UPDATE
+break 404 / 409 PERIOD_LOCKED, NOT_PENDING
+  S --> UI : mã lỗi
+end
+S -> AP : decide(approved)
+activate AP
+break maker = checker
+  AP --> UI : 403 SEPARATION_OF_DUTIES
+end
+AP -> DB : UPDATE approval_request
+deactivate AP
+S -> DB : INSERT audit_log meter_replacement.approve
+S --> UI : 200 hồ sơ
+deactivate S
+UI --> A : trạng thái đã duyệt
+deactivate UI
+@enduml

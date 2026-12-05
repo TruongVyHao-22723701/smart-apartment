@@ -1,0 +1,64 @@
+@startuml uc-16-ad
+!include ../_style.iuml
+|Kế toán (A-06)\nhoặc Thủ quỹ (A-07)|
+start
+:Bấm "Trình lô";
+|Hệ thống|
+if () then ([lô không nháp, job dự thảo
+đang chạy hoặc lỗi])
+  :Trả 409 BATCH_NOT_DRAFT,
+  DRAFT_RUNNING, DRAFT_FAILED;
+  stop
+else ([trình được])
+endif
+if () then ([lô rỗng hoặc thiếu hạn
+thanh toán])
+  :Trả 422 BATCH_EMPTY,
+  NOTICE_DUE_DATE_MISSING;
+  stop
+else ([đủ])
+endif
+:Chốt dấu nội dung (content_hash),
+tạo vòng duyệt, đặt pending_review,
+ghi fee_batch.submit;
+|Người kiểm\n(A-04 hoặc A-06)|
+:Đối chiếu, bấm "Xác nhận đã kiểm";
+|Hệ thống|
+if () then ([người kiểm là người trình
+khi bật tách quyền])
+  :Trả 409 SEPARATION_OF_DUTIES;
+  stop
+else ([người khác])
+endif
+:Ghi reviewed_by, fee_batch.review;
+|Trưởng/phó BQL (A-04)|
+if () then ([đạt])
+  :Bấm "Duyệt lô";
+  |Hệ thống|
+  if () then ([chưa kiểm hoặc
+nội dung đã đổi])
+    :Trả 409 BATCH_NOT_REVIEWED,
+    BATCH_CHANGED;
+    stop
+  else ([đúng bản đã trình])
+  endif
+  if () then ([người duyệt là người trình])
+    :Trả 403 SEPARATION_OF_DUTIES;
+    stop
+  else ([người khác])
+  endif
+  if () then ([có bước BQT])
+    :Đặt pending_bqt (UC-17);
+  else ([không])
+    :Đặt approved (phát hành: UC-18);
+  endif
+  :Ghi fee_batch.approve;
+else ([không đạt (EX-304)])
+  :Bấm "Trả về", nhập lý do;
+  |Hệ thống|
+  :Hủy hoặc từ chối bước chờ,
+  trả lô và thông báo về draft;
+  :Ghi fee_batch.reject kèm lý do;
+endif
+stop
+@enduml

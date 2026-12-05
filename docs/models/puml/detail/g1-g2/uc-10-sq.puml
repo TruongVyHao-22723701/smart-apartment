@@ -4,8 +4,7 @@ actor "Cư dân\n(A-01…A-03)" as R
 boundary ":LoginPage\n/login" as L
 boundary ":RoleShell, HistoryPage\n/, /history" as UI
 control ":AuthController\n:AuthService" as S
-control ":PeopleController
-:HistoryService" as H
+control ":PeopleController\n:HistoryService" as H
 database "PostgreSQL" as DB
 
 R -> L : nhập tên đăng nhập, mật khẩu

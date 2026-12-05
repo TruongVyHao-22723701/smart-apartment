@@ -1,0 +1,47 @@
+@startuml uc-19-sq
+!include ../_style.iuml
+actor "Cư dân\n(A-01…A-03)" as R
+boundary ":ResidentFeePage\n/my-fees" as F
+boundary ":MyDebtPage\n/my-debts" as D
+control ":FeeController\n:NoticeService" as N
+control ":DebtController\n:DebtService" as P
+database "PostgreSQL" as DB
+
+R -> F : mở thông báo phí
+activate F
+F -> N : GET /api/v1/fee-notices?status=issued
+activate N
+N -> N : fee_notice.read_own (lọc theo căn)
+N -> DB : SELECT fee_notice
+N --> F : danh sách
+deactivate N
+R -> F : chọn một kỳ
+F -> N : GET /api/v1/fee-notices/{id}
+activate N
+break ngoài phạm vi
+  N --> F : 404
+end
+N -> DB : SELECT fee_notice, fee_notice_line
+N --> F : chi tiết từng dòng
+deactivate N
+F --> R : hiển thị chi tiết
+deactivate F
+R -> D : mở công nợ và biên nhận
+activate D
+D -> P : GET /api/v1/receivables
+activate P
+P -> P : receivable.read_own
+P -> DB : SELECT v_receivable_balance
+P --> D : khoản còn nợ
+deactivate P
+D -> P : GET /api/v1/units/{id}/credit\nGET /api/v1/units/{id}/receipts
+activate P
+break căn ngoài phạm vi
+  P --> D : 404
+end
+P -> DB : SELECT ledger_entry, payment_txn
+P --> D : nợ, quá hạn, Dư có, biên nhận
+deactivate P
+D --> R : hiển thị công nợ
+deactivate D
+@enduml

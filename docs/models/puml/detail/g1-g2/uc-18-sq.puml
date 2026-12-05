@@ -1,0 +1,54 @@
+@startuml uc-18-sq
+!include ../_style.iuml
+actor "Trưởng/phó BQL\n(A-04)" as H
+boundary ":FeeBatchPage\n/fee-batches" as UI
+control ":FeeController\n:BatchService" as S
+queue "job_queue" as Q
+control ":IssueJobs" as J
+control ":LedgerService" as L
+control ":NotificationPort" as N
+database "PostgreSQL" as DB
+
+H -> UI : phát hành lô
+activate UI
+UI -> S : POST /api/v1/fee-batches/{id}/issue (Idempotency-Key)
+activate S
+S -> S : quyền fee_notice.approve
+break 409 BATCH_NOT_APPROVED, BATCH_CHANGED, PERIOD_CLOSED, BATCH_ISSUED, ISSUE_RUNNING
+  S --> UI : mã lỗi
+end
+S -> Q : enqueue fee.generate, fee.issue_done
+S -> DB : UPDATE fee_batch (issuing), INSERT audit_log fee_batch.issue
+S --> UI : 202 job_id
+deactivate S
+Q -> J : fee.generate
+activate J
+J -> Q : enqueue fee.issue_chunk
+deactivate J
+loop mỗi chunk (một giao dịch)
+  Q -> J : fee.issue_chunk
+  activate J
+  J -> DB : UPDATE fee_notice (issued) nếu còn chờ
+  J -> L : postReceivable, applyCredit
+  activate L
+  L -> DB : ghi sổ phải thu, Dư có
+  deactivate L
+  J -> N : announce(KIND_FEE, căn)
+  activate N
+  N -> DB : INSERT announcement và người nhận
+  deactivate N
+  J -> DB : INSERT audit_log fee_batch.issue_chunk
+  deactivate J
+end
+Q -> J : fee.issue_done
+activate J
+alt job cha còn chạy
+  J -> Q : hẹn lại fee.issue_done
+else đã xong
+  J -> DB : UPDATE fee_batch (issued | partially_failed)
+  J -> DB : INSERT audit_log issue_done | issue_partially_failed
+end
+deactivate J
+UI --> H : theo dõi tiến độ
+deactivate UI
+@enduml

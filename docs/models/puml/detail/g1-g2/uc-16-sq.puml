@@ -1,0 +1,68 @@
+@startuml uc-16-sq
+!include ../_style.iuml
+actor "Kế toán\n(A-06, A-07)" as K
+actor "Trưởng/phó BQL\n(A-04)" as H
+boundary ":FeeBatchPage\n/fee-batches" as UI
+control ":FeeController\n:BatchService" as S
+control ":ApprovalPort" as AP
+database "PostgreSQL" as DB
+
+K -> UI : trình lô
+activate UI
+UI -> S : POST /api/v1/fee-batches/{id}/submit
+activate S
+S -> S : quyền fee_notice.submit
+break 409 BATCH_NOT_DRAFT, DRAFT_RUNNING, DRAFT_FAILED, NOTICE_NOT_DRAFT / 422 BATCH_EMPTY, NOTICE_DUE_DATE_MISSING
+  S --> UI : mã lỗi
+end
+S -> AP : create(BQL_HEAD, bqtEligible)
+activate AP
+AP -> DB : INSERT approval_request
+deactivate AP
+S -> DB : UPDATE fee_batch (pending_review, content_hash), fee_notice
+S -> DB : INSERT audit_log fee_batch.submit
+S --> UI : 200 lô
+deactivate S
+deactivate UI
+H -> UI : kiểm và duyệt lô
+activate UI
+UI -> S : POST /api/v1/fee-batches/{id}/review
+activate S
+break 409 BATCH_NOT_PENDING_REVIEW, SEPARATION_OF_DUTIES
+  S --> UI : mã lỗi
+end
+S -> DB : UPDATE fee_batch (reviewed_by), INSERT audit_log
+S --> UI : 200 lô
+deactivate S
+alt duyệt
+  UI -> S : POST /api/v1/fee-batches/{id}/approve
+  activate S
+  break 409 BATCH_NOT_REVIEWED, BATCH_CHANGED, APPROVAL_NOT_PENDING
+    S --> UI : mã lỗi
+  end
+  S -> AP : decide(bước 1)
+  activate AP
+  break maker = checker
+    AP --> UI : 403 SEPARATION_OF_DUTIES
+  end
+  AP --> S : chainApproved
+  deactivate AP
+  S -> DB : UPDATE fee_batch (approved | pending_bqt)
+  S -> DB : INSERT audit_log fee_batch.approve
+  S --> UI : 200 lô
+  deactivate S
+else trả về (kèm lý do)
+  UI -> S : POST /api/v1/fee-batches/{id}/reject
+  activate S
+  S -> AP : decide(rejected) | cancelPending
+  activate AP
+  AP -> DB : UPDATE approval_request
+  deactivate AP
+  S -> DB : UPDATE fee_batch, fee_notice (draft)
+  S -> DB : INSERT audit_log fee_batch.reject
+  S --> UI : 200 lô nháp
+  deactivate S
+end
+UI --> H : hiển thị trạng thái lô
+deactivate UI
+@enduml

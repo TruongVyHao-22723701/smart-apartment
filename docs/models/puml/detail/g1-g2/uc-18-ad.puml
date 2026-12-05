@@ -1,0 +1,44 @@
+@startuml uc-18-ad
+!include ../_style.iuml
+|Trưởng/phó BQL (A-04)|
+start
+:Trên lô "approved" bấm "Phát hành"
+(hoặc "Phát hành lại");
+|Hệ thống|
+if () then ([lô chưa duyệt, đã đổi,
+kỳ đóng sổ, đang hoặc đã phát hành])
+  :Trả 409 BATCH_NOT_APPROVED,
+  BATCH_CHANGED, PERIOD_CLOSED,
+  ISSUE_RUNNING, BATCH_ISSUED;
+  stop
+else ([phát hành được])
+endif
+:Đặt issue_state issuing, xếp job
+fee.generate và fee.issue_done,
+ghi fee_batch.issue, trả 202;
+|Job worker|
+:Chia thông báo thành job fee.issue_chunk;
+while () is ([còn chunk])
+  :Khóa kỳ và căn;
+  if () then ([thiếu chỉ số và cấu hình
+fee.missing_reading_policy = hold (EX-301)])
+    :Giữ lại, chưa phát hành;
+  else ([phát hành])
+    :Đặt issued (khóa nội dung, BR-309);
+    :Ghi khoản phải thu từng dòng,
+    cấn trừ Dư có;
+    :Công bố thông báo phí cho căn; <<sendSignal>>
+  endif
+endwhile ([hết])
+:Job fee.issue_done đếm phần còn lại;
+if () then ([còn sót hoặc job cha lỗi])
+  :Đặt partially_failed, ghi
+  fee_batch.issue_partially_failed;
+else ([đủ])
+  :Đặt lô issued, ghi
+  fee_batch.issue_done;
+endif
+|Trưởng/phó BQL (A-04)|
+:Xem tiến độ và trạng thái lô;
+stop
+@enduml

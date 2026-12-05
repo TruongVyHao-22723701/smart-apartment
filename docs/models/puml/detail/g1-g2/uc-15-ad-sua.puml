@@ -1,0 +1,33 @@
+@startuml uc-15-ad-sua
+!include ../_style.iuml
+|Kế toán (A-06)\nhoặc Thủ quỹ (A-07)|
+start
+:Mở một thông báo nháp trong lô;
+if () then ([sửa dòng, hạn thanh toán])
+  :Nhập số tiền mới kèm lý do,
+  hoặc xóa dòng nhập tay;
+else ([thêm khoản thủ công])
+  :Nhập số tiền, lý do (FR-FEE-05);
+endif
+|Hệ thống|
+if () then ([không còn nháp hoặc
+job dự thảo đang chạy])
+  :Trả 409 NOTICE_NOT_DRAFT,
+  DRAFT_RUNNING;
+  stop
+else ([sửa được])
+endif
+if () then ([dòng không thuộc thông báo,
+xóa dòng tính tự động, loại phí thủ công tắt])
+  :Trả 422 LINE_NOT_FOUND,
+  LINE_NOT_REMOVABLE, FEE_TYPE_DISABLED;
+  stop
+else ([hợp lệ])
+endif
+:Lưu dòng, tính lại tổng thông báo;
+:Ghi fee_notice.edit
+hoặc fee_notice.add_manual_line;
+|Kế toán (A-06)\nhoặc Thủ quỹ (A-07)|
+:Thấy tổng mới;
+stop
+@enduml

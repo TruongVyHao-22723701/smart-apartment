@@ -2,8 +2,7 @@
 !include ../_style.iuml
 actor "Quản trị hệ thống\n(A-12)" as A
 boundary ":AccountAdminPage\n/admin/accounts" as UI
-control ":AccountAdminController
-:AccountAdminService" as S
+control ":AccountAdminController\n:AccountAdminService" as S
 database "PostgreSQL" as DB
 
 A -> UI : thao tác trên tài khoản
