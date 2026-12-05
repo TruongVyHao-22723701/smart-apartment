@@ -1,524 +1,394 @@
 <!--
-Dàn ý chương 4 (W2). Nguồn: ADR §6, docs/models/detail/{arch,data,g1-g2,g3-g5,g6-g8}.md, docs/design/{security-design,api-contract,ui-flows,ui-motion-direction}-v0.1.md,
-mã apps/api/src, db/migrations, apps/web/src (đối chiếu 05/12/2026).
-4.1 Cơ sở và quyết định kiến trúc: yếu tố chi phối, ADR-P01…P15, ngữ cảnh và ranh giới tin cậy
-4.2 Kiến trúc tổng thể: component, module và quy tắc phụ thuộc, triển khai, điểm lệch so với ADR
-4.3 Thiết kế cơ sở dữ liệu: quy ước, ERD theo nhóm, bảng chính, bất biến và audit, DBML
-4.4 Thiết kế API: nguyên tắc, danh mục, lỗi/idempotency/đồng thời, OpenAPI và client sinh
-4.5 Phân quyền và bảo mật: vai trò và Policy, phiên và giới hạn tốc độ, tách lập/duyệt, audit và dữ liệu cá nhân, đe dọa và kiểm thử
-4.6 Thiết kế luồng tiêu biểu theo nhóm G1…G8
-4.7 Thiết kế giao diện: nguyên tắc và vai trò, quy ước màn hình, PWA, hướng thị giác
-4.8 Tiểu kết
+Dàn ý chương 4. Nguồn: thiết kế kiến trúc đã duyệt, docs/models/detail/{arch,data,g1-g2,g3-g5,g6-g8}.md,
+docs/design/{security-design,api-contract,ui-flows,ui-motion-direction}-v0.1.md, mã apps/api/src, db/migrations, apps/web/src.
+Mạch: yêu cầu ở chương 3 → lập luận chọn kiến trúc → kiến trúc (thành phần, module, triển khai) → dữ liệu → API
+→ phân quyền và bảo mật → luồng nghiệp vụ tiêu biểu theo nhóm chức năng → giao diện → tiểu kết.
 -->
 
 # Thiết kế hệ thống
 
-Chương 3 đã xác định tác nhân, quy trình nghiệp vụ, yêu cầu chức năng (FR), yêu cầu phi chức năng (NFR) và các quy tắc nghiệp vụ của hệ thống. Chương này chuyển các yêu cầu đó thành thiết kế: kiến trúc và các quyết định kiến trúc, cơ sở dữ liệu, giao diện lập trình ứng dụng (API), phân quyền và bảo mật, các luồng xử lý tiêu biểu và giao diện người dùng. Các giải pháp công nghệ riêng cho AI, quét QR, thanh toán VietQR, việc nền, Web Push và sao lưu được trình bày ở Chương 5. Chương 4 chỉ chọn các hình tiêu biểu cho từng nhóm chức năng G1 đến G8; bộ sơ đồ chi tiết đầy đủ nằm ở phụ lục.
+Chương 3 đã xác định tác nhân, quy trình, yêu cầu và quy tắc nghiệp vụ. Chương này trình bày cách nhóm chuyển chúng thành thiết kế, từ kiến trúc, cơ sở dữ liệu, giao diện lập trình ứng dụng (API), phân quyền và bảo mật đến các luồng nghiệp vụ tiêu biểu và giao diện người dùng.
 
-## Cơ sở và quyết định kiến trúc
+Các giải pháp công nghệ có độ phức tạp riêng, gồm cổng AI, quét mã QR, thanh toán VietQR, hàng đợi việc nền, thông báo đẩy và sao lưu, được tách sang Chương 5. Chương này chỉ đưa các sơ đồ tiêu biểu cho từng nhóm chức năng; bộ sơ đồ chi tiết cho từng use case nằm ở phụ lục.
 
-Mục này nêu các yếu tố đã chi phối thiết kế, bảng quyết định kiến trúc (ADR) đã được phê duyệt và ranh giới tin cậy của hệ thống. Các mục sau trong chương lần lượt triển khai từng quyết định thành thiết kế cụ thể.
+## Cơ sở lựa chọn kiến trúc
+
+Kiến trúc chỉ đánh giá được khi biết nó phải thỏa những điều kiện nào, nên mục này bắt đầu từ các điều kiện đó.
 
 ### Các yếu tố chi phối thiết kế
 
-Năm điều kiện của đề tài quyết định hình dạng kiến trúc. Thứ nhất, dữ liệu tài chính và nhật ký phải bất biến: bút toán sai được đảo bằng bút toán đối ứng, không sửa bản cũ. Thứ hai, quyền truy cập của cư dân phụ thuộc vào quan hệ cư trú còn hiệu lực theo ngày, nên quyền không thể chỉ gắn với vai trò.
+Năm điều kiện của đề tài quyết định hình dạng kiến trúc. Thứ nhất, dữ liệu tài chính và nhật ký thao tác phải bất biến: một khoản thu ghi sai được xử lý bằng bút toán đối ứng, không sửa hay xóa bản ghi cũ. Yêu cầu này xuất phát từ nhu cầu giải trình của ban quản lý trước cư dân và ban quản trị, đã nêu ở Chương 3.
 
-Thứ ba, nhóm chỉ có hai sinh viên và một máy chủ ảo cấu hình 2 vCPU, 4 GB, vì vậy kiến trúc phải đủ đơn giản để vận hành bởi hai người. Thứ tư, dữ liệu cư dân và ảnh không được gửi ra dịch vụ AI bên ngoài (quyết định D-022), nên các chức năng AI phải chạy cục bộ theo mặc định. Thứ năm, hệ thống được triển khai trực tuyến với dữ liệu tổng hợp theo quyết định D-116, do đó cần quy trình phát hành có phiên bản, có sao lưu và có đường lui.
+Thứ hai, quyền của cư dân không thể chỉ gắn với vai trò. Một người chỉ được xem phí, gửi phản ánh hay tạo mã khách cho căn hộ mà họ đang có quan hệ cư trú còn hiệu lực, và quyền đó mất đi khi quan hệ kết thúc. Vì vậy cơ chế phân quyền phải xét đồng thời vai trò, phạm vi tòa nhà và quan hệ cư trú theo ngày.
 
-Từ các điều kiện này nhóm chọn kiến trúc nguyên khối theo module (modular monolith) với một cơ sở dữ liệu PostgreSQL. Các hướng khác như vi dịch vụ, Redis, Kafka, Kubernetes hay MQTT được ghi là hoãn hoặc có điều kiện kích hoạt trong tài liệu phương án kiến trúc và không đưa vào sản phẩm.
+Thứ ba, nhóm thực hiện chỉ có hai sinh viên và hạ tầng là một máy chủ ảo 2 vCPU, 4 GB bộ nhớ. Kiến trúc phải đủ đơn giản để hai người xây dựng, kiểm thử và vận hành trong khoảng thời gian của khóa luận. Thứ tư, dữ liệu cá nhân và ảnh của cư dân không được gửi tới dịch vụ AI bên ngoài, nên các chức năng AI phải chạy cục bộ theo mặc định.
 
-### Các quyết định kiến trúc đã phê duyệt
+Thứ năm, hệ thống được triển khai trực tuyến với dữ liệu tổng hợp để hội đồng và người dùng thử truy cập được. Điều này đòi hỏi quy trình phát hành có phiên bản, có sao lưu trước khi cập nhật và có đường quay lui khi bản mới lỗi. Bốn điều kiện đầu chủ yếu tác động tới thiết kế nghiệp vụ và dữ liệu, còn điều kiện cuối tác động tới thiết kế triển khai.
 
-Mười lăm quyết định ADR-P01 đến ADR-P15 được chủ đề tài phê duyệt ở cổng Gate 2 (quyết định D-053). [@tab:adr] tóm tắt nội dung từng quyết định. Cột cuối nêu nơi quyết định được thể hiện trong chương này.
+### So sánh các phương án kiến trúc
 
-Bảng: Các quyết định kiến trúc ADR-P01 đến ADR-P15 {#tab:adr}
+Nhóm cân nhắc ba phương án kiến trúc cho phần máy chủ: một ứng dụng nguyên khối thông thường, kiến trúc vi dịch vụ (microservices) và kiến trúc nguyên khối theo module (modular monolith). [@tab:archoptions] tóm tắt so sánh theo các điều kiện ở mục trên.
 
-| ADR | Quyết định | Thể hiện ở |
-|---|---|---|
-| ADR-P01 | Modular monolith: một ứng dụng NestJS, mỗi nghiệp vụ là một module chỉ lộ dịch vụ công khai | Mục 4.2 |
-| ADR-P02 | React, TypeScript và Tailwind CSS (Responsive Web/PWA) ở giao diện; Node.js và NestJS ở máy chủ | Mục 4.2, 4.7 |
-| ADR-P03 | Một PostgreSQL, tiền là số nguyên đồng, vai trò CSDL phân quyền rõ, ứng dụng chỉ INSERT trên nhật ký và sổ cái | Mục 4.3 |
-| ADR-P04 | Phiên phía máy chủ qua cookie kèm CSRF; Policy trung tâm theo vai trò, phạm vi và quan hệ cư trú; từ chối mặc định | Mục 4.5 |
-| ADR-P05 | Cổng tích hợp IoT và bộ mô phỏng; phần này đã cắt cùng S20 (D-117) | Mục 4.2.4 |
-| ADR-P06 | AI Gateway kiểu hybrid: AI cục bộ mặc định, LLM ngoài tắt, mọi lời gọi AI đi qua cổng | Chương 5 |
-| ADR-P07 | Hàng đợi việc trong PostgreSQL, ghi cùng giao dịch, consumer idempotent, không Redis | Chương 5 |
-| ADR-P08 | Responsive Web và PWA dùng chung mã; quét QR bằng camera; Web Push là ứng viên | Mục 4.7, Chương 5 |
-| ADR-P09 | Docker Compose trên một máy, image nhiều giai đoạn, reverse proxy TLS, RPO 24 giờ và RTO 4 giờ (D-098) | Mục 4.2.3 |
-| ADR-P10 | Nhật ký append-only bằng quyền CSDL; sai thì đảo; log ứng dụng tách khỏi nhật ký nghiệp vụ | Mục 4.3.4 |
-| ADR-P11 | GitHub Actions: kiểm tra mỗi PR, build image có tag, triển khai thủ công có phê duyệt | Mục 4.2.3 |
-| ADR-P12 | Rollback bằng triển khai lại tag trước, migration kiểu mở rộng/co lại, sao lưu trước khi migrate | Mục 4.2.3 |
-| ADR-P13 | Một instance API, giới hạn tốc độ trong tiến trình, khóa tài khoản lưu trong CSDL | Mục 4.5.2 |
-| ADR-P14 | Log JSON có mã tương quan và không PII; `/health` và `/ready` | Mục 4.2.3 |
-| ADR-P15 | Kiểm soát AI Gateway: Kill Switch, điều kiện bật LLM ngoài, nhật ký sử dụng AI | Chương 5 |
+Bảng: So sánh các phương án kiến trúc máy chủ {#tab:archoptions}
+| Tiêu chí | Nguyên khối thông thường | Vi dịch vụ | Nguyên khối theo module |
+|---|---|---|---|
+| Giao dịch dữ liệu nhiều nghiệp vụ | dễ, một cơ sở dữ liệu | khó, cần giao dịch phân tán hoặc bù trừ | dễ, một cơ sở dữ liệu |
+| Ranh giới giữa các nghiệp vụ | dễ bị xóa nhòa | rõ, tách theo tiến trình | rõ, kiểm bằng quy tắc phụ thuộc |
+| Chi phí vận hành | thấp | cao: nhiều dịch vụ, hàng đợi, giám sát | thấp |
+| Phù hợp máy chủ 2 vCPU, 4 GB | có | khó | có |
+| Khả năng tách dịch vụ về sau | thấp | đã tách sẵn | trung bình, tách theo module |
 
-Một số nội dung nằm ngoài phạm vi phê duyệt của Gate 2 và được giữ ở trạng thái chưa duyệt: xác thực hai lớp (MFA/TOTP), hạn mức chi phí LLM và chính sách duyệt dữ liệu gửi ra ngoài. Thiết kế trong chương này không coi các nội dung đó là yêu cầu.
+Nguyên khối thông thường đáp ứng được giao dịch và chi phí, nhưng khi mã lớn dần, các nghiệp vụ dễ đọc thẳng bảng dữ liệu của nhau. Khi đó một thay đổi ở phần thu tiền có thể làm hỏng phần phản ánh mà không ai nhận ra. Nguyên khối theo module giữ được ưu điểm của hai phương án kia: một tiến trình, một cơ sở dữ liệu, nhưng mã được chia thành module có ranh giới và quy tắc phụ thuộc được kiểm tra tự động.
 
-### Ngữ cảnh hệ thống và ranh giới tin cậy
+Vi dịch vụ cho ranh giới rõ nhất nhưng không phù hợp. Nhiều thao tác đụng tới nhiều nhóm dữ liệu trong một bước, chẳng hạn ghi thu vừa ghi giao dịch, vừa phân bổ, vừa ghi nhật ký; tách thành nhiều dịch vụ thì khó bảo đảm các bước cùng thành công hoặc cùng thất bại. Nguyên khối thông thường giữ được giao dịch, nhưng khi mã lớn dần các nghiệp vụ dễ đọc thẳng bảng của nhau. Nguyên khối theo module giữ một tiến trình, một cơ sở dữ liệu và bổ sung ranh giới được kiểm tra tự động.
 
-Hệ thống phục vụ một dự án gồm hai tòa, với chín vai trò người dùng chia thành cư dân, nhân viên vận hành, ban quản trị và quản trị hệ thống. [@fig:ar01] cho thấy hệ thống trao đổi dữ liệu với những đối tượng nào. Hình này vẽ ở giai đoạn chọn kiến trúc nên còn có bộ mô phỏng IoT; bộ mô phỏng này đã bị cắt khỏi phạm vi (D-117) và không có trong hệ thống hiện hành.
+### Phương án được chọn
 
-![Ngữ cảnh hệ thống: người dùng, một dự án hai tòa, các hệ ngoài đều là mô phỏng hoặc tùy chọn](../../architecture/diagrams/ar-01.html){#fig:ar01}
+Nhóm chọn kiến trúc nguyên khối theo module với một cơ sở dữ liệu PostgreSQL. Phần máy chủ viết bằng Node.js với khung NestJS, vì NestJS có sẵn khái niệm module, cơ chế tiêm phụ thuộc và hỗ trợ sinh tài liệu OpenAPI. Phần giao diện là ứng dụng web đáp ứng viết bằng React, TypeScript và Tailwind CSS, cài được như ứng dụng web tiến bộ (PWA) để cư dân, bảo vệ và kỹ thuật viên dùng trên điện thoại mà không cần cài từ kho ứng dụng.
 
-[@fig:ar07] mô tả luồng dữ liệu và ranh giới tin cậy. Mọi lời gọi AI từ API và từ việc nền đều đi qua AI Gateway, và đường duy nhất ra Internet là nhánh LLM ngoài của cổng này. Nhánh đó tắt mặc định, nên trong thực tế dữ liệu của cư dân ở lại hoàn toàn trong vùng tin cậy.
+Quyết định dùng một cơ sở dữ liệu kéo theo hai quyết định khác: hàng đợi việc nền xây trên chính PostgreSQL để việc xếp hàng nằm trong cùng giao dịch với dữ liệu, và sổ cái được bảo vệ bằng quyền cơ sở dữ liệu và trigger.
 
-![Luồng dữ liệu, ranh giới tin cậy và đường ra Internet của AI Gateway](../../architecture/diagrams/ar-07.html){#fig:ar07}
+Phần triển khai dùng Docker Compose trên một máy chủ. Redis, Kafka, Kubernetes, MQTT và vi dịch vụ không được đưa vào sản phẩm; nhóm ghi rõ điều kiện để cân nhắc lại, ví dụ chỉ khi chạy nhiều bản sao API mới cần kho đếm dùng chung. Xác thực hai lớp và việc gửi nội dung cho mô hình ngôn ngữ bên ngoài nằm ngoài phạm vi. Phần mô phỏng thiết bị IoT cũng được loại khỏi phạm vi để tập trung cho nghiệp vụ quản lý.
 
 ## Kiến trúc tổng thể
 
-Mục này mô tả kiến trúc theo ba góc nhìn: thành phần chạy, tổ chức module trong mã nguồn và mô hình triển khai. Các hình ở đây được vẽ lại theo mã đang chạy ngày 05/12/2026, không theo bản thiết kế ban đầu.
+Kiến trúc được mô tả theo thành phần khi chạy, tổ chức module và mô hình triển khai.
 
 ### Các thành phần và luồng gọi
 
-Trình duyệt chạy một ứng dụng React theo từng vai trò và gọi một API REST cùng origin. API là một tiến trình NestJS duy nhất, bên trong có cả bộ thực thi việc nền (job worker) và bộ lập lịch (scheduler). Dữ liệu nằm trong một PostgreSQL 17 và một volume tệp cho ảnh và tài liệu đính kèm, như [@fig:archcomp] minh họa.
+Hệ thống có bốn khối chính, như [@fig:archcomp] minh họa. Trình duyệt chạy ứng dụng React, hiển thị giao diện theo vai trò của người dùng và gọi API qua một client có kiểu được sinh từ tài liệu OpenAPI. Phía trình duyệt còn có service worker để lưu đệm phần vỏ ứng dụng và nhận thông báo đẩy, bộ đọc chỉ số đồng hồ bằng nhận dạng ký tự quang học (OCR) và bộ quét QR dùng camera.
 
-![Sơ đồ component tổng thể: giao diện React, API NestJS, job worker, PostgreSQL và volume tệp](../../diagrams/detail/png/arch-component.png){#fig:archcomp}
+![Sơ đồ thành phần tổng thể: giao diện React, API NestJS một tiến trình, PostgreSQL, volume tệp và các dịch vụ bên ngoài](../../diagrams/detail/png/arch-component.png){#fig:archcomp}
 
-Chọn một tiến trình giúp hệ thống chạy được trên máy chủ nhỏ và giữ giao dịch cơ sở dữ liệu đơn giản. Hàng đợi việc nằm trong PostgreSQL nên khi tiến trình khởi động lại, việc chưa chạy không mất và việc hết hạn khóa được nhận lại. Điểm yếu là việc nền nặng chia CPU với yêu cầu HTTP; nhóm chưa đo tải ở mức này.
+Khối thứ hai là API NestJS chạy trong một tiến trình duy nhất. Bên trong tiến trình này có các module nghiệp vụ, module xác thực và phân quyền, module tệp và lớp nền tảng (platform). Lớp nền tảng chứa những dịch vụ mà mọi module dùng chung: quản lý giao dịch, ghi nhật ký thao tác, phê duyệt, chống ghi lặp, bộ thực thi việc nền và bộ lập lịch.
+
+Khối thứ ba là kho dữ liệu, gồm một PostgreSQL 17 và một volume tệp. Khối cuối là các dịch vụ bên ngoài: SePay gọi webhook khi có tiền vào tài khoản, còn hệ thống gọi dịch vụ đẩy của trình duyệt khi gửi thông báo; cả hai kênh đều tắt theo mặc định. Bộ thực thi việc nền nằm trong tiến trình API nên hệ thống chạy được trên máy chủ nhỏ, đổi lại việc nền nặng phải chia CPU với yêu cầu HTTP.
 
 ### Phân rã module và quy tắc phụ thuộc
 
-Mã máy chủ gồm ba phần dùng chung (`platform`, `auth`, `files`) và mười hai module nghiệp vụ (`res`, `cfg`, `ntf`, `mtr`, `pay`, `tkt`, `mnt`, `qr`, `amn`, `fee`, `ai`, `ops`). Mỗi module nằm trong một lớp từ L0 đến L5 và chỉ được import xuống lớp thấp hơn qua tệp `index.ts` của module đó. [@tab:layers] liệt kê các lớp, trách nhiệm và nhóm bảng dữ liệu của từng module.
+Mã máy chủ được chia thành ba phần dùng chung và mười hai module nghiệp vụ. Mỗi module được xếp vào một lớp từ L0 đến L5 theo mức độ phụ thuộc, và chỉ được gọi xuống lớp thấp hơn qua tệp `index.ts` công khai của module đó. [@tab:layers] liệt kê các lớp, trách nhiệm và nhóm bảng dữ liệu mà từng module sở hữu.
 
 Bảng: Các lớp module, trách nhiệm và nhóm bảng dữ liệu {#tab:layers}
-
 | Module (lớp) | Phụ trách | Nhóm bảng |
 |---|---|---|
-| `platform` (L0) | giao dịch, audit, phê duyệt, idempotency, hàng đợi việc, event bus, retention | platform |
-| `auth`, `files` (L1) | tài khoản, phiên, Policy; tệp và đính kèm | iam, files |
-| `res`, `cfg`, `ntf` (L2) | cư trú, xe; cấu hình; thông báo và Web Push | space, people, vehicle; config; notify |
+| `platform` (L0) | giao dịch, nhật ký thao tác, phê duyệt, chống ghi lặp, hàng đợi việc, lưu giữ dữ liệu | platform |
+| `auth`, `files` (L1) | tài khoản, phiên, phân quyền; tệp và đính kèm | iam, files |
+| `res`, `cfg`, `ntf` (L2) | cư trú và xe; cấu hình; thông báo và Web Push | space, people, vehicle, config, notify |
 | `mtr`, `pay`, `tkt`, `mnt`, `qr`, `amn` (L3) | chỉ số nước; thu tiền; phản ánh; bảo trì; ra vào; tiện ích | metering, payment, ticket, maintenance, access, amenity |
 | `fee` (L4) | đợt phí và thông báo phí | fee |
-| `ai`, `ops` (L5) | AI cục bộ; báo cáo và nhật ký | ai; các view báo cáo |
+| `ai`, `ops` (L5) | chức năng AI cục bộ; báo cáo và tra cứu nhật ký | ai, các view báo cáo |
 
-Hai cạnh ngang được phép là `mnt` gọi `tkt` và `ntf` gọi `res`. Quy tắc này được kiểm bằng lệnh `npm run deps:check` trong CI; lần chạy ngày 05/12/2026 quét 352 module với 1666 phụ thuộc và không phát hiện truy cập bảng chéo module. [@fig:archmod] là sơ đồ phụ thuộc thực tế rút từ các lệnh import.
+Mỗi module sở hữu riêng nhóm bảng của mình, và module khác không được đọc thẳng các bảng đó. Quy tắc này cùng với quy tắc chỉ gọi xuống được một công cụ kiểm tra phụ thuộc chạy trong mỗi lần tích hợp liên tục (CI) bảo vệ. Chỉ có hai ngoại lệ được cho phép và ghi rõ: bảo trì gọi sang phản ánh để dùng chung phiếu việc, và thông báo gọi sang cư trú để xác định người nhận theo căn hộ. [@fig:archmod] là sơ đồ phụ thuộc rút ra từ các lệnh import thực tế, trong đó mọi mũi tên đều đi xuống.
 
-![Phụ thuộc giữa các module theo lớp, chiều gọi luôn đi xuống](../../diagrams/detail/png/arch-component-modules.png){#fig:archmod}
+![Phụ thuộc giữa các module theo lớp, chiều gọi luôn đi từ lớp cao xuống lớp thấp](../../diagrams/detail/png/arch-component-modules.png){#fig:archmod}
 
-Một số lớp thấp cần dùng khả năng của lớp cao hơn, chẳng hạn module `files` cần kiểm quyền do `auth` cung cấp. Thiết kế giải quyết bằng cách để lớp thấp khai báo một cổng (port) và để lớp cao hiện thực, còn việc nối hai bên diễn ra ở gốc ghép (composition root) trong `app.module.ts`. Ví dụ: `FileScopePort` của `files` do `auth` hiện thực; `OcrGate` của `mtr` do cổng điều khiển AI hiện thực; `ResidencyReader` của `auth` do bộ đọc quan hệ cư trú của `res` hiện thực.
-
-Các module cũng giao tiếp không qua import. Khi một quan hệ cư trú kết thúc, `res` phát sự kiện `ResidencyEnded` qua event bus ngay trong giao dịch, và các module quan tâm (mã QR, yêu cầu chuyển đồ, đặt tiện ích) tự xử lý phần của mình. Cách này giữ cho `res` không phải biết các module phía trên.
+Đôi khi một lớp thấp cần một khả năng do lớp cao cung cấp. Chẳng hạn, module tệp cần biết người dùng có được xem một tệp đính kèm hay không, nhưng phân quyền lại do module xác thực đảm nhiệm. Thiết kế giải quyết bằng nguyên lý đảo ngược phụ thuộc: lớp thấp khai báo một giao diện (cổng, port), lớp cao hiện thực giao diện đó, và việc nối hai bên diễn ra ở gốc ghép (composition root) của ứng dụng. Theo cách này, module chỉ số nước dùng được chức năng đọc OCR mà không phải import module AI.
 
 ### Mô hình triển khai
 
-Hệ thống chạy trực tuyến trên một máy chủ ảo phía sau Cloudflare. Docker Compose chạy ba project: một edge dùng Caddy là điểm vào duy nhất ở cổng 443 và hai stack `sa-prod`, `sa-staging` dùng chung một tệp compose nhưng có cơ sở dữ liệu, volume và mạng riêng ([@fig:archdeploy]). Caddy phục vụ ứng dụng React và chuyển `/api` tới API trên cùng một origin, nên cookie phiên và CSRF không cần cấu hình chéo origin.
+Hệ thống chạy trực tuyến trên một máy chủ ảo đặt sau Cloudflare, như [@fig:archdeploy] minh họa. Cloudflare quản lý tên miền, làm proxy và mã hóa kết nối từ trình duyệt tới máy chủ. Trên máy chủ, Docker Compose chạy một lớp biên (edge) dùng máy chủ web Caddy làm điểm vào duy nhất ở cổng 443, và hai môi trường độc lập là thử nghiệm (staging) và vận hành (production).
 
-![Mô hình triển khai: một máy chủ ảo, edge Caddy và hai stack độc lập](../../diagrams/detail/png/arch-deploy.png){#fig:archdeploy}
+![Mô hình triển khai: một máy chủ ảo, lớp biên Caddy và hai môi trường thử nghiệm, vận hành độc lập](../../diagrams/detail/png/arch-deploy.png){#fig:archdeploy}
 
-Quy trình phát hành được thiết kế theo ADR-P11 và ADR-P12. Image được build trên GitHub Actions, đẩy lên GHCR với tag dạng `sha-<12 ký tự>`, và việc triển khai chạy tay từ nhánh `main` qua SSH. Bước migration chạy trước khi khởi động bản mới; nếu lỗi, rollback là triển khai lại tag trước ([@fig:archcd]). Máy chủ không tự build và không có triển khai tự động lên production.
+Hai môi trường dùng chung một tệp cấu hình Compose nhưng có cơ sở dữ liệu, volume tệp và mạng riêng, nên dữ liệu thử nghiệm không lẫn vào dữ liệu vận hành. Caddy phục vụ ứng dụng React và chuyển các đường dẫn bắt đầu bằng `/api` tới API trên cùng một nguồn gốc (origin). Thiết kế cùng nguồn gốc giúp cookie phiên và cơ chế chống giả mạo yêu cầu giữa các trang (CSRF) hoạt động mà không phải cấu hình chia sẻ tài nguyên khác nguồn gốc.
 
-![Quy trình phát hành: kiểm tra, build image, backup, migrate, deploy, kiểm tra sức khỏe và rollback](../../diagrams/detail/png/arch-deploy-cd.png){#fig:archcd}
+Mỗi bản chạy trên máy chủ đều truy được về một phiên bản mã cụ thể. Mã chỉ vào nhánh chính khi các bước kiểm tra trên GitHub Actions đạt; khi phát hành, image được build và gắn nhãn theo phiên bản mã nguồn. Triển khai lên môi trường vận hành do người vận hành chạy tay và gõ xác nhận, máy chủ không tự build.
 
-Sao lưu theo quyết định D-098 với RPO 24 giờ và RTO 4 giờ. Bản sao `pg_dump` cùng thư mục tệp được tạo hằng ngày bằng timer của systemd và ngay trước mỗi lần triển khai production; bản lưu ngoài máy chủ được sao chép thủ công ([@fig:archbackup]). Chương 5 mô tả cách sao lưu và khôi phục, Chương 7 trình bày kết quả diễn tập khôi phục.
-
-![Sao lưu hằng ngày, sao lưu trước deploy và đường khôi phục](../../diagrams/detail/png/arch-deploy-backup.png){#fig:archbackup}
-
-### Điểm khác giữa quyết định ban đầu và hiện trạng
-
-Khi vẽ lại sơ đồ theo mã, nhóm ghi nhận sáu điểm hiện trạng khác với câu chữ của ADR. Không ADR nào bị sửa; các điểm này được tập hợp trong đề xuất thay đổi CR-011, hiện chờ chủ đề tài duyệt. [@tab:adrdiff] liệt kê từng điểm.
-
-Bảng: Điểm khác giữa ADR và hiện trạng {#tab:adrdiff}
-
-| ADR | Câu chữ ban đầu | Hiện trạng |
-|---|---|---|
-| ADR-P01 | Worker cùng image, lệnh khởi động khác | Worker và scheduler chạy trong tiến trình `api`; compose không có service worker |
-| ADR-P09 | Máy của nhóm là baseline, VPS tùy chọn | Một VPS sau Cloudflare, hai stack staging và prod (D-116) |
-| D-122 | Gemini là LLM ngoài tùy chọn, mặc định tắt | Chưa có adapter; cờ `external_llm` chỉ nhận giá trị L0 |
-| ADR-P05 | Cổng IoT ingest và bộ mô phỏng HTTP | Không có module mô phỏng, S20 đã cắt (D-117) |
-| ADR-P08 | Quét QR bằng thư viện JS | Chỉ dùng `BarcodeDetector` của trình duyệt, kèm nhập mã tay |
-| Tài liệu triển khai | Ghi chưa chạy thử trên VPS thật | Staging và prod đã chạy ngày 05/12/2026 |
-
-Các hình AR-02 đến AR-06 vẽ ở giai đoạn so sánh phương án (container, ranh giới module, triển khai demo, CI/CD) đã được thay bằng các hình hiện trạng ở mục này. [[TODO: coordinator xác nhận phụ lục có đưa AR-02 đến AR-06 như hình lịch sử]]
+Trước khi khởi động bản mới, quy trình sao lưu rồi cập nhật lược đồ bằng các tệp migration, viết theo kiểu mở rộng trước, thu hẹp sau. Nếu kiểm tra sức khỏe thất bại, người vận hành quay lui bằng cách triển khai lại phiên bản trước. Mục tiêu khôi phục là mất tối đa 24 giờ dữ liệu (RPO) và khôi phục trong tối đa 4 giờ (RTO); cách đạt mục tiêu được trình bày ở Chương 5.
 
 ## Thiết kế cơ sở dữ liệu
 
-Cơ sở dữ liệu là nơi các ràng buộc nghiệp vụ quan trọng nhất được cưỡng chế, vì vậy phần lớn bất biến của hệ thống được đặt ở đây chứ không chỉ ở tầng ứng dụng. Mục này trình bày quy ước, các sơ đồ quan hệ thực thể theo nhóm, bảng chính, các cơ chế bất biến và việc đồng bộ tài liệu DBML.
+Các ràng buộc nghiệp vụ quan trọng nhất được cưỡng chế ngay trong cơ sở dữ liệu, vì kiểm tra ở tầng ứng dụng không ngăn được hai yêu cầu đồng thời.
 
-### Quy ước và quy mô
+### Quy ước thiết kế
 
-Nguồn chuẩn của lược đồ là các tệp migration trong `db/migrations`: 54 tệp tính đến ngày 05/12/2026, tạo ra 78 bảng, 9 view và 252 khóa ngoại trên PostgreSQL 17. Phần mở rộng duy nhất được dùng là `btree_gist`, cần cho ràng buộc loại trừ chống chồng lấn. Kiểu dữ liệu TypeScript cho Kysely được sinh tự động từ lược đồ và CI báo lỗi khi tệp sinh bị lệch.
+Lược đồ gồm gần 80 bảng và một số view báo cáo trên PostgreSQL 17, được tạo hoàn toàn bằng các tệp migration. Các tệp này là nguồn chuẩn của lược đồ. Kiểu dữ liệu TypeScript dùng trong mã được sinh tự động từ lược đồ, nên khi lược đồ đổi mà mã chưa đổi theo thì bước kiểm tra trong CI báo lỗi.
 
-Các quy ước chung gồm: khóa chính là số nguyên 64 bit tự tăng; tiền lưu bằng số nguyên đồng (`amount_vnd`) kèm ràng buộc CHECK; thời điểm dùng `timestamptz`, còn ngày nghiệp vụ như kỳ và hạn nộp dùng kiểu ngày theo giờ Việt Nam; dữ liệu có phạm vi theo tòa mang cột `building_id`. Khi bảng con đã nối qua căn hộ, khóa ngoại ghép `(unit_id, building_id)` buộc hai giá trị cùng thuộc một tòa, nên một bản ghi không thể gắn nhầm tòa.
-
-Thời gian trong logic nghiệp vụ lấy từ một thành phần `Clock` theo ngày làm việc Việt Nam, không gọi `new Date()` hay hàm `now()` của cơ sở dữ liệu. Nhờ vậy các quy tắc như hạn nộp, kết thúc cư trú theo ngày hay nhắc nợ theo mốc kiểm thử được một cách ổn định.
+Quy ước chung gồm khóa chính là số nguyên 64 bit tự tăng, tiền là số nguyên đồng kèm ràng buộc CHECK, thời điểm có múi giờ và ngày nghiệp vụ theo giờ Việt Nam. Dữ liệu thuộc một tòa mang cột mã tòa, và khóa ngoại ghép căn với tòa khiến cơ sở dữ liệu tự từ chối bản ghi gắn nhầm tòa. Thời gian trong nghiệp vụ lấy từ một thành phần đồng hồ riêng, nên quy tắc về hạn nộp hay ngày kết thúc cư trú kiểm thử được.
 
 ### Sơ đồ quan hệ thực thể theo nhóm
 
-Lược đồ được vẽ thành 15 sơ đồ theo nhóm module bằng ký pháp Crow's Foot; mỗi bảng xuất hiện đúng một lần với đầy đủ cột. [@tab:erdgroups] liệt kê các nhóm, số bảng và nội dung. Chương này đưa bảy sơ đồ đại diện cho các nhóm chức năng chính; tám sơ đồ còn lại nằm ở phụ lục.
+Lược đồ được vẽ thành các sơ đồ quan hệ thực thể (ERD) theo ký pháp Crow's Foot, mỗi sơ đồ ứng với nhóm bảng của một module. Chương này trình bày năm sơ đồ của các nghiệp vụ trung tâm: tài khoản, cư trú, thông báo phí, công nợ và phản ánh; các sơ đồ còn lại nằm ở phụ lục.
 
-Bảng: Các nhóm sơ đồ quan hệ thực thể {#tab:erdgroups}
+Nhóm tài khoản ([@fig:erdauth]) tách người dùng (`user_account`) khỏi vai trò (`role`) bằng bảng gán vai trò `role_assignment`. Mỗi bản gán có phạm vi toàn dự án hoặc một tòa cụ thể và có ngày hiệu lực, nên một nhân viên có thể là kế toán của tòa A mà không có quyền ở tòa B. Phiên đăng nhập được lưu phía máy chủ trong bảng `auth_session`. Cư dân không có bản gán vai trò theo tòa; quyền của họ được suy ra từ quan hệ cư trú.
 
-| Nhóm (module) | Số bảng | Nội dung chính |
-|---|---|---|
-| Tài khoản và phân quyền (`auth`) | 5 | tài khoản, vai trò, gán vai trò theo phạm vi, phiên, lần đăng nhập |
-| Căn hộ, cư dân, xe, thẻ (`res`) | 7 | dự án, tòa, căn, người, quan hệ cư trú, xe, thẻ |
-| Chỉ số nước (`mtr`) | 5 | kỳ, đồng hồ, chỉ số kèm ảnh, đính chính, thay đồng hồ |
-| Cấu hình có ngày hiệu lực (`cfg`) | 6 | tham số, đề nghị thay đổi, giá trị theo ngày, loại phí, bậc giá nước |
-| Thông báo phí (`fee`) | 3 | lô duyệt theo tòa, thông báo phí có phiên bản, dòng phí |
-| Sổ công nợ và kênh thu (`pay`) | 12 | khoản phải thu, bút toán, giao dịch, điều chỉnh, nhắc nợ, sao kê, cổng QR |
-| Phản ánh, phiếu việc, sự cố khẩn (`tkt`) | 7 | ticket, lịch sử, work order, nhà thầu, sự cố, người ứng cứu, nhật ký |
-| Bảo trì thiết bị (`mnt`) | 7 | thiết bị, QR thiết bị, checklist, kế hoạch, công việc, kết quả |
-| QR khách và chốt bảo vệ (`qr`) | 4 | chốt, yêu cầu chuyển đồ, mã ra vào, nhật ký quét |
-| Thông báo và Web Push (`ntf`) | 5 | thông báo theo phạm vi, trạng thái giao, đăng ký và tin đẩy, cảnh báo |
-| Tiện ích (`amn`) | 4 | danh mục, luật có phiên bản, lượt đặt, tải theo khung giờ |
-| AI (`ai`) | 6 | tài liệu nội quy có phiên bản, gợi ý phân loại, cờ bất thường, điều khiển, nhật ký AI |
-| Nền tảng (`platform`, `files`) | 7 | phê duyệt, nhật ký thao tác, đổi danh mục, hàng đợi, idempotency, tệp, đính kèm |
+![Sơ đồ quan hệ thực thể nhóm tài khoản và phân quyền](../../diagrams/detail/png/erd-auth.png){#fig:erdauth}
 
-Nhóm tài khoản ([@fig:erdauth]) tách người dùng (`user_account`) khỏi vai trò (`role`) bằng bảng gán `role_assignment` có phạm vi toàn dự án hoặc theo tòa, và lưu phiên phía máy chủ trong `auth_session`. Cư dân không có bản gán vai trò theo tòa; quyền của họ suy ra từ quan hệ cư trú.
+Nhóm cư trú ([@fig:erdres]) là trung tâm phụ thuộc của nhiều module khác. Bảng `residency` nối một người với một căn hộ trong một khoảng ngày, kèm loại quan hệ (chủ sở hữu, người thuê, thành viên) và trạng thái duyệt. Xe và thẻ gắn vào quan hệ cư trú chứ không gắn thẳng vào người, nên khi quan hệ kết thúc, quyền gửi xe và thẻ ra vào cũng kết thúc theo. Một quan hệ thay thế quan hệ cũ trỏ về bản cũ, giữ được lịch sử cư trú của căn hộ.
 
-![ERD nhóm tài khoản và phân quyền](../../diagrams/detail/png/erd-auth.png){#fig:erdauth}
+![Sơ đồ quan hệ thực thể nhóm căn hộ, cư dân, xe và thẻ](../../diagrams/detail/png/erd-res.png){#fig:erdres}
 
-Nhóm cư trú ([@fig:erdres]) là trung tâm phụ thuộc của nhiều module. Quan hệ cư trú (`residency`) có hiệu lực theo ngày và liên kết người với căn hộ; xe và thẻ gắn vào quan hệ này nên khi quan hệ kết thúc, quyền đi kèm cũng kết thúc.
+Nhóm thông báo phí ([@fig:erdfee]) gồm lô duyệt theo tòa, thông báo phí của từng căn và các dòng phí. Thông báo đã phát hành không bị sửa. Khi cần đổi, hệ thống tạo một phiên bản mới trỏ về bản cũ, và cư dân luôn thấy được bản nào đã thay bản nào.
 
-![ERD nhóm căn hộ, cư dân, xe và thẻ](../../diagrams/detail/png/erd-res.png){#fig:erdres}
+![Sơ đồ quan hệ thực thể nhóm thông báo phí](../../diagrams/detail/png/erd-fee.png){#fig:erdfee}
 
-Nhóm thông báo phí ([@fig:erdfee]) lưu lô duyệt theo tòa, thông báo phí có số phiên bản và các dòng phí. Thông báo đã phát hành không bị sửa; khi cần đổi, hệ thống tạo phiên bản thay thế trỏ về bản cũ.
+Nhóm công nợ ([@fig:erdpay]) là phần dữ liệu nhạy cảm nhất. Mỗi dòng phí được phát hành sinh một khoản phải thu (`receivable`). Mỗi giao dịch thu (`payment_txn`) được phân bổ vào một hoặc nhiều khoản phải thu, và mọi biến động đều được ghi thành bút toán (`ledger_entry`). Số dư không được lưu thành một cột có thể sửa mà được tính từ bút toán qua view, nên số dư luôn khớp với lịch sử giao dịch.
 
-![ERD nhóm thông báo phí](../../diagrams/detail/png/erd-fee.png){#fig:erdfee}
+![Sơ đồ quan hệ thực thể nhóm công nợ và giao dịch thu](../../diagrams/detail/png/erd-pay-a.png){#fig:erdpay}
 
-Nhóm sổ công nợ ([@fig:erdpay]) gồm khoản phải thu (`receivable`), bút toán (`ledger_entry`), giao dịch thu (`payment_txn`), gán giao dịch vào khoản phải thu và đề nghị điều chỉnh. Số dư không lưu thành cột mà được tính từ bút toán qua các view `v_receivable_balance` và `v_unit_balance`.
+Nhóm phản ánh ([@fig:erdtkt]) lưu phản ánh của cư dân, lịch sử trạng thái của từng phản ánh và phiếu việc giao cho kỹ thuật viên. Bảng phiếu việc `work_order` được dùng chung với nghiệp vụ bảo trì, vì về bản chất đó cùng là một việc được giao cho một người trong một khoảng thời gian. Lịch sử trạng thái nằm ở bảng riêng để mỗi lần chuyển trạng thái đều có người thực hiện và thời điểm.
 
-![ERD nhóm sổ công nợ và giao dịch](../../diagrams/detail/png/erd-pay-a.png){#fig:erdpay}
+![Sơ đồ quan hệ thực thể nhóm phản ánh và phiếu việc](../../diagrams/detail/png/erd-tkt-a.png){#fig:erdtkt}
 
-Nhóm phản ánh ([@fig:erdtkt]) dùng chung bảng phiếu việc `work_order` với bảo trì, còn lịch sử trạng thái của ticket nằm ở một bảng riêng. Nhóm QR ([@fig:erdqr]) tách mã ra vào (`access_pass`) khỏi nhật ký quét (`gate_scan_log`), vì nhật ký quét chỉ được thêm, không được sửa.
+### Bất biến và toàn vẹn dữ liệu
 
-![ERD nhóm phản ánh và phiếu việc](../../diagrams/detail/png/erd-tkt-a.png){#fig:erdtkt}
+Tính bất biến của sổ cái và nhật ký được bảo đảm bằng hai lớp độc lập. Lớp thứ nhất là phân quyền trong cơ sở dữ liệu: ứng dụng kết nối bằng một vai trò chỉ có quyền đọc và thêm trên các bảng chỉ thêm, không có quyền sửa hay xóa. Lớp thứ hai là một trigger chặn mọi lệnh UPDATE, DELETE và TRUNCATE trên các bảng đó, nên ngay cả vai trò sở hữu bảng cũng không sửa được bản ghi đã ghi.
 
-![ERD nhóm QR khách và chốt bảo vệ](../../diagrams/detail/png/erd-qr.png){#fig:erdqr}
+Cơ sở dữ liệu dùng năm vai trò với quyền tách biệt. Vai trò sở hữu chỉ dùng để chạy migration; vai trò ứng dụng phục vụ các yêu cầu; vai trò lưu giữ chỉ được đánh dấu xóa tệp quá hạn; vai trò báo cáo chỉ đọc các view báo cáo không chứa dữ liệu cá nhân; vai trò sao lưu dành cho việc sao lưu. Cách tách này bảo đảm một lỗi trong mã ứng dụng, hay một lỗi chèn câu lệnh SQL, không đủ để làm hỏng sổ cái.
 
-Nhóm nền tảng ([@fig:erdplat]) chứa các bảng mà mọi module dùng chung: yêu cầu phê duyệt, nhật ký thao tác `audit_log`, hàng đợi việc, khóa idempotency, tệp và đính kèm. Một số tham chiếu cố ý không có khóa ngoại vì trỏ tới nhiều loại đối tượng, ví dụ `approval_request.subject_id` hay `attachment.owner_id`.
+Khi một khoản thu hay phí sai, hệ thống ghi bút toán đối ứng trỏ về bút toán gốc. Mọi thao tác tiền trên cùng một căn được xếp tuần tự bằng khóa tư vấn của PostgreSQL, nên hai giao dịch đồng thời không thể cùng phân bổ vào một khoản phải thu.
 
-![ERD nhóm nền tảng: phê duyệt, nhật ký, hàng đợi, idempotency, tệp](../../diagrams/detail/png/erd-platform.png){#fig:erdplat}
+Các ràng buộc toàn vẹn nghiệp vụ khác cũng được đặt ở cơ sở dữ liệu. Hai ràng buộc loại trừ trên khoảng thời gian ngăn một căn có hai chủ sở hữu trùng thời gian và ngăn hai lượt đặt trùng khung giờ của cùng một tiện ích. Ràng buộc duy nhất từng phần, CHECK và kiểu liệt kê giữ cho trạng thái luôn hợp lệ. Như vậy, khi hai người cùng đặt một khung giờ, cơ sở dữ liệu chỉ chấp nhận một lượt, kể cả khi cả hai đã vượt qua bước kiểm tra ở tầng ứng dụng.
 
-### Các bảng chính
-
-[@tab:maintables] tóm tắt các bảng chính, cột quan trọng và ràng buộc đáng chú ý. Danh sách đầy đủ 78 bảng nằm trong tệp DBML và các sơ đồ ở phụ lục.
-
-Bảng: Các bảng chính và ràng buộc tiêu biểu {#tab:maintables}
-
-| Bảng | Mục đích | Cột và ràng buộc tiêu biểu |
-|---|---|---|
-| `user_account` | tài khoản đăng nhập | `person_id` duy nhất, `failed_count`, `locked_until` |
-| `auth_session` | phiên phía máy chủ | hạn nhàn rỗi và hạn tuyệt đối, `revoked_at`, chỉ lưu băm mã phiên |
-| `residency` | quan hệ cư trú theo ngày | trạng thái, `replaces_residency_id`, EXCLUDE chống hai chủ sở hữu chồng thời gian |
-| `unit` | căn hộ | duy nhất theo (`building_id`, mã căn) |
-| `meter_reading` | chỉ số nước | gắn kỳ, đồng hồ, ảnh; trigger chặn sửa sau khóa kỳ |
-| `fee_notice` | thông báo phí | số phiên bản, `replaces_notice_id`, trigger bảo vệ bản đã phát hành |
-| `receivable` | khoản phải thu | `amount_vnd` lớn hơn 0, mỗi dòng phí một khoản |
-| `ledger_entry` | sổ bút toán | chỉ thêm; các loại `charge`, `allocation`, `credit_in`, `credit_apply`, `reversal`, `adjustment`, `refund` |
-| `payment_txn` | giao dịch thu | khóa idempotency duy nhất, `reverses_txn_id` cho giao dịch đảo |
-| `payment_intent`, `provider_event` | thanh toán VietQR | chế độ `mock`, `sepay_sandbox`, `sepay_live`; sự kiện nhà cung cấp duy nhất theo mã giao dịch |
-| `ticket` | phản ánh | `row_version` cho cập nhật lạc quan, `unit_id`, người phản ánh |
-| `incident` | sự cố khẩn | trigger chặn sửa sau trạng thái cuối |
-| `access_pass` | mã QR ra vào | chỉ lưu băm SHA-256 của mã, số lượt tối đa lớn hơn 0 |
-| `gate_scan_log` | nhật ký quét | chỉ thêm |
-| `amenity_booking` | lượt đặt tiện ích | EXCLUDE chống chồng khung giờ theo tiện ích |
-| `push_subscription` | thiết bị nhận Web Push | endpoint phải bắt đầu bằng `https://` và duy nhất |
-| `kb_document_version` | phiên bản tài liệu nội quy | số phiên bản lớn hơn 0, trigger chống sửa sau duyệt |
-| `audit_log` | nhật ký thao tác | chỉ thêm; người, thời điểm, đối tượng, trước/sau, lý do, mã tương quan |
-| `job_queue` | hàng đợi việc | `dedupe_key` duy nhất, trạng thái, số lần thử, thời hạn khóa |
-| `idempotency_key` | khóa chống ghi lặp | người gọi, endpoint, băm yêu cầu, phản hồi, hạn lưu |
-
-### Bất biến, nhật ký và các ràng buộc toàn vẹn
-
-Bất biến của sổ cái và nhật ký được bảo đảm bằng hai lớp độc lập (ADR-P03, ADR-P10). Lớp thứ nhất là quyền: ứng dụng kết nối bằng vai trò `sa_app`, vai trò này chỉ có quyền SELECT và INSERT trên các bảng chỉ thêm. Lớp thứ hai là trigger `sa_forbid_mutation` chặn UPDATE, DELETE và TRUNCATE, nên ngay cả chủ sở hữu bảng (`sa_owner`) cũng không sửa được bản ghi. Các bảng áp dụng gồm `audit_log`, `ledger_entry`, `gate_scan_log` và nhật ký diễn biến sự cố.
-
-Cơ sở dữ liệu dùng năm vai trò: `sa_owner` chạy migration, `sa_app` phục vụ ứng dụng, `sa_retention` chỉ được đánh dấu xóa tệp quá hạn, `sa_report` chỉ đọc các view báo cáo và `sa_backup` dành cho sao lưu. Tách vai trò như vậy khiến một lỗi trong mã ứng dụng không đủ để làm hỏng sổ cái.
-
-Khi một khoản thu hay phí sai, hệ thống ghi bút toán đối ứng thay vì sửa. Sổ `ledger_entry` có các loại bút toán gồm ghi nhận phí, phân bổ giao dịch, nạp và dùng số dư có, đảo, điều chỉnh và hoàn tiền; bút toán đảo trỏ về bản gốc qua `reverses_entry_id`. Các trigger kiểm tra bút toán đảo, khoản có, kỳ chưa đóng sổ và giao dịch đã định danh. Các thao tác tiền trên cùng một căn được tuần tự hóa bằng khóa tư vấn (`pg_advisory_xact_lock`) theo căn.
-
-Các ràng buộc toàn vẹn nghiệp vụ còn lại cũng đặt ở cơ sở dữ liệu. Hai ràng buộc loại trừ dùng `btree_gist`: `residency_owner_overlap_excl` ngăn hai chủ sở hữu có thời gian chồng nhau trên một căn, còn `amenity_booking_no_overlap` ngăn hai lượt đặt trùng khung giờ của cùng một tiện ích. Ràng buộc UNIQUE từng phần, CHECK và enum giữ các trạng thái hợp lệ. Việc đặt các bất biến này ở cơ sở dữ liệu bảo đảm chúng đúng kể cả khi hai yêu cầu đồng thời vượt qua bước kiểm tra ở tầng ứng dụng.
-
-Nhật ký thao tác `audit_log` được ghi trong cùng giao dịch với nghiệp vụ, nên không có thao tác nào thành công mà thiếu dấu vết, và ngược lại. Mỗi dòng ghi người thực hiện (rỗng nếu là việc nền), thời điểm, hành động, đối tượng, giá trị trước và sau (không chứa dữ liệu cá nhân), lý do và mã tương quan. Sửa nhật ký cũng đi qua bản ghi đính chính (`corrects_audit_id`); một trigger không cho đính chính một bản đính chính.
-
-### Tài liệu DBML và đồng bộ
-
-Ngoài migration, nhóm duy trì tệp DBML `docs/design/dbml/smart-apartment.dbml` làm nguồn cho sơ đồ trên dbdiagram.io (D-056). Khi hai nguồn lệch nhau thì migration là bản đúng. Ngày 05/12/2026 DBML được đồng bộ lại với 78 trên 78 bảng và 252 trên 252 khóa ngoại; so sánh tự động tên bảng, tên cột, khả năng NULL, kiểu, giá trị mặc định, enum, ràng buộc duy nhất và khóa ngoại đều khớp.
-
-Việc đối chiếu đã phát hiện và sửa các chỗ DBML còn ghi bảng của hạng mục IoT đã cắt, thiếu bảng nhắc nợ và thiếu nhiều cột bổ sung trong quá trình hiện thực. Phần chưa so là nội dung của từng ràng buộc CHECK. Đây là một hạn chế được ghi nhận.
+Nhật ký thao tác được ghi trong cùng giao dịch với thao tác nghiệp vụ. Vì vậy không có thao tác nào thành công mà thiếu dấu vết, và cũng không có dấu vết nào cho một thao tác đã bị hủy. Mỗi dòng nhật ký ghi người thực hiện (để trống nếu là việc nền), thời điểm, hành động, đối tượng, giá trị trước và sau, lý do và mã tương quan để lần theo yêu cầu gốc. Muốn sửa một dòng nhật ký sai cũng phải thêm một dòng đính chính trỏ về dòng cũ.
 
 ## Thiết kế API
 
-API là cổng duy nhất vào nghiệp vụ. Mọi quyết định quyền được đưa ra ở máy chủ theo từng hành động (action); giao diện chỉ ẩn nút cho tiện sử dụng và không thay thế việc kiểm quyền.
+API là cổng duy nhất để giao diện tác động vào nghiệp vụ, và mọi quyền được kiểm ở máy chủ cho từng hành động.
 
 ### Nguyên tắc và quy ước chung
 
-API theo kiểu REST, dùng JSON UTF-8 trên HTTPS, đường dẫn dạng `/api/v1/<tài-nguyên-số-nhiều>` và hành động nghiệp vụ không phải CRUD dạng `POST /<tài-nguyên>/{id}/<hành-động>` như `approve` hay `revoke`. Tên trường viết `snake_case` khớp tên cột, định danh trả về dạng chuỗi để tránh mất chính xác ở JavaScript, tiền là số nguyên đồng với hậu tố `_vnd`. Ngày nghiệp vụ có dạng `YYYY-MM-DD` theo giờ Việt Nam, thời điểm theo ISO 8601 kèm độ lệch múi giờ.
+API theo phong cách REST, dùng JSON mã hóa UTF-8 trên HTTPS. Đường dẫn có dạng `/api/v1/<tài-nguyên-số-nhiều>`. Các hành động nghiệp vụ không thuộc nhóm tạo, đọc, sửa, xóa được biểu diễn bằng `POST /<tài-nguyên>/{id}/<hành-động>`, ví dụ duyệt (`approve`), thu hồi (`revoke`) hay đảo (`reverse`), để tên điểm cuối nói rõ ý định nghiệp vụ.
 
-Hợp đồng thiết kế đặt ra ba nguyên tắc. Không có điểm cuối sửa hoặc xóa giao dịch, sổ cái, nhật ký hay thông báo phí đã phát hành; sai thì dùng điểm cuối đảo hoặc điều chỉnh. Ghi nghiệp vụ, ghi audit và đưa việc vào hàng đợi cùng nằm trong một giao dịch cơ sở dữ liệu, và phản hồi chỉ trả sau khi commit. Điểm cuối AI không ghi dữ liệu nghiệp vụ; quyết định cuối cùng luôn đi qua điểm cuối của người dùng.
+Tên trường khớp tên cột, định danh trả về dạng chuỗi để không mất chính xác trong JavaScript, tiền có hậu tố `_vnd` và ngày nghiệp vụ theo giờ Việt Nam.
 
-### Danh mục điểm cuối
+Hợp đồng API tuân theo ba nguyên tắc rút ra từ yêu cầu nghiệp vụ. Thứ nhất, không có điểm cuối sửa hoặc xóa giao dịch, bút toán, nhật ký hay thông báo phí đã phát hành; sai thì dùng điểm cuối đảo hoặc điều chỉnh. Thứ hai, ghi dữ liệu nghiệp vụ, ghi nhật ký và xếp việc nền nằm trong một giao dịch, và phản hồi chỉ được trả sau khi giao dịch hoàn tất. Thứ ba, điểm cuối AI không ghi dữ liệu nghiệp vụ; quyết định cuối cùng luôn đi qua điểm cuối do người dùng gọi.
 
-Tài liệu OpenAPI sinh từ mã mô tả 194 đường dẫn và 222 thao tác. [@tab:endpoints] nhóm các thao tác theo chức năng, với số lượng đếm trực tiếp từ tệp `openapi.json` ngày 05/12/2026. Nhóm giả lập IoT của bản hợp đồng thiết kế không còn vì S20 đã cắt.
+### Tổ chức điểm cuối và hợp đồng
 
-Bảng: Số thao tác API theo nhóm chức năng {#tab:endpoints}
+Các điểm cuối được nhóm theo module, mỗi nhóm có tiền tố đường dẫn riêng. Nhóm thu tiền và thông báo phí có nhiều thao tác nhất, vì đây là nơi tập trung các bước kiểm, duyệt, phát hành, đảo và điều chỉnh.
 
-| Nhóm | Số thao tác | Nội dung |
+Tài liệu OpenAPI 3.0 [@ref:w2-openapi] được sinh tự động từ chú thích trong mã NestJS, và dữ liệu đầu vào được kiểm hợp lệ ngay ở biên của API. Từ tài liệu này, công cụ sinh mã tạo ra kiểu TypeScript và một client có kiểu cho giao diện. Nhờ vậy giao diện và máy chủ dùng chung một hợp đồng: khi một điểm cuối đổi tham số mà giao diện chưa sửa theo, lỗi hiện ra ngay ở bước biên dịch thay vì khi người dùng bấm nút. CI kiểm tra rằng tài liệu và client sinh ra luôn khớp với mã.
+
+### Xử lý lỗi
+
+Lỗi được trả về theo định dạng `application/problem+json` của RFC 9457 [@ref:w2-rfc9457], gồm loại lỗi, tiêu đề, mã trạng thái HTTP, mã lỗi ổn định, mô tả và mã yêu cầu. Mã lỗi ổn định cho phép giao diện xử lý từng trường hợp, còn mô tả viết bằng tiếng Việt để hiển thị cho người dùng. Lỗi kiểm hợp lệ kèm danh sách lỗi theo từng trường để giao diện đánh dấu đúng ô nhập.
+
+Một quyết định đáng chú ý là đối tượng ngoài phạm vi của người gọi được trả về 404 thay vì 403, để không ai đoán định danh mà biết được một căn hộ hay phản ánh của người khác có tồn tại. [@tab:errors] nêu các nhóm lỗi tiêu biểu.
+
+Bảng: Các nhóm lỗi tiêu biểu của API {#tab:errors}
+| HTTP | Khi nào | Ví dụ mã lỗi |
 |---|---|---|
-| Thu tiền, công nợ, điều chỉnh, cổng QR (`pay`) | 33 | ghi thu, gán, đảo, hoàn, điều chỉnh, nhắc nợ, payment intent, webhook |
-| Biểu phí và thông báo phí (`fee`) | 23 | lô phí, kiểm, duyệt, phát hành, thay thế thông báo |
-| Không gian và cư dân (`res`) | 22 | căn, người, quan hệ cư trú, xe, thẻ |
-| Chỉ số nước (`mtr`) | 19 | kỳ, đồng hồ, ghi và kiểm chỉ số, khóa kỳ, đính chính, thay đồng hồ |
-| Thông báo và Web Push (`ntf`) | 17 | soạn, duyệt, phát, đọc, đăng ký thiết bị, cảnh báo |
-| Bảo trì thiết bị (`mnt`) | 16 | thiết bị, kế hoạch, công việc, checklist, QR thiết bị |
-| Sự cố khẩn (`emg`) | 15 | báo, mở hồ sơ, diễn biến, xác nhận phục hồi, đóng, hạ mức |
-| Phản ánh (`tkt`) | 14 | gửi, phân loại, gộp, giao việc, xác nhận, mở lại |
-| QR ra vào (`qr`) | 12 | mã khách, chuyển đồ, chốt, kiểm tra và quyết định, nhật ký |
-| Tiện ích (`amn`) | 11 | danh mục, luật, đặt, hủy, duyệt, đóng bảo trì |
-| Cấu hình (`cfg`) | 7 | tham số, bậc giá nước, đề nghị thay đổi |
-| Nhật ký và báo cáo (`ops`) | 6 | tra cứu nhật ký, báo cáo, xuất CSV |
-| Tài khoản và vai trò (`account-admin`) | 6 | tạo, khóa, gán vai trò, đặt lại mật khẩu |
-| Xác thực (`auth`) | 4 | đăng nhập, đăng xuất, đổi mật khẩu, thông tin phiên |
-| AI (`ai`, `ai-control`, `kb`, `ai-a3`) | 13 | hỏi đáp, gợi ý phân loại, tài liệu nội quy, quét bất thường, điều khiển AI |
-| Tệp, việc nền, retention | 4 | tải và xem tệp, trạng thái việc, dọn dữ liệu |
-
-### Lỗi, idempotency và đồng thời
-
-Lỗi trả về theo định dạng `application/problem+json` (RFC 9457 [@ref:w2-rfc9457]) với các trường `type`, `title`, `status`, `code`, `detail`, `request_id` và danh sách lỗi theo trường. Mã `code` ổn định để giao diện xử lý, còn thông điệp bằng tiếng Việt. Máy chủ không lộ chi tiết nội bộ, và đối tượng ngoài phạm vi của người gọi trả 404 thay vì 403 để không tiết lộ sự tồn tại của đối tượng.
-
-[@tab:errors] nêu các mã lỗi tiêu biểu theo trạng thái HTTP.
-
-Bảng: Mã lỗi tiêu biểu của API {#tab:errors}
-
-| HTTP | Khi nào | Ví dụ `code` |
-|---|---|---|
-| 401 | chưa đăng nhập, phiên hết hạn hoặc tài khoản đang khóa tạm | `UNAUTHENTICATED` |
-| 403 | thiếu quyền trong phạm vi, sai CSRF, vi phạm tách lập/duyệt, AI đang dừng, phải đổi mật khẩu | `FORBIDDEN`, `CSRF_INVALID`, `SEPARATION_OF_DUTIES`, `AI_STOPPED`, `PASSWORD_CHANGE_REQUIRED` |
+| 401 | chưa đăng nhập, phiên hết hạn, tài khoản đang khóa tạm | `UNAUTHENTICATED` |
+| 403 | thiếu quyền, sai mã CSRF, người duyệt trùng người lập, AI đang dừng, phải đổi mật khẩu | `FORBIDDEN`, `SEPARATION_OF_DUTIES`, `AI_STOPPED` |
 | 404 | không tồn tại hoặc ngoài phạm vi | `NOT_FOUND` |
-| 409 | xung đột trạng thái hoặc đồng thời, cảnh báo trùng | `SLOT_TAKEN`, `PAYMENT_DUPLICATE_WARNING`, `PERIOD_LOCKED`, `CONTRACTOR_REPORT_REQUIRED` |
-| 412 | `If-Match` không khớp phiên bản | `VERSION_MISMATCH` |
-| 422 | đúng cú pháp nhưng sai quy tắc nghiệp vụ | `READING_DECREASE`, `REASON_REQUIRED`, `FILE_TOO_LARGE`, `IDEMPOTENCY_MISMATCH` |
+| 409 | xung đột trạng thái, trùng khung giờ, nghi trùng giao dịch, kỳ đã khóa | `SLOT_TAKEN`, `PAYMENT_DUPLICATE_WARNING`, `PERIOD_LOCKED` |
+| 412 | phiên bản dữ liệu đã đổi | `VERSION_MISMATCH` |
+| 422 | đúng cú pháp nhưng sai quy tắc nghiệp vụ | `READING_DECREASE`, `REASON_REQUIRED` |
 | 429 | vượt giới hạn tốc độ | `RATE_LIMITED` |
 
-Các thao tác ghi dễ bị gửi lặp do mất mạng đều dùng tiêu đề `Idempotency-Key`: ghi thu, điều chỉnh và hoàn tiền, quét tại chốt, đặt tiện ích, tạo mã ra vào, phát hành lô phí và duyệt đính chính chỉ số. Máy chủ lưu khóa trong bảng `idempotency_key` cùng người gọi, điểm cuối, băm nội dung và phản hồi trong 24 giờ. Gửi lại đúng khóa, cùng người và cùng nội dung trả lại phản hồi đã lưu mà không ghi lần hai; cùng khóa nhưng nội dung khác trả 422 `IDEMPOTENCY_MISMATCH`.
+### Chống ghi lặp và cập nhật đồng thời
 
-Idempotency xử lý việc gửi lại về mặt kỹ thuật, còn trùng lặp về nghiệp vụ được xử lý riêng. Ví dụ, hai lần ghi thu khác khóa nhưng cùng căn, số tiền, tham chiếu và ngày sẽ nhận 409 `PAYMENT_DUPLICATE_WARNING`; người dùng chỉ ghi được nếu xác nhận trùng kèm lý do, và việc xác nhận được lưu lại. Với tài nguyên nhiều người cùng sửa như phản ánh (ticket), cập nhật dùng `If-Match` theo cột `row_version`, sai phiên bản trả 412. Các bất biến quan trọng như chống chồng khung giờ hay giảm lượt QR dựa vào ràng buộc cơ sở dữ liệu chứ không dựa vào phiên bản.
+Trên điện thoại, mạng chập chờn khiến người dùng dễ bấm gửi hai lần hoặc trình duyệt tự gửi lại. Với các thao tác mà ghi hai lần gây hậu quả, như ghi thu, hoàn tiền, quét tại chốt, đặt tiện ích, tạo mã khách hay phát hành lô phí, API yêu cầu tiêu đề `Idempotency-Key`. Máy chủ lưu khóa cùng người gọi, điểm cuối, giá trị băm của nội dung và phản hồi trong 24 giờ.
 
-### OpenAPI và client sinh tự động
+Khi nhận lại đúng khóa từ cùng người với cùng nội dung, máy chủ trả lại phản hồi đã lưu mà không ghi lần hai. Cùng khóa nhưng khác nội dung bị từ chối, vì đó nhiều khả năng là lỗi của phía gọi. [@fig:idemseq] minh họa luồng này trong trường hợp ghi thu, gồm nhánh trả lại kết quả cũ và nhánh cảnh báo nghi trùng.
 
-Tài liệu OpenAPI 3.0 [@ref:w2-openapi] sinh từ chú thích trong mã NestJS bằng `@nestjs/swagger`, và đầu vào được kiểm bằng `class-validator` ở biên. Từ tệp OpenAPI, công cụ `openapi-typescript` sinh kiểu TypeScript cho giao diện và `openapi-fetch` làm client có kiểu. Nhờ vậy giao diện và máy chủ dùng chung một hợp đồng, và thay đổi API làm hỏng giao diện sẽ hiện ra ở bước biên dịch.
+![Tuần tự ghi thu có khóa chống ghi lặp và cảnh báo trùng nghiệp vụ](../../diagrams/detail/png/uc-20-sq.png){#fig:idemseq}
 
-Hai lệnh `npm run openapi:check` và `npm run api:client:check` nằm trong CI và báo lỗi nếu tệp sinh lệch so với mã. Các tệp sinh (`openapi.json`, `apps/web/src/api/schema.ts`, `platform/db/schema.ts`) không bao giờ sửa tay.
+Chống ghi lặp chỉ giải quyết việc gửi lại về mặt kỹ thuật; trùng lặp về nghiệp vụ được xử lý riêng. Hai lần ghi thu với hai khóa khác nhau nhưng cùng căn, cùng số tiền, cùng số tham chiếu và cùng ngày có thể là hai lần nhập một biên lai. Trường hợp này nhận cảnh báo nghi trùng, và người dùng chỉ ghi được khi xác nhận kèm lý do; việc xác nhận cũng được ghi nhật ký.
+
+Với tài nguyên nhiều người cùng sửa như phản ánh, API dùng cơ chế khóa lạc quan. Mỗi bản ghi có cột phiên bản; yêu cầu cập nhật gửi kèm phiên bản đã đọc trong tiêu đề `If-Match`, và nếu bản ghi đã bị người khác đổi thì máy chủ trả 412 để người dùng tải lại. Các bất biến cứng như chống trùng khung giờ hay trừ lượt của mã QR không dựa vào phiên bản mà dựa vào ràng buộc và câu lệnh nguyên tử trong cơ sở dữ liệu.
 
 ## Phân quyền và bảo mật
 
-Thiết kế bảo mật dựa trên một nguyên tắc: quyền được quyết định tại một Policy trung tâm ở tầng dịch vụ, theo kiểu từ chối mặc định; cookie và giao diện chỉ mang danh tính, không mang quyền. Mục này trình bày vai trò và Policy, quản lý phiên, cơ chế tách người lập và người duyệt, nhật ký và dữ liệu cá nhân, cuối cùng là mô hình đe dọa và kiểm thử.
+Quyền được quyết định tại một thành phần chính sách (Policy) trung tâm theo kiểu từ chối mặc định; cookie chỉ mang danh tính.
 
-### Vai trò và quyết định của Policy
+### Vai trò và cách Policy ra quyết định
 
-Hệ thống có chín vai trò: cư dân (`RESIDENT`), Hành chính/CSKH (`ADMIN_CSKH`), Trưởng/phó Ban quản lý (`BQL_HEAD`), Kế toán (`ACCOUNTANT`), Thủ quỹ (`TREASURER`), Kỹ thuật (`TECH`), Bảo vệ (`GUARD`), Quản trị hệ thống (`SYSADMIN`) và đại diện Ban quản trị (`BQT_REP`). Nhân viên được gán vai trò qua `role_assignment` cho toàn dự án hoặc theo tòa; quyền của cư dân suy ra từ quan hệ cư trú hiệu lực. Quản trị hệ thống không tự động có quyền tài chính hay vận hành, và nhà thầu không có tài khoản mà Ban quản lý nhập hộ.
+Hệ thống có chín vai trò: cư dân, hành chính và chăm sóc khách hàng, trưởng hoặc phó ban quản lý, kế toán, thủ quỹ, kỹ thuật, bảo vệ, quản trị hệ thống và đại diện ban quản trị. Nhân viên được gán vai trò cho toàn dự án hoặc cho từng tòa, còn quyền của cư dân suy ra từ quan hệ cư trú còn hiệu lực. Quản trị hệ thống không tự động có quyền tài chính hay vận hành, để người quản lý kỹ thuật không thể tự ghi thu hay duyệt phí. Nhà thầu bên ngoài không có tài khoản; ban quản lý nhập biên bản thay họ.
 
-Với mỗi yêu cầu, Policy trả về cho phép hoặc từ chối theo thứ tự dưới đây và dừng ở bước từ chối đầu tiên.
+Với mỗi yêu cầu, Policy xét lần lượt các điều kiện dưới đây và dừng ở điều kiện đầu tiên không thỏa. Thứ tự này được chọn để những kiểm tra rẻ và chung chạy trước, những kiểm tra cần đọc dữ liệu chạy sau.
 
 1. Phiên hợp lệ, tài khoản đang hoạt động và không bị khóa tạm.
-2. Cổng AI: với các hành động chạy AI, nếu Kill Switch đang kích hoạt thì từ chối.
-3. Tập vai trò hiệu lực tại ngày hôm nay.
-4. Hành động phải nằm trong danh sách hành động tường minh của vai trò; không có thì từ chối.
-5. Phạm vi: vai trò gắn tòa chỉ truy cập đối tượng thuộc tòa được gán, sai thì trả 404.
-6. Quan hệ cư trú: với cư dân, phải có quan hệ đang hiệu lực với đúng căn của đối tượng.
-7. Tách lập và duyệt: người duyệt phải khác người lập khi cấu hình tách quyền bật.
-8. Điều kiện trạng thái của đối tượng, ví dụ chỉ duyệt khi đang chờ duyệt.
-9. Ghi nhật ký mọi từ chối 403 và 404 thành sự kiện `authz.denied`, có gộp theo cửa sổ thời gian để tránh tràn nhật ký.
+2. Với hành động có dùng AI, công tắc dừng AI toàn cục không ở trạng thái kích hoạt.
+3. Tập vai trò của người dùng còn hiệu lực tại ngày hôm nay.
+4. Hành động nằm trong danh sách hành động được phép của ít nhất một vai trò; không có thì từ chối.
+5. Đối tượng thuộc phạm vi tòa của vai trò; nếu không, trả 404.
+6. Với cư dân, có quan hệ cư trú đang hiệu lực với đúng căn hộ của đối tượng.
+7. Với thao tác duyệt, người duyệt khác người lập.
+8. Đối tượng đang ở trạng thái cho phép hành động, ví dụ chỉ duyệt khi đang chờ duyệt.
 
-Truy vấn danh sách luôn thêm điều kiện phạm vi ở tầng truy cập dữ liệu, không chỉ kiểm sau khi đọc, nhằm không lộ thông tin qua số lượng hay phân trang. Ma trận quyền theo nhóm chức năng của SRS được tách thành quyền theo từng hành động; mỗi cặp vai trò và hành động là một ca kiểm thử tự động (mục 4.5.5).
+Mọi lần từ chối 403 và 404 đều được ghi thành sự kiện trong nhật ký, có gộp theo khoảng thời gian để một người dò thử liên tục không làm tràn nhật ký. Với truy vấn danh sách, điều kiện phạm vi được thêm thẳng vào câu truy vấn thay vì lọc sau khi đọc. Nếu lọc sau, tổng số bản ghi hay số trang vẫn có thể để lộ thông tin về dữ liệu ngoài phạm vi.
 
-### Phiên, mật khẩu và giới hạn tốc độ
+Ma trận quyền theo nhóm chức năng ở Chương 3 được chi tiết hóa thành quyền theo từng hành động. Mỗi cặp vai trò và hành động trở thành một ca kiểm thử tự động với kỳ vọng được viết độc lập với mã, và bộ kiểm thử này là điều kiện bắt buộc để mã được đưa vào nhánh chính. Kết quả kiểm thử phân quyền được trình bày ở Chương 7.
 
-Phiên được lưu phía máy chủ trong bảng `auth_session`. Mã phiên là chuỗi ngẫu nhiên chỉ nằm trong cookie `__Host-sa_sid` với các thuộc tính `HttpOnly`, `Secure`, `SameSite=Lax` và không có thuộc tính `Domain`; cơ sở dữ liệu chỉ lưu giá trị băm SHA-256. Phiên hết hạn sau 30 phút không hoạt động hoặc 12 giờ tuyệt đối, và bị thu hồi khi đăng xuất, đổi mật khẩu hay khi quản trị viên khóa tài khoản. Các giá trị này là mặc định, đọc từ biến môi trường và điều chỉnh được không cần sửa mã.
+### Phiên đăng nhập và mật khẩu
 
-Mật khẩu được băm bằng argon2id với tham số tối thiểu theo khuyến nghị của OWASP (bộ nhớ 19 MiB, hai vòng lặp, một luồng) [@ref:w2-owasp-password]. Mật khẩu mới dài ít nhất 12 ký tự sau chuẩn hóa NFC, không nằm trong danh sách mật khẩu phổ biến. Đăng nhập sai quá 5 lần liên tiếp khóa tài khoản 15 phút; bộ đếm lưu trong cơ sở dữ liệu nên sống sót qua khởi động lại. Thông báo lỗi giống nhau cho tên không tồn tại, mật khẩu sai và tài khoản bị khóa, còn thời gian xử lý được cân bằng bằng cách so với một giá trị băm giả khi không tìm thấy tên.
+Nhóm chọn phiên lưu phía máy chủ thay vì mã thông báo tự chứa (như JWT), vì phiên phía máy chủ thu hồi được ngay khi người dùng đăng xuất, đổi mật khẩu hay bị khóa. Mã phiên là chuỗi ngẫu nhiên chỉ nằm trong một cookie có các thuộc tính `HttpOnly`, `Secure`, `SameSite=Lax` và tiền tố `__Host-`, nên mã độc chạy trong trang không đọc được và trình duyệt không gửi cookie sang miền khác. Cơ sở dữ liệu chỉ lưu giá trị băm SHA-256 của mã phiên, nên một bản sao lộ ra cũng không dùng được để đăng nhập.
 
-Khi quản trị viên đặt lại mật khẩu, máy chủ sinh mật khẩu tạm, chỉ trả một lần và không ghi vào nhật ký hay bảng idempotency, đồng thời bật cờ buộc đổi mật khẩu (CR-004). Khi cờ này bật, chỉ ba điểm cuối đổi mật khẩu, đăng xuất và xem thông tin phiên được dùng; các điểm khác trả 403 `PASSWORD_CHANGE_REQUIRED`. Mọi yêu cầu ghi (`POST`, `PUT`, `PATCH`, `DELETE`) phải kèm mã CSRF theo phiên trong tiêu đề `X-CSRF-Token`, và máy chủ kiểm thêm danh sách `Origin` được phép.
+Phiên hết hạn sau 30 phút không hoạt động hoặc 12 giờ kể từ khi đăng nhập. Mọi yêu cầu ghi phải kèm mã CSRF gắn với phiên trong một tiêu đề riêng, và máy chủ còn kiểm tra nguồn gốc của yêu cầu. Hai lớp này ngăn một trang web khác lợi dụng cookie của người dùng để gửi lệnh thay họ.
 
-Giới hạn tốc độ nằm trong tiến trình API và chỉ đúng khi chạy một bản sao (ADR-P13). [@tab:ratelimit] nêu các ngưỡng mặc định đã được duyệt.
+Mật khẩu được băm bằng thuật toán argon2id với tham số tối thiểu theo khuyến nghị của OWASP [@ref:w2-owasp-password]. Mật khẩu mới phải dài ít nhất 12 ký tự và không nằm trong danh sách mật khẩu phổ biến. Đăng nhập sai 5 lần liên tiếp làm tài khoản bị khóa 15 phút, và bộ đếm lưu trong cơ sở dữ liệu nên không mất khi máy chủ khởi động lại. Thông báo lỗi giống nhau cho mọi trường hợp đăng nhập thất bại, và thời gian xử lý được cân bằng để kẻ tấn công không đoán được tên đăng nhập nào tồn tại.
 
-Bảng: Giới hạn tốc độ mặc định {#tab:ratelimit}
+Khi quản trị viên đặt lại mật khẩu, hệ thống sinh mật khẩu tạm chỉ hiển thị một lần và buộc đổi mật khẩu trước khi làm bất kỳ thao tác nào khác.
 
-| Lớp | Ngưỡng mặc định | Khóa đếm |
+### Giới hạn tốc độ
+
+Giới hạn tốc độ bảo vệ hệ thống khỏi dò mật khẩu và lạm dụng điểm cuối tốn tài nguyên. [@tab:ratelimit] nêu các ngưỡng mặc định, đều điều chỉnh được bằng cấu hình. Bộ đếm nằm trong bộ nhớ tiến trình API nên mất khi khởi động lại, vì vậy việc khóa tài khoản sau nhiều lần sai được lưu riêng trong cơ sở dữ liệu.
+
+Bảng: Ngưỡng giới hạn tốc độ mặc định {#tab:ratelimit}
+| Loại yêu cầu | Ngưỡng mặc định | Đếm theo |
 |---|---|---|
 | Đăng nhập | 20 lần mỗi 5 phút | địa chỉ IP |
-| Đăng nhập | 10 lần mỗi 5 phút | tên đăng nhập đã chuẩn hóa |
-| Quét QR | 30 lần mỗi phút | người quét |
-| Hỏi đáp nội quy (A2) | 10 lần mỗi phút | người dùng |
+| Đăng nhập | 10 lần mỗi 5 phút | tên đăng nhập |
+| Quét QR tại chốt | 30 lần mỗi phút | người quét |
+| Hỏi đáp nội quy bằng AI | 10 lần mỗi phút | người dùng |
 | Ghi nói chung | 120 lần mỗi phút | người dùng |
 | Đọc nói chung | 600 lần mỗi phút | người dùng |
-| Mọi yêu cầu có cookie phiên | 1200 lần mỗi phút | địa chỉ IP |
-
-Việc giới hạn trong bộ nhớ tiến trình có hai hệ quả cần nêu. Bộ đếm mất khi khởi động lại, nên nhóm đặt thêm khóa tài khoản trong cơ sở dữ liệu cho phần quan trọng nhất là đăng nhập. Và hệ thống bị cấm chạy nhiều bản sao API cho tới khi có kho đếm dùng chung.
 
 ### Tách người lập và người duyệt
 
-Các thao tác có hệ quả tài chính hoặc ảnh hưởng quyền truy cập đều qua cổng phê duyệt `ApprovalPort` của `platform`, nơi bản ghi `approval_request` lưu người đề nghị, người duyệt và bước duyệt. Quy tắc cốt lõi là người duyệt phải khác người lập, và tắt quy tắc này là một cấu hình được ghi nhật ký (`separation_disabled`). Mã lỗi `SEPARATION_OF_DUTIES` báo vi phạm.
+Các thao tác có hệ quả tài chính hoặc ảnh hưởng tới quyền truy cập đều đi qua một dịch vụ phê duyệt chung ở lớp nền tảng. Mỗi yêu cầu phê duyệt lưu người đề nghị, người duyệt, bước duyệt và kết quả. Quy tắc cốt lõi là người duyệt phải khác người lập; tắt quy tắc này là một thay đổi cấu hình có ghi nhật ký.
 
-Cổng này được dùng ở nhiều luồng: duyệt quan hệ cư trú, kiểm và duyệt lô thông báo phí, đề nghị điều chỉnh và hoàn tiền, thay đổi cấu hình và danh mục, duyệt tài liệu nội quy cho hỏi đáp. Bước duyệt thứ hai của Ban quản trị là tùy chọn, bật hoặc tắt bằng cấu hình. Riêng sự cố khẩn, hệ thống đặt thêm một quy tắc ngoài SRS: người đóng hồ sơ phải khác người xác nhận phục hồi.
+Nguyên tắc này được áp dụng ở nhiều luồng: duyệt quan hệ cư trú, kiểm và duyệt lô thông báo phí, đề nghị điều chỉnh và hoàn tiền, thay đổi cấu hình và danh mục, duyệt tài liệu cho chức năng hỏi đáp. Bước duyệt thứ hai của ban quản trị là tùy chọn và bật bằng cấu hình, vì mức độ tham gia của ban quản trị khác nhau giữa các chung cư. Với sự cố khẩn, nhóm bổ sung một quy tắc tương tự: người đóng hồ sơ phải khác người xác nhận đã khắc phục.
+
+Kết hợp với nhật ký ghi trong cùng giao dịch, mọi thay đổi về tiền và quyền đều trả lời được ai đề nghị, ai duyệt và vào lúc nào.
 
 ### Nhật ký thao tác và dữ liệu cá nhân
 
-Nhật ký thao tác ghi các nhóm sự kiện sau: cư trú và quyền, xe và thẻ, cấu hình, chỉ số, phí, thu và đảo, ticket, sự cố, bảo trì, QR, thông báo, tiện ích, AI, bảo mật và đính chính. Không có điểm cuối ghi, sửa hay xóa nhật ký; người dùng có quyền chỉ đọc theo phạm vi. Nhật ký ứng dụng (JSON) tách riêng khỏi nhật ký nghiệp vụ, có mã tương quan và không chứa dữ liệu cá nhân, mật khẩu, mã thông báo hay mã QR.
+Nhật ký thao tác ghi các sự kiện về cư trú và quyền, xe và thẻ, cấu hình, chỉ số, phí, thu và đảo, phản ánh, sự cố, bảo trì, mã QR, thông báo, tiện ích, AI, bảo mật và đính chính. Không có điểm cuối nào ghi, sửa hay xóa nhật ký; người có quyền chỉ được đọc trong phạm vi của mình. Nhật ký kỹ thuật của ứng dụng được tách riêng khỏi nhật ký nghiệp vụ và không chứa dữ liệu cá nhân, mật khẩu, mã phiên hay mã QR.
 
-Dữ liệu cá nhân được phân loại theo cột và che theo vai trò. Số điện thoại và email cư dân hiển thị đầy đủ cho chính chủ, Hành chính/CSKH và Trưởng/phó Ban quản lý; Kế toán và Thủ quỹ chỉ thấy tên và căn; đại diện Ban quản trị, Bảo vệ và Kỹ thuật không thấy. Báo cáo xuất ra chỉ chứa cột cần thiết, và vai trò CSDL `sa_report` không đọc bảng có dữ liệu cá nhân. Tệp tải lên bị giới hạn theo mục đích (ảnh tối đa 5 MB, tài liệu tối đa 10 MB), kiểm byte đầu của tệp, đổi tên về khóa nội bộ và chỉ phục vụ qua điểm cuối có kiểm quyền.
+Dữ liệu cá nhân được phân loại theo cột và che theo vai trò. Số điện thoại và email của cư dân hiển thị đầy đủ cho chính cư dân đó, cho bộ phận hành chính và cho trưởng hoặc phó ban quản lý. Kế toán và thủ quỹ chỉ thấy tên và căn hộ; đại diện ban quản trị, bảo vệ và kỹ thuật không thấy các thông tin này. Vai trò báo cáo trong cơ sở dữ liệu không đọc được bảng chứa dữ liệu cá nhân, nên báo cáo xuất ra không thể vô tình chứa thông tin liên lạc của cư dân.
 
-Quyết định D-022 cấm gửi dữ liệu cá nhân hoặc ảnh cư dân tới dịch vụ AI bên ngoài. Thiết kế cụ thể hóa bằng ba lớp: LLM ngoài tắt mặc định ở mức L0, dữ liệu mức C2 (thông tin cá nhân, ảnh cư dân, văn bản tự do của cư dân) không bao giờ ra ngoài, và Policy kiểm quyền trước khi dựng ngữ cảnh cho AI để hỏi đáp không truy xuất dữ liệu của căn khác. Khung pháp lý về dữ liệu cá nhân được nhóm dùng làm tham chiếu thiết kế (Luật số 91/2025/QH15 và Nghị định 356/2025/NĐ-CP, theo quyết định D-136); nhóm không tuyên bố hệ thống đã tuân thủ đầy đủ các văn bản này.
+Tệp tải lên bị giới hạn kích thước, kiểm loại bằng các byte đầu, đổi tên nội bộ và chỉ phục vụ qua điểm cuối có kiểm quyền. Với AI, mô hình ngôn ngữ bên ngoài tắt theo mặc định, thông tin cá nhân và ảnh của cư dân không được gửi ra ngoài, và Policy kiểm quyền trước khi dựng ngữ cảnh. Hệ thống hiện chỉ chứa dữ liệu tổng hợp, và nhóm không tuyên bố đã đáp ứng đầy đủ yêu cầu pháp lý khi vận hành với dữ liệu thật.
 
-### Mô hình đe dọa và kiểm thử phân quyền
+### Mô hình đe dọa
 
-Nhóm phân tích mối đe dọa theo khung STRIDE ở mức rút gọn. [@tab:stride] liệt kê các đe dọa chính, biện pháp và nhóm ca kiểm thử phủ định tương ứng.
+Nhóm phân tích các mối đe dọa theo khung STRIDE ở mức rút gọn, lấy các điểm vào của hệ thống làm xuất phát. [@tab:stride] liệt kê các đe dọa chính và biện pháp tương ứng trong thiết kế. Mỗi biện pháp đều có ca kiểm thử phủ định, tức ca thử cố tình vi phạm và kỳ vọng hệ thống từ chối.
 
 Bảng: Mô hình đe dọa rút gọn và biện pháp {#tab:stride}
-
-| Đe dọa | Điểm vào | Biện pháp | Ca kiểm thử |
-|---|---|---|---|
-| Giả mạo danh tính | đăng nhập | băm chậm, khóa tài khoản, giới hạn tốc độ, lỗi chung | NT-F |
-| Sửa dữ liệu, sổ cái | API, SQL | không có điểm cuối sửa, quyền CSDL, trigger, bút toán đảo | NT-E |
-| Chối bỏ thao tác | duyệt, tiền | audit cùng giao dịch, tách lập và duyệt | NT-D |
-| Lộ thông tin | đoán id, căn hoặc tòa khác | phạm vi 404, Policy, che dữ liệu cá nhân | NT-B, NT-C |
-| Từ chối dịch vụ | quét QR, đăng nhập | giới hạn tốc độ, một instance | NT-H |
-| Leo thang đặc quyền | gán vai trò | chỉ quản trị gán vai trò, ghi nhật ký, giữ quyền cuối | NT-A, NT-I |
-| Đánh cắp phiên, CSRF | cookie | cờ cookie, mã CSRF, kiểm Origin | NT-F |
-| Rò dữ liệu qua AI | gọi ngoài | L0 mặc định, kiểm payload, Kill Switch | NT-G |
-| Dùng lại mã QR | cổng | hạn, lượt, thu hồi, giảm lượt nguyên tử | NT-H |
-
-Bộ kiểm thử phân quyền (`npm run test:authz`) sinh ca từ ma trận hành động theo vai trò, với kỳ vọng được viết độc lập với mã, và là cổng bắt buộc của CI. Theo quyết định D-137, nhóm không chạy bộ kiểm thử đầy đủ trên máy cục bộ mà dùng job `checks` của CI làm cổng; kết quả các lần chạy trình bày ở Chương 7.
+| Đe dọa | Điểm vào | Biện pháp |
+|---|---|---|
+| Giả mạo danh tính | đăng nhập | băm mật khẩu chậm, khóa tài khoản, giới hạn tốc độ, thông báo lỗi chung |
+| Sửa dữ liệu, sổ cái | API, SQL | không có điểm cuối sửa, quyền cơ sở dữ liệu, trigger, bút toán đảo |
+| Chối bỏ thao tác | duyệt, tiền | nhật ký ghi cùng giao dịch, tách người lập và người duyệt |
+| Lộ thông tin | đoán định danh, căn hoặc tòa khác | trả 404 ngoài phạm vi, lọc trong truy vấn, che dữ liệu cá nhân |
+| Từ chối dịch vụ | quét QR, đăng nhập | giới hạn tốc độ |
+| Leo thang đặc quyền | gán vai trò | chỉ quản trị gán vai trò, ghi nhật ký, không cho gỡ quản trị viên cuối cùng |
+| Đánh cắp phiên, CSRF | cookie | thuộc tính cookie, mã CSRF, kiểm nguồn gốc |
+| Rò dữ liệu qua AI | gọi dịch vụ ngoài | tắt mặc định, bộ lọc nội dung, công tắc dừng AI |
+| Dùng lại mã QR | cổng ra vào | hạn dùng, số lượt, thu hồi, trừ lượt nguyên tử |
 
 ## Thiết kế các luồng nghiệp vụ tiêu biểu
 
-Các chức năng được chia thành tám nhóm G1 đến G8. Với mỗi nhóm, nhóm tác giả vẽ sơ đồ hoạt động (activity) và tuần tự (sequence) mức hệ thống theo mã đang chạy, cộng sơ đồ trạng thái cho các đối tượng có vòng đời. [@tab:groups] tóm tắt phạm vi từng nhóm và các hình được chọn đưa vào chương này.
+Các chức năng được chia thành tám nhóm theo nghiệp vụ. Mỗi nhóm có sơ đồ hoạt động và tuần tự mức hệ thống, cộng sơ đồ trạng thái cho đối tượng có vòng đời phức tạp. Mục này chọn những sơ đồ thể hiện rõ nhất các quyết định thiết kế; sơ đồ của nhóm chức năng AI nằm ở Chương 5.
 
-Bảng: Các nhóm chức năng G1 đến G8 và hình tiêu biểu {#tab:groups}
+### Cư trú, xe và thẻ
 
-| Nhóm | Phạm vi | Module | Hình trong chương |
-|---|---|---|---|
-| G1 | cư trú, căn hộ, xe và thẻ, tài khoản | `res`, `auth` | hoạt động duyệt quan hệ cư trú |
-| G2 | cấu hình, chỉ số nước, thông báo phí | `cfg`, `mtr`, `fee` | hoạt động phát hành thông báo phí |
-| G3 | thu tiền, công nợ, điều chỉnh, VietQR | `pay` | tuần tự và trạng thái thanh toán QR, tuần tự duyệt điều chỉnh |
-| G4 | phản ánh, sửa chữa, sự cố khẩn | `tkt` | hoạt động giao và xử lý phiếu việc |
-| G5 | bảo trì, QR ra vào | `mnt`, `qr` | tuần tự quét tại chốt, trạng thái yêu cầu chuyển đồ |
-| G6 | thông báo, tiện ích, Web Push | `ntf`, `amn` | tuần tự đặt tiện ích, trạng thái lượt đặt, tuần tự Web Push |
-| G7 | AI: phân loại, hỏi đáp, bất thường, OCR | `ai`, `mtr` | tuần tự gợi ý phân loại, trạng thái cờ bất thường |
-| G8 | nhật ký, báo cáo, lưu giữ dữ liệu | `ops`, `platform` | tuần tự báo cáo |
+Quan hệ cư trú quyết định quyền của cư dân trên toàn hệ thống, nên luồng lập và duyệt quan hệ được thiết kế chặt nhất. [@fig:uc02ad] mô tả luồng này. Bộ phận hành chính lập quan hệ ở trạng thái chờ duyệt; ngay ở bước này hệ thống kiểm tra xem căn hộ có chủ sở hữu khác trong cùng khoảng thời gian hay không.
 
-### G1: cư trú, xe và thẻ, tài khoản
+![Hoạt động duyệt hoặc từ chối quan hệ cư trú, người duyệt khác người lập](../../diagrams/detail/png/uc-02-ad.png){#fig:uc02ad}
 
-Quan hệ cư trú là trung tâm phụ thuộc của hệ thống, nên luồng lập và duyệt quan hệ được thiết kế chặt. Hành chính/CSKH lập quan hệ ở trạng thái chờ duyệt và hệ thống kiểm tra chồng thời gian chủ sở hữu; Trưởng hoặc phó Ban quản lý duyệt hoặc từ chối, và người duyệt phải khác người lập ([@fig:uc02ad]). Quan hệ chỉ có hiệu lực, và quyền truy cập của cư dân chỉ phát sinh, sau khi được duyệt.
+Trưởng hoặc phó ban quản lý xem hồ sơ rồi duyệt hoặc từ chối kèm lý do. Nút rẽ nhánh trên sơ đồ thể hiện điều kiện người duyệt khác người lập; nếu cùng một người, hệ thống từ chối thao tác. Chỉ sau khi được duyệt, quan hệ mới có hiệu lực và cư dân mới có quyền với căn hộ, nhờ vậy một hồ sơ nhập sai chưa thể tạo ra quyền truy cập.
 
-![Duyệt hoặc từ chối quan hệ cư trú, tách người lập và người duyệt](../../diagrams/detail/png/uc-02-ad.png){#fig:uc02ad}
+Khi một quan hệ kết thúc, một việc nền áp dụng thay đổi đúng vào ngày hiệu lực và phát sự kiện kết thúc cư trú. Các module khác phản ứng độc lập: mã QR của căn bị thu hồi, yêu cầu chuyển đồ đang chờ bị hủy, lượt đặt tiện ích bị hủy và hạn mức được trả lại. Đăng ký xe và cấp thẻ cũng đi qua bước duyệt tương tự. Bảo vệ chỉ tra cứu được thông tin xe ở mức tối thiểu để kiểm tra tại cổng và không thấy công nợ của căn.
 
-Khi một quan hệ kết thúc, một việc nền áp dụng thay đổi theo ngày hiệu lực và phát sự kiện `ResidencyEnded`. Các module khác phản ứng riêng: mã QR của căn bị thu hồi, yêu cầu chuyển đồ đang chờ chuyển sang hủy và lượt đặt tiện ích bị hủy kèm trả hạn mức. Việc đăng ký xe và cấp thẻ cũng đi qua bước duyệt tương tự, còn Bảo vệ chỉ được tra cứu xe ở mức tối thiểu và không thấy công nợ.
+### Chỉ số nước và thông báo phí
 
-### G2: cấu hình, chỉ số nước, thông báo phí
+Luồng tính phí có ba giai đoạn nối tiếp: ghi chỉ số, lập thông báo và phát hành. Ở giai đoạn đầu, kỹ thuật viên ghi chỉ số nước kèm ảnh đồng hồ. Hệ thống chặn bản ghi trùng và chặn chỉ số nhỏ hơn kỳ trước, trừ khi có biên bản thay đồng hồ; sau khi kiểm xong, kỳ được khóa và chỉ còn sửa được bằng đính chính có duyệt.
 
-Luồng thu phí có ba giai đoạn. Kỹ thuật ghi chỉ số nước kèm ảnh đồng hồ, hệ thống chặn bản ghi trùng và chỉ số nhỏ hơn kỳ trước (mã `READING_DECREASE`), và kỳ được khóa sau khi kiểm. Kế toán lập dự thảo thông báo phí theo nhóm căn bằng một việc nền, người kiểm phải khác người trình, và lô qua bước duyệt của Ban quản lý với bước Ban quản trị tùy chọn.
+Ở giai đoạn thứ hai, kế toán lập dự thảo thông báo phí cho cả tòa bằng một việc nền, vì việc tính phí cho hàng trăm căn không nên chạy trong một yêu cầu HTTP. Người kiểm phải khác người lập, rồi lô được trưởng hoặc phó ban quản lý duyệt, kèm bước duyệt của ban quản trị nếu cấu hình bật.
 
-Phát hành là bước chuyển lô đã duyệt thành khoản phải thu ([@fig:uc18ad]). Một việc nền ghi khoản phải thu và công bố thông báo phí cho cư dân trong ứng dụng; nội dung lô được gắn dấu vân tay nên thay đổi sau khi duyệt sẽ chặn phát hành (`BATCH_NOT_APPROVED`). Khi thiếu chỉ số của một căn, chính sách "giữ" để lại thông báo của căn đó ở trạng thái chờ, và Trưởng hoặc phó Ban quản lý phát hành lẻ sau khi bổ sung (D-170).
+Giai đoạn phát hành chuyển lô đã duyệt thành khoản phải thu, như [@fig:uc18ad] mô tả. Khi lô được duyệt, hệ thống lưu một dấu vân tay của nội dung lô; nếu nội dung đổi sau khi duyệt, việc phát hành bị chặn. Một việc nền ghi khoản phải thu cho từng dòng phí và công bố thông báo cho cư dân trong ứng dụng.
 
-![Phát hành lô thông báo phí bằng việc nền: ghi phải thu và công bố thông báo](../../diagrams/detail/png/uc-18-ad.png){#fig:uc18ad}
+![Hoạt động phát hành lô thông báo phí bằng việc nền: ghi khoản phải thu và công bố thông báo](../../diagrams/detail/png/uc-18-ad.png){#fig:uc18ad}
 
-### G3: thu tiền, công nợ và thanh toán VietQR
+Sơ đồ còn thể hiện nhánh xử lý khi một căn thiếu chỉ số nước. Thay vì chặn cả lô hay tính phí ước lượng, hệ thống giữ thông báo của riêng căn đó ở trạng thái chờ, phát hành phần còn lại, và cho phép trưởng hoặc phó ban quản lý phát hành lẻ sau khi bổ sung chỉ số. Cách này tránh để một căn thiếu dữ liệu làm chậm việc thu phí của cả tòa.
 
-Ghi thu thủ công là thao tác tiền chính của Kế toán và Thủ quỹ: hệ thống kiểm tra, cảnh báo trùng, phân bổ vào khoản phải thu và tạo biên nhận, trong một giao dịch có khóa theo kỳ và theo căn. Ngoài kênh thủ công còn có luồng thanh toán VietQR do cư dân tự khởi tạo, được thiết kế để tự gạch nợ khi tiền về ([@fig:pay01sq]). Cư dân tạo mã trên màn hình công nợ; hệ thống thay mã cũ cùng căn và kỳ, rồi trả số tiền, tài khoản và chuỗi VietQR.
+### Thu tiền, công nợ và thanh toán VietQR
 
-Khi ngân hàng báo có, nhà cung cấp gọi điểm cuối webhook. Máy chủ xác thực bằng khóa API hoặc chữ ký HMAC, lưu sự kiện vào `provider_event` với ràng buộc duy nhất theo mã giao dịch của nhà cung cấp, rồi đưa một việc `pay.gateway_match` vào hàng đợi. Việc này khớp sự kiện với `payment_intent`; khớp đúng căn và số tiền thì ghi thu, không khớp thì sự kiện vào hàng ngoại lệ để Kế toán xử lý. Chi tiết xác thực, đối soát và phạm vi mô phỏng nằm ở Chương 5.
+Ghi thu thủ công là thao tác tiền chính của kế toán và thủ quỹ. Hệ thống kiểm tra dữ liệu, cảnh báo nghi trùng, phân bổ số tiền vào các khoản phải thu theo thứ tự cũ trước và tạo biên nhận. Toàn bộ các bước này nằm trong một giao dịch có khóa theo căn hộ, nên hai người cùng ghi thu cho một căn không thể phân bổ trùng.
 
-![Tuần tự thanh toán VietQR: tạo mã, webhook, đối soát bằng việc nền](../../diagrams/detail/png/pay01-sq.png){#fig:pay01sq}
+Bên cạnh kênh thủ công, cư dân có thể tự thanh toán bằng chuyển khoản qua mã VietQR, và hệ thống được thiết kế để tự gạch nợ khi tiền về ([@fig:pay01sq]). Cư dân tạo mã trên màn hình công nợ; hệ thống thay thế mã cũ cùng căn và kỳ nếu có, rồi trả về số tiền, tài khoản nhận và chuỗi VietQR. Sơ đồ tuần tự cho thấy bước đối soát không chạy trong yêu cầu webhook mà được đẩy sang một việc nền.
 
-Lệnh thanh toán có vòng đời riêng ([@fig:pay01sd]). Cột trạng thái chỉ lưu `pending`, `paid` và `superseded`; hai trạng thái "đang chờ ngân hàng xác nhận" và "hết hạn 72 giờ" được suy ra từ thời điểm cư dân bấm "Tôi đã chuyển" và hạn của mã. Mã hết hạn vẫn có thể được ghi nhận nếu Kế toán ghi thu đúng căn và đúng số tiền.
+![Tuần tự thanh toán VietQR: tạo mã, nhận webhook và đối soát bằng việc nền](../../diagrams/detail/png/pay01-sq.png){#fig:pay01sq}
 
-![Vòng đời của payment_intent trong thanh toán VietQR](../../diagrams/detail/png/pay01-sd.png){#fig:pay01sd}
+Khi ngân hàng báo có, nhà cung cấp dịch vụ gọi webhook của hệ thống. Máy chủ xác thực lời gọi, lưu sự kiện với ràng buộc duy nhất theo mã giao dịch của nhà cung cấp, rồi xếp một việc đối soát vào hàng đợi. Việc đối soát so sự kiện với lệnh thanh toán: khớp đúng căn và số tiền thì ghi thu tự động, không khớp thì sự kiện được đưa vào danh sách ngoại lệ để kế toán xử lý. Cơ chế xác thực, các chế độ chạy và phạm vi đã kiểm chứng được trình bày ở Chương 5.
 
-Sai sót sau khi phát hành đi theo đường đề nghị điều chỉnh, đảo hoặc hoàn tiền thay vì sửa ([@fig:uc25sq]). Người duyệt thực hiện đề nghị; hệ thống ghi bút toán đối ứng và cập nhật trạng thái đề nghị trong cùng một giao dịch, rồi mới thông báo cho cư dân.
+Lệnh thanh toán có vòng đời riêng, thể hiện ở [@fig:pay01sd]. Cơ sở dữ liệu chỉ lưu ba trạng thái gốc là đang chờ, đã thanh toán và đã bị thay thế. Hai trạng thái mà cư dân nhìn thấy, «đang chờ ngân hàng xác nhận» và «đã hết hạn», được suy ra từ thời điểm cư dân bấm «Tôi đã chuyển» và hạn hiệu lực của mã. Thiết kế này tránh phải có việc nền cập nhật trạng thái hết hạn cho từng lệnh.
 
-![Duyệt và thực hiện đề nghị điều chỉnh: ghi bút toán trong cùng giao dịch](../../diagrams/detail/png/uc-25-sq.png){#fig:uc25sq}
+![Sơ đồ trạng thái của lệnh thanh toán VietQR](../../diagrams/detail/png/pay01-sd.png){#fig:pay01sd}
 
-### G4: phản ánh, sửa chữa, sự cố khẩn
+Sai sót sau khi phát hành được xử lý bằng đề nghị điều chỉnh, đảo hoặc hoàn tiền, không bằng sửa dữ liệu ([@fig:uc25sq]). Người lập tạo đề nghị kèm lý do; người duyệt, khác người lập, thực hiện đề nghị. Hệ thống ghi bút toán đối ứng và cập nhật trạng thái đề nghị trong cùng một giao dịch, sau đó mới gửi thông báo cho cư dân qua hàng đợi.
 
-Cư dân gửi phản ánh kèm ảnh; Hành chính/CSKH tiếp nhận, phân loại, gộp ticket trùng hoặc đóng ticket ngoài phạm vi. Ticket sau đó được giao cho người phụ trách và tạo phiếu việc (work order) cho Kỹ thuật, hoặc giao cho đơn vị ngoài; Ban quản lý kiểm tra bàn giao và cư dân xác nhận hoàn tất ([@fig:uc28ad]). Với đơn vị ngoài, hệ thống không tạo phiếu việc mà yêu cầu nhập biên bản nhà thầu của lần giao trước khi kiểm bàn giao, nếu thiếu trả 409 `CONTRACTOR_REPORT_REQUIRED` (D-169).
+![Tuần tự duyệt và thực hiện đề nghị điều chỉnh: ghi bút toán trong cùng giao dịch](../../diagrams/detail/png/uc-25-sq.png){#fig:uc25sq}
 
-![Phân công, xử lý phiếu việc và kiểm bàn giao, gồm nhánh đơn vị ngoài](../../diagrams/detail/png/uc-28-ad.png){#fig:uc28ad}
+### Phản ánh, sửa chữa và sự cố khẩn
 
-Ticket tự đóng nếu cư dân không xác nhận sau thời hạn; việc nền theo dõi hạn xử lý và cảnh báo quá hạn. Sự cố khẩn đi đường riêng: không qua AI, có người ứng cứu, nhật ký diễn biến chỉ thêm và quy tắc người đóng khác người xác nhận phục hồi.
+Cư dân gửi phản ánh kèm ảnh. Bộ phận hành chính tiếp nhận, phân loại, gộp các phản ánh trùng hoặc đóng phản ánh ngoài phạm vi. Phản ánh sau đó được giao cho kỹ thuật viên nội bộ qua phiếu việc, hoặc giao cho đơn vị bên ngoài; ban quản lý kiểm tra kết quả bàn giao và cư dân xác nhận hoàn tất. [@fig:uc28ad] mô tả luồng này.
 
-### G5: bảo trì, QR ra vào
+![Hoạt động phân công, xử lý phiếu việc và kiểm bàn giao, gồm nhánh đơn vị bên ngoài](../../diagrams/detail/png/uc-28-ad.png){#fig:uc28ad}
 
-Bảo trì định kỳ sinh việc từ kế hoạch được duyệt; Kỹ thuật quét QR của thiết bị để mở phiếu, chỉ khi được giao đúng thiết bị trong đúng ca. Phần ra vào có hai đối tượng: mã QR cho khách và shipper do cư dân tạo, và yêu cầu chuyển đồ hoặc thi công phải được duyệt mới cấp mã ([@fig:stmove]). Khi quan hệ cư trú kết thúc, yêu cầu đang chờ chuyển sang hủy.
+Sơ đồ có hai nhánh song song sau bước phân công. Ở nhánh nội bộ, hệ thống tạo phiếu việc và kỹ thuật viên cập nhật tiến độ trên điện thoại. Ở nhánh đơn vị bên ngoài, hệ thống không tạo phiếu việc vì nhà thầu không có tài khoản, mà yêu cầu ban quản lý nhập biên bản của nhà thầu trước khi kiểm bàn giao. Ràng buộc này bảo đảm mọi phản ánh giao ra ngoài đều có bằng chứng xử lý.
 
-![Vòng đời yêu cầu chuyển đồ và thi công](../../diagrams/detail/png/st-move-request.png){#fig:stmove}
+Phản ánh tự đóng nếu cư dân không xác nhận sau một thời hạn, và một việc nền theo dõi hạn xử lý để cảnh báo khi quá hạn. Sự cố khẩn như cháy, ngập hay mắc kẹt thang máy đi theo một luồng riêng. Luồng này không qua bước gợi ý của AI, có danh sách người ứng cứu, nhật ký diễn biến chỉ cho thêm và quy tắc người đóng hồ sơ khác người xác nhận đã khắc phục.
 
-Tại chốt, bảo vệ quét mã theo hai bước: bước kiểm tra chỉ đọc kết quả hợp lệ hay không và lý do, bước quyết định mới ghi nhận cho vào hoặc từ chối cùng khóa idempotency ([@fig:uc37sq]). Tách hai bước cho phép bảo vệ xem thông tin tối thiểu trước khi quyết định, và gửi lại cùng khóa khi mạng chập chờn không làm trừ lượt hai lần. Nhập bù sau mất mạng được đánh dấu riêng trong nhật ký quét. Cơ chế mã và quét được trình bày ở Chương 5.
+### Bảo trì và ra vào bằng mã QR
 
-![Tuần tự quét QR tại chốt: kiểm tra, quyết định và nhập bù](../../diagrams/detail/png/uc-37-sq.png){#fig:uc37sq}
+Bảo trì định kỳ sinh công việc từ kế hoạch đã duyệt. Mỗi thiết bị có một mã QR dán tại chỗ; kỹ thuật viên quét mã để mở phiếu, và hệ thống chỉ chấp nhận khi người quét được giao đúng thiết bị trong đúng ca. Thiết kế này dùng mã QR như bằng chứng kỹ thuật viên có mặt tại thiết bị.
 
-### G6: thông báo, tiện ích, Web Push
+Phần ra vào có hai đối tượng: mã QR cho khách và người giao hàng do cư dân tạo, và yêu cầu chuyển đồ hoặc thi công. Yêu cầu chuyển đồ cần được duyệt mới được cấp mã, và có vòng đời như [@fig:stmove]. Từ trạng thái chờ duyệt, yêu cầu có thể được duyệt, bị từ chối, bị cư dân hủy hoặc bị hệ thống hủy khi quan hệ cư trú của người yêu cầu kết thúc.
 
-Thông báo được soạn, duyệt (loại chung) và phát theo phạm vi tòa hoặc căn; thông báo khẩn không cần duyệt. Việc gửi qua kênh ngoài chạy bằng việc nền `ntf.deliver` có thử lại và hết hiệu lực, trong đó kênh ngoài thật sự là Web Push cho tin khẩn, phí và nhắc nợ (D-135). Nội dung đẩy luôn là văn bản chung, không chứa dữ liệu cá nhân ([@fig:webpush]).
+![Sơ đồ trạng thái của yêu cầu chuyển đồ và thi công](../../diagrams/detail/png/st-move-request.png){#fig:stmove}
 
-![Tuần tự Web Push: đăng ký thiết bị, thu hồi và gửi nội dung chung](../../diagrams/detail/png/fn-webpush-sq.png){#fig:webpush}
+Tại chốt, bảo vệ quét mã theo hai bước, như [@fig:uc37sq] minh họa. Bước kiểm tra chỉ đọc: hệ thống trả về mã hợp lệ hay không, lý do, hạn dùng và số lượt còn lại. Bước quyết định mới ghi nhận cho vào hoặc từ chối, kèm khóa chống ghi lặp.
 
-Đặt tiện ích là thao tác đồng bộ ([@fig:uc41sq]): máy chủ kiểm quy tắc của tiện ích, hạn mức theo căn và chống chồng khung giờ ngay tại cơ sở dữ liệu (`SLOT_TAKEN`, `CAPACITY_FULL`). Lượt đặt có vòng đời gồm chờ duyệt, xác nhận, hoàn tất, vắng mặt, từ chối và hủy ([@fig:stamen]); lượt chờ duyệt tới giờ mà chưa được duyệt tự hủy.
+![Tuần tự quét QR tại chốt: kiểm tra, quyết định và nhập bù khi mất mạng](../../diagrams/detail/png/uc-37-sq.png){#fig:uc37sq}
 
-![Tuần tự đặt tiện ích, chống chồng lịch phía máy chủ](../../diagrams/detail/png/uc-41-sq.png){#fig:uc41sq}
+Tách hai bước cho phép bảo vệ đối chiếu thông tin với người trước mặt rồi mới quyết định, và gửi lại cùng khóa khi mạng chập chờn không làm trừ lượt hai lần. Nếu mất mạng hoàn toàn, bảo vệ xử lý trên giấy rồi nhập bù, và bản ghi nhập bù được đánh dấu riêng.
 
-![Vòng đời lượt đặt tiện ích](../../diagrams/detail/png/st-amenity-booking.png){#fig:stamen}
+### Thông báo và tiện ích
 
-### G7: AI phân loại, hỏi đáp, bất thường, OCR
+Thông báo được soạn, duyệt (với thông báo chung) và phát theo phạm vi tòa hoặc căn hộ; thông báo khẩn được phát ngay không cần duyệt. Việc gửi qua kênh bên ngoài chạy bằng việc nền có thử lại, và kênh ngoài được dùng là thông báo đẩy trên trình duyệt cho tin khẩn, nhắc phí và cập nhật phản ánh. Nội dung đẩy luôn là văn bản chung, không chứa dữ liệu cá nhân; chi tiết được trình bày ở Chương 5.
 
-Bốn chức năng AI đều tuân theo ba quy tắc: chạy cục bộ, chỉ tư vấn, và luôn có đường thủ công khi AI tắt. Gợi ý phân loại ticket (A1) được lấy qua AI Gateway và quyết định cuối do điều phối viên lưu lại ([@fig:uc43sq]); ca khẩn không đi qua AI. Hỏi đáp nội quy (A2) truy hồi trên tài liệu đã duyệt và còn hiệu lực. Phát hiện bất thường chỉ số nước (A3) tạo cờ cần kiểm tra, mà cờ không phải kết luận rò rỉ ([@fig:stanom]). Đọc chỉ số bằng OCR chạy trên thiết bị và người dùng phải xác nhận. Thiết kế từng chức năng nằm ở Chương 5.
+Đặt tiện ích như sân tennis hay phòng sinh hoạt chung là thao tác đồng bộ, như [@fig:uc41sq] mô tả. Máy chủ kiểm quy tắc của tiện ích, hạn mức theo căn hộ và chống trùng khung giờ ngay trong cơ sở dữ liệu. Kết quả chỉ hiển thị sau khi máy chủ trả lời, để cư dân không thấy một lượt đặt «thành công» mà thực ra đã bị người khác lấy mất.
 
-![Tuần tự lấy gợi ý phân loại A1 qua AI Gateway và lưu quyết định của điều phối viên](../../diagrams/detail/png/uc-43-sq.png){#fig:uc43sq}
+![Tuần tự đặt tiện ích, chống trùng khung giờ phía máy chủ](../../diagrams/detail/png/uc-41-sq.png){#fig:uc41sq}
 
-![Vòng đời cờ bất thường chỉ số nước](../../diagrams/detail/png/st-anomaly-flag.png){#fig:stanom}
+Lượt đặt có các trạng thái chờ duyệt, đã xác nhận, hoàn tất, vắng mặt, bị từ chối và đã hủy. Lượt chờ duyệt mà tới giờ sử dụng vẫn chưa được duyệt sẽ tự hủy, để khung giờ không bị giữ vô thời hạn.
 
-### G8: nhật ký, báo cáo, lưu giữ dữ liệu
+### Nhật ký, báo cáo và lưu giữ dữ liệu
 
-Báo cáo đọc từ các view chuyên dụng (tuổi nợ, phản ánh còn mở, bảo trì còn mở, thất thoát nước, bất thường chỉ số, lượt quét QR) bằng vai trò `sa_report`; xuất CSV cũng được ghi nhật ký ([@fig:uc50sq]). Dữ liệu quá hạn lưu giữ được dọn bằng việc nền `retention.sweep` chạy dưới vai trò `sa_retention`, vai trò chỉ có quyền đánh dấu xóa tệp quá hạn. Nhật ký quét QR và ảnh đồng hồ giữ 12 tháng, giá trị cố định trong mã và được chấp nhận là hạn chế (D-164).
+Báo cáo đọc từ các view chuyên dụng như tuổi nợ, phản ánh và bảo trì còn mở, thất thoát nước hay lượt quét QR, bằng vai trò chỉ có quyền đọc các view đó. Việc xuất tệp CSV cũng được ghi nhật ký, vì đây là một lối dữ liệu đi ra khỏi hệ thống.
 
-![Tuần tự đọc báo cáo từ view và xuất CSV có ghi nhật ký](../../diagrams/detail/png/uc-50-sq-baocao.png){#fig:uc50sq}
+Dữ liệu quá hạn lưu giữ được dọn bằng một việc nền chạy dưới vai trò chỉ có quyền đánh dấu xóa tệp quá hạn. Nhật ký quét QR và ảnh đồng hồ được giữ 12 tháng. Thời hạn này hiện được đặt cố định trong mã, trong khi yêu cầu ban đầu là một giá trị cấu hình được; nhóm ghi nhận đây là một hạn chế.
 
 ## Thiết kế giao diện
 
-Giao diện là ứng dụng web đáp ứng (responsive) và có thể cài như PWA, dùng chung một mã nguồn React cho mọi vai trò. Mục này trình bày nguyên tắc thiết kế, bản đồ vai trò, quy ước màn hình, cơ chế PWA và ngoại tuyến, cuối cùng là hướng thị giác.
+Giao diện là ứng dụng web đáp ứng, dùng chung một mã nguồn React cho mọi vai trò.
 
-### Nguyên tắc và bản đồ vai trò
+### Nguyên tắc và tổ chức theo vai trò
 
-Giao diện chỉ là tiện lợi; quyền quyết định ở máy chủ. Menu và nút ẩn theo vai trò để giảm nhầm lẫn, nhưng mọi trả lời 403 và 404 vẫn phải hiển thị đúng. Mọi màn hình ghi nhận hành động đều đi qua một điểm cuối đã khai trong hợp đồng API, và không có nút sửa hay xóa giao dịch, nhật ký, thông báo phí đã phát hành. Các chức năng AI phải dùng được khi AI tắt.
+Nguyên tắc đầu tiên của giao diện là giao diện chỉ phục vụ sự tiện lợi, còn quyền được quyết định ở máy chủ. Menu và nút được ẩn theo vai trò để người dùng không bị rối, nhưng giao diện vẫn phải hiển thị đúng khi máy chủ trả 403 hay 404. Không có nút sửa hay xóa giao dịch, nhật ký và thông báo phí đã phát hành, và mọi chức năng có AI phải dùng được khi AI tắt.
 
-Thiết bị chủ đạo được chọn theo công việc. Cư dân, Bảo vệ và Kỹ thuật dùng điện thoại nên thiết kế ưu tiên di động (từ 360 px, chữ tối thiểu 16 px, vùng chạm tối thiểu 48 px, Bảo vệ và Kỹ thuật chữ 18 px). Ban quản lý, Kế toán, Thủ quỹ, Hành chính, Quản trị hệ thống và đại diện Ban quản trị dùng máy tính nên thiết kế ưu tiên màn hình rộng (từ 1280 px). [@tab:roles] ghi khu vực màn hình của từng vai trò.
+Thiết bị chủ đạo được chọn theo công việc. Cư dân, bảo vệ và kỹ thuật viên dùng điện thoại nên giao diện của họ ưu tiên di động: rộng từ 360 px, chữ tối thiểu 16 px, vùng chạm tối thiểu 48 px. Các vai trò văn phòng làm việc trên màn hình rộng từ 1280 px với bảng dữ liệu nhiều cột.
 
-Bảng: Khu vực màn hình theo vai trò {#tab:roles}
-
-| Vai trò | Thiết bị chủ đạo | Khu vực chính |
-|---|---|---|
-| Cư dân | di động | trang chủ, phí và nợ, phản ánh, QR và tiện ích, thêm |
-| Hành chính/CSKH | máy tính | hồ sơ căn và cư dân, xe và thẻ, ticket, thông báo, duyệt chuyển đồ và tiện ích, tài liệu hỏi đáp |
-| Trưởng/phó Ban quản lý | máy tính | hộp việc chờ duyệt, duyệt tài chính và cấu hình, sự cố, báo cáo, nhật ký |
-| Đại diện Ban quản trị | máy tính, máy tính bảng | bảng tổng hợp, bước duyệt của Ban quản trị khi bật; không xem dữ liệu cá nhân chi tiết |
-| Kế toán, Thủ quỹ | máy tính | kỳ phí, thông báo phí dự thảo, ghi thu, công nợ, điều chỉnh |
-| Kỹ thuật | di động | việc của tôi, quét QR thiết bị, chỉ số nước, cờ bất thường |
-| Bảo vệ | di động | chốt, quét QR, nhập bù, tra cứu xe, nhật ký chốt |
-| Quản trị hệ thống | máy tính | tài khoản và vai trò, cấu hình, loại phí, tiện ích, trạng thái AI |
-
-Sau đăng nhập, máy chủ trả vai trò và các căn có quan hệ hiệu lực để giao diện chọn khung (shell) tương ứng. Người có nhiều vai trò, ví dụ nhân viên cũng là cư dân, chọn vào với tư cách nào từ một bộ chọn.
+Cư dân làm việc với trang chủ, phí và nợ, phản ánh, mã QR và tiện ích; kỹ thuật viên với danh sách việc, quét QR và chỉ số nước; bảo vệ với chốt và nhật ký ra vào. Các vai trò văn phòng có hộp việc chờ duyệt, hồ sơ, thu tiền, báo cáo và quản trị. Sau đăng nhập, máy chủ trả về vai trò và căn hộ đang cư trú để giao diện chọn khung màn hình, và người có nhiều vai trò chọn bối cảnh làm việc bằng một bộ chọn.
 
 ### Quy ước màn hình dùng chung
 
-Các màn hình chia sẻ một số quy ước. Mọi danh sách có bốn trạng thái: đang tải, rỗng kèm gợi ý hành động, lỗi theo mã lỗi của API và có dữ liệu. Trạng thái nghiệp vụ dùng cùng bộ nhãn (dự thảo, chờ duyệt, đã duyệt, đã phát hành, đã thay thế, từ chối, đã đảo), luôn kèm chữ chứ không chỉ dùng màu. Hành động cần lý do, như từ chối, đảo hay hạ mức sự cố, dùng chung một hộp thoại có ô lý do bắt buộc.
+Mọi danh sách trong hệ thống có bốn trạng thái: đang tải, rỗng kèm gợi ý hành động, lỗi hiển thị theo mã lỗi của API, và có dữ liệu. Trạng thái nghiệp vụ dùng chung một bộ nhãn như dự thảo, chờ duyệt, đã duyệt, đã phát hành, đã thay thế, từ chối và đã đảo; nhãn luôn có chữ, không chỉ phân biệt bằng màu. Các hành động cần lý do như từ chối, đảo hay hạ mức sự cố dùng chung một hộp thoại có ô lý do bắt buộc.
 
-Thao tác ghi tiền, quét QR và đặt tiện ích là đồng bộ: nút bị khóa khi đang gửi và kết quả chỉ hiện sau khi máy chủ trả lời. Mỗi lần mở biểu mẫu sinh một `Idempotency-Key`, và gửi lại do lỗi mạng dùng đúng khóa đó. Một lệnh ghi được xem là chưa rõ kết quả khi hết thời gian chờ, mất kết nối hoặc nhận lỗi 5xx; giao diện không gọi trạng thái này là "chưa ghi" mà cho thử lại cùng khóa hoặc đối soát bằng cách đọc nhật ký.
+Thao tác ghi tiền, quét QR và đặt tiện ích được thiết kế đồng bộ: nút bị khóa khi đang gửi và kết quả chỉ hiện sau khi máy chủ trả lời. Mỗi lần mở biểu mẫu sinh một khóa chống ghi lặp, và khi gửi lại do lỗi mạng giao diện dùng đúng khóa đó. Khi hết thời gian chờ, mất kết nối hoặc nhận lỗi máy chủ, giao diện không khẳng định lệnh «chưa được ghi» mà báo kết quả chưa rõ, cho phép thử lại với cùng khóa hoặc kiểm tra lại trong lịch sử.
 
-Khi phiên hết hạn, hộp thoại đăng nhập mở ngay trên màn hình đang dùng. Dữ liệu biểu mẫu chưa gửi chỉ nằm trong bộ nhớ trang và gắn với người ban đầu: nếu một người khác đăng nhập, dữ liệu của người trước bị xóa và không bao giờ được gửi. Giao diện không đưa dữ liệu cá nhân vào URL và không lưu dữ liệu cá nhân ở `localStorage` hay bộ nhớ đệm của service worker.
+Khi phiên hết hạn, hộp thoại đăng nhập mở ngay trên màn hình đang dùng; dữ liệu chưa gửi chỉ nằm trong bộ nhớ trang và bị xóa nếu người khác đăng nhập. Giao diện không đưa dữ liệu cá nhân vào URL hay bộ nhớ cục bộ của trình duyệt.
 
 ### PWA và hoạt động khi mất mạng
 
-Ứng dụng có manifest và service worker viết tay, chỉ đăng ký ở bản production tại `/sw.js`. Service worker dùng danh sách cho phép sinh lúc build gồm HTML, JavaScript, CSS, phông chữ, manifest và biểu tượng; các yêu cầu API, tệp, lệnh ghi và URL có tham số truy vấn không đi qua bộ nhớ đệm. API trả `Cache-Control: no-store`, và HTML luôn ghim theo phiên bản để không trộn HTML mới với tệp chạy cũ.
+Ứng dụng có tệp mô tả (manifest) và một service worker [@ref:w2-sw] do nhóm tự viết. Service worker chỉ lưu đệm phần vỏ của ứng dụng gồm HTML, JavaScript, CSS, phông chữ và biểu tượng, theo một danh sách sinh ra lúc build. Các yêu cầu tới API, tệp đính kèm và mọi lệnh ghi không đi qua bộ nhớ đệm, và API trả tiêu đề cấm lưu đệm, để người dùng không bao giờ thấy số dư hay trạng thái cũ.
 
-Hệ thống không có hàng đợi ngoại tuyến tự gửi lại lệnh ghi (NFR-13). Khi mất mạng, một băng báo ngoại tuyến hiện lên và khóa các điều khiển ghi, kiểm tra kết nối lại bằng thăm dò `/api/v1/health`; chỉ khi thăm dò thành công nút ghi mới mở lại. Thao tác ở chốt bảo vệ khi mất mạng được xử lý bằng nhập bù thủ công có đánh dấu, không đồng bộ tự động, vì tự gửi lại một lệnh có thể làm mất ranh giới giữa các lần quét thực tế.
+Nhóm quyết định không xây hàng đợi ngoại tuyến tự gửi lại lệnh ghi khi có mạng trở lại. Với một hệ thống có thao tác tiền và quét cổng, tự gửi lại một lệnh cũ có thể ghi sai thời điểm hoặc xung đột với thao tác người khác đã làm trong lúc mất mạng. Khi mất mạng, một băng thông báo hiện lên và các nút ghi bị khóa; ứng dụng kiểm tra lại kết nối định kỳ và chỉ mở lại nút ghi khi máy chủ phản hồi. Riêng tại chốt bảo vệ, thao tác trong lúc mất mạng được xử lý bằng nhập bù thủ công có đánh dấu.
 
 ### Hướng thị giác và chuyển động
 
-Hướng thị giác hiện hành là kiểu biên tập ấm (quyết định D-168, thay hướng "vận hành tĩnh" của D-114). Bảng màu gồm nền giấy kem `#f4f1ea`, mực nâu `#2b2118` và điểm nhấn đất nung `#b5532e`, được định nghĩa thành các token trong `apps/web/src/ui/tokens.css`. Tiêu đề dùng Cormorant Garamond, thân văn bản, biểu mẫu và bảng dùng Be Vietnam Pro; cả hai phông được tự lưu trữ qua gói `@fontsource` và không gọi dịch vụ ngoài. Góc bo nhỏ (2 px), nền phẳng với viền mảnh, thanh bên màu mực tối trên mọi trang sau đăng nhập.
+Giao diện theo phong cách biên tập ấm: nền màu giấy kem, chữ màu mực nâu và màu nhấn đất nung. Các màu được định nghĩa thành biến thiết kế (design token) dùng chung, nên đổi màu chỉ cần sửa một nơi. Tiêu đề dùng phông có chân Cormorant Garamond, còn thân văn bản, biểu mẫu và bảng dùng Be Vietnam Pro, một phông thiết kế cho tiếng Việt; cả hai phông được lưu trữ cùng ứng dụng, không tải từ dịch vụ bên ngoài.
 
-Độ tương phản được đo theo WCAG 2.1 mức AA [@ref:w2-wcag]: chữ mực trên nền giấy đạt 13,96, chữ phụ trên nền giấy 5,63, chữ nhấn đậm trên nền giấy 6,01 và chữ trắng trên nền nhấn 4,95, đều trên ngưỡng 4,5. Trạng thái nghiệp vụ dùng màu kèm chữ. Chuyển động theo bộ token thời lượng từ 80 ms cho phản hồi nhấn đến 350 ms cho tấm trượt, chỉ dùng `transform` và `opacity`, không làm động số tiền hay biểu đồ, và có chế độ giảm chuyển động theo cài đặt của hệ điều hành. Phần chuyển động hiện được hiện thực bằng CSS; nhóm chưa đo tốc độ khung hình trên thiết bị thật nên không nêu số liệu hiệu năng.
+Độ tương phản của các cặp chữ và nền chính đạt mức AA của WCAG 2.1 [@ref:w2-wcag], tức từ 4,5 trở lên. Chuyển động được dùng tiết chế, không áp dụng cho số tiền và biểu đồ, và tắt khi hệ điều hành bật chế độ giảm chuyển động.
 
 ## Tiểu kết
 
-Chương này đã chuyển các yêu cầu của Chương 3 thành thiết kế. Kiến trúc nguyên khối theo module với một PostgreSQL, triển khai bằng Docker Compose trên một máy chủ ảo, phù hợp với nguồn lực hai người và vẫn giữ được ranh giới module bằng kiểm tra phụ thuộc trong CI. Cơ sở dữ liệu 78 bảng đặt các bất biến quan trọng nhất ở tầng dữ liệu: sổ cái và nhật ký chỉ thêm, chống chồng khung giờ, phạm vi theo tòa. Hợp đồng API với 222 thao tác, Policy từ chối mặc định, tách người lập và người duyệt cùng nhật ký ghi trong giao dịch tạo thành lớp bảo vệ ở tầng ứng dụng.
+Chương này đã chuyển yêu cầu của Chương 3 thành thiết kế. Kiến trúc nguyên khối theo module với một PostgreSQL giữ được giao dịch đơn giản cho nghiệp vụ tài chính và phù hợp với nguồn lực của nhóm, trong khi ranh giới module vẫn được kiểm tra tự động.
 
-Tám nhóm chức năng G1 đến G8 đều có luồng tiêu biểu, và giao diện được thiết kế theo vai trò, theo thiết bị và theo nguyên tắc kết quả ghi chỉ hiện sau khi máy chủ trả lời. Các giải pháp công nghệ nằm ngoài khung CRUD, gồm AI Gateway và các chức năng AI, quét QR, thanh toán VietQR với đối soát, hàng đợi việc, Web Push và sao lưu, được trình bày ở Chương 5.
+Bất biến quan trọng nhất nằm ở cơ sở dữ liệu; hợp đồng API thống nhất, Policy từ chối mặc định, tách người lập và người duyệt tạo thành lớp bảo vệ thứ hai ở tầng ứng dụng.
+
+Một số phần vượt khỏi khung tạo, đọc, sửa, xóa thông thường: các chức năng AI, mã QR, thanh toán VietQR, việc nền, thông báo đẩy và sao lưu. Chương 5 trình bày các giải pháp này.

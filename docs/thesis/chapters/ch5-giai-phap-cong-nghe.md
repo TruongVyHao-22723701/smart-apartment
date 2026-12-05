@@ -1,178 +1,184 @@
 <!--
-Dàn ý chương 5 (W2). Nguồn: ADR §1.2-1.5, §2, §6; docs/reports/a1-evaluation-v0.1.md, apps/api/src/modules/ai/kb/evaluation.md,
-docs/analysis/a3-evaluation-v0.1.md, docs/evaluation/ocr-synthetic-v0.1.md, docs/poc/poc-06-qr-v0.1.md, docs/evaluation/demo-03-04-qr-v0.1.md,
-ops/deploy/README.md §9 và §11, ops/backup/, D-050/D-098/D-122/D-135/D-139/D-164/D-167; mã apps/api/src/modules/{ai,qr,pay,ntf},
-apps/api/src/platform/jobs, apps/web/src/features/meter/ocr, apps/web/src/pwa/worker.js (đối chiếu 05/12/2026).
-5.1 AI Gateway và Global AI Kill Switch
-5.2 Các chức năng AI: A1, A2, A3, OCR
-5.3 QR ra vào và QR thiết bị
-5.4 Thanh toán VietQR và cổng SePay
-5.5 Hàng đợi việc nền trên PostgreSQL
-5.6 Web Push
-5.7 Sao lưu và khôi phục
-5.8 Tiểu kết
+Dàn ý chương 5. Nguồn: kiến trúc đã duyệt (phần AI), docs/reports/a1-evaluation-v0.1.md, apps/api/src/modules/ai/kb/evaluation.md,
+docs/analysis/a3-evaluation-v0.1.md, docs/evaluation/ocr-synthetic-v0.1.md, docs/reports/online-test-0512.md,
+ops/deploy/README.md, ops/backup/; mã apps/api/src/modules/{ai,qr,pay,ntf}, apps/api/src/platform/jobs,
+apps/web/src/features/meter/ocr, apps/web/src/pwa/worker.js.
+Mỗi giải pháp: vấn đề → cách làm → lý do chọn → giới hạn.
 -->
 
 # Giải pháp công nghệ
 
-Chương 4 trình bày kiến trúc, cơ sở dữ liệu, API và phân quyền của hệ thống. Chương này đi vào các giải pháp công nghệ có độ phức tạp riêng: cổng AI và công tắc dừng khẩn cấp, bốn chức năng AI, QR ra vào, thanh toán VietQR, hàng đợi việc nền, Web Push, cùng sao lưu và khôi phục. Với mỗi giải pháp, nhóm nêu vấn đề cần giải quyết, cách làm, lý do chọn và giới hạn còn lại. Số đo chi tiết thuộc Chương 7, nên chương này chỉ nhắc kết quả khi cần để đánh giá việc chọn thiết kế.
+Chương 4 đã trình bày kiến trúc, cơ sở dữ liệu, API và phân quyền của hệ thống. Chương này đi vào những giải pháp có độ phức tạp riêng: cổng AI và công tắc dừng khẩn cấp, bốn chức năng AI, mã QR ra vào, thanh toán VietQR, hàng đợi việc nền, thông báo đẩy, cùng sao lưu và khôi phục. Với mỗi giải pháp, chương nêu vấn đề cần giải quyết, cách làm, lý do chọn và giới hạn còn lại.
 
-Mọi giải pháp dưới đây tuân theo ba ràng buộc đã được phê duyệt từ đầu dự án. Thứ nhất, hệ thống chỉ chạy trên một máy chủ với một cơ sở dữ liệu PostgreSQL, không dùng Redis, Kafka hay Kubernetes. Thứ hai, dữ liệu cư dân và ảnh không được gửi tới dịch vụ AI bên ngoài (D-022), và toàn bộ dữ liệu của hệ thống đang chạy là dữ liệu tổng hợp. Thứ ba, các chức năng hỗ trợ bằng AI chỉ đưa ra gợi ý, người có thẩm quyền vẫn là bên quyết định.
+Các giải pháp đều chịu ba ràng buộc chung. Hệ thống chạy trên một máy chủ với một cơ sở dữ liệu PostgreSQL, không dùng thêm hạ tầng hàng đợi hay bộ nhớ đệm riêng. Dữ liệu cá nhân và ảnh của cư dân không được gửi tới dịch vụ AI bên ngoài, và toàn bộ dữ liệu của hệ thống đang chạy là dữ liệu tổng hợp. Cuối cùng, chức năng AI chỉ đưa ra gợi ý, còn người có thẩm quyền quyết định.
 
-## AI Gateway và Global AI Kill Switch
+## Cổng AI và công tắc dừng khẩn cấp
 
-### Vấn đề và quyết định thiết kế
+Hệ thống có bốn chức năng dùng AI: phân loại phản ánh, hỏi đáp nội quy, phát hiện bất thường chỉ số nước và đọc chỉ số đồng hồ từ ảnh. Mục này trình bày cách bốn chức năng được kiểm soát tập trung trước khi đi vào từng chức năng.
 
-Hệ thống có bốn chức năng AI: A1 phân loại phản ánh, A2 hỏi đáp FAQ, A3 phát hiện bất thường chỉ số nước và A4 đọc chỉ số đồng hồ bằng nhận dạng ký tự quang học (OCR). Nếu mỗi chức năng tự gọi mô hình, các quy tắc về quyền, dữ liệu cá nhân và tắt khẩn cấp sẽ bị lặp lại và dễ lệch nhau. Vì vậy ADR-P06 quy định mọi lần chạy AI đi qua một điểm duy nhất là AI Gateway, và mô-đun gọi AI không được tự nhập một thư viện mạng hay SDK nào.
+### Vấn đề và hướng thiết kế
 
-Ba chính sách nền tảng được phê duyệt cho cổng này. AI cục bộ là mặc định. Mô hình ngôn ngữ lớn (LLM) bên ngoài nằm ở mức L0, tức tắt, và theo D-122 chỉ được phép bật như tùy chọn với dữ liệu tổng hợp đã che tên, số điện thoại và số căn. Công tắc dừng toàn cục (Global AI Kill Switch) luôn có hiệu lực cao nhất. Tại thời điểm viết, hệ thống chưa cài adapter LLM bên ngoài nào; nhánh này chỉ tồn tại như một cổng đóng.
+Nếu mỗi chức năng tự gọi mô hình của mình, các quy tắc về quyền, dữ liệu cá nhân, ca khẩn cấp và tắt khẩn cấp sẽ bị lặp lại ở bốn nơi và dễ lệch nhau. Một lỗi ở một chức năng cũng khó được dừng nhanh. Vì vậy nhóm thiết kế một cổng AI (AI Gateway) làm điểm duy nhất mà mọi lần chạy AI ở máy chủ phải đi qua, và các module gọi AI không được tự mở kết nối mạng hay nhập bộ công cụ của nhà cung cấp nào.
 
-### Thứ tự kiểm tra khi chạy
+Cổng áp dụng ba chính sách. AI cục bộ, chạy ngay trên máy chủ hoặc thiết bị của người dùng, là mặc định. Mô hình ngôn ngữ lớn (LLM) bên ngoài tắt theo mặc định; thiết kế chỉ cho phép bật như một tùy chọn với dữ liệu tổng hợp đã che tên, số điện thoại và số căn, và ở phiên bản hiện tại chưa có thành phần nào gọi ra dịch vụ bên ngoài. Công tắc dừng toàn cục có hiệu lực cao hơn mọi cờ khác.
 
-Mỗi lần chạy đi qua sáu bước theo thứ tự cố định, thể hiện ở mã nguồn của `GatewayService` và ở [@fig:ar08]. Bước đầu là kiểm tra Policy trên hành động thật của người dùng; bị từ chối thì dừng, chưa nạp dữ liệu nào. Bước hai kiểm tra công tắc dừng: nếu đang dừng, lần chạy bị từ chối bằng mã `AI_STOPPED` và được ghi trạng thái `refused_kill_switch`; nếu cờ của riêng chức năng đang tắt thì bỏ qua. Chỉ sau đó cổng mới nạp ngữ cảnh, trong đó Policy mức đối tượng vẫn áp dụng (FR-AI-09).
+### Trình tự xử lý một lần chạy
 
-Bước bốn loại các ca khẩn cấp ra khỏi AI hoàn toàn (FR-AI-03, FR-EMG-01), dù người gọi yêu cầu gì. Bước năm chọn nhánh: nhánh cục bộ là mặc định; nhánh ngoài bị chặn ở L0, được ghi `blocked_by_guard`, và lần chạy tiếp tục cục bộ. Bước sáu gọi mô hình cục bộ với thời hạn chờ; kết quả sai định dạng, lỗi hoặc quá hạn đều trả về một giá trị dự phòng để luồng thủ công tiếp tục. Mọi lỗi của chính cổng, chẳng hạn cờ hỏng hoặc cơ sở dữ liệu lỗi, khiến lần chạy bị từ chối, vì cổng không gọi mô hình khi còn nghi ngờ.
+Mỗi lần chạy AI đi qua một chuỗi bước cố định, như [@fig:aigateway]. Bước đầu kiểm quyền của người dùng trên hành động thật, và nếu bị từ chối thì chưa dữ liệu nào được nạp. Bước hai kiểm công tắc dừng toàn cục và cờ của từng chức năng. Bước ba mới nạp ngữ cảnh, trong đó quyền trên từng đối tượng vẫn được áp dụng, nên AI không đọc được dữ liệu mà người gọi không được đọc.
 
-![Kiến trúc AI Gateway: Policy, Kill Switch, PayloadGuard, nhánh cục bộ và nhánh ngoài đóng](../../architecture/diagrams/ar-08.html){#fig:ar08}
+![Trình tự xử lý một lần chạy AI qua cổng AI, các nhánh từ chối đều đưa về thao tác thủ công](../figures/w2-ai-gateway.svg){#fig:aigateway}
 
-Kết quả của mô hình luôn được coi là chưa tin cậy cho đến khi hàm kiểm tra của bên gọi chấp nhận. Đầu vào đến mô hình có cấu trúc và có ranh giới rõ, không nối văn bản tự do vào câu lệnh. Bộ lọc PayloadGuard dò các mẫu như số điện thoại trước khi dữ liệu có thể rời nhánh cục bộ; vì nhánh ngoài đang đóng nên bộ lọc này là lớp chặn dự phòng, chưa phải đường dữ liệu đang chạy. Nhật ký sử dụng (`ai_usage_log`) ghi trạng thái từng lần chạy, gồm `ok`, `error`, `timeout`, `blocked_by_guard`, `refused_kill_switch` và `below_threshold`, nên việc tắt hay chặn đều có dấu vết.
+Bước bốn loại các ca khẩn cấp ra khỏi AI hoàn toàn, vì chậm trễ hoặc phân loại sai một sự cố cháy hay ngập có hậu quả nghiêm trọng. Bước năm chọn nhánh xử lý, trong đó nhánh bên ngoài hiện luôn bị chặn. Bước sáu gọi mô hình cục bộ với thời hạn chờ. Kết quả sai định dạng, lỗi hoặc quá hạn đều trả về một giá trị dự phòng để người dùng tiếp tục làm thủ công.
 
-### Kill Switch và quyền điều khiển
+Nguyên tắc chung của cổng là khi có nghi ngờ thì không gọi mô hình: cờ cấu hình hỏng hay cơ sở dữ liệu lỗi đều dẫn tới từ chối. Kết quả của mô hình được coi là chưa tin cậy cho đến khi hàm kiểm tra của chức năng gọi chấp nhận. Đầu vào đưa cho mô hình có cấu trúc rõ ràng, không ghép văn bản tự do của người dùng vào câu lệnh. Nhật ký sử dụng AI ghi trạng thái từng lần chạy, kể cả bị chặn hay bị từ chối, nên có thể kiểm tra về sau.
 
-Công tắc dừng giải quyết tình huống một chức năng AI hành xử sai và quản trị cần dừng ngay mà không phải triển khai lại. Theo D-050, việc kích hoạt thuộc về Quản trị hệ thống hoặc Trưởng hay Phó Ban quản lý (BQL), còn việc hủy kích hoạt chỉ thuộc về Quản trị hệ thống và phải kèm lý do. Các cờ AI cục bộ và cờ LLM bên ngoài cũng chỉ Quản trị hệ thống được sửa. Sự bất đối xứng này có chủ ý: dừng phải dễ và nhanh, còn bật lại phải có người chịu trách nhiệm kỹ thuật. Mọi thao tác đều được ghi vào nhật ký kiểm toán.
+### Công tắc dừng toàn cục
 
-Trạng thái công tắc được đọc từ cơ sở dữ liệu ở mỗi lần gọi, không có bộ nhớ đệm, nên một tiến trình khác thấy thay đổi ngay khi giao dịch hoàn tất. Các route điều khiển (`ai.control.*`) không bị công tắc chặn, vì nếu chặn thì không ai hủy được trạng thái dừng. D-050 là quyết định của người dùng nhưng SRS chưa có yêu cầu chức năng cho công tắc, nên điểm này được ghi nhận như một đề nghị thay đổi riêng.
+Công tắc dừng giải quyết tình huống một chức năng AI hành xử sai và cần dừng ngay mà không chờ triển khai lại. Quyền kích hoạt thuộc về quản trị hệ thống hoặc trưởng, phó ban quản lý. Quyền bật lại chỉ thuộc về quản trị hệ thống và phải kèm lý do. Sự bất đối xứng này là chủ ý: dừng phải dễ và nhanh, còn bật lại phải do người chịu trách nhiệm kỹ thuật. [@fig:killswitchad] mô tả hai luồng.
 
-![Hoạt động bật và tắt Kill Switch theo vai trò](../../diagrams/detail/png/fn-killswitch-ad.png){#fig:killswitchad}
+![Hoạt động bật và tắt công tắc dừng AI theo vai trò](../../diagrams/detail/png/fn-killswitch-ad.png){#fig:killswitchad}
 
-Giới hạn của giải pháp là mô hình cục bộ cho A1 là một bộ phân loại tự cài đặt, không phải mô hình ngôn ngữ; cổng chỉ trừu tượng hóa việc gọi qua `LocalAiProvider`. Điều này đủ cho phạm vi đồ án, nhưng kiến trúc cổng chưa được kiểm chứng với một LLM thực.
+Trạng thái công tắc được đọc từ cơ sở dữ liệu ở mỗi lần gọi, không lưu đệm, nên thay đổi có hiệu lực ngay sau khi giao dịch hoàn tất. Các thao tác điều khiển công tắc không bị chính công tắc chặn, nếu không sẽ không ai bật lại được. Mọi lần bật, tắt và đổi cờ đều được ghi vào nhật ký thao tác. Giới hạn của giải pháp là cổng mới được kiểm chứng với các mô hình nhỏ chạy cục bộ, chưa với một mô hình ngôn ngữ lớn thật.
 
 ## Các chức năng AI
 
-### A1: gợi ý phân loại phản ánh
+Bốn chức năng AI được chọn vì gắn với những việc lặp lại trong vận hành chung cư. Mỗi chức năng được so với một phương pháp đơn giản hơn (baseline) trên dữ liệu tổng hợp, để biết AI có thực sự thêm giá trị. Số liệu chi tiết và cách đo được trình bày ở Chương 7; mục này chỉ nêu những kết quả cần để đánh giá lựa chọn thiết kế.
 
-Người tiếp nhận phản ánh phải gán nhóm sự cố và mức ưu tiên cho từng ticket, và nhầm nhóm làm việc đến sai đội. A1 gợi ý nhóm trong chín nhóm (như điện, nước, thang máy, tiếng ồn) và mức ưu tiên `high` hoặc `normal`. A1 không bao giờ gợi ý mức `urgent` (BR-753), và dưới ngưỡng tin cậy thì không hiển thị gợi ý (FR-AI-05).
+### Gợi ý phân loại phản ánh
 
-Mô hình là hồi quy logistic trên đặc trưng TF-IDF, viết tay, huấn luyện tất định và chạy cục bộ không cần gói ngoài. Nhóm chọn cách này thay cho một mô hình ngôn ngữ vì ba lý do: không cần gửi văn bản của cư dân đi đâu, chạy được trên máy chủ 2 vCPU và 4 GB, và cùng dữ liệu cho cùng kết quả nên kiểm thử lặp lại được. Cảnh báo khẩn của A1 là hợp của cảnh báo từ khóa và bộ dò học máy, nên AI chỉ thêm cảnh báo, không bao giờ bỏ cảnh báo của quy tắc từ khóa (FR-AI-03).
+Người tiếp nhận phải gán nhóm sự cố và mức ưu tiên cho từng phản ánh, và gán nhầm nhóm làm việc đến sai đội. Chức năng gợi ý một trong chín nhóm sự cố, như điện, nước, thang máy hay tiếng ồn, kèm mức ưu tiên cao hoặc thường. Chức năng không bao giờ gợi ý mức khẩn cấp, và khi độ tin cậy dưới ngưỡng thì không hiển thị gợi ý nào. Luồng lấy gợi ý và lưu quyết định được thể hiện ở [@fig:uc43sq].
 
-Trên tập thử tổng hợp 90 câu, macro-F1 của A1 là 0,839 so với 0,407 của baseline từ khóa, và recall ca khẩn là 80,0% so với 73,3% (chi tiết ở Chương 7). Dữ liệu do một người soạn và gán nhãn, nên số đo có thể lạc quan và không cho phép suy ra hiệu quả trên phản ánh thật. Ngưỡng tin cậy mặc định là một đề xuất cấu hình, và nhóm không chỉnh nó theo tập thử.
+![Tuần tự lấy gợi ý phân loại qua cổng AI và lưu quyết định của người điều phối](../../diagrams/detail/png/uc-43-sq.png){#fig:uc43sq}
 
-### A2: hỏi đáp dựa trên FAQ đã duyệt
+Mô hình là hồi quy logistic trên đặc trưng TF-IDF, tức trọng số theo tần suất từ, do nhóm tự cài đặt. Nhóm chọn cách này thay cho một mô hình ngôn ngữ vì ba lý do: văn bản của cư dân không rời khỏi máy chủ, mô hình chạy được trên máy chủ 2 vCPU, 4 GB, và cùng dữ liệu huấn luyện cho cùng kết quả nên kiểm thử lặp lại được. Cảnh báo khẩn là hợp của bộ từ khóa và bộ phát hiện học máy, nên mô hình chỉ có thể thêm cảnh báo, không bỏ được cảnh báo của quy tắc từ khóa.
 
-Cư dân thường hỏi lại những câu giống nhau về hồ bơi, giờ sử dụng hay rác tái chế. A2 trả lời bằng cách trích đoạn từ các bài FAQ do BQL soạn và duyệt, không sinh văn bản mới. Mỗi bài có phiên bản và ngày hiệu lực, việc soạn và duyệt tách người (maker và checker), và A2 chỉ đọc các bản đã duyệt còn hiệu lực trong phạm vi tòa nhà của người hỏi.
+Trên tập thử tổng hợp 90 câu, mô hình đạt macro-F1 0,839 so với 0,407 của baseline từ khóa, và tỉ lệ phát hiện ca khẩn 80,0% so với 73,3%. Dữ liệu do một người soạn và gán nhãn nên kết quả có thể lạc quan và không cho phép suy ra hiệu quả trên phản ánh thật. Gợi ý của mô hình và quyết định của người được lưu riêng, nên khi có dữ liệu thật có thể đo mức độ đồng ý.
 
-Truy xuất dùng tìm kiếm toàn văn của PostgreSQL với cấu hình `simple`, nên không cần dịch vụ tìm kiếm riêng. Khi không đủ căn cứ, A2 từ chối thay vì đoán, và các câu về công nợ, thông tin căn hộ hay pháp lý được chuyển sang BQL. A2 không có đường đọc dữ liệu công nợ hay người ở, không gọi AI bên ngoài và không tự tạo ticket. Đây là thiết kế phòng thủ: bộ từ khóa chặn có thể từ chối nhầm một câu hỏi chung, và nhóm chấp nhận cái giá đó để không làm lộ dữ liệu căn khác.
+### Hỏi đáp nội quy
 
-Phép đo trên 14 câu cho thấy truy xuất toàn văn chưa hơn baseline từ khóa (Recall@5 là 5/6 so với 6/6), vì cấu hình `simple` giữ dấu nên không tìm ra câu viết không dấu như `ho boi`. Điều kiện cứng là không rò dữ liệu căn khác đạt trên cả hai bộ truy xuất. Nhóm ghi kết quả này như một hạn chế của A2; truy xuất toàn văn chưa cải thiện chất lượng so với baseline.
+Cư dân thường hỏi lặp lại những câu giống nhau về hồ bơi, giờ sử dụng tiện ích hay phân loại rác. Chức năng hỏi đáp trả lời bằng cách trích đoạn từ các bài hỏi đáp do ban quản lý soạn và duyệt, không sinh văn bản mới. Mỗi bài có phiên bản và ngày hiệu lực, người soạn khác người duyệt, và chức năng chỉ đọc các bản đã duyệt còn hiệu lực trong tòa của người hỏi. [@fig:faqad] mô tả luồng trả lời.
 
-![Hoạt động hỏi đáp FAQ của A2](../../diagrams/detail/png/fn-faq-ad.png){#fig:faqad}
+![Hoạt động hỏi đáp nội quy: truy hồi trên tài liệu đã duyệt hoặc chuyển ban quản lý](../../diagrams/detail/png/fn-faq-ad.png){#fig:faqad}
 
-### A3: phát hiện bất thường chỉ số nước
+Việc truy hồi dùng tìm kiếm toàn văn có sẵn của PostgreSQL nên không cần thêm dịch vụ tìm kiếm. Khi không đủ căn cứ, chức năng từ chối trả lời thay vì đoán. Câu hỏi về công nợ, thông tin căn hộ hay pháp lý được chuyển sang ban quản lý. Chức năng không có đường nào đọc dữ liệu công nợ hay người ở. Bộ lọc này có thể từ chối nhầm một câu hỏi chung, và nhóm chấp nhận điều đó để không có nguy cơ lộ dữ liệu của căn khác.
 
-Chỉ số nước tăng vọt hoặc bằng không kéo dài thường là rò rỉ hoặc hỏng đồng hồ, và kỹ thuật viên cần biết sớm. A3 kết hợp quy tắc cứng (số 0 kéo dài từ hai kỳ trở lên, nhảy từ ba lần trung bình trượt) với z-score từ 3 trở lên trên cửa sổ 12 kỳ, và chỉ chạy khi có tối thiểu 6 kỳ lịch sử. A3 chỉ phát hiện mức tăng bất thường. Quy tắc chỉ số giảm đã được mô-đun đo đếm chặn từ đầu bằng trạng thái `rejected`, nên A3 không lặp lại.
+Phép đo trên 14 câu cho thấy tìm kiếm toàn văn chưa tốt hơn baseline từ khóa: nó tìm đúng tài liệu cho 5 trên 6 câu có đáp án, còn baseline đạt cả 6. Nguyên nhân là cấu hình tìm kiếm hiện giữ dấu tiếng Việt, nên không khớp được câu gõ không dấu như «ho boi». Cả hai cách đều không để lộ dữ liệu của căn khác. Bỏ dấu khi lập chỉ mục là hướng cải thiện trước mắt.
 
-Trên chuỗi tổng hợp 200 căn và 24 kỳ, A3 phát hiện đủ 83 trên 83 sự cố có nhãn, so với 31 của baseline tăng trên 200 phần trăm. Đổi lại precision của A3 là 0,75 so với 1,00, và nguồn cảnh báo giả chính là các căn trống, vì A3 chưa biết tình trạng cư trú. Dữ liệu do chính nhóm sinh nên kết quả chỉ chứng minh mã chạy đúng thiết kế. Hướng giảm cảnh báo giả là đọc trạng thái cư trú qua cổng của mô-đun cư trú, việc này cần một quyết định riêng.
+### Phát hiện bất thường chỉ số nước
 
-### A4: OCR đọc chỉ số trên thiết bị
+Chỉ số nước tăng vọt, hoặc bằng không trong nhiều kỳ, thường là dấu hiệu rò rỉ hoặc hỏng đồng hồ. Chức năng kết hợp hai quy tắc cứng, gồm chỉ số bằng không từ hai kỳ liên tiếp và mức dùng nhảy lên từ ba lần trung bình trượt, với phép đo độ lệch chuẩn (z-score) từ 3 trở lên trên cửa sổ 12 kỳ. Chức năng chỉ chạy khi căn hộ có ít nhất 6 kỳ lịch sử. Kết quả là một cờ cần kiểm tra, với vòng đời như [@fig:stanom].
 
-Nhập chỉ số bằng tay chậm và hay nhầm chữ số. Chức năng OCR cho phép người dùng chụp ảnh đồng hồ để hệ thống gợi ý số. Theo D-022, ảnh đồng hồ không được gửi ra dịch vụ ngoài, nên nhóm chạy `tesseract.js` [@ref:w2-tesseract] ngay trong trình duyệt, với engine, tệp WebAssembly và dữ liệu ngôn ngữ tự phục vụ cùng nguồn gốc với ứng dụng. Chính sách bảo mật nội dung (CSP) của máy chủ chặn mọi yêu cầu ra ngoài nguồn gốc, và bộ chấm điểm chạy dưới đúng CSP này.
+![Sơ đồ trạng thái của cờ bất thường chỉ số nước](../../diagrams/detail/png/st-anomaly-flag.png){#fig:stanom}
 
-Máy chủ không lưu gợi ý hay độ tin cậy của OCR, chỉ nhận chỉ số cuối cùng mà người dùng đã xác nhận. Cờ `feature_ocr` mặc định tắt (D-139), và chức năng chỉ đọc phần nguyên của số, bỏ các bánh số thập phân. Kết quả luôn qua bước người xác nhận.
+Nhóm chọn phương pháp thống kê thay cho mô hình học máy phức tạp vì mỗi căn chỉ có ít điểm dữ liệu và kỹ thuật viên cần hiểu vì sao một căn bị gắn cờ. Trên chuỗi tổng hợp 200 căn trong 24 kỳ, chức năng phát hiện đủ 83 trên 83 sự cố có nhãn, trong khi baseline «tăng trên 200%» chỉ phát hiện 31. Đổi lại, độ chính xác của cảnh báo là 0,75 so với 1,00 của baseline, và cảnh báo giả chủ yếu đến từ các căn bỏ trống. Dữ liệu do nhóm tự sinh nên kết quả chủ yếu chứng minh mã chạy đúng thiết kế. Hướng giảm cảnh báo giả là cho chức năng biết tình trạng cư trú của căn.
 
-Trên bộ 100 ảnh tổng hợp giữ riêng, OCR khớp đúng 97 ảnh, với thời gian trung vị khoảng 1,4 giây trên máy phát triển (số đầy đủ ở Chương 7). Một ảnh sai vẫn có độ tin cậy 87, gần mức trung vị của ảnh đúng, nên độ tin cậy không đủ để bỏ bước xác nhận. Kết quả này chỉ là đánh giá trên ảnh tổng hợp, chưa có ảnh thực địa, và chưa đo trên điện thoại.
+### Đọc chỉ số đồng hồ bằng OCR
 
-## QR ra vào và QR thiết bị
+Nhập chỉ số bằng tay chậm và dễ nhầm chữ số. Chức năng nhận dạng ký tự quang học (OCR) cho phép kỹ thuật viên chụp ảnh đồng hồ và nhận gợi ý chỉ số. Vì ảnh không được gửi ra dịch vụ bên ngoài, nhóm chạy thư viện `tesseract.js` [@ref:w2-tesseract] ngay trong trình duyệt, với bộ nhận dạng và dữ liệu ngôn ngữ được phục vụ từ chính máy chủ của ứng dụng. Chính sách bảo mật nội dung (CSP) của máy chủ chặn mọi yêu cầu ra ngoài nguồn gốc của ứng dụng.
 
-### Vấn đề và mô hình mã
+Máy chủ không lưu gợi ý hay độ tin cậy, chỉ nhận chỉ số cuối cùng đã được người dùng xác nhận. Chức năng tắt theo mặc định và chỉ đọc phần nguyên của số. Trên bộ 100 ảnh tổng hợp dành riêng cho việc chấm, OCR đọc đúng 97 ảnh, thời gian trung vị khoảng 1,4 giây trên máy phát triển. Một ảnh đọc sai vẫn có độ tin cậy 87, gần mức trung vị của ảnh đọc đúng, nên độ tin cậy không đủ để bỏ bước người xác nhận. Kết quả mới có trên ảnh tổng hợp, chưa đo trên ảnh chụp thực địa và trên điện thoại.
 
-Hệ thống cần ba loại mã QR: mã khách và mã chuyển đồ cho cổng ra vào, và mã gắn thiết bị để kỹ thuật viên chứng minh có mặt khi làm việc bảo trì. Rủi ro chung là mã bị đoán, bị chép hoặc dùng lại. Nhóm đặt các quy tắc: mã chứa ít nhất 128 bit ngẫu nhiên (BR-741), cơ sở dữ liệu chỉ lưu giá trị băm SHA-256 của mã, và mã thiết bị chỉ hiển thị một lần khi tạo.
+## Mã QR ra vào và mã QR thiết bị
 
-Mã thông thường lấy từ 16 byte ngẫu nhiên của hệ điều hành, mã hóa base64url thành 22 ký tự. Với mã khách và mã giao hàng, nhóm dùng HMAC-SHA256 có phân tách miền trên người gọi, khóa Idempotency-Key và thời điểm tạo, rồi cắt còn 128 bit. Cách này cho phép dựng lại đúng mã khi cùng một yêu cầu được gửi lại, nên bảng idempotency không phải giữ mã gốc, trong khi mã vẫn không đoán được nếu không có khóa. Thời điểm tạo ngăn một khóa idempotency dùng lại sau 24 giờ sinh ra cùng mã.
+Hệ thống dùng mã QR cho khách và người giao hàng, cho việc chuyển đồ, thi công, và cho thiết bị cần bảo trì. Mục này trình bày cách sinh mã, cách quét và giới hạn trên thiết bị thật.
+
+### Sinh mã an toàn
+
+Rủi ro chung của mã QR là bị đoán, bị chụp lại hoặc dùng lại. Mỗi mã chứa ít nhất 128 bit ngẫu nhiên, cơ sở dữ liệu chỉ lưu giá trị băm SHA-256, và mã thiết bị chỉ hiển thị một lần khi tạo. Nếu cơ sở dữ liệu bị lộ, kẻ tấn công cũng không dựng lại được mã để qua cổng.
+
+Mã thông thường được sinh từ 16 byte ngẫu nhiên của hệ điều hành. Riêng mã khách và mã giao hàng được tính bằng HMAC-SHA256, một hàm băm có khóa bí mật, trên người tạo, khóa chống ghi lặp và thời điểm tạo, rồi cắt còn 128 bit. Nhờ vậy khi cư dân gửi lại đúng một yêu cầu do mạng lỗi, máy chủ dựng lại được đúng mã đã cấp mà không phải lưu mã gốc, còn người không có khóa bí mật thì không đoán được.
 
 ### Quét hai bước và xử lý đồng thời
 
-Cổng ra vào chia việc quét thành hai bước: kiểm tra (`check`) rồi quyết định (`decide`). Bảo vệ thấy hạn, lượt còn lại và cổng ở bước một, rồi mới xác nhận cho vào hoặc từ chối kèm lý do ở bước hai. Hai bước có hai nhóm giới hạn tốc độ riêng, để một lần quét đầy đủ không tiêu hai lượt trong cùng một hạn mức. Khi hai bảo vệ xác nhận cùng lúc một mã còn một lượt, hệ thống bảo đảm đúng một lần thành công (SC-204, kiểm bằng kịch bản DEMO-04).
+Tại cổng, bảo vệ quét mã theo hai bước kiểm tra và quyết định, như sơ đồ tuần tự [@fig:uc37sq] ở Chương 4. Hai bước có giới hạn tốc độ riêng, nên một lượt quét đầy đủ không bị tính hai lần. Khi hai bảo vệ cùng xác nhận một mã chỉ còn một lượt, việc trừ lượt được thực hiện nguyên tử trong cơ sở dữ liệu nên đúng một người thành công; tình huống này có trong kịch bản kiểm thử ở Chương 7.
 
-Chiều ra vẫn được ghi nhận kể cả khi mã đã hết lượt vào. Khi mất mạng, bảo vệ nhập bù sự việc sau đối soát; dòng nhật ký mang nhãn nhập bù, có hai mốc thời gian và không trừ lượt, trong giới hạn mặc định 72 giờ về trước. Với mã thiết bị, việc quét phải đúng người được giao, đúng thiết bị và trong ca làm việc, nếu không bị từ chối và ghi `qr.asset_denied`. Khi mã hỏng, kỹ thuật viên nhập mã thiết bị và ảnh, và hệ thống gắn nhãn ngoại lệ chờ BQL xác nhận.
-
-![Lược đồ tiến trình quét QR tại cổng](../../diagrams/detail/png/uc-45-sq.png){#fig:uc45sq}
+Chiều ra vẫn được ghi nhận dù mã đã hết lượt vào, để nhật ký phản ánh đúng ai đã rời đi. Khi mất mạng, bảo vệ nhập bù sau khi có mạng lại; bản ghi được gắn nhãn nhập bù, lưu cả thời điểm thực tế và thời điểm nhập, và chỉ cho nhập trong 72 giờ. Với mã thiết bị, hệ thống chỉ chấp nhận người được giao đúng thiết bị trong ca làm việc. Khi mã dán trên thiết bị bị hỏng, kỹ thuật viên nhập mã thiết bị kèm ảnh, và lần làm việc đó được đánh dấu ngoại lệ chờ ban quản lý xác nhận.
 
 ### Quét bằng camera và giới hạn
 
-Phía thiết bị, trang quét dùng giao diện `BarcodeDetector` của trình duyệt khi có, và kiểm tra hỗ trợ định dạng `qr_code` bằng `getSupportedFormats()` chứ không đoán theo tên trình duyệt [@ref:w2-mdn-barcode]. Khi thiếu hỗ trợ, trang hiện rõ và cho nhập mã bằng tay. D-101 cho phép cài thêm `zxing-wasm` bản 3.1.5 với tệp `.wasm` tự phục vụ, nhưng chỉ khi iPhone thử thiếu `BarcodeDetector`; chưa có bằng chứng từ thiết bị nên gói này chưa được cài. Camera chỉ mở sau thao tác người dùng, và track được dừng khi trang ẩn hoặc rời đi.
+Trên thiết bị, trang quét dùng giao diện nhận dạng mã vạch có sẵn của trình duyệt (`BarcodeDetector`) và hỏi trình duyệt xem có hỗ trợ định dạng QR hay không thay vì đoán theo tên trình duyệt [@ref:w2-mdn-barcode]. Khi không hỗ trợ, trang báo rõ và cho nhập mã bằng tay. Camera chỉ mở sau khi người dùng bấm, và dừng ngay khi rời trang. Cách làm này không cần thêm thư viện giải mã, nhưng một số trình duyệt, đặc biệt trên iPhone, có thể không hỗ trợ giao diện này. Nhóm chưa nghiệm thu việc quét trên thiết bị thật, nên đây là hạn chế cần kiểm chứng trước khi đưa vào sử dụng.
 
-Nhật ký quét QR và ảnh đồng hồ được xóa sau 12 tháng tính theo giờ Việt Nam; tác vụ dọn chỉ có quyền đọc và xóa. Hạn này nằm cố định trong mã, trong khi SRS ghi là giá trị cấu hình. Người dùng chấp nhận lệch này ngày 02/12/2026 (D-164) và nhóm ghi vào hạn chế. PoC giải mã trên thiết bị thật (PoC-6) chưa được nghiệm thu: mã và trang thử đã có, nhưng chưa có số đo trên iPhone hay Android thật.
+## Thanh toán VietQR và đối soát tự động
 
-## Thanh toán VietQR và cổng SePay
+Cư dân cần trả phí bằng chuyển khoản, còn ban quản lý cần biết khoản tiền nào trả cho căn nào mà không phải dò sao kê và nhập tay. Mục này trình bày cách hệ thống tạo mã thanh toán, nhận báo có và các chế độ chạy.
 
-### Vấn đề và hướng chọn
+### Tạo mã thanh toán
 
-Cư dân cần trả phí bằng chuyển khoản, và BQL cần đối soát khoản nhận với khoản phải thu mà không nhập tay từng giao dịch. Nhóm chọn VietQR cho phía cư dân và SePay, tức dịch vụ báo biến động số dư qua webhook, cho phía đối soát. Quyết định D-167 đặt nguyên tắc về chuỗi VietQR: nó được sinh ở máy chủ bằng bộ mã QR đã có trong dự án với mức sửa lỗi L, không dùng dịch vụ tạo ảnh QR của bên thứ ba, vì dịch vụ đó sẽ nhìn thấy số tài khoản và số tiền.
+Nhóm chọn chuẩn VietQR cho phía cư dân và SePay, một dịch vụ báo biến động số dư qua webhook, cho phía đối soát. Chuỗi VietQR được sinh ngay tại máy chủ của hệ thống, không dùng dịch vụ tạo ảnh QR của bên thứ ba, vì dịch vụ đó sẽ nhìn thấy số tài khoản và số tiền. Mỗi lệnh thanh toán có một mã nội dung chuyển khoản riêng và hết hạn sau 72 giờ theo mặc định. Cư dân chuyển khoản kèm mã đó, và hệ thống dùng mã để biết khoản tiền thuộc lệnh nào. [@fig:pay01ad] mô tả toàn bộ luồng từ lúc tạo mã đến khi gạch nợ.
 
-Mỗi yêu cầu thanh toán có một mã thanh toán gắn tiền tố `SA` và hết hạn sau 72 giờ theo cấu hình mặc định. Cư dân chuyển khoản kèm mã đó; khi ngân hàng báo tiền vào, SePay gọi webhook của hệ thống và bước khớp tự động ghi nhận khoản thanh toán.
+![Hoạt động thanh toán VietQR: tạo mã, chuyển khoản, nhận báo có, gạch nợ tự động hoặc đưa vào ngoại lệ](../../diagrams/detail/png/pay01-ad.png){#fig:pay01ad}
 
-### Webhook, tính lặp và khớp giao dịch
+### Nhận báo có và khớp giao dịch
 
-Webhook không có phiên đăng nhập và không có CSRF, nên được xác thực bằng khóa API trong tiêu đề `Authorization` hoặc chữ ký HMAC-SHA256 trong `X-SePay-Signature`. Mỗi sự kiện được lưu vào bảng `provider_event` với ràng buộc duy nhất trên mã giao dịch của nhà cung cấp, nên một webhook gửi lại không sinh bản ghi thứ hai. Việc khớp không chạy ngay trong yêu cầu webhook: sự kiện được xếp vào hàng đợi với khóa chống trùng `pay.gateway_match:<id>`, rồi job `pay.gateway_match` khớp với khoản phải thu, phân bổ thanh toán theo FR-PAY-02 và ghi kiểm toán.
+Webhook do bên ngoài gọi vào nên không có phiên đăng nhập; hệ thống xác thực nó bằng khóa API hoặc chữ ký HMAC-SHA256. Mỗi sự kiện được lưu với ràng buộc duy nhất theo mã giao dịch của nhà cung cấp, nên khi nhà cung cấp gửi lại, hệ thống không ghi hai lần. Việc khớp không chạy ngay trong yêu cầu webhook mà được xếp vào hàng đợi, rồi một việc nền khớp sự kiện với lệnh thanh toán, phân bổ vào khoản phải thu và ghi nhật ký.
 
-Tách bước nhận khỏi bước khớp làm webhook trả lời nhanh và cho phép thử lại bằng hàng đợi mà không mất sự kiện. Khóa chống trùng ở mức thanh toán (`gw:<nhà cung cấp>:<mã giao dịch>`) là lớp bảo vệ thứ hai. Giao dịch không khớp được, ví dụ do thiếu tài khoản hệ thống `system.payment_gateway`, rơi vào hàng ngoại lệ để BQL xử lý tay, không bị bỏ. Tài khoản hệ thống đó do seed tạo, bị vô hiệu hóa và không có vai trò, nên không ai đăng nhập được bằng nó.
+Tách bước nhận khỏi bước khớp giúp webhook trả lời nhanh và cho phép thử lại mà không mất sự kiện. Khóa chống ghi lặp ở mức giao dịch thu là lớp bảo vệ thứ hai chống ghi hai lần. Khoản không khớp được, chẳng hạn chuyển thiếu tiền, được đưa vào danh sách ngoại lệ để kế toán xử lý, không bị bỏ qua. Giao dịch tự động được ghi dưới một tài khoản hệ thống không đăng nhập được và không có vai trò, nên nhật ký phân biệt rõ khoản do máy ghi và khoản do người ghi.
 
-![Hoạt động thanh toán VietQR và đối soát](../../diagrams/detail/png/pay01-ad.png){#fig:pay01ad}
+### Các chế độ chạy và phạm vi đã kiểm chứng
 
-### Ba chế độ và trạng thái thực tế
+Hệ thống có ba chế độ, như [@tab:paymodes]. Chế độ giả lập là mặc định và cho phép diễn tập toàn bộ luồng mà không liên quan tới ngân hàng. Chế độ dùng tiền thật phải bật thêm một công tắc trong ứng dụng và mỗi lệnh bị giới hạn số tiền, mặc định 50.000 đồng, để một lỗi cấu hình không gây thiệt hại lớn.
 
-Cấu hình `PAYMENT_PROVIDER` có ba giá trị. Chế độ `mock` là mặc định: cư dân vẫn tạo được QR, và Quản trị hệ thống dùng màn giả lập thay ngân hàng. Chế độ `sepay_sandbox` dùng công cụ mô phỏng của SePay với tiền giả. Chế độ `sepay_live` dùng tiền thật, phải bật thêm một công tắc trong ứng dụng, và mỗi yêu cầu bị giới hạn bởi `PAYMENT_LIVE_CAP_VND`, mặc định 50.000 đồng. Khi chạy ở chế độ `mock`, webhook SePay bị bỏ qua và ghi cảnh báo.
+Bảng: Ba chế độ của cổng thanh toán {#tab:paymodes}
+| Chế độ | Nguồn báo có | Tiền | Điều kiện bật |
+|---|---|---|---|
+| Giả lập (mặc định) | màn hình giả lập của quản trị hệ thống | không có | không cần |
+| Thử nghiệm SePay | công cụ mô phỏng của SePay | giả | cấu hình khóa thử nghiệm |
+| Vận hành SePay | biến động tài khoản thật | thật | cấu hình, công tắc trong ứng dụng, giới hạn mỗi lệnh |
 
-Về trạng thái thực tế: webhook SePay thật, sandbox và Live chưa được chạy thử trên môi trường trực tuyến. Các phần này mới được kiểm bằng kiểm thử API (chữ ký, khớp, ngoại lệ) và kịch bản e2e DEMO-09 ở chế độ `mock`. Việc bật Live phụ thuộc vào tài khoản SePay do người dùng tự mở.
+Ở thời điểm viết, luồng giả lập đã được kiểm thử trên môi trường trực tuyến, gồm cả trường hợp chuyển thiếu rơi vào ngoại lệ. Phần xác thực chữ ký và khớp giao dịch được kiểm bằng kiểm thử tự động. Webhook thật từ SePay, cả thử nghiệm lẫn vận hành, chưa được kiểm chứng trên môi trường trực tuyến.
 
 ## Hàng đợi việc nền trên PostgreSQL
 
-### Lựa chọn và cơ chế
+Nhiều việc không nên chạy trong yêu cầu của người dùng: đối soát thanh toán, lập và phát hành thông báo phí, nhắc nợ, gửi thông báo, dọn dữ liệu quá hạn. Mục này trình bày cách hệ thống xử lý các việc đó mà không thêm hạ tầng mới.
 
-Hệ thống có nhiều việc chạy nền: khớp thanh toán, nhắc nợ, chốt kỳ, dọn log, gửi thông báo và các tác vụ định kỳ. Ràng buộc không dùng Redis hay hệ thống hàng đợi riêng nên nhóm tự xây hàng đợi trên bảng `job_queue` của PostgreSQL, với lợi ích là việc xếp hàng có thể nằm trong cùng giao dịch với dữ liệu nghiệp vụ. Mô-đun làm việc qua một cổng trừu tượng `JobQueuePort`, nên có thể thay bằng công cụ khác nếu quy mô tăng.
+### Cơ chế nhận việc và thử lại
 
-Worker nhận việc bằng truy vấn `FOR UPDATE SKIP LOCKED`, nên nhiều worker hay nhiều tiến trình không giành cùng một dòng và không chờ nhau [@ref:w2-pg-skip-locked]. Một việc có thể mang khóa chống trùng `dedupe_key` (tối đa 150 ký tự) với ràng buộc duy nhất, nên xếp hàng hai lần chỉ tạo một việc. Khi lỗi, việc được thử lại với thời gian chờ bằng min(30 giây nhân 2 mũ (n trừ 1), 1 giờ) cộng tối đa 10 phần trăm nhiễu ngẫu nhiên, và tối đa 5 lần thử theo mặc định. Nhiễu tránh việc nhiều job lỗi cùng lúc thử lại đồng thời.
+Hàng đợi là một bảng trong PostgreSQL. Lợi ích chính là việc xếp hàng nằm trong cùng giao dịch với dữ liệu nghiệp vụ: nếu thao tác bị hủy thì việc cũng không tồn tại, và nếu thao tác thành công thì việc chắc chắn được ghi. Một hệ thống hàng đợi tách rời không bảo đảm được điều này nếu không thêm cơ chế đồng bộ.
 
-### Lịch chạy theo khe thời gian
+Bộ thực thi nhận việc bằng truy vấn `FOR UPDATE SKIP LOCKED`, nên nhiều tiến trình không giành cùng một dòng và không phải chờ nhau [@ref:w2-pg-skip-locked]. Một việc có thể mang khóa chống trùng, nên xếp hàng hai lần chỉ tạo một việc. Khi lỗi, việc được thử lại sau khoảng chờ tăng gấp đôi, bắt đầu từ 30 giây, tối đa 1 giờ và cộng một độ lệch ngẫu nhiên, mặc định tối đa 5 lần. Độ lệch ngẫu nhiên tránh nhiều việc lỗi cùng lúc lại thử lại cùng lúc. Mỗi trình xử lý được viết sao cho chạy lại không gây ghi lặp.
 
-Bộ lập lịch khai báo lịch trong mã, không dùng biểu thức cron, theo giờ Việt Nam. Mỗi lần kiểm tra, nó xếp vào hàng đợi khe đến hạn gần nhất của mỗi lịch, với khóa chống trùng dạng `cron:<loại>:<khe>`. Hệ quả có chủ ý: nếu hai tiến trình cùng chạy bộ lập lịch, hoặc khe đã xong, thì không phát sinh việc mới; nếu máy bị dừng, khi chạy lại hệ thống chỉ bù khe mới nhất, không bù hết các khe đã lỡ. Dữ liệu việc mang theo khe để trình xử lý biết kỳ nào mình đang phục vụ.
+### Lịch chạy định kỳ
 
-Worker và bộ lập lịch chạy ngay trong tiến trình `api`, không có dịch vụ thứ hai trong Compose. Cách này đơn giản và đủ cho một máy chủ, nhưng nghĩa là việc nặng cạnh tranh tài nguyên với yêu cầu web. Nếu cần, việc tách worker ra một tiến trình riêng là thay đổi triển khai chứ không đổi mã nghiệp vụ.
+Các việc định kỳ được khai báo trong mã theo giờ Việt Nam. Mỗi lần kiểm tra, bộ lập lịch xếp vào hàng đợi lượt đến hạn gần nhất của mỗi lịch, với khóa chống trùng gắn loại việc và lượt chạy. Hai tiến trình cùng chạy bộ lập lịch vì thế không sinh việc trùng. Khi máy chủ bị dừng rồi chạy lại, hệ thống chỉ bù lượt gần nhất, không chạy dồn mọi lượt đã lỡ.
 
-## Web Push
+Bộ thực thi và bộ lập lịch chạy trong cùng tiến trình với API. Cách này đơn giản và đủ cho một máy chủ nhỏ, nhưng việc nặng sẽ cạnh tranh tài nguyên với yêu cầu của người dùng. Do mã nghiệp vụ chỉ làm việc qua một giao diện hàng đợi, việc tách bộ thực thi ra tiến trình riêng hoặc thay bằng công cụ khác là thay đổi về triển khai.
 
-### Phạm vi và nguyên tắc riêng tư
+## Thông báo đẩy trên web
 
-Thông báo trong ứng dụng chỉ đến người đang mở ứng dụng. Web Push là kênh ngoài của FR-NTF-05, cho phép nhắc cư dân khi ứng dụng đã đóng. D-135 duyệt ở mức tối thiểu: người dùng tự bật, chỉ ba loại thông báo (cập nhật ticket của mình, nhắc phí và nợ, cảnh báo khẩn), và nội dung chung, không kèm thông tin cá nhân hay số tiền. Chi tiết xem trong ứng dụng sau khi đăng nhập. Nguyên tắc này theo D-022, vì nội dung đẩy đi qua dịch vụ đẩy của hãng trình duyệt.
+Thông báo trong ứng dụng chỉ đến được người đang mở ứng dụng. Mục này trình bày kênh thông báo đẩy trên web (Web Push), cho phép nhắc cư dân ngay cả khi ứng dụng đã đóng.
+
+### Phạm vi và quyền riêng tư
+
+Web Push được thiết kế ở mức tối thiểu. Người dùng phải tự bật, chỉ ba loại thông báo được đẩy là cập nhật phản ánh của mình, nhắc phí và nợ, và cảnh báo khẩn. Nội dung đẩy là văn bản chung, không chứa tên, số căn hay số tiền, vì thông báo đi qua dịch vụ đẩy của hãng trình duyệt và có thể hiện trên màn hình khóa. Chi tiết chỉ xem được trong ứng dụng sau khi đăng nhập.
 
 ### Cơ chế và vòng đời đăng ký
 
-Hệ thống dùng chuẩn Web Push [@ref:w2-rfc8030] với định danh máy chủ VAPID [@ref:w2-rfc8292] và gói `web-push` để gửi, còn nội dung được mã hóa theo chuẩn mã hóa thông điệp Web Push [@ref:w2-rfc8291]. Trình duyệt đăng ký qua service worker của PWA [@ref:w2-sw] và gửi đăng ký lên máy chủ, nơi nó được lưu theo người dùng. Khóa VAPID chỉ nằm ở GitHub Environments và trên VPS. Tính năng chỉ hoạt động khi `WEB_PUSH_ENABLED=true` và đủ ba giá trị VAPID hợp lệ; thiếu hoặc sai thì tắt và ghi cảnh báo, nên mặc định hệ thống không gửi gì.
+Hệ thống dùng chuẩn Web Push [@ref:w2-rfc8030], định danh máy chủ VAPID [@ref:w2-rfc8292] và mã hóa nội dung theo chuẩn tương ứng [@ref:w2-rfc8291]. Trình duyệt đăng ký qua service worker [@ref:w2-sw] rồi gửi đăng ký lên máy chủ. [@fig:webpush] mô tả luồng đăng ký, thu hồi và gửi.
 
-Đăng ký được thu hồi khi dịch vụ đẩy trả về 404 hoặc 410, tức đăng ký không còn tồn tại, và khi người dùng hết quan hệ cư trú. Lỗi gửi khác được ghi trạng thái gửi lỗi và thử lại (FR-NTF-05). Nếu cờ thông báo tắt thì không gửi.
+![Tuần tự thông báo đẩy: đăng ký thiết bị, thu hồi và gửi nội dung chung](../../diagrams/detail/png/fn-webpush-sq.png){#fig:webpush}
 
-![Vòng đời đăng ký Web Push](../../diagrams/detail/png/st-push-subscription.png){#fig:stpushsub}
-
-Giới hạn: Web Push trên iPhone chỉ hoạt động khi ứng dụng đã được cài vào màn hình chính, và nhóm chưa thử trên thiết bị thật. Hành vi của từng hãng trình duyệt với kênh này nằm ngoài quyền kiểm soát của hệ thống, nên push là kênh bổ sung bên cạnh thông báo trong ứng dụng.
+Một đăng ký được thu hồi khi dịch vụ đẩy báo nó không còn tồn tại hoặc khi người dùng hết quan hệ cư trú. Lỗi gửi khác được ghi lại và thử lại bằng hàng đợi. Khi chưa cấu hình đủ khóa VAPID, tính năng tự tắt và ghi cảnh báo, nên mặc định hệ thống không gửi gì ra ngoài. Trên iPhone, Web Push chỉ hoạt động khi ứng dụng đã được thêm vào màn hình chính, và nhóm chưa kiểm thử trên thiết bị thật. Vì vậy đây là kênh bổ sung, thông báo trong ứng dụng vẫn là kênh chính.
 
 ## Sao lưu và khôi phục
 
-### Mục tiêu và cách đạt
+Hệ thống chạy trên một máy chủ duy nhất nên sao lưu là biện pháp chính chống mất dữ liệu. Mục tiêu đặt ra là mất tối đa 24 giờ dữ liệu và khôi phục trong tối đa 4 giờ. Mục này trình bày cách đạt mục tiêu với chi phí thấp nhất.
 
-D-098 đặt mục tiêu RPO 24 giờ và RTO 4 giờ (NFR-12) cho một hệ thống một máy, không có bản sao hay máy thứ hai. Nhóm chọn cách rẻ nhất đạt được mục tiêu đó: một bản `pg_dump` định dạng custom, nén, cùng bản sao thư mục tệp mỗi ngày, kèm giá trị băm sha256 để kiểm tra nguyên vẹn. Bản dump dùng một vai trò chỉ đọc để giảm quyền.
+### Sao lưu và bảo vệ trước triển khai
 
-Systemd timer `sa-backup@.timer` chạy lúc 02:30 giờ Việt Nam với `Persistent=true`, nên một lần lỡ lịch do máy tắt sẽ được chạy bù khi máy bật. Mỗi môi trường giữ 7 bản hằng ngày, cộng 5 bản có nhãn, ví dụ bản chụp ngay trước khi deploy. Hai dự án Compose `staging` và `prod` có thư mục và timer riêng, và sơ đồ ở [@fig:archbackup] cho thấy luồng sao lưu và khôi phục.
+Mỗi ngày, một tác vụ hẹn giờ của hệ điều hành tạo bản sao cơ sở dữ liệu bằng `pg_dump` ở định dạng nén, cùng bản sao thư mục tệp và giá trị băm SHA-256 để kiểm tra nguyên vẹn. Bản sao dùng một vai trò cơ sở dữ liệu chỉ đọc. Nếu máy chủ tắt đúng giờ hẹn, tác vụ được chạy bù khi máy bật lại. Mỗi môi trường giữ 7 bản hằng ngày cộng một số bản có nhãn, như bản chụp trước khi triển khai. [@fig:backup] mô tả luồng.
 
-### Cổng chặn trước deploy
+![Sao lưu hằng ngày và trước triển khai, khôi phục thử và cổng chặn triển khai](../figures/w2-backup.svg){#fig:backup}
 
-Sao lưu chỉ có giá trị nếu khôi phục được, nên deploy lên prod bị chặn khi hai điều kiện chưa thỏa. Điều kiện thứ nhất là timer sao lưu hằng ngày đang bật, và bản mới nhất không quá 26 giờ và đúng sha256. Điều kiện thứ hai là biên bản khôi phục thử mới nhất của prod ở trạng thái ĐẠT. Chỉ systemd timer được tính, nên một công việc cron do ai đó tự thêm không mở được cổng. Khi cổng thông qua, script tự sao lưu ngay trước deploy, và rollback theo thẻ phiên bản của ảnh Docker.
+Bản sao chỉ có giá trị khi khôi phục được, nên việc triển khai lên môi trường vận hành bị chặn nếu chưa thỏa hai điều kiện. Bản sao hằng ngày mới nhất phải không quá 26 giờ và đúng giá trị băm. Lần khôi phục thử gần nhất phải đạt. Khi qua được cổng này, quy trình còn tự sao lưu thêm một lần ngay trước khi cập nhật.
 
-Khôi phục thử chạy vào một cơ sở dữ liệu tạm bằng `restore-check.sh`, rồi ghi biên bản. Nhóm lặp lại bước này sau lần deploy đầu, khi đã có volume tệp, và trước buổi demo. [[TODO: ghi số lần khôi phục thử đạt trên prod và thời gian khôi phục đo được theo biên bản; số liệu thuộc Chương 7, W3 cung cấp]]
+### Khôi phục thử và giới hạn
 
-Giới hạn là bản sao nằm cùng máy chủ nên mất máy là mất cả bản sao, trừ khi người vận hành chép ra ngoài VPS theo hướng dẫn của `ops/backup`. Đây là sự đánh đổi chi phí đã được chấp nhận ở D-098: không có sao chép ngoài máy, không HA, và RPO tối đa là một ngày dữ liệu.
+Khôi phục thử nạp bản sao vào một cơ sở dữ liệu tạm, so số dòng của từng bảng, danh sách migration và giá trị băm của từng tệp, rồi ghi biên bản. Khôi phục thử đã đạt trên môi trường vận hành sau lần triển khai đầu tiên. Kết quả diễn tập khôi phục và thời gian đo được trình bày ở Chương 7.
+
+Giới hạn lớn nhất là bản sao nằm trên cùng máy chủ: mất máy chủ là mất cả bản sao, trừ khi người vận hành chép ra ngoài theo hướng dẫn. Hệ thống không có máy dự phòng hay nhân bản dữ liệu, nên mức mất dữ liệu tối đa là một ngày. Đây là đánh đổi chi phí phù hợp với một hệ thống dùng dữ liệu tổng hợp; khi vận hành thật cần tự động chép bản sao ra một nơi lưu trữ khác.
 
 ## Tiểu kết
 
-Chương này trình bày các giải pháp công nghệ cho chức năng đặc thù của hệ thống. AI Gateway đưa Policy, công tắc dừng, loại ca khẩn cấp và dự phòng thủ công vào một điểm duy nhất, và các chức năng A1 đến A4 chạy cục bộ với dữ liệu tổng hợp. Mã QR chỉ lưu giá trị băm và được quét theo hai bước. Thanh toán VietQR dùng webhook idempotent và hàng đợi PostgreSQL. Web Push chỉ gửi nội dung chung, còn sao lưu có cổng chặn trước deploy.
+Chương này đã trình bày các giải pháp cho những chức năng đặc thù của hệ thống. Cổng AI gom kiểm quyền, công tắc dừng, loại trừ ca khẩn cấp và đường dự phòng thủ công vào một điểm, và cả bốn chức năng AI đều chạy cục bộ. Mã QR chỉ lưu giá trị băm và được quét theo hai bước. Thanh toán VietQR khớp giao dịch tự động qua webhook chống ghi lặp và hàng đợi trong PostgreSQL. Thông báo đẩy chỉ mang nội dung chung, và sao lưu có cổng chặn trước khi triển khai.
 
-Các giới hạn được nêu cùng giải pháp: AI đánh giá trên dữ liệu tổng hợp, QR chưa nghiệm thu trên thiết bị thật, SePay chưa chạy Live, Web Push chưa thử trên thiết bị thật, và bản sao lưu nằm cùng máy chủ. Chương 6 mô tả cách các thiết kế này được hiện thực và triển khai thành các lát chức năng, quy trình CI/CD và môi trường chạy trực tuyến, còn Chương 7 trình bày số đo kiểm chứng chúng.
+Mỗi giải pháp đều còn giới hạn: các mô hình AI mới đánh giá trên dữ liệu tổng hợp, quét QR và thông báo đẩy chưa thử trên thiết bị thật, webhook SePay thật chưa được kiểm chứng, và bản sao lưu nằm cùng máy chủ. Chương 6 trình bày cách các thiết kế ở Chương 4 và Chương 5 được hiện thực và triển khai, còn Chương 7 đánh giá kết quả đạt được.
