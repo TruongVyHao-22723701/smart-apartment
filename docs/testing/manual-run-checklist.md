@@ -7,28 +7,28 @@ Cách ghi: chạy đúng các bước của test case, chụp ảnh màn hình k
 | # | Mã TC | FR | Ưu tiên | Nội dung cần chạy | Người chạy, ngày | Kết quả (Pass/Fail) | Ảnh bằng chứng |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | TC-AI-104 | FR-AI-04 | Cao | Vế chưa kiểm của TC-AI-004. Phạm vi cần chạy: Kiểm bộ chặn payload; chưa kiểm nội dung thực gửi của từng luồng, phần cấu hình là rà soát (R) |  |  |  |
-| 2 | TC-AI-109 | FR-AI-09 | Cao | Vế chưa kiểm của TC-AI-009. Phạm vi cần chạy: Hỏi bằng phiên cư dân (`ask` dùng `resident`); chặn bằng mẫu câu (`blockedQuestion`), cách hỏi ngoài mẫu không được ca này chứng minh |  |  |  |
+| 2 | TC-AI-109 | FR-AI-09 | Cao | Vế chưa kiểm của TC-AI-009. Phạm vi cần chạy: Hỏi bằng phiên cư dân (`ask` dùng `resident`); chặn bằng mẫu câu (`blockedQuestion`), cách hỏi ngoài mẫu không được ca này chứng minh | Claude, 05/12/2026 | Pass | Biên bản API |
 | 3 | TC-AUTH-101 | FR-AUTH-01 | Cao | Vế chưa kiểm của TC-AUTH-001. Phạm vi cần chạy: Chỉ kiểm vai trò trả về ở /me, chưa kiểm dữ liệu truy cập được ở hai căn |  |  |  |
-| 4 | TC-AUTH-103 | FR-AUTH-03 | Cao | Vế chưa kiểm của TC-AUTH-003. Phạm vi cần chạy: Ở tầng Policy mới thấy phí và hồ sơ người; chưa gom bằng chứng 404 cho ticket, đặt chỗ, xe của căn khác |  |  |  |
-| 5 | TC-AUTH-106 | FR-AUTH-06 | Cao | Vế chưa kiểm của TC-AUTH-006. Phạm vi cần chạy: Chưa kiểm Bảo vệ không thấy công nợ; chưa kiểm tệp xuất không chứa PII thừa ngoài tiêu đề cột |  |  |  |
-| 6 | TC-FEE-001 | FR-FEE-01 | Cao | Danh mục loại phí: quản lý vận hành, gửi xe, nước, khoản thủ công (tiện ích/thi công/cấp lại thẻ), khác theo nghị quyết; loại "điện căn… |  |  |  |
+| 4 | TC-AUTH-103 | FR-AUTH-03 | Cao | Vế chưa kiểm của TC-AUTH-003. Phạm vi cần chạy: Ở tầng Policy mới thấy phí và hồ sơ người; chưa gom bằng chứng 404 cho ticket, đặt chỗ, xe của căn khác | Claude, 05/12/2026 | Pass | Biên bản API |
+| 5 | TC-AUTH-106 | FR-AUTH-06 | Cao | Vế chưa kiểm của TC-AUTH-006. Phạm vi cần chạy: Chưa kiểm Bảo vệ không thấy công nợ; chưa kiểm tệp xuất không chứa PII thừa ngoài tiêu đề cột | Claude, 05/12/2026 | Pass | Biên bản API |
+| 6 | TC-FEE-001 | FR-FEE-01 | Cao | Danh mục loại phí: quản lý vận hành, gửi xe, nước, khoản thủ công (tiện ích/thi công/cấp lại thẻ), khác theo nghị quyết; loại "điện căn… | Claude, 05/12/2026 | Pass | Biên bản API |
 | 7 | TC-FEE-107 | FR-FEE-07 | Cao | Vế chưa kiểm của TC-FEE-007. Phạm vi cần chạy: Chưa kiểm BQT từ chối trả về; sửa lô đã trình chỉ kiểm bị 409, chưa kiểm bắt buộc trình lại |  |  |  |
-| 8 | TC-FEE-108 | FR-FEE-08 | Cao | Vế chưa kiểm của TC-FEE-008. Phạm vi cần chạy: Chặn sửa sau phát hành kiểm ở tầng DB, chưa qua API; chưa kiểm nhánh chưa đóng sổ |  |  |  |
+| 8 | TC-FEE-108 | FR-FEE-08 | Cao | Vế chưa kiểm của TC-FEE-008. Phạm vi cần chạy: Chặn sửa sau phát hành kiểm ở tầng DB, chưa qua API; chưa kiểm nhánh chưa đóng sổ | Claude, 05/12/2026 | Pass | Biên bản API |
 | 9 | TC-FEE-109 | FR-FEE-09 | Cao | Vế chưa kiểm của TC-FEE-009. Phạm vi cần chạy: Chưa kiểm dòng bổ sung tham chiếu kỳ gốc và chia theo by_days khi có chỉ số bổ sung |  |  |  |
-| 10 | TC-FEE-110 | FR-FEE-10 | Cao | Vế chưa kiểm của TC-FEE-010. Phạm vi cần chạy: Chưa khẳng định không có phí trễ hạn tự động; mới kiểm VAT và làm tròn mặc định |  |  |  |
-| 11 | TC-PAY-105 | FR-PAY-05 | Cao | Vế chưa kiểm của TC-PAY-005. Phạm vi cần chạy: Chặn sửa/xóa kiểm bằng quyền DB và giao diện; không gọi PATCH/DELETE qua HTTP |  |  |  |
+| 10 | TC-FEE-110 | FR-FEE-10 | Cao | Vế chưa kiểm của TC-FEE-010. Phạm vi cần chạy: Chưa khẳng định không có phí trễ hạn tự động; mới kiểm VAT và làm tròn mặc định | Claude, 05/12/2026 | Pass | Biên bản API |
+| 11 | TC-PAY-105 | FR-PAY-05 | Cao | Vế chưa kiểm của TC-PAY-005. Phạm vi cần chạy: Chặn sửa/xóa kiểm bằng quyền DB và giao diện; không gọi PATCH/DELETE qua HTTP | Claude, 05/12/2026 | Pass | Biên bản API |
 | 12 | TC-PAY-107 | FR-PAY-07 | Cao | Vế chưa kiểm của TC-PAY-007. Phạm vi cần chạy: Kiểm gợi ý và xác nhận; không kiểm adapter chỉ là mô phỏng |  |  |  |
-| 13 | TC-PAY-108 | FR-PAY-08 | Cao | Vế chưa kiểm của TC-PAY-008. Phạm vi cần chạy: Chỉ kiểm dữ liệu biên nhận qua API; chưa kiểm bản in/xuất |  |  |  |
-| 14 | TC-PAY-109 | FR-PAY-09 | Cao | Vế chưa kiểm của TC-PAY-009. Phạm vi cần chạy: Không cắt dịch vụ chỉ kiểm qua nội dung nhắc; kênh mô phỏng không kiểm riêng |  |  |  |
-| 15 | TC-PAY-112 | FR-PAY-12 | Cao | Vế chưa kiểm của TC-PAY-012. Phạm vi cần chạy: Nhánh hủy một thông báo đã có thu chưa kiểm; test hủy chỉ cho bản nháp |  |  |  |
-| 16 | TC-PAY-115 | FR-PAY-15 | Cao | Vế chưa kiểm của TC-PAY-015. Phạm vi cần chạy: Chưa khẳng định lý do trên cả hai bút toán và liên kết giữa bút toán đảo với bút toán ghi lại |  |  |  |
-| 17 | TC-PAY-116 | FR-PAY-16 | Cao | Vế chưa kiểm của TC-PAY-016. Phạm vi cần chạy: Chỉ kiểm bản ghi thông báo; chưa kiểm cư dân thấy liên kết tới bản gốc |  |  |  |
+| 13 | TC-PAY-108 | FR-PAY-08 | Cao | Vế chưa kiểm của TC-PAY-008. Phạm vi cần chạy: Chỉ kiểm dữ liệu biên nhận qua API; chưa kiểm bản in/xuất | Claude, 05/12/2026 | Pass | Biên bản API |
+| 14 | TC-PAY-109 | FR-PAY-09 | Cao | Vế chưa kiểm của TC-PAY-009. Phạm vi cần chạy: Không cắt dịch vụ chỉ kiểm qua nội dung nhắc; kênh mô phỏng không kiểm riêng | Claude, 05/12/2026 | Pass | Biên bản API |
+| 15 | TC-PAY-112 | FR-PAY-12 | Cao | Vế chưa kiểm của TC-PAY-012. Phạm vi cần chạy: Nhánh hủy một thông báo đã có thu chưa kiểm; test hủy chỉ cho bản nháp | Claude, 05/12/2026 | Chưa kết luận | Biên bản API |
+| 16 | TC-PAY-115 | FR-PAY-15 | Cao | Vế chưa kiểm của TC-PAY-015. Phạm vi cần chạy: Chưa khẳng định lý do trên cả hai bút toán và liên kết giữa bút toán đảo với bút toán ghi lại | Claude, 05/12/2026 | Pass | Biên bản API |
+| 17 | TC-PAY-116 | FR-PAY-16 | Cao | Vế chưa kiểm của TC-PAY-016. Phạm vi cần chạy: Chỉ kiểm bản ghi thông báo; chưa kiểm cư dân thấy liên kết tới bản gốc | Claude, 05/12/2026 | Fail | `evidence/TC-PAY-116-2026-12-05.png` |
 | 18 | TC-PAY-118 | FR-PAY-18 | Cao | Vế chưa kiểm của TC-PAY-018. Phạm vi cần chạy: Chưa kiểm nhánh hoãn có lý do cho thông báo chưa phát hành |  |  |  |
 | 19 | TC-PAY-120 | FR-PAY-20 | Cao | Vế chưa kiểm của TC-PAY-020. Phạm vi cần chạy: Chưa gọi webhook thật từ nhà cung cấp SePay (sandbox hoặc Live) trên bản online; test dùng chữ ký tự tạo |  |  |  |
 | 20 | TC-PAY-208 | FR-PAY-20, FR-PAY-21 | Cao | Thanh toán qua SePay thật trên bản online (sandbox, Live) |  |  |  |
-| 21 | TC-RES-103 | FR-RES-03 | Cao | Vế chưa kiểm của TC-RES-003. Phạm vi cần chạy: Người lập từ chối thiếu lý do chỉ kiểm 403 hoặc 422; ngày hiệu lực chưa khẳng định trực tiếp |  |  |  |
+| 21 | TC-RES-103 | FR-RES-03 | Cao | Vế chưa kiểm của TC-RES-003. Phạm vi cần chạy: Người lập từ chối thiếu lý do chỉ kiểm 403 hoặc 422; ngày hiệu lực chưa khẳng định trực tiếp | Claude, 05/12/2026 | Pass | Biên bản API |
 | 22 | TC-RES-105 | FR-RES-05 | Cao | Vế chưa kiểm của TC-RES-005. Phạm vi cần chạy: Thu hồi được kiểm riêng từng module qua handler hoặc API lúc kết thúc; chưa có một kịch bản gộp đúng mốc 00:00 của ngày kết thúc |  |  |  |
-| 23 | TC-AI-102 | FR-AI-02 | Trung bình | Vế chưa kiểm của TC-AI-002. Phạm vi cần chạy: Chưa kiểm tạo ticket khi AI lỗi; mới kiểm lấy gợi ý và phân loại tay |  |  |  |
+| 23 | TC-AI-102 | FR-AI-02 | Trung bình | Vế chưa kiểm của TC-AI-002. Phạm vi cần chạy: Chưa kiểm tạo ticket khi AI lỗi; mới kiểm lấy gợi ý và phân loại tay | Claude, 05/12/2026 | Pass | Biên bản API |
 | 24 | TC-AMN-106 | FR-AMN-06 | Trung bình | Vế chưa kiểm của TC-AMN-006. Phạm vi cần chạy: Phần không tự tạo khoản thu chỉ kiểm qua tên cột, không kiểm bảng phải thu sau khi đặt |  |  |  |
 | 25 | TC-AUD-102 | FR-AUD-02 | Trung bình | Vế chưa kiểm của TC-AUD-002. Phạm vi cần chạy: Chưa có một bảng kiểm đủ mọi loại sự kiện của AC; tra chéo theo từng module chưa làm trong lượt này |  |  |  |
 | 26 | TC-AUD-103 | FR-AUD-03 | Trung bình | Vế chưa kiểm của TC-AUD-003. Phạm vi cần chạy: Báo cáo qua module OPS chủ yếu kiểm mã 200; số liệu công nợ và quét QR kiểm ở test của PAY và QR |  |  |  |
@@ -74,4 +74,5 @@ Cách ghi: chạy đúng các bước của test case, chụp ảnh màn hình k
 ## Checkpoint
 
 - **Đã làm:** liệt kê 64 test case thủ công chưa chạy.
-- **Bước tiếp:** chạy nhóm ưu tiên Cao trước buổi bảo vệ; cập nhật bộ test case.
+- **Chạy 05/12/2026:** 14 ca nhóm Cao chạy trên bản chạy thử cục bộ dựng từ bộ e2e (dữ liệu tổng hợp, gọi API bằng phiên đăng nhập của từng vai và đọc giao diện): 12 Pass, TC-PAY-116 Fail (BUG-14), TC-PAY-112 chưa kết luận. Chưa chạy trong nhóm Cao: TC-AI-104, TC-AUTH-101, TC-FEE-107, TC-FEE-109, TC-PAY-107, TC-PAY-118, TC-RES-105 (cần dựng dữ liệu riêng hoặc điều khiển đồng hồ) và TC-PAY-120, TC-PAY-208 (cần SePay và chuyển tiền thật trên bản trực tuyến, người dùng tự làm).
+- **Bước tiếp:** chạy phần còn lại của nhóm Cao, rồi nhóm Trung bình; cập nhật bộ test case.
