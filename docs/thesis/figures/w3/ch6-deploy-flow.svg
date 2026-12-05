@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520" width="900" height="520" font-family="Arial, Helvetica, sans-serif">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
+<rect width="900" height="520" fill="#FFFFFF"/>
+<rect x="20" y="25" width="160" height="95" rx="6" fill="#F3F3F3" stroke="#666666" stroke-width="1.4"/>
+<text x="100.0" y="59.2" font-size="13" text-anchor="middle" fill="#222" font-weight="bold">1. images</text>
+<text x="100.0" y="76.7" font-size="13" text-anchor="middle" fill="#222">chạy tay trên main,</text>
+<text x="100.0" y="94.3" font-size="13" text-anchor="middle" fill="#222">ra tag sha-&lt;12&gt;</text>
+<rect x="195" y="25" width="160" height="95" rx="6" fill="#E8F0FA" stroke="#4A6FA5" stroke-width="1.4"/>
+<text x="275.0" y="59.2" font-size="13" text-anchor="middle" fill="#222" font-weight="bold">2. prepare</text>
+<text x="275.0" y="76.7" font-size="13" text-anchor="middle" fill="#222">chép ops, bật db,</text>
+<text x="275.0" y="94.3" font-size="13" text-anchor="middle" fill="#222">chạy migrate</text>
+<rect x="370" y="25" width="160" height="95" rx="6" fill="#E8F0FA" stroke="#4A6FA5" stroke-width="1.4"/>
+<text x="450.0" y="59.2" font-size="13" text-anchor="middle" fill="#222" font-weight="bold">3. edge</text>
+<text x="450.0" y="76.7" font-size="13" text-anchor="middle" fill="#222">tạo hai mạng, bật</text>
+<text x="450.0" y="94.3" font-size="13" text-anchor="middle" fill="#222">Caddy</text>
+<rect x="545" y="25" width="160" height="95" rx="6" fill="#FBF1DC" stroke="#B5832A" stroke-width="1.4"/>
+<text x="625.0" y="50.4" font-size="13" text-anchor="middle" fill="#222" font-weight="bold">4. seed</text>
+<text x="625.0" y="68.0" font-size="13" text-anchor="middle" fill="#222">một lần, 11 tài</text>
+<text x="625.0" y="85.5" font-size="13" text-anchor="middle" fill="#222">khoản, cờ xác nhận</text>
+<text x="625.0" y="103.1" font-size="13" text-anchor="middle" fill="#222">khớp host</text>
+<rect x="720" y="25" width="160" height="95" rx="6" fill="#E6F2E8" stroke="#4F8A5B" stroke-width="1.4"/>
+<text x="800.0" y="59.2" font-size="13" text-anchor="middle" fill="#222" font-weight="bold">5. deploy</text>
+<text x="800.0" y="76.7" font-size="13" text-anchor="middle" fill="#222">kéo image, migrate,</text>
+<text x="800.0" y="94.3" font-size="13" text-anchor="middle" fill="#222">up --wait</text>
+<polyline points="180,72 195,72" fill="none" stroke="#333" stroke-width="1.5" marker-end="url(#ah)"/>
+<polyline points="355,72 370,72" fill="none" stroke="#333" stroke-width="1.5" marker-end="url(#ah)"/>
+<polyline points="530,72 545,72" fill="none" stroke="#333" stroke-width="1.5" marker-end="url(#ah)"/>
+<polyline points="705,72 720,72" fill="none" stroke="#333" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="20" y="16" font-size="12" text-anchor="start" fill="#444">Lần đầu cho mỗi môi trường (staging rồi prod)</text>
+<polyline points="800,120 800,165 110,165 110,205" fill="none" stroke="#333" stroke-width="1.5" marker-end="url(#ah)"/>
+<polyline points="500,165 500,205" fill="none" stroke="#333" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="118" y="185" font-size="12" text-anchor="start" fill="#222">prod</text>
+<text x="508" y="185" font-size="12" text-anchor="start" fill="#222">staging</text>
+<rect x="20" y="205" width="200" height="120" rx="6" fill="#FBF1DC" stroke="#B5832A" stroke-width="1.4"/>
+<text x="120.0" y="236.5" font-size="12" text-anchor="middle" fill="#222" font-weight="bold">Cổng D-098 (chỉ prod)</text>
+<text x="120.0" y="252.7" font-size="12" text-anchor="middle" fill="#222">timer sa-backup bật; bản sao</text>
+<text x="120.0" y="268.9" font-size="12" text-anchor="middle" fill="#222">lưu mới nhất ≤ 26 giờ, đúng</text>
+<text x="120.0" y="285.1" font-size="12" text-anchor="middle" fill="#222">sha256; biên bản khôi phục</text>
+<text x="120.0" y="301.3" font-size="12" text-anchor="middle" fill="#222">thử mới nhất ĐẠT</text>
+<polyline points="220,265 250,265" fill="none" stroke="#333" stroke-width="1.5" marker-end="url(#ah)"/>
+<rect x="250" y="205" width="150" height="120" rx="6" fill="#FBF1DC" stroke="#B5832A" stroke-width="1.4"/>
+<text x="325.0" y="251.7" font-size="13" text-anchor="middle" fill="#222" font-weight="bold">Sao lưu</text>
+<text x="325.0" y="269.2" font-size="13" text-anchor="middle" fill="#222">tự sao lưu ngay</text>
+<text x="325.0" y="286.8" font-size="13" text-anchor="middle" fill="#222">trước khi đổi bản</text>
+<polyline points="400,265 430,265" fill="none" stroke="#333" stroke-width="1.5" marker-end="url(#ah)"/>
+<rect x="430" y="205" width="140" height="120" rx="6" fill="#E8F0FA" stroke="#4A6FA5" stroke-width="1.4"/>
+<text x="500.0" y="251.7" font-size="13" text-anchor="middle" fill="#222" font-weight="bold">migrate</text>
+<text x="500.0" y="269.2" font-size="13" text-anchor="middle" fill="#222">chạy trước khi</text>
+<text x="500.0" y="286.8" font-size="13" text-anchor="middle" fill="#222">bật bản mới</text>
+<polyline points="570,265 600,265" fill="none" stroke="#333" stroke-width="1.5" marker-end="url(#ah)"/>
+<rect x="600" y="205" width="130" height="120" rx="6" fill="#E6F2E8" stroke="#4F8A5B" stroke-width="1.4"/>
+<text x="665.0" y="251.7" font-size="13" text-anchor="middle" fill="#222" font-weight="bold">up --wait</text>
+<text x="665.0" y="269.2" font-size="13" text-anchor="middle" fill="#222">đợi api và web</text>
+<text x="665.0" y="286.8" font-size="13" text-anchor="middle" fill="#222">healthy</text>
+<polyline points="730,265 760,265" fill="none" stroke="#333" stroke-width="1.5" marker-end="url(#ah)"/>
+<rect x="760" y="205" width="120" height="120" rx="6" fill="#F3F3F3" stroke="#666666" stroke-width="1.4"/>
+<text x="820.0" y="252.7" font-size="12" text-anchor="middle" fill="#222" font-weight="bold">Ghi tag</text>
+<text x="820.0" y="268.9" font-size="12" text-anchor="middle" fill="#222"></text>
+<text x="820.0" y="285.1" font-size="12" text-anchor="middle" fill="#222">/srv/sa/state/&lt;env&gt;.history</text>
+<polyline points="500,325 500,365" fill="none" stroke="#333" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="508" y="350" font-size="12" text-anchor="start" fill="#222">lỗi</text>
+<rect x="430" y="365" width="140" height="70" rx="6" fill="#F3F3F3" stroke="#666666" stroke-width="1.4"/>
+<text x="500.0" y="395.4" font-size="13" text-anchor="middle" fill="#222">bản đang chạy giữ</text>
+<text x="500.0" y="413.0" font-size="13" text-anchor="middle" fill="#222">nguyên</text>
+<polyline points="820,325 820,365" fill="none" stroke="#333" stroke-width="1.5" marker-end="url(#ah)"/>
+<rect x="620" y="365" width="260" height="100" rx="6" fill="#E6F2E8" stroke="#4F8A5B" stroke-width="1.4"/>
+<text x="750.0" y="394.6" font-size="12" text-anchor="middle" fill="#222" font-weight="bold">rollback</text>
+<text x="750.0" y="410.8" font-size="12" text-anchor="middle" fill="#222">đưa api, web về tag đã từng chạy (đọc</text>
+<text x="750.0" y="427.0" font-size="12" text-anchor="middle" fill="#222">history); không lùi migration; prod</text>
+<text x="750.0" y="443.2" font-size="12" text-anchor="middle" fill="#222">vẫn qua cổng D-098</text>
+<rect x="20" y="365" width="370" height="100" rx="6" fill="#FBF1DC" stroke="#B5832A" stroke-width="1.4"/>
+<text x="205.0" y="401.7" font-size="13" text-anchor="middle" fill="#222" font-weight="bold">Sao lưu hằng ngày</text>
+<text x="205.0" y="419.2" font-size="13" text-anchor="middle" fill="#222">timer 02:30, pg_dump -Fc, tar tệp, SHA256SUMS, giữ</text>
+<text x="205.0" y="436.8" font-size="13" text-anchor="middle" fill="#222">7 bản ngày; RPO 24 giờ, RTO 4 giờ</text>
+<polyline points="110,365 110,325" fill="none" stroke="#333" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="118" y="350" font-size="12" text-anchor="start" fill="#222">được kiểm</text>
+<text x="20" y="500" font-size="12" text-anchor="start" fill="#444">Tag đang chạy trên cả hai môi trường: sha-170cdd6a04b1; rollback: sha-abb37de78d46.</text>
+</svg>
