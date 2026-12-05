@@ -4,6 +4,7 @@ import { ProblemNotice, problemOf, type UiProblem } from './problems';
 import { ROLE_SHELLS, type ShellRole } from './roles';
 import { useSession } from '../features/auth/session';
 import { PAY_ROUTES } from '../features/pay/routes';
+import { DESKTOP_INSTALL_STEPS, INSTALL_STEPS, isStandalone } from '../pwa/install-hint';
 
 interface ShellState {
   role: ShellRole | undefined;
@@ -224,6 +225,7 @@ function Shell({ children }: { children: ReactNode }) {
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState<UiProblem | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [installed] = useState(isStandalone);
   const { pathname } = useLocation();
   const menuId = useId();
   // A new page closes the phone menu.
@@ -305,6 +307,15 @@ function Shell({ children }: { children: ReactNode }) {
               ))}
             </nav>
             <div className="mt-6 border-t border-sidebar-muted/25 pt-5 lg:mt-auto">
+              {!installed && (
+                <details className="mb-4 text-sm">
+                  <summary className="flex min-h-12 cursor-pointer items-center font-medium text-sidebar-text">
+                    Cách cài ứng dụng
+                  </summary>
+                  <p className="pb-2 text-sidebar-muted">{DESKTOP_INSTALL_STEPS}</p>
+                  <p className="pb-2 text-sidebar-muted">{INSTALL_STEPS}</p>
+                </details>
+              )}
               <button
                 type="button"
                 onClick={signOut}
