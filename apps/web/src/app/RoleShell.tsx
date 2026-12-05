@@ -51,7 +51,7 @@ function Home() {
       ) : (
         <p className="mt-5 max-w-xl text-muted">
           {role
-            ? 'Bạn đã đăng nhập. Các chức năng nghiệp vụ sẽ được bổ sung trong các lát tiếp theo.'
+            ? 'Chọn một chức năng trong menu để bắt đầu làm việc.'
             : 'Tài khoản chưa có vai trò hiệu lực được hỗ trợ. Vui lòng liên hệ ban quản lý.'}
         </p>
       )}
