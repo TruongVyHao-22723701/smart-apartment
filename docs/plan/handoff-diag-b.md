@@ -6,11 +6,10 @@ Nhánh: `claude/diag-b-g3-g5-238287`. Kế hoạch: `docs/plan/plan-diagrams-ful
 - **Xong:** 54 sơ đồ ở `docs/models/puml/detail/g3-g5/` (UC-20…UC-37 activity + sequence, 5 hình `-ad-ex`, `bp-04…bp-10`,
   6 hình PAY-01), `docs/models/puml/detail/_style.iuml`, ảnh SVG + PNG ở `docs/diagrams/detail/`, chỉ mục + truy vết +
   "Lệch SRS" ở `docs/models/detail/g3-g5.md`. Render toàn bộ `rc=0`; kiểm link và ảnh thiếu: không có.
-- **Chưa làm:** (1) `npm run sync:main -- --push`; nếu `_style.iuml` đụng bản của DIAG-A trên `main` thì lấy bản `main`
-  và render lại; (2) `scripts/check.ps1`; (3) mở PR `docs(diagrams): detailed diagrams for UC-20..37` bằng nội dung dưới.
-  Không merge (coordinator merge). Máy từng báo lỗi fork (thiếu bộ nhớ) khi chạy nhiều lệnh git liền nhau: chạy lại.
-- **Kiểm hình:** tác tử vẽ đã mở PNG nhóm của mình; phiên chính chỉ mở PAY-01. `uc-31-ad.png` render lại sau lần sửa nhãn
-  cuối, chưa mở lại. `uc-25-ad-ex` còn một đoạn nối ngắn gạch ngang nhãn `[đảo, chuyển căn]`.
+- **Đã mở PR #252** (05/12): đã gộp `main` (`sync:main --push --no-db`, không xung đột), `check.ps1` PASS. Không merge (coordinator merge).
+- **Còn lại:** #249 và #251 mang cùng một `_style.iuml` khác bản này. Sau khi một trong hai vào `main`: `sync:main`, lấy bản `main`,
+  render lại toàn bộ `g3-g5`, xem lại hình rồi mới merge #252.
+- **Kiểm hình:** tác tử vẽ đã mở PNG nhóm của mình; phiên chính chỉ mở PAY-01. `uc-31-ad.png` đã mở lại khi mở PR, đạt. `uc-25-ad-ex` còn một đoạn nối ngắn gạch ngang nhãn `[đảo, chuyển căn]`.
 - **Render:** `C:\Program Files\Java\jdk-17`; `plantuml-mit-1.2026.9.jar` tải ngoài repo; lệnh trong `g3-g5.md`.
 
 ## Câu hỏi mở (người dùng quyết: sửa mã hay ghi hạn chế)

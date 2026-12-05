@@ -5,6 +5,7 @@ Thêm dòng mới ở đầu mục 1 khi kết thúc task; `STATE.md` chỉ gi�
 
 ## 1. Nhật ký
 
+- 05/12/2026: DIAG-B mở PR #252: 54 sơ đồ chi tiết UC-20…UC-37, P-04…P-10, PAY-01 (`docs/models/detail/g3-g5.md`, có "Lệch SRS"); chỉ tài liệu.
 - 04/12/2026: sửa QA-39 (tổng báo cáo tuổi nợ chỉ cộng một trang) ở PR #236; opus review không có High/Medium; follow-up RV-03 (test nhóm Căn), RV-04.
 - 05/12/2026: FE-UI-01 (D-168): token editorial ấm + font tự host (`@fontsource` 5.3.0), RoleShell sidebar mực, login ảnh Unsplash + fade chéo (#240); quét toàn bộ `features/*` sang token ngữ nghĩa, tiêu đề serif (PR-2). Ảnh trước/sau `docs/design/evidence/fe-ui-01/`.
 - 04/12/2026: PAY-01 (#238, CR-006 duyệt 04/12, D-165…D-167): VietQR + webhook SePay + tự gạch nợ; thông báo lỗi không mất phiếu thu (savepoint), `MATCH_FAILED` ở lượt job cuối, RC-01, seed online căn demo Live `A-0101` 20.000 đ; opus re-check 2 không còn High/Medium. Follow-up Low: RV-07, RV-08.
