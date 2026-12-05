@@ -30,7 +30,20 @@ interface DebtVisibility {
   units: string[];
 }
 
-const zero = (): AgingBucketsDto => ({ current: 0, d1_30: 0, d31_60: 0, d61_90: 0, d90_plus: 0 });
+/** One group of the aging report (key null: empty page) with the totals over every group in scope. */
+interface AgingSqlRow {
+  key: string | null;
+  current: string;
+  d1_30: string;
+  d31_60: string;
+  d61_90: string;
+  d90_plus: string;
+  all_current: string;
+  all_d1_30: string;
+  all_d31_60: string;
+  all_d61_90: string;
+  all_d90_plus: string;
+}
 
 interface ReceivableRow {
   receivable_id: string;
@@ -311,7 +324,8 @@ export class DebtService {
 
   /**
    * `GET /reports/debt-aging` (FR-PAY-10): the open debt split by days past due at `as_of` (not yet due, 1–30,
-   * 31–60, 61–90, over 90), grouped by building, period or unit. Totals equal the sum of the balance view.
+   * 31–60, 61–90, over 90), grouped by building, period or unit. `totals` and `total_vnd` equal the sum of the
+   * balance view over the caller's scope and filters, also when `rows` is one page.
    */
   async debtAging(actor: Actor, query: DebtAgingQuery, requestId?: string): Promise<DebtAgingDto> {
     await this.enforcer.authorizeAction(actor, REPORT_READ, requestId);
@@ -339,28 +353,40 @@ export class DebtService {
       if (query.period_id !== undefined)
         conds.push(sql<boolean>`r.period_id = ${query.period_id}::bigint`);
       const paged = group === 'apartment';
-      if (paged && after !== undefined) conds.push(sql<boolean>`r.unit_id > ${after}::bigint`);
       const days = sql`(${asOf}::date - r.due_date)`;
-      const res = await sql<{
-        key: string;
-        current: string;
-        d1_30: string;
-        d31_60: string;
-        d61_90: string;
-        d90_plus: string;
-      }>`
-        SELECT ${keyCol}::text AS key,
-               COALESCE(SUM(r.balance_vnd) FILTER (WHERE r.due_date >= ${asOf}::date), 0)::text AS current,
-               COALESCE(SUM(r.balance_vnd) FILTER (WHERE ${days} BETWEEN 1 AND 30), 0)::text AS d1_30,
-               COALESCE(SUM(r.balance_vnd) FILTER (WHERE ${days} BETWEEN 31 AND 60), 0)::text AS d31_60,
-               COALESCE(SUM(r.balance_vnd) FILTER (WHERE ${days} BETWEEN 61 AND 90), 0)::text AS d61_90,
-               COALESCE(SUM(r.balance_vnd) FILTER (WHERE ${days} > 90), 0)::text AS d90_plus
-          FROM v_receivable_balance r
-         WHERE ${sql.join(conds, sql` AND `)}
-         GROUP BY ${keyCol}
-         ORDER BY ${keyCol}
-         ${paged ? sql`LIMIT ${limit + 1}` : sql``}`.execute(tx.db);
-      const page = paged ? res.rows.slice(0, limit) : res.rows;
+      const pageCond =
+        paged && after !== undefined ? sql<boolean>`g.id > ${after}::bigint` : sql<boolean>`true`;
+      // One statement, so the totals (every group, whatever the cursor) and the page share a snapshot.
+      const res = await sql<AgingSqlRow>`
+        WITH grouped AS (
+          SELECT ${keyCol} AS id,
+                 COALESCE(SUM(r.balance_vnd) FILTER (WHERE r.due_date >= ${asOf}::date), 0) AS current,
+                 COALESCE(SUM(r.balance_vnd) FILTER (WHERE ${days} BETWEEN 1 AND 30), 0) AS d1_30,
+                 COALESCE(SUM(r.balance_vnd) FILTER (WHERE ${days} BETWEEN 31 AND 60), 0) AS d31_60,
+                 COALESCE(SUM(r.balance_vnd) FILTER (WHERE ${days} BETWEEN 61 AND 90), 0) AS d61_90,
+                 COALESCE(SUM(r.balance_vnd) FILTER (WHERE ${days} > 90), 0) AS d90_plus
+            FROM v_receivable_balance r
+           WHERE ${sql.join(conds, sql` AND `)}
+           GROUP BY ${keyCol}
+        ), totals AS (
+          SELECT COALESCE(SUM(current), 0) AS current, COALESCE(SUM(d1_30), 0) AS d1_30,
+                 COALESCE(SUM(d31_60), 0) AS d31_60, COALESCE(SUM(d61_90), 0) AS d61_90,
+                 COALESCE(SUM(d90_plus), 0) AS d90_plus
+            FROM grouped
+        ), page AS (
+          SELECT * FROM grouped g WHERE ${pageCond}
+           ORDER BY g.id ${paged ? sql`LIMIT ${limit + 1}` : sql``}
+        )
+        SELECT p.id::text AS key, p.current::text AS current, p.d1_30::text AS d1_30,
+               p.d31_60::text AS d31_60, p.d61_90::text AS d61_90, p.d90_plus::text AS d90_plus,
+               t.current::text AS all_current, t.d1_30::text AS all_d1_30,
+               t.d31_60::text AS all_d31_60, t.d61_90::text AS all_d61_90,
+               t.d90_plus::text AS all_d90_plus
+          FROM totals t LEFT JOIN page p ON true
+         ORDER BY p.id`.execute(tx.db);
+      // A page past the last group still returns one row (key null) that carries the totals.
+      const groups = res.rows.filter((r): r is AgingSqlRow & { key: string } => r.key !== null);
+      const page = paged ? groups.slice(0, limit) : groups;
       const labels =
         group === 'apartment'
           ? await this.codes.codesOf(
@@ -368,7 +394,15 @@ export class DebtService {
               page.map((r) => r.key),
             )
           : new Map<string, string>();
-      const totals = zero();
+      const sum = (b: AgingBucketsDto) => AGING_BUCKETS.reduce((s, k) => s + b[k], 0);
+      const first = res.rows[0];
+      const totals: AgingBucketsDto = {
+        current: Number(first?.all_current ?? 0),
+        d1_30: Number(first?.all_d1_30 ?? 0),
+        d31_60: Number(first?.all_d31_60 ?? 0),
+        d61_90: Number(first?.all_d61_90 ?? 0),
+        d90_plus: Number(first?.all_d90_plus ?? 0),
+      };
       const rows: DebtAgingRowDto[] = page.map((r) => {
         const buckets = {
           current: Number(r.current),
@@ -377,24 +411,16 @@ export class DebtService {
           d61_90: Number(r.d61_90),
           d90_plus: Number(r.d90_plus),
         };
-        for (const b of AGING_BUCKETS) totals[b] += buckets[b];
-        return {
-          key: r.key,
-          label: labels.get(r.key) ?? null,
-          buckets,
-          total_vnd: AGING_BUCKETS.reduce((s, b) => s + buckets[b], 0),
-        };
+        return { key: r.key, label: labels.get(r.key) ?? null, buckets, total_vnd: sum(buckets) };
       });
       return {
         as_of: asOf,
         group_by: group,
         rows,
         totals,
-        total_vnd: AGING_BUCKETS.reduce((s, b) => s + totals[b], 0),
+        total_vnd: sum(totals),
         next_cursor:
-          paged && res.rows.length > limit
-            ? encodeCursor(String(page[page.length - 1]?.key))
-            : null,
+          paged && groups.length > limit ? encodeCursor(String(page[page.length - 1]?.key)) : null,
       };
     });
   }

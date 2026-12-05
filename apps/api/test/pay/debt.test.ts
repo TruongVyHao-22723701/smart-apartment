@@ -11,6 +11,7 @@ import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/app.setup';
 import { type AuthConfig, hashPassword } from '../../src/auth';
 import { LedgerService, ReminderService, parseReminderDays, stageFor } from '../../src/modules/pay';
+import { encodeCursor } from '../../src/modules/pay/pay.common';
 import { ProjectReader } from '../../src/modules/res';
 import { Clock, FixedClock, TxRunner } from '../../src/platform';
 import type { DB } from '../../src/platform/db/schema';
@@ -535,6 +536,24 @@ describe.skipIf(!hasDb)(
       const pg = await get(acctC, '/reports/debt-aging?group_by=apartment&limit=1').expect(200);
       expect(pg.body.rows).toHaveLength(1);
       expect(pg.body.next_cursor).not.toBeNull();
+      // Totals cover the whole filtered set on every page, not only the rows returned (QA-39).
+      const pg2 = await get(
+        acctC,
+        `/reports/debt-aging?group_by=apartment&limit=1&cursor=${pg.body.next_cursor}`,
+      ).expect(200);
+      expect(pg2.body.rows.map((r: { key: string }) => r.key)).toEqual([u2]);
+      expect(pg2.body.next_cursor).toBeNull();
+      for (const body of [byUnit.body, pg.body, pg2.body]) {
+        expect(body.total_vnd).toBe(900_000);
+        expect(body.totals).toEqual(byTower.body.rows[0].buckets);
+      }
+      // A cursor past the last unit (it paid in between) returns no row and the same totals.
+      const beyond = encodeCursor(u2);
+      const past = await get(
+        acctC,
+        `/reports/debt-aging?group_by=apartment&cursor=${beyond}`,
+      ).expect(200);
+      expect(past.body).toMatchObject({ rows: [], total_vnd: 900_000, next_cursor: null });
       // Scope and role: the head sees the building through the whole project; others do not.
       const wide = await get(head, `/reports/debt-aging?building_id=${bldC}`).expect(200);
       expect(wide.body.total_vnd).toBe(900_000);

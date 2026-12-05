@@ -24311,10 +24311,16 @@
             }
           },
           "totals": {
-            "$ref": "#/components/schemas/AgingBucketsDto"
+            "description": "Tổng theo nhóm tuổi trên toàn bộ tập đã lọc, không chỉ trang đang trả",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AgingBucketsDto"
+              }
+            ]
           },
           "total_vnd": {
-            "type": "number"
+            "type": "number",
+            "description": "Tổng còn nợ trên toàn bộ tập đã lọc tại thời điểm gọi, không chỉ trang đang trả"
           },
           "next_cursor": {
             "type": "string",

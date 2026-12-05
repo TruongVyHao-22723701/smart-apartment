@@ -154,8 +154,15 @@ export class DebtAgingDto {
   @ApiProperty() as_of!: string;
   @ApiProperty({ enum: AGING_GROUPS }) group_by!: string;
   @ApiProperty({ type: [DebtAgingRowDto] }) rows!: DebtAgingRowDto[];
-  @ApiProperty({ type: AgingBucketsDto }) totals!: AgingBucketsDto;
-  @ApiProperty() total_vnd!: number;
+  @ApiProperty({
+    type: AgingBucketsDto,
+    description: 'Tổng theo nhóm tuổi trên toàn bộ tập đã lọc, không chỉ trang đang trả',
+  })
+  totals!: AgingBucketsDto;
+  @ApiProperty({
+    description: 'Tổng còn nợ trên toàn bộ tập đã lọc tại thời điểm gọi, không chỉ trang đang trả',
+  })
+  total_vnd!: number;
   @ApiProperty({ nullable: true, type: String }) next_cursor!: string | null;
 }
 
