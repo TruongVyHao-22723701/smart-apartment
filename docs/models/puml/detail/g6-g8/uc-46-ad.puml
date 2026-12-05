@@ -1,0 +1,39 @@
+@startuml uc-46-ad
+!include ../_style.iuml
+|Kỹ thuật/bảo trì (A-08)|
+start
+:Mở /anomalies, lọc cờ đang mở;
+|Hệ thống|
+if () then ([không có quyền đọc cờ
+lẫn quyền tổng hợp])
+  :Từ chối 403;
+  stop
+else ([có quyền])
+endif
+if () then ([có anomaly_flag.read])
+  :Trả cờ chi tiết trong tòa được cấp,
+  nhãn "cần kiểm tra";
+else ([chỉ anomaly_summary.read])
+  :Trả quy tắc và trạng thái theo tòa,
+  ẩn căn và chỉ số (BQT);
+endif
+|Kỹ thuật/bảo trì (A-08)|
+:Xác minh hiện trường (ngoài hệ thống);
+:Đóng cờ, chọn kết luận
+đúng / sai / không rõ (FR-AI-13);
+|Hệ thống|
+if () then ([không có anomaly_flag.close
+hoặc ngoài tòa được cấp])
+  :Từ chối 403 / 404;
+  stop
+else ([được phép])
+endif
+if () then ([cờ đã đóng])
+  :Trả 409 FLAG_CLOSED;
+  stop
+else ([đang mở])
+endif
+:Lưu closed, kết luận, người đóng,
+ghi anomaly_flag.close;
+stop
+@enduml

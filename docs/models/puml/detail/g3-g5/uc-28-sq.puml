@@ -1,0 +1,54 @@
+@startuml uc-28-sq
+!include ../_style.iuml
+hide footbox
+actor "Hành chính/CSKH" as cskh
+actor "Kỹ thuật" as tech
+actor "Trưởng/phó BQL" as bql
+boundary "Chi tiết phản ánh\n(TicketDetail)" as ui
+participant "TicketController\nTicketService" as tkt
+database "PostgreSQL" as db
+
+cskh -> ui : Chọn người phụ trách
+ui -> tkt : GET /api/v1/tickets/{id}/assignees
+tkt --> ui : Kỹ thuật của tòa (mã, họ tên)
+cskh -> ui : Bấm "Phân công"
+ui -> tkt : POST /api/v1/tickets/{id}/assign
+alt trạng thái không nhận phân công
+  tkt --> ui : 409 STATE_CONFLICT
+else Kỹ thuật không thuộc tòa
+  tkt --> ui : 422 NOT_TECH_OF_BUILDING
+else hợp lệ
+  tkt -> db : INSERT work_order, status assigned,\naudit ticket.assign
+  tkt --> ui : ticket
+end
+opt BQL xác nhận phân công
+  bql -> ui : Bấm "Duyệt phân công"
+  ui -> tkt : POST /api/v1/tickets/{id}/assign-approve
+  tkt -> db : UPDATE assign_approved_by, audit
+end
+tech -> ui : "Bắt đầu xử lý", "Chờ vật tư",\n"Báo hoàn tất" (2 ảnh)
+ui -> tkt : POST /api/v1/tickets/{id}/progress
+alt không phải người được giao
+  tkt --> ui : 404 NOT_FOUND
+else thiếu ảnh khi báo xong
+  tkt --> ui : 422 PHOTOS_REQUIRED
+else hợp lệ
+  tkt -> db : UPDATE ticket, work_order (submitted),\ngắn ảnh, lịch sử, audit ticket.progress
+  tkt --> ui : ticket
+end
+bql -> ui : "Đạt" / "Không đạt, trả lại"
+ui -> tkt : POST /api/v1/tickets/{id}/handover-check
+alt chưa có work order đã nộp
+  tkt --> ui : 409 STATE_CONFLICT
+else đạt
+  tkt -> db : work_order confirmed, ticket pending_confirm,\nconfirm_deadline_at, job ntf.push
+else không đạt
+  tkt -> db : work_order in_progress, lịch sử trả lại
+end
+tkt --> ui : ticket
+opt biên bản nhà thầu
+  bql -> ui : Nhập tên nhà thầu và tệp biên bản
+  ui -> tkt : POST /api/v1/tickets/{id}/contractor-records
+  tkt -> db : INSERT contractor_record,\naudit contractor_record.write
+end
+@enduml

@@ -1,0 +1,46 @@
+@startuml uc-27-sq
+!include ../_style.iuml
+hide footbox
+actor "Hành chính/CSKH" as cskh
+boundary "Chi tiết phản ánh\n(TicketDetail)" as ui
+participant "TicketController\nTicketService" as tkt
+participant "API ai\n(gợi ý A1)" as ai
+database "PostgreSQL" as db
+
+cskh -> ui : Mở phản ánh
+ui -> tkt : GET /api/v1/tickets/{id}
+tkt -> db : kiểm quyền ticket.read,\nđọc ticket, lịch sử, work order
+tkt --> ui : chi tiết + row_version
+opt A1 bật và ticket không khẩn
+  ui -> ai : GET /api/v1/tickets/{id}/ai-suggestions
+  ai --> ui : gợi ý nhóm, ưu tiên (chỉ tham khảo)
+end
+alt gắn phản ánh trùng
+  cskh -> ui : Bấm "Gộp"
+  ui -> tkt : POST /api/v1/tickets/{id}/merge\n{parent_ticket_id}
+  tkt -> db : khóa hai ticket, kiểm cùng tòa, đang mở
+  alt không hợp lệ
+    tkt --> ui : 404 | 409 STATE_CONFLICT | 422
+  else hợp lệ
+    tkt -> db : UPDATE parent_ticket_id,\nlịch sử, audit ticket.merge
+    tkt --> ui : ticket
+  end
+else tiếp nhận và phân loại
+  cskh -> ui : Bấm "Lưu phân loại" /\n"Đóng kèm hướng dẫn"
+  ui -> tkt : PATCH /api/v1/tickets/{id}\nIf-Match: row_version
+  activate tkt
+  tkt -> db : khóa ticket
+  alt phiên bản cũ / đã đóng / thiếu hướng dẫn
+    tkt --> ui : 412 | 409 STATE_CONFLICT | 422
+  else hợp lệ
+    tkt -> db : status triaged, priority, due_at,\nlịch sử, audit ticket.triage
+    opt phạm vi outside hoặc spam
+      tkt -> db : status closed (out_of_scope | spam),\nđóng cả ticket con
+    end
+    tkt -> db : INSERT job ntf.push\n(nếu người gửi bật Web Push)
+    tkt --> ui : ticket mới
+  end
+  deactivate tkt
+end
+ui --> cskh : Cập nhật trạng thái trên màn hình
+@enduml

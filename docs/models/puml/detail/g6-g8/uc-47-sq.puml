@@ -1,0 +1,56 @@
+@startuml uc-47-sq
+!include ../_style.iuml
+actor "Kỹ thuật/bảo trì\n(A-08)" as U
+boundary ":MeterPage\n/meters" as UI
+control "OCR trong trình duyệt\n(tesseract.js, /ocr/)" as O
+control ":FilesController" as F
+control ":ReadingService" as S
+control ":OcrGate\n(AiRunGate)" as G
+database "PostgreSQL" as DB
+
+U -> UI : mở màn hình chỉ số
+activate UI
+UI -> S : GET /api/v1/meter-readings/ocr-status
+activate S
+S -> G : assertEnabled()
+activate G
+G --> S : được phép / AI_STOPPED / AI_DISABLED
+deactivate G
+S --> UI : 200 {enabled}
+deactivate S
+U -> UI : chọn ảnh đồng hồ
+opt enabled = true
+  UI -> O : readMeterPhoto(ảnh)
+  activate O
+  O --> UI : chữ số + độ tin cậy, hoặc không có
+  deactivate O
+end
+UI --> U : gợi ý để kiểm tra, hoặc yêu cầu nhập tay
+U -> UI : xác nhận hoặc sửa số, lưu
+UI -> F : POST /api/v1/files (purpose meter_photo)
+activate F
+F --> UI : 201 file id
+deactivate F
+UI -> S : POST /api/v1/meter-readings\n{source: ocr | manual, ...} + Idempotency-Key
+activate S
+break thiếu quyền meter_reading.record
+  S --> UI : 403 / 404
+end
+opt source = ocr
+  S -> G : assertEnabled()
+  break bị tắt
+    S --> UI : 403 AI_STOPPED / AI_DISABLED
+  end
+end
+S -> DB : khóa meter, kiểm kỳ, thứ tự, số giảm
+alt vi phạm
+  S --> UI : 409 / 422
+else đạt
+  S -> DB : INSERT meter_reading (source)\nINSERT audit_log (meter_reading.record)
+  S --> UI : 201 chỉ số
+end
+deactivate S
+UI --> U : hiện kết quả
+deactivate UI
+note over O, DB : Máy chủ không lưu gợi ý và độ tin cậy OCR.\nXác nhận của người chỉ kiểm ở giao diện.
+@enduml

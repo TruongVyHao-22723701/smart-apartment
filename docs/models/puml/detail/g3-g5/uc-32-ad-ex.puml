@@ -1,0 +1,46 @@
+@startuml uc-32-ad-ex
+!include ../_style.iuml
+|tech|Kỹ thuật (A-08)
+|api|API mnt
+|bql|Trưởng/phó BQL (A-04)
+|tech|
+start
+:Bấm "Đề nghị thay đổi thiết bị":
+tạo mới, sửa hoặc ngừng;
+|api|
+if (Tạo mới trùng mã trong tòa?) then ([trùng])
+  :409 ASSET_CODE_TAKEN;
+  stop
+endif
+-> [không trùng];
+if (Sửa / ngừng thiết bị đã ngừng?) then ([đã ngừng])
+  :409 ASSET_ENDED;
+  stop
+endif
+-> [hợp lệ];
+:Lưu đề nghị chờ duyệt,
+audit asset_change.request;
+note right: FR-MNT-01
+|bql|
+:Duyệt hoặc từ chối đề nghị;
+|api|
+if (Đề nghị còn chờ duyệt?) then ([đã xử lý])
+  :409 CHANGE_NOT_PENDING;
+  stop
+endif
+-> [còn chờ];
+if (Quyết định?) then ([từ chối])
+  if (Có lý do?) then ([thiếu])
+    :422 REASON_REQUIRED;
+    stop
+  endif
+  -> [có];
+  :Đề nghị = rejected;
+else ([duyệt])
+  :Áp dụng vào bảng asset
+  (ngừng: giữ dòng, active = false);
+endif
+:Ghi audit asset_change.approve
+hoặc asset_change.reject;
+stop
+@enduml

@@ -1,0 +1,130 @@
+@startuml erd-res
+!include ../_style.iuml
+hide circle
+skinparam wrapWidth 400
+skinparam class {
+  BackgroundColor white
+  HeaderBackgroundColor #F2F2F2
+  BorderColor black
+  ArrowColor black
+  AttributeFontSize 11
+  FontSize 12
+  StereotypeFontSize 10
+}
+skinparam nodesep 45
+skinparam ranksep 70
+
+entity "project" as project {
+  * id : bigint <<PK>>
+  --
+  * name : varchar(200)
+}
+entity "building" as building {
+  * id : bigint <<PK>>
+  --
+  * project_id : bigint <<FK>>
+  * code : varchar(20)
+  * name : varchar(200)
+  ..
+  UQ (project_id, code)
+}
+entity "unit" as unit {
+  * id : bigint <<PK>>
+  --
+  * building_id : bigint <<FK>>
+  * floor : smallint
+  * code : varchar(20)
+    area_m2_x100 : integer
+    area_type : varchar(30)
+  * occupancy_status : varchar(20)
+  ..
+  UQ (building_id, code)
+}
+entity "person" as person {
+  * id : bigint <<PK>>
+  --
+  * full_name : varchar(200)
+    phone : varchar(30)
+    email : varchar(200)
+  ..
+  FK tới user_account (* = NOT NULL):
+    created_by
+}
+entity "residency" as residency {
+  * id : bigint <<PK>>
+  --
+  * person_id : bigint <<FK>>
+  * unit_id : bigint <<FK>>
+  * building_id : bigint <<FK>>
+  * type : residency_type
+  * status : residency_status
+  * valid_from : date
+    valid_to : date
+    co_ownership_note : text
+    replaces_residency_id : bigint <<FK>>
+    reject_reason : text
+    tenancy_registration_note : text
+    retro_end_reason : text
+    approved_at : timestamptz
+  ..
+  FK tới user_account (* = NOT NULL):
+    approved_by, created_by*
+}
+entity "vehicle" as vehicle {
+  * id : bigint <<PK>>
+  --
+  * residency_id : bigint <<FK>>
+  * unit_id : bigint <<FK>>
+  * building_id : bigint <<FK>>
+  * vehicle_type : varchar(20)
+  * plate_no : varchar(20)
+  * status : vehicle_status
+  * valid_from : date
+    valid_to : date
+    warning_note : text
+  ..
+  FK tới user_account (* = NOT NULL):
+    created_by*
+}
+entity "card" as card {
+  * id : bigint <<PK>>
+  --
+  * residency_id : bigint <<FK>>
+    vehicle_id : bigint <<FK>>
+  * unit_id : bigint <<FK>>
+  * building_id : bigint <<FK>>
+  * kind : card_kind
+  * status : card_status
+  * card_no : varchar(40)
+    replaces_card_id : bigint <<FK>> <<UQ>>
+  ..
+  UQ (building_id, card_no)
+}
+
+
+project ||--o{ building : project_id
+building ||--o{ unit : building_id
+person ||--o{ residency : person_id
+residency |o--o{ residency : replaces_residency_id
+unit ||--o{ residency : unit_id
+residency ||--o{ vehicle : residency_id
+unit ||--o{ vehicle : unit_id
+card |o--o| card : replaces_card_id
+residency ||--o{ card : residency_id
+unit ||--o{ card : unit_id
+vehicle |o--o{ card : vehicle_id
+note left of residency
+  CHECK: người duyệt khác người lập;
+  status = active cần approved_by;
+  rejected cần reject_reason
+  EXCLUDE: không chồng kỳ owner trên cùng unit
+  (trừ đồng sở hữu có co_ownership_note)
+end note
+note bottom of card
+  CHECK: vehicle_card khi và chỉ khi có vehicle_id
+end note
+note right of unit
+  (unit_id, building_id) của residency, vehicle,
+  card là FK ghép tới unit (id, building_id)
+end note
+@enduml

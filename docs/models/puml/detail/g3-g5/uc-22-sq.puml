@@ -1,0 +1,34 @@
+@startuml uc-22-sq
+!include ../_style.iuml
+hide footbox
+actor "Bộ lập lịch\n(JobScheduler)" as sch
+actor "Thủ quỹ / Kế toán" as tq
+boundary "Công nợ\n(DebtPage)" as ui
+participant "DebtController\nReminderService" as svc
+participant "NotificationPort" as ntf
+database "PostgreSQL" as db
+
+alt chạy theo lịch
+  sch -> svc : job pay.debt_reminder (hằng ngày)
+else chạy tay
+  tq -> ui : Bấm "Chạy nhắc nợ"
+  ui -> svc : POST /api/v1/debt-reminders/run\n(Idempotency-Key)
+  svc -> svc : Kiểm quyền payment.record theo tòa
+end
+activate svc
+svc -> db : pg_advisory_xact_lock, đọc pay.reminder_days
+loop theo trang 200 căn quá hạn
+  svc -> db : v_receivable_balance, v_unit_balance
+  loop mỗi căn đạt mốc chưa nhắc
+    svc -> ntf : announce (phạm vi căn, pushTopic debt)
+    ntf -> db : thông báo, hàng đợi đẩy
+    svc -> db : INSERT debt_reminder (duy nhất căn, hạn gốc, mốc),\naudit debt_reminder.send
+  end
+end
+opt chạy tay
+  svc -> db : audit debt_reminder.run, lưu phản hồi
+  svc --> ui : reminded, skipped, stages
+  ui --> tq : "Đã nhắc N căn…"
+end
+deactivate svc
+@enduml

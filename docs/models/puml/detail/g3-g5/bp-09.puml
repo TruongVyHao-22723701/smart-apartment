@@ -1,0 +1,49 @@
+@startuml bp-09
+!include ../_style.iuml
+|cskh|Hành chính/CSKH
+|bql|Trưởng/phó BQL
+|sys|Hệ thống
+|res|Cư dân
+|cskh|
+start
+:Soạn thông báo, chọn phạm vi
+dự án, tòa, tầng hoặc căn (BR-731);
+if (Loại thông báo chung?) then ([chung])
+  |bql|
+  :Duyệt (người soạn không tự duyệt);
+  if (Đồng ý?) then ([từ chối])
+    :Ghi lý do, thông báo bị thu hồi (BR-735);
+    stop
+  endif
+  -> [đồng ý];
+else ([khẩn: không cần duyệt])
+endif
+|cskh|
+:Bấm "Phát hành";
+note right: Thông báo phí, nợ, sự cố do\nmodule khác phát hành trực tiếp
+|sys|
+:Chốt người nhận theo cư trú hiệu lực (EX-734),
+tạo bản trong ứng dụng và kênh ngoài;
+:Job ntf.deliver gửi kênh ngoài
+(Web Push nếu bật, còn lại mô phỏng);
+if (Gửi lỗi?) then ([có])
+  :Ghi "Gửi lỗi", thử lại tối đa 5 lần (EX-733);
+else ([không])
+endif
+|res|
+:Nhận, đọc thông báo;
+|sys|
+:Lưu trạng thái đã gửi, đã nhận, đã đọc (BR-732);
+:Sau 48 giờ còn người chưa đọc:
+cảnh báo Hành chính (EX-731);
+|cskh|
+:Xem danh sách chưa đọc, ghi "Đã dán giấy";
+if (Gửi nhầm nội dung hoặc phạm vi?) then ([có])
+  :Thu hồi hoặc đính chính,
+  gửi cùng người nhận cũ (EX-732);
+else ([không])
+endif
+|sys|
+:Hết hiệu lực thì chuyển vào lịch sử;
+stop
+@enduml

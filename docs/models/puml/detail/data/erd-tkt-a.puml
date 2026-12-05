@@ -1,0 +1,131 @@
+@startuml erd-tkt-a
+!include ../_style.iuml
+hide circle
+skinparam wrapWidth 400
+skinparam class {
+  BackgroundColor white
+  HeaderBackgroundColor #F2F2F2
+  BorderColor black
+  ArrowColor black
+  AttributeFontSize 11
+  FontSize 12
+  StereotypeFontSize 10
+}
+skinparam nodesep 45
+skinparam ranksep 70
+
+entity "ticket" as ticket {
+  * id : bigint <<PK>>
+  --
+  * building_id : bigint <<FK>>
+    unit_id : bigint <<FK>>
+    location_text : varchar(300)
+    reporter_residency_id : bigint <<FK>>
+  * description : text
+    category : varchar(40)
+    priority_selected : varchar(20)
+    priority : varchar(20)
+    scope : ticket_scope
+  * status : ticket_status
+    parent_ticket_id : bigint <<FK>>
+    incident_id : bigint <<FK>>
+    external_party : text
+    due_at : timestamptz
+    waiting_reason : text
+    waiting_until : timestamptz
+    confirm_deadline_at : timestamptz
+    reopen_until : timestamptz
+    closed_reason : varchar(50)
+    handover_checked_at : timestamptz
+  * row_version : integer
+  ..
+  FK tới user_account (* = NOT NULL):
+    entered_by, handover_checked_by
+    assign_approved_by, created_by*
+}
+entity "ticket_status_history" as ticket_status_history {
+  * id : bigint <<PK>>
+  --
+  * ticket_id : bigint <<FK>>
+    from_status : ticket_status
+  * to_status : ticket_status
+    reason : text
+  * at : timestamptz
+  ..
+  FK tới user_account (* = NOT NULL):
+    actor_id
+}
+entity "work_order" as work_order {
+  * id : bigint <<PK>>
+  --
+  * building_id : bigint <<FK>>
+    ticket_id : bigint <<FK>>
+    maintenance_task_id : bigint <<FK>> <<UQ>>
+    shift : varchar(20)
+  * status : wo_status
+    result : text
+    before_file_id : bigint <<FK>>
+    after_file_id : bigint <<FK>>
+  * qr_exception : boolean
+  ..
+  FK tới user_account (* = NOT NULL):
+    assignee_id*, qr_exception_confirmed_by
+    confirmed_by
+}
+entity "contractor_record" as contractor_record {
+  * id : bigint <<PK>>
+  --
+    work_order_id : bigint <<FK>>
+    ticket_id : bigint <<FK>>
+  * contractor_name : varchar(200)
+  * report_file_id : bigint <<FK>>
+  * entered_at : timestamptz
+  ..
+  FK tới user_account (* = NOT NULL):
+    entered_by*
+}
+
+entity "building" as building <<module khác>> {
+  * id : bigint <<PK>>
+}
+entity "unit" as unit <<module khác>> {
+  * id : bigint <<PK>>
+}
+entity "residency" as residency <<module khác>> {
+  * id : bigint <<PK>>
+}
+entity "incident" as incident <<module khác>> {
+  * id : bigint <<PK>>
+}
+entity "maintenance_task" as maintenance_task <<module khác>> {
+  * id : bigint <<PK>>
+}
+entity "file_object" as file_object <<module khác>> {
+  * id : bigint <<PK>>
+}
+
+building ||--o{ ticket : building_id
+incident |o--o{ ticket : incident_id
+ticket |o--o{ ticket : parent_ticket_id
+residency |o--o{ ticket : reporter_residency_id
+unit |o--o{ ticket : unit_id
+ticket ||--o{ ticket_status_history : ticket_id
+file_object |o--o{ work_order : after_file_id\nbefore_file_id
+maintenance_task |o--o| work_order : maintenance_task_id
+ticket |o--o{ work_order : ticket_id
+file_object ||--o{ contractor_record : report_file_id
+ticket |o--o{ contractor_record : ticket_id
+work_order |o--o{ contractor_record : work_order_id
+note left of ticket
+  CHECK: phải có reporter_residency_id hoặc entered_by;
+  closed cần closed_reason;
+  waiting_material cần waiting_reason
+end note
+note bottom of work_order
+  CHECK: gắn ticket hoặc maintenance_task
+  UNIQUE một phần maintenance_task_id
+end note
+note bottom of ticket_status_history
+  append-only
+end note
+@enduml

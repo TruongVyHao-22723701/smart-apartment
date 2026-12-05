@@ -1,0 +1,42 @@
+@startuml bp-07
+!include ../_style.iuml
+|rep|Cư dân, người phát hiện
+|staff|Bảo vệ, Kỹ thuật, CSKH
+|bql|Trưởng/phó BQL
+|sys|Hệ thống
+|rep|
+start
+:Báo qua điện thoại trực (ngoài hệ thống)
+hoặc gửi báo khẩn trên ứng dụng;
+|sys|
+:Nếu báo trên ứng dụng: tạo phản ánh
+khẩn, cảnh báo CSKH, BQL;
+|staff|
+:Mở hồ sơ sự cố, chỉ định người phụ trách;
+note right: Không dùng AI (BR-711)\nMất mạng: ghi sổ, nhập bù (EX-711)
+:Xử lý theo loại: thang máy, mất điện, nước,
+cháy (đơn vị ngoài hỗ trợ);
+:Ghi nhật ký, bằng chứng, liên kết phản ánh;
+|bql|
+:Gửi thông báo cư dân,
+chỉ định người xác nhận phục hồi;
+if (Thực ra không khẩn?) then ([đề nghị hạ mức, EX-712])
+  :Người khác người đề nghị duyệt;
+  |sys|
+  :Tạo phản ánh P-06, giữ hồ sơ gốc;
+  stop
+endif
+-> [khẩn];
+|staff|
+:Người được chỉ định xác nhận phục hồi;
+|bql|
+:Đóng hồ sơ (người đóng khác người xác nhận);
+|sys|
+if (Đủ điều kiện đóng?) then ([thiếu])
+  :Chặn đóng (409);
+  note right: PCCC, cứu nạn, nguy cơ nghiêm trọng:\ncần bằng chứng bên ngoài (BR-716, 717)
+else ([đủ])
+  :Đóng hồ sơ, ghi audit;
+endif
+stop
+@enduml

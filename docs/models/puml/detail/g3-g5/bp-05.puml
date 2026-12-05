@@ -1,0 +1,55 @@
+@startuml bp-05
+!include ../_style.iuml
+|kt|Kế toán / Thủ quỹ
+|bql|Trưởng / phó BQL
+|bqt|Đại diện BQT
+|sys|Hệ thống
+|res|Cư dân
+|kt|
+start
+:Phát hiện sai sót;
+if (Thông báo đã có tiền thu?) then ([chưa, cần thay cả thông báo])
+  :Lập bản thay thế thông báo,
+  trình rà soát và duyệt;
+  note right: BR-502, FR-PAY-12\nQuy trình duyệt thuộc module fee
+  |sys|
+  :Phát hành bản mới, liên kết bản cũ;
+else ([đã thu, hoặc đảo / hoàn tiền])
+  |kt|
+  :Lập đề nghị điều chỉnh, đảo, chuyển căn
+  hoặc hoàn tiền kèm lý do, chứng cứ;
+  note right: EX-501, EX-405, EX-406
+  |bql|
+  :Xem chứng cứ, quyết định;
+  if (Đồng ý?) then ([không])
+    :Từ chối, ghi lý do;
+    stop
+  endif
+  -> [đồng ý];
+  if (Bước BQT bật?) then ([có])
+    |bqt|
+    :Quyết định bước 2;
+    if (Đồng ý?) then ([không])
+      :Từ chối, ghi lý do;
+      stop
+    endif
+    -> [đồng ý];
+  else ([không])
+  endif
+  |sys|
+  if (Còn kỳ chưa đóng sổ và điều kiện\nghi sổ còn đúng?) then ([không])
+    :Báo lỗi 409, đề nghị vẫn chờ duyệt;
+    stop
+  endif
+  -> [đúng];
+  :Ghi bút toán vào kỳ chưa đóng sổ sớm nhất,
+  giữ nguyên chứng từ gốc, audit;
+  note right: FR-PAY-14, BR-505\nNợ âm thành Dư có (EX-502)
+endif
+|sys|
+:Cập nhật công nợ, gửi thông báo;
+|res|
+:Xem thông báo và công nợ mới;
+note right: BR-506
+stop
+@enduml

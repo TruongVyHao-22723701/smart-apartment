@@ -65,3 +65,9 @@ skinparam SequenceMessageAlign left
 skinparam maxMessageSize 260
 
 hide footbox
+
+' Trạng thái (bổ sung từ DIAG-B)
+skinparam StateBackgroundColor white
+skinparam StateBorderColor black
+skinparam StateStartColor black
+skinparam StateEndColor black

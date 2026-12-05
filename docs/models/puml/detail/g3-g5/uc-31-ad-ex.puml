@@ -1,0 +1,46 @@
+@startuml uc-31-ad-ex
+!include ../_style.iuml
+|req|Hành chính/CSKH\nhoặc Trưởng/phó BQL
+|bql|Trưởng/phó BQL\n(người quyết định)
+|api|API tkt
+|req|
+start
+:Bấm "Đề nghị hạ mức", nêu lý do;
+|api|
+if (Hồ sơ Mở hoặc Đang xử lý?) then ([không])
+  :409 STATE_CONFLICT;
+  stop
+endif
+-> [đúng];
+:Hồ sơ Chờ duyệt hạ mức,
+audit incident.downgrade_request;
+|bql|
+if (Từ chối đề nghị?) then ([từ chối])
+  :Bấm "Từ chối", nêu lý do;
+  |api|
+  :Hồ sơ trở lại Đang xử lý,
+  audit incident.downgrade;
+  note right: Người đề nghị được tự rút
+  stop
+endif
+-> [duyệt];
+|bql|
+:Bấm "Duyệt hạ mức", nêu lý do;
+|api|
+if (Người duyệt khác người đề nghị?) then ([trùng])
+  :409 SAME_PERSON;
+  stop
+endif
+-> [khác];
+if (Loại cần xác nhận bên ngoài\nthiếu hoặc lệch bằng chứng?) then ([có])
+  :409 CLEARANCE_EVIDENCE_REQUIRED
+  hoặc CLEARANCE_MISMATCH;
+  stop
+endif
+-> [đạt];
+:Tạo ticket Mới gắn hồ sơ,
+hồ sơ Đã hạ mức (giữ nhật ký, liên kết),
+audit incident.downgrade;
+note right: FR-EMG-05, EX-712\nTiếp tục theo P-06
+stop
+@enduml

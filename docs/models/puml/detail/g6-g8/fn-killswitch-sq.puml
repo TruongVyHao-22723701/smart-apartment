@@ -1,0 +1,55 @@
+@startuml fn-killswitch-sq
+!include ../_style.iuml
+actor "Trưởng/phó BQL\n(A-04)" as H
+actor "Quản trị hệ thống\n(A-12)" as A
+boundary ":AiControlPage\n/admin/ai" as UI
+control ":AiControlService" as S
+database "PostgreSQL" as DB
+control ":AiRunGate\n(gateway, A3, OCR)" as G
+
+H -> UI : kích hoạt, nhập lý do
+activate UI
+UI -> S : POST /api/v1/ai/control/killswitch\n{reason} + Idempotency-Key
+activate S
+break thiếu quyền / thiếu lý do
+  S --> UI : 403 / 400
+end
+S -> DB : khóa pg_advisory_xact_lock
+S -> DB : INSERT ai_control_event,\naudit_log (ai.control_change)
+S --> UI : 200 AiStatusDto
+deactivate S
+UI --> H : hiện "ĐANG KÍCH HOẠT"
+deactivate UI
+
+== Yêu cầu AI đến sau đó ==
+G -> DB : đọc v_ai_control_state (không cache)
+activate G
+G -> G : kill_switch = on: ném AI_STOPPED
+note right of G : Kiểm trước khi chạy; gateway kiểm lại\nsau khi mô hình trả lời.\nTrạng thái hỏng: 503, không chạy AI.
+deactivate G
+
+== Bật lại ==
+A -> UI : bật lại, nhập lý do
+activate UI
+UI -> S : DELETE /api/v1/ai/control/killswitch
+activate S
+break không phải SYSADMIN
+  S --> UI : 403
+end
+S -> DB : INSERT ai_control_event (off), audit_log
+S --> UI : 200 AiStatusDto
+deactivate S
+opt đổi cờ
+  A -> UI : chọn cờ, giá trị, lý do
+  UI -> S : PUT /api/v1/ai/control/flags/{key}
+  activate S
+  alt external_llm khác L0
+    S --> UI : 422 NOT_APPROVED
+  else cờ hợp lệ
+    S -> DB : INSERT ai_control_event, audit_log
+    S --> UI : 200 AiStatusDto
+  end
+  deactivate S
+end
+deactivate UI
+@enduml

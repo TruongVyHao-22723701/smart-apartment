@@ -1,0 +1,32 @@
+@startuml uc-24-sq
+!include ../_style.iuml
+hide footbox
+actor "Kế toán / Thủ quỹ" as kt
+boundary "Điều chỉnh và hoàn tiền\n(AdjustmentPage)" as ui
+participant "AdjustmentController\nRefundController\nAdjustmentService" as svc
+participant "ApprovalPort" as ap
+database "PostgreSQL" as db
+
+kt -> ui : Chọn loại, đối tượng, số tiền, lý do, tệp
+ui -> svc : POST /api/v1/files (purpose evidence)
+svc --> ui : evidence_file_id
+alt loại hoàn tiền
+  ui -> svc : POST /api/v1/units/{id}/refund-requests\n(Idempotency-Key)
+else điều chỉnh, đảo, chuyển căn
+  ui -> svc : POST /api/v1/adjustments\n(Idempotency-Key)
+end
+activate svc
+svc -> svc : Kiểm lý do, chứng cứ,\nquyền adjustment.request
+svc -> db : BEGIN, giữ Idempotency-Key,\nđọc thông báo / giao dịch / Dư có
+alt đối tượng không hợp lệ
+  svc --> ui : 409 / 422 (mã theo uc-24-ad-ex)
+else hợp lệ
+  svc -> db : gắn tệp, INSERT adjustment (pending)
+  svc -> ap : create (bước BQL_HEAD, bqtEligible)
+  ap -> db : approval_request (thêm bước BQT nếu bật)
+  svc -> db : audit adjustment.request, COMMIT
+  svc --> ui : 201 đề nghị chờ duyệt
+end
+deactivate svc
+ui --> kt : Hiện trong "Danh sách đề nghị"
+@enduml

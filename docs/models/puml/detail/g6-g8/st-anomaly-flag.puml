@@ -1,0 +1,19 @@
+@startuml st-anomaly-flag
+!include ../_style.iuml
+skinparam StateBackgroundColor white
+skinparam StateBorderColor black
+skinparam StateFontSize 12
+skinparam StateAttributeFontSize 11
+hide empty description
+state "open\n(cần kiểm tra)" as O
+state "closed" as C
+
+[*] --> O : A3 phát hiện (zero_streak, jump,\nzscore, master_loss) [chưa có cờ trùng kỳ]
+O --> C : người có quyền đóng\n/ ghi kết luận confirmed,\nfalse_alarm hoặc unknown
+C --> [*]
+
+note right of C
+  Cờ đã đóng không sửa (trigger).
+  Cờ không phải kết luận rò rỉ (BR-773).
+end note
+@enduml

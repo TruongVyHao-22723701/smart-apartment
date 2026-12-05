@@ -1,0 +1,29 @@
+@startuml pay01-sd
+!pragma layout smetana
+!include ../_style.iuml
+
+state "pending\n(Chờ chuyển khoản)" as pending
+state "awaiting_confirmation\n(Đang chờ ngân hàng xác nhận)" as sent
+state "expired\n(Mã đã hết hạn)" as expired
+state "paid\n(Đã ghi nhận thanh toán)" as paid
+state "superseded\n(Đã thay bằng mã mới)" as superseded
+
+[*] --> pending : tạo mã
+pending --> sent : "Tôi đã chuyển"
+pending --> paid : webhook khớp /\nghi thu đúng số tiền
+sent --> paid : webhook khớp /\nghi thu đúng số tiền
+pending --> superseded : tạo mã mới cùng căn, kỳ\n[số tiền hoặc chế độ đổi]
+sent --> superseded : tạo mã mới\n[số tiền hoặc chế độ đổi]
+pending --> expired : quá hạn (72 giờ)
+sent --> expired : quá hạn
+expired --> superseded : tạo mã mới
+expired --> paid : Kế toán ghi thu\nđúng căn, đúng số tiền
+paid --> [*]
+superseded --> [*]
+
+note bottom of expired
+  Cột status chỉ lưu pending, paid, superseded.
+  awaiting_confirmation và expired suy ra
+  từ marked_sent_at và expires_at.
+end note
+@enduml

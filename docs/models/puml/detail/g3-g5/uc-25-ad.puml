@@ -1,0 +1,57 @@
+@startuml uc-25-ad
+!include ../_style.iuml
+|bql|Trưởng / phó BQL
+|bqt|Đại diện BQT
+|api|API pay
+|res|Cư dân
+|bql|
+start
+:Mở danh sách đề nghị,
+xem lý do và chứng cứ;
+:Bấm "Duyệt đề nghị"
+hoặc "Từ chối đề nghị" kèm lý do;
+|api|
+if (Đề nghị còn chờ và đúng bước\ncủa người duyệt?) then ([không])
+  :409 ADJUSTMENT_NOT_PENDING
+  / 403 FORBIDDEN;
+  stop
+endif
+-> [đúng];
+if (Người duyệt là người lập?) then ([có])
+  :403 SEPARATION_OF_DUTIES;
+  stop
+endif
+-> [khác người];
+if (Quyết định?) then ([từ chối])
+  :Ghi từ chối, adjustment = rejected,
+  audit adjustment.reject;
+  note right: Thiếu lý do: 422 REASON_REQUIRED
+  stop
+endif
+-> [duyệt];
+if (Còn bước BQT đang bật?) then ([có])
+  :Trạng thái chờ Ban quản trị;
+  |bqt|
+  :Duyệt bước 2 (adjustment.approve_bqt);
+  note right: FR-PAY-13, D-018\nTừ chối thì chuỗi duyệt kết thúc
+  |api|
+else ([không])
+endif
+:Thực hiện trong cùng giao dịch:
+khóa kỳ chưa đóng sổ sớm nhất, khóa căn,
+kiểm lại điều kiện;
+if (Điều kiện còn đúng?) then ([không])
+  :409, hoàn tác cả quyết định duyệt
+  (sơ đồ uc-25-ad-ex);
+  stop
+endif
+-> [đúng];
+:Ghi bút toán, adjustment = approved,
+audit;
+note right: FR-PAY-14\nKhông sửa chứng từ gốc
+:Gửi thông báo điều chỉnh cho căn;
+|res|
+:Xem thông báo, công nợ và Dư có mới;
+note right: FR-PAY-16
+stop
+@enduml

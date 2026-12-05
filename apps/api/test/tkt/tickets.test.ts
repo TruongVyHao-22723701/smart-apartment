@@ -619,6 +619,67 @@ describe.skipIf(!hasDb)('TKT tickets and work orders (T08-S09)', { timeout: 120_
     await file(res2, report).expect(404);
   });
 
+  it('FR-TKT-03 / 07 (BR-710): an outside party ticket goes on through the BQL check of its report', async () => {
+    const id = await triaged();
+    const giveOutside = () =>
+      post(hcA, `/tickets/${id}/assign`, { external_party: 'Đội thi công CĐT' }).expect(200);
+    const record = async () =>
+      post(bql, `/tickets/${id}/contractor-records`, {
+        contractor_name: 'Công ty X',
+        report_file_id: await upload(bql, 'contractor_report', buildingA, pdf),
+      }).expect(201);
+    const check = (passed: boolean, who: Session = bql) =>
+      post(who, `/tickets/${id}/handover-check`, { passed });
+    await giveOutside();
+    const early = await check(true).expect(409);
+    expect(early.body.code).toBe('CONTRACTOR_REPORT_REQUIRED');
+    await record();
+    await check(true, hcA).expect(403);
+    await post(tech, `/tickets/${id}/progress`, { action: 'start' }).expect(404);
+    expect((await check(false).expect(200)).body.status).toBe('assigned');
+    const passed = await check(true).expect(200);
+    expect(passed.body.status).toBe('pending_confirm');
+    expect(passed.body.handover_checked_at).not.toBeNull();
+    expect(passed.body.confirm_deadline_at).not.toBeNull();
+    expect((await history(id)).slice(-4)).toEqual([
+      'triaged>assigned',
+      'assigned>assigned',
+      'assigned>in_progress',
+      'in_progress>pending_confirm',
+    ]);
+
+    // A new round needs a new report; the one of the last round does not count.
+    clock.advance(MINUTE);
+    try {
+      await post(res1, `/tickets/${id}/reopen`, { reason: 'Vẫn rỉ' }).expect(200);
+      await giveOutside();
+      await check(true).expect(409);
+      await record();
+      await check(true).expect(200);
+
+      // Back to a Kỹ thuật: no longer outside, so the check waits for the submitted work order.
+      await post(res1, `/tickets/${id}/reopen`, { reason: 'Vẫn rỉ' }).expect(200);
+      await post(hcA, `/tickets/${id}/assign`, { assignee_id: tech.userId }).expect(200);
+      expect((await trow(id)).external_party).toBeNull();
+      await check(true).expect(409);
+      await toPendingConfirm(id);
+      await post(res1, `/tickets/${id}/confirm`).expect(200);
+    } finally {
+      clock.set(NOW);
+    }
+  });
+
+  it('FR-TKT-07: a Kỹ thuật ticket is not passed on a contractor report alone', async () => {
+    const id = await assigned();
+    await post(bql, `/tickets/${id}/contractor-records`, {
+      contractor_name: 'Công ty X',
+      report_file_id: await upload(bql, 'contractor_report', buildingA, pdf),
+      external_party: 'Công ty X',
+    }).expect(201);
+    await post(bql, `/tickets/${id}/handover-check`, { passed: true }).expect(409);
+    expect((await trow(id)).status).toBe('assigned');
+  });
+
   it('FR-TKT-08: duplicates attach to a root; closing the root closes them with a notice', async () => {
     const root = await triaged();
     const dup1 = await fileTicket(res1);

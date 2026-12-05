@@ -1,0 +1,47 @@
+@startuml uc-31-sq
+!include ../_style.iuml
+hide footbox
+actor "Nhân viên trực" as staff
+actor "Trưởng/phó BQL" as bql
+actor "Người xác nhận\nphục hồi" as conf
+boundary "Hồ sơ sự cố\n(IncidentPage)" as ui
+participant "IncidentController\nIncidentService" as emg
+participant "NotificationPort" as ntf
+database "PostgreSQL" as db
+
+staff -> ui : Bấm "Mở hồ sơ"
+ui -> emg : POST /api/v1/incidents
+emg -> db : INSERT incident, incident_responder,\naudit incident.open
+emg -> ntf : raiseStaffAlert(urgent_report)
+emg --> ui : 201 hồ sơ
+staff -> ui : "Ghi diễn biến"
+ui -> emg : POST /api/v1/incidents/{id}/log
+alt không phải người ứng cứu của hồ sơ
+  emg --> ui : 403 FORBIDDEN
+else hợp lệ
+  emg -> db : INSERT incident_log, status in_progress
+  opt BQL kèm thông báo cư dân
+    emg -> ntf : announce(urgent, cả tòa)
+  end
+  emg --> ui : dòng nhật ký
+end
+bql -> ui : "Chỉ định" người xác nhận
+ui -> emg : POST /api/v1/incidents/{id}/recovery-confirmer
+emg -> db : UPDATE recovery_confirmer_id
+conf -> ui : "Xác nhận đã phục hồi"
+ui -> emg : POST /api/v1/incidents/{id}/confirm-recovery
+emg -> db : status recovered, audit incident.confirm_recovery
+bql -> ui : "Đóng hồ sơ"
+ui -> emg : POST /api/v1/incidents/{id}/close\n{clearance_file_id?}
+alt chưa phục hồi / người đóng trùng / thiếu bằng chứng
+  emg --> ui : 409 RECOVERY_NOT_CONFIRMED\n| CLOSER_MUST_DIFFER\n| CLEARANCE_EVIDENCE_REQUIRED | CLEARANCE_MISMATCH
+else hợp lệ
+  emg -> db : status closed, nhật ký, audit incident.close
+  emg --> ui : hồ sơ đã đóng
+end
+opt xác nhận phục hồi nhầm (trước khi đóng)
+  bql -> ui : "Mở lại xử lý"
+  ui -> emg : POST /api/v1/incidents/{id}/reopen
+  emg -> db : status in_progress, xóa xác nhận,\naudit incident.reopen
+end
+@enduml

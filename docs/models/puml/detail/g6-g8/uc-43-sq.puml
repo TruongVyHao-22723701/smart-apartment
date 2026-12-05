@@ -1,0 +1,62 @@
+@startuml uc-43-sq
+!include ../_style.iuml
+actor "Điều phối viên\n(A-10)" as U
+boundary ":TicketDetail\n/tickets/{id}" as UI
+control ":A1SuggestionService" as S
+control ":AiGateway" as G
+control "A1LocalAi\n(trong tiến trình)" as M
+control ":TicketService\n(module TKT)" as T
+database "PostgreSQL" as DB
+
+U -> UI : mở phản ánh
+activate UI
+UI -> S : GET /api/v1/tickets/{id}/ai-suggestions
+activate S
+break không có quyền ticket.triage / không thấy
+  S --> UI : 403 / 404
+end
+opt chưa có gợi ý, phản ánh còn mở, không khẩn
+  S -> G : run(feature a1)
+  activate G
+  G -> DB : đọc v_ai_control_state
+  break Kill Switch bật
+    G -> DB : INSERT ai_usage_log (refused_kill_switch)
+    G --> S : lỗi AI_STOPPED
+    S --> UI : 403 AI_STOPPED (phân loại tay)
+  end
+  alt cờ A1 bật
+    G -> M : infer(mô tả phản ánh), có giới hạn giờ
+    activate M
+    M --> G : nhóm, ưu tiên, độ tin cậy
+    deactivate M
+    G -> DB : INSERT ai_usage_log (ok / error / timeout)
+    G --> S : ok hoặc fallback
+  else cờ tắt
+    G --> S : skipped (feature_off)
+  end
+  deactivate G
+  S -> DB : INSERT ai_suggestion\n(ml_local hoặc baseline_rules)
+  opt có dấu hiệu khẩn
+    S -> DB : cảnh báo nhân sự ai_urgent_hint
+  end
+end
+S --> UI : 200 state, suggestion, decision_id
+deactivate S
+UI --> U : hiện gợi ý hoặc báo phân loại tay
+U -> UI : chọn phân loại, lưu
+UI -> T : PATCH /api/v1/tickets/{id} (If-Match)
+activate T
+T --> UI : 200 phản ánh đã phân loại
+deactivate T
+UI -> S : POST /api/v1/ai-suggestions/{id}/decision
+activate S
+S -> DB : khóa dòng ai_suggestion
+alt đã có quyết định khác
+  S --> UI : 409 CONFLICT (giao diện bỏ qua)
+else chưa có hoặc trùng
+  S -> DB : UPDATE human_category, human_priority\nINSERT audit_log (ai.suggestion_decide)
+  S --> UI : 200
+end
+deactivate S
+deactivate UI
+@enduml

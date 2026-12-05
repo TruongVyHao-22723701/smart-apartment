@@ -1,0 +1,43 @@
+@startuml uc-30-ad
+!include ../_style.iuml
+|job|Lập lịch\n(job tkt.sla_check)
+|staff|Điều phối viên,\nTrưởng/phó BQL
+|api|API tkt, ntf
+|job|
+start
+:Mỗi giờ: tìm ticket quá due_at ở
+Đã tiếp nhận, Đã phân công, Đang xử lý, Mở lại;
+note right
+  FR-TKT-05, EX-702
+  Không tính Chờ vật tư và Chờ xác nhận
+end note
+|api|
+if (Có ticket quá hạn?) then ([có])
+  :Tạo cảnh báo ticket_overdue cho CSKH và BQL,
+  một lần cho mỗi ticket và hạn;
+else ([không])
+endif
+|staff|
+:Mở "Cảnh báo của tôi" và
+tick "Chỉ phản ánh quá hạn";
+|api|
+:Trả danh sách theo phạm vi tòa;
+|staff|
+:Xử lý: phân công, đổi ưu tiên (tính lại hạn);
+:Mở "Báo cáo phản ánh", chọn tuần hoặc tháng;
+|api|
+if (Có report.read hoặc report.read_technical?) then ([không])
+  :403;
+  stop
+endif
+-> [có];
+:Đếm phản ánh tạo, đóng, theo nhóm và phạm vi,
+giờ xử lý trung bình, quá hạn, bảo hành tồn đọng;
+note right
+  FR-TKT-10, BR-709
+  FR-TKT-09: không tự tạo khoản thu
+end note
+|staff|
+:Xem số liệu trên màn hình;
+stop
+@enduml

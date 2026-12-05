@@ -1,0 +1,55 @@
+@startuml pay01-ad-ex
+!include ../_style.iuml
+|staff|Kế toán / Thủ quỹ
+|api|API pay
+|staff|
+start
+:Mở "Ngoại lệ chuyển khoản QR";
+|api|
+:Liệt kê giao dịch exception (và received
+quá 15 phút) trong phạm vi tòa;
+|staff|
+:Đối chiếu lý do, mã, số tiền với sao kê;
+if (Là tiền phí của một căn?) then ([có])
+  :Chọn "Ghi thu vào căn",
+  nhập căn và lý do;
+else ([không])
+  :Chọn "Bỏ qua", nhập lý do;
+endif
+|api|
+if (Có lý do?) then ([không])
+  :422 REASON_REQUIRED;
+  stop
+endif
+-> [có];
+if (Trong phạm vi tòa?) then ([không])
+  :404 hoặc 403;
+  note right: Giao dịch không rõ tòa:\nchỉ vai toàn dự án được bỏ qua
+  stop
+endif
+-> [trong phạm vi];
+if (Ghi thu mà căn khác tòa\ncủa giao dịch?) then ([có])
+  :422 UNIT_BUILDING_MISMATCH;
+  stop
+endif
+-> [không];
+if (Giao dịch còn chờ xử lý?) then ([không])
+  :409 EXCEPTION_NOT_OPEN
+  hoặc EXCEPTION_CHANGED;
+  stop
+endif
+-> [còn];
+if (Hành động?) then ([ghi thu])
+  :Ghi phiếu thu toàn bộ số tiền, phân bổ nợ,
+  phần thừa thành Dư có, audit
+  payment.gateway_resolve;
+  :Đóng payment_intent nếu còn chờ,
+  đúng căn và đúng số tiền;
+  :provider_event = resolved;
+  note right: FR-PAY-17, FR-PAY-22
+else ([bỏ qua])
+  :audit payment.gateway_dismiss,
+  provider_event = dismissed;
+endif
+stop
+@enduml

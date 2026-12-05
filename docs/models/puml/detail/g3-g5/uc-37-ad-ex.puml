@@ -1,0 +1,44 @@
+@startuml uc-37-ad-ex
+!include ../_style.iuml
+|guard|Bảo vệ (A-09)
+|api|API qr
+|guard|
+start
+:Mất mạng tại chốt: ghi sổ giấy;
+note right: EX-743
+:Có mạng lại: mở "Nhật ký chốt",
+mục "Nhập bù (lúc mất mạng)";
+:Chọn cổng, chiều, thời điểm thực tế,
+quyết định lúc đó, mã QR (nếu có);
+:Đối soát bản ghi quanh thời điểm,
+đánh dấu "Đã đối soát, chưa có bản ghi",
+bấm "Ghi nhập bù";
+|api|
+if (Từ chối mà thiếu lý do?) then ([thiếu])
+  :422 REASON_REQUIRED;
+  stop
+endif
+-> [đủ];
+if (Chiều ra mà chọn từ chối?) then ([có])
+  :422 VALIDATION
+  out_not_deniable;
+  stop
+endif
+-> [không];
+if (QR bật?) then ([tắt])
+  :409 QR_DISABLED;
+  stop
+endif
+-> [bật];
+if (Thời điểm không ở tương lai,\nkhông cũ quá 72 giờ?) then ([sai])
+  :422 VALIDATION
+  in_future / too_old;
+  stop
+endif
+-> [hợp lệ];
+:Ghi một gate_scan_log is_backfill = true
+(thời điểm thực và thời điểm nhập),
+audit qr.backfill;
+note right: FR-QR-10\nKhông trừ lượt, không xét lại mã
+stop
+@enduml

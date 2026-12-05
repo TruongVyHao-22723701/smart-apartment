@@ -1,0 +1,45 @@
+@startuml bp-11
+!include ../_style.iuml
+|Cư dân (A-01…A-03)|
+start
+:Gửi phản ánh (UC-26);
+|Hệ thống|
+if () then ([ca khẩn])
+  :Xử lý theo quy trình khẩn,
+  không qua AI (BR-753);
+  stop
+else ([phản ánh thường])
+endif
+|Điều phối viên (A-10)|
+:Mở phản ánh chờ phân loại;
+|Hệ thống|
+if () then ([Kill Switch bật])
+  :Báo trợ lý tạm dừng;
+else ([đang tắt])
+  if () then ([A1 chạy được])
+    :Gợi ý bằng mô hình cục bộ: nhóm,
+    ưu tiên, đội, độ tin cậy (BR-751, 754);
+    :Ẩn gợi ý nếu dưới ngưỡng (BR-756);
+  else ([A1 tắt hoặc lỗi])
+    :Gợi ý bằng baseline từ khóa
+    (BR-752, EX-753);
+  endif
+  if () then ([có dấu hiệu khẩn])
+    :Cảnh báo CSKH, Trưởng BQL,
+    không tự nâng mức; <<sendSignal>>
+  else ([không])
+  endif
+endif
+|Điều phối viên (A-10)|
+:Quyết định phân loại, xử lý ca nhiều
+vấn đề, từ địa phương (EX-751, 752);
+|Hệ thống|
+:Cập nhật phản ánh, lưu cặp
+gợi ý và quyết định (BR-751);
+note right
+  Đánh giá A1 chạy ngoại tuyến
+  trên bộ DS-6 tổng hợp: macro-F1,
+  recall ca khẩn (BR-755).
+end note
+stop
+@enduml

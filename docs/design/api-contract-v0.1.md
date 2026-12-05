@@ -255,7 +255,7 @@ Route duyệt do FEE phục vụ (data-model §6A cơ chế A: FEE điều phố
 | `POST /tickets/{id}/assign` | Phân công/tạo work order; nhập hộ nhà thầu | `ticket.assign` | I | FR-TKT-03 |
 | `POST /tickets/{id}/assign-approve` | BQL duyệt phân công | `ticket.assign_approve` | I | FR-TKT-03 |
 | `POST /tickets/{id}/progress` | Kỹ thuật cập nhật tiến độ, chờ vật tư, ảnh trước/sau | `ticket.update_progress` | I | FR-TKT-04, FR-TKT-06 |
-| `POST /tickets/{id}/handover-check` | BQL kiểm sơ bộ trước bàn giao | `ticket.confirm_handover` | I | FR-TKT-07 |
+| `POST /tickets/{id}/handover-check` | BQL kiểm sơ bộ trước bàn giao; ticket giao đơn vị ngoài: kiểm từ Đã phân công, cần biên bản nhà thầu của lần giao đó (BR-710) | `ticket.confirm_handover` | I | FR-TKT-07 |
 | `POST /tickets/{id}/confirm` | Cư dân xác nhận đạt | `ticket.confirm` | I | FR-TKT-06 |
 | `POST /tickets/{id}/reopen` | Mở lại trong hạn | `ticket.reopen` | I | FR-TKT-04 |
 | `POST /tickets/{id}/merge` | Gắn vào ticket gốc | `ticket.triage` | I | FR-TKT-08 |

@@ -1,0 +1,35 @@
+@startuml uc-38-ad-gui
+!include ../_style.iuml
+|Bộ lập lịch|
+start
+:Lấy job ntf.deliver của một thông báo;
+|Hệ thống|
+if () then ([thông báo đã thu hồi hoặc hết hạn])
+  :Bỏ qua, không gửi;
+  stop
+else ([published])
+endif
+repeat
+  :Lấy lô dòng sim_external queued/failed,
+  attempts < 5 (FOR UPDATE SKIP LOCKED);
+  |Kênh ngoài (E-02)|
+  :Gửi Web Push hoặc kênh mô phỏng;
+  |Hệ thống|
+  if () then ([gửi được])
+    :Đánh dấu sent, tăng attempts;
+  else ([lỗi, EX-733])
+    :Đánh dấu failed, lưu mã lỗi;
+  endif
+repeat while () is ([còn lô]) not ([hết])
+if () then ([còn dòng thử lại được])
+  :Xếp lại ntf.deliver sau
+  1, 5, 30 hoặc 120 phút;
+else ([không])
+endif
+stop
+note right
+  ntf.retry_sweep (mỗi giờ) xếp lại job bị mất.
+  ntf.expire_sweep (mỗi ngày) chuyển thông báo
+  quá valid_until sang expired (FR-NTF-07).
+end note
+@enduml
