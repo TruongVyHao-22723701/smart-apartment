@@ -2198,7 +2198,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Phát hành bản thay thế đã duyệt: cùng giao dịch kiểm lại chưa có thu, đảo khoản phải thu cũ, bản cũ → replaced */
+        /** Phát hành riêng: bản thay thế đã duyệt (kiểm lại chưa có thu, đảo khoản phải thu cũ, bản cũ → replaced) hoặc thông báo bị giữ vì thiếu chỉ số trong lô đã phát hành (FR-FEE-09) */
         post: operations["FeeController_issueNotice"];
         delete?: never;
         options?: never;
