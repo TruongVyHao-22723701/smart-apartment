@@ -1,0 +1,41 @@
+@startuml uc-50-ad-retention
+!include ../_style.iuml
+|Bộ lập lịch|
+start
+if () then ([lịch hằng ngày])
+  :Đến 02:00
+
+
+; <<timeEvent>>
+else ([chạy tay])
+  |Quản trị hệ thống (A-12)|
+  :Gọi POST /api/v1/retention/run;
+endif
+|Hệ thống|
+if () then ([chưa cấu hình kết nối sa_retention])
+  :Không đăng ký lịch; gọi tay trả
+  503 RETENTION_NOT_CONFIGURED;
+  stop
+else ([đã cấu hình])
+endif
+:Chạy job retention.sweep từ job_queue,
+ghi retention.run (started);
+fork
+  :Xóa gate_scan_log cũ hơn 12 tháng;
+fork again
+  :Đánh dấu deleted_at, xóa nội dung tệp
+  đã tới retention_until
+  (ảnh đồng hồ: 12 tháng);
+end fork
+if () then ([lỗi khi dọn])
+  :Để job thử lại theo hàng đợi;
+  stop
+else ([xong])
+endif
+:Ghi retention.run (completed, số đếm);
+note right
+  Không đụng audit_log, sổ cái,
+  chứng từ tài chính (BR-785).
+end note
+stop
+@enduml

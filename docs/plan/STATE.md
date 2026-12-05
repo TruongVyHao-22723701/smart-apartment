@@ -9,6 +9,7 @@ thêm **một dòng** vào đầu `docs/plan/state-history.md` §1 và sửa dò
 **QA (`docs/plan/qa-findings-0312.md`):** chỉ còn QA-10 (theo dõi). Follow-up Thấp: `docs/plan/handoff-coordinator.md`.
 **Next:** `ci` + `e2e` xanh trên `main` trước đóng băng mã tối 03/12 · RC 04/12 (sao lưu + diễn tập khôi phục, tài liệu) · DEP chờ VPS (chưa có thì demo LAN, `ops/https/README.md`).
 Coordinator merge theo D-110 nới bởi D-137; bàn giao: `docs/plan/handoff-coordinator.md`.
+**05/12 DIAG-C:** sơ đồ G6–G8 + ERD xong trên `claude/mystifying-kapitsa-ee3457`; phần kiến trúc bàn giao session mới (`docs/plan/handoff-diag-c.md`).
 
 DEP-02/03 (D-141): workflow `deploy`, seed online, hướng dẫn `ops/deploy/README.md` đã trên `main`; chưa chạy trên VPS thật.
 

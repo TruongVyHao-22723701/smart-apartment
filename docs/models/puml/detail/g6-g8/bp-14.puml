@@ -1,0 +1,42 @@
+@startuml bp-14
+!include ../_style.iuml
+|Người dùng hệ thống|
+start
+:Thực hiện thao tác nghiệp vụ;
+|Hệ thống|
+:Ghi audit_log trong cùng giao dịch:
+người, giờ, hành động, đối tượng,
+trước/sau, lý do (BR-781, 782);
+|Trưởng/phó BQL (A-04)|
+:Tra cứu nhật ký (UC-49);
+if () then ([bản ghi sai do lỗi (EX-781)])
+  :Yêu cầu đính chính;
+  |Hệ thống|
+  :Thêm bản ghi liên kết, giữ bản gốc;
+else ([đúng])
+endif
+|Trưởng/phó BQL (A-04)|
+:Chọn báo cáo (UC-50, BR-783);
+|Hệ thống|
+:Trả số liệu theo vai,
+BQT chỉ tổng hợp (BR-784);
+|Trưởng/phó BQL (A-04)|
+if () then ([cần gửi ra ngoài hệ thống])
+  :Tải CSV (BR-787);
+  :Lập báo cáo tháng, công khai thu chi
+  ngoài hệ thống (BR-786);
+else ([chỉ xem])
+endif
+|Bộ lập lịch|
+:Qua mốc 02:00
+
+
+; <<timeEvent>>
+:Dọn log quét QR và ảnh quá 12 tháng,
+giữ nhật ký, chứng từ tài chính (BR-785);
+note right
+  Yêu cầu xóa dữ liệu cá nhân
+  (EX-782): chưa có chức năng.
+end note
+stop
+@enduml
