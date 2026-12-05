@@ -2,7 +2,7 @@
 
 Nguồn chuẩn của hình: lược đồ dựng từ toàn bộ `db/migrations/*.sql` (54 tệp, đến `20261204111345_pay_qr_gateway.sql`)
 trên một PostgreSQL 17 tạm, đọc từ catalog. Khi lệch với `docs/design/dbml/smart-apartment.dbml` (D-056) thì **migration
-thắng**; DBML chưa được sửa trong đợt này (PROPOSAL: đồng bộ ở một PR riêng). Tổng: 15 sơ đồ, 78/78 bảng, mỗi bảng vẽ đầy đủ
+thắng**; DBML đã được đồng bộ theo migration ở PR #255 (78/78 bảng, 252/252 khóa ngoại). Tổng: 15 sơ đồ, 78/78 bảng, mỗi bảng vẽ đầy đủ
 đúng một lần. Nguồn PlantUML: `docs/models/puml/detail/data/`.
 
 ## 1. Quy ước đọc
@@ -133,6 +133,9 @@ Phê duyệt, nhật ký thao tác, đề nghị đổi danh mục, hàng đợi
 
 ## 4. Lệch DBML
 
+Mục này ghi lệch tại thời điểm vẽ ERD; các lệch dưới đây đã được sửa trong DBML ở PR #255 (so lại tự động với catalog:
+bảng, cột, NULL, kiểu, default, enum, unique, FK đều khớp).
+
 So tự động tên bảng, tên cột và khả năng NULL; chưa so kiểu dữ liệu, giá trị mặc định, index thường và nội dung CHECK.
 
 | Bảng / cột | DBML | Migration |
@@ -163,5 +166,5 @@ Tham chiếu không có FK trong CSDL (cố ý hoặc đa hình): `approval_requ
 
 ## 5. Checkpoint
 
-Xong: 15 ERD, bảng truy vết, đối chiếu DBML. Chưa làm: sửa DBML, so kiểu dữ liệu và CHECK từng cột. Câu hỏi mở:
-có đồng bộ DBML theo migration trước khi nộp quyển không (đề xuất: có, PR docs riêng).
+Xong: 15 ERD, bảng truy vết, đối chiếu DBML; DBML đã đồng bộ theo migration ở PR #255. Chưa làm: so nội dung CHECK
+từng cột.
