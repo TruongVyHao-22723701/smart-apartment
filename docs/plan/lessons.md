@@ -29,7 +29,7 @@ dòng cũ để giữ giới hạn. Bản đầy đủ đến 02/12/2026: `lesso
 - Hai PR cần e2e: merge PR đã xanh trước, `sync:main` PR còn lại rồi chạy e2e một lần. Kết thúc PR: sync, retro, push một lần.
 - PR song song cùng ghi decision log/QA → lấy mã sau khi sync, merge PR có mã trước.
 - Nhận backlog/bàn giao: grep `main`, `docs/reviews/`, `gh pr view` trước (mục có thể đã làm hoặc bằng chứng nằm trong PR).
-- Đề bài nói API "đã có" → grep route trước khi ước lượng. Nhánh tạo từ `origin/main` → `--unset-upstream` rồi push `-u`.
+- Đề bài nói API "đã có" → grep route trước khi ước lượng. Nhánh tạo từ `origin/main` → `--unset-upstream` rồi push `-u`; tạo nhánh PR trước khi sửa tệp (worktree_guard chặn đổi nhánh khi dirty).
 - [lỗi] `format:check; git commit` đẩy lên mã chưa format (hook không chạy prettier) → nối bằng `&&`; sửa tệp CRLF dùng Edit.
 - [scout] haiku-scout giao 4–5 câu hỏi một lượt thì chạm trần 12 lượt, không nộp → mỗi scout tối đa 2 câu, ghi "nộp sau ≤ 8 tool call"; tra pháp lý thì đọc `docs/reports/legal-appendix-v0.1.md` trước khi tìm web.
 - [lỗi] Sửa tệp CRLF bằng Python `str.replace` có `\n` → khớp trượt im lặng (thiếu import seed, opus bắt High) → `assert s.count(old)==1` cho mọi thay thế, hoặc dùng Edit; nạp thử `node -e "import('./x.mjs')"`.
