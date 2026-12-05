@@ -63,7 +63,7 @@ Cư dân thường hỏi lại những câu giống nhau về hồ bơi, giờ s
 
 Truy xuất dùng tìm kiếm toàn văn của PostgreSQL với cấu hình `simple`, nên không cần dịch vụ tìm kiếm riêng. Khi không đủ căn cứ, A2 từ chối thay vì đoán, và các câu về công nợ, thông tin căn hộ hay pháp lý được chuyển sang BQL. A2 không có đường đọc dữ liệu công nợ hay người ở, không gọi AI bên ngoài và không tự tạo ticket. Đây là thiết kế phòng thủ: bộ từ khóa chặn có thể từ chối nhầm một câu hỏi chung, và nhóm chấp nhận cái giá đó để không làm lộ dữ liệu căn khác.
 
-Phép đo trên 14 câu cho thấy truy xuất toàn văn chưa hơn baseline từ khóa (Recall@5 là 5/6 so với 6/6), vì cấu hình `simple` giữ dấu nên không tìm ra câu viết không dấu như `ho boi`. Điều kiện cứng là không rò dữ liệu căn khác đạt trên cả hai bộ truy xuất. Nhóm công bố kết quả này như một hạn chế và không tuyên bố A2 cải thiện chất lượng truy xuất.
+Phép đo trên 14 câu cho thấy truy xuất toàn văn chưa hơn baseline từ khóa (Recall@5 là 5/6 so với 6/6), vì cấu hình `simple` giữ dấu nên không tìm ra câu viết không dấu như `ho boi`. Điều kiện cứng là không rò dữ liệu căn khác đạt trên cả hai bộ truy xuất. Nhóm ghi kết quả này như một hạn chế của A2; truy xuất toàn văn chưa cải thiện chất lượng so với baseline.
 
 ![Hoạt động hỏi đáp FAQ của A2](../../diagrams/detail/png/fn-faq-ad.png){#fig:faqad}
 
@@ -93,7 +93,7 @@ Mã thông thường lấy từ 16 byte ngẫu nhiên của hệ điều hành, 
 
 Cổng ra vào chia việc quét thành hai bước: kiểm tra (`check`) rồi quyết định (`decide`). Bảo vệ thấy hạn, lượt còn lại và cổng ở bước một, rồi mới xác nhận cho vào hoặc từ chối kèm lý do ở bước hai. Hai bước có hai nhóm giới hạn tốc độ riêng, để một lần quét đầy đủ không tiêu hai lượt trong cùng một hạn mức. Khi hai bảo vệ xác nhận cùng lúc một mã còn một lượt, hệ thống bảo đảm đúng một lần thành công (SC-204, kiểm bằng kịch bản DEMO-04).
 
-Chiều ra luôn được ghi nhận kể cả khi hết lượt vào, vì chặn người ra không phục vụ mục tiêu an ninh nào. Khi mất mạng, bảo vệ nhập bù sự việc sau đối soát; dòng nhật ký mang nhãn nhập bù, có hai mốc thời gian và không trừ lượt, trong giới hạn mặc định 72 giờ về trước. Với mã thiết bị, việc quét phải đúng người được giao, đúng thiết bị và trong ca làm việc, nếu không bị từ chối và ghi `qr.asset_denied`. Khi mã hỏng, kỹ thuật viên nhập mã thiết bị và ảnh, và hệ thống gắn nhãn ngoại lệ chờ BQL xác nhận.
+Chiều ra vẫn được ghi nhận kể cả khi mã đã hết lượt vào. Khi mất mạng, bảo vệ nhập bù sự việc sau đối soát; dòng nhật ký mang nhãn nhập bù, có hai mốc thời gian và không trừ lượt, trong giới hạn mặc định 72 giờ về trước. Với mã thiết bị, việc quét phải đúng người được giao, đúng thiết bị và trong ca làm việc, nếu không bị từ chối và ghi `qr.asset_denied`. Khi mã hỏng, kỹ thuật viên nhập mã thiết bị và ảnh, và hệ thống gắn nhãn ngoại lệ chờ BQL xác nhận.
 
 ![Lược đồ tiến trình quét QR tại cổng](../../diagrams/detail/png/uc-45-sq.png){#fig:uc45sq}
 
@@ -101,7 +101,7 @@ Chiều ra luôn được ghi nhận kể cả khi hết lượt vào, vì chặ
 
 Phía thiết bị, trang quét dùng giao diện `BarcodeDetector` của trình duyệt khi có, và kiểm tra hỗ trợ định dạng `qr_code` bằng `getSupportedFormats()` chứ không đoán theo tên trình duyệt [@ref:w2-mdn-barcode]. Khi thiếu hỗ trợ, trang hiện rõ và cho nhập mã bằng tay. D-101 cho phép cài thêm `zxing-wasm` bản 3.1.5 với tệp `.wasm` tự phục vụ, nhưng chỉ khi iPhone thử thiếu `BarcodeDetector`; chưa có bằng chứng từ thiết bị nên gói này chưa được cài. Camera chỉ mở sau thao tác người dùng, và track được dừng khi trang ẩn hoặc rời đi.
 
-Nhật ký quét QR và ảnh đồng hồ được xóa sau 12 tháng tính theo giờ Việt Nam; tác vụ dọn chỉ có quyền đọc và xóa. Hạn này nằm cố định trong mã, trong khi SRS ghi là giá trị cấu hình. Người dùng chấp nhận lệch này ngày 02/12/2026 (D-164) và nhóm ghi vào hạn chế. Cuối cùng, PoC giải mã trên thiết bị thật (PoC-6) chưa được nghiệm thu: mã và trang thử đã có, nhưng chưa có số đo trên iPhone hay Android thật. Đây là hạn chế quan trọng nhất của giải pháp QR.
+Nhật ký quét QR và ảnh đồng hồ được xóa sau 12 tháng tính theo giờ Việt Nam; tác vụ dọn chỉ có quyền đọc và xóa. Hạn này nằm cố định trong mã, trong khi SRS ghi là giá trị cấu hình. Người dùng chấp nhận lệch này ngày 02/12/2026 (D-164) và nhóm ghi vào hạn chế. PoC giải mã trên thiết bị thật (PoC-6) chưa được nghiệm thu: mã và trang thử đã có, nhưng chưa có số đo trên iPhone hay Android thật.
 
 ## Thanh toán VietQR và cổng SePay
 
@@ -123,7 +123,7 @@ Tách bước nhận khỏi bước khớp làm webhook trả lời nhanh và ch
 
 Cấu hình `PAYMENT_PROVIDER` có ba giá trị. Chế độ `mock` là mặc định: cư dân vẫn tạo được QR, và Quản trị hệ thống dùng màn giả lập thay ngân hàng. Chế độ `sepay_sandbox` dùng công cụ mô phỏng của SePay với tiền giả. Chế độ `sepay_live` dùng tiền thật, phải bật thêm một công tắc trong ứng dụng, và mỗi yêu cầu bị giới hạn bởi `PAYMENT_LIVE_CAP_VND`, mặc định 50.000 đồng. Khi chạy ở chế độ `mock`, webhook SePay bị bỏ qua và ghi cảnh báo.
 
-Về trạng thái thực tế: webhook SePay thật, sandbox và Live chưa được chạy thử trên môi trường trực tuyến. Các phần này mới được kiểm bằng kiểm thử API (chữ ký, khớp, ngoại lệ) và kịch bản e2e DEMO-09 ở chế độ `mock`. Việc bật Live phụ thuộc vào việc người dùng mở tài khoản SePay, nên đây là hạn chế cần nêu rõ khi đánh giá mức hoàn thiện.
+Về trạng thái thực tế: webhook SePay thật, sandbox và Live chưa được chạy thử trên môi trường trực tuyến. Các phần này mới được kiểm bằng kiểm thử API (chữ ký, khớp, ngoại lệ) và kịch bản e2e DEMO-09 ở chế độ `mock`. Việc bật Live phụ thuộc vào tài khoản SePay do người dùng tự mở.
 
 ## Hàng đợi việc nền trên PostgreSQL
 
@@ -153,7 +153,7 @@ Hệ thống dùng chuẩn Web Push [@ref:w2-rfc8030] với định danh máy ch
 
 ![Vòng đời đăng ký Web Push](../../diagrams/detail/png/st-push-subscription.png){#fig:stpushsub}
 
-Giới hạn: Web Push trên iPhone chỉ hoạt động khi ứng dụng đã được cài vào màn hình chính, và nhóm chưa thử trên thiết bị thật. Hành vi của từng hãng trình duyệt với kênh này nằm ngoài quyền kiểm soát của hệ thống, nên push chỉ là kênh bổ sung, không phải kênh duy nhất cho cảnh báo khẩn.
+Giới hạn: Web Push trên iPhone chỉ hoạt động khi ứng dụng đã được cài vào màn hình chính, và nhóm chưa thử trên thiết bị thật. Hành vi của từng hãng trình duyệt với kênh này nằm ngoài quyền kiểm soát của hệ thống, nên push là kênh bổ sung bên cạnh thông báo trong ứng dụng.
 
 ## Sao lưu và khôi phục
 
