@@ -7,8 +7,14 @@ boundary ":StaffNoticesPage\n/staff/notices" as SUI
 control ":AnnouncementService" as S
 database "PostgreSQL" as DB
 
-R -> UI : mở bảng tin
+R -> UI : mở trang chủ (UnreadSummary)
 activate UI
+UI -> S : GET /api/v1/me/notifications
+activate S
+S -> DB : SELECT chưa đọc,\nUPDATE notice_delivery sent -> delivered
+S --> UI : 200 {items}
+deactivate S
+R -> UI : mở "Thông báo của tôi"
 UI -> S : GET /api/v1/announcements?limit=25
 activate S
 S -> DB : SELECT announcement giao cho person_id\n+ read_at

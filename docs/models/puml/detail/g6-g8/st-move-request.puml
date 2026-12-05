@@ -1,0 +1,25 @@
+@startuml st-move-request
+!include ../_style.iuml
+skinparam StateBackgroundColor white
+skinparam StateBorderColor black
+skinparam StateFontSize 12
+skinparam StateAttributeFontSize 11
+hide empty description
+state "pending\n(chờ duyệt, chưa có QR)" as P
+state "approved" as A
+state "rejected" as J
+state "cancelled" as X
+
+[*] --> P : cư dân gửi yêu cầu\nchuyển đồ / thi công
+P --> A : BQL/Hành chính duyệt\n/ cấp access_pass cùng giao dịch
+P --> J : từ chối [có lý do]
+P --> X : ResidencyEnded
+A --> [*]
+J --> [*]
+X --> [*]
+
+note bottom of A
+  Vòng đời tiếp theo thuộc access_pass
+  (active, exhausted, revoked, expired).
+end note
+@enduml

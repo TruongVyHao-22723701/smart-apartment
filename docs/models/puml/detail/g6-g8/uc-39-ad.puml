@@ -2,6 +2,11 @@
 !include ../_style.iuml
 |Cư dân (A-01…A-03)|
 start
+:Mở trang chủ;
+|Hệ thống|
+:Đếm thông báo chưa đọc còn hiệu lực,
+đánh dấu delivered (GET /me/notifications);
+|Cư dân (A-01…A-03)|
 :Mở "Thông báo của tôi";
 |Hệ thống|
 :Trả thông báo đã giao cho đúng người,
