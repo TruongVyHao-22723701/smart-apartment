@@ -15,6 +15,7 @@ import json
 import os
 import re
 import struct
+import unicodedata
 import subprocess
 import sys
 import zipfile
@@ -730,6 +731,9 @@ def front_par_md(name: str, ctx: Ctx, style: str = "Content") -> str | None:
     return "".join(out)
 
 
+FIELD_END = re.compile(r'<w:r(?: [^>]*)?>(?:<w:rPr>(?:(?!</w:r>).)*?</w:rPr>)?<w:fldChar w:fldCharType="end"/></w:r>', re.S)
+
+
 def build_front(els: list[str], ctx: Ctx) -> list[str]:
     st = CONFIG["students"]
     repl_exact = {
@@ -776,13 +780,19 @@ def build_front(els: list[str], ctx: Ctx) -> list[str]:
             out.append("@@FIELD:TOC@@")
             i += 1
             continue
-        if 'TOC \\h \\z \\c "Hình"' in el:
-            out.append("@@FIELD:LOF@@")
+        # the template stores "Hình"/"Bảng" decomposed (NFD), so compare in NFC
+        nel = unicodedata.normalize("NFC", el)
+        lst = ("LOF" if 'TOC \\h \\z \\c "Hình"' in nel else
+               "LOT" if 'TOC \\h \\z \\c "Bảng"' in nel else None)
+        if lst:
+            out.append(f"@@FIELD:{lst}@@")
             i += 1
-            continue
-        if 'TOC \\h \\z \\c "Bảng"' in el:
-            out.append("@@FIELD:LOT@@")
-            i += 1
+            # the template's list field ends in a later paragraph; ours closes itself, so drop that end mark
+            for k in range(i, min(i + 5, len(els))):
+                new, n = FIELD_END.subn("", els[k], count=1)
+                if n:
+                    els[k] = new
+                    break
             continue
         if el.startswith("<w:tbl") and "Từ viết tắt" in el:
             rows = [["Từ viết tắt", "Từ đầy đủ", "Nghĩa"]] + load_abbr()
