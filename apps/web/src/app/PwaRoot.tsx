@@ -40,7 +40,7 @@ export function PwaRoot({ runtime, children }: { runtime: PwaRuntime; children: 
             <button
               type="button"
               onClick={() => void runtime.check()}
-              className="mt-2 min-h-12 rounded-lg border border-warning-text px-4"
+              className="mt-2 min-h-12 rounded-control border border-warning-text px-4"
             >
               Kiểm tra kết nối
             </button>
@@ -63,7 +63,7 @@ export function PwaRoot({ runtime, children }: { runtime: PwaRuntime; children: 
                 )
                   runtime.reconciledAll();
               }}
-              className="mt-2 min-h-12 rounded-lg border border-warning-text px-4 disabled:opacity-50"
+              className="mt-2 min-h-12 rounded-control border border-warning-text px-4 disabled:opacity-50"
             >
               Đã đối soát nhật ký…
             </button>
@@ -76,7 +76,7 @@ export function PwaRoot({ runtime, children }: { runtime: PwaRuntime; children: 
               type="button"
               disabled={state.inFlight > 0 || state.unresolved > 0}
               onClick={activate}
-              className="ml-3 min-h-12 rounded-lg border border-accent-strong px-4 disabled:opacity-50"
+              className="ml-3 min-h-12 rounded-control border border-accent-strong px-4 disabled:opacity-50"
             >
               Tải lại
             </button>
