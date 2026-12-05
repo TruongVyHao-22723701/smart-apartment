@@ -33,3 +33,5 @@ Single source: `AGENTS.md` § Active constraints. Tra một quyết định: `de
 SRS `docs/requirements/` · design `docs/design/` · plan `docs/plan/implementation-plan-v0.1.md` · PoC `docs/poc/poc-results-v0.1.md` ·
 briefs/queues `docs/handoff/codex/` · reviews `docs/reviews/` · lịch sử tiến độ `docs/plan/state-history.md` ·
 decision log `research/decision-log.md` (chỉ qua `declog.py`).
+
+- 05/12 THESIS-01 W3 viết lại (PR #262): chưa viết xong; bàn giao tại `docs/plan/handoff-thesis-w3.md`.
