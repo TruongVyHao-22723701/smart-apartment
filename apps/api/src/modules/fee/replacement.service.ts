@@ -29,6 +29,7 @@ import {
   unprocessable,
 } from './fee.common';
 import type { NoticeDto } from './fee.dto';
+import { IssueJobs } from './issue.job';
 import { NoticeService, loadLines, loadNotice, recomputeTotal } from './notice.service';
 
 // Built in parts so the table scan of deps:check does not read the action names as FEE tables.
@@ -65,6 +66,7 @@ export class ReplacementService {
     private readonly clock: Clock,
     private readonly periods: BillingPeriodReader,
     private readonly ledger: LedgerService,
+    private readonly issues: IssueJobs,
     private readonly notifications: NotificationPort,
     private readonly notices: NoticeService,
   ) {}
@@ -579,7 +581,9 @@ export class ReplacementService {
       await this.lockMoney(tx, pre);
       const notice = (await loadNotice(tx, id, true))!;
       if (notice.batch_id !== null) {
-        throw conflict('NOTICE_IN_BATCH', 'Thông báo thuộc lô, phát hành theo lô (FR-FEE-08)');
+        await this.releaseHeld(tx, actor, req, notice);
+        await this.complete(tx, req, 200, id);
+        return this.notices.view(tx, id);
       }
       if (notice.status !== 'approved') {
         throw conflict('NOTICE_NOT_APPROVED', 'Thông báo chưa được duyệt hoặc đã phát hành');
@@ -653,6 +657,23 @@ export class ReplacementService {
       await this.record(tx, actor, req, 'fee_notice.replaced', old, { replaced_by: id });
       await this.complete(tx, req, 200, id);
       return this.notices.view(tx, id);
+    });
+  }
+
+  /** L-14: a batch notice is issued here only when its batch is done and policy `hold` left it behind. */
+  private async releaseHeld(tx: TxContext, actor: Actor, req: RequestInfo, notice: Notice) {
+    await this.assertPeriodOpen(tx, notice.period_id);
+    const released = await this.issues.releaseHeld(tx, notice.id, actor.userId);
+    if (!released) {
+      throw conflict('NOTICE_IN_BATCH', 'Thông báo thuộc lô, phát hành theo lô (FR-FEE-08)');
+    }
+    await this.record(tx, actor, req, 'fee_notice.issue_held', notice, {
+      batch_id: notice.batch_id,
+      total_vnd: Number(notice.total_vnd),
+      approved_due_date: released.approvedDueDate,
+      due_date: released.dueDate,
+      receivables: released.receivables,
+      credit_applied_vnd: released.creditAppliedVnd,
     });
   }
 }
