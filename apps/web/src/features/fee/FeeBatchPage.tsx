@@ -369,6 +369,7 @@ function BatchDetail({
 }) {
   const [batch, setBatch] = useState<Batch>();
   const [notices, setNotices] = useState<NoticeSummary[]>([]);
+  const [held, setHeld] = useState<NoticeSummary[]>([]);
   const [blocked, setBlocked] = useState<string[]>([]);
   const [error, setError] = useState<UiProblem | null>(null);
   const [rejecting, setRejecting] = useState(false);
@@ -388,9 +389,22 @@ function BatchDetail({
           }),
           api.client.GET('/fee-batches/{id}/blocked-units', { params: { path: { id } }, signal }),
         ]);
+        // L-14: notices policy `hold` left behind, read apart so that a long batch cannot hide them.
+        const left =
+          b.data?.status === 'issued' && b.data.missing_reading_count > 0
+            ? await Promise.all(
+                (['pending_review', 'pending_bqt'] as const).map((status) =>
+                  api.client.GET('/fee-notices', {
+                    params: { query: { batch_id: id, status, limit: 100 } },
+                    signal,
+                  }),
+                ),
+              )
+            : [];
         if (signal.aborted) return;
         setBatch(b.data);
         setNotices(n.data?.items ?? []);
+        setHeld(left.flatMap((r) => r.data?.items ?? []).filter((x) => x.missing_reading));
         setBlocked(u.data?.unit_ids ?? []);
       } catch (e) {
         if (!signal.aborted) setError(problemOf(e, 'GET'));
@@ -419,6 +433,13 @@ function BatchDetail({
     run('Đã bắt đầu phát hành lô', async () => {
       await api.client.POST('/fee-batches/{id}/issue', {
         params: { path: { id }, header: { 'Idempotency-Key': newKey() } },
+      });
+    });
+
+  const release = (noticeId: string) =>
+    run('Đã phát hành thông báo đang giữ', async () => {
+      await api.client.POST('/fee-notices/{id}/issue', {
+        params: { path: { id: noticeId }, header: { 'Idempotency-Key': newKey() } },
       });
     });
 
@@ -484,6 +505,31 @@ function BatchDetail({
             </p>
           )}
         </div>
+      )}
+      {held.length > 0 && (
+        <section aria-labelledby="held-h" className="space-y-2">
+          <h3 id="held-h" className="text-lg font-semibold">
+            Đang giữ vì thiếu chỉ số
+          </h3>
+          <p className="text-sm text-muted">
+            Phát hành riêng thu các khoản đã duyệt, không gồm tiền nước; hạn thanh toán được lùi nếu
+            đã quá gần. Còn thông báo đang giữ thì chưa đóng sổ được kỳ.
+          </p>
+          <ul className="divide-y divide-line rounded-control border border-line">
+            {held.map((n) => (
+              <li key={n.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
+                <p>
+                  Căn {unitCode(n.unit_id)} · {formatVnd(n.total_vnd)}
+                </p>
+                {can('BQL_HEAD') && (
+                  <Button disabled={busy} onClick={() => void release(n.id)}>
+                    Phát hành riêng căn {unitCode(n.unit_id)}
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       {batch.last_reject_reason && (
         <p className="rounded-control bg-danger-soft p-3 text-danger-text">

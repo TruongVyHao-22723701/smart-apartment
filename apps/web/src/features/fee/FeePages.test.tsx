@@ -268,6 +268,31 @@ describe('UF-B2 reviewer', () => {
   });
 });
 
+describe('L-14 held notice', () => {
+  it('lets the BQL head issue a notice an issued batch left behind', async () => {
+    batchStatus = 'issued';
+    mocked.user = { id: '3', roles: [{ role_code: 'BQL_HEAD', scope: 'building' }] };
+    const base = mocked.get.getMockImplementation()!;
+    mocked.get.mockImplementation(
+      async (path: string, opts?: { params?: { query?: { status?: string } } }) => {
+        if (path !== '/fee-notices') return base(path);
+        const status = opts?.params?.query?.status;
+        const items = status === 'pending_bqt' ? [] : [{ ...summary, status: 'pending_review' }];
+        return { data: { items, next_cursor: null } };
+      },
+    );
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Xem lô #5' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Phát hành riêng căn/ }));
+    await waitFor(() =>
+      expect(mocked.post).toHaveBeenCalledWith(
+        '/fee-notices/{id}/issue',
+        expect.objectContaining({ params: expect.objectContaining({ path: { id: '9' } }) }),
+      ),
+    );
+  });
+});
+
 describe('UF-R2 resident', () => {
   it('lists issued notices and shows the label on the detail', async () => {
     mocked.user = { id: '4', roles: [{ role_code: 'RESIDENT', scope: 'unit' }] };
