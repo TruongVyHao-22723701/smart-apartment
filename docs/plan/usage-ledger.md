@@ -14,3 +14,4 @@
 - 05/12/2026 · 06773d13 | sonnet-5-5 | calls 43 | ctx đầu 78k / TB 106k / max 131k | cache-read 4.4M | out 40k | lỗi 0 | start_session 0 | 8m | claude/hungry-kirch-8834a4
 - 05/12/2026 · dd584221 | sonnet-5-5 | calls 22 | ctx đầu 79k / TB 92k / max 101k | cache-read 1.9M | out 18k | lỗi 0 | start_session 0 | 2m | claude/sad-noyce-351f1d
 - 05/12/2026 · e04db038 | sonnet-5-5 | calls 90 | ctx đầu 79k / TB 183k / max 245k | cache-read 16.1M | out 101k | lỗi 0 | start_session 0 | 9m | claude/gallant-gates-dac632
+- 05/12/2026 · 2733b5d9 | sonnet-5-5 | calls 56 | ctx đầu 86k / TB 129k / max 163k | cache-read 6.9M | out 56k | lỗi 0 | start_session 0 | 12m | claude/hungry-nash-552ebc

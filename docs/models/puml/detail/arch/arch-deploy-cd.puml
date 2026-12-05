@@ -40,7 +40,7 @@ ghcr --> stacks : pull theo tag\n(token read:packages)
 op --> stacks : seed-online.sh\nmột lần sau prepare
 
 note bottom of sh
-  prod: cổng D-098 (timer sao lưu bật, bản hằng ngày ≤ 26 giờ,
+  prod: kiểm trước khi triển khai (timer sao lưu bật, bản hằng ngày ≤ 26 giờ,
   đúng sha256, diễn tập khôi phục ĐẠT, sao lưu pre-deploy).
   rollback: chỉ tag đã chạy, không đảo migration.
   Xác nhận prod: chuỗi prod <image_tag>.

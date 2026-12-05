@@ -111,7 +111,7 @@ note right of access_pass
 end note
 note bottom of gate_scan_log
   append-only; chỉ ngoại lệ retention
-  qua sa_gate_scan_log_guard (D-153)
+  qua sa_gate_scan_log_guard
 end note
 note left of move_request
   CHECK: approved/rejected cần decided_at;
