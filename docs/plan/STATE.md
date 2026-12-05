@@ -34,4 +34,4 @@ SRS `docs/requirements/` · design `docs/design/` · plan `docs/plan/implementat
 briefs/queues `docs/handoff/codex/` · reviews `docs/reviews/` · lịch sử tiến độ `docs/plan/state-history.md` ·
 decision log `research/decision-log.md` (chỉ qua `declog.py`).
 
-- 05/12 THESIS-01 W3 viết lại xong (PR #262, chờ coordinator kiểm và merge); còn `[[TODO]]` ảnh màn hình, nhật ký tuần, phụ lục.
+- 05/12 THESIS-01: ch1–8, phụ lục, đặc tả UC-01…50 (ch3) và sequence/ERD (ch4) đã trên `main` (#260–#267); build `python scripts/thesis/build_docx.py`. Còn: 7 `[[TODO]]` ảnh ch6 + kết quả kiểm thử ch7 (phiên `thesis-screens`, nhánh `claude/thesis-screens`), nhật ký tuần 1–7, 13–14 và 3 ghi chú phụ lục cần nhóm; F9 trong Word để có số trang. Bàn giao: `docs/plan/handoff-thesis-coordinator.md`.
