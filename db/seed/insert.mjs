@@ -301,6 +301,14 @@ export async function insertSeedData(client, passwordFor) {
       [v.key, v.text, v.type, EFFECTIVE_FROM, sysadminId, SEED_TIME],
     );
   }
+  // FR-EMG-04: the duty phone of each seeded building (a made-up number, D-116).
+  for (const id of Object.values(buildingId)) {
+    await client.query(
+      `INSERT INTO config_value (param_key, building_id, value_text, value_type, effective_from, created_by, created_at)
+       VALUES ('emergency.contact_phone', $1, '1900 0000', 'text', $2, $3, $4)`,
+      [id, EFFECTIVE_FROM, sysadminId, SEED_TIME],
+    );
+  }
   const tierRequest = await newRequest('fee.water.tiers', null, 'water_tier', 'tariff_decision');
   for (const t of WATER_TIERS) {
     await client.query(

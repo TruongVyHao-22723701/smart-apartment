@@ -52,9 +52,9 @@ function menuFor(
         ...(is(role, 'ADMIN_CSKH', 'BQL_HEAD')
           ? [{ to: '/res', label: 'Hồ sơ căn và cư trú' }]
           : []),
-        // Staff may have lived here before (RS-23). /auth/me lists only current residencies, so the
-        // page itself says when there is no history; the server decides who may read it.
-        ...(code === 'RESIDENT' || !user?.roles.some((r) => r.role_code === 'RESIDENT')
+        // Staff work screens carry no personal history (D-171). An account with no current role may be a former
+        // resident (RS-23): the page itself says when there is none, and the server decides who may read it.
+        ...(code === 'RESIDENT' || role === undefined
           ? [{ to: '/history', label: 'Lịch sử của tôi' }]
           : []),
         ...(is(role, 'RESIDENT', 'ADMIN_CSKH', 'BQL_HEAD', 'ACCOUNTANT', 'GUARD')
@@ -187,7 +187,6 @@ function menuFor(
         ...(code === 'SYSADMIN' && global('SYSADMIN')
           ? [{ to: '/admin/staff', label: 'Danh sách nhân viên' }]
           : []),
-        ...(code === 'SYSADMIN' ? [{ to: '/dev/qr-poc', label: 'Trang thử QR (PoC-6)' }] : []),
       ],
     },
     { title: 'Tài khoản', items: [{ to: '/change-password', label: 'Đổi mật khẩu' }] },

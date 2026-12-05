@@ -135,8 +135,7 @@ export function ResidentArea({
       {showHistory && (
         <>
           <p>
-            Chỉ đọc quan hệ của chính bạn. Các nguồn lịch sử khác và số dư kỳ cư trú sẽ được bổ sung
-            khi có dữ liệu.
+            Chỉ đọc: các quan hệ cư trú của chính bạn.
           </p>
           <SelectField
             label="Lọc căn đã cư trú"
@@ -176,8 +175,7 @@ export function ResidentArea({
           />
         ) : (
           <p>
-            Chọn căn ở trên để xác định ngữ cảnh. Các chức năng nghiệp vụ sẽ xuất hiện khi được
-            triển khai.
+            Dùng menu để xem phí, gửi phản ánh, đặt tiện ích và tạo QR khách cho căn của bạn.
           </p>
         )}
       </PageData>
