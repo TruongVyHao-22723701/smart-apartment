@@ -1,0 +1,37 @@
+@startuml uc-05-sq
+!include ../_style.iuml
+control "Worker\n(bộ lập lịch)" as W
+actor "Hành chính/CSKH\n(A-05)" as A
+boundary ":AlertsPage\n/alerts" as UI
+control ":AlertController\n:AlertService" as S
+database "PostgreSQL" as DB
+
+== Hằng ngày: job ntf.residency_review_check ==
+W -> S : reviewCheck()
+activate S
+loop mỗi tòa
+  S -> DB : đọc audit_log residency.review mới nhất
+  opt chưa rà soát hoặc quá 3 tháng
+    S -> DB : INSERT staff_alert\n(residency_review_due, vai ADMIN_CSKH)
+  end
+end
+deactivate S
+
+== Hành chính xử lý ==
+A -> UI : mở "Cảnh báo của tôi"
+activate UI
+UI -> S : GET /api/v1/me/alerts
+S --> UI : cảnh báo chưa đọc
+UI --> A : "Đến hạn rà soát danh sách cư dân"
+deactivate UI
+A -> S : POST /api/v1/residency-reviews {building_id}\n(gọi API, chưa có màn hình)
+activate S
+S -> S : quyền residency.create trên tòa
+break 403 / tòa không tồn tại hoặc ngoài phạm vi
+  S --> A : 403 / 404 NOT_FOUND
+end
+S -> DB : INSERT audit_log (residency.review)
+S -> DB : UPDATE staff_alert SET read_at
+S --> A : 201 {reviewed_on, next_due_on}
+deactivate S
+@enduml

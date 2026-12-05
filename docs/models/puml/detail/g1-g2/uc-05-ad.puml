@@ -1,0 +1,43 @@
+@startuml uc-05-ad
+!include ../_style.iuml
+|Bộ lập lịch|
+start
+:Mỗi ngày
+
+; <<timeEvent>>
+:Chạy job ntf.residency_review_check
+cho từng tòa;
+if () then ([lần rà soát gần nhất chưa quá 3 tháng])
+  :Bỏ qua tòa;
+  end
+else ([đến hạn hoặc chưa từng rà soát])
+endif
+:Tạo cảnh báo residency_review_due
+cho Hành chính (một cảnh báo mỗi chu kỳ);
+|Hành chính/CSKH (A-05)|
+:Mở "Cảnh báo của tôi", thấy
+"Đến hạn rà soát danh sách cư dân";
+:Đối chiếu quan hệ cư trú của tòa
+trên "Hồ sơ căn và cư trú";
+if () then ([có sai lệch])
+  :Tạo hoặc kết thúc quan hệ (UC-01, UC-03);
+else ([khớp])
+endif
+:Gửi hoàn thành rà soát cho tòa;
+note right: POST /residency-reviews;\nchưa có nút trên web.
+|Hệ thống|
+if () then ([không có quyền residency.create])
+  :Từ chối 403;
+  stop
+else ([có quyền])
+endif
+if () then ([tòa ngoài phạm vi])
+  :Trả 404;
+  stop
+else ([hợp lệ])
+endif
+:Ghi nhật ký residency.review;
+:Đánh dấu đã đọc các cảnh báo còn mở;
+:Trả ngày rà soát tiếp theo (+3 tháng);
+stop
+@enduml

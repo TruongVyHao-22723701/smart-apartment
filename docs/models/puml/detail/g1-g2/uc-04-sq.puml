@@ -1,0 +1,41 @@
+@startuml uc-04-sq
+!include ../_style.iuml
+actor "Hành chính/CSKH\n(A-05)" as A
+boundary ":ResidencyPage\n/res" as UI
+control ":SpaceController\n:SpaceService" as S
+database "PostgreSQL" as DB
+
+A -> UI : mở trang, lọc tòa/tầng
+activate UI
+UI -> S : GET /api/v1/buildings
+S --> UI : danh sách tòa
+UI -> S : GET /api/v1/units?building=…
+S --> UI : trang căn (cursor)
+alt tạo căn
+  A -> UI : "Tạo căn"
+  UI -> S : POST /api/v1/units (Idempotency-Key)
+  activate S
+  S -> S : quyền unit.write trên tòa
+  S -> DB : INSERT unit
+  break trùng (building, code) 23505
+    S --> UI : 409 STATE_CONFLICT
+  end
+  S -> DB : INSERT audit_log (unit.create)
+  S --> UI : 201 UnitDto
+  deactivate S
+else sửa căn
+  A -> UI : sửa trường, lưu
+  UI -> S : PATCH /api/v1/units/{id}
+  activate S
+  S -> DB : SELECT unit FOR UPDATE
+  break không thấy căn / không có trường đổi
+    S --> UI : 404 NOT_FOUND / 400 BAD_REQUEST
+  end
+  S -> DB : UPDATE unit
+  S -> DB : INSERT audit_log (unit.update)
+  S --> UI : 200 UnitDto
+  deactivate S
+end
+UI --> A : cập nhật danh sách
+deactivate UI
+@enduml

@@ -1,0 +1,57 @@
+@startuml uc-03-ad
+!include ../_style.iuml
+|Hành chính/CSKH (A-05)\nhoặc Trưởng/phó BQL (A-04)|
+start
+:Chọn quan hệ đang hiệu lực,
+nhập "Đến hết ngày" (và "Lý do hồi tố");
+|Hệ thống|
+if () then ([không phải active, ngày trước valid_from,
+hoặc kéo dài quan hệ đã quá hạn])
+  :Từ chối 409 STATE_CONFLICT
+  / 422 BEFORE_VALID_FROM;
+  stop
+else ([hợp lệ])
+endif
+if () then ([ngày đã qua mà thiếu lý do])
+  :Trả 422 REASON_REQUIRED;
+  stop
+else ([đủ])
+endif
+:Cập nhật valid_to, ghi nhật ký residency.end;
+if () then ([ngày kết thúc đã qua (hồi tố)])
+  :Đặt ended ngay, lưu retro_end_reason;
+else ([hôm nay hoặc tương lai])
+  :Xếp job residency.apply_end
+  chạy đầu ngày sau valid_to;
+  |Bộ lập lịch|
+  :Qua ngày
+valid_to
+
+; <<timeEvent>>
+  :Chạy apply_end (quét bù residency.sweep_end
+  hằng ngày), đặt ended;
+  :Ghi nhật ký residency.end_applied;
+  |Hệ thống|
+endif
+:Hủy yêu cầu duyệt còn treo,
+phát sự kiện ResidencyEnded; <<sendSignal>>
+fork
+  :Xe chờ duyệt → rejected,
+  xe hiệu lực → ended,
+  thẻ đang cấp → expired;
+fork again
+  :Hủy lượt đặt tiện ích
+  chờ/đã xác nhận;
+fork again
+  :Thu hồi QR khách,
+  hủy yêu cầu chuyển đồ chờ;
+fork again
+  :Gỡ đăng ký Web Push
+  nếu hết cư trú;
+end fork
+|Hành chính/CSKH (A-05)\nhoặc Trưởng/phó BQL (A-04)|
+:Đổi chủ/thuê: lập quan hệ mới
+liên kết quan hệ cũ (UC-01);
+note right: Nợ vẫn thuộc căn (FR-RES-07);\nlịch sử cũ giữ nguyên, không xóa.
+stop
+@enduml

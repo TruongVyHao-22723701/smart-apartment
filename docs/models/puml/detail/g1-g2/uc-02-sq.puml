@@ -1,0 +1,43 @@
+@startuml uc-02-sq
+!include ../_style.iuml
+actor "Trưởng/phó BQL\n(A-04)" as A
+boundary ":ResidencyPage\n/res" as UI
+control ":PeopleController\n:ResidencyService" as S
+control ":ApprovalPort" as AP
+database "PostgreSQL" as DB
+
+A -> UI : chọn quan hệ chờ duyệt
+activate UI
+alt duyệt
+  UI -> S : POST /api/v1/residencies/{id}/approve
+else từ chối (kèm lý do)
+  UI -> S : POST /api/v1/residencies/{id}/reject {reason}
+end
+activate S
+S -> S : quyền residency.approve / residency.reject
+break 403 vai không duyệt / 404 ngoài phạm vi / 422 REASON_REQUIRED
+  S --> UI : mã lỗi
+end
+S -> DB : SELECT residency FOR UPDATE
+break trạng thái khác pending
+  S --> UI : 409 STATE_CONFLICT
+end
+break created_by = người duyệt
+  S --> UI : 403 SEPARATION_OF_DUTIES
+end
+S -> AP : decide(approvalId, quyết định, vai)
+activate AP
+AP -> DB : UPDATE approval_request
+AP --> S : chainApproved
+deactivate AP
+alt từ chối
+  S -> DB : UPDATE residency (rejected, reject_reason)
+else chuỗi duyệt xong
+  S -> DB : UPDATE residency (active, approved_by, approved_at)
+end
+S -> DB : INSERT audit_log
+S --> UI : 200 ResidencyDto
+deactivate S
+UI --> A : cập nhật trạng thái
+deactivate UI
+@enduml

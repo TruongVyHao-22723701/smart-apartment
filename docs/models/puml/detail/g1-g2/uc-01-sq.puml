@@ -1,0 +1,35 @@
+@startuml uc-01-sq
+!include ../_style.iuml
+actor "Hành chính/CSKH\n(A-05)" as A
+boundary ":ResidencyPage\n/res" as UI
+control ":PeopleController\n:ResidencyService" as S
+database "PostgreSQL" as DB
+
+A -> UI : chọn căn, "Tạo quan hệ cư trú"
+activate UI
+opt chưa có hồ sơ cá nhân
+  UI -> S : POST /api/v1/persons
+  S -> DB : INSERT person
+  S --> UI : 201 person
+end
+UI -> S : POST /api/v1/residencies\n(Idempotency-Key)
+activate S
+S -> S : kiểm ngày, quyền residency.create\ntheo tòa của căn
+break ngoài phạm vi hoặc người không thấy được
+  S --> UI : 403 / 404 NOT_FOUND
+end
+S -> DB : SELECT unit … FOR UPDATE (kiểm đồng sở hữu)
+break chủ sở hữu chồng nhau, thiếu ghi chú
+  S --> UI : 409 STATE_CONFLICT
+end
+S -> DB : INSERT residency (status = pending)
+break ràng buộc EXCLUDE chủ sở hữu (23P01)
+  S --> UI : 409 STATE_CONFLICT
+end
+S -> DB : INSERT approval_request (BQL_HEAD)
+S -> DB : INSERT audit_log (residency.create)
+S --> UI : 201 ResidencyDto (pending)
+deactivate S
+UI --> A : hiển thị "Chờ duyệt"
+deactivate UI
+@enduml
