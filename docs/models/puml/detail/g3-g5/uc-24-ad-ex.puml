@@ -3,7 +3,7 @@
 |api|API pay: kiểm đối tượng khi lập đề nghị
 start
 switch (Loại đề nghị?)
-case ([adjust_notice])
+case ([điều chỉnh thông báo phí])
   if (Thông báo không còn\nđã phát hành?) then ([có])
     :409 NOTICE_NOT_ISSUED;
     stop
@@ -15,14 +15,14 @@ case ([adjust_notice])
     stop
   endif
   :Đạt các kiểm tra;
-case ([reverse_payment,\nmove_payment])
+case ([đảo giao dịch,\nchuyển căn])
   if (Giao dịch chưa gán căn\nhoặc đã đảo?) then ([có])
     :409 PAYMENT_UNIDENTIFIED
     / PAYMENT_ALREADY_REVERSED;
     stop
   endif
   -> [không];
-  if (move_payment: căn đích trùng\nhoặc khác tòa?) then ([có])
+  if (Chuyển căn: căn đích trùng\nhoặc khác tòa?) then ([có])
     :422 SAME_UNIT
     / UNIT_BUILDING_MISMATCH;
     stop
@@ -34,7 +34,7 @@ case ([reverse_payment,\nmove_payment])
   endif
   :Đạt các kiểm tra;
   note right: FR-PAY-15, EX-405
-case ([refund])
+case ([hoàn Dư có])
   if (Vượt Dư có còn lại (trừ đề nghị\nhoàn đang chờ)?) then ([có])
     :422 REFUND_EXCEEDS_CREDIT
     (REFUND_UNIT_HAS_DEBT

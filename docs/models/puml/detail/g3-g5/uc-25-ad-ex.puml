@@ -3,18 +3,18 @@
 |api|API pay: ghi sổ ở bước duyệt cuối
 start
 switch (Loại đề nghị?)
-case ([adjust_notice])
+case ([điều chỉnh thông báo phí])
   if (Thông báo không còn hiệu lực\nhoặc giảm vượt phải thu?) then ([có])
     :409 NOTICE_NOT_ISSUED
     / ADJUSTMENT_EXCEEDS_CHARGE;
     stop
   endif
   -> [không];
-  :Bút toán adjustment trên khoản phải thu,
+  :Bút toán điều chỉnh trên khoản phải thu,
   kỳ ghi sổ có ghi kỳ gốc;
   :Phần nợ âm chuyển thành Dư có;
   note right: FR-PAY-14, 17; EX-502
-case ([đảo, chuyển căn])
+case ([đảo giao dịch,\nchuyển căn])
   if (Đã đảo, hoặc Dư có\ncủa giao dịch đã dùng?) then ([có])
     :409 PAYMENT_ALREADY_REVERSED
     / CREDIT_ALREADY_APPLIED;
@@ -23,13 +23,13 @@ case ([đảo, chuyển căn])
   -> [không];
   :Tạo giao dịch đảo (số DG), đảo bút toán,
   mở lại nợ;
-  if (move_payment?) then ([có])
+  if (Chuyển sang căn khác?) then ([có])
     :Ghi lại biên nhận mới cho căn đúng,
     gạch nợ căn đó;
   else ([không])
   endif
   note right: FR-PAY-15\nGiao dịch gốc giữ nguyên
-case ([refund])
+case ([hoàn Dư có])
   :Bù Dư có vào nợ mở trước;
   if (Căn còn nợ?) then ([có])
     :409 REFUND_UNIT_HAS_DEBT;
