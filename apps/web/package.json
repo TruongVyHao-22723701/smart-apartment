@@ -13,6 +13,8 @@
     "api:client:check": "node scripts/api-client.mjs --check"
   },
   "dependencies": {
+    "@fontsource/be-vietnam-pro": "5.3.0",
+    "@fontsource/cormorant-garamond": "5.3.0",
     "@tesseract.js-data/eng": "1.0.0",
     "openapi-fetch": "0.17.0",
     "react": "19.3.1",

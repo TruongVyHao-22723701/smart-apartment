@@ -70,10 +70,13 @@ export function ResidentInboxPage() {
   return (
     <main className="mx-auto max-w-2xl space-y-5 p-4">
       <header className="space-y-1">
-        <Link to="/" className="text-teal-800 underline">
+        <Link
+          to="/"
+          className="kicker inline-flex min-h-12 items-center underline-offset-4 hover:underline"
+        >
           Về trang chủ
         </Link>
-        <h1 className="text-2xl font-semibold">Thông báo của tôi</h1>
+        <h1 className="text-4xl">Thông báo của tôi</h1>
         <p role="status" className="text-muted">
           {loading
             ? 'Đang tải…'
@@ -97,7 +100,7 @@ export function ResidentInboxPage() {
           {items.map((n) => (
             <li
               key={n.id}
-              className={`space-y-3 rounded-control border p-4 ${n.read_at === null && n.status === 'published' ? 'border-teal-700 bg-white' : 'border-slate-300 bg-canvas'}`}
+              className={`space-y-3 rounded-control border p-4 ${n.read_at === null && n.status === 'published' ? 'border-accent-strong bg-surface' : 'border-line bg-canvas'}`}
             >
               <div className="flex flex-wrap items-center gap-2">
                 <StatusBadge tone={n.kind === 'urgent' ? 'danger' : 'neutral'}>
@@ -108,14 +111,14 @@ export function ResidentInboxPage() {
                   <StatusBadge tone="warning">Chưa đọc</StatusBadge>
                 )}
               </div>
-              <h2 className="text-lg font-semibold">{n.title}</h2>
+              <h2 className="text-2xl">{n.title}</h2>
               <p className="whitespace-pre-wrap">{n.body}</p>
               {n.attachments.length > 0 && (
                 <ul className="space-y-1">
                   {n.attachments.map((a, i) => (
                     <li key={a.file_id}>
                       <a
-                        className="text-teal-800 underline"
+                        className="text-accent-strong underline decoration-1 underline-offset-4 hover:decoration-2"
                         href={`/api/v1/files/${a.file_id}`}
                         target="_blank"
                         rel="noreferrer"

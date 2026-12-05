@@ -141,9 +141,9 @@ export function PushOptIn({ api }: { api: ReturnType<typeof createSessionApi> })
   return (
     <section
       aria-labelledby="push-title"
-      className="space-y-3 rounded-control border border-slate-300 bg-white p-4"
+      className="space-y-3 rounded-control border border-line bg-surface p-4"
     >
-      <h2 id="push-title" className="text-lg font-semibold">
+      <h2 id="push-title" className="text-2xl">
         Thông báo đẩy trên thiết bị
       </h2>
       <p className="text-muted">

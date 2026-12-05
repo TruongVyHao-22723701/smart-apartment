@@ -65,8 +65,11 @@ export function VehiclePage() {
   if (!known) {
     return (
       <main className="p-6">
-        <h1 className="text-2xl font-semibold">Không có quyền xem xe và thẻ</h1>
-        <Link to="/" className="text-teal-800 underline">
+        <h1 className="text-4xl">Không có quyền xem xe và thẻ</h1>
+        <Link
+          to="/"
+          className="kicker inline-flex min-h-12 items-center underline-offset-4 hover:underline"
+        >
           Về trang chủ
         </Link>
       </main>
@@ -173,17 +176,18 @@ function Vehicles({ roles, units }: { roles: string[]; units: string[] }) {
   return (
     <main className="mx-auto max-w-5xl space-y-8 p-4 lg:p-8">
       <header>
-        <Link to="/" className="text-teal-800 underline">
+        <Link
+          to="/"
+          className="kicker inline-flex min-h-12 items-center underline-offset-4 hover:underline"
+        >
           Về trang chủ
         </Link>
-        <h1 className="mt-2 text-2xl font-semibold">
-          {lookup ? 'Tra cứu xe và thẻ' : 'Xe và thẻ'}
-        </h1>
+        <h1 className="mt-2 text-4xl">{lookup ? 'Tra cứu xe và thẻ' : 'Xe và thẻ'}</h1>
         {lookup && <p className="text-muted">Chỉ xem: không có chức năng sửa hoặc xóa.</p>}
       </header>
       <ProblemNotice problem={problem} />
       {message && (
-        <p role="status" className="rounded-lg bg-teal-50 p-3 text-teal-900">
+        <p role="status" className="rounded-control bg-accent-soft p-3 text-accent-strong">
           {message}
         </p>
       )}
@@ -191,7 +195,7 @@ function Vehicles({ roles, units }: { roles: string[]; units: string[] }) {
       {resident && <RegisterForm api={api} units={units} busy={busy} run={run} />}
 
       <section aria-labelledby="list-h" className="space-y-4">
-        <h2 id="list-h" className="text-xl font-semibold">
+        <h2 id="list-h" className="text-2xl">
           {lookup ? 'Kết quả' : 'Danh sách xe'}
         </h2>
         <form
@@ -256,7 +260,7 @@ function Vehicles({ roles, units }: { roles: string[]; units: string[] }) {
                       {STATUS_LABEL[v.status] ?? v.status}
                     </StatusBadge>
                     {v.warning_note && !lookup && (
-                      <p role="note" className="text-amber-950">
+                      <p role="note" className="text-warning-text">
                         Cảnh báo: {v.warning_note}
                       </p>
                     )}
@@ -382,7 +386,7 @@ function RegisterForm({
   const [missing, setMissing] = useState(false);
   return (
     <section aria-labelledby="reg-h" className="space-y-3">
-      <h2 id="reg-h" className="text-xl font-semibold">
+      <h2 id="reg-h" className="text-2xl">
         Đăng ký xe
       </h2>
       <form
@@ -561,7 +565,7 @@ function Counts({ api }: { api: Api }) {
   const [problem, setProblem] = useState<UiProblem | null>(null);
   return (
     <section aria-labelledby="cnt-h" className="space-y-3">
-      <h2 id="cnt-h" className="text-xl font-semibold">
+      <h2 id="cnt-h" className="text-2xl">
         Số xe theo loại tại ngày chốt
       </h2>
       <form

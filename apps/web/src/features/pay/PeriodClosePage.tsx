@@ -159,7 +159,7 @@ function PeriodClose({ can }: { can: (...r: string[]) => boolean }) {
         )}
         {!closed && can('ACCOUNTANT') && (
           <section aria-labelledby="rec-h" className="space-y-3">
-            <h2 id="rec-h" className="text-xl font-semibold">
+            <h2 id="rec-h" className="text-2xl">
               Báo cáo đối soát
             </h2>
             <TextField
@@ -178,7 +178,7 @@ function PeriodClose({ can }: { can: (...r: string[]) => boolean }) {
         )}
         {!closed && can('BQL_HEAD') && (
           <section aria-labelledby="close-h" className="space-y-3">
-            <h2 id="close-h" className="text-xl font-semibold">
+            <h2 id="close-h" className="text-2xl">
               Đóng sổ
             </h2>
             <p>
@@ -193,7 +193,7 @@ function PeriodClose({ can }: { can: (...r: string[]) => boolean }) {
       </DataRegion>
       {finance && finance.id === periodId && (
         <section aria-label="Kết quả đối soát" className="space-y-4">
-          <h2 className="text-xl font-semibold">Kỳ {finance.code}</h2>
+          <h2 className="text-2xl">Kỳ {finance.code}</h2>
           <ul className="space-y-1">
             {CHECKS.map(([key, label]) => (
               <li key={key}>

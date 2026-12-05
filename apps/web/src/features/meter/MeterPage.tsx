@@ -63,8 +63,13 @@ export function MeterPage() {
   if (!staff) {
     return (
       <main className="p-6">
-        <h1 className="text-2xl font-semibold">Không có quyền xem chỉ số nước</h1>
-        <Link to="/">Về trang chủ</Link>
+        <h1 className="text-4xl">Không có quyền xem chỉ số nước</h1>
+        <Link
+          to="/"
+          className="kicker inline-flex min-h-12 items-center underline-offset-4 hover:underline"
+        >
+          Về trang chủ
+        </Link>
       </main>
     );
   }
@@ -155,19 +160,22 @@ function Meters({ roles }: { roles: string[] }) {
   return (
     <main className="mx-auto max-w-4xl space-y-8 p-4 lg:p-8">
       <header>
-        <Link to="/" className="text-teal-800 underline">
+        <Link
+          to="/"
+          className="kicker inline-flex min-h-12 items-center underline-offset-4 hover:underline"
+        >
           Về trang chủ
         </Link>
-        <h1 className="mt-2 text-2xl font-semibold">Chỉ số nước</h1>
+        <h1 className="mt-2 text-4xl">Chỉ số nước</h1>
       </header>
       <ProblemNotice problem={problem} />
       {message && (
-        <p role="status" className="rounded-lg bg-teal-50 p-3 text-teal-900">
+        <p role="status" className="rounded-control bg-accent-soft p-3 text-accent-strong">
           {message}
         </p>
       )}
       <section aria-labelledby="period-h" className="space-y-3">
-        <h2 id="period-h" className="text-xl font-semibold">
+        <h2 id="period-h" className="text-2xl">
           Kỳ
         </h2>
         {can(...PERIOD_ROLES) ? (
@@ -183,7 +191,7 @@ function Meters({ roles }: { roles: string[] }) {
             ))}
           </SelectField>
         ) : (
-          <p className="text-slate-600">
+          <p className="text-muted">
             Vai trò của bạn không có quyền xem danh sách kỳ, chỉ số và hồ sơ thay đồng hồ.
             {can('SYSADMIN') && ' Bạn vẫn mở được kỳ mới.'}
           </p>
@@ -232,18 +240,18 @@ function Meters({ roles }: { roles: string[] }) {
 
       {can(...ENTRY_ROLES) ? (
         <section aria-labelledby="readings-h" className="space-y-3">
-          <h2 id="readings-h" className="text-xl font-semibold">
+          <h2 id="readings-h" className="text-2xl">
             Chỉ số đã ghi
           </h2>
           {readings.length === 0 ? (
-            <p className="text-slate-600">Chưa có chỉ số trong kỳ này.</p>
+            <p className="text-muted">Chưa có chỉ số trong kỳ này.</p>
           ) : (
-            <ul className="divide-y divide-slate-200 rounded-lg border border-slate-300">
+            <ul className="divide-y divide-line rounded-control border border-line">
               {readings.map((r) => (
                 <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
                   <div>
                     <p className="font-medium">{meterLabel(r.meter_id)}</p>
-                    <p className="text-sm text-slate-600">
+                    <p className="text-sm text-muted">
                       {r.measured_on} · số đọc {m3(r.value_m3_x1000)} m³ · tiêu thụ{' '}
                       {m3(r.consumption_m3_x1000)} m³
                       {r.reading_kind === 'mid_period' ? ' · giữa kỳ' : ''}
@@ -274,7 +282,7 @@ function Meters({ roles }: { roles: string[] }) {
         </section>
       ) : (
         can(...PERIOD_ROLES) && (
-          <p className="text-slate-600">Vai trò của bạn không có quyền xem danh sách chỉ số.</p>
+          <p className="text-muted">Vai trò của bạn không có quyền xem danh sách chỉ số.</p>
         )
       )}
 
@@ -467,7 +475,7 @@ function ReadingForm({
 
   return (
     <section aria-labelledby="entry-h">
-      <h2 id="entry-h" className="text-xl font-semibold">
+      <h2 id="entry-h" className="text-2xl">
         Nhập chỉ số
       </h2>
       <form onSubmit={submit} className="mt-3 space-y-4">
@@ -496,12 +504,12 @@ function ReadingForm({
           disabled={busy}
         />
         {missingPhoto && (
-          <p role="alert" className="text-red-800">
+          <p role="alert" className="text-danger-text">
             Vui lòng bổ sung ảnh trước khi gửi.
           </p>
         )}
         {ocrNote && (
-          <p role="status" className="rounded-lg bg-amber-50 p-3 text-amber-900">
+          <p role="status" className="rounded-control bg-warning-soft p-3 text-warning-text">
             {ocrNote}
           </p>
         )}
@@ -594,18 +602,18 @@ function Replacements({
   }
   return (
     <section aria-labelledby="repl-h" className="space-y-3">
-      <h2 id="repl-h" className="text-xl font-semibold">
+      <h2 id="repl-h" className="text-2xl">
         Thay / quay vòng đồng hồ
       </h2>
-      {rows.length === 0 && <p className="text-slate-600">Chưa có hồ sơ thay đồng hồ.</p>}
-      <ul className="divide-y divide-slate-200 rounded-lg border border-slate-300 empty:hidden">
+      {rows.length === 0 && <p className="text-muted">Chưa có hồ sơ thay đồng hồ.</p>}
+      <ul className="divide-y divide-line rounded-control border border-line empty:hidden">
         {rows.map((r) => (
           <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
             <div>
               <p className="font-medium">
                 {meterName(r.meter_kind, r.meter_serial_no, r.meter_id)}
               </p>
-              <p className="text-sm text-slate-600">
+              <p className="text-sm text-muted">
                 Số cuối cũ {m3(r.old_final_value_x1000)} m³ · số đầu mới{' '}
                 {m3(r.new_initial_value_x1000)} m³ · {r.reason}
               </p>

@@ -14,8 +14,13 @@ export function QrPocPage() {
   if (!allowed)
     return (
       <main className="p-6">
-        <h1 className="text-2xl font-semibold">Trang thử chỉ dành cho dev / Quản trị hệ thống</h1>
-        <Link to="/">Về trang chủ</Link>
+        <h1 className="text-4xl">Trang thử chỉ dành cho dev / Quản trị hệ thống</h1>
+        <Link
+          to="/"
+          className="kicker inline-flex min-h-12 items-center underline-offset-4 hover:underline"
+        >
+          Về trang chủ
+        </Link>
       </main>
     );
   return <QrExperiment key={user?.id ?? 'dev'} />;
@@ -214,10 +219,13 @@ export function QrExperiment() {
   const busy = scanning;
   return (
     <main className="mx-auto max-w-5xl space-y-6 p-6 text-ink">
-      <Link className="inline-block min-h-12 py-3 text-brand-900 underline" to="/">
+      <Link
+        className="kicker inline-flex min-h-12 items-center underline-offset-4 hover:underline"
+        to="/"
+      >
         Về trang chủ
       </Link>
-      <h1 className="text-3xl font-semibold">Thử giải mã QR · PoC-6</h1>
+      <h1 className="text-4xl">Thử giải mã QR · PoC-6</h1>
       <p>
         Chỉ dùng mã tổng hợp. Ảnh và kết quả nằm trong bộ nhớ trang; tải lại sẽ mất. Trang này không
         xác nhận QR vào cổng.
@@ -299,7 +307,7 @@ export function QrExperiment() {
           aria-label="Xem trước camera"
           muted
           playsInline
-          className="aspect-video w-full max-w-xl rounded-control bg-slate-900 object-contain"
+          className="aspect-video w-full max-w-xl rounded-control bg-sidebar object-contain"
         />
         <div className="flex flex-wrap gap-3">
           <Button variant="secondary" onClick={start} disabled={camera !== 'off' || busy}>
@@ -320,8 +328,8 @@ export function QrExperiment() {
           quyền/mở camera. Giữ ca riêng cho mỗi mã vật lý; mọi lần thử đều xuất trong CSV.
         </p>
       </form>
-      <section aria-labelledby="manual-title" className="space-y-4 border-t border-slate-300 pt-6">
-        <h2 id="manual-title" className="text-2xl font-semibold">
+      <section aria-labelledby="manual-title" className="space-y-4 border-t border-line pt-6">
+        <h2 id="manual-title" className="text-3xl">
           Nhập mã tay
         </h2>
         <form onSubmit={recordManual} className="space-y-4">
@@ -338,8 +346,8 @@ export function QrExperiment() {
           </Button>
         </form>
       </section>
-      <section aria-labelledby="results-title" className="space-y-4 border-t border-slate-300 pt-6">
-        <h2 id="results-title" className="text-2xl font-semibold">
+      <section aria-labelledby="results-title" className="space-y-4 border-t border-line pt-6">
+        <h2 id="results-title" className="text-3xl">
           Kết quả ({rows.length}/500)
         </h2>
         {summary(rows).map((s) => (

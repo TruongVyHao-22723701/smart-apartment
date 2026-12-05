@@ -97,16 +97,16 @@ export function MaintenanceSection({
 
   return (
     <section aria-labelledby="maintain-h" className="space-y-3">
-      <h2 id="maintain-h" className="text-xl font-semibold">
+      <h2 id="maintain-h" className="text-2xl">
         Đóng và mở tiện ích
       </h2>
       {!asked && <ProblemNotice problem={problem} />}
       {message && (
-        <p role="status" className="rounded-lg bg-teal-50 p-3 text-teal-900">
+        <p role="status" className="rounded-control bg-accent-soft p-3 text-accent-strong">
           {message}
         </p>
       )}
-      <ul className="divide-y divide-slate-200 rounded-control border border-slate-300 bg-surface">
+      <ul className="divide-y divide-line rounded-control border border-line bg-surface">
         {rows.map((a) => (
           <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
             <span className="font-medium">{a.name}</span>
@@ -167,7 +167,7 @@ export function MaintenanceSection({
               void send(asked, true, reason.trim());
             }}
           >
-            <p role="status" className="rounded-lg bg-amber-50 p-3 text-amber-950">
+            <p role="status" className="rounded-control bg-warning-soft p-3 text-warning-text">
               {preview}
             </p>
             <TextArea

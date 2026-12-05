@@ -83,7 +83,7 @@ function UnitDebt({ api, unitId }: { api: Api; unitId: string }) {
   }, [api, unitId]);
   return (
     <section aria-label="Công nợ của căn" className="space-y-4">
-      <h2 className="text-xl font-semibold">Công nợ của căn</h2>
+      <h2 className="text-2xl">Công nợ của căn</h2>
       <UnitSummary api={api} unitId={unitId} />
       <ReceivableTable api={api} unitId={unitId} />
       <h3 className="text-lg font-semibold">Lịch sử nợ theo kỳ (gắn với căn)</h3>
@@ -157,7 +157,7 @@ function Aging({ api, buildingId }: { api: Api; buildingId: string }) {
 
   return (
     <section aria-labelledby="aging-h" className="space-y-3">
-      <h2 id="aging-h" className="text-xl font-semibold">
+      <h2 id="aging-h" className="text-2xl">
         Báo cáo tuổi nợ
       </h2>
       <SelectField
@@ -244,7 +244,7 @@ function Reminders({
   }
   return (
     <section aria-labelledby="remind-h" className="space-y-3">
-      <h2 id="remind-h" className="text-xl font-semibold">
+      <h2 id="remind-h" className="text-2xl">
         Nhắc nợ
       </h2>
       <p>Hệ thống nhắc theo lịch hằng ngày; nút này chạy ngay cho tòa đang chọn.</p>

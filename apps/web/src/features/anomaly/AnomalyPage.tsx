@@ -111,10 +111,13 @@ export function AnomalyPage() {
       className={`mx-auto max-w-6xl space-y-6 p-4 lg:p-8 ${roles.includes('TECH') ? 'text-lg' : ''}`}
     >
       <header>
-        <Link to="/" className="text-teal-800 underline">
+        <Link
+          to="/"
+          className="kicker inline-flex min-h-12 items-center underline-offset-4 hover:underline"
+        >
           Về trang chủ
         </Link>
-        <h1 className="mt-2 text-2xl font-semibold">Cảnh báo bất thường nước</h1>
+        <h1 className="mt-2 text-4xl">Cảnh báo bất thường nước</h1>
         <p className="text-muted">
           Mỗi cờ chỉ có nghĩa “cần kiểm tra”, không phải kết luận rò rỉ hay gian lận.
         </p>
@@ -192,7 +195,7 @@ function Flags({ api, technician }: { api: Api; technician: boolean }) {
   const names = useNames(api, full);
   return (
     <section aria-labelledby="flags-h" className="space-y-4">
-      <h2 id="flags-h" className="text-xl font-semibold">
+      <h2 id="flags-h" className="text-2xl">
         Danh sách cờ
       </h2>
       <div className="max-w-xs">
@@ -208,7 +211,7 @@ function Flags({ api, technician }: { api: Api; technician: boolean }) {
       </div>
       {!closing && <ProblemNotice problem={problem} />}
       {message && (
-        <p role="status" className="rounded-lg bg-teal-50 p-3 text-teal-900">
+        <p role="status" className="rounded-control bg-accent-soft p-3 text-accent-strong">
           {message}
         </p>
       )}

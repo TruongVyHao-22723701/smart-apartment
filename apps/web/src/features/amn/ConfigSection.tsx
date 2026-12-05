@@ -54,7 +54,7 @@ function Result({ problem, message }: { problem: UiProblem | null; message: stri
     <>
       <ProblemNotice problem={problem} />
       {message && (
-        <p role="status" className="rounded-lg bg-teal-50 p-3 text-teal-900">
+        <p role="status" className="rounded-control bg-accent-soft p-3 text-accent-strong">
           {message}
         </p>
       )}
@@ -89,13 +89,13 @@ export function ConfigSection({
   const amenityId = chosen || (amenities[0]?.id ?? '');
   return (
     <section aria-labelledby="config-h" className="space-y-6">
-      <h2 id="config-h" className="text-xl font-semibold">
+      <h2 id="config-h" className="text-2xl">
         Cấu hình tiện ích
       </h2>
       {amenities.length === 0 ? (
         <p className="text-muted">Chưa có tiện ích nào. Thêm tiện ích rồi khai báo quy định.</p>
       ) : (
-        <ul className="divide-y divide-slate-200 rounded-control border border-slate-300 bg-surface">
+        <ul className="divide-y divide-line rounded-control border border-line bg-surface">
           {amenities.map((a) => (
             <li key={a.id} className="flex flex-wrap justify-between gap-3 px-4 py-3">
               <span className="font-medium">{a.name}</span>

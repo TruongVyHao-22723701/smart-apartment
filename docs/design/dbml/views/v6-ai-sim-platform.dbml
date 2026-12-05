@@ -274,7 +274,7 @@ Table file_object {
   data_origin data_origin [not null, default: 'synthetic']
   uploaded_by bigint [not null]
   created_at timestamptz [not null, default: `now()`]
-  retention_until date [note: 'FR-AUD-06: ảnh đồng hồ (12 tháng, cấu hình)']
+  retention_until date [note: 'Ngày đầu tiên được dọn (<= ngày Việt Nam hiện tại), NULL = giữ. D-127: tệp chưa gắn = upload + 24 giờ, làm tròn lên đầu ngày Việt Nam; claim đặt NULL trong cùng transaction với chứng từ. FR-AUD-06: ảnh đồng hồ 12 tháng (cấu hình; writer riêng của module khi triển khai chính sách).']
   deleted_at timestamptz [note: 'xóa mềm bởi job retention; tệp thật xóa khỏi volume']
   indexes {
     (uploaded_by, created_at)

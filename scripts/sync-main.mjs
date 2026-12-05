@@ -71,5 +71,8 @@ if (args.has('--push')) {
   // Push to the PR branch: the upstream if set (worktree branches often differ from the PR branch).
   let target = branch;
   try { target = sh('git rev-parse --abbrev-ref --symbolic-full-name @{u}').replace(/^origin\//, ''); } catch { /* no upstream */ }
+  // A branch made with `git switch -c x origin/main` tracks main: never push a PR branch onto main.
+  if (target === 'main') target = branch;
+  if (target === 'main') { console.error('sync-main: refusing to push to main'); process.exit(1); }
   run(`git push origin HEAD:${target}`);
 }

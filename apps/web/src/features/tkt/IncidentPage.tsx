@@ -58,8 +58,11 @@ export function IncidentPage() {
   if (!roles.some((r) => ALLOWED.includes(r))) {
     return (
       <main className="p-6">
-        <h1 className="text-2xl font-semibold">Không có quyền xem sự cố khẩn</h1>
-        <Link to="/" className="text-teal-800 underline">
+        <h1 className="text-4xl">Không có quyền xem sự cố khẩn</h1>
+        <Link
+          to="/"
+          className="kicker inline-flex min-h-12 items-center underline-offset-4 hover:underline"
+        >
           Về trang chủ
         </Link>
       </main>
@@ -106,13 +109,13 @@ export function EmergencyContact({ api, buildingId }: { api: Api; buildingId?: s
   return (
     <aside
       aria-label="Kênh khẩn chính"
-      className="rounded-control border-2 border-red-700 bg-red-50 p-4"
+      className="rounded-control border-2 border-danger bg-danger-soft p-4"
     >
-      <p className="font-semibold text-red-900">
+      <p className="font-semibold text-danger-text">
         Gặp sự cố khẩn: gọi điện thoại trực{' '}
         {info.phone ? <span className="text-xl">{info.phone}</span> : '(chưa cấu hình)'}
       </p>
-      <p className="mt-1 text-sm text-red-950">{info.notice}</p>
+      <p className="mt-1 text-sm text-danger-text">{info.notice}</p>
     </aside>
   );
 }
@@ -222,10 +225,13 @@ function Incidents({
 
   return (
     <main className="mx-auto max-w-5xl space-y-6 p-4 lg:p-8">
-      <Link to="/" className="inline-block min-h-12 py-3 text-teal-800 underline">
+      <Link
+        to="/"
+        className="kicker inline-flex min-h-12 items-center underline-offset-4 hover:underline"
+      >
         Về trang chủ
       </Link>
-      <h1 className="text-2xl font-semibold">Sự cố khẩn</h1>
+      <h1 className="text-4xl">Sự cố khẩn</h1>
       <EmergencyContact api={api} buildingId={buildings[0]} />
       {can(...STAFF) && (
         <div>
@@ -249,7 +255,7 @@ function Incidents({
         </div>
       )}
       <section aria-labelledby="inc-list-h" className="space-y-3">
-        <h2 id="inc-list-h" className="text-xl font-semibold">
+        <h2 id="inc-list-h" className="text-2xl">
           Hồ sơ sự cố
         </h2>
         <label className="flex min-h-12 items-center gap-3">
@@ -272,7 +278,7 @@ function Incidents({
                 header: 'Mã',
                 render: (i) => (
                   <Link
-                    className="inline-block min-h-12 py-3 text-teal-800 underline"
+                    className="inline-block min-h-12 py-3 text-accent-strong underline decoration-1 underline-offset-4 hover:decoration-2"
                     to={`/incidents/${i.id}`}
                     aria-label={`Mở sự cố ${i.id}`}
                   >
@@ -411,7 +417,7 @@ function OpenForm({
     <form
       onSubmit={(e) => void submit(e)}
       aria-label="Mở hồ sơ sự cố"
-      className="mt-3 space-y-4 rounded-control border border-slate-300 bg-white p-4"
+      className="mt-3 space-y-4 rounded-control border border-line bg-surface p-4"
     >
       <ProblemNotice problem={problem} />
       {options?.length === 0 ? (
@@ -461,7 +467,7 @@ function OpenForm({
         />
       )}
       {error && (
-        <p role="alert" className="text-red-800">
+        <p role="alert" className="text-danger-text">
           {error}
         </p>
       )}
@@ -672,14 +678,14 @@ function IncidentDetail({
   return (
     <section
       aria-labelledby="inc-detail-h"
-      className="space-y-4 rounded-control border border-slate-300 bg-white p-4"
+      className="space-y-4 rounded-control border border-line bg-surface p-4"
     >
-      <h2 id="inc-detail-h" className="text-xl font-semibold">
+      <h2 id="inc-detail-h" className="text-2xl">
         Hồ sơ sự cố #{id}
       </h2>
       <ProblemNotice problem={problem} />
       {message && (
-        <p role="status" className="text-teal-900">
+        <p role="status" className="text-accent-strong">
           {message}
         </p>
       )}
@@ -694,7 +700,7 @@ function IncidentDetail({
               {i.requires_external_clearance && ' · cần xác nhận an toàn của bên ngoài'}
             </p>
             {i.requires_external_clearance && (
-              <p className="text-sm text-slate-700">
+              <p className="text-sm text-muted">
                 Hệ thống chỉ ghi nhận bằng chứng; không kết luận khu vực đã an toàn.{' '}
                 {i.clearance_file_id
                   ? 'Đã có bằng chứng.'
@@ -715,7 +721,7 @@ function IncidentDetail({
             {i.recovery_confirmer_id && <p>Người xác nhận phục hồi: #{i.recovery_confirmer_id}</p>}
             <h3 className="font-semibold">Người ứng cứu</h3>
             {i.responders.length === 0 ? (
-              <p className="text-sm text-slate-700">Chưa phân công ai.</p>
+              <p className="text-sm text-muted">Chưa phân công ai.</p>
             ) : (
               <ul className="space-y-1">
                 {i.responders.map((r) => (
@@ -745,13 +751,13 @@ function IncidentDetail({
             )}
             <h3 className="font-semibold">Ticket liên kết</h3>
             {i.linked_ticket_ids.length === 0 ? (
-              <p className="text-sm text-slate-700">Chưa liên kết ticket nào.</p>
+              <p className="text-sm text-muted">Chưa liên kết ticket nào.</p>
             ) : (
               <ul className="flex flex-wrap gap-3">
                 {i.linked_ticket_ids.map((t) => (
                   <li key={t}>
                     <Link
-                      className="inline-block min-h-12 py-3 text-teal-800 underline"
+                      className="inline-block min-h-12 py-3 text-accent-strong underline decoration-1 underline-offset-4 hover:decoration-2"
                       to={`/tickets/${t}`}
                     >
                       Ticket #{t}
@@ -779,8 +785,8 @@ function IncidentDetail({
             <h3 className="font-semibold">Diễn biến</h3>
             <ol className="space-y-2">
               {i.log.map((l) => (
-                <li key={l.id} className="rounded border border-slate-200 p-2">
-                  <span className="text-sm text-slate-600">
+                <li key={l.id} className="rounded-sm border border-line p-2">
+                  <span className="text-sm text-muted">
                     {formatVietnamDate(l.actual_at, true)} · #{l.actor_id}
                   </span>{' '}
                   {l.is_backfill && <StatusBadge tone="warning">Nhập bù</StatusBadge>}
@@ -974,7 +980,7 @@ function IncidentDetail({
               <div className="space-y-2">
                 <p>Đề nghị hạ mức: {i.downgrade_reason}</p>
                 {i.downgrade_requested_by === userId && (
-                  <p className="text-sm text-slate-700">
+                  <p className="text-sm text-muted">
                     Bạn là người đề nghị: chỉ rút lại được (Từ chối); cần một Trưởng/phó BQL khác
                     duyệt.
                   </p>

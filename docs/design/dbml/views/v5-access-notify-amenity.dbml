@@ -88,12 +88,14 @@ Table move_request {
   building_id bigint [not null]
   kind pass_kind [not null, note: 'move hoặc construction']
   planned_date date [not null]
-  shift varchar(20)
+  shift varchar(20) [not null, default: 'all_day', note: 'morning | afternoon | all_day (CHECK)']
   gate_id bigint
-  status approval_status [not null, default: 'pending']
+  status approval_status [not null, default: 'pending', note: 'pending -> approved (cấp access_pass cùng giao dịch) hoặc cancelled (ResidencyEnded)']
   note text
+  decided_by bigint [note: 'người duyệt']
+  decided_at timestamptz
   created_at timestamptz [not null, default: `now()`]
-  Note: 'FR-QR-05; duyệt D qua approval_request.'
+  Note: 'FR-QR-05 (S14-2): duyệt bởi Hành chính/BQL trong một giao dịch, không qua approval_request; chưa duyệt thì không có QR. UNIQUE một access_pass cho mỗi yêu cầu.'
 }
 
 Table access_pass {
@@ -152,6 +154,7 @@ Table announcement {
   unit_id bigint
   title varchar(200) [not null]
   body text [not null]
+  push_topic varchar(20) [note: 'D-135: debt = nhắc nợ được gửi Web Push']
   fee_notice_id bigint
   corrects_announcement_id bigint [note: 'đính chính (FR-NTF-08)']
   valid_from timestamptz [not null]
@@ -203,6 +206,34 @@ Table staff_alert {
     (object_type, object_id)
   }
   Note: 'AF-011 (PROPOSAL): kênh cảnh báo cho nhân viên (notice_delivery chỉ cho cư dân). Chỉ chứa id + loại, không PII/nội dung. Sinh bởi job nền (job_queue) hoặc sự kiện nghiệp vụ cùng giao dịch; đọc qua GET /me/alerts (chỉ dòng của người gọi). Cho phép UPDATE read_at.'
+}
+
+Table push_subscription {
+  id bigint [pk, increment]
+  user_id bigint [not null]
+  person_id bigint [not null]
+  endpoint varchar(1000) [not null, unique, note: 'SECRET: URL năng lực của dịch vụ push; không ghi log']
+  p256dh varchar(100) [not null]
+  auth varchar(50) [not null]
+  created_at timestamptz [not null, default: `now()`]
+  revoked_at timestamptz [note: 'thu hồi mềm; null = còn nhận']
+  indexes {
+    (person_id)
+    (user_id)
+  }
+  Note: 'D-135 (bổ sung): cư dân tự bật Web Push; thu hồi (không xóa dòng) khi tắt, khi dịch vụ push báo hết hạn hoặc khi hết quan hệ cư trú.'
+}
+
+Table push_message {
+  id bigint [pk, increment]
+  person_id bigint [not null]
+  ticket_id bigint [not null]
+  status delivery_status [not null, default: 'queued', note: 'queued, sent, failed']
+  attempts smallint [not null, default: 0]
+  last_error varchar(300)
+  created_at timestamptz [not null, default: `now()`]
+  sent_at timestamptz
+  Note: 'D-135 (bổ sung), FR-NTF-05: bản gửi Web Push cho cập nhật ticket của người báo; thử lại khi failed.'
 }
 
 Table amenity {
@@ -333,6 +364,8 @@ TableGroup access_notify_amenity {
   announcement
   notice_delivery
   staff_alert
+  push_subscription
+  push_message
   amenity
   amenity_rule
   amenity_booking

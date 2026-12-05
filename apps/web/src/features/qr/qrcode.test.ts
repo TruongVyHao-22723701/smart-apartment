@@ -5,7 +5,7 @@ import { MAX_VERSION, encodeQr } from './qrcode';
 const text = (m: readonly (readonly boolean[])[]) =>
   m.map((r) => r.map((b) => (b ? '1' : '0')).join('')).join('\n');
 
-describe('QR encoder (byte mode, level M)', () => {
+describe('QR encoder (byte mode, levels M and L)', () => {
   it('picks the smallest version: a 22-character pass code is version 2 (25×25)', () => {
     expect(encodeQr('a')).toHaveLength(21);
     expect(encodeQr('AbCdEfGhIjKlMnOpQrStUv')).toHaveLength(25);
@@ -49,6 +49,21 @@ describe('QR encoder (byte mode, level M)', () => {
     // QRCodeDetector (see the PR), so a change here means the encoder output changed.
     expect(createHash('sha256').update(text(a)).digest('hex')).toBe(GOLDEN);
   });
+
+  it('level L holds a VietQR transfer string (PAY-01, D-167): up to 134 bytes in version 6', () => {
+    expect(encodeQr('x'.repeat(134), 'L')).toHaveLength(MAX_VERSION * 4 + 17);
+    expect(() => encodeQr('x'.repeat(135), 'L')).toThrow(RangeError);
+    expect(() => encodeQr(VIETQR)).toThrow(RangeError); // too long for level M
+    const m = encodeQr(VIETQR, 'L');
+    expect(m).toHaveLength(41);
+    // This matrix and 37 other level-L ones (30 random VietQR strings, 1–134 bytes) were decoded back
+    // to their text with OpenCV 4.13 QRCodeDetector / QRCodeDetectorAruco on 04/12/2026 (see the PR).
+    expect(createHash('sha256').update(text(m)).digest('hex')).toBe(GOLDEN_VIETQR);
+  });
 });
 
+/** vietQr('970422', '0000000000', 1250000, 'SAABCD2345') of apps/api/src/modules/pay/gateway.config.ts. */
+const VIETQR =
+  '00020101021238540010A00000072701240006970422011000000000000208QRIBFTTA5303704540712500005802VN62140810SAABCD23456304967D';
+const GOLDEN_VIETQR = 'c7173580dca498cb371af5f8a08b59df55d2c09c8ca379622fb1bfe058567dc1';
 const GOLDEN = '1c2976ebb7616b3499f803f67f0374cd5132343b138636cea45123d84fca03a0';

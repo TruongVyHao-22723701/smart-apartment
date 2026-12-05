@@ -65,7 +65,7 @@ export function ContractorPanel({
       onSubmit={(e) => void submit(e)}
       aria-label="Ghi biên bản nhà thầu"
       noValidate
-      className="space-y-3 rounded-control border border-slate-300 p-4"
+      className="space-y-3 rounded-control border border-line p-4"
     >
       <h3 className="font-semibold">Biên bản nhà thầu</h3>
       <TextField
@@ -88,7 +88,7 @@ export function ContractorPanel({
         />
       </div>
       {error && (
-        <p role="alert" className="text-red-800">
+        <p role="alert" className="text-danger-text">
           {error}
         </p>
       )}

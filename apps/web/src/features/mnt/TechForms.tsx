@@ -90,7 +90,7 @@ export function PlanForm({
       onSubmit={(e) => void submit(e)}
       aria-label="Lập kế hoạch bảo trì"
       noValidate
-      className="mt-3 space-y-4 rounded-control border border-slate-300 bg-white p-4"
+      className="mt-3 space-y-4 rounded-control border border-line bg-surface p-4"
     >
       <ProblemNotice problem={problem} />
       <SelectField label="Thiết bị" value={assetId} onChange={(e) => setAssetId(e.target.value)}>
@@ -126,7 +126,7 @@ export function PlanForm({
       <fieldset className="space-y-3">
         <legend className="font-medium">Checklist</legend>
         {items.map((i, idx) => (
-          <div key={i.key} className="space-y-2 rounded-control border border-slate-200 p-3">
+          <div key={i.key} className="space-y-2 rounded-control border border-line p-3">
             <TextField
               label={`Mục ${idx + 1}`}
               maxLength={300}
@@ -163,7 +163,7 @@ export function PlanForm({
         </Button>
       </fieldset>
       {error && (
-        <p role="alert" className="text-red-800">
+        <p role="alert" className="text-danger-text">
           {error}
         </p>
       )}
@@ -237,7 +237,7 @@ export function AssetChangeForm({
       onSubmit={(e) => void submit(e)}
       aria-label="Đề nghị thay đổi thiết bị"
       noValidate
-      className="mt-3 space-y-4 rounded-control border border-slate-300 bg-white p-4"
+      className="mt-3 space-y-4 rounded-control border border-line bg-surface p-4"
     >
       <ProblemNotice problem={problem} />
       <SelectField
@@ -286,7 +286,7 @@ export function AssetChangeForm({
         </>
       )}
       {error && (
-        <p role="alert" className="text-red-800">
+        <p role="alert" className="text-danger-text">
           {error}
         </p>
       )}

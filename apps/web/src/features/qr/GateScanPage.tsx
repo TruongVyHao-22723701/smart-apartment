@@ -80,8 +80,11 @@ export function GateScanPage() {
   if (!isGuard) {
     return (
       <main className="p-6">
-        <h1 className="text-2xl font-semibold">Màn hình quét dành cho bảo vệ</h1>
-        <Link to="/" className="text-teal-800 underline">
+        <h1 className="text-4xl">Màn hình quét dành cho bảo vệ</h1>
+        <Link
+          to="/"
+          className="kicker inline-flex min-h-12 items-center underline-offset-4 hover:underline"
+        >
           Về trang chủ
         </Link>
       </main>
@@ -220,10 +223,13 @@ function Scan() {
   return (
     <main className="mx-auto max-w-xl space-y-6 p-4">
       <header>
-        <Link to="/" className="text-teal-800 underline">
+        <Link
+          to="/"
+          className="kicker inline-flex min-h-12 items-center underline-offset-4 hover:underline"
+        >
           Về trang chủ
         </Link>
-        <h1 className="mt-2 text-2xl font-semibold">Quét QR tại chốt</h1>
+        <h1 className="mt-2 text-4xl">Quét QR tại chốt</h1>
         <p className="text-muted">
           Màn hình chỉ ghi nhận lượt vào/ra. Không mở cửa hay điều khiển thiết bị. Đối chiếu khách
           với tên khách và căn khi cần.
@@ -231,7 +237,10 @@ function Scan() {
       </header>
 
       {loadError && (
-        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-950">
+        <div
+          role="alert"
+          className="rounded-control border border-danger/40 bg-danger-soft p-4 text-danger-text"
+        >
           <p>{loadError.message}</p>
           <Button variant="secondary" className="mt-3" onClick={() => setRevision((n) => n + 1)}>
             Tải lại danh sách cổng
@@ -296,7 +305,10 @@ function Scan() {
       )}
       {step.kind === 'deciding' && <p role="status">Đang ghi quyết định… Không đóng trang.</p>}
       {step.kind === 'unresolved' && (
-        <div role="alert" className="space-y-3 rounded-xl border border-amber-300 bg-amber-50 p-4">
+        <div
+          role="alert"
+          className="space-y-3 rounded-control border border-warning/40 bg-warning-soft p-4"
+        >
           <p className="text-lg font-semibold">CHƯA RÕ</p>
           <p>
             Chưa biết lượt quét này đã được ghi hay chưa. Kiểm tra kết nối rồi thử lại: thử lại dùng
@@ -344,11 +356,11 @@ function CheckCard({
   return (
     <section
       aria-label="Kết quả kiểm tra"
-      className="space-y-4 rounded-xl border border-slate-300 p-4"
+      className="space-y-4 rounded-control border border-line p-4"
     >
       <p
         role="status"
-        className={`text-xl font-bold ${ok ? 'text-teal-900' : 'text-red-900'}`}
+        className={`text-xl font-bold ${ok ? 'text-accent-strong' : 'text-danger-text'}`}
         data-testid="check-headline"
       >
         {out
@@ -432,11 +444,11 @@ function DoneCard({ outcome, onNext }: { outcome: Outcome; onNext: () => void })
   const good = outcome.decision !== 'denied';
   const text = RESULT_LABEL[outcome.result] ?? outcome.result;
   return (
-    <section aria-label="Kết quả cuối" className="space-y-3 rounded-xl border border-slate-300 p-4">
+    <section aria-label="Kết quả cuối" className="space-y-3 rounded-control border border-line p-4">
       <p
         role="status"
         data-testid="final-headline"
-        className={`text-xl font-bold ${good ? 'text-teal-900' : 'text-red-900'}`}
+        className={`text-xl font-bold ${good ? 'text-accent-strong' : 'text-danger-text'}`}
       >
         {good ? '✔' : '✖'} {text}
         {outcome.result === 'allowed' && outcome.remaining_uses !== null

@@ -30,8 +30,13 @@ export function AccountAdminPage() {
   if (!user?.roles.some((r) => r.role_code === 'SYSADMIN' && r.scope === 'global')) {
     return (
       <main className="p-6">
-        <h1 className="text-2xl font-semibold">Không có quyền quản trị tài khoản</h1>
-        <Link to="/">Về trang chủ</Link>
+        <h1 className="text-4xl">Không có quyền quản trị tài khoản</h1>
+        <Link
+          to="/"
+          className="kicker inline-flex min-h-12 items-center underline-offset-4 hover:underline"
+        >
+          Về trang chủ
+        </Link>
       </main>
     );
   }
@@ -110,22 +115,25 @@ function Accounts({ ownId }: { ownId: string }) {
     }
   }
   return (
-    <main className="mx-auto max-w-7xl space-y-6 p-4 text-slate-900 sm:p-8">
-      <Link className="inline-block min-h-12 py-3 text-teal-800 underline" to="/">
+    <main className="mx-auto max-w-7xl space-y-6 p-4 text-ink sm:p-8">
+      <Link
+        className="inline-block min-h-12 py-3 text-accent-strong underline decoration-1 underline-offset-4 hover:decoration-2"
+        to="/"
+      >
         ← Trang chủ
       </Link>
-      <h1 className="text-3xl font-semibold">Tài khoản và vai trò</h1>
+      <h1 className="text-4xl">Tài khoản và vai trò</h1>
       <ProblemNotice problem={problem} />
       {message && (
-        <p role="status" className="rounded-lg bg-teal-50 p-4">
+        <p role="status" className="rounded-control bg-accent-soft p-4">
           {message}
         </p>
       )}
       <section
-        className="rounded-xl border border-slate-200 bg-white p-5"
+        className="rounded-control border border-line bg-surface p-5"
         aria-labelledby="create-title"
       >
-        <h2 id="create-title" className="mb-4 text-xl font-semibold">
+        <h2 id="create-title" className="mb-4 text-2xl">
           Tạo tài khoản
         </h2>
         <form onSubmit={create} className="grid gap-4 sm:grid-cols-3">
@@ -153,7 +161,7 @@ function Accounts({ ownId }: { ownId: string }) {
       </section>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <section className="min-w-0 space-y-4" aria-labelledby="accounts-title">
-          <h2 id="accounts-title" className="text-xl font-semibold">
+          <h2 id="accounts-title" className="text-2xl">
             Danh sách tài khoản
           </h2>
           <form
@@ -188,7 +196,7 @@ function Accounts({ ownId }: { ownId: string }) {
                       setSelected(row);
                       setMessage('');
                     }}
-                    className={`w-full break-words rounded-xl border p-4 text-left hover:bg-teal-50 ${selected?.id === row.id ? 'border-teal-700 bg-teal-50' : 'border-slate-300 bg-white'}`}
+                    className={`w-full break-words rounded-control border p-4 text-left hover:bg-accent-soft ${selected?.id === row.id ? 'border-accent-strong bg-accent-soft' : 'border-line bg-surface'}`}
                   >
                     <span className="block font-semibold">{row.login_id}</span>
                     <span className="text-sm">
@@ -235,7 +243,7 @@ function Accounts({ ownId }: { ownId: string }) {
             onChange={refresh}
           />
         ) : (
-          <p className="rounded-xl border border-dashed border-slate-300 p-6">
+          <p className="rounded-control border border-dashed border-line p-6">
             Chọn tài khoản để quản lý trạng thái và vai trò.
           </p>
         )}
@@ -392,10 +400,10 @@ function AccountEditor({
   }
   return (
     <section
-      className="min-w-0 space-y-5 rounded-xl border border-slate-300 bg-white p-5"
+      className="min-w-0 space-y-5 rounded-control border border-line bg-surface p-5"
       aria-labelledby="account-title"
     >
-      <h2 id="account-title" className="break-words text-xl font-semibold">
+      <h2 id="account-title" className="break-words text-2xl">
         {account.login_id}
       </h2>
       <p>
@@ -420,12 +428,12 @@ function AccountEditor({
         </Button>
       </div>
       {account.id === ownId && (
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-muted">
           Không khóa, đặt lại mật khẩu hoặc đổi vai trò của chính mình.
         </p>
       )}
       <h3 className="text-lg font-semibold">Vai trò và phạm vi</h3>
-      <p className="text-sm text-slate-600">
+      <p className="text-sm text-muted">
         Ngày kết thúc vẫn còn hiệu lực trong cả ngày đó. Thay đổi vai trò thu hồi mọi phiên hiện
         tại.
       </p>
@@ -436,7 +444,7 @@ function AccountEditor({
       ) : (
         <ul className="space-y-4">
           {roles.map((role) => (
-            <li key={role.id} className="space-y-3 rounded-lg border border-slate-200 p-4">
+            <li key={role.id} className="space-y-3 rounded-control border border-line p-4">
               <p className="font-semibold">
                 {ROLES.find(([code]) => code === role.role_code)?.[1] ?? role.role_code}
               </p>
@@ -494,7 +502,7 @@ function AccountEditor({
       </div>
       <form
         onSubmit={(e) => void grant(e)}
-        className="grid gap-4 border-t border-slate-200 pt-5 sm:grid-cols-2"
+        className="grid gap-4 border-t border-line pt-5 sm:grid-cols-2"
       >
         <h3 className="text-lg font-semibold sm:col-span-2">Gán vai trò</h3>
         <SelectField

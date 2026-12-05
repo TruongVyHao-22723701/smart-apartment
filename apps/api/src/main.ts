@@ -15,7 +15,11 @@ async function bootstrap(): Promise<void> {
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) throw new Error('DATABASE_URL is required (run npm run env:init)');
 
-  const app = await NestFactory.create(AppModule.forRoot({ databaseUrl }), { bufferLogs: true });
+  const app = await NestFactory.create(AppModule.forRoot({ databaseUrl }), {
+    bufferLogs: true,
+    // The SePay webhook HMAC is computed over the exact bytes received (PAY-01).
+    rawBody: true,
+  });
   configureApp(app);
   app.enableShutdownHooks();
   await app.listen(Number(process.env.PORT ?? 3000), process.env.HOST ?? '127.0.0.1');

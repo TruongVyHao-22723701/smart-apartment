@@ -65,7 +65,7 @@ export function OpsLayout({
           </Link>
         )}
       </nav>
-      <h1 className="text-2xl font-semibold">{title}</h1>
+      <h1 className="text-4xl">{title}</h1>
       {children}
     </main>
   );

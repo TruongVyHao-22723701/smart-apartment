@@ -16,8 +16,11 @@ export function ResidentFeePage() {
   if (!user?.roles.some((r) => r.role_code === 'RESIDENT')) {
     return (
       <main className="p-6">
-        <h1 className="text-2xl font-semibold">Không có quyền xem thông báo phí</h1>
-        <Link to="/" className="text-teal-800 underline">
+        <h1 className="text-4xl">Không có quyền xem thông báo phí</h1>
+        <Link
+          to="/"
+          className="kicker inline-flex min-h-12 items-center underline-offset-4 hover:underline"
+        >
           Về trang chủ
         </Link>
       </main>
@@ -63,11 +66,14 @@ function Fees() {
   return (
     <main className="mx-auto max-w-2xl space-y-6 p-4">
       <header>
-        <Link to="/" className="text-teal-800 underline">
+        <Link
+          to="/"
+          className="kicker inline-flex min-h-12 items-center underline-offset-4 hover:underline"
+        >
           Về trang chủ
         </Link>
-        <h1 className="mt-2 text-2xl font-semibold">Thông báo phí của tôi</h1>
-        <p className="text-slate-600">Thông báo phí {NOTICE_LABEL}.</p>
+        <h1 className="mt-2 text-4xl">Thông báo phí của tôi</h1>
+        <p className="text-muted">Thông báo phí {NOTICE_LABEL}.</p>
       </header>
       <ProblemNotice problem={problem} />
       <DataRegion
@@ -81,12 +87,12 @@ function Fees() {
               : { kind: 'ready' }
         }
       >
-        <ul className="divide-y divide-slate-200 rounded-lg border border-slate-300">
+        <ul className="divide-y divide-line rounded-control border border-line">
           {items?.map((n) => (
             <li key={n.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
               <div>
                 <p className="font-medium">{formatVnd(n.total_vnd)}</p>
-                <p className="text-sm text-slate-600">
+                <p className="text-sm text-muted">
                   Kỳ {periodLabel(n)}
                   {n.due_date ? ` · hạn ${n.due_date}` : ''}
                 </p>
@@ -108,17 +114,17 @@ function Fees() {
       {selected && notice && (
         <section
           aria-label="Chi tiết thông báo phí"
-          className="space-y-3 rounded-lg border border-slate-300 p-4"
+          className="space-y-3 rounded-control border border-line p-4"
         >
-          <h2 className="text-xl font-semibold">Chi tiết thông báo phí</h2>
+          <h2 className="text-2xl">Chi tiết thông báo phí</h2>
           <p className="font-medium">{notice.label || `Thông báo phí ${NOTICE_LABEL}`}</p>
           <p>Kỳ {periodLabel(notice)}</p>
           {notice.missing_reading && (
-            <p role="status" className="rounded-lg bg-amber-50 p-3">
+            <p role="status" className="rounded-control bg-warning-soft p-3">
               Chưa có chỉ số nước kỳ này nên chưa tính tiền nước.
             </p>
           )}
-          <ul className="divide-y divide-slate-200">
+          <ul className="divide-y divide-line">
             {notice.lines.map((l) => (
               <li key={l.id} className="flex justify-between gap-3 py-2">
                 <span>{l.fee_type_name}</span>

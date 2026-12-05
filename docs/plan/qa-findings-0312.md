@@ -53,6 +53,12 @@ giao diện. Dữ liệu tổng hợp (D-022). Cập nhật 01/12/2026, trên `m
 | QA-36 | 04 | Vừa | (Đọc mã) Lệnh "Từ chối" ở chốt rơi vào "CHƯA RÕ" thì hộp lý do vẫn mở; sửa lý do rồi xác nhận sẽ gửi khóa Idempotency mới, trong khi lượt đầu có thể đã được ghi. | `features/qr/GateScanPage.tsx` (`send`) | Đã sửa (người dùng yêu cầu 01/12): hộp lý do đóng khi "CHƯA RÕ", chỉ còn "Thử lại" với đúng lý do và khóa cũ; có test web |
 | QA-37 | 03 | Thấp | (Nit #195) `GET /work-orders/{id}` trả checklist trước khi quét QR thiết bị. | `modules/mnt` | Không sửa: người dùng quyết 01/12 giữ nguyên hiển thị checklist trước khi quét, không đổi mã |
 | QA-38 | review #211 | Vừa | Cư dân đến sau của căn đọc được `note`, `reject_reason` của yêu cầu chuyển đồ và `guest_label` của QR khách thuộc hộ trước (QA2526-01). | `modules/qr` | Đã sửa (người dùng chọn A, 01/12): nhánh cư dân chỉ trả bản ghi tạo trong thời gian quan hệ của người gọi trên căn đó |
+| QA-39 | 01 | Cao | «Công nợ» → «Báo cáo tuổi nợ», nhóm Căn, tòa A (60 căn nợ): «Tổng còn nợ» 36.641.750 ₫ khi mở, 7.547.750 ₫ sau «Tải thêm»; API (limit 100) và «Báo cáo vận hành» cho 44.189.500 ₫. API chỉ cộng trang đang trả, web lấy tổng của trang mới nhất. Sổ nợ không sai. | `modules/pay/debt.service.ts` (aging), `features/debt/DebtPage.tsx` | Chưa sửa (bấm thử 04/12) |
+| QA-40 | 03 | Vừa | «QR thiết bị» → «Tạo hoặc thay QR» chỉ hiện hình, không hiện chuỗi mã, trong khi màn quét cho «Nhập chuỗi mã QR»: không có camera thì không lấy được chuỗi từ giao diện. | `features/mnt/AssetQrPanel.tsx` | Chưa sửa (bấm thử 04/12) |
+| QA-41 | 01 | Thấp | Ghi thu trùng số tham chiếu: cảnh báo hiện chữ kỹ thuật «Gửi lại với khóa mới, confirm_duplicate và lý do…» (nút «Vẫn ghi» vẫn có). | `modules/pay` (thông điệp trùng) | Chưa sửa (bấm thử 04/12) |
+| QA-42 | 04 | Thấp | QR chuyển đồ đã duyệt cho ngày mai, quét hôm nay: «Mã đã hết hạn» (thực ra chưa tới ngày hiệu lực). | `modules/qr` (kết quả quét) | Chưa sửa (bấm thử 04/12) |
+| QA-43 | 02 | Thấp | Trang chủ cư dân trên DB seed hiện «gọi điện thoại trực (chưa cấu hình)». | `db` seed hoặc màn cấu hình (chưa xác định) | Chưa sửa (bấm thử 04/12) |
+| QA-44 | 01, 03, 06, 07 | Thấp | Còn mã số/khóa thô: cột «Tòa / tầng» hiện `1 / 3` (tòa A), `2 / 1` (tòa B); «Ca morning» ở công việc bảo trì; «Căn mã 3» ở điều chỉnh; BQT thấy «mã kỳ 10 · mã tòa 1»; ngày ISO `2026-11-09` trong thông báo phí và nhắc nợ. | `features/res/ResidencyPage.tsx`, `features/mnt/WorkOrderDetail.tsx` (suy đoán phần còn lại) | Chưa sửa (bấm thử 04/12) |
 
 ## Phạm vi chưa phủ
 

@@ -158,10 +158,13 @@ export function StaffNoticesPage() {
   return (
     <main className="space-y-5 p-4 lg:p-10">
       <header className="space-y-2">
-        <Link to="/" className="text-teal-800 underline">
+        <Link
+          to="/"
+          className="kicker inline-flex min-h-12 items-center underline-offset-4 hover:underline"
+        >
           Về trang chủ
         </Link>
-        <h1 className="text-3xl font-semibold">Thông báo cư dân</h1>
+        <h1 className="text-4xl">Thông báo cư dân</h1>
         <div className="flex flex-wrap items-end gap-4">
           <div className="w-60">
             <SelectField
@@ -185,7 +188,7 @@ export function StaffNoticesPage() {
       </header>
       <ProblemNotice problem={problem} />
       {message && (
-        <p role="status" className="font-medium text-teal-900">
+        <p role="status" className="font-medium text-accent-strong">
           {message}
         </p>
       )}

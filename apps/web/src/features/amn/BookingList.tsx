@@ -170,7 +170,7 @@ export function BookingList({
 
   return (
     <section aria-labelledby="bookings-h" className="space-y-4">
-      <h2 id="bookings-h" className="text-xl font-semibold">
+      <h2 id="bookings-h" className="text-2xl">
         {title}
       </h2>
       <div className="max-w-xs">
@@ -189,7 +189,7 @@ export function BookingList({
       </div>
       {!asked && <ProblemNotice problem={problem} />}
       {message && (
-        <p role="status" className="rounded-lg bg-teal-50 p-3 text-teal-900">
+        <p role="status" className="rounded-control bg-accent-soft p-3 text-accent-strong">
           {message}
         </p>
       )}
