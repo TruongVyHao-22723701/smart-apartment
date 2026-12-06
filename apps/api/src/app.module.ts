@@ -11,6 +11,7 @@ import { AnomalyModule } from './modules/ai/anomaly';
 import { AiA1Module, A1LocalAi } from './modules/ai/a1';
 import { AiControlModule } from './modules/ai/control';
 import { AiGatewayModule } from './modules/ai/gateway';
+import { AiTriageModule } from './modules/ai/triage';
 import { EmbeddingModule } from './modules/ai/embedding';
 import { AiAssistantModule } from './modules/ai/assistant';
 import { KbModule } from './modules/ai/kb';
@@ -85,6 +86,7 @@ export class AppModule {
         kb,
         AiA1Module.register(auth, aiGateway, tkt, cfg, ntf),
         AiAssistantModule.register(auth, aiControl, kb, pay, tkt, fee),
+        AiTriageModule.register(auth, aiGateway, aiControl, tkt),
         files,
         space,
         PeopleModule.register(auth),
