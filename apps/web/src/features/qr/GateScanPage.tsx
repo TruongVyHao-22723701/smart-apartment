@@ -111,6 +111,9 @@ function Scan() {
     would_allow: false,
     reason: 'unknown',
     guest_label: null,
+    guest_count: null,
+    guest_plate: null,
+    visit_purpose: null,
     unit_label: null,
     kind: null,
     remaining_uses: null,
@@ -404,7 +407,10 @@ function Details({
   gateLabel,
   direction,
 }: {
-  check: Pick<Check, 'guest_label' | 'unit_label' | 'kind'>;
+  check: Pick<
+    Check,
+    'guest_label' | 'guest_count' | 'guest_plate' | 'visit_purpose' | 'unit_label' | 'kind'
+  >;
   gateLabel?: string;
   direction?: Direction;
 }) {
@@ -414,6 +420,24 @@ function Details({
         <>
           <dt className="text-muted">Khách</dt>
           <dd>{check.guest_label}</dd>
+        </>
+      )}
+      {check.guest_count != null && (
+        <>
+          <dt className="text-muted">Số người</dt>
+          <dd>{check.guest_count}</dd>
+        </>
+      )}
+      {check.guest_plate && (
+        <>
+          <dt className="text-muted">Biển số xe</dt>
+          <dd>{check.guest_plate}</dd>
+        </>
+      )}
+      {check.visit_purpose && (
+        <>
+          <dt className="text-muted">Mục đích</dt>
+          <dd>{check.visit_purpose}</dd>
         </>
       )}
       {check.kind && (

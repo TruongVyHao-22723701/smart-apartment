@@ -6969,6 +6969,9 @@ export interface components {
             /** @enum {string} */
             kind: "guest" | "shipper" | "move" | "construction";
             guest_label: string | null;
+            guest_count: number | null;
+            guest_plate: string | null;
+            visit_purpose: string | null;
             /** Format: date-time */
             valid_from: string;
             /** Format: date-time */
@@ -6998,6 +7001,12 @@ export interface components {
             kind: "guest" | "shipper";
             /** @description Tên khách / ghi chú (PII) */
             guest_label?: string;
+            /** @description G12: số người đi cùng (1..50) */
+            guest_count?: number;
+            /** @description G12: biển số xe khách (PII), bảo vệ xem lúc quét */
+            guest_plate?: string;
+            /** @description G12: mục đích ghé thăm (không ghi dữ liệu cá nhân) */
+            visit_purpose?: string;
             /** @description Hạn tính từ lúc tạo (giờ); bỏ trống = mặc định cấu hình */
             valid_hours?: number;
             /** @description Số lượt vào; shipper luôn một lượt */
@@ -7014,6 +7023,9 @@ export interface components {
             /** @enum {string} */
             kind: "guest" | "shipper" | "move" | "construction";
             guest_label: string | null;
+            guest_count: number | null;
+            guest_plate: string | null;
+            visit_purpose: string | null;
             /** Format: date-time */
             valid_from: string;
             /** Format: date-time */
@@ -7153,6 +7165,12 @@ export interface components {
             reason: "ok" | "expired" | "no_uses" | "gate" | "revoked" | "unknown" | "guard";
             /** @description PII; chỉ khi mã thuộc tòa của chốt */
             guest_label: string | null;
+            /** @description G12: số người đi cùng */
+            guest_count: number | null;
+            /** @description G12: biển số xe khách (PII) */
+            guest_plate: string | null;
+            /** @description G12: mục đích ghé thăm */
+            visit_purpose: string | null;
             unit_label: string | null;
             /** @description guest, shipper, move, construction */
             kind: string | null;
@@ -7189,6 +7207,9 @@ export interface components {
             /** @description Số lượt vào còn lại sau quyết định */
             remaining_uses: number | null;
             guest_label: string | null;
+            guest_count: number | null;
+            guest_plate: string | null;
+            visit_purpose: string | null;
             unit_label: string | null;
             kind: string | null;
         };
