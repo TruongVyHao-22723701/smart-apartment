@@ -1,7 +1,9 @@
-import { Injectable, type OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import { type Actor, PolicyPort } from '../../auth';
 import { FileAccessRegistry, FileReferenceRegistry } from '../../files';
-import { ApprovalPort, AuditService, type TxContext } from '../../platform';
+import { ApprovalPort, AuditService, Clock, type TxContext } from '../../platform';
+import { ResidencyHistoryReader } from '../res';
+import { claimVisible, householdWindow } from './claim.visibility';
 
 const ADJUSTMENT_SUBJECT = 'adjustment';
 
@@ -14,6 +16,8 @@ export class PayFileReferences implements OnModuleInit {
     private readonly policy: PolicyPort,
     private readonly approvals: ApprovalPort,
     private readonly audit: AuditService,
+    private readonly residencies: ResidencyHistoryReader,
+    @Inject(Clock) private readonly clock: Clock,
   ) {}
 
   onModuleInit(): void {
@@ -94,7 +98,7 @@ export class PayFileReferences implements OnModuleInit {
       if (!actor) return false;
       const claim = await tx.db
         .selectFrom('payment_claim')
-        .select(['id', 'unit_id', 'building_id'])
+        .select(['id', 'unit_id', 'building_id', 'created_by', 'created_at'])
         .where('evidence_file_id', '=', file.id)
         .executeTakeFirst();
       if (!claim) return false;
@@ -108,12 +112,16 @@ export class PayFileReferences implements OnModuleInit {
         await this.logRead(tx, actor, file.id, 'payment_claim', res.id, res.buildingId);
         return true;
       }
-      return this.holds(actor, 'receivable.read_own', {
+      const household = await this.holds(actor, 'receivable.read_own', {
         type: 'payment_unit',
         id: res.unitId,
         unitId: res.unitId,
         buildingId: res.buildingId,
       });
+      if (!household) return false;
+      // A household that moved in later does not open the previous household's bank slip (review M2, D-022).
+      const w = await householdWindow(this.residencies, tx, actor, res.unitId, this.clock.today());
+      return claimVisible(w, String(claim.created_by), claim.created_at);
     });
     this.registry.register({
       name: 'payment_claim.evidence_file_id',

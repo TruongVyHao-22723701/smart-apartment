@@ -4,7 +4,7 @@ import { type Actor, PolicyEnforcer, type Resource } from '../../auth';
 import { FileAttachPort } from '../../files';
 import { AuditService, Clock, TxRunner, type TxContext } from '../../platform';
 import { KIND_GENERAL, NotificationPort, noticeScope } from '../ntf';
-import { UnitAreaReader, UnitCodeReader } from '../res';
+import { ResidencyHistoryReader, UnitAreaReader, UnitCodeReader } from '../res';
 import type {
   ClaimStatus,
   ConfirmClaimDto,
@@ -14,6 +14,7 @@ import type {
   RejectClaimDto,
   SubmitClaimDto,
 } from './claim.dto';
+import { type HouseholdWindow, householdWindow } from './claim.visibility';
 import {
   DEFAULT_LIMIT,
   ID,
@@ -85,6 +86,7 @@ export class ClaimService {
     private readonly codes: UnitCodeReader,
     private readonly files: FileAttachPort,
     private readonly notify: NotificationPort,
+    private readonly residencies: ResidencyHistoryReader,
     @Inject(Clock) private readonly clock: Clock,
   ) {}
 
@@ -297,8 +299,10 @@ export class ClaimService {
     const limit = query.limit ?? DEFAULT_LIMIT;
     const after = query.cursor === undefined ? undefined : decodeCursor(query.cursor);
     return this.tx.run(async (tx) => {
+      const w = await householdWindow(this.residencies, tx, actor, unit.unitId, this.clock.today());
       let q = this.baseQuery(tx)
         .where('c.unit_id', '=', unit.unitId)
+        .where(this.visibleTo(w))
         .orderBy('c.id', 'desc')
         .limit(limit + 1);
       if (after !== undefined) q = q.where('c.id', '<', after);
@@ -309,6 +313,7 @@ export class ClaimService {
         .select(sql<string>`count(*)`.as('n'))
         .where('unit_id', '=', unit.unitId)
         .where('status', '=', 'submitted')
+        .where(this.visibleTo(w, ''))
         .executeTakeFirstOrThrow();
       return {
         items: await this.views(tx, page),
@@ -316,6 +321,12 @@ export class ClaimService {
         submitted_total: Number(open.n),
       };
     });
+  }
+
+  /** Reports a resident may see: own, or sent since their current relation with the unit began (review M2). */
+  private visibleTo(w: HouseholdWindow, alias = 'c.') {
+    // `created_at >= NULL` is never true, so without a current relation only the caller's own reports remain.
+    return sql<boolean>`(${sql.ref(`${alias}created_by`)} = ${w.userId} or ${sql.ref(`${alias}created_at`)} >= ${w.since})`;
   }
 
   // --- Accountant / treasurer (payment.record in the building)

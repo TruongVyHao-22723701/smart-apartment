@@ -384,8 +384,13 @@ describe.skipIf(!hasDb)(
     it('the treasurer may confirm a smaller amount actually received', async () => {
       const { unit, res } = await setup();
       const c = (await reportOk(res, unit)).body;
+      // A changed amount needs the reason (review item 4).
+      const bare = await post(treasA, `/payment-claims/${c.id}/confirm`, { amount_vnd: 500_000 });
+      expect(bare.status).toBe(422);
+      expect(bare.body.code).toBe('NOTE_REQUIRED');
       const ok = await post(treasA, `/payment-claims/${c.id}/confirm`, {
         amount_vnd: 500_000,
+        note: 'sao kê chỉ có 500.000',
       }).expect(200);
       expect(ok.body.receipt_amount_vnd).toBe(500_000);
       expect(await openDebt(unit)).toBe(300_000);
@@ -431,6 +436,77 @@ describe.skipIf(!hasDb)(
       expect(row.status).toBe('paid');
       expect(row.txn).not.toBeNull();
       expect((await report(res, unit, { intent_id: intent.id })).status).toBe(409);
+    });
+
+    it('the bank event of the same QR code in the exception queue blocks a second booking', async () => {
+      const { unit, res } = await setup();
+      const intent = (
+        await post(res, `/units/${unit}/payment-intents`, { period_id: period }).expect(200)
+      ).body;
+      const c = (await reportOk(res, unit, { intent_id: intent.id })).body;
+      // The bank's transfer for this code was received but not matched (a stale `received` row = exception queue).
+      const event = String(
+        (
+          await owner.query(
+            `INSERT INTO provider_event (provider, provider_txn_id, amount_vnd, account_tail, payload, received_at, code)
+             VALUES ('sepay_sandbox', $1, 800000, '7890', '{}'::jsonb, $2, $3) RETURNING id::text`,
+            [`claim-${randomUUID()}`, new Date(clock.now().getTime() - 20 * MINUTE), intent.code],
+          )
+        ).rows[0].id,
+      );
+      const blocked = await post(acctA, `/payment-claims/${c.id}/confirm`, {});
+      expect(blocked.status).toBe(409);
+      expect(blocked.body.code).toBe('GATEWAY_EVENT_OPEN');
+      expect(await openDebt(unit)).toBe(800_000);
+      // Two real transfers: the accountant says so explicitly, with a reason.
+      await post(acctA, `/payment-claims/${c.id}/confirm`, {
+        confirm_duplicate: true,
+        duplicate_reason: 'cư dân chuyển hai lần, sao kê có hai dòng',
+      }).expect(200);
+      expect(await openDebt(unit)).toBe(0);
+      // The bank event cannot then book the code that the report already paid.
+      const resolved = await post(acctA, `/payment-exceptions/${event}/resolve`, {
+        action: 'record',
+        unit_id: unit,
+        reason: 'ghi thu theo mã QR',
+      });
+      expect(resolved.status).toBe(409);
+      expect(resolved.body.code).toBe('INTENT_PAID_BY_CLAIM');
+      expect(
+        (await owner.query(`SELECT count(*)::int AS n FROM payment_txn WHERE unit_id = $1`, [unit]))
+          .rows[0].n,
+      ).toBe(1);
+    });
+
+    it('a household that moved in later does not see the previous household reports or proof', async () => {
+      const { unit, res: before } = await setup();
+      const old = (await reportOk(before, unit)).body;
+      // The report was sent before the new household's relation began.
+      await owner.query(
+        `UPDATE payment_claim SET created_at = '2026-10-20T03:00:00Z' WHERE id = $1`,
+        [old.id],
+      );
+      const { session: later, person } = await account('RESIDENT', 'unit', bldA, unit);
+      await owner.query(
+        `INSERT INTO residency (person_id, unit_id, building_id, type, status, valid_from, approved_by, approved_at, created_by)
+         VALUES ($1, $2, $3, 'tenant', 'active', '2026-11-01', $4, now(), $5)`,
+        [person, unit, bldA, user, later.userId],
+      );
+      const seen = await get(later, `/units/${unit}/payment-claims`).expect(200);
+      expect(seen.body.items.map((i: { id: string }) => i.id)).not.toContain(old.id);
+      expect(seen.body.submitted_total).toBe(0);
+      await get(later, `/files/${old.evidence_file_id}`).expect(404);
+      // Their own report, and the earlier household's view, are unchanged.
+      const mine = (await reportOk(later, unit)).body;
+      const now = await get(later, `/units/${unit}/payment-claims`).expect(200);
+      expect(now.body.items.map((i: { id: string }) => i.id)).toEqual([mine.id]);
+      expect(now.body.submitted_total).toBe(1);
+      expect((await get(later, `/files/${mine.evidence_file_id}`)).status).not.toBe(404);
+      const first = await get(before, `/units/${unit}/payment-claims`).expect(200);
+      expect(first.body.items.map((i: { id: string }) => i.id)).toEqual(
+        expect.arrayContaining([old.id, mine.id]),
+      );
+      expect((await get(before, `/files/${old.evidence_file_id}`)).status).not.toBe(404);
     });
 
     it('a decided report cannot be changed in the database either', async () => {
