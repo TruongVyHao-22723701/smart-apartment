@@ -37,11 +37,17 @@ export class ResidencyAccountService {
       req.requestId,
     );
     const loginId = input.login_id.normalize('NFC').trim().toLowerCase();
+    // Hash outside the transaction: argon2 must not run while the person row is locked (review L4).
+    const password = await this.accounts.prepare();
     try {
       return await this.tx.run(async (tx) => {
         const row = await this.residencies.load(tx, id, true);
         const today = this.clock.today();
-        if (row.status !== 'active' || (row.valid_to !== null && row.valid_to < today)) {
+        if (
+          row.status !== 'active' ||
+          row.valid_from > today ||
+          (row.valid_to !== null && row.valid_to < today)
+        ) {
           throw new AppError(
             409,
             'STATE_CONFLICT',
@@ -62,7 +68,8 @@ export class ResidencyAccountService {
             409,
             'ACCOUNT_EXISTS',
             'Người này đã có tài khoản',
-            `Tên đăng nhập: ${existing}. Nếu cư dân quên mật khẩu, nhờ quản trị viên đặt lại.`,
+            // No login id in the answer (review L1): it may be a staff or admin account.
+            'Nếu cư dân quên mật khẩu, nhờ quản trị viên đặt lại.',
           );
         }
         const made = await this.accounts.provision(tx, {
@@ -72,6 +79,7 @@ export class ResidencyAccountService {
           buildingId: row.building_id,
           residencyId: row.id,
           correlationId: req.requestId,
+          password,
         });
         return {
           account_id: made.id,
@@ -81,6 +89,11 @@ export class ResidencyAccountService {
         };
       });
     } catch (err) {
+      const constraint = (err as { constraint?: string }).constraint ?? '';
+      if (pgCode(err) === '23505' && !constraint.includes('login')) {
+        // `user_account.person_id` is unique: an account made meanwhile by another path (review L2).
+        throw new AppError(409, 'ACCOUNT_EXISTS', 'Người này đã có tài khoản');
+      }
       if (pgCode(err) === '23505') {
         throw new AppError(409, 'LOGIN_TAKEN', 'Tên đăng nhập đã có người dùng', undefined, [
           { field: 'login_id', code: 'TAKEN' },

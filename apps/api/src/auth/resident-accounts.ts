@@ -35,8 +35,15 @@ export abstract class ResidentAccountPort {
       buildingId: string;
       residencyId: string;
       correlationId?: string;
+      password?: { temporary: string; hash: string };
     },
   ): Promise<ProvisionedAccount>;
+
+  /** A temporary password and its hash, made before the caller opens its transaction (argon2 is slow). */
+  async prepare(): Promise<{ temporary: string; hash: string }> {
+    const temporary = temporaryPassword();
+    return { temporary, hash: await hashPassword(temporary) };
+  }
 }
 
 /** No 0/O, 1/l/I: the password is read out at the counter. 12 of 56 symbols ≈ 70 bits. */
@@ -79,15 +86,16 @@ export class PgResidentAccounts extends ResidentAccountPort {
       buildingId: string;
       residencyId: string;
       correlationId?: string;
+      password?: { temporary: string; hash: string };
     },
   ): Promise<ProvisionedAccount> {
-    const temporary = temporaryPassword();
+    const { temporary, hash } = input.password ?? (await this.prepare());
     const account = await tx.db
       .insertInto('user_account')
       .values({
         person_id: input.personId,
         login_id: input.loginId,
-        password_hash: await hashPassword(temporary),
+        password_hash: hash,
         password_changed_at: this.clock.now(),
         created_at: this.clock.now(),
         created_by: input.actorUserId,
