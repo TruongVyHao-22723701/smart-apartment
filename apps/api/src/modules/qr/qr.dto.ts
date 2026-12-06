@@ -41,6 +41,27 @@ export class CreateAccessPassDto {
   @IsString()
   @MaxLength(200)
   guest_label?: string;
+  @ApiProperty({ required: false, description: 'G12: số người đi cùng (1..50)' })
+  @IsOptional()
+  @Transform(toNumber)
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  guest_count?: number;
+  @ApiProperty({ required: false, description: 'G12: biển số xe khách (PII), bảo vệ xem lúc quét' })
+  @IsOptional()
+  @Transform(trim)
+  @Matches(/^[A-Za-z0-9 .-]{4,15}$/)
+  guest_plate?: string;
+  @ApiProperty({
+    required: false,
+    description: 'G12: mục đích ghé thăm (không ghi dữ liệu cá nhân)',
+  })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(120)
+  visit_purpose?: string;
   @ApiProperty({
     required: false,
     description: 'Hạn tính từ lúc tạo (giờ); bỏ trống = mặc định cấu hình',
@@ -120,6 +141,9 @@ export class AccessPassDto {
   @ApiProperty() building_id!: string;
   @ApiProperty({ enum: PASS_KINDS }) kind!: PassKind;
   @ApiProperty({ type: String, nullable: true }) guest_label!: string | null;
+  @ApiProperty({ type: Number, nullable: true }) guest_count!: number | null;
+  @ApiProperty({ type: String, nullable: true }) guest_plate!: string | null;
+  @ApiProperty({ type: String, nullable: true }) visit_purpose!: string | null;
   @ApiProperty({ type: String, format: 'date-time' }) valid_from!: string;
   @ApiProperty({ type: String, format: 'date-time' }) valid_until!: string;
   @ApiProperty() max_uses!: number;
@@ -370,6 +394,12 @@ export class ScanCheckResultDto {
   reason!: ScanReason;
   @ApiProperty({ type: String, nullable: true, description: 'PII; chỉ khi mã thuộc tòa của chốt' })
   guest_label!: string | null;
+  @ApiProperty({ type: Number, nullable: true, description: 'G12: số người đi cùng' })
+  guest_count!: number | null;
+  @ApiProperty({ type: String, nullable: true, description: 'G12: biển số xe khách (PII)' })
+  guest_plate!: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'G12: mục đích ghé thăm' })
+  visit_purpose!: string | null;
   @ApiProperty({ type: String, nullable: true }) unit_label!: string | null;
   @ApiProperty({ type: String, nullable: true, description: 'guest, shipper, move, construction' })
   kind!: string | null;
@@ -399,6 +429,9 @@ export class ScanOutcomeDto {
   @ApiProperty({ type: Number, nullable: true, description: 'Số lượt vào còn lại sau quyết định' })
   remaining_uses!: number | null;
   @ApiProperty({ type: String, nullable: true }) guest_label!: string | null;
+  @ApiProperty({ type: Number, nullable: true }) guest_count!: number | null;
+  @ApiProperty({ type: String, nullable: true }) guest_plate!: string | null;
+  @ApiProperty({ type: String, nullable: true }) visit_purpose!: string | null;
   @ApiProperty({ type: String, nullable: true }) unit_label!: string | null;
   @ApiProperty({ type: String, nullable: true }) kind!: string | null;
 }

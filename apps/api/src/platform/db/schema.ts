@@ -104,7 +104,15 @@ export interface AccessPass {
   created_at: Generated<Timestamp>;
   creator_residency_id: Int8;
   gate_id: Int8 | null;
+  /**
+   * G12: số người đi cùng (khách, shipper).
+   */
+  guest_count: number | null;
   guest_label: string | null;
+  /**
+   * G12: biển số xe của khách (PII trực tiếp), chuẩn hóa chữ hoa; chỉ lưu khi người dùng nhập, bảo vệ xem lúc quét.
+   */
+  guest_plate: string | null;
   id: Generated<Int8>;
   kind: PassKind;
   max_uses: number;
@@ -118,6 +126,10 @@ export interface AccessPass {
   unit_id: Int8;
   valid_from: Timestamp;
   valid_until: Timestamp;
+  /**
+   * G12: mục đích ghé thăm, văn bản ngắn (không ghi dữ liệu cá nhân).
+   */
+  visit_purpose: string | null;
 }
 
 export interface Adjustment {

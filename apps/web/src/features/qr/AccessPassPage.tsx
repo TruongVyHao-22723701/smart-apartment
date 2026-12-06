@@ -319,6 +319,9 @@ function CreateForm({
   const codes = useUnitCodes(api.client, units.length > 1 ? units : []);
   const [kind, setKind] = useState<'guest' | 'shipper'>('guest');
   const [label, setLabel] = useState('');
+  const [count, setCount] = useState('');
+  const [plate, setPlate] = useState('');
+  const [purpose, setPurpose] = useState('');
   const [hours, setHours] = useState('');
   const [uses, setUses] = useState('');
   const [gate, setGate] = useState('');
@@ -349,6 +352,9 @@ function CreateForm({
       kind,
       ...(gate ? { gate_id: gate } : {}),
       ...(label.trim() ? { guest_label: label.trim() } : {}),
+      ...(count.trim() ? { guest_count: Number(count) } : {}),
+      ...(plate.trim() ? { guest_plate: plate.trim() } : {}),
+      ...(purpose.trim() ? { visit_purpose: purpose.trim() } : {}),
       ...(hours.trim() ? { valid_hours: Number(hours) } : {}),
       ...(kind === 'guest' && uses.trim() ? { uses: Number(uses) } : {}),
     };
@@ -367,6 +373,9 @@ function CreateForm({
       if (data) {
         attempt.current = null;
         setLabel('');
+        setCount('');
+        setPlate('');
+        setPurpose('');
         onCreated(data);
       }
     } catch (error) {
@@ -412,6 +421,24 @@ function CreateForm({
           value={label}
           onChange={(e) => setLabel(e.target.value)}
           hint="Dữ liệu cá nhân, chỉ Ban quản lý thấy khi cần."
+        />
+        <TextField
+          label="Số người đi cùng (không bắt buộc)"
+          inputMode="numeric"
+          value={count}
+          onChange={(e) => setCount(e.target.value)}
+        />
+        <TextField
+          label="Biển số xe khách (không bắt buộc)"
+          value={plate}
+          onChange={(e) => setPlate(e.target.value)}
+          hint="Dữ liệu cá nhân, bảo vệ thấy khi quét để cho xe vào."
+        />
+        <TextField
+          label="Mục đích (không bắt buộc)"
+          value={purpose}
+          onChange={(e) => setPurpose(e.target.value)}
+          hint="Ví dụ: thăm người thân, giao hàng. Không ghi dữ liệu cá nhân."
         />
         <TextField
           label="Hạn (giờ)"
