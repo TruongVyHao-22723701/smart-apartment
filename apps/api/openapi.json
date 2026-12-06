@@ -2185,6 +2185,712 @@
         ]
       }
     },
+    "/assistant/status": {
+      "get": {
+        "operationId": "AssistantController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantStatusDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Trợ lý có đang chạy không, và có dùng LLM ngoài không",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/assistant/ask": {
+      "post": {
+        "operationId": "AssistantController_ask",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskAssistantDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Hỏi trợ lý (nhiều lượt, có nguồn; tra dữ liệu của chính người hỏi)",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/assistant/conversations": {
+      "get": {
+        "operationId": "AssistantController_conversations",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationListDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Các cuộc trò chuyện của chính người gọi",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/assistant/conversations/{id}": {
+      "get": {
+        "operationId": "AssistantController_conversation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationDetailDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Một cuộc trò chuyện của chính người gọi",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/assistant/messages/{id}/feedback": {
+      "post": {
+        "operationId": "AssistantController_feedback",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "👍/👎 một câu trả lời; 👎 vào hàng chờ của BQL",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/assistant/knowledge": {
+      "get": {
+        "operationId": "AssistantController_knowledgeList",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeListDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Mục tri thức của trợ lý",
+        "tags": [
+          "assistant"
+        ]
+      },
+      "post": {
+        "operationId": "AssistantController_knowledgeCreate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateKnowledgeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Thêm mục tri thức; lập chỉ mục ngay",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/assistant/knowledge/{id}": {
+      "patch": {
+        "operationId": "AssistantController_knowledgeUpdate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateKnowledgeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sửa hoặc tắt mục tri thức; lập lại chỉ mục ngay",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/assistant/feedback-queue": {
+      "get": {
+        "operationId": "AssistantController_queue",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueueListDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Câu trả lời bị 👎 đang chờ câu trả lời chuẩn (câu hỏi đã che dữ liệu cá nhân)",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/assistant/feedback-queue/{id}/resolve": {
+      "post": {
+        "operationId": "AssistantController_resolve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveQueueDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Viết câu trả lời chuẩn cho một câu bị 👎 → mục tri thức mới",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/ai/llm-status": {
+      "get": {
+        "operationId": "AssistantController_llmStatus",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LlmStatusDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Trạng thái LLM ngoài: cờ, có khóa hay không (không trả khóa), lượt đã dùng hôm nay",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
     "/ai/ticket-category-preview": {
       "post": {
         "operationId": "SemanticTriageController_preview",
@@ -21616,7 +22322,8 @@
           "external_llm": {
             "type": "string",
             "enum": [
-              "L0"
+              "L0",
+              "L1"
             ]
           },
           "features": {
@@ -21661,7 +22368,7 @@
           },
           "value": {
             "type": "string",
-            "description": "on/off cho cờ; L0 cho external_llm",
+            "description": "on/off cho cờ; L0 (tắt) hoặc L1 (bật LLM ngoài, D-173) cho external_llm",
             "maxLength": 100
           }
         },
@@ -22256,6 +22963,472 @@
         "required": [
           "human_category",
           "human_priority"
+        ]
+      },
+      "AssistantStatusDto": {
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "description": "Trợ lý đang chạy (không bị công tắc dừng hoặc cờ tắt)"
+          },
+          "unavailable_reason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Lý do khi không chạy"
+          },
+          "llm_active": {
+            "type": "boolean",
+            "description": "Câu trả lời sẽ dùng LLM ngoài (cờ L1, có khóa, còn lượt trong ngày)"
+          }
+        },
+        "required": [
+          "available",
+          "unavailable_reason",
+          "llm_active"
+        ]
+      },
+      "AskAssistantDto": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "conversation_id": {
+            "type": "string",
+            "description": "Bỏ trống để mở cuộc trò chuyện mới"
+          }
+        },
+        "required": [
+          "question"
+        ]
+      },
+      "CitationDto": {
+        "type": "object",
+        "properties": {
+          "n": {
+            "type": "number",
+            "description": "Số [n] trong câu trả lời"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "knowledge",
+              "kb"
+            ]
+          },
+          "ref_id": {
+            "type": "string",
+            "description": "Mã mục tri thức hoặc mã phiên bản tài liệu"
+          },
+          "title": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "n",
+          "source",
+          "ref_id",
+          "title",
+          "label"
+        ]
+      },
+      "MessageDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant"
+            ]
+          },
+          "content": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "local",
+              "llm"
+            ],
+            "nullable": true
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "answered",
+              "refused"
+            ],
+            "nullable": true
+          },
+          "citations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CitationDto"
+            }
+          },
+          "tools": {
+            "description": "Tên công cụ tra dữ liệu cá nhân đã dùng",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "feedback": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down"
+            ],
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "role",
+          "content",
+          "mode",
+          "outcome",
+          "citations",
+          "tools",
+          "feedback",
+          "created_at"
+        ]
+      },
+      "AskResultDto": {
+        "type": "object",
+        "properties": {
+          "conversation_id": {
+            "type": "string"
+          },
+          "question": {
+            "$ref": "#/components/schemas/MessageDto"
+          },
+          "answer": {
+            "$ref": "#/components/schemas/MessageDto"
+          },
+          "llm_skipped": {
+            "type": "string",
+            "description": "Lý do không dùng LLM ngoài: off | no_key | cap | error | unsafe | invalid; rỗng khi đã dùng",
+            "nullable": true
+          }
+        },
+        "required": [
+          "conversation_id",
+          "question",
+          "answer",
+          "llm_skipped"
+        ]
+      },
+      "ConversationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "updated_at"
+        ]
+      },
+      "ConversationListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConversationDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "ConversationDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MessageDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "updated_at",
+          "messages"
+        ]
+      },
+      "FeedbackDto": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down"
+            ]
+          }
+        },
+        "required": [
+          "value"
+        ]
+      },
+      "KnowledgeDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "rule",
+              "fee",
+              "faq"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "feedback"
+            ]
+          },
+          "indexed": {
+            "type": "boolean",
+            "description": "Đã có vectơ nhúng trong cơ sở dữ liệu"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "body",
+          "active",
+          "source",
+          "indexed",
+          "updated_at"
+        ]
+      },
+      "KnowledgeListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KnowledgeDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "CreateKnowledgeDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "rule",
+              "fee",
+              "faq"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 4000,
+            "description": "Nội dung công khai, không ghi dữ liệu cá nhân"
+          }
+        },
+        "required": [
+          "kind",
+          "title",
+          "body"
+        ]
+      },
+      "UpdateKnowledgeDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "rule",
+              "fee",
+              "faq"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "active": {
+            "type": "boolean"
+          }
+        }
+      },
+      "QueueItemDto": {
+        "type": "object",
+        "properties": {
+          "message_id": {
+            "type": "string",
+            "description": "Mã tin nhắn trả lời bị 👎"
+          },
+          "question": {
+            "type": "string",
+            "description": "Câu hỏi đã che dữ liệu cá nhân"
+          },
+          "answer": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "answered",
+              "refused"
+            ]
+          },
+          "feedback_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "message_id",
+          "question",
+          "answer",
+          "outcome",
+          "feedback_at"
+        ]
+      },
+      "QueueListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QueueItemDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "ResolveQueueDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "rule",
+              "fee",
+              "faq"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 4000,
+            "description": "Nội dung công khai, không ghi dữ liệu cá nhân"
+          }
+        },
+        "required": [
+          "kind",
+          "title",
+          "body"
+        ]
+      },
+      "LlmStatusDto": {
+        "type": "object",
+        "properties": {
+          "external_llm": {
+            "type": "string",
+            "enum": [
+              "L0",
+              "L1"
+            ]
+          },
+          "key_configured": {
+            "type": "boolean",
+            "description": "Có khóa API trong môi trường (không bao giờ trả giá trị khóa)"
+          },
+          "model": {
+            "type": "string"
+          },
+          "used_today": {
+            "type": "number"
+          },
+          "daily_cap": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "external_llm",
+          "key_configured",
+          "model",
+          "used_today",
+          "daily_cap"
         ]
       },
       "CategoryPreviewBodyDto": {
@@ -23094,6 +24267,11 @@
             "type": "boolean",
             "description": "Đã đính kèm ảnh CCCD"
           },
+          "id_images_deleted_at": {
+            "type": "string",
+            "nullable": true,
+            "description": "Thời điểm ảnh CCCD bị xóa theo thời hạn lưu (30 ngày sau khi hồ sơ bị từ chối); null = chưa xóa"
+          },
           "id_front_file_id": {
             "type": "string",
             "nullable": true,
@@ -23117,6 +24295,7 @@
           "valid_from",
           "valid_to",
           "has_id_images",
+          "id_images_deleted_at",
           "id_front_file_id",
           "id_back_file_id"
         ]

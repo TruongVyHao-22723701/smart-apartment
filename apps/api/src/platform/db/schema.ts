@@ -173,6 +173,11 @@ export interface AiControlEvent {
   reason: string;
 }
 
+export interface AiLlmCallDay {
+  calls: Generated<number>;
+  day: Timestamp;
+}
+
 export interface AiSuggestion {
   confidence: Numeric | null;
   created_at: Generated<Timestamp>;
@@ -364,6 +369,45 @@ export interface AssetQr {
   deactivated_at: Timestamp | null;
   id: Generated<Int8>;
   token_hash: string;
+}
+
+export interface AssistantConversation {
+  created_at: Generated<Timestamp>;
+  id: Generated<Int8>;
+  title: string;
+  updated_at: Generated<Timestamp>;
+  user_id: Int8;
+}
+
+export interface AssistantKnowledge {
+  active: Generated<boolean>;
+  body: string;
+  created_at: Generated<Timestamp>;
+  created_by: Int8 | null;
+  embedding: Buffer | null;
+  embedding_version: string | null;
+  id: Generated<Int8>;
+  kind: string;
+  source: Generated<string>;
+  title: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: Int8 | null;
+}
+
+export interface AssistantMessage {
+  citations: Generated<Json>;
+  content: string;
+  conversation_id: Int8;
+  created_at: Generated<Timestamp>;
+  feedback: string | null;
+  feedback_at: Timestamp | null;
+  id: Generated<Int8>;
+  mode: string | null;
+  outcome: string | null;
+  resolved_knowledge_id: Int8 | null;
+  role: string;
+  tools: Generated<Json>;
+  user_id: Int8;
 }
 
 export interface Attachment {
@@ -685,6 +729,10 @@ export interface HouseholdRequestMember {
   id: Generated<Int8>;
   id_back_file_id: Int8 | null;
   id_front_file_id: Int8 | null;
+  /**
+   * Thời điểm ảnh CCCD bị xóa theo thời hạn lưu (30 ngày sau khi hồ sơ bị từ chối); NULL = chưa xóa hoặc không có ảnh.
+   */
+  id_images_deleted_at: Timestamp | null;
   /**
    * PII:direct
    */
@@ -1517,6 +1565,7 @@ export interface DB {
   adjustment: Adjustment;
   ai_category_correction: AiCategoryCorrection;
   ai_control_event: AiControlEvent;
+  ai_llm_call_day: AiLlmCallDay;
   ai_suggestion: AiSuggestion;
   ai_ticket_embedding: AiTicketEmbedding;
   ai_usage_log: AiUsageLog;
@@ -1529,6 +1578,9 @@ export interface DB {
   approval_request: ApprovalRequest;
   asset: Asset;
   asset_qr: AssetQr;
+  assistant_conversation: AssistantConversation;
+  assistant_knowledge: AssistantKnowledge;
+  assistant_message: AssistantMessage;
   attachment: Attachment;
   audit_log: AuditLog;
   auth_session: AuthSession;

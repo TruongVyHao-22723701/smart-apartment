@@ -85,6 +85,7 @@ export class PayModule {
         DebtSummaryReader,
         NoticeFactsRegistry,
         CorrectionPosting,
+        DebtService,
       ],
     };
   }

@@ -54,7 +54,11 @@ export class AiControlService {
       if (row.control_key && row.value !== null) values[row.control_key] = row.value;
     // Corrupt/unknown stored state must never silently enable AI (including external AI).
     for (const key of Object.keys(DEFAULTS)) {
-      if (key === 'external_llm' ? values[key] !== 'L0' : !['on', 'off'].includes(values[key]!)) {
+      if (
+        key === 'external_llm'
+          ? !['L0', 'L1'].includes(values[key]!)
+          : !['on', 'off'].includes(values[key]!)
+      ) {
         throw new AppError(503, 'AI_STATE_INVALID', 'Không đọc được trạng thái AI an toàn');
       }
     }
@@ -68,7 +72,7 @@ export class AiControlService {
     return {
       kill_switch: values.kill_switch === 'on',
       local_ai: values.local_ai === 'on',
-      external_llm: 'L0',
+      external_llm: values.external_llm as 'L0' | 'L1',
       features: {
         a1: values.feature_a1 === 'on',
         a2: values.feature_a2 === 'on',
@@ -89,11 +93,9 @@ export class AiControlService {
   ): Promise<AiStatusDto> {
     const action = key === 'kill_switch' ? (value === 'on' ? ACTIVATE : RELEASE) : FLAGS;
     await this.policy.authorizeAction(actor, action);
-    if (key === 'external_llm' && value !== 'L0')
-      throw new AppError(422, 'NOT_APPROVED', 'Chưa được phê duyệt');
     if (
       !(key in DEFAULTS) ||
-      (key !== 'external_llm' && !['on', 'off'].includes(value)) ||
+      (key === 'external_llm' ? !['L0', 'L1'].includes(value) : !['on', 'off'].includes(value)) ||
       !reason.trim() ||
       reason.length > 1000
     )
@@ -156,6 +158,11 @@ export class AiRunGate {
     private readonly controls: AiControlService,
     private readonly tx: TxRunner,
   ) {}
+  /** D-173: the external LLM flag is L1 (set by the system admin). The key and the daily cap are checked by the caller. */
+  async externalLlmOn(): Promise<boolean> {
+    const state = await this.tx.run((tx) => this.controls.snapshot(tx));
+    return !state.kill_switch && state.external_llm === 'L1';
+  }
   async assertCanRun(kind: AiRunKind): Promise<void> {
     const state = await this.tx.run((tx) => this.controls.snapshot(tx));
     if (state.kill_switch) throw new AppError(403, 'AI_STOPPED', 'Trợ lý AI đang tạm dừng');

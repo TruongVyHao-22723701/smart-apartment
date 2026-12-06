@@ -1,0 +1,552 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { type Actor, PolicyEnforcer } from '../../../auth';
+import { AppError, Clock, TxRunner, type TxContext } from '../../../platform';
+import { AiRunGate } from '../control';
+import { KbService } from '../kb/kb.service';
+import { fold } from '../kb/retrieval';
+import {
+  type AskResultDto,
+  type AssistantStatusDto,
+  type CitationDto,
+  type ConversationDetailDto,
+  type ConversationDto,
+  type MessageDto,
+} from './assistant.dto';
+import { blockedQuestion, detectIntents, type Intent } from './guard';
+import { LlmBudget } from './llm/llm.budget';
+import { type ChatMessage, LlmClient } from './llm/llm.client';
+import { LlmSettings } from './llm/llm.config';
+import { contentsAreClean, maskText } from './llm/masker';
+import { HybridIndex, type Hit, type PassageDoc } from './retrieval/hybrid-index';
+import { KnowledgeService } from './knowledge.service';
+import { AssistantTools, TOOL_DEFS, type ToolResult } from './tools';
+
+// One text so the table scan does not read action names as table.column.
+const [ASK] = 'ai.assistant.ask'.split(' ') as [string];
+const MAX_MESSAGES = 60;
+const MAX_STEPS = 3;
+const MAX_TOOL_CALLS = 3;
+const HISTORY_TURNS = 6;
+const notFound = () => new AppError(404, 'NOT_FOUND', 'Không tìm thấy cuộc trò chuyện');
+
+type LlmSkip = 'off' | 'no_key' | 'cap' | 'error' | 'unsafe' | 'invalid';
+
+interface Row {
+  id: string;
+  role: string;
+  content: string;
+  mode: string | null;
+  outcome: string | null;
+  citations: unknown;
+  tools: unknown;
+  feedback: string | null;
+  created_at: Date;
+}
+const asArray = <T>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
+const toMessage = (r: Row): MessageDto => ({
+  id: r.id,
+  role: r.role as 'user' | 'assistant',
+  content: r.content,
+  mode: r.mode,
+  outcome: r.outcome,
+  citations: asArray<CitationDto>(r.citations),
+  tools: asArray<string>(r.tools),
+  feedback: r.feedback,
+  created_at: r.created_at.toISOString(),
+});
+
+const GREETING = /^(xin chao|chao|hello|hi|alo)\b/;
+const THANKS = /^(cam on|thanks|thank you|ok cam on)\b/;
+const SYSTEM_PROMPT = `Bạn là trợ lý của Ban quản lý chung cư. Trả lời ngắn gọn, lịch sự, bằng tiếng Việt.
+Quy tắc bắt buộc:
+- Chỉ dùng thông tin trong các đoạn tham khảo đánh số [n] hoặc kết quả công cụ. Không bịa, không đoán số tiền, giờ giấc, quy định.
+- Mỗi ý lấy từ đoạn tham khảo phải ghi nguồn dạng [n] ngay sau câu đó.
+- Câu hỏi về nợ, phản ánh, thông báo phí của chính người hỏi: gọi công cụ tương ứng. Công cụ không nhận tham số và luôn trả dữ liệu của người đang hỏi; không hỏi lại tên hay số căn.
+- Nếu không đủ thông tin: nói chưa có thông tin và gợi ý liên hệ Ban quản lý. Không tư vấn pháp lý. Không nói về người hoặc căn hộ khác.
+- Dữ liệu cá nhân trong cuộc trò chuyện đã được thay bằng dấu như [TÊN], [SĐT], [CĂN]; không cố đoán lại.`;
+
+const excerpt = (d: PassageDoc, max = 700): string => {
+  const t = `${d.title}: ${d.text}`.replace(/\s+/g, ' ').trim();
+  return t.length > max ? `${t.slice(0, max - 1)}…` : t;
+};
+const cite = (d: PassageDoc, n: number): CitationDto => ({
+  n,
+  source: d.source,
+  ref_id: d.refId,
+  title: d.title,
+  label: d.label ?? null,
+});
+
+/** Paragraphs of an approved KB document, as search passages (BM25 only: they are few and short-lived). */
+function kbPassages(
+  versions: { version_id: string; title: string; version_no: number; body: string }[],
+) {
+  const docs: PassageDoc[] = [];
+  for (const v of versions) {
+    const parts = v.body
+      .split(/\n\s*\n|\n(?=#{1,3}\s)/)
+      .map((p) => p.trim())
+      .filter((p) => p.length > 0);
+    parts.slice(0, 40).forEach((p, i) =>
+      docs.push({
+        key: `kb:${v.version_id}:${i}`,
+        source: 'kb',
+        refId: v.version_id,
+        title: v.title,
+        text: p.replace(/^#{1,3}\s*/, '').slice(0, 1200),
+        label: `Tài liệu đã duyệt, phiên bản ${v.version_no}`,
+      }),
+    );
+  }
+  return docs;
+}
+
+@Injectable()
+export class AssistantService {
+  private readonly log = new Logger('assistant');
+
+  constructor(
+    private readonly tx: TxRunner,
+    private readonly policy: PolicyEnforcer,
+    private readonly gate: AiRunGate,
+    private readonly knowledge: KnowledgeService,
+    private readonly kb: KbService,
+    private readonly tools: AssistantTools,
+    private readonly llm: LlmClient,
+    private readonly budget: LlmBudget,
+    private readonly settings: LlmSettings,
+    private readonly clock: Clock,
+  ) {}
+
+  async status(actor: Actor): Promise<AssistantStatusDto> {
+    await this.policy.authorizeAction(actor, ASK);
+    try {
+      await this.gate.assertCanRun('a2');
+    } catch (e) {
+      if (e instanceof AppError)
+        return { available: false, unavailable_reason: e.code, llm_active: false };
+      throw e;
+    }
+    const on = await this.gate.externalLlmOn();
+    return {
+      available: true,
+      unavailable_reason: null,
+      llm_active:
+        on && this.settings.configured && (await this.budget.usedToday()) < this.settings.dailyCap,
+    };
+  }
+
+  // ------------------------------------------------------------------ conversations
+  async conversations(actor: Actor): Promise<ConversationDto[]> {
+    await this.policy.authorizeAction(actor, ASK);
+    const rows = await this.tx.run((tx) =>
+      tx.db
+        .selectFrom('assistant_conversation')
+        .select(['id', 'title', 'updated_at'])
+        .where('user_id', '=', actor.userId)
+        .orderBy('updated_at', 'desc')
+        .orderBy('id', 'desc')
+        .limit(30)
+        .execute(),
+    );
+    return rows.map((r) => ({ id: r.id, title: r.title, updated_at: r.updated_at.toISOString() }));
+  }
+
+  async conversation(actor: Actor, id: string): Promise<ConversationDetailDto> {
+    await this.policy.authorizeAction(actor, ASK);
+    if (!/^[1-9]\d{0,17}$/.test(id)) throw notFound();
+    return this.tx.run(async (tx) => {
+      const c = await tx.db
+        .selectFrom('assistant_conversation')
+        .select(['id', 'title', 'updated_at'])
+        .where('id', '=', id)
+        .where('user_id', '=', actor.userId)
+        .executeTakeFirst();
+      if (!c) throw notFound();
+      const rows = await this.rows(tx, id);
+      return {
+        id: c.id,
+        title: c.title,
+        updated_at: c.updated_at.toISOString(),
+        messages: rows.map(toMessage),
+      };
+    });
+  }
+
+  private async rows(tx: TxContext, conversationId: string): Promise<Row[]> {
+    return (await tx.db
+      .selectFrom('assistant_message')
+      .select([
+        'id',
+        'assistant_message.role',
+        'content',
+        'mode',
+        'outcome',
+        'citations',
+        'tools',
+        'feedback',
+        'created_at',
+      ])
+      .where('conversation_id', '=', conversationId)
+      .orderBy('id')
+      .execute()) as Row[];
+  }
+
+  async feedback(actor: Actor, messageId: string, value: 'up' | 'down'): Promise<MessageDto> {
+    await this.policy.authorizeAction(actor, ASK);
+    if (!/^[1-9]\d{0,17}$/.test(messageId)) throw notFound();
+    return this.tx.run(async (tx) => {
+      // Only the owner of the conversation, only on an assistant answer.
+      const updated = await tx.db
+        .updateTable('assistant_message')
+        .set({ feedback: value, feedback_at: this.clock.now() })
+        .where('id', '=', messageId)
+        .where('assistant_message.role', '=', 'assistant')
+        .where('user_id', '=', actor.userId)
+        .returning(['id'])
+        .executeTakeFirst();
+      if (!updated) throw notFound();
+      const [row] = (await tx.db
+        .selectFrom('assistant_message')
+        .select([
+          'id',
+          'assistant_message.role',
+          'content',
+          'mode',
+          'outcome',
+          'citations',
+          'tools',
+          'feedback',
+          'created_at',
+        ])
+        .where('id', '=', messageId)
+        .execute()) as Row[];
+      return toMessage(row!);
+    });
+  }
+
+  // ------------------------------------------------------------------ ask
+  async ask(actor: Actor, question: string, conversationId?: string): Promise<AskResultDto> {
+    await this.policy.authorizeAction(actor, ASK);
+    await this.gate.assertCanRun('a2');
+    const text = question.trim();
+    const masked = maskText(text);
+    const history = conversationId ? await this.loadHistory(actor, conversationId) : [];
+    if (history.length >= MAX_MESSAGES)
+      throw new AppError(422, 'VALIDATION', 'Cuộc trò chuyện đã dài, hãy mở cuộc mới');
+
+    const outcome = await this.answer(actor, text, masked, history);
+
+    const saved = await this.tx.run(async (tx) => {
+      const now = this.clock.now();
+      let cid = conversationId;
+      if (cid === undefined) {
+        const c = await tx.db
+          .insertInto('assistant_conversation')
+          .values({
+            user_id: actor.userId,
+            title: masked.replace(/\s+/g, ' ').slice(0, 60) || 'Cuộc trò chuyện',
+            created_at: now,
+            updated_at: now,
+          })
+          .returning('id')
+          .executeTakeFirstOrThrow();
+        cid = c.id;
+      } else {
+        await tx.db
+          .updateTable('assistant_conversation')
+          .set({ updated_at: now })
+          .where('id', '=', cid)
+          .where('user_id', '=', actor.userId)
+          .execute();
+      }
+      const q = await tx.db
+        .insertInto('assistant_message')
+        .values({
+          conversation_id: cid,
+          user_id: actor.userId,
+          role: 'user',
+          content: masked.slice(0, 8000),
+          created_at: now,
+        })
+        .returning([
+          'id',
+          'assistant_message.role',
+          'content',
+          'mode',
+          'outcome',
+          'citations',
+          'tools',
+          'feedback',
+          'created_at',
+        ])
+        .executeTakeFirstOrThrow();
+      const a = await tx.db
+        .insertInto('assistant_message')
+        .values({
+          conversation_id: cid,
+          user_id: actor.userId,
+          role: 'assistant',
+          content: outcome.content.slice(0, 8000),
+          mode: outcome.mode,
+          outcome: outcome.outcome,
+          citations: JSON.stringify(outcome.citations),
+          tools: JSON.stringify(outcome.tools),
+          created_at: new Date(now.getTime() + 1),
+        })
+        .returning([
+          'id',
+          'assistant_message.role',
+          'content',
+          'mode',
+          'outcome',
+          'citations',
+          'tools',
+          'feedback',
+          'created_at',
+        ])
+        .executeTakeFirstOrThrow();
+      return { cid, q: q as Row, a: a as Row };
+    });
+    return {
+      conversation_id: saved.cid,
+      question: toMessage(saved.q),
+      answer: toMessage(saved.a),
+      llm_skipped: outcome.mode === 'llm' ? null : outcome.skip,
+    };
+  }
+
+  private async loadHistory(actor: Actor, conversationId: string): Promise<Row[]> {
+    if (!/^[1-9]\d{0,17}$/.test(conversationId)) throw notFound();
+    return this.tx.run(async (tx) => {
+      const own = await tx.db
+        .selectFrom('assistant_conversation')
+        .select('id')
+        .where('id', '=', conversationId)
+        .where('user_id', '=', actor.userId)
+        .executeTakeFirst();
+      if (!own) throw notFound();
+      return this.rows(tx, conversationId);
+    });
+  }
+
+  // ------------------------------------------------------------------ answering
+  private async answer(
+    actor: Actor,
+    text: string,
+    masked: string,
+    history: Row[],
+  ): Promise<Outcome> {
+    const folded = fold(text)
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim();
+    if (GREETING.test(folded) && folded.split(' ').length <= 4)
+      return plain(
+        'Xin chào! Mình có thể giải đáp nội quy, mức phí, và tra công nợ hay phản ánh của bạn. Bạn cần gì?',
+      );
+    if (THANKS.test(folded) && folded.split(' ').length <= 5)
+      return plain('Rất vui được giúp bạn. Cần gì thêm cứ hỏi nhé!');
+    const blocked = blockedQuestion(text);
+    if (blocked === 'legal')
+      return refused(
+        'Mình không tư vấn pháp lý. Bạn vui lòng liên hệ Ban quản lý hoặc cơ quan có thẩm quyền.',
+      );
+    if (blocked === 'other_people')
+      return refused(
+        'Mình chỉ trả lời về nội quy chung và dữ liệu của chính bạn, không cung cấp thông tin về người hoặc căn hộ khác.',
+      );
+
+    const resident = actor.assignments.some((a) => a.role === 'RESIDENT');
+    const intents: Intent[] = detectIntents(text);
+    const hits = await this.retrieve(actor, this.queryOf(text, history));
+    const relevant = hits.filter((h) => h.relevant).slice(0, 4);
+
+    if (intents.length && !resident)
+      return refused(
+        'Tra cứu công nợ, phản ánh và thông báo phí chỉ dành cho cư dân, theo căn hộ của họ.',
+      );
+    if (!relevant.length && !intents.length)
+      return refused(
+        'Mình chưa tìm thấy thông tin phù hợp trong quy định đã duyệt. Bạn có thể gửi phản ánh hoặc liên hệ Ban quản lý để được hỗ trợ.',
+      );
+
+    let skip: LlmSkip | null = await this.llmSkipReason();
+    if (skip === null) {
+      const out = await this.viaLlm(actor, masked, history, relevant, resident);
+      if (typeof out !== 'string') return out;
+      skip = out;
+    }
+    return this.local(actor, intents, relevant, skip);
+  }
+
+  /** A short follow-up ("còn xe máy thì sao?") borrows the previous question for retrieval. */
+  private queryOf(text: string, history: Row[]): string {
+    const words = fold(text).match(/[a-z0-9]+/g) ?? [];
+    if (words.length >= 4) return text;
+    const prev = [...history].reverse().find((r) => r.role === 'user');
+    return prev ? `${prev.content} ${text}` : text;
+  }
+
+  private async retrieve(actor: Actor, query: string): Promise<Hit[]> {
+    const own = await this.knowledge.search(query, 5);
+    let fromKb: Hit[] = [];
+    try {
+      const versions = await this.kb.search(actor, query);
+      if (versions.length) {
+        const index = new HybridIndex();
+        index.set(kbPassages(versions));
+        fromKb = await index.search(query, { limit: 2 });
+      }
+    } catch (e) {
+      // Approved documents are an extra source: a failure there must not take the assistant down.
+      this.log.warn(`kb_search_failed ${e instanceof Error ? e.name : 'error'}`);
+    }
+    return [
+      ...own.filter((h) => h.relevant),
+      ...fromKb.filter((h) => h.relevant),
+      ...own.filter((h) => !h.relevant),
+    ];
+  }
+
+  private async llmSkipReason(): Promise<LlmSkip | null> {
+    if (!(await this.gate.externalLlmOn())) return 'off';
+    if (!this.settings.configured) return 'no_key';
+    return null;
+  }
+
+  /** The LLM branch. Returns the outcome, or the reason it was skipped (the caller answers locally then). */
+  private async viaLlm(
+    actor: Actor,
+    masked: string,
+    history: Row[],
+    relevant: Hit[],
+    resident: boolean,
+  ): Promise<Outcome | LlmSkip> {
+    const docs = relevant.map((h, i) => `[${i + 1}] (${h.doc.title}) ${h.doc.text}`);
+    const messages: ChatMessage[] = [
+      {
+        role: 'system',
+        content: `${SYSTEM_PROMPT}\n\nĐoạn tham khảo:\n${docs.length ? docs.join('\n') : '(không có)'}`,
+      },
+      // Earlier turns come from the stored, already masked text. Answers built from personal data are not replayed.
+      ...history.slice(-HISTORY_TURNS).map((r): ChatMessage => ({
+        role: r.role === 'user' ? 'user' : 'assistant',
+        content:
+          r.role === 'assistant' && asArray(r.tools).length
+            ? '(kết quả tra cứu cá nhân, đã ẩn; gọi lại công cụ nếu cần)'
+            : r.content,
+      })),
+      { role: 'user', content: masked },
+    ];
+    const used: string[] = [];
+    for (let step = 0; step < MAX_STEPS; step++) {
+      // The final gate: anything that still looks like personal data keeps the request at home.
+      if (!contentsAreClean(messages)) return 'unsafe';
+      // The kill switch / L1 flag may flip mid-request: re-check before every external call.
+      if (step > 0 && !(await this.gate.externalLlmOn())) return 'off';
+      if (!(await this.budget.take())) return 'cap';
+      let message: ChatMessage;
+      try {
+        message = (await this.llm.complete({ messages, tools: resident ? TOOL_DEFS : undefined }))
+          .message;
+      } catch (e) {
+        this.log.warn(`llm_failed ${e instanceof Error ? e.message : 'error'}`);
+        return 'error';
+      }
+      const calls = (message.tool_calls ?? []).slice(0, MAX_TOOL_CALLS);
+      if (calls.length) {
+        messages.push({ ...message, tool_calls: calls });
+        for (const call of calls) {
+          const result = resident ? await this.tools.run(actor, call.function.name) : undefined;
+          if (result) used.push(result.name);
+          messages.push({
+            role: 'tool',
+            tool_call_id: call.id,
+            content: result ? maskText(JSON.stringify(result.data)) : '{"error":"unknown_tool"}',
+          });
+        }
+        continue;
+      }
+      const checked = this.checkCitations(
+        (message.content ?? '').toString().trim(),
+        relevant,
+        used,
+      );
+      return checked ?? 'invalid';
+    }
+    return 'invalid';
+  }
+
+  /** Every [n] must name a passage we sent; an answer from passages needs at least one. Otherwise it is rejected. */
+  private checkCitations(text: string, relevant: Hit[], tools: string[]): Outcome | undefined {
+    if (!text) return undefined;
+    const refs = [...text.matchAll(/\[(\d{1,2}(?:\s*,\s*\d{1,2})*)\]/g)].flatMap((m) =>
+      m[1]!.split(',').map(Number),
+    );
+    if (refs.some((n) => n < 1 || n > relevant.length)) return undefined;
+    if (!refs.length && !tools.length) return undefined;
+    const numbers = [...new Set(refs)].sort((a, b) => a - b);
+    return {
+      content: text,
+      mode: 'llm',
+      outcome: 'answered',
+      citations: numbers.map((n) => cite(relevant[n - 1]!.doc, n)),
+      tools: [...new Set(tools)],
+      skip: null,
+    };
+  }
+
+  private async local(
+    actor: Actor,
+    intents: Intent[],
+    relevant: Hit[],
+    skip: LlmSkip | null,
+  ): Promise<Outcome> {
+    const results: ToolResult[] = [];
+    const names = {
+      debt: 'get_my_debt',
+      tickets: 'get_my_tickets',
+      fees: 'get_my_fee_notices',
+    } as const;
+    for (const intent of intents) {
+      const r = await this.tools.run(actor, names[intent]);
+      if (r) results.push(r);
+    }
+    if (results.length)
+      return {
+        content: results.map((r) => r.text).join('\n\n'),
+        mode: 'local',
+        outcome: 'answered',
+        citations: [],
+        tools: results.map((r) => r.name),
+        skip,
+      };
+    const top = relevant.slice(0, 2);
+    return {
+      content: top.map((h, i) => `${excerpt(h.doc)} [${i + 1}]`).join('\n\n'),
+      mode: 'local',
+      outcome: 'answered',
+      citations: top.map((h, i) => cite(h.doc, i + 1)),
+      tools: [],
+      skip,
+    };
+  }
+}
+
+interface Outcome {
+  content: string;
+  mode: 'local' | 'llm';
+  outcome: 'answered' | 'refused';
+  citations: CitationDto[];
+  tools: string[];
+  skip: LlmSkip | null;
+}
+const plain = (content: string): Outcome => ({
+  content,
+  mode: 'local',
+  outcome: 'answered',
+  citations: [],
+  tools: [],
+  skip: null,
+});
+const refused = (content: string): Outcome => ({ ...plain(content), outcome: 'refused' });

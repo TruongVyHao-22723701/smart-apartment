@@ -125,6 +125,8 @@ export function RequestSummary({
                     Mặt sau
                   </a>
                 </span>
+              ) : m.id_images_deleted_at ? (
+                'Ảnh đã xóa theo thời hạn lưu'
               ) : m.has_id_images ? (
                 'Đã đính kèm'
               ) : (
