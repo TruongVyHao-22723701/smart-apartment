@@ -6,6 +6,9 @@ import {
   AskAssistantDto,
   AskResultDto,
   AssistantStatusDto,
+  CorrectIntentDto,
+  IntentCorrectionDto,
+  IntentModelDto,
   ConversationDetailDto,
   ConversationListDto,
   CreateKnowledgeDto,
@@ -19,6 +22,7 @@ import {
   UpdateKnowledgeDto,
 } from './assistant.dto';
 import { AssistantService } from './assistant.service';
+import { IntentLearning } from './intent/intent-learning.service';
 import { KnowledgeService } from './knowledge.service';
 import { LlmBudget } from './llm/llm.budget';
 import { LlmSettings } from './llm/llm.config';
@@ -34,6 +38,7 @@ export class AssistantController {
     private readonly gate: AiRunGate,
     private readonly settings: LlmSettings,
     private readonly budget: LlmBudget,
+    private readonly learning: IntentLearning,
   ) {}
 
   @RequireAction('ai.assistant.ask')
@@ -150,6 +155,49 @@ export class AssistantController {
     @Body() input: ResolveQueueDto,
   ): Promise<KnowledgeDto> {
     return this.knowledge.resolve(actor, id, input);
+  }
+
+  // ------------------------------------------------------------------ intent learning (D-178 step C)
+  @RequireAction('ai.assistant.manage')
+  @Post('assistant/feedback-queue/:id/intent')
+  @HttpCode(201)
+  @ApiOperation({
+    summary:
+      'Sửa nhãn ý định của một câu bị 👎 (câu đã che dữ liệu cá nhân); bộ phân loại dùng ngay (kNN)',
+  })
+  @ApiOkResponse({ type: IntentCorrectionDto })
+  @ApiProblemResponses(400, 401, 403, 404, 409, 503)
+  correctIntent(
+    @CurrentActor() actor: Actor,
+    @Param('id') id: string,
+    @Body() input: CorrectIntentDto,
+  ): Promise<IntentCorrectionDto> {
+    return this.learning.correct(actor, id, input.label);
+  }
+
+  @RequireAction('ai.faq.configure')
+  @Get('ai/intent-model')
+  @ApiOperation({
+    summary: 'Bộ phân loại ý định: trọng số đang dùng, số mẫu đã sửa, accuracy trước/sau',
+  })
+  @ApiOkResponse({ type: IntentModelDto })
+  @ApiProblemResponses(401, 403)
+  intentModel(@CurrentActor() actor: Actor): Promise<IntentModelDto> {
+    return this.learning.state(actor);
+  }
+
+  @RequireAction('ai.faq.configure')
+  @RateLimit('ai_ask')
+  @Post('ai/intent-model/retrain')
+  @HttpCode(202)
+  @ApiOperation({
+    summary:
+      'Huấn luyện lại bộ phân loại ý định trong tiến trình (câu tổng hợp + mẫu đã sửa); chạy nền',
+  })
+  @ApiOkResponse({ type: IntentModelDto })
+  @ApiProblemResponses(401, 403, 409, 429, 503)
+  retrainIntent(@CurrentActor() actor: Actor): Promise<IntentModelDto> {
+    return this.learning.retrain(actor);
   }
 
   // ------------------------------------------------------------------ LLM status (system admin)

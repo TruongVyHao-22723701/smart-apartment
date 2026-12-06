@@ -82,7 +82,6 @@ function menuFor(
               },
             ]
           : []),
-        ...(code === 'RESIDENT' ? [{ to: '/faq', label: 'Hỏi đáp nội quy' }] : []),
         ...(is(role, 'ADMIN_CSKH', 'BQL_HEAD')
           ? [{ to: '/staff/faq-documents', label: 'Tài liệu hỏi đáp' }]
           : []),
