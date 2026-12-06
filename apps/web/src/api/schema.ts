@@ -580,6 +580,109 @@ export interface paths {
         patch: operations["PeopleController_tenancyNote"];
         trace?: never;
     };
+    "/me/household-units": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Căn tôi là chủ hộ (được khai báo hộ) */
+        get: operations["HouseholdController_myUnits"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/household-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hồ sơ khai báo cư trú hộ (theo quyền của người gọi) */
+        get: operations["HouseholdController_list"];
+        put?: never;
+        /** Chủ hộ khai báo cư trú cả hộ (dữ liệu tổng hợp, D-022) */
+        post: operations["HouseholdController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/household-requests/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Một hồ sơ khai báo hộ (số CCCD luôn che) */
+        get: operations["HouseholdController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/household-requests/{id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** CSKH xác nhận đã kiểm hồ sơ */
+        post: operations["HouseholdController_verify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/household-requests/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** BQL duyệt: tạo cá nhân và quan hệ cư trú hiệu lực */
+        post: operations["HouseholdController_approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/household-requests/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Trả lại (CSKH) hoặc từ chối (BQL) kèm lý do */
+        post: operations["HouseholdController_reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/history": {
         parameters: {
             query?: never;
@@ -3804,7 +3907,7 @@ export interface components {
             /** @example 1001 */
             id: string;
             /** @enum {string} */
-            purpose: "meter_photo" | "ticket_photo" | "wo_photo" | "checklist_photo" | "evidence" | "minutes" | "statement" | "kb_attachment" | "notice_attachment" | "contractor_report" | "incident_evidence";
+            purpose: "meter_photo" | "ticket_photo" | "wo_photo" | "checklist_photo" | "evidence" | "minutes" | "statement" | "kb_attachment" | "notice_attachment" | "contractor_report" | "incident_evidence" | "identity_document";
             /** @example image/png */
             mime_type: string;
             /** @example 20480 */
@@ -3890,6 +3993,17 @@ export interface components {
             phone?: string | null;
             /** @example nguoi.demo01@example.test */
             email?: string | null;
+            /** @example 1990-05-17 */
+            birth_date?: string | null;
+            /** @enum {string|null} */
+            gender?: "male" | "female" | "other" | null;
+            /**
+             * @description Số định danh, luôn che
+             * @example ********0001
+             */
+            national_id_masked?: string | null;
+            /** @example Hà Nội */
+            hometown?: string | null;
             /** @description Chỉ có khi người gọi xem hồ sơ đầy đủ */
             created_at?: string;
         };
@@ -3898,6 +4012,13 @@ export interface components {
             next_cursor: string | null;
         };
         CreatePersonDto: {
+            /** @example 1990-05-17 */
+            birth_date?: string | null;
+            /** @enum {string|null} */
+            gender?: "male" | "female" | "other" | null;
+            /** @description 12 chữ số (tổng hợp, D-022); chỉ ghi, đọc ra luôn che */
+            national_id?: string | null;
+            hometown?: string | null;
             /**
              * @description Dữ liệu tổng hợp (D-022)
              * @example Nguyễn Văn Demo-01
@@ -3908,6 +4029,13 @@ export interface components {
             email?: string | null;
         };
         UpdatePersonDto: {
+            /** @example 1990-05-17 */
+            birth_date?: string | null;
+            /** @enum {string|null} */
+            gender?: "male" | "female" | "other" | null;
+            /** @description 12 chữ số (tổng hợp, D-022); chỉ ghi, đọc ra luôn che */
+            national_id?: string | null;
+            hometown?: string | null;
             full_name?: string;
             phone?: string | null;
             email?: string | null;
@@ -3984,6 +4112,98 @@ export interface components {
              * @example Đã hướng dẫn cư dân đăng ký tạm trú
              */
             note: string;
+        };
+        HouseholdUnitDto: {
+            unit_id: string;
+            unit_code: string;
+        };
+        HouseholdUnitListDto: {
+            /** @description Các căn người gọi đang là chủ hộ (được khai báo, sửa hồ sơ hộ); rỗng với thành viên */
+            items: components["schemas"]["HouseholdUnitDto"][];
+        };
+        HouseholdMemberDto: {
+            id: string;
+            /** @enum {string} */
+            relation: "self" | "spouse" | "child" | "parent" | "sibling" | "relative" | "tenant" | "other";
+            full_name: string;
+            birth_date: string;
+            /** @enum {string} */
+            gender: "male" | "female" | "other";
+            /**
+             * @description Luôn che
+             * @example ********0001
+             */
+            national_id_masked: string;
+            hometown: string;
+            /** @enum {string} */
+            registration_type: "permanent" | "temporary";
+            valid_from: string;
+            valid_to: string | null;
+            /** @description Đã đính kèm ảnh CCCD */
+            has_id_images: boolean;
+            /** @description Chỉ CSKH/BQL; cư dân luôn null */
+            id_front_file_id: string | null;
+            /** @description Chỉ CSKH/BQL; cư dân luôn null */
+            id_back_file_id: string | null;
+        };
+        HouseholdRequestDto: {
+            id: string;
+            unit_id: string;
+            unit_code: string;
+            building_id: string;
+            /** @enum {string} */
+            status: "submitted" | "verified" | "approved" | "rejected";
+            created_at: string;
+            verified_at: string | null;
+            decided_at: string | null;
+            reject_reason: string | null;
+            /** @description Người khai và CSKH/BQL thấy cả hộ; thành viên khác chỉ thấy dòng của mình */
+            members: components["schemas"]["HouseholdMemberDto"][];
+        };
+        HouseholdRequestPageDto: {
+            items: components["schemas"]["HouseholdRequestDto"][];
+            next_cursor: string | null;
+        };
+        HouseholdMemberInput: {
+            /**
+             * @description Quan hệ với chủ hộ; self = chủ hộ
+             * @enum {string}
+             */
+            relation: "self" | "spouse" | "child" | "parent" | "sibling" | "relative" | "tenant" | "other";
+            /**
+             * @description Dữ liệu tổng hợp (D-022)
+             * @example Nguyễn Văn Demo-02
+             */
+            full_name: string;
+            /** @example 1990-05-17 */
+            birth_date: string;
+            /** @enum {string} */
+            gender: "male" | "female" | "other";
+            /**
+             * @description Số định danh 12 chữ số (tổng hợp)
+             * @example 001090000001
+             */
+            national_id: string;
+            /** @example Hà Nội */
+            hometown: string;
+            /** @enum {string} */
+            registration_type: "permanent" | "temporary";
+            /** @example 2026-12-01 */
+            valid_from: string;
+            /** @description Bắt buộc khi tạm trú */
+            valid_to?: string | null;
+            /** @description POST /files, purpose=identity_document */
+            id_front_file_id?: string | null;
+            id_back_file_id?: string | null;
+        };
+        CreateHouseholdRequestDto: {
+            /** @example 1 */
+            unit_id: string;
+            members: components["schemas"]["HouseholdMemberInput"][];
+        };
+        RejectHouseholdRequestDto: {
+            /** @description Bắt buộc (422 REASON_REQUIRED nếu trống); không ghi dữ liệu cá nhân (D-022) */
+            reason?: string;
         };
         HistoryItemDto: {
             id: string;
@@ -9240,6 +9460,419 @@ export interface operations {
             };
             /** @description Lỗi (application/problem+json, api-contract §3) */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    HouseholdController_myUnits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseholdUnitListDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    HouseholdController_list: {
+        parameters: {
+            query?: {
+                status?: "submitted" | "verified" | "approved" | "rejected";
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseholdRequestPageDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    HouseholdController_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateHouseholdRequestDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseholdRequestDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    HouseholdController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseholdRequestDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    HouseholdController_verify: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseholdRequestDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    HouseholdController_approve: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseholdRequestDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    HouseholdController_reject: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectHouseholdRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseholdRequestDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

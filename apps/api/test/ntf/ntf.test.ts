@@ -763,8 +763,12 @@ describe.skipIf(!hasDb)('NTF: notices, delivery, alerts (T08-S04)', { timeout: 1
       port.notifyRoles(t, { ...message, roles: ['ADMIN_CSKH'], buildingId: buildingB }),
     );
     expect(sent).toBeGreaterThanOrEqual(2);
+    // hcA may hold residency_decision rows from earlier tests (listener ResidencyNotices); only the
+    // fan-out of this test must not reach another building.
     const other = await get(hcA, '/me/notifications?unread_only=true').expect(200);
-    expect(other.body.personal.items).toEqual([]);
+    expect(
+      other.body.personal.items.filter((n: { kind: string }) => n.kind === message.kind),
+    ).toEqual([]);
     await expect(
       tx((t) => port.notifyUser(t, { ...message, userId: staff.userId, link: '//evil.test' })),
     ).rejects.toThrow();

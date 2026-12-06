@@ -6,6 +6,7 @@ import {
   AppError,
   AuditService,
   Clock,
+  EventBus,
   IdempotencyService,
   SeparationOfDutiesError,
   TxRunner,
@@ -80,6 +81,7 @@ export class ResidencyService {
     private readonly approvals: ApprovalPort,
     private readonly people: PersonService,
     private readonly clock: Clock,
+    private readonly events: EventBus,
   ) {}
 
   /**
@@ -227,6 +229,11 @@ export class ResidencyService {
           },
           correlationId: req.requestId,
         });
+        await this.events.publish(tx, 'ResidencyRequested', {
+          residencyId: String(row.id),
+          buildingId: String(row.building_id),
+          actorUserId: actor.userId,
+        });
         if (req.idempotencyKey !== undefined) {
           await this.idempotency.complete(tx, req.idempotencyKey, 201, { id: row.id });
         }
@@ -371,6 +378,16 @@ export class ResidencyService {
         reason: why,
         correlationId: req.requestId,
       });
+      if (after.status === 'active' || after.status === 'rejected') {
+        await this.events.publish(tx, 'ResidencyDecided', {
+          residencyId: id,
+          personId: String(after.person_id),
+          status: after.status,
+          createdByUserId: String(after.created_by),
+          actorUserId: actor.userId,
+          reason: why,
+        });
+      }
       if (req.idempotencyKey !== undefined) {
         await this.idempotency.complete(tx, req.idempotencyKey, 200, { id });
       }
