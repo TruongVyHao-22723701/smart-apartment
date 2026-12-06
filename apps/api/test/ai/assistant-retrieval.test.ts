@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EmbeddingPort, type EmbeddingKind } from '../../src/modules/ai/embedding/embedding.port';
+import { EmbeddingPort } from '../../src/modules/ai/embedding/embedding.port';
 import { Bm25Index, rrf, tokens } from '../../src/modules/ai/assistant/retrieval/bm25';
 import {
   HybridIndex,
@@ -83,7 +83,7 @@ class FakeEmbedding extends EmbeddingPort {
   available(): boolean {
     return this.up;
   }
-  async embed(texts: readonly string[], _kind?: EmbeddingKind): Promise<Float32Array[]> {
+  async embed(texts: readonly string[]): Promise<Float32Array[]> {
     return texts.map((t) => {
       if (++this.calls > this.failAfter) throw new Error('boom');
       const s = t.toLowerCase();

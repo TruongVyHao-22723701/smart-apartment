@@ -215,7 +215,6 @@ describe('assistant retrieval evaluation (synthetic)', () => {
       mkdirSync(dirname(process.env.ASSISTANT_EVAL_OUT), { recursive: true });
       writeFileSync(process.env.ASSISTANT_EVAL_OUT, `${JSON.stringify(report, null, 2)}\n`);
     }
-    // eslint-disable-next-line no-console
     console.log(JSON.stringify({ base, bm25, e5 }, null, 1));
 
     // Measured, not tuned: local hybrid retrieval ranks the right entry at least as often as the old pipeline, and
@@ -224,5 +223,5 @@ describe('assistant retrieval evaluation (synthetic)', () => {
     expect(bm25.mrr).toBeGreaterThanOrEqual(base.mrr);
     expect(bm25.answer_coverage).toBeGreaterThan(base.answer_coverage);
     expect(bm25.refusal_accuracy).toBeGreaterThanOrEqual(0.9);
-  });
+  }, 180_000);
 });

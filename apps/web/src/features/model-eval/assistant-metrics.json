@@ -4,13 +4,7 @@
     "data": "synthetic",
     "corpus_entries": 30,
     "paraphrases_per_entry": 5,
-    "variants": [
-      "direct",
-      "colloquial",
-      "synonym",
-      "scenario",
-      "keywords"
-    ],
+    "variants": ["direct", "colloquial", "synonym", "scenario", "keywords"],
     "refusal_cases": 24,
     "warning": "Dữ liệu tổng hợp tự soạn: số liệu cho thấy chất lượng tương đối giữa các cách truy xuất, không phải độ chính xác ngoài thực tế."
   },

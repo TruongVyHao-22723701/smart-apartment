@@ -169,6 +169,11 @@ nano /srv/sa/staging.env   # sửa IMAGE_OWNER; làm tương tự với prod.env
   Trên VPS không cài Node thì dùng image `api` đã kéo về:
   `docker run --rm --network none ghcr.io/<owner>/smart-apartment-api:<tag> node -e "console.log(require('web-push').generateVAPIDKeys())"`.
   Sau khi sửa env, chạy lại `deploy` cho môi trường đó.
+- Tùy chọn (D-173, trợ lý trò chuyện dùng LLM ngoài; mặc định tắt): `LLM_API_KEY` (khóa Gemini, mỗi môi trường một khóa, chỉ lưu
+  trong `/srv/sa/<env>.env` trên VPS, không đưa vào repo, workflow hay chat), `LLM_BASE_URL` và `LLM_MODEL` (để trống thì dùng endpoint
+  OpenAI-compatible của Gemini và model mặc định trong code), `LLM_DAILY_CALL_CAP` (mặc định 200 lời gọi/ngày). Có khóa vẫn chưa gọi ra
+  ngoài: chỉ Quản trị HT bật cờ `external_llm` (L1) trong trang điều khiển AI; công tắc AI toàn cục tắt thì cũng không gọi. Chỉ câu hỏi đã
+  che dữ liệu cá nhân mới được gửi (D-022). Sửa env xong chạy lại `deploy`.
 
 ## 5. GitHub: Environments và secret
 

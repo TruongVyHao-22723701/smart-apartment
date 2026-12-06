@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Patch, Post } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { type Actor, CurrentActor, RequireAction } from '../../../auth';
 import { ApiProblemResponses, RateLimit } from '../../../platform';
@@ -160,10 +160,7 @@ export class AssistantController {
   })
   @ApiOkResponse({ type: LlmStatusDto })
   @ApiProblemResponses(401, 403)
-  async llmStatus(
-    @CurrentActor() _actor: Actor,
-    @Query() _q: Record<string, never>,
-  ): Promise<LlmStatusDto> {
+  async llmStatus(): Promise<LlmStatusDto> {
     return {
       external_llm: (await this.gate.externalLlmOn()) ? 'L1' : 'L0',
       key_configured: this.settings.configured,
