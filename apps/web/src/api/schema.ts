@@ -836,6 +836,23 @@ export interface paths {
         patch: operations["PeopleController_tenancyNote"];
         trace?: never;
     };
+    "/residencies/{id}/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cấp tài khoản cư dân cho người của quan hệ cư trú đang hiệu lực; mật khẩu tạm trả về một lần */
+        post: operations["PeopleController_provisionAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/household-units": {
         parameters: {
             query?: never;
@@ -4651,6 +4668,17 @@ export interface components {
              * @example Đã hướng dẫn cư dân đăng ký tạm trú
              */
             note: string;
+        };
+        ProvisionAccountDto: {
+            /** @example a1203.nguyen */
+            login_id: string;
+        };
+        ProvisionedAccountDto: {
+            account_id: string;
+            login_id: string;
+            /** @description Hiện MỘT lần, không lưu ở đâu; cư dân phải đổi khi đăng nhập lần đầu */
+            temporary_password: string;
+            must_change_password: boolean;
         };
         HouseholdUnitDto: {
             unit_id: string;
@@ -10887,6 +10915,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResidencyDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    PeopleController_provisionAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProvisionAccountDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionedAccountDto"];
                 };
             };
             /** @description Lỗi (application/problem+json, api-contract §3) */

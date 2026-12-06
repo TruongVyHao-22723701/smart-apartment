@@ -24,6 +24,7 @@ access_pass.read_own|RESIDENT|
 access_pass.revoke|BQL_HEAD|
 access_pass.revoke_own|RESIDENT|
 account.manage|SYSADMIN|P
+account.provision_resident|BQL_HEAD|
 adjustment.approve|BQL_HEAD|
 adjustment.approve_bqt|BQT_REP|
 adjustment.read_for_approval|BQT_REP|
