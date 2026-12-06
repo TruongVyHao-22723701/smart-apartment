@@ -1,7 +1,7 @@
 #!/bin/sh
 # One-time synthetic seed of an online environment (DEP-03). Run by hand on the VPS, after
 # `deploy.sh <env> prepare` and before the first deploy; never part of the workflow.
-#   seed-online.sh <staging|prod> --confirm-synthetic-data=<host of APP_ORIGINS> [demo-rich|kb-general]
+#   seed-online.sh <staging|prod> --confirm-synthetic-data=<host of APP_ORIGINS> [demo-rich|demo-flagship|kb-general]
 # Without `demo-rich`: the base seed on an empty database (online.mjs). With it: ADD the rich synthetic demo data
 # (demo-rich.mjs) to a database that already has the base seed; runs once (marker), adds rows only.
 # Reads $SA_ROOT/<env>.env and the passwords in $SA_ROOT/seed-<env>.env (both mode 600).
@@ -14,9 +14,10 @@ die() {
   exit 1
 }
 
-[ $# -eq 2 ] || { [ $# -eq 3 ] && { [ "$3" = demo-rich ] || [ "$3" = kb-general ]; }; } || die "cách dùng: seed-online.sh <staging|prod> --confirm-synthetic-data=<host> [demo-rich|kb-general]"
+[ $# -eq 2 ] || { [ $# -eq 3 ] && { [ "$3" = demo-rich ] || [ "$3" = demo-flagship ] || [ "$3" = kb-general ]; }; } || die "cách dùng: seed-online.sh <staging|prod> --confirm-synthetic-data=<host> [demo-rich|demo-flagship|kb-general]"
 SCRIPT=online.mjs
 [ "${3:-}" = demo-rich ] && SCRIPT=demo-rich.mjs
+[ "${3:-}" = demo-flagship ] && SCRIPT=demo-flagship.mjs
 [ "${3:-}" = kb-general ] && SCRIPT=kb-general.mjs
 ENVNAME=$1
 case $ENVNAME in staging | prod) ;; *) die "môi trường phải là staging hoặc prod" ;; esac

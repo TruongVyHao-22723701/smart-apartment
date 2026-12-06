@@ -262,7 +262,18 @@ sh /srv/sa/repo/ops/deploy/seed-online.sh staging --confirm-synthetic-data=stagi
 - Căn `A-0101` của tài khoản cư dân có sẵn khoản Live demo kỳ `2026-10` (D-166): lệnh không tạo thông báo thứ hai cho căn đó ở kỳ này.
 - Mốc "hôm nay" của trạng thái quá hạn là **06/12/2026**, cố định trong `db/seed/demo-rich-data.mjs` (không đọc giờ máy). Đổi mốc thì sửa file đó.
 - Thử cục bộ: `npm run db:reset` rồi `npm run seed:demo` (chạy lần hai sẽ không thêm gì). Lệnh cục bộ chỉ chạy với DB dev/CI.
+- Cuối lệnh, 13 kỳ chỉ số `2025-11…2026-11` được **khóa** như luồng khóa kỳ (chỉ số → `locked`, kỳ có `reading_locked_at` = ngày chốt + 2). Trang **Theo dõi tiêu thụ nước** và cảnh báo rò rỉ chỉ đọc kỳ đã khóa: thiếu bước này thì 12 tháng lịch sử không hiện. Đây là chỗ duy nhất lệnh sửa dòng có sẵn, và chỉ với kỳ còn mở có chỉ số `simulated`. Môi trường đã chạy bản cũ (có marker): chạy lại lệnh, nó in "khóa thêm N kỳ".
 - Ảnh minh chứng chuyển khoản (`file_object`) chỉ có dòng trong DB, không có tệp thật; mã QR khách có băm của chuỗi `demo-rich-pass-NN` (NN = 01…16).
+
+### 7.1.1 Kịch bản bảng điều phối sự cố (demo-flagship)
+
+11 phản ánh tổng hợp trạng thái **Mới**: 4 hộ tòa A tầng 2–3 báo mất nước (một câu không dấu, một câu chọn sai nhóm), 3 hộ tòa B tầng 2 báo thang máy, 4 phản ánh lẻ. Trang **Điều phối sự cố (AI)** gộp chúng thành 2 sự cố. Cần chạy **sau demo-rich** (dùng hộ cư trú của A-02xx, A-03xx, B-02xx).
+
+```bash
+sh /srv/sa/repo/ops/deploy/seed-online.sh staging --confirm-synthetic-data=staging.example.vn demo-flagship
+```
+
+- Bảng chỉ gộp phản ánh gửi trong **48 giờ**, giờ gửi tính theo đồng hồ DB lúc chạy. Chạy lại lệnh trong vòng 24 giờ trước buổi demo: lần hai không thêm dòng, chỉ đưa giờ gửi của các phản ánh kịch bản còn **Mới** về "vài giờ trước" (lịch sử trạng thái giữ ngày đầu vì bảng đó chỉ-thêm). Phản ánh đã xử lý khi tập dượt giữ nguyên.
 
 ### 7.2 Thêm gói tri thức chung (kb-general, D-184, **chưa chạy online**)
 
