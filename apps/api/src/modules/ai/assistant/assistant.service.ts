@@ -15,6 +15,7 @@ import {
   type MessageDto,
 } from './assistant.dto';
 import { IntentClassifier, type IntentResult } from './intent/intent.classifier';
+import { IntentLearning } from './intent/intent-learning.service';
 import { INTENT_LABELS, TOOL_OF } from './intent/labels';
 import { LlmBudget } from './llm/llm.budget';
 import { type ChatMessage, LlmClient } from './llm/llm.client';
@@ -150,6 +151,7 @@ export class AssistantService {
     private readonly clock: Clock,
     private readonly intents: IntentClassifier,
     private readonly embedding: EmbeddingPort,
+    private readonly learning: IntentLearning,
   ) {}
 
   async status(actor: Actor): Promise<AssistantStatusDto> {
@@ -329,6 +331,7 @@ export class AssistantService {
           outcome: outcome.outcome,
           citations: JSON.stringify(outcome.citations),
           tools: JSON.stringify(outcome.tools),
+          intent: outcome.intent?.label ?? null,
           created_at: new Date(now.getTime() + 1),
         })
         .returning([
@@ -405,6 +408,8 @@ export class AssistantService {
 
   private async classify(text: string): Promise<IntentResult> {
     try {
+      // Corrections and retrained weights from management (D-177 step C), reloaded when they changed.
+      await this.learning.sync();
       return await this.intents.classify(text);
     } catch (e) {
       // No silent keyword fallback: without the model the assistant says it is not ready.

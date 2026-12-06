@@ -18,6 +18,8 @@ import {
   type IntentResult,
 } from '../../src/modules/ai/assistant/intent/intent.classifier';
 import { INTENT_LABELS, type IntentLabel } from '../../src/modules/ai/assistant/intent/labels';
+import { IntentLearning } from '../../src/modules/ai/assistant/intent/intent-learning.service';
+import { INTENT_WEIGHTS } from '../../src/modules/ai/assistant/intent/intent-weights';
 import { LlmBudget } from '../../src/modules/ai/assistant/llm/llm.budget';
 import {
   type ChatMessage,
@@ -124,6 +126,14 @@ const intentOf = (text: string): IntentLabel => {
 };
 const intents = {
   available: () => true,
+  used: { examples: 0, weights: undefined as unknown },
+  use(state: { weights?: unknown; examples?: readonly unknown[] }) {
+    if (state.weights) this.used.weights = state.weights;
+    if (state.examples) this.used.examples = state.examples.length;
+  },
+  get current() {
+    return { weights: INTENT_WEIGHTS, examples: this.used.examples };
+  },
   classify(text: string): Promise<IntentResult> {
     const label = intentOf(text);
     return Promise.resolve({
@@ -505,6 +515,66 @@ describe.skipIf(!hasDb)('D-173 assistant (real PostgreSQL)', { timeout: 120_000 
     const again = (await ask(res1, `Phí giữ xe đạp điện bao nhiêu ${tag}`).expect(200)).body;
     expect(again.answer.citations[0]).toMatchObject({ ref_id: created.id });
   });
+
+  it('D-177 C: management corrects an intent from the queue, the system admin retrains with before/after scores', async () => {
+    const sysadmin = await newSession('SYSADMIN', buildingA);
+    // No identifier: the identity gate answers those before the classifier runs (the masking test is above).
+    const q = `Thang máy tầng hầm hỏng thì báo ai ${tag}`;
+    const a = (await ask(res1, q).expect(200)).body;
+    await send('post', res1, `/assistant/messages/${a.answer.id}/feedback`, {
+      value: 'down',
+    }).expect(200);
+    const item = (
+      (await get(hc, '/assistant/feedback-queue').expect(200)).body.items as {
+        message_id: string;
+        intent: string | null;
+        corrected_intent: string | null;
+      }[]
+    ).find((i) => i.message_id === a.answer.id);
+    expect(item).toMatchObject({ intent: 'rule_question', corrected_intent: null });
+
+    const path = `/assistant/feedback-queue/${a.answer.id}/intent`;
+    await send('post', res1, path, { label: 'my_tickets' }).expect(403);
+    await send('post', sysadmin, path, { label: 'my_tickets' }).expect(403);
+    await send('post', hc, path, { label: 'not_a_label' }).expect(400);
+    await send('post', hc, path, { label: 'my_tickets' }).expect(201);
+    await send('post', bql, path, { label: 'legal' }).expect(409);
+    const tool = (await ask(res1, 'Nợ của tôi còn bao nhiêu?').expect(200)).body;
+    await send('post', res1, `/assistant/messages/${tool.answer.id}/feedback`, {
+      value: 'down',
+    }).expect(200);
+    // Answers built from personal data never reach the queue, so they cannot be corrected either (D-022).
+    await send('post', hc, `/assistant/feedback-queue/${tool.answer.id}/intent`, {
+      label: 'legal',
+    }).expect(404);
+
+    const stored = await db
+      .selectFrom('assistant_intent_example')
+      .select(['text', 'label', 'predicted'])
+      .where('message_id', '=', a.answer.id)
+      .executeTakeFirstOrThrow();
+    expect(stored).toMatchObject({ label: 'my_tickets', predicted: 'rule_question' });
+    expect(stored.text).toContain(tag);
+    const queued = (
+      (await get(hc, '/assistant/feedback-queue').expect(200)).body.items as {
+        message_id: string;
+        corrected_intent: string | null;
+      }[]
+    ).find((i) => i.message_id === a.answer.id);
+    expect(queued?.corrected_intent).toBe('my_tickets');
+
+    await get(hc, '/ai/intent-model').expect(403);
+    await send('post', bql, '/ai/intent-model/retrain', {}).expect(403);
+    const started = (await send('post', sysadmin, '/ai/intent-model/retrain', {}).expect(202)).body;
+    expect(started.status).toBe('training');
+    await app.get(IntentLearning).settled();
+    const model = (await get(sysadmin, '/ai/intent-model').expect(200)).body;
+    expect(model).toMatchObject({ source: 'retrained', status: 'idle', error: null });
+    expect(model.examples_used).toBeGreaterThanOrEqual(1);
+    expect(model.before.accuracy).toBeGreaterThanOrEqual(0);
+    expect(model.after.accuracy).toBeGreaterThan(0);
+    expect(intents.used.weights).toBeDefined();
+  }, 120_000);
 
   it('Kill switch stops the assistant', async () => {
     gate.state = 'stopped';

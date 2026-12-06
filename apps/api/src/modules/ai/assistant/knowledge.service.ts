@@ -284,8 +284,11 @@ export class KnowledgeService {
         outcome: string;
         feedback_at: Date;
         question: string | null;
+        intent: string | null;
+        corrected_intent: string | null;
       }>`
-        select m.id::text as id, m.content as answer, m.outcome, m.feedback_at,
+        select m.id::text as id, m.content as answer, m.outcome, m.feedback_at, m.intent,
+          (select e.label from assistant_intent_example e where e.message_id = m.id) as corrected_intent,
           (select q.content from assistant_message q
             where q.conversation_id = m.conversation_id and q.role = 'user' and q.id < m.id
             order by q.id desc limit 1) as question
@@ -302,6 +305,8 @@ export class KnowledgeService {
       answer: r.answer,
       outcome: r.outcome,
       feedback_at: r.feedback_at.toISOString(),
+      intent: r.intent,
+      corrected_intent: r.corrected_intent,
     }));
   }
 

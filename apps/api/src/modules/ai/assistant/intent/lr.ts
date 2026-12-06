@@ -73,6 +73,37 @@ export function trainSoftmax(
   classes: readonly string[],
   options: Partial<TrainOptions> = {},
 ): LrWeights {
+  const steps = trainSteps(rawVectors, labels, classes, options);
+  for (;;) {
+    const r = steps.next();
+    if (r.done) return r.value;
+  }
+}
+
+/**
+ * Same training, yielding the event loop after every epoch: the API retrains in its own process (D-177 step C) and
+ * must keep answering other requests meanwhile.
+ */
+export async function trainSoftmaxAsync(
+  rawVectors: readonly ArrayLike<number>[],
+  labels: readonly number[],
+  classes: readonly string[],
+  options: Partial<TrainOptions> = {},
+): Promise<LrWeights> {
+  const steps = trainSteps(rawVectors, labels, classes, options);
+  for (;;) {
+    const r = steps.next();
+    if (r.done) return r.value;
+    await new Promise<void>((resolve) => setImmediate(resolve));
+  }
+}
+
+function* trainSteps(
+  rawVectors: readonly ArrayLike<number>[],
+  labels: readonly number[],
+  classes: readonly string[],
+  options: Partial<TrainOptions>,
+): Generator<number, LrWeights> {
   const o = { ...DEFAULT_TRAIN, ...options };
   const n = rawVectors.length;
   const k = classes.length;
@@ -114,6 +145,7 @@ export function trainSoftmax(
         else intercept[i] = intercept[i]! - step;
       }
     }
+    yield t;
   }
   return {
     classes: [...classes],
