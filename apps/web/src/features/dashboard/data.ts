@@ -263,6 +263,18 @@ const paymentClaims: Tile = {
   },
 };
 
+const householdRequests = (label: string, status: 'submitted' | 'verified'): Tile => ({
+  label,
+  to: '/households',
+  load: async (client, signal) => {
+    const { data } = await client.GET('/household-requests', {
+      params: { query: { status, limit: PAGE } },
+      signal,
+    });
+    return listStat(data, 'warning');
+  },
+});
+
 const moveRequests = (label: string, status: 'pending' | 'approved', to?: string): Tile => ({
   label,
   to,
@@ -398,6 +410,7 @@ export const DASHBOARDS: Record<Code, { tiles: Tile[]; charts: Chart[] }> = {
           return listStat(data, 'warning');
         },
       },
+      householdRequests('Khai báo cư trú hộ chờ xác minh', 'submitted'),
       moveRequests('Chuyển đồ, thi công chờ duyệt', 'pending', '/access-passes'),
       {
         label: 'Xe chờ duyệt',
@@ -422,6 +435,7 @@ export const DASHBOARDS: Record<Code, { tiles: Tile[]; charts: Chart[] }> = {
       totalDebt,
       feeBatches('Đợt phí chờ duyệt', 'pending_review', '/fee-batches'),
       adjustments('Điều chỉnh chờ duyệt', 'pending'),
+      householdRequests('Khai báo cư trú hộ chờ duyệt', 'verified'),
       {
         label: 'Quan hệ cư trú chờ duyệt',
         to: '/res',
