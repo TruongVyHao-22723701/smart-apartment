@@ -285,4 +285,18 @@ describe.skipIf(!hasDb)('RES household declaration (D-171)', { timeout: 120_000 
     const seen = await get(head, `/household-requests/${id}`).expect(200);
     expect(seen.body).toMatchObject({ status: 'rejected', reject_reason: 'Chưa kiểm' });
   });
+
+  it('does not reveal whether a citizen id belongs to someone else; staff meet the clash at approval', async () => {
+    const taken = nationalId();
+    await owner.query('UPDATE person SET national_id = $1 WHERE id = $2', [taken, tenant.personId]);
+    const made = await post(head, '/household-requests', {
+      unit_id: unit,
+      members: [member('child', { national_id: taken })],
+    }).expect(201);
+    const id = String(made.body.id);
+    await post(hc, `/household-requests/${id}/verify`).expect(200);
+    const clash = await post(bql, `/household-requests/${id}/approve`).expect(409);
+    expect(clash.body.code).toBe('NATIONAL_ID_MISMATCH');
+    await post(bql, `/household-requests/${id}/reject`, { reason: 'Trùng CCCD' }).expect(200);
+  });
 });

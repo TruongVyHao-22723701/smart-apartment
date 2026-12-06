@@ -579,16 +579,26 @@ export class HouseholdService {
         ])
         .where('id', '=', id)
         .forUpdate()
-        .executeTakeFirst();
-      await tx.db
-        .updateTable('person')
-        .set({ full_name: m.full_name, ...profile })
-        .where('id', '=', id)
-        .execute();
-      await this.recordPerson(tx, actor, req, 'person.update', id, before, {
-        full_name: m.full_name,
-        ...profile,
-      });
+        .executeTakeFirstOrThrow();
+      if (
+        (before.national_id !== null && before.national_id !== m.national_id) ||
+        (before.birth_date !== null && before.birth_date !== m.birth_date)
+      ) {
+        throw conflict(
+          'Thông tin chủ hộ khác hồ sơ cá nhân đã có',
+          'Từ chối hồ sơ kèm lý do để chủ hộ kiểm tra lại, hoặc sửa hồ sơ cá nhân trước.',
+          'NATIONAL_ID_MISMATCH',
+        );
+      }
+      // Only empty columns are filled; the name on file is changed through the person screen.
+      const filled = {
+        birth_date: before.birth_date ?? m.birth_date,
+        gender: before.gender ?? m.gender,
+        hometown: before.hometown ?? m.hometown,
+        national_id: before.national_id ?? m.national_id,
+      };
+      await tx.db.updateTable('person').set(filled).where('id', '=', id).execute();
+      await this.recordPerson(tx, actor, req, 'person.update', id, before, filled);
       return id;
     }
     const found = await tx.db
@@ -697,22 +707,25 @@ export class HouseholdService {
     if (self > 1) throw invalid('members', 'DUPLICATE_SELF', 'Chỉ một dòng là chủ hộ');
   }
 
-  /** The declarant's own citizen id may not be given to a member, nor another person's to `self`. */
+  /**
+   * Compares only with the declarant's own record, so a resident cannot probe whether another person's
+   * citizen id exists. A clash with someone else is found at approval (staff, 409), not here.
+   */
   private async checkNationalIds(
     tx: TxContext,
     requesterPersonId: string,
     members: readonly HouseholdMemberInput[],
   ): Promise<void> {
+    const own = await tx.db
+      .selectFrom('person')
+      .select('national_id')
+      .where('id', '=', requesterPersonId)
+      .executeTakeFirst();
+    const ownId = own?.national_id ?? null;
     for (const [i, m] of members.entries()) {
-      const holder = await tx.db
-        .selectFrom('person')
-        .select('id')
-        .where('national_id', '=', m.national_id)
-        .executeTakeFirst();
-      if (!holder) continue;
-      const isRequester = String(holder.id) === requesterPersonId;
-      if ((m.relation === 'self') !== isRequester) {
-        throw invalid(`members.${i}.national_id`, 'TAKEN', 'Số CCCD đã thuộc người khác');
+      const isOwn = ownId !== null && m.national_id === ownId;
+      if (m.relation === 'self' ? ownId !== null && !isOwn : isOwn) {
+        throw invalid(`members.${i}.national_id`, 'TAKEN', 'Số CCCD không khớp hồ sơ của bạn');
       }
     }
   }
@@ -900,6 +913,9 @@ export class HouseholdService {
     if (constraint === 'person_national_id_key') {
       return conflict('Số CCCD đã thuộc hồ sơ khác', undefined, 'NATIONAL_ID_MISMATCH');
     }
-    return notFound(); // a file already attached to another declaration
+    if (constraint === 'household_member_front_key' || constraint === 'household_member_back_key') {
+      return notFound(); // a file already attached to another declaration
+    }
+    return conflict('Dữ liệu trùng với bản ghi đã có');
   }
 }
