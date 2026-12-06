@@ -29,6 +29,15 @@ export abstract class ResidencyHistoryReader {
     unitId: string,
     today: string,
   ): Promise<string | null>;
+  /**
+   * LC-05: every approved relation (`active` or `ended`) of the person with the unit, oldest first, so a change of
+   * relation on the same unit (owner to tenant) keeps the earlier periods. Dates are `YYYY-MM-DD`.
+   */
+  abstract personWindows(
+    tx: TxContext,
+    personId: string,
+    unitId: string,
+  ): Promise<{ validFrom: string; validTo: string | null }[]>;
 }
 
 @Injectable()
@@ -60,6 +69,25 @@ export class PgResidencyHistoryReader extends ResidencyHistoryReader {
       )
       .executeTakeFirst();
     return row?.since ?? null;
+  }
+
+  async personWindows(
+    tx: TxContext,
+    personId: string,
+    unitId: string,
+  ): Promise<{ validFrom: string; validTo: string | null }[]> {
+    const rows = await tx.db
+      .selectFrom('residency')
+      .select([
+        sql<string>`to_char(valid_from, 'YYYY-MM-DD')`.as('valid_from'),
+        sql<string | null>`to_char(valid_to, 'YYYY-MM-DD')`.as('valid_to'),
+      ])
+      .where('person_id', '=', personId)
+      .where('unit_id', '=', unitId)
+      .where('status', 'in', ['active', 'ended'])
+      .orderBy('valid_from')
+      .execute();
+    return rows.map((r) => ({ validFrom: r.valid_from, validTo: r.valid_to }));
   }
 
   async forUnit(tx: TxContext, unitId: string): Promise<UnitResidencyItem[]> {

@@ -27,6 +27,7 @@ export function payPeriod(mtr: DynamicModule): { imports: DynamicModule[]; provi
                   code: p.code,
                   financialClosed: p.financialClosed,
                   cutoffDate: p.cutoffDate,
+                  periodStart: p.periodStart,
                 }
               : undefined;
           },

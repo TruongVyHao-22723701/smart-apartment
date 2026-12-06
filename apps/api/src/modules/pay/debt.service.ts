@@ -104,8 +104,9 @@ export class DebtService {
       granted = true;
     }
     if (!granted) await this.enforcer.authorizeAction(actor, RECEIVABLE_READ, requestId);
-    // A staff scope (whole project or buildings) already shows every period of its units.
-    if (out.all || out.buildings.length > 0) out.own = [];
+    // A whole-project scope already shows every period; a building scope shows its own units through the
+    // building clause, so only units in other buildings keep the resident window.
+    if (out.all) out.own = [];
     else out.own = [...new Set(out.own)];
     return out;
   }
@@ -127,20 +128,28 @@ export class DebtService {
         actor.personId === undefined
           ? null
           : await this.residencies.effectiveSince(tx, actor.personId, unitId, today);
-      if (since === null) {
+      if (since === null || actor.personId === undefined) {
         out.set(unitId, { since: '9999-12-31', periodIds: [] });
         continue;
       }
+      // Every approved relation of the person with the unit (owner then tenant keeps the earlier periods).
+      const spans = await this.residencies.personWindows(tx, actor.personId, unitId);
+      const first = spans[0]?.validFrom ?? since;
       const ids = await sql<{ period_id: string }>`
         SELECT DISTINCT period_id::text AS period_id FROM receivable
          WHERE unit_id = ${unitId}::bigint`.execute(tx.db);
       const periodIds: string[] = [];
       for (const { period_id } of ids.rows) {
         const p = await this.periods.get(tx, period_id);
-        // A period ending before the relation began belongs to an earlier household.
-        if (p?.cutoffDate !== undefined && p.cutoffDate >= since) periodIds.push(period_id);
+        if (p?.cutoffDate === undefined || p.periodStart === undefined) continue;
+        // A period overlapping none of the person's relations belongs to another household.
+        const overlaps = spans.some(
+          (w) =>
+            p.cutoffDate! >= w.validFrom && (w.validTo === null || p.periodStart! <= w.validTo),
+        );
+        if (overlaps) periodIds.push(period_id);
       }
-      out.set(unitId, { since, periodIds });
+      out.set(unitId, { since: first < since ? first : since, periodIds });
     }
     return out;
   }
@@ -231,7 +240,10 @@ export class DebtService {
     if (!ID.test(id)) throw notFound();
     const unit = await this.tx.run((tx) => this.units.get(tx, id));
     if (!unit || !this.allows(vis, unit.unitId, unit.buildingId)) throw notFound();
-    return { ...unit, own: vis.own.includes(unit.unitId) };
+    return {
+      ...unit,
+      own: vis.own.includes(unit.unitId) && !vis.buildings.includes(unit.buildingId),
+    };
   }
 
   async credit(actor: Actor, id: string, requestId?: string): Promise<UnitCreditDto> {

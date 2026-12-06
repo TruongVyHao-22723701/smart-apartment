@@ -471,10 +471,24 @@ describe.skipIf(!hasDb)(
         160_000,
       );
 
+      // The same person lived here before under another relation (owner, then tenant): those periods are theirs.
+      const person = (await owner.query(`SELECT person_id FROM residency WHERE unit_id = $1`, [u]))
+        .rows[0].person_id;
+      await owner.query(
+        `INSERT INTO residency (person_id, unit_id, building_id, type, status, valid_from, valid_to, approved_by, approved_at, created_by)
+         VALUES ($1, $2, $3, 'owner', 'ended', '2026-09-01', '2026-10-31', $4, now(), $5)`,
+        [person, u, bldA, treasA.userId, user],
+      );
+      expect((await get(res, '/receivables?limit=100').expect(200)).body.items).toHaveLength(2);
+
       // Ending the relation while the unit owes needs a reason; the debt stays with the unit (D-177).
       const bql = await newSession('BQL_HEAD', bldA);
       const rel = String(
-        (await owner.query(`SELECT id FROM residency WHERE unit_id = $1`, [u])).rows[0].id,
+        (
+          await owner.query(`SELECT id FROM residency WHERE unit_id = $1 AND status = 'active'`, [
+            u,
+          ])
+        ).rows[0].id,
       );
       const refused = await post(bql, `/residencies/${rel}/end`, { valid_to: '2026-11-30' }).expect(
         422,
