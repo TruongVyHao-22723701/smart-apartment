@@ -149,7 +149,7 @@ export class IncidentCenterService {
     }
     for (const t of tickets) {
       if (clustered.has(t.id) || !byId.has(t.id)) continue;
-      items.push(this.item({ kind: 'ticket', members: [t], analysis, similarity, medians, now }));
+      items.push(this.item({ kind: 'single', members: [t], analysis, similarity, medians, now }));
     }
     items.sort((a, b) => b.score - a.score || a.opened_at.localeCompare(b.opened_at));
     return {
@@ -226,7 +226,7 @@ export class IncidentCenterService {
   // ---------------------------------------------------------------------------------------- building
 
   private item(args: {
-    kind: 'cluster' | 'ticket';
+    kind: 'cluster' | 'single';
     cluster?: ClusterRow;
     members: BoardTicket[];
     analysis: Map<string, TicketAnalysis>;
