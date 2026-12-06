@@ -43,12 +43,15 @@ import { QR_HASH_KEY } from './qr.module-tokens';
 import { QrSettings } from './qr.settings';
 
 /** `planned_date` is read as text (YYYY-MM-DD, no time zone shift), like the other date columns of the app. */
-type MoveRow = Selectable<DB['move_request']> & {
+type MoveRow = Omit<Selectable<DB['move_request']>, 'end_date'> & {
   planned_text: string;
+  end_text: string | null;
   gate_name: string | null;
 };
 const plannedText = (alias: string) =>
   sql<string>`to_char(${sql.ref(`${alias}.planned_date`)}, 'YYYY-MM-DD')`.as('planned_text');
+const endText = (alias: string) =>
+  sql<string | null>`to_char(${sql.ref(`${alias}.end_date`)}, 'YYYY-MM-DD')`.as('end_text');
 type PassRow = Selectable<DB['access_pass']>;
 
 const OWNER = 'move_request';
@@ -147,6 +150,15 @@ export class MoveRequestService {
       input.residency_id,
     );
     const note = input.note === undefined || input.note === '' ? null : input.note;
+    const text = (v: string | undefined) => (v === undefined || v === '' ? null : v);
+    if (input.end_date !== undefined) {
+      if (input.kind !== 'construction') throw invalid('end_date', 'only_for_construction');
+      if (Number.isNaN(Date.parse(`${input.end_date}T00:00:00Z`))) {
+        throw invalid('end_date', 'invalid_date');
+      }
+      const days = (Date.parse(input.end_date) - Date.parse(input.planned_date)) / 86_400_000;
+      if (days < 0 || days > 60) throw invalid('end_date', 'out_of_range');
+    }
     const row = await tx.db
       .insertInto('move_request')
       .values({
@@ -159,6 +171,13 @@ export class MoveRequestService {
         shift: input.shift ?? 'all_day',
         gate_id: input.gate_id ?? null,
         note,
+        contractor_name: text(input.contractor_name),
+        contact_phone: text(input.contact_phone),
+        people_count: input.people_count ?? null,
+        cargo_plate: text(input.cargo_plate)?.toUpperCase() ?? null,
+        items_note: text(input.items_note),
+        end_date: text(input.end_date),
+        rules_accepted: input.rules_accepted ?? null,
         status: 'pending',
       })
       .returning('id')
@@ -237,7 +256,7 @@ export class MoveRequestService {
     const locked = await tx.db
       .selectFrom('move_request as m')
       .selectAll('m')
-      .select(plannedText('m'))
+      .select([plannedText('m'), endText('m')])
       .where('m.id', '=', id)
       .forUpdate()
       .executeTakeFirstOrThrow();
@@ -248,7 +267,7 @@ export class MoveRequestService {
     const cfg = await this.settings.move(tx, today, locked.building_id);
     const [startHour, endHour] = shiftHours(locked.shift as MoveShift, cfg);
     const validFrom = localInstant(locked.planned_text, startHour);
-    const validUntil = localInstant(locked.planned_text, endHour);
+    const validUntil = localInstant(locked.end_text ?? locked.planned_text, endHour);
     if (validUntil.getTime() <= now.getTime()) {
       throw new AppError(
         422,
@@ -417,7 +436,7 @@ export class MoveRequestService {
         .selectFrom('move_request as m')
         .leftJoin('gate as g', 'g.id', 'm.gate_id')
         .selectAll('m')
-        .select([plannedText('m'), 'g.name as gate_name'])
+        .select([plannedText('m'), endText('m'), 'g.name as gate_name'])
         .orderBy('m.id', 'desc')
         .limit(limit + 1);
       q = q.where((eb) =>
@@ -428,7 +447,7 @@ export class MoveRequestService {
             ? [
                 eb.and([
                   eb('m.status', '=', 'approved'),
-                  sql<boolean>`m.planned_date = ${today}::date`,
+                  sql<boolean>`${today}::date BETWEEN m.planned_date AND COALESCE(m.end_date, m.planned_date)`,
                 ]),
               ]
             : []),
@@ -437,7 +456,7 @@ export class MoveRequestService {
                 eb.and([
                   eb('m.building_id', 'in', guardIds),
                   eb('m.status', '=', 'approved'),
-                  sql<boolean>`m.planned_date = ${today}::date`,
+                  sql<boolean>`${today}::date BETWEEN m.planned_date AND COALESCE(m.end_date, m.planned_date)`,
                 ]),
               ]
             : []),
@@ -489,7 +508,7 @@ export class MoveRequestService {
       .selectFrom('move_request as m')
       .leftJoin('gate as g', 'g.id', 'm.gate_id')
       .selectAll('m')
-      .select([plannedText('m'), 'g.name as gate_name'])
+      .select([plannedText('m'), endText('m'), 'g.name as gate_name'])
       .where('m.id', '=', id)
       .executeTakeFirst();
     if (!row) throw notFound();
@@ -532,6 +551,13 @@ export class MoveRequestService {
       gate_name: m.gate_name,
       status: m.status as MoveRequestDto['status'],
       note: m.note,
+      contractor_name: m.contractor_name,
+      contact_phone: m.contact_phone,
+      people_count: m.people_count,
+      cargo_plate: m.cargo_plate,
+      items_note: m.items_note,
+      end_date: m.end_text,
+      rules_accepted: m.rules_accepted,
       reject_reason: m.reject_reason,
       created_at: m.created_at.toISOString(),
       decided_at: iso(m.decided_at),

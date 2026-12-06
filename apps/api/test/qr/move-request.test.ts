@@ -272,6 +272,32 @@ describe.skipIf(!hasDb)('QR move requests and gates (T08-S14-2)', { timeout: 120
       expect(today.body.status).toBe('pending');
     });
 
+    it('G5: keeps the form fields; an end date only for construction and within 60 days; multi-day pass runs to the last shift', async () => {
+      const r = await newResident();
+      const full = {
+        contractor_name: 'Thi công Minh Phát',
+        contact_phone: '0901 234 567',
+        people_count: 3,
+        cargo_plate: '51c-123.45',
+        items_note: 'Sơn tường',
+        rules_accepted: true,
+      };
+      await ask(r, { ...full, end_date: '2026-11-05' }).expect(422); // move kind
+      await ask(r, { ...full, kind: 'construction', end_date: '2026-11-02' }).expect(422); // before start
+      await ask(r, { ...full, kind: 'construction', end_date: '2027-03-01' }).expect(422); // over 60 days
+      await ask(r, { ...full, people_count: 0 }).expect(400);
+      const made = await ask(r, { ...full, kind: 'construction', end_date: '2026-11-05' }).expect(
+        201,
+      );
+      expect(made.body).toMatchObject({
+        ...full,
+        cargo_plate: '51C-123.45',
+        end_date: '2026-11-05',
+      });
+      const done = await approve(hcA, made.body.id, {}, `ap-${randomUUID()}`).expect(200);
+      expect(done.body.pass.valid_until.startsWith('2026-11-05')).toBe(true);
+    });
+
     it('is only for a relation on the unit; replaying a key returns the same request', async () => {
       const r = await newResident();
       const other = await newResident();
