@@ -327,6 +327,17 @@ export class IncidentListDto {
   @ApiProperty({ nullable: true, type: String }) next_cursor!: string | null;
 }
 
+export class ManagementContactsDto {
+  @ApiProperty({ nullable: true, type: String, description: 'Số trực 24/24 (cấu hình)' })
+  hotline!: string | null;
+  @ApiProperty({ nullable: true, type: String, description: 'Điện thoại văn phòng BQL (cấu hình)' })
+  office_phone!: string | null;
+  @ApiProperty({ nullable: true, type: String, description: 'Giờ làm việc của văn phòng BQL' })
+  office_hours!: string | null;
+  @ApiProperty({ description: 'Nhắc: việc khẩn gọi số trực, không nhắn qua hệ thống (BR-715)' })
+  notice!: string;
+}
+
 export class EmergencyContactDto {
   @ApiProperty({ nullable: true, type: String, description: 'Số điện thoại trực (cấu hình)' })
   phone!: string | null;

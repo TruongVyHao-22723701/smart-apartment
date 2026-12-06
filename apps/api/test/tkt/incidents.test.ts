@@ -902,6 +902,30 @@ describe.skipIf(!hasDb)('EMG incidents (T08-S10)', { timeout: 120_000 }, () => {
       expect(r.body.phone).toBe('1900 0000');
     });
 
+    it('G10: danh bạ BQL gồm số trực, điện thoại văn phòng và giờ làm việc từ cấu hình', async () => {
+      const before = await get(res1, `/management-contacts?building_id=${buildingA}`).expect(200);
+      expect(before.body.office_phone).toBeNull();
+      expect(before.body.office_hours).toBeNull();
+      expect(before.body.notice).toContain('điện thoại trực');
+      for (const [key, text] of [
+        ['contact.office_phone', '028 1111 2222'],
+        ['contact.office_hours', '08:00-17:00'],
+      ]) {
+        await owner.query(
+          `INSERT INTO config_value (param_key, building_id, value_text, value_type, effective_from, created_by)
+           VALUES ($1, $2, $3, 'text', '2026-01-01', $4)`,
+          [key, buildingA, text, bql.userId],
+        );
+      }
+      const r = await get(res1, `/management-contacts?building_id=${buildingA}`).expect(200);
+      expect(r.body).toMatchObject({
+        hotline: '1900 0000',
+        office_phone: '028 1111 2222',
+        office_hours: '08:00-17:00',
+      });
+      await get(res1, '/management-contacts?building_id=abc').expect(400);
+    });
+
     it('SC-111: luồng khẩn không có đường gọi AI', async () => {
       // Nothing in the incident flow reaches an AI route or setting; with AI at its default (off)
       // the whole flow above already ran. Re-run after S16 with AI on and off (DoD).

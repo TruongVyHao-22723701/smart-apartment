@@ -116,6 +116,7 @@ function menuFor(
         ...(is(role, 'ADMIN_CSKH', 'BQL_HEAD', 'BQT_REP', 'TECH', 'GUARD')
           ? [{ to: '/incidents', label: 'Sự cố khẩn' }]
           : []),
+        ...(code === 'RESIDENT' ? [{ to: '/contacts', label: 'Liên hệ Ban quản lý' }] : []),
       ],
     },
     {

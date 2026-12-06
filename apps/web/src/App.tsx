@@ -39,6 +39,7 @@ import { NotificationsPage } from './features/ntf/NotificationsPage';
 import { HouseholdPage } from './features/res/household/HouseholdPage';
 import { HouseholdQueuePage } from './features/res/household/HouseholdQueuePage';
 import { WaterForecastPage } from './features/water-forecast/WaterForecastPage';
+import { ContactsPage } from './features/tkt/ContactsPage';
 
 function SessionRoutes() {
   const { user, loading } = useSession();
@@ -140,6 +141,10 @@ function SessionRoutes() {
         <Route
           path="/incidents"
           element={user ? <IncidentPage key={user.id} /> : <Navigate to="/login" replace />}
+        />
+        <Route
+          path="/contacts"
+          element={user ? <ContactsPage key={user.id} /> : <Navigate to="/login" replace />}
         />
         <Route
           path="/incidents/:id"
