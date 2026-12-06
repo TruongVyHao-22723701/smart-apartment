@@ -25,6 +25,7 @@ import { AssistantTools, TOOL_DEFS, type ToolResult } from './tools';
 const [ASK] = 'ai.assistant.ask'.split(' ') as [string];
 const MAX_MESSAGES = 60;
 const MAX_STEPS = 3;
+const MAX_TOOL_CALLS = 3;
 const HISTORY_TURNS = 6;
 const notFound = () => new AppError(404, 'NOT_FOUND', 'Không tìm thấy cuộc trò chuyện');
 
@@ -441,6 +442,8 @@ export class AssistantService {
     for (let step = 0; step < MAX_STEPS; step++) {
       // The final gate: anything that still looks like personal data keeps the request at home.
       if (!contentsAreClean(messages)) return 'unsafe';
+      // The kill switch / L1 flag may flip mid-request: re-check before every external call.
+      if (step > 0 && !(await this.gate.externalLlmOn())) return 'off';
       if (!(await this.budget.take())) return 'cap';
       let message: ChatMessage;
       try {
@@ -450,9 +453,9 @@ export class AssistantService {
         this.log.warn(`llm_failed ${e instanceof Error ? e.message : 'error'}`);
         return 'error';
       }
-      const calls = message.tool_calls ?? [];
+      const calls = (message.tool_calls ?? []).slice(0, MAX_TOOL_CALLS);
       if (calls.length) {
-        messages.push(message);
+        messages.push({ ...message, tool_calls: calls });
         for (const call of calls) {
           const result = resident ? await this.tools.run(actor, call.function.name) : undefined;
           if (result) used.push(result.name);
@@ -477,7 +480,9 @@ export class AssistantService {
   /** Every [n] must name a passage we sent; an answer from passages needs at least one. Otherwise it is rejected. */
   private checkCitations(text: string, relevant: Hit[], tools: string[]): Outcome | undefined {
     if (!text) return undefined;
-    const refs = [...text.matchAll(/\[(\d{1,2})\]/g)].map((m) => Number(m[1]));
+    const refs = [...text.matchAll(/\[(\d{1,2}(?:\s*,\s*\d{1,2})*)\]/g)].flatMap((m) =>
+      m[1]!.split(',').map(Number),
+    );
     if (refs.some((n) => n < 1 || n > relevant.length)) return undefined;
     if (!refs.length && !tools.length) return undefined;
     const numbers = [...new Set(refs)].sort((a, b) => a - b);

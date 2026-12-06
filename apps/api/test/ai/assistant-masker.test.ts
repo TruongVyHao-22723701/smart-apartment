@@ -114,3 +114,10 @@ describe('contentsAreClean', () => {
     ).toBe(false);
   });
 });
+
+describe('maskText self-introduction (review 285)', () => {
+  it('masks a lowercase self-introduced name', () => {
+    const out = maskText('tôi là nguyễn văn an, nợ của tôi bao nhiêu?');
+    expect(out).not.toMatch(/nguyễn|văn an/i);
+  });
+});

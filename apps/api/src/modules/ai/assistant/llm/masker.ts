@@ -41,7 +41,7 @@ export function maskText(text: string, names: readonly string[] = []): string {
   // Units before phones/ids: "căn hộ 502" must not survive as a 3-digit number.
   out = out.replace(UNIT_WORDS, MARK.unit);
   out = out.replace(SELF_NAME, (m) =>
-    m.replace(/\s+[A-ZĐ][\p{Ll}]+(?:\s+[A-ZĐ][\p{Ll}]+){0,3}$/u, ` ${MARK.name}`),
+    m.replace(/\s+[A-ZĐ][\p{Ll}]+(?:\s+[A-ZĐ][\p{Ll}]+){0,3}$/iu, ` ${MARK.name}`),
   );
   out = out.replace(HONORIFIC, (m) => `${m.split(/\s+/)[0]} ${MARK.name}`);
   out = out.replace(ID_GROUPED, MARK.id);

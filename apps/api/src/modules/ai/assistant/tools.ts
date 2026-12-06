@@ -169,7 +169,6 @@ export class AssistantTools {
         id: t.id,
         status: STATUS_VI[t.status] ?? t.status,
         created: day(t.created_at),
-        description: cut(t.description, 120),
       })),
     };
     const text = units.length
