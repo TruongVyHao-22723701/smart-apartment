@@ -148,11 +148,34 @@ describe('Báo cáo theo vai (UF-B10, UF-T1)', () => {
       ),
     );
   });
+  it('names buildings in a select when the viewer may read them', async () => {
+    mock.get.mockImplementation(async (path: string) => ({
+      data:
+        path === '/buildings'
+          ? { items: [{ id: '101', name: 'Tòa A (tổng hợp)' }] }
+          : path === '/audit-logs'
+            ? logs
+            : report,
+    }));
+    show();
+    const table = await screen.findByRole('table');
+    await waitFor(() => expect(table.textContent).toContain('Tòa A (tổng hợp)'));
+    fireEvent.change(await screen.findByLabelText('Tòa'), { target: { value: '101' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Xem báo cáo' }));
+    await waitFor(() =>
+      expect(mock.get).toHaveBeenLastCalledWith(
+        '/reports/{name}',
+        expect.objectContaining({
+          params: { path: { name: 'debt-aging-summary' }, query: { building_id: '101' } },
+        }),
+      ),
+    );
+  });
   it('shows water loss in m³ and percent, blanks as a dash, and never totals a percentage', async () => {
     mock.get.mockResolvedValue({ data: waterLoss });
     show();
     const cells = within(await screen.findByRole('table')).getAllByRole('cell');
-    expect(cells.map((c) => c.textContent)).toEqual(['101', 'Tất cả', '120,5', '—', '4,5%']);
+    expect(cells.map((c) => c.textContent)).toEqual(['Tòa #101', 'Tất cả', '120,5', '—', '4,5%']);
     const totals = screen.getByLabelText('Tổng số liệu');
     expect(totals.textContent).toContain('120,5');
     expect(totals.textContent).not.toContain('Tỷ lệ');
