@@ -127,12 +127,12 @@ test('DEMO-08 FAQ with sources and the water anomaly flag', async ({ browser }) 
     await openMenu(sys, 'Cảnh báo bất thường nước');
     const runA3 = async (code: string) => {
       await sys.getByLabel('Kỳ đã khóa chỉ số (YYYY-MM)').fill(code);
-      await sys.getByRole('button', { name: 'Chạy A3', exact: true }).click();
+      await sys.getByRole('button', { name: 'Kiểm tra ngay', exact: true }).click();
       return sys.getByRole('status').filter({ hasText: `cho kỳ ${code}` });
     };
     // m-5 has five periods of history, one short of the configured six (SC-304).
-    await expect(await runA3(month(5))).toContainText(/gắn 0 cờ mới/);
-    await expect(await runA3(month(4))).toContainText(/gắn 1 cờ mới/);
+    await expect(await runA3(month(5))).toContainText(/phát hiện 0 cảnh báo mới/);
+    await expect(await runA3(month(4))).toContainText(/phát hiện 1 cảnh báo mới/);
 
     // ---- 5. the technician (A-08) sees the flag, checks it and closes it --------------------------
     const tech = await c.as('kythuat.toa-b');
