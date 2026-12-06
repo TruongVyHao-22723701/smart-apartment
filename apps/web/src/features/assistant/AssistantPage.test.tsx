@@ -40,7 +40,7 @@ const show = () =>
 beforeEach(() => {
   vi.clearAllMocks();
   mocked.user = { id: '9', roles: [{ role_code: 'RESIDENT', scope: 'unit' }] };
-  route({ available: true, unavailable_reason: null, llm_active: false, llm_model: null });
+  route({ available: true, unavailable_reason: null, llm_active: false });
 });
 afterEach(cleanup);
 
@@ -70,7 +70,7 @@ describe('assistant page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Hỏi' }));
     await screen.findByText('Rác đổ trước 8 giờ [1]');
     expect(screen.getByText(/\[1\] Đổ rác/)).toBeTruthy();
-    expect(screen.getByRole('status').textContent).toContain('hết lượt');
+    expect(screen.queryByText(/hết lượt|nâng cao|cơ bản/)).toBeNull();
     expect((screen.getByLabelText('Câu hỏi') as HTMLTextAreaElement).value).toBe('');
     fireEvent.click(screen.getByRole('button', { name: 'Câu trả lời chưa đúng' }));
     await screen.findByText(/Đã gửi cho Ban quản lý/);
@@ -80,12 +80,11 @@ describe('assistant page', () => {
     });
   });
 
-  it('names the Gemini model on an LLM answer and badges a general answer (D-184)', async () => {
+  it('never names the provider or model, badges a general answer (D-184)', async () => {
     route({
       available: true,
       unavailable_reason: null,
       llm_active: true,
-      llm_model: 'gemini-3.8-flash',
     });
     mocked.post.mockResolvedValue({
       data: {
@@ -102,10 +101,10 @@ describe('assistant page', () => {
       },
     });
     show();
-    await screen.findByText(/Gemini, model gemini-3\.8-flash/);
     fireEvent.change(screen.getByLabelText('Câu hỏi'), { target: { value: 'Thời tiết?' } });
     fireEvent.click(screen.getByRole('button', { name: 'Hỏi' }));
-    await screen.findByText('Gemini · gemini-3.8-flash');
+    await screen.findByText(/Trời mát/);
+    expect(screen.queryByText(/Gemini|gemini/)).toBeNull();
     expect(screen.getByText('Tham khảo chung')).toBeTruthy();
   });
 
@@ -123,7 +122,6 @@ describe('assistant page', () => {
       available: false,
       unavailable_reason: 'AI_STOPPED',
       llm_active: false,
-      llm_model: null,
     });
     show();
     await screen.findByText('Trợ lý tạm thời không dùng được');

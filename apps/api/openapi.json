@@ -24220,18 +24220,12 @@
           "llm_active": {
             "type": "boolean",
             "description": "Câu trả lời sẽ dùng LLM ngoài (cờ L1, có khóa, còn lượt trong ngày)"
-          },
-          "llm_model": {
-            "type": "string",
-            "nullable": true,
-            "description": "Tên model LLM ngoài đang dùng (vd gemini-3.8-flash) khi llm_active; rỗng khi không dùng"
           }
         },
         "required": [
           "available",
           "unavailable_reason",
-          "llm_active",
-          "llm_model"
+          "llm_active"
         ]
       },
       "AskAssistantDto": {

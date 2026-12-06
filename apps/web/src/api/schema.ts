@@ -4390,8 +4390,6 @@ export interface components {
             unavailable_reason: string | null;
             /** @description Câu trả lời sẽ dùng LLM ngoài (cờ L1, có khóa, còn lượt trong ngày) */
             llm_active: boolean;
-            /** @description Tên model LLM ngoài đang dùng (vd gemini-3.8-flash) khi llm_active; rỗng khi không dùng */
-            llm_model: string | null;
         };
         AskAssistantDto: {
             question: string;

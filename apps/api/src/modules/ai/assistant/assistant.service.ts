@@ -171,7 +171,7 @@ export class AssistantService {
       await this.gate.assertCanRun('a2');
     } catch (e) {
       if (e instanceof AppError)
-        return { available: false, unavailable_reason: e.code, llm_active: false, llm_model: null };
+        return { available: false, unavailable_reason: e.code, llm_active: false };
       throw e;
     }
     if (!this.intents.available())
@@ -179,7 +179,6 @@ export class AssistantService {
         available: false,
         unavailable_reason: UNAVAILABLE,
         llm_active: false,
-        llm_model: null,
       };
     const on = await this.gate.externalLlmOn();
     const active =
@@ -188,8 +187,6 @@ export class AssistantService {
       available: true,
       unavailable_reason: null,
       llm_active: active,
-      // The model name is public configuration (never the key): it shows which external model answers.
-      llm_model: active ? this.settings.model : null,
     };
   }
 
