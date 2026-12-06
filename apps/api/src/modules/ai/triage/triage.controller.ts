@@ -19,7 +19,9 @@ export class SemanticTriageController {
   @Post('ai/ticket-category-preview')
   @HttpCode(200)
   @SessionOnly()
-  @ApiOperation({ summary: 'Đoán nhóm sự cố từ nội dung đang soạn (cư dân chọn lại được); không lưu gì' })
+  @ApiOperation({
+    summary: 'Đoán nhóm sự cố từ nội dung đang soạn (cư dân chọn lại được); không lưu gì',
+  })
   @ApiOkResponse({ type: CategoryPreviewDto })
   @ApiProblemResponses(400, 401, 403)
   preview(
@@ -32,7 +34,9 @@ export class SemanticTriageController {
 
   @Get('tickets/:id/ai-triage')
   @SessionOnly()
-  @ApiOperation({ summary: 'Gợi ý nhóm (LR + kNN học từ CSKH) và phản ánh có thể trùng của một ticket' })
+  @ApiOperation({
+    summary: 'Gợi ý nhóm (LR + kNN học từ CSKH) và phản ánh có thể trùng của một ticket',
+  })
   @ApiOkResponse({ type: TicketTriageDto })
   @ApiProblemResponses(401, 403, 404)
   forTicket(

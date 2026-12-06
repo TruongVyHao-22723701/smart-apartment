@@ -5,6 +5,7 @@ Thêm dòng mới ở đầu mục 1 khi kết thúc task; `STATE.md` chỉ gi�
 
 ## 1. Nhật ký
 
+- 06/12/2026: P1-2 (GVHD C) phần còn lại: sinh lại openapi/api client, test API `test/ai/triage.test.ts` (13 ca, embedding giả, 4 vai trò), web `CategoryPredictor` (cư dân thấy loại đoán khi gửi) và `SemanticTriageBox` (CSKH: gợi ý loại, "Có thể trùng #x", nút Gộp); nhánh `claude/gvhd-c-ai`.
 - 05/12/2026: THESIS-01 điều phối: sửa đặc tả UC-01…25 (bỏ hình sequence trong ch3, thêm dòng «Thiết kế tuần tự» trỏ ch4, activity UC-02/18), merge #266 kèm #267; build Word 201 hình, 88 bảng; mở phiên `thesis-screens` chụp ảnh ch6, kiểm thử ch7.
 - 05/12/2026: THESIS-01 W3 viết lại chương 6–8, phụ lục (FR đầy đủ, test case, bảng hỏi, cài đặt), nhật ký tuần; gỡ mã nội bộ trên 10 sơ đồ chi tiết và render lại; sửa bề rộng cột âm trong `build_docx.py` (PR #262).
 - 05/12/2026: bộ test case khóa luận `docs/testing/test-cases-v0.1.md` (212 TC, 30 ca tiêu biểu cho chương 7, truy vết 151 FR, 0 Fail) và `docs/testing/manual-run-checklist.md` (64 ca thủ công chưa chạy); nhánh `claude/test-cases-783846`.

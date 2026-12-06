@@ -49,6 +49,8 @@ export const WO_LABEL: Record<string, string> = {
 export const MAX_PHOTO = 5 * 1024 * 1024;
 
 export type TicketAiSuggestions = components['schemas']['TicketAiSuggestionsDto'];
+export type CategoryPreview = components['schemas']['CategoryPreviewDto'];
+export type TicketSemanticTriage = components['schemas']['TicketTriageDto'];
 
 /** A1 category placeholders (DS-6 list, PROPOSAL until BQL fixes the real one); an unknown code shows as is. */
 export const CATEGORY_LABEL: Record<string, string> = {

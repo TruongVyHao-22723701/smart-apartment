@@ -58,7 +58,12 @@ export class SemanticTriageService implements OnModuleInit {
     } catch {
       await this.enforcer.authorizeAction(actor, 'ticket.create_on_behalf', requestId);
     }
-    const none: CategoryPreviewDto = { available: false, category: null, confidence: null, alternatives: [] };
+    const none: CategoryPreviewDto = {
+      available: false,
+      category: null,
+      confidence: null,
+      alternatives: [],
+    };
     if (!(await this.runnable(actor))) return none;
     const t0 = performance.now();
     const x = await this.embedOne(text);
@@ -78,13 +83,20 @@ export class SemanticTriageService implements OnModuleInit {
       available: true,
       category: sure ? p.category : null,
       confidence: sure ? round4(p.confidence) : null,
-      alternatives: p.ranked.slice(0, 3).map((r) => ({ category: r.category, confidence: round4(r.confidence) })),
+      alternatives: p.ranked
+        .slice(0, 3)
+        .map((r) => ({ category: r.category, confidence: round4(r.confidence) })),
     };
   }
 
   /** CSKH: category guess and possible duplicates for one ticket (needs `ticket.triage` on it). */
   async forTicket(actor: Actor, id: string, requestId?: string): Promise<TicketTriageDto> {
-    await this.enforcer.authorizeObject(actor, TRIAGE_ACTION, () => this.tickets.ticketRef(id), requestId);
+    await this.enforcer.authorizeObject(
+      actor,
+      TRIAGE_ACTION,
+      () => this.tickets.ticketRef(id),
+      requestId,
+    );
     const facts = await this.tickets.triageFacts(id);
     if (!facts) throw new AppError(404, 'NOT_FOUND', 'Không tìm thấy');
     const empty: TicketTriageDto = {
@@ -182,7 +194,10 @@ export class SemanticTriageService implements OnModuleInit {
         after: { category, predicted_category: predicted.category },
       });
     });
-    this.memory = [...memory.filter((m) => m.ticketId !== ticketId), { ticketId, category, vector: x }];
+    this.memory = [
+      ...memory.filter((m) => m.ticketId !== ticketId),
+      { ticketId, category, vector: x },
+    ];
   }
 
   // -------------------------------------------------------------------------------------------------- helpers
@@ -215,7 +230,11 @@ export class SemanticTriageService implements OnModuleInit {
   private async ticketVector(id: string, description: string): Promise<Float32Array | undefined> {
     const version = this.embedding.model.version.slice(0, 50);
     const stored = await this.tx.run(({ db }) =>
-      db.selectFrom('ai_ticket_embedding').select(['embedding', 'model_version']).where('ticket_id', '=', id).executeTakeFirst(),
+      db
+        .selectFrom('ai_ticket_embedding')
+        .select(['embedding', 'model_version'])
+        .where('ticket_id', '=', id)
+        .executeTakeFirst(),
     );
     if (stored && stored.model_version === version) return vecOf(stored.embedding);
     const x = await this.embedOne(description);
@@ -247,7 +266,11 @@ export class SemanticTriageService implements OnModuleInit {
         .where('model_version', '=', version)
         .execute(),
     );
-    this.memory = rows.map((r) => ({ ticketId: r.ticket_id, category: r.category, vector: vecOf(r.embedding) }));
+    this.memory = rows.map((r) => ({
+      ticketId: r.ticket_id,
+      category: r.category,
+      vector: vecOf(r.embedding),
+    }));
     return this.memory;
   }
 }

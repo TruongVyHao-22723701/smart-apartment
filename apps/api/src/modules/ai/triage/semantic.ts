@@ -158,7 +158,10 @@ export function maskPii(text: string): string {
     .replace(/[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{1,63}/g, '[email]')
     .replace(/(?<!\d)(?:\+?84|0)[\s.\-()]{0,2}(?:\d[\s.\-()]{0,2}){8,10}(?!\d)/g, '[sdt]')
     .replace(/(?<!\d)(?:\d{12}|\d{9})(?!\d)/g, '[so]')
-    .replace(/(?<![\p{L}\d])(?:căn hộ|căn|can ho|can|phòng|phong|unit|p\.?)\s*[a-z]?-?\d{1,4}(?![\p{L}\d])/giu, '[can]')
+    .replace(
+      /(?<![\p{L}\d])(?:căn hộ|căn|can ho|can|phòng|phong|unit|p\.?)\s*[a-z]?-?\d{1,4}(?![\p{L}\d])/giu,
+      '[can]',
+    )
     .replace(/(?<![\p{L}\d])[a-z]{1,2}[.-]?\d{3,4}(?![\p{L}\d])/giu, '[can]')
     .replace(/\s+/g, ' ')
     .trim();

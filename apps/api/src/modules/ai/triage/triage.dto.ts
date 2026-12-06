@@ -19,11 +19,16 @@ export class CategoryScoreDto {
 }
 
 export class CategoryPreviewDto {
-  @ApiProperty({ description: 'false khi thiếu mô hình hoặc AI đang tắt: ẩn gợi ý, không phải lỗi' })
+  @ApiProperty({
+    description: 'false khi thiếu mô hình hoặc AI đang tắt: ẩn gợi ý, không phải lỗi',
+  })
   available!: boolean;
   @ApiProperty({ type: String, nullable: true }) category!: string | null;
   @ApiProperty({ type: Number, nullable: true }) confidence!: number | null;
-  @ApiProperty({ type: [CategoryScoreDto], description: 'Tối đa 3 nhóm cao nhất để cư dân chọn lại' })
+  @ApiProperty({
+    type: [CategoryScoreDto],
+    description: 'Tối đa 3 nhóm cao nhất để cư dân chọn lại',
+  })
   alternatives!: CategoryScoreDto[];
 }
 
@@ -32,7 +37,8 @@ export class DuplicateCandidateDto {
   @ApiProperty({ description: '0..1, độ giống (chỉ để hiển thị)' }) similarity!: number;
   @ApiProperty() status!: string;
   @ApiProperty() created_at!: string;
-  @ApiProperty({ description: '120 ký tự đầu của mô tả (cùng tòa, CSKH được xem)' }) excerpt!: string;
+  @ApiProperty({ description: '120 ký tự đầu của mô tả (cùng tòa, CSKH được xem)' })
+  excerpt!: string;
 }
 
 export const TRIAGE_STATES = ['ready', 'emergency', 'unavailable'] as const;
