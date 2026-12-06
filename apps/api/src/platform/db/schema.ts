@@ -173,6 +173,37 @@ export interface AiControlEvent {
   reason: string;
 }
 
+export interface AiIncidentCluster {
+  building_id: Int8;
+  category: string;
+  created_at: Generated<Timestamp>;
+  created_by: Int8 | null;
+  headline_ticket_id: Int8 | null;
+  id: Generated<Int8>;
+  opened_at: Timestamp;
+  origin: Generated<string>;
+  resolved_at: Timestamp | null;
+  status: Generated<string>;
+  title: string;
+}
+
+export interface AiIncidentClusterMember {
+  added_at: Generated<Timestamp>;
+  added_by: Generated<string>;
+  cluster_id: Int8;
+  detached_at: Timestamp | null;
+  detached_by: Int8 | null;
+  similarity: Numeric | null;
+  ticket_id: Int8;
+}
+
+export interface AiIncidentClusterNotice {
+  cluster_id: Int8;
+  created_at: Generated<Timestamp>;
+  recipients: Generated<number>;
+  stage: string;
+}
+
 export interface AiLlmCallDay {
   calls: Generated<number>;
   day: Timestamp;
@@ -209,6 +240,16 @@ export interface AiTicketEmbedding {
   predicted_category: string | null;
   predicted_confidence: Numeric | null;
   ticket_id: Int8;
+}
+
+export interface AiTriageRetrainRun {
+  accuracy_after: Numeric | null;
+  accuracy_before: Numeric | null;
+  detail: Generated<Json>;
+  examples: number;
+  id: Generated<Int8>;
+  run_at: Timestamp;
+  run_by: Int8;
 }
 
 export interface AiUsageLog {
@@ -1565,9 +1606,13 @@ export interface DB {
   adjustment: Adjustment;
   ai_category_correction: AiCategoryCorrection;
   ai_control_event: AiControlEvent;
+  ai_incident_cluster: AiIncidentCluster;
+  ai_incident_cluster_member: AiIncidentClusterMember;
+  ai_incident_cluster_notice: AiIncidentClusterNotice;
   ai_llm_call_day: AiLlmCallDay;
   ai_suggestion: AiSuggestion;
   ai_ticket_embedding: AiTicketEmbedding;
+  ai_triage_retrain_run: AiTriageRetrainRun;
   ai_usage_log: AiUsageLog;
   amenity: Amenity;
   amenity_booking: AmenityBooking;

@@ -10,3 +10,4 @@ export { IncidentService } from './incident.service';
 export { TICKET_STATUSES, TICKET_SCOPES, WO_STATUSES, type TicketStatus } from './tkt.dto';
 export { WorkOrderService, type MaintenanceWorkOrder } from './work-order.service';
 export { TicketHooks, type CategorySetEvent } from './ticket-hooks';
+export { TicketBoardReader, type BoardTicket } from './ticket-board.reader';

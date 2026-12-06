@@ -17,7 +17,7 @@ import dev from '../../../../ml/assistant-intent/dev.mjs';
 // @ts-expect-error plain data modules (.mjs)
 import { main as testMain, skewed } from '../../../../ml/assistant-intent/test.mjs';
 
-// D-173/D-176: the learned intent classifier (e5 + LR). Train on `train` (+ an accent-stripped copy of each sentence),
+// D-173/D-177: the learned intent classifier (e5 + LR). Train on `train` (+ an accent-stripped copy of each sentence),
 // choose the L2 strength on `dev`, report on `test` and `skewed` only. `INTENT_OUT=<file>` writes the metrics JSON and
 // `INTENT_WEIGHTS_OUT=<file>` the weights module the API ships.
 const dir = e5ModelDir();

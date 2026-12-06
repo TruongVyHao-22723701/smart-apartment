@@ -195,7 +195,7 @@ export function AiControlPage() {
                 </div>
                 <div className="flex flex-wrap items-center gap-4">
                   <p>
-                    LLM ngoài (Gemini), bật mặc định theo D-176:{' '}
+                    LLM ngoài (Gemini), bật mặc định theo D-177:{' '}
                     {state.external_llm === 'L1' ? 'BẬT (L1)' : 'ĐÃ TẮT KHẨN (L0)'}. Kill Switch
                     luôn chặn mọi lời gọi; hủy Kill Switch không bật lại LLM đã tắt khẩn.
                   </p>

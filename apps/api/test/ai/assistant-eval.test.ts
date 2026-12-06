@@ -28,7 +28,7 @@ import {
   VARIANTS,
 } from './assistant-eval.fixture';
 
-// D-173/D-176: retrieval quality of the assistant on a synthetic set, compared with the old FAQ pipeline (keyword
+// D-173/D-177: retrieval quality of the assistant on a synthetic set, compared with the old FAQ pipeline (keyword
 // baseline + extract). DEV split (direct, colloquial, synonym questions + even out-of-scope cases) picks the cosine
 // floor and margin; TEST split (scenario, keywords, the off-style SKEWED set, legal / other-people and odd
 // out-of-scope cases) is only reported. No database. `ASSISTANT_EVAL_OUT=<file>` writes the JSON the "Đánh giá mô
@@ -127,7 +127,7 @@ const oldSystem: System = {
 const ranksOld = (question: string, target: string): number =>
   keywordBaseline(question, versions).findIndex((c) => c.document_id === target) + 1;
 
-/** The lexical baseline: keyword guard + BM25 coverage gate (what the assistant did before D-176). */
+/** The lexical baseline: keyword guard + BM25 coverage gate (what the assistant did before D-177). */
 function lexicalSystem(index: HybridIndex): System {
   return {
     async run(question) {
@@ -143,7 +143,7 @@ function lexicalSystem(index: HybridIndex): System {
   };
 }
 
-/** The assistant as it runs (D-176): identifier gate, learned intent, then the semantic retrieval gate. */
+/** The assistant as it runs (D-177): identifier gate, learned intent, then the semantic retrieval gate. */
 function semanticSystem(index: HybridIndex, intents: IntentClassifier): System {
   const answerable = async (question: string) => {
     if (hasIdentifier(fold(question).replace(/[^a-z0-9@]+/g, ' ')) || question.includes('@'))
