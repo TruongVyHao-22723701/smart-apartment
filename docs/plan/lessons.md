@@ -39,3 +39,6 @@ dòng cũ để giữ giới hạn. Bản đầy đủ đến 02/12/2026: `lesso
 - [lỗi] PlantUML component/deployment: `--co` trong nhãn thành chữ gạch ngang (viết `~--co`), dấu nháy trong nhãn cạnh bị hiểu là cardinality; sửa `.puml` bằng Python nhúng trong heredoc dễ trượt im lặng vì dấu gạch chéo ngược → dùng Edit và xem lại PNG.
 - [lỗi] `build_docx.py` bảng nhiều cột sinh cột cuối bề rộng âm mà không WARN → sau khi dựng, kiểm `w:gridCol` trong `document.xml`; "không WARN" chưa chứng minh bảng đọc được.
 - [token] Một session ôm cả khảo sát + backend đa module (bảng, quyền, tệp, sự kiện) đã hết ~235k trước khi tới web → chia sẵn session API và session web; thêm quyền phải kèm fixture `tests/authz` và số đếm trong `grants.drift.test.ts`.
+- [dữ liệu] Tập kiểm định cùng mẫu với train cho 1,0 và không chọn được gì: tách val theo mẫu/mệnh đề sự cố, và đừng chỉnh thiết kế val sau khi đã thấy số test (nếu lỡ, ghi trung thực vào README).
+- [công cụ] Khi cổng bàn giao (context-guard) chặn mở phiên mới vì phiên chạy do phiên khác giao, tự làm nốt phần nhỏ còn lại thay vì dừng; ghi tiến độ vào `docs/plan/handoff-*.md` trước.
+- [ml] Trước khi đăng một số "trước" (FP 71–82%), kiểm xem nó thuộc mô hình nào và ngưỡng nào; so sánh công bằng cần cùng bộ cặp và cùng ràng buộc precision.

@@ -1,0 +1,270 @@
+{"text": "cửa chính t hầm chẳng đóng từ hôm thứ hai Tầng 13 blokc C", "category": "security", "high": true, "urgent": false, "inc": "security:3:1", "src": "val_hard"}
+{"text": "nhờờ bql xử lý giúp: có tiếng cãi vã ầm ĩ mỗi đêm tại căn đối dinệ 2053", "category": "noise", "high": false, "urgent": false, "inc": "noise:4:3", "src": "val_hard"}
+{"text": "hôm nay cửa số t 28 block a gcạh lát bị bong và nứt, ai biết xử lý hok", "category": "facility", "high": false, "urgent": false, "inc": "facility:10:5", "src": "val_hard"}
+{"text": "co mui hoi kho chiu may ngay nay (San choi block A)", "category": "cleaning", "high": false, "urgent": false, "inc": "cleaning:2:5", "src": "val_hard"}
+{"text": "nút bấm gọi tng bị liệt mấy ngày nay (Thang số 1 tầng 13)", "category": "elevator", "high": false, "urgent": false, "inc": "elevator:4:6", "src": "val_hard"}
+{"text": "mnh ở đây lâu rồi mà chưa gặp vụ này. hành lang tầng 15 gạch lát bị bong và nứt", "category": "facility", "high": false, "urgent": false, "inc": "facility:10:7", "src": "val_hard"}
+{"text": "Cho em phản ánh với ạ, Căn 1735 block C bị mất xe đạp để ở sảhn", "category": "security", "high": true, "urgent": false, "inc": "security:5:7", "src": "val_hard"}
+{"text": "hôm nay căn hộ b1637 cống nước bị kẹt đồồồồ ai bếit cách xử lý ko", "category": "water", "high": false, "urgent": false, "inc": "water:6:0", "src": "val_hard"}
+{"text": "máy nước nng ko hoạt đnộg hơn 3 ngày rồi (nhà vệ sinh căn 1648)", "category": "water", "high": false, "urgent": false, "inc": "water:7:1", "src": "val_hard"}
+{"text": "Mình ở đây lâu rồi mà chưa gặp vụ này. Bãi xe máy block B đăng ký têm chỗ để ô tô cho căn hộ", "category": "parking", "high": false, "urgent": false, "inc": "parking:11:2", "src": "val_hard"}
+{"text": "Kính gửi ban quản lý, Nhà vệ sinh căn 1263 nước ngập đầy sàn do ống bị bục hơn 3 ngày rồi. Xin cảm ơn", "category": "water", "high": true, "urgent": true, "inc": "water:11:1", "src": "val_hard"}
+{"text": "Nhờ BQL xử lý giúp: sân chơi trẻ em có thiết bị gãy, nguy hiểm tại Hồ bơi tầng 8 ngay lúc này", "category": "facility", "high": true, "urgent": false, "inc": "facility:7:0", "src": "val_hard"}
+{"text": "Mình ở đây lâu rồi mà chx gặp vụ này. Phòng họp cư dân tầgn 4 tay vịn cầu thang bị lung lay", "category": "facility", "high": true, "urgent": false, "inc": "facility:5:8", "src": "val_hard"}
+{"text": "Mình ở đây lâu rồi mà chưa gặp vụ này. Thang số 2 tầng 30 dừng sai tầng hoài ngay lúc này", "category": "elevator", "high": false, "urgent": false, "inc": "elevator:5:6", "src": "val_hard"}
+{"text": "Cho em phan anh vs a, Hanh lnag 15 o cam bi long, cam sac cu rot ra", "category": "electric", "high": false, "urgent": false, "inc": "electric:6:2", "src": "val_hard"}
+{"text": "Nhờ BQL xử lý giúp: cống thoát nước bị nghẹt tại Căn 1154 block A ngay lúc này", "category": "water", "high": false, "urgent": false, "inc": "water:6:7", "src": "val_hard"}
+{"text": "nhờ bql xử lý giúp: có nhiều gián và chuột chạy tại khu vực sảnh block c", "category": "cleaning", "high": true, "urgent": false, "inc": "cleaning:3:1", "src": "val_hard"}
+{"text": "Minh o day lau roi ma chua gap vu nay thoat hiem tang 19 mat sach xe dap de o snh", "category": "security", "high": true, "urgent": false, "inc": "security:5:6", "src": "val_hard"}
+{"text": "Kính gửi ban quản lý, Phògn ngủ nhà em ở 2481 cầu dao cứ nhảy liên tục hơn 3 ngày rồi. Xin cảm ơn", "category": "electric", "high": false, "urgent": false, "inc": "electric:3:1", "src": "val_hard"}
+{"text": "Minh o day lau roi ma chua gap vu nay. Can 956 block A mat sach xe dap de o sanh tu hom thu hai", "category": "security", "high": true, "urgent": false, "inc": "security:5:7", "src": "val_hard"}
+{"text": "dien yeu, bong den sang mo hon 3 ngay roi (Khu vuc sanh block A)", "category": "electric", "high": false, "urgent": false, "inc": "electric:11:6", "src": "val_hard"}
+{"text": "Kính gửi ban quản lý, Thang máy block A có nhiuề gián và chuột chạy ngay lúc này. Xin cảm ơn", "category": "cleaning", "high": true, "urgent": false, "inc": "cleaning:3:6", "src": "val_hard"}
+{"text": "Cho em phan anh voi a, Khu vuc sanh block C co mui hoi kho chiu ngay luc nay", "category": "cleaning", "high": false, "urgent": false, "inc": "cleaning:2:1", "src": "val_hard"}
+{"text": "Minh o day lau roi ma cuha gap vu nay. Phong tam nha e o 1052 may nuoc nong k hoat dong tu toi qua", "category": "water", "high": false, "urgent": false, "inc": "water:7:5", "src": "val_hard"}
+{"text": "Nho BQL xu ly giup o cam bi long cam sac cu rot ra tai Can ho A2139 may nagy nay", "category": "electric", "high": false, "urgent": false, "inc": "electric:6:0", "src": "val_hard"}
+{"text": "Cho em phan anh voi a Hang xom t 26 block C nuoi cho sua lien tuc ca ngay may ngay nay", "category": "noise", "high": false, "urgent": false, "inc": "noise:8:2", "src": "val_hard"}
+{"text": "dừng sai tầng liên tục từ cuối tuần (Thang bên phải sảnh block A)", "category": "elevator", "high": false, "urgent": false, "inc": "elevator:5:5", "src": "val_hard"}
+{"text": "Mình ở đây lâu rồi mà chưa gặp vụ này. Hồ bơi tầng 12 gạch lát bị bong và nứt từ hôm thứ hai", "category": "facility", "high": false, "urgent": false, "inc": "facility:10:0", "src": "val_hard"}
+{"text": "Mình ở đây lâu rồi mà chx gặp vụ này. Thang máy block C nút bấm gọi tầng bị liệt từ cuối tuần", "category": "elevator", "high": false, "urgent": false, "inc": "elevator:4:0", "src": "val_hard"}
+{"text": "Mnh o day lau roi ma chua gap vu nay Nha em can 1303 dien yeu bong den sang mo ngay luc nay", "category": "electric", "high": false, "urgent": false, "inc": "electric:11:7", "src": "val_hard"}
+{"text": "Hôm nay Cầu thang bộ tầng 7 điện yếu, bóng đèn sáng mờ, ai biết cách xử lý khnôg", "category": "electric", "high": false, "urgent": false, "inc": "electric:11:3", "src": "val_hard"}
+{"text": "cho em phan anh voi a, hanh lang tang 22 cau dao cu nhay suot hon 3 ngay roi", "category": "electric", "high": false, "urgent": false, "inc": "electric:3:2", "src": "val_hard"}
+{"text": "kinh gui ban quan ly, bai xe may block a dang ky them cho de o to cho can ho ngay luc nayyy. xin cam on", "category": "parking", "high": false, "urgent": false, "inc": "parking:11:2", "src": "val_hard"}
+{"text": "Mình ở đây lâu rồi mà chưa gặp vụ này. Căn 1426 block B nước ngập đầy sàn do ống bị bục", "category": "water", "high": true, "urgent": true, "inc": "water:11:7", "src": "val_hard"}
+{"text": "cho em hoi, minh o block b, xin dang ky lich chuyen do vao ngay cuoi tuan", "category": "other", "high": false, "urgent": false, "inc": "other:4:4", "src": "val_hard"}
+{"text": "Kinh gui ban quan ly, Bai xe may block B cho sac xe dien bi hong tu toi qua. Xin cam on", "category": "parking", "high": false, "urgent": false, "inc": "parking:10:2", "src": "val_hard"}
+{"text": "camera bị hỏng chẳng có hình (căn 1096 block c)", "category": "security", "high": false, "urgent": false, "inc": "security:2:7", "src": "val_hard"}
+{"text": "chu ho can b1168 xin dang ky lich chuyen do vao ngay coi tuan a", "category": "other", "high": false, "urgent": false, "inc": "other:4:2", "src": "val_hard"}
+{"text": "Minh o day lau roi ma chua gap vu nay. Bai xe khach toa B cho sac xe dien bi hong ngay luc nay", "category": "parking", "high": false, "urgent": false, "inc": "parking:10:7", "src": "val_hard"}
+{"text": "tieng may moc hoat dong on suot dem tu sang nay (Hang xom tang 21 block C)", "category": "noise", "high": false, "urgent": false, "inc": "noise:7:2", "src": "val_hard"}
+{"text": "Minh o day lau roi ma chua gap vu nay. Mai che loi vao block B phong sinh hoat chung bi hong khoa", "category": "facility", "high": false, "urgent": false, "inc": "facility:12:6", "src": "val_hard"}
+{"text": "ổ cắm bị lỏng, cắm sạc cứ rớt ra từ ság nay (Nhà bếp căn C381)", "category": "electric", "high": false, "urgent": false, "inc": "electric:6:5", "src": "val_hard"}
+{"text": "Minh o day lau roi ma chua gap vu nay. Thang may block B thung rac bi do, nuoc rac chay ra san may ngay nay", "category": "cleaning", "high": false, "urgent": false, "inc": "cleaning:4:6", "src": "val_hard"}
+{"text": "Hôm nay Khu vực sảnh block C ổ cắm bị lỏng, cắm sạc cứ rớt ra, ai biết cách xử lý không", "category": "electric", "high": false, "urgent": false, "inc": "electric:6:6", "src": "val_hard"}
+{"text": "cho em phản ánh với ạ, thagn chở hàng block c nút bấm tầầầầng bị liệt mấy ngày nay", "category": "elevator", "high": false, "urgent": false, "inc": "elevator:4:3", "src": "val_hard"}
+{"text": "Kính gửi ban quản lý, Phòng khách căn B627 cầu dao cứ nhảy hoài từ tối qua. Xin cảm ơn", "category": "electric", "high": false, "urgent": false, "inc": "electric:3:4", "src": "val_hard"}
+{"text": "Hôm nay Cầu thang bộ tầng 11 có nhiều gián và chuột hoạt động, ai biết cách xử lý không", "category": "cleaning", "high": true, "urgent": false, "inc": "cleaning:3:3", "src": "val_hard"}
+{"text": "Cho em phản ánh với ạ, Căn 1769 block C có tiếng cãi vã ầm ĩ mỗi đêm", "category": "noise", "high": false, "urgent": false, "inc": "noise:4:6", "src": "val_hard"}
+{"text": "hôm nay phòng gym tngầ 28 gạch lát bị bong và nứt, ai biết cách xử lý hok", "category": "facility", "high": false, "urgent": false, "inc": "facility:10:1", "src": "val_hard"}
+{"text": "Cho em phản ánh vs ạ, Khu vực sảnh block C có nhiều gián và chuột hoạt động", "category": "cleaning", "high": true, "urgent": false, "inc": "cleaning:3:1", "src": "val_hard"}
+{"text": "Cho em hoi, Minh o block C, xin xac nhan cu tru de lam giay to", "category": "other", "high": false, "urgent": false, "inc": "other:8:4", "src": "val_hard"}
+{"text": "Cho ee phnả ánh vs Phòng tắm căn A415 cầu dao cứ nảy liên tục từ hôm thứ hai", "category": "electric", "high": false, "urgent": false, "inc": "electric:3:8", "src": "val_hard"}
+{"text": "Kinh gui ban quan ly Phong tam nha em o 813 nuoc ngap day san do ong bi buc Xin cam on", "category": "water", "high": true, "urgent": true, "inc": "water:11:5", "src": "val_hard"}
+{"text": "Cho em hỏi, Nhà em căn A1763: xin đăng ký lịch chuyển đồ vào ngày cuối tuần", "category": "other", "high": false, "urgent": false, "inc": "other:4:1", "src": "val_hard"}
+{"text": "Nhờ BQL xử lý giúp: bị kẹt giữa các tầng, có người bên trong tại Thang bên phải sảnh block C từ sáng nay", "category": "elevator", "high": true, "urgent": true, "inc": "elevator:0:5", "src": "val_hard"}
+{"text": "nút bấm gọi tầng bị liệt từ tối qua (Thang máy tầng 19)", "category": "elevator", "high": false, "urgent": false, "inc": "elevator:4:2", "src": "val_hard"}
+{"text": "ổ cắm bị lỏng, cắm sạc cứ rớt ra (Hành lang tầng 11)", "category": "electric", "high": false, "urgent": false, "inc": "electric:6:2", "src": "val_hard"}
+{"text": "Hôm nay Khu vực sảnh block C thnùg rác bị đổ, nước rác chảy ra sàn, ai biết cách xử lý hok", "category": "cleaning", "high": false, "urgent": false, "inc": "cleaning:4:1", "src": "val_hard"}
+{"text": "Cho em hoi, Em la cu dan can C1169, muon gop y ve thai do phuc vu", "category": "other", "high": false, "urgent": false, "inc": "other:7:6", "src": "val_hard"}
+{"text": "Nho BQL xu ly giup: co nhieu gian va chuot chay tai Khu de rac tang ham 2 tu sang nay", "category": "cleaning", "high": true, "urgent": false, "inc": "cleaning:3:4", "src": "val_hard"}
+{"text": "Hôm nay Hnàh lang tầng 5 phòng sinh hoạt chung bị hỏng khóa ai biết cách xử lý k", "category": "facility", "high": false, "urgent": false, "inc": "facility:12:7", "src": "val_hard"}
+{"text": "Nho BQL xu ly giup: tay vin cau thang bi lung lay tai Khu sinh hoat chung block C tu cuoi tuan", "category": "facility", "high": true, "urgent": false, "inc": "facility:5:2", "src": "val_hard"}
+{"text": "Hôm nay Bãi xe máy blokc C đăng ký thêm chỗ để ô tô cho ch, ai biết cách xử lý không", "category": "parking", "high": false, "urgent": false, "inc": "parking:11:2", "src": "val_hard"}
+{"text": "Cho em phản ánh với ạ, Phòng tắm nhà em ở 1553 máy nước nóng không hoạt động ngay lúc này", "category": "water", "high": false, "urgent": false, "inc": "water:7:5", "src": "val_hard"}
+{"text": "co mui hoi kho chiu tu sang nay (Thang may block B)", "category": "cleaning", "high": false, "urgent": false, "inc": "cleaning:2:6", "src": "val_hard"}
+{"text": "Minh o day lau roi ma cha gap vu nay. Cong vao ham bock A xe mat sach guong chieu hau khi de o ham tu cuoi tuan", "category": "parking", "high": true, "urgent": false, "inc": "parking:7:4", "src": "val_hard"}
+{"text": "Cho em phản ánh với ạ, Căn 934 block C máy nước nóng hổng hoạt động mấy ngày nay", "category": "water", "high": false, "urgent": false, "inc": "water:7:7", "src": "val_hard"}
+{"text": "Hôm nay Thang chở hàng block C nút bấm gọi tầng bị liệt, ai biết cách xử lý không", "category": "elevator", "high": false, "urgent": false, "inc": "elevator:4:3", "src": "val_hard"}
+{"text": "Kíh gửi BQL, Phòng tắm căn A322 cầu dao cứ nhảy liên tục. Xin cảm ơn", "category": "electric", "high": false, "urgent": false, "inc": "electric:3:8", "src": "val_hard"}
+{"text": "hôm nay khu sân chơi bloock b tiếng máy móc hoạt động ồn sutố đêm, ai biết cách xử lý ko", "category": "noise", "high": false, "urgent": false, "inc": "noise:7:5", "src": "val_hard"}
+{"text": "có niiiiều gián và hoạt động mấy ngày nay (Lối đi sau tòa C)", "category": "cleaning", "high": true, "urgent": false, "inc": "cleaning:3:7", "src": "val_hard"}
+{"text": "Cho em phan anh voi a, Tang 14 blcok B cong thoat nuoc bi tac", "category": "water", "high": false, "urgent": false, "inc": "water:6:3", "src": "val_hard"}
+{"text": "cho e phan anh voi a, hanh lang t 14 co nhieu gian va chuot dong hon 3 ngay roi", "category": "cleaning", "high": true, "urgent": false, "inc": "cleaning:3:0", "src": "val_hard"}
+{"text": "Kính gửi BQL, Căn 576 block C camera bị không dùng được không có hình từ tối qua. Xin cảm ơn", "category": "security", "high": false, "urgent": false, "inc": "security:2:7", "src": "val_hard"}
+{"text": "Kính gửi ban quản lý, Tầng 23 block B máy nớưc nóng không hoạt động. Xin cảm ơn", "category": "water", "high": false, "urgent": false, "inc": "water:7:3", "src": "val_hard"}
+{"text": "Hôm nay Cầu thang bộ tầng 21 cầu dao cứ nhảy suốt, ai biết cách xử lý không", "category": "electric", "high": false, "urgent": false, "inc": "electric:3:3", "src": "val_hard"}
+{"text": "cho em hoi, minh o block a, muon gop y ve thai do phuc vu", "category": "other", "high": false, "urgent": false, "inc": "other:7:4", "src": "val_hard"}
+{"text": "kinh gui bql, nha bep can a424 nuoc ngap day san do ong bi buc tu sang nayy. xin cam on", "category": "water", "high": true, "urgent": true, "inc": "water:11:2", "src": "val_hard"}
+{"text": "kính gửi ban quản lý, khu sân chơi block a nuôi chó sủa liên tục cả ngày từ cuối tuần. xin cảm ơn", "category": "noise", "high": false, "urgent": false, "inc": "noise:8:5", "src": "val_hard"}
+{"text": "chủ hộ căn b1420 xin xác nhnậ cư trú để làm giấy tờ ạ", "category": "other", "high": false, "urgent": false, "inc": "other:8:2", "src": "val_hard"}
+{"text": "cửa chính tầng hầm hổng đóng từ tối qua (Tầng 25 block C)", "category": "security", "high": true, "urgent": false, "inc": "security:3:1", "src": "val_hard"}
+{"text": "Kính gửi ban quản lý, Cầu thang bộ block C gạch lát bị bog và nứt ngay lúc này. Xin cảm ơn", "category": "facility", "high": false, "urgent": false, "inc": "facility:10:4", "src": "val_hard"}
+{"text": "Mình ở đây lâu rồi mà chx gặp vụ này. Căn 2172 block B bị mất xe đạp để ở sảhn ngay lúc này", "category": "security", "high": true, "urgent": false, "inc": "security:5:7", "src": "val_hard"}
+{"text": "Cho em phản ánh vs ạ Hành lang tầng 7 gch lát bị bong và nứt", "category": "facility", "high": false, "urgent": false, "inc": "facility:10:7", "src": "val_hard"}
+{"text": "Cho em phản ánh với ạ, Căn trên đầu nhà em tầng 25 có tiếng cãi vã ầm ĩ mỗi đêm hơn 3 ngày rồi", "category": "noise", "high": false, "urgent": false, "inc": "noise:4:1", "src": "val_hard"}
+{"text": "Cho em phản ánh với ạ, Căn trên đầu nhà em tầng 17 nuôi chó sủa liên tục cả ngày ngay lúc này", "category": "noise", "high": false, "urgent": false, "inc": "noise:8:1", "src": "val_hard"}
+{"text": "camra bi hong hong co hinh ngay luc nay (cua thoat hiem tang 15)", "category": "security", "high": false, "urgent": false, "inc": "security:2:6", "src": "val_hard"}
+{"text": "Mình ở đây lâu rồi mà chưa gặp vụ này. Khu vực sảnh block C thùng rác bị đổ, nước rác chảy ra sàn", "category": "cleaning", "high": false, "urgent": false, "inc": "cleaning:4:1", "src": "val_hard"}
+{"text": "Nho BQL xu ly giup: nuoi cho sua lien tuc ca ngay tai Can tren dau nha em tang 30 tu cuoi tuan", "category": "noise", "high": false, "urgent": false, "inc": "noise:8:1", "src": "val_hard"}
+{"text": "cho e phan anh voi a, cau tang bo tag 24 co nhieu gian va chuot chay hon 3 ngay roi", "category": "cleaning", "high": true, "urgent": false, "inc": "cleaning:3:3", "src": "val_hard"}
+{"text": "nho ho tro: em o can 1140, xin xac nhn cu tru de lam giay to tu sng nay", "category": "other", "high": false, "urgent": false, "inc": "other:8:0", "src": "val_hard"}
+{"text": "Mình ở đây lâu rồi mà chưa gặp vụ này. Khu gửi xe ngoài trời chỗ sạc xe điện bị hư từ cuối tuần", "category": "parking", "high": false, "urgent": false, "inc": "parking:10:3", "src": "val_hard"}
+{"text": "Cho em phản ánh với ạ, Thang số 3 tầng 17 nút bấm gọi tầng bị liệt", "category": "elevator", "high": false, "urgent": false, "inc": "elevator:4:6", "src": "val_hard"}
+{"text": "Cho e phản ánh với ạ, Thagn máy khu A nút bấm gọi t bị liệt từ hôm thứ hai", "category": "elevator", "high": false, "urgent": false, "inc": "elevator:4:4", "src": "val_hard"}
+{"text": "Nho BQL ho tro: Nha em can A1772: xin xac nhan cu tru de lam giay to may ngya nay", "category": "other", "high": false, "urgent": false, "inc": "other:8:1", "src": "val_hard"}
+{"text": "Nhờ BQL xử lý giúp: vịn cầu thang bị lung lay tại Sân chơi trẻ em", "category": "facility", "high": true, "urgent": false, "inc": "facility:5:3", "src": "val_hard"}
+{"text": "Mình ở đây lâu rồi mà chưa gặp vụ này. Hầm xe tnầg 2 chỗ sạc xe điện bị hỏng từ tối qua", "category": "parking", "high": false, "urgent": false, "inc": "parking:10:0", "src": "val_hard"}
+{"text": "Minh o day lau roi ma chx gap vu nayyyy. Khu vuc sanh bock C thung rac bi do, nuoc rac chay ra san tu sang nay", "category": "cleaning", "high": false, "urgent": false, "inc": "cleaning:4:1", "src": "val_hard"}
+{"text": "Cho em phản ánh với ạ, Phòng tắm nhà em ở 688 cống thoát nước bị kẹt đồ hơn 3 ngày rồi", "category": "water", "high": false, "urgent": false, "inc": "water:6:5", "src": "val_hard"}
+{"text": "Cho e hỏi, Gia đình em ở tầng 4 xin đnăg ký lịch chuyển đồ vào ngày cuốii tun", "category": "other", "high": false, "urgent": false, "inc": "other:4:3", "src": "val_hard"}
+{"text": "nút bấm gọi tầng bị liệt từ cuối tuần (Thang chở hàng block B)", "category": "elevator", "high": false, "urgent": false, "inc": "elevator:4:3", "src": "val_hard"}
+{"text": "chỗ sạc xe điện bị chẳng dùng dc khuuu gửi xe ngoià trời", "category": "parking", "high": false, "urgent": false, "inc": "parking:10:3", "src": "val_hard"}
+{"text": "Mìh ở đây lâu rồi mà chx gặp vụ này. Phòng ngủ nhà e ở 940 điện yếu, bóng đèn sáng mờ ngay lúc này", "category": "electric", "high": false, "urgent": false, "inc": "electric:11:1", "src": "val_hard"}
+{"text": "kính gửi ban quản lý thang số 2 tầng 15 bị kẹt gữa các tầng có người bên trong xin cảm ơn", "category": "elevator", "high": true, "urgent": true, "inc": "elevator:0:6", "src": "val_hard"}
+{"text": "Mình ở đây lâu rồi mà chưa gặp vụ này. Pòng rác t 13 thùng rác bị đổ, nước rác chảy ra sàn từ hôm thứ hai", "category": "cleaning", "high": false, "urgent": false, "inc": "cleaning:4:2", "src": "val_hard"}
+{"text": "hôm nay thang máy khu a bị kẹt giữa các tầng, có người bên trong, ai biết cách xử lý ko", "category": "elevator", "high": true, "urgent": true, "inc": "elevator:0:4", "src": "val_hard"}
+{"text": "kính gửi ban quản lý, hầm xe tầng 1 đăg ký thêm chỗ để ô tô cho ch từ cuối tuần. xin cảm ơn", "category": "parking", "high": false, "urgent": false, "inc": "parking:11:0", "src": "val_hard"}
+{"text": "nhờ bql xử lý giúp: cửa chính tầng hầầầầm hổgn đóng tại cổng phụ phía sau", "category": "security", "high": true, "urgent": false, "inc": "security:3:3", "src": "val_hard"}
+{"text": "Kính gửi ban quản lý, Khu vực sảnh block B có mùi hôi khó chịu từ cuối tuần. Xin cảm ơn", "category": "cleaning", "high": false, "urgent": false, "inc": "cleaning:2:1", "src": "val_hard"}
+{"text": "Kính gửi ban quản lý, Cầu thang bộ tầng 25 điện yếu, bóng đèn sáng mờ mấy ngày nay. Xin cảm ơn", "category": "electric", "high": false, "urgent": false, "inc": "electric:11:3", "src": "val_hard"}
+{"text": "Em o can 1238, xin dang ky lich chuyen do vao ngay cuoi tuan a", "category": "other", "high": false, "urgent": false, "inc": "other:4:0", "src": "val_hard"}
+{"text": "Hôm nay Căn đối diện 827 có tiếng cãi vã ầm ĩ mỗi đêm, ai biết cách xử lý không", "category": "noise", "high": false, "urgent": false, "inc": "noise:4:3", "src": "val_hard"}
+{"text": "Kinh gui ban quan ly, Can 2029 block B cong thoat nuoc bi tac may ngay nay. Xin cam on", "category": "water", "high": false, "urgent": false, "inc": "water:6:7", "src": "val_hard"}
+{"text": "Kính gửi BQL, Khu vực t hầm 3 cửaa chính tầng hầm k đnóg mấy ngày nay. Xin cảm ơn", "category": "security", "high": true, "urgent": false, "inc": "security:3:4", "src": "val_hard"}
+{"text": "Nhờ BQL xử lý giúp: máy nước nóng hổng hạt động tại Ban cng căn C179 từ hôm thứ hai", "category": "water", "high": false, "urgent": false, "inc": "water:7:4", "src": "val_hard"}
+{"text": "phòng sinh hoạt chung bị hỏng khóa từ cuối tuần (Khu sinh hoạt chung block C)", "category": "facility", "high": false, "urgent": false, "inc": "facility:12:2", "src": "val_hard"}
+{"text": "minh o day lau roi ma cua gap vu nay. tnag 6 block c cong thoat nuoc bi tac tu hom thu hai", "category": "water", "high": false, "urgent": false, "inc": "water:6:3", "src": "val_hard"}
+{"text": "Hom nay Khu vuc sanh block B o cam bi long, cam sac cu rot ra, ai biet cach xu ly ko", "category": "electric", "high": false, "urgent": false, "inc": "electric:6:6", "src": "val_hard"}
+{"text": "Nhờ BQL xử lý giúp: sân chơi trẻ em có thiết bị gãy, nguy hiểm tại Sân chơi trẻ em", "category": "facility", "high": true, "urgent": false, "inc": "facility:7:3", "src": "val_hard"}
+{"text": "có mùi hôi khó chịu hơn 3 ngày rồi (Khu để rác tầng hầm 3)", "category": "cleaning", "high": false, "urgent": false, "inc": "cleaning:2:4", "src": "val_hard"}
+{"text": "Hom nay San choi tre em san choi tre em co thit bi gay, de gay tai nan, ai biet cach xu ly ko", "category": "facility", "high": true, "urgent": false, "inc": "facility:7:3", "src": "val_hard"}
+{"text": "cua chinh tang ham khong dong (Tang 2 blck B)", "category": "security", "high": true, "urgent": false, "inc": "security:3:1", "src": "val_hard"}
+{"text": "Cho e phan anh voi a, Baii xe may block A xe ko con guong chieu hau khi de o ham tu snag nay", "category": "parking", "high": true, "urgent": false, "inc": "parking:7:2", "src": "val_hard"}
+{"text": "Cho em phan anh voi a, Nha duoi tang 27 tieng maaay moc hoat dong on sot dem", "category": "noise", "high": false, "urgent": false, "inc": "noise:7:4", "src": "val_hard"}
+{"text": "Hôm nay Nhà dưới tầng 19 tiếng máy móc hoạt động ồn suốt đêm, ai biết cách xử lý không", "category": "noise", "high": false, "urgent": false, "inc": "noise:7:4", "src": "val_hard"}
+{"text": "Mình ở đây lâu rồi mà chưa gặp vụ này. Căn 850 block A cửa chính tầng hầm không đóng ngay lúc này", "category": "security", "high": true, "urgent": false, "inc": "security:3:7", "src": "val_hard"}
+{"text": "xe ko con guong chieu hau khi de o ham tu toi qua (Cong vao ham block B)", "category": "parking", "high": true, "urgent": false, "inc": "parking:7:4", "src": "val_hard"}
+{"text": "phòng sinh hot chung bị bị lỗi khóa mấy ngày nay (Mái che lối vào block B)", "category": "facility", "high": false, "urgent": false, "inc": "facility:12:6", "src": "val_hard"}
+{"text": "Kinh gui ban quan ly, Tang 22 blck A cua chinh tang ham chang dong tu hom thu hai. Xin cam on", "category": "security", "high": true, "urgent": false, "inc": "security:3:1", "src": "val_hard"}
+{"text": "cho em hỏi, chủ hộ căn b964 xin xác nhận cư trú để làm giấy tờ", "category": "other", "high": false, "urgent": false, "inc": "other:8:2", "src": "val_hard"}
+{"text": "Kinh gui ban quan ly, Tang may khu A nut bam goi tang bi liet hon 3 ngay roi. Xin cam on", "category": "elevator", "high": false, "urgent": false, "inc": "elevator:4:4", "src": "val_hard"}
+{"text": "Hôm nay Thang số 1 tầng 30 bị kẹt giữa các tầng, có người bên trong, ai biết cách xử lý không", "category": "elevator", "high": true, "urgent": true, "inc": "elevator:0:6", "src": "val_hard"}
+{"text": "cho e pan anh vs a, thang may khu a nut bam goi tang bi liet ngay luc nay", "category": "elevator", "high": false, "urgent": false, "inc": "elevator:4:4", "src": "val_hard"}
+{"text": "Hôm nay Căn 888 block A nuôi chó sủa suốt cả ngày, ai biết cách xử lý không", "category": "noise", "high": false, "urgent": false, "inc": "noise:8:6", "src": "val_hard"}
+{"text": "Cho em phan anh voi a, Nha bep can C1301 cau dao cu nhay suot", "category": "electric", "high": false, "urgent": false, "inc": "electric:3:5", "src": "val_hard"}
+{"text": "Nho BQL xu ly giup o cam bi long cam sac cu rot ra tai Nha em can 1889", "category": "electric", "high": false, "urgent": false, "inc": "electric:6:7", "src": "val_hard"}
+{"text": "Cho em phản ánh với ạ, Bãi xe máy block B xe bị mất gương chiếu hậu khi để ở hầm từ hôm thứ hai", "category": "parking", "high": true, "urgent": false, "inc": "parking:7:2", "src": "val_hard"}
+{"text": "kính gửi ban quản lý, hành lang tầng 13 điện yếu, bóng đèn sáng mờ từ hôm thứ hai. xin cảm ơn", "category": "electric", "high": false, "urgent": false, "inc": "electric:11:2", "src": "val_hard"}
+{"text": "Cho em hỏi, Chủ hộ căn B1961 muốn góp ý về thái độ phcụ vụ", "category": "other", "high": false, "urgent": false, "inc": "other:7:2", "src": "val_hard"}
+{"text": "kinh gui ban quan ly, khu de rac tang ham 3 co nhieu gian va chuot chay. xin cam on", "category": "cleaning", "high": true, "urgent": false, "inc": "cleaning:3:4", "src": "val_hard"}
+{"text": "Cho em hoi, Gia dinh em o tang 20 xin dang ky lich chuyen do vao ngay cuoi tuan", "category": "other", "high": false, "urgent": false, "inc": "other:4:3", "src": "val_hard"}
+{"text": "Mình ở đây lâu rồi mà chưa gặp vụ này. Khu sân chơi block B nuôi chó sủa hoài cả ngày từ cuối tuần", "category": "noise", "high": false, "urgent": false, "inc": "noise:8:5", "src": "val_hard"}
+{"text": "Kính gửi BQL, Thang máy tầng 3 nút bấm gọi tầng bị liệt từ tối qua. Xin cảm ơn", "category": "elevator", "high": false, "urgent": false, "inc": "elevator:4:2", "src": "val_hard"}
+{"text": "Hôm nay Khu gửi xe ngoài trời đăng ký thêm chỗ để ô tô cho căn hộ, ai biết cách xử lý không", "category": "parking", "high": false, "urgent": false, "inc": "parking:11:3", "src": "val_hard"}
+{"text": "Kính gửi ban quản lý, Căn 319 block A bị mất xe đạp để ở sảnh từ hôm thứ hai. Xin cảm ơn", "category": "security", "high": true, "urgent": false, "inc": "security:5:7", "src": "val_hard"}
+{"text": "Minh o day lau roi ma chua gap vu nay. Khu giat phoi tang 9 nuoc ngap day san do ong bi buc tu sang nay", "category": "water", "high": true, "urgent": true, "inc": "water:11:6", "src": "val_hard"}
+{"text": "bi ket giua cac tang, co nguoi ben trong (Thang may khu A)", "category": "elevator", "high": true, "urgent": true, "inc": "elevator:0:4", "src": "val_hard"}
+{"text": "Em la cu dan can C2156, xin dang ky lich chuyen do vao ngay cuoi tuan a", "category": "other", "high": false, "urgent": false, "inc": "other:4:6", "src": "val_hard"}
+{"text": "xe bị mất gương chiếu hậu khi để ở hầm mấy ngày nay (Bãi xe khách tòa C)", "category": "parking", "high": true, "urgent": false, "inc": "parking:7:7", "src": "val_hard"}
+{"text": "tay cầu thag bị lung lay từ sáng nay (khu sinh hoạt chung block a)", "category": "facility", "high": true, "urgent": false, "inc": "facility:5:2", "src": "val_hard"}
+{"text": "Nhờ BQL xử lý giúp: cửa chính tầng hầm không đóng tại Tầng 16 block A mấy ngày nay", "category": "security", "high": true, "urgent": false, "inc": "security:3:1", "src": "val_hard"}
+{"text": "Nhờ BQL xử lý giúp: có tiếng cãi vã ầm ĩ mỗi đêm tại Căn 1912 block C từ hôm thứ hai", "category": "noise", "high": false, "urgent": false, "inc": "noise:4:6", "src": "val_hard"}
+{"text": "Cho em phan anh voi a, Can ho B698 cong thoat nuoc bi ket do tu toi qua", "category": "water", "high": false, "urgent": false, "inc": "water:6:0", "src": "val_hard"}
+{"text": "Nhờ BQL xử lý giúp: camera bị hỏng chẳng có hình tại Căn 387 block A hơn 3 ngày rồi", "category": "security", "high": false, "urgent": false, "inc": "security:2:7", "src": "val_hard"}
+{"text": "nho bql ho tro: nha em can a2032: xin xac nhan cu tru de lam giay to may ngay nay", "category": "other", "high": false, "urgent": false, "inc": "other:8:1", "src": "val_hard"}
+{"text": "Em la cu dan can C148, muon gop y ve thai do phuc vu a", "category": "other", "high": false, "urgent": false, "inc": "other:7:6", "src": "val_hard"}
+{"text": "Kính gửi ban qản lý, Lối đi sau tòa C thùng rác bị đổ, nước rác chảy ra sàn từ hôm thứ hai. Xin cảm ơn", "category": "cleaning", "high": false, "urgent": false, "inc": "cleaning:4:7", "src": "val_hard"}
+{"text": "Cho e phản ánh với ạ, Khu sân chơi block A có tiếng cãi vã ầm ĩ mỗi đêm từ cuối tuần", "category": "noise", "high": false, "urgent": false, "inc": "noise:4:5", "src": "val_hard"}
+{"text": "Nhờ BQL xử lý giúp: đăng ký thm chỗ để ô tô cho ch tại Chỗ để xe của căn 1866 hơn 3 ngày rồi", "category": "parking", "high": false, "urgent": false, "inc": "parking:11:1", "src": "val_hard"}
+{"text": "Kính gửi BQL, Cầu thang bộ tầng 14 có nhiều gián và chuột chạy từ tối qua. Xin cảm ơn", "category": "cleaning", "high": true, "urgent": false, "inc": "cleaning:3:3", "src": "val_hard"}
+{"text": "Cho em phản ánh với ạ, Khu giặt phơi tầng 14 cống thoát nước bị bị bí mấy ngày nay", "category": "water", "high": false, "urgent": false, "inc": "water:6:6", "src": "val_hard"}
+{"text": "hôm nay hộ b739 máy nước nóng chẳng hoạt động, ai biết cch xử lý k", "category": "water", "high": false, "urgent": false, "inc": "water:7:0", "src": "val_hard"}
+{"text": "nho bql xu ly giup: cau dao nhay lt tai phog khach can b519 may ngay nay", "category": "electric", "high": false, "urgent": false, "inc": "electric:3:4", "src": "val_hard"}
+{"text": "Cho em phn ánh vs ạ, Căn 906 block A nuôi chó sủa liên tục cả ngy ngay lúc này", "category": "noise", "high": false, "urgent": false, "inc": "noise:8:6", "src": "val_hard"}
+{"text": "Hôm nay Thang máy bloooock C có mùi hôi khó chịu ai biết cch xử lý k", "category": "cleaning", "high": false, "urgent": false, "inc": "cleaning:2:6", "src": "val_hard"}
+{"text": "Hôm nay Cầu thang bộ tầng 17 ổ cắm bị lỏng, cắm sạc cứ rớt ra, ai biết cách xử lý không", "category": "electric", "high": false, "urgent": false, "inc": "electric:6:3", "src": "val_hard"}
+{"text": "Cho em phản ánh với ạ, Cổgn phụ phía bị mất xe đạp để ở sảnh", "category": "security", "high": true, "urgent": false, "inc": "security:5:3", "src": "val_hard"}
+{"text": "nhờ bql xử lý giúp: điện yếu, bóng đèn sáng mờ tại cầu thang bộ tầng 22 từ cuối tuần", "category": "electric", "high": false, "urgent": false, "inc": "electric:11:3", "src": "val_hard"}
+{"text": "kính gửi bql, thang chở hàng block b bị kẹt giữa các tầng, có người bên từ tối qua. xin cảm ơn", "category": "elevator", "high": true, "urgent": true, "inc": "elevator:0:3", "src": "val_hard"}
+{"text": "Minh o day lau roi ma chx gap vu nay Khu tag ham 3 ko con xe dap de o sanh hon 3 ngay roi", "category": "security", "high": true, "urgent": false, "inc": "security:5:4", "src": "val_hard"}
+{"text": "Kinh gui ban quan ly, Phong gym tang 17 tay vin cau thang bi lung lay tu toi qua. Xin cam on", "category": "facility", "high": true, "urgent": false, "inc": "facility:5:1", "src": "val_hard"}
+{"text": "Cho em phản ánh với ạ, Bãi xe khách tòa C chỗ sạc xe điện bị hnỏg từ hôm thứ hai", "category": "parking", "high": false, "urgent": false, "inc": "parking:10:7", "src": "val_hard"}
+{"text": "kinh gui bql thang may block c co nhieu gan va chuot chay tu sang nay xin cam on", "category": "cleaning", "high": true, "urgent": false, "inc": "cleaning:3:6", "src": "val_hard"}
+{"text": "Nhà em căn A2477: muốn góp ý về thái độ phục vụ ạ", "category": "other", "high": false, "urgent": false, "inc": "other:7:1", "src": "val_hard"}
+{"text": "Minh o day lau roi ma chuaa gap vu nay. Can tren dau nha em t 9 nuoi cho sua lien tuc ca nay hon 3 ngay roi", "category": "noise", "high": false, "urgent": false, "inc": "noise:8:1", "src": "val_hard"}
+{"text": "hôm nay thang máy block c có nhiều gián và chuột chạy, ai biết cách xử lý hok", "category": "cleaning", "high": true, "urgent": false, "inc": "cleaning:3:6", "src": "val_hard"}
+{"text": "Mình ở đây lâu rồi mà chưa gặp vụ này. Thang bên pải sảnh block A dừng sai tầng hoài hơn 3 ngày rồi", "category": "elevator", "high": false, "urgent": false, "inc": "elevator:5:5", "src": "val_hard"}
+{"text": "Minh o day lau roi ma chx gap vu nay. Hanh lang tang 30 san choi tre em co thiet bi gay, nguy hiem tu sang nay", "category": "facility", "high": true, "urgent": false, "inc": "facility:7:7", "src": "val_hard"}
+{"text": "Cho e hỏi, Nhà em căn A1807: xin đăng ký lch chuyển đồ vào ngày cuối tun", "category": "other", "high": false, "urgent": false, "inc": "other:4:1", "src": "val_hard"}
+{"text": "Hôm nay Nhà vệ sinh căn 1914 cống thoát nước bị bị bí, ai biết cách xử lý không", "category": "water", "high": false, "urgent": false, "inc": "water:6:1", "src": "val_hard"}
+{"text": "mình ở đây lâu rồi mà chưa gặp vụ này. nhà vệ sinh căn 1619 nước ngập đầy sàn do ống bị bục từ cuối tuần", "category": "water", "high": true, "urgent": true, "inc": "water:11:1", "src": "val_hard"}
+{"text": "Nhờ BQL xử lý giúp: nút bấm gọi t bị liệt tại Thang số 1 tòa A hơn 3 ngày rồiii", "category": "elevator", "high": false, "urgent": false, "inc": "elevator:4:1", "src": "val_hard"}
+{"text": "Nhờ BQL xử lý giúp: không còn xe đạp để ở sảnh tại Khu vực tầng hầm 2 từ tối qua", "category": "security", "high": true, "urgent": false, "inc": "security:5:4", "src": "val_hard"}
+{"text": "nhờ bql xử lý giúp: camera bị hư không có hình tại hành lang tầng 28 từ tối qua", "category": "security", "high": false, "urgent": false, "inc": "security:2:5", "src": "val_hard"}
+{"text": "nhờ bql xử lý giúp phòng sinh hoạt chug bị bị khóaaa tại phòng họp cư dân tầng 2", "category": "facility", "high": false, "urgent": false, "inc": "facility:12:8", "src": "val_hard"}
+{"text": "Mình ở đây lâu rồi mà chx gặp vụ này. Thng chở hàng block A nút bấm gọi tầng bị liệt mấy ngày nay", "category": "elevator", "high": false, "urgent": false, "inc": "elevator:4:3", "src": "val_hard"}
+{"text": "Hôm nay Hành lang tầng 22 có nhiều gián và chuột chạy, ai biết cách xử lý không", "category": "cleaning", "high": true, "urgent": false, "inc": "cleaning:3:0", "src": "val_hard"}
+{"text": "em ở căn 1706, xin đăng ký lịch chuyển đồ vào ngày cuối tuần ạ", "category": "other", "high": false, "urgent": false, "inc": "other:4:0", "src": "val_hard"}
+{"text": "Nho BQL xu ly giup: co tieng cai va am i moi dem tai Can doi dien 2074 tu toi qua", "category": "noise", "high": false, "urgent": false, "inc": "noise:4:3", "src": "val_hard"}
+{"text": "Minh o block C, muon gop y ve thai do phuc vu a", "category": "other", "high": false, "urgent": false, "inc": "other:7:4", "src": "val_hard"}
+{"text": "Minh o day lau roi ma chua gap vu nay. Cau thang bo tang 22 o cam bi long, cam sac cu rot ra tu toi qua", "category": "electric", "high": false, "urgent": false, "inc": "electric:6:3", "src": "val_hard"}
+{"text": "Minh o day lau roi ma chua gap vu nay. Nha bep can C707 cau dao cu nhay lien tuc tu toi qua", "category": "electric", "high": false, "urgent": false, "inc": "electric:3:5", "src": "val_hard"}
+{"text": "Kinh gui BQL, Can doi dien 1814 nuoi cho sua lien tuc ca ngay. Xin cam on", "category": "noise", "high": false, "urgent": false, "inc": "noise:8:3", "src": "val_hard"}
+{"text": "camear bi hogn k co hinh hon 3 roi (cong chinh block a)", "category": "security", "high": false, "urgent": false, "inc": "security:2:0", "src": "val_hard"}
+{"text": "Cho e hỏi, Chủ hộ căn B1417 muốn góp ý về thái độ phục vụ", "category": "other", "high": false, "urgent": false, "inc": "other:7:2", "src": "val_hard"}
+{"text": "Cho em phan anh voi a, San choi block C co mui hoi kho chiu", "category": "cleaning", "high": false, "urgent": false, "inc": "cleaning:2:5", "src": "val_hard"}
+{"text": "xe bi mat guong chieu hau khi de o ham tu toi qua (Khu gui xe ngoai troi)", "category": "parking", "high": true, "urgent": false, "inc": "parking:7:3", "src": "val_hard"}
+{"text": "Nhờ BQL hỗ trợ: Căn 689 xin đăng ký lịch chuyển đồ vào ngày cuối tuần từ sáng nay", "category": "other", "high": false, "urgent": false, "inc": "other:4:5", "src": "val_hard"}
+{"text": "nhờ bql xử lý giúp: xe bị mất gương chiếu hậu khi để ở hầm tại cổng vào hầm block c", "category": "parking", "high": true, "urgent": false, "inc": "parking:7:4", "src": "val_hard"}
+{"text": "Kinh gui ban qan ly, Khu giat phoi tang 2 cong thot nuoc bi tac tu hom thu hai. Xin cam on", "category": "water", "high": false, "urgent": false, "inc": "water:6:6", "src": "val_hard"}
+{"text": "Hom nay Can ho B1180 cong that nuoc bi tac ai biet cach xu ly ko", "category": "water", "high": false, "urgent": false, "inc": "water:6:0", "src": "val_hard"}
+{"text": "có tiếng cãi vã ầm ĩ mỗi đêm từ cuối tuần Nhà dưới tng 21", "category": "noise", "high": false, "urgent": false, "inc": "noise:4:4", "src": "val_hard"}
+{"text": "bị kẹt giữa các t, có ngờưi bên trong ngay lúc này (Thang số 1 tầg 4)", "category": "elevator", "high": true, "urgent": true, "inc": "elevator:0:6", "src": "val_hard"}
+{"text": "Cho em phan anh voi a, Snh toa A camera bi hong ko co hinh tu cuuuoi tuan", "category": "security", "high": false, "urgent": false, "inc": "security:2:2", "src": "val_hard"}
+{"text": "Cho em phản ánh với ạ, Thang số 3 tòa A nút bấm gọi tầng bị liệt mấy ngày nay", "category": "elevator", "high": false, "urgent": false, "inc": "elevator:4:1", "src": "val_hard"}
+{"text": "Hôm nay Bãi xe máy block A xe không còn gương chiếu hậu khi để ở hầm, ai biết cách xử lý không", "category": "parking", "high": true, "urgent": false, "inc": "parking:7:2", "src": "val_hard"}
+{"text": "cho em phản ánh ạ, căn hộ b261 nưcớ ngập đầy sàn do ống bị bục hơn 3 ngày rồi", "category": "water", "high": true, "urgent": true, "inc": "water:11:0", "src": "val_hard"}
+{"text": "Hom nay Bai xe khach toa A xe ko con gung chieu hau khi de o ham, ai cach xu ly kohng", "category": "parking", "high": true, "urgent": false, "inc": "parking:7:7", "src": "val_hard"}
+{"text": "Cho em phan anh voi a, Khu gui xe ngoai troi xe bi mat guong chieu hau khi de o ham", "category": "parking", "high": true, "urgent": false, "inc": "parking:7:3", "src": "val_hard"}
+{"text": "nhờ bql xử lý giúp: cửa chính tầng hầm không đóng tại cửa thoát hiểm tầng 17 mấy ngày nay", "category": "security", "high": true, "urgent": false, "inc": "security:3:6", "src": "val_hard"}
+{"text": "Cho em hỏi, Em là cư dân căn C2061, xin xác nhận cư trú để làm giấy tờ", "category": "other", "high": false, "urgent": false, "inc": "other:8:6", "src": "val_hard"}
+{"text": "Mình ở đây lâu rồi mà chưa gặp vụ này. Căn hộ B425 cống thoát nước bị tắc từ hôm thứ hai", "category": "water", "high": false, "urgent": false, "inc": "water:6:0", "src": "val_hard"}
+{"text": "phong sinh hoat chung bi bi loi khoa tu cuoi tuan (cua so tagn 15 block c)", "category": "facility", "high": false, "urgent": false, "inc": "facility:12:5", "src": "val_hard"}
+{"text": "thng rac bi do, nuoc rac chay ra san nagy luc nay (cau thang bo t 13)", "category": "cleaning", "high": false, "urgent": false, "inc": "cleaning:4:3", "src": "val_hard"}
+{"text": "chỗ sạc xe điện bị chẳng dùng được ngay lúc này (Khu gửi xe ngoài trời)", "category": "parking", "high": false, "urgent": false, "inc": "parking:10:3", "src": "val_hard"}
+{"text": "Cho em hoi, Em o can 2268, xin dang ky lich chuyen do vao ngay cuoi tuan", "category": "other", "high": false, "urgent": false, "inc": "other:4:0", "src": "val_hard"}
+{"text": "bị kẹt giữa các tầng, có người bên trong từ tối qua (Thang số 1 tầng 30)", "category": "elevator", "high": true, "urgent": true, "inc": "elevator:0:6", "src": "val_hard"}
+{"text": "Hôm nay Phògn gym tầng 28 sân chơi trẻ em có thiết bị gãy, nguy hiểm, ai biết cách xử lý k", "category": "facility", "high": true, "urgent": false, "inc": "facility:7:1", "src": "val_hard"}
+{"text": "Kihn gui ban qan ly, Cong phu phia sau mat sach xe dap de o sanh tu sang nay. Xin caam on", "category": "security", "high": true, "urgent": false, "inc": "security:5:3", "src": "val_hard"}
+{"text": "Cho em phản ánh với ạ, Phòng gym tầng 13 sân chơi trẻ em có thiết bị gãy, nguy hiểm từ hôm thứ hai", "category": "facility", "high": true, "urgent": false, "inc": "facility:7:1", "src": "val_hard"}
+{"text": "Cho em phản ánh với ạ, Khu vực tầng hầm 3 không còn xe đạp để ở sảnh ngay lúc này", "category": "security", "high": true, "urgent": false, "inc": "security:5:4", "src": "val_hard"}
+{"text": "hôm nay căn 123 block a nước ngập đầy sàn do ống bị bục, ai biết cách xử lý không", "category": "water", "high": true, "urgent": true, "inc": "water:11:7", "src": "val_hard"}
+{"text": "Cho em hỏi, Căn 1384 xin đăng ký lịch chuyển đồ vào ngày cuối tuần", "category": "other", "high": false, "urgent": false, "inc": "other:4:5", "src": "val_hard"}
+{"text": "nhờ bql lý giúp: gạch lát bị bnog và nứt tại phòng gym t 5 từ hôm thứ hai", "category": "facility", "high": false, "urgent": false, "inc": "facility:10:1", "src": "val_hard"}
+{"text": "điện yếu, bóng đèn sáng mờ mấy ngày nay (Phòng khách căn B1131)", "category": "electric", "high": false, "urgent": false, "inc": "electric:11:4", "src": "val_hard"}
+{"text": "Kính gửi ban quản lý, Khu vực sảnh block C điện yếu, bóng đèn sáng mờ hơn 3 ngày rồi. Xin cảm ơn", "category": "electric", "high": false, "urgent": false, "inc": "electric:11:6", "src": "val_hard"}
+{"text": "Nhờ BQL xử lý giúp: bị mất xe đạp để ở sảnh tại Sảnh tòa B từ hôm thứ hai", "category": "security", "high": true, "urgent": false, "inc": "security:5:2", "src": "val_hard"}
+{"text": "Minh o day lau roi ma chua gap vu nay. Cong vao ham block C xe bi mat guong chieu hau khi de o ham hon 3 ngay roi", "category": "parking", "high": true, "urgent": false, "inc": "parking:7:4", "src": "val_hard"}
+{"text": "Mình ở đây lâu rồi mà chưa gặp vụ này. Bãi xe máy block A chỗ sạc xe điện bị không dùng được hơn 3 ngày rồi", "category": "parking", "high": false, "urgent": false, "inc": "parking:10:2", "src": "val_hard"}
+{"text": "Cho em phản ánh với ạ, Căn 289 block B có tiếng cãi vã ầm ĩ mỗi đêm mấy ngày nay", "category": "noise", "high": false, "urgent": false, "inc": "noise:4:6", "src": "val_hard"}
+{"text": "Cho em phan anh vs a, Tang may block A nut bam goi t bi liet", "category": "elevator", "high": false, "urgent": false, "inc": "elevator:4:0", "src": "val_hard"}
+{"text": "tay vịn cầu thag bị lung lay từ hôm thứ hai Hồ bơi t 21", "category": "facility", "high": true, "urgent": false, "inc": "facility:5:0", "src": "val_hard"}
+{"text": "kinh gui ban qan ly, thang cho hang block c bi ket giua cac tang, co nguoi ben trong tu sang nay. xin cam on", "category": "elevator", "high": true, "urgent": true, "inc": "elevator:0:3", "src": "val_hard"}
+{"text": "Nhờ BQL xử lý giúp: có mùi hôi khó chịu tại Khu vực sảnh block B", "category": "cleaning", "high": false, "urgent": false, "inc": "cleaning:2:1", "src": "val_hard"}
+{"text": "nút bấm gọi t bị liệt từ tối qua (Thang số 2 tầng 27)", "category": "elevator", "high": false, "urgent": false, "inc": "elevator:4:6", "src": "val_hard"}
+{"text": "Cho em phản ánh vs ạ, Phòng họp cư dân tầng 13 sân chơi trẻ có thitế bị gãy, dễ gây tai nạn", "category": "facility", "high": true, "urgent": false, "inc": "facility:7:8", "src": "val_hard"}
+{"text": "Mình ở đây lâu rồi mà chx gặp vụ này. bên cạnh căn 1120 tiếg máy móc hoạt động ồn sut đêm từ sáng nay", "category": "noise", "high": false, "urgent": false, "inc": "noise:7:7", "src": "val_hard"}
+{"text": "san choi tre em co thiet bi gay, nguy hiem ngay luc nay (Cua so tang 29 block A)", "category": "facility", "high": true, "urgent": false, "inc": "facility:7:5", "src": "val_hard"}
+{"text": "kính gửi ban quản lý, bãi xe máy block c chỗ sạc xe điện bị không dùng được từ cuối tuần. xin cảm ơn", "category": "parking", "high": false, "urgent": false, "inc": "parking:10:2", "src": "val_hard"}
+{"text": "Mình ở đây lâu rồi mà chưa gặp vụ này. Hành lang tầng 12 phòng sinh hoạt chung bị cẳng dùng được khóa từ tối qua", "category": "facility", "high": false, "urgent": false, "inc": "facility:12:7", "src": "val_hard"}
+{"text": "gạch lát bị bong và nứt ngya lúc nàyy phòng gym tnầg 4", "category": "facility", "high": false, "urgent": false, "inc": "facility:10:1", "src": "val_hard"}
+{"text": "Hom nay San coi block C co niheu gian va chuot hoat dong, ai biet cach xu ly hok", "category": "cleaning", "high": true, "urgent": false, "inc": "cleaning:3:5", "src": "val_hard"}
+{"text": "mình ở đây lâu rồi mà chưa gặp vụ này. căn đối diện 1177 có tiếng cãi vã ầm ĩ mỗi đêm hơn 3 ngày rồi", "category": "noise", "high": false, "urgent": false, "inc": "noise:4:3", "src": "val_hard"}
+{"text": "Nho BQL ho tro: Gia dinh em o tagn 26 muon gop y ve thai do phuc vu ngay luc nay", "category": "other", "high": false, "urgent": false, "inc": "other:7:3", "src": "val_hard"}
+{"text": "Kính gửi ban quản lý, Căn hộ A1323 ổ cắm bị lỏng, cắm sạc cứ rớt ra hơn 3 ngày rồi. Xin cảm ơn", "category": "electric", "high": false, "urgent": false, "inc": "electric:6:0", "src": "val_hard"}
+{"text": "Cho e phản ánh với ạ, Thang máy tầgn 30 dừng sai tầng liiin tục từ tối qua", "category": "elevator", "high": false, "urgent": false, "inc": "elevator:5:2", "src": "val_hard"}
+{"text": "cho em phn anh vs a, can doi dien 2509 nuoi cho sua lien tuc ca ngay", "category": "noise", "high": false, "urgent": false, "inc": "noise:8:3", "src": "val_hard"}
+{"text": "Chủ hộ căn B954 xin đăng ký lịch chuyển đồ vào ngày cuối tuần ạ", "category": "other", "high": false, "urgent": false, "inc": "other:4:2", "src": "val_hard"}
+{"text": "noi cho sua suot ca ngya tu sang nay (phong ben canh can 1140)", "category": "noise", "high": false, "urgent": false, "inc": "noise:8:7", "src": "val_hard"}
+{"text": "cống thoát nước bị tắc từ tối qua (Ban công căn C1876)", "category": "water", "high": false, "urgent": false, "inc": "water:6:4", "src": "val_hard"}
+{"text": "cho em phn anh voi a, cho dau o to so 2027 xe khong con guong chieu hau khi de o ham tu sang nay", "category": "parking", "high": true, "urgent": false, "inc": "parking:7:5", "src": "val_hard"}
+{"text": "Hôm nay Cầu thang bộ tầng 20 ổ cắm bị lỏng, cắm sạc cứ rớt ra, ai biết cách xử lý ko", "category": "electric", "high": false, "urgent": false, "inc": "electric:6:3", "src": "val_hard"}
+{"text": "Cho em phan anh voi a, Cau thang bo tang 9 cau dao cu nhay hoai tu sang nay", "category": "electric", "high": false, "urgent": false, "inc": "electric:3:3", "src": "val_hard"}
+{"text": "Cho em phan anh voi a, Can tren dau nha em tang 23 tieng may moc hoat dong on suot dem", "category": "noise", "high": false, "urgent": false, "inc": "noise:7:1", "src": "val_hard"}
+{"text": "máy nước nóng không hoạt động ngay lúc này (Căn 811 block A)", "category": "water", "high": false, "urgent": false, "inc": "water:7:7", "src": "val_hard"}
+{"text": "Kính gửi BQL, Khu để rác tầgn hầm 2 có mùi khó chịu ngay lúc này. Xin cảm ơn", "category": "cleaning", "high": false, "urgent": false, "inc": "cleaning:2:4", "src": "val_hard"}
+{"text": "Minh o day lau roi ma chua gap vu nay. Phong tam nha em o 1378 may nuoc nong khong hoat dong may ngay nay", "category": "water", "high": false, "urgent": false, "inc": "water:7:5", "src": "val_hard"}
+{"text": "Kinh gui BQL Cong ham blcok A xe khong con guong chieu hau khi de o ham Xin cam on", "category": "parking", "high": true, "urgent": false, "inc": "parking:7:4", "src": "val_hard"}
+{"text": "Cho em hoi, Can 1429 xin xac nhan cu tru de lam giay to", "category": "other", "high": false, "urgent": false, "inc": "other:8:5", "src": "val_hard"}
+{"text": "Hôm nay Cửa thoát himể tầng 17 bị mất xe đạp để ở sảnh ai biết cách xử lý không", "category": "security", "high": true, "urgent": false, "inc": "security:5:6", "src": "val_hard"}
+{"text": "Kinh gui ban quan ly, Ham 1 toa B xe mat sach guong chieu hau khi de o ham tu cuoi tuan. Xin cam on", "category": "parking", "high": true, "urgent": false, "inc": "parking:7:6", "src": "val_hard"}
+{"text": "Nho BQL xu ly giup: camera bi hong khong co hinh tai Cua thoat hime tang 21", "category": "security", "high": false, "urgent": false, "inc": "security:2:6", "src": "val_hard"}
+{"text": "Kinh gui ban quan ly, Can doi dien 946 co tieng cai va am i moi dem may ngay nay. Xin cam on", "category": "noise", "high": false, "urgent": false, "inc": "noise:4:3", "src": "val_hard"}
+{"text": "Cho em phan anh voi a, Can doi dien 791 tieng may moc hoat dong on suot dem tu hom thu hai", "category": "noise", "high": false, "urgent": false, "inc": "noise:7:3", "src": "val_hard"}
+{"text": "Nhờ BQL xử lý giúp: bị kẹt giữa các tầng, có nưgời bên trong tại Thang chở hàng block A từ hôm thứ hai", "category": "elevator", "high": true, "urgent": true, "inc": "elevator:0:3", "src": "val_hard"}
+{"text": "Cho em phản ánh với ạ, Cửa số tầng 21 block C tay vịn cầu thang bị lung lay", "category": "facility", "high": true, "urgent": false, "inc": "facility:5:5", "src": "val_hard"}
+{"text": "Minh o day lau roi ma chua gap vu nay. Sanh toa B cua chinh tang ham hong dong tu sang nay", "category": "security", "high": true, "urgent": false, "inc": "security:3:2", "src": "val_hard"}
+{"text": "xe bị mất gương chiếu hậu khi để ở hầm (Bãi xe khách tòa B)", "category": "parking", "high": true, "urgent": false, "inc": "parking:7:7", "src": "val_hard"}
+{"text": "Hôm nay Khu sân chơi block A tiếng máy móc hoạt động ồn suốt đêm, ai biết cách xử lý không", "category": "noise", "high": false, "urgent": false, "inc": "noise:7:5", "src": "val_hard"}
+{"text": "Cho em hỏi, Gia đình em ở tầng 22 xin đăng ký lịch chuyển đồ vào ngày cuối tuần", "category": "other", "high": false, "urgent": false, "inc": "other:4:3", "src": "val_hard"}

@@ -1,8 +1,11 @@
 {
   "meta": {
     "seed": 7,
-    "train_n": 1458,
-    "val_n": 216,
+    "protocol": "v2: selection on val_hard only, refit on train+val_hard, test only scored",
+    "train_n": 1728,
+    "train_n_selection": 1189,
+    "val_n": 270,
+    "val_old_n": 216,
     "test_n": 273,
     "dedup": {
       "e5_cosine_threshold": 0.96,
@@ -15,6 +18,7 @@
         "ds6": 0
       }
     },
+    "human_test_n": 0,
     "train_sources": {
       "synthetic": 1242,
       "ds6": 216
@@ -27,152 +31,21 @@
     "warning": "Synthetic/agent-written data: numbers show relative model quality, not real-world accuracy."
   },
   "category": {
-    "tfidf_lr": {
-      "C": 1,
-      "synthetic_val": {
-        "n": 216,
-        "accuracy": 1.0,
-        "macro_f1": 1.0,
-        "per_class_f1": {
-          "electric": 1.0,
-          "water": 1.0,
-          "elevator": 1.0,
-          "security": 1.0,
-          "cleaning": 1.0,
-          "noise": 1.0,
-          "parking": 1.0,
-          "facility": 1.0,
-          "other": 1.0
-        },
-        "confusion_matrix": {
-          "labels": [
-            "electric",
-            "water",
-            "elevator",
-            "security",
-            "cleaning",
-            "noise",
-            "parking",
-            "facility",
-            "other"
-          ],
-          "rows_true_cols_pred": [
-            [
-              24,
-              0,
-              0,
-              0,
-              0,
-              0,
-              0,
-              0,
-              0
-            ],
-            [
-              0,
-              24,
-              0,
-              0,
-              0,
-              0,
-              0,
-              0,
-              0
-            ],
-            [
-              0,
-              0,
-              24,
-              0,
-              0,
-              0,
-              0,
-              0,
-              0
-            ],
-            [
-              0,
-              0,
-              0,
-              24,
-              0,
-              0,
-              0,
-              0,
-              0
-            ],
-            [
-              0,
-              0,
-              0,
-              0,
-              24,
-              0,
-              0,
-              0,
-              0
-            ],
-            [
-              0,
-              0,
-              0,
-              0,
-              0,
-              24,
-              0,
-              0,
-              0
-            ],
-            [
-              0,
-              0,
-              0,
-              0,
-              0,
-              0,
-              24,
-              0,
-              0
-            ],
-            [
-              0,
-              0,
-              0,
-              0,
-              0,
-              0,
-              0,
-              24,
-              0
-            ],
-            [
-              0,
-              0,
-              0,
-              0,
-              0,
-              0,
-              0,
-              0,
-              24
-            ]
-          ]
-        }
-      },
+    "served_mix": {
       "test_all": {
         "n": 273,
-        "accuracy": 0.8059,
-        "macro_f1": 0.8009,
+        "accuracy": 0.8278,
+        "macro_f1": 0.8251,
         "per_class_f1": {
-          "electric": 0.906,
-          "water": 0.853,
-          "elevator": 0.889,
-          "security": 0.689,
-          "cleaning": 0.653,
-          "noise": 0.9,
+          "electric": 0.921,
+          "water": 0.862,
+          "elevator": 0.903,
+          "security": 0.73,
+          "cleaning": 0.692,
+          "noise": 0.933,
           "parking": 0.82,
-          "facility": 0.724,
-          "other": 0.774
+          "facility": 0.746,
+          "other": 0.82
         },
         "confusion_matrix": {
           "labels": [
@@ -200,14 +73,14 @@
             ],
             [
               0,
-              29,
+              28,
               0,
               1,
               0,
               0,
               0,
               0,
-              0
+              1
             ],
             [
               0,
@@ -221,23 +94,333 @@
               1
             ],
             [
-              1,
               0,
-              3,
-              21,
-              1,
+              0,
+              2,
+              23,
+              2,
               1,
               0,
               2,
+              0
+            ],
+            [
+              0,
+              6,
+              1,
+              1,
+              18,
+              0,
+              1,
+              3,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              1,
+              0,
+              28,
+              0,
+              0,
               1
             ],
             [
               0,
-              7,
+              0,
+              0,
+              3,
+              0,
+              0,
+              25,
+              0,
+              2
+            ],
+            [
               1,
               1,
-              16,
               1,
+              3,
+              1,
+              0,
+              2,
+              22,
+              0
+            ],
+            [
+              1,
+              0,
+              0,
+              1,
+              1,
+              0,
+              1,
+              1,
+              25
+            ]
+          ]
+        }
+      },
+      "test_agent_written": {
+        "n": 183,
+        "accuracy": 0.8033,
+        "macro_f1": 0.8013,
+        "per_class_f1": {
+          "electric": 0.884,
+          "water": 0.837,
+          "elevator": 0.9,
+          "security": 0.698,
+          "cleaning": 0.706,
+          "noise": 0.9,
+          "parking": 0.769,
+          "facility": 0.7,
+          "other": 0.818
+        }
+      },
+      "test_ds6": {
+        "n": 90,
+        "accuracy": 0.8778,
+        "macro_f1": 0.8733,
+        "per_class_f1": {
+          "electric": 1.0,
+          "water": 0.909,
+          "elevator": 0.909,
+          "security": 0.8,
+          "cleaning": 0.667,
+          "noise": 1.0,
+          "parking": 0.909,
+          "facility": 0.842,
+          "other": 0.824
+        }
+      },
+      "val_hard": {
+        "n": 270,
+        "accuracy": 0.8815,
+        "macro_f1": 0.8754,
+        "per_class_f1": {
+          "electric": 0.933,
+          "water": 0.947,
+          "elevator": 0.933,
+          "security": 0.652,
+          "cleaning": 0.853,
+          "noise": 0.846,
+          "parking": 0.87,
+          "facility": 0.921,
+          "other": 0.923
+        },
+        "confusion_matrix": {
+          "labels": [
+            "electric",
+            "water",
+            "elevator",
+            "security",
+            "cleaning",
+            "noise",
+            "parking",
+            "facility",
+            "other"
+          ],
+          "rows_true_cols_pred": [
+            [
+              28,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              27,
+              1,
+              0,
+              2,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              28,
+              0,
+              2,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              15,
+              3,
+              0,
+              9,
+              3,
+              0
+            ],
+            [
+              0,
+              0,
+              1,
+              0,
+              29,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              2,
+              0,
+              0,
+              0,
+              1,
+              22,
+              0,
+              0,
+              5
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              30,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              29,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              30
+            ]
+          ]
+        }
+      },
+      "old_val_templates_seen_in_train": {
+        "n": 216,
+        "accuracy": 0.9907,
+        "macro_f1": 0.9906,
+        "per_class_f1": {
+          "electric": 1.0,
+          "water": 1.0,
+          "elevator": 1.0,
+          "security": 0.957,
+          "cleaning": 1.0,
+          "noise": 1.0,
+          "parking": 0.98,
+          "facility": 0.98,
+          "other": 1.0
+        }
+      }
+    },
+    "tfidf_lr": {
+      "test_all": {
+        "n": 273,
+        "accuracy": 0.8205,
+        "macro_f1": 0.8188,
+        "per_class_f1": {
+          "electric": 0.921,
+          "water": 0.862,
+          "elevator": 0.903,
+          "security": 0.719,
+          "cleaning": 0.717,
+          "noise": 0.915,
+          "parking": 0.8,
+          "facility": 0.746,
+          "other": 0.787
+        },
+        "confusion_matrix": {
+          "labels": [
+            "electric",
+            "water",
+            "elevator",
+            "security",
+            "cleaning",
+            "noise",
+            "parking",
+            "facility",
+            "other"
+          ],
+          "rows_true_cols_pred": [
+            [
+              29,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2,
+              0,
+              1
+            ],
+            [
+              0,
+              28,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              1
+            ],
+            [
+              0,
+              0,
+              28,
+              0,
+              0,
+              1,
+              0,
+              0,
+              1
+            ],
+            [
+              0,
+              0,
+              2,
+              23,
+              2,
+              1,
+              0,
+              2,
+              0
+            ],
+            [
+              0,
+              5,
+              1,
+              1,
+              19,
+              0,
               1,
               3,
               0
@@ -257,22 +440,22 @@
               0,
               0,
               0,
-              1,
+              3,
               0,
               0,
-              25,
+              24,
               0,
-              4
+              3
             ],
             [
               1,
               1,
               1,
-              4,
+              3,
               1,
               0,
               2,
-              21,
+              22,
               0
             ],
             [
@@ -291,53 +474,50 @@
       },
       "test_agent_written": {
         "n": 183,
-        "accuracy": 0.7923,
-        "macro_f1": 0.786,
+        "accuracy": 0.7978,
+        "macro_f1": 0.7968,
         "per_class_f1": {
-          "electric": 0.864,
-          "water": 0.844,
+          "electric": 0.884,
+          "water": 0.837,
           "elevator": 0.9,
-          "security": 0.667,
-          "cleaning": 0.625,
-          "noise": 0.905,
-          "parking": 0.769,
+          "security": 0.698,
+          "cleaning": 0.743,
+          "noise": 0.9,
+          "parking": 0.737,
           "facility": 0.7,
-          "other": 0.8
+          "other": 0.773
         }
       },
       "test_ds6": {
         "n": 90,
-        "accuracy": 0.8333,
-        "macro_f1": 0.8282,
+        "accuracy": 0.8667,
+        "macro_f1": 0.8632,
         "per_class_f1": {
           "electric": 1.0,
-          "water": 0.87,
-          "elevator": 0.87,
-          "security": 0.727,
-          "cleaning": 0.706,
-          "noise": 0.889,
+          "water": 0.909,
+          "elevator": 0.909,
+          "security": 0.762,
+          "cleaning": 0.667,
+          "noise": 0.947,
           "parking": 0.909,
-          "facility": 0.778,
-          "other": 0.706
+          "facility": 0.842,
+          "other": 0.824
         }
-      }
-    },
-    "e5_lr": {
-      "C": 300,
-      "synthetic_val": {
-        "n": 216,
-        "accuracy": 0.9306,
-        "macro_f1": 0.9306,
+      },
+      "val_hard": {
+        "n": 270,
+        "accuracy": 0.8778,
+        "macro_f1": 0.8718,
         "per_class_f1": {
-          "electric": 0.833,
-          "water": 0.979,
-          "elevator": 0.979,
-          "security": 0.864,
-          "cleaning": 0.958,
-          "noise": 0.885,
-          "parking": 0.98,
-          "facility": 0.92,
-          "other": 0.979
+          "electric": 0.915,
+          "water": 0.947,
+          "elevator": 0.933,
+          "security": 0.652,
+          "cleaning": 0.853,
+          "noise": 0.846,
+          "parking": 0.87,
+          "facility": 0.921,
+          "other": 0.909
         },
         "confusion_matrix": {
           "labels": [
@@ -353,23 +533,23 @@
           ],
           "rows_true_cols_pred": [
             [
-              20,
+              27,
               0,
               0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              27,
               1,
               0,
               2,
               0,
-              1,
-              0
-            ],
-            [
-              1,
-              23,
-              0,
-              0,
-              0,
-              0,
               0,
               0,
               0
@@ -377,67 +557,67 @@
             [
               0,
               0,
-              23,
+              28,
               0,
-              0,
-              1,
-              0,
-              0,
-              0
-            ],
-            [
-              1,
-              0,
-              0,
-              19,
-              1,
-              0,
-              1,
               2,
-              0
-            ],
-            [
-              1,
-              0,
-              0,
-              0,
-              23,
               0,
               0,
               0,
               0
             ],
             [
-              1,
               0,
               0,
               0,
+              15,
+              3,
               0,
-              23,
-              0,
-              0,
+              9,
+              3,
               0
             ],
             [
-              0,
-              0,
-              0,
-              0,
-              0,
-              0,
-              24,
-              0,
-              0
-            ],
-            [
-              0,
-              0,
-              0,
               0,
               0,
               1,
               0,
-              23,
+              29,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              2,
+              0,
+              0,
+              0,
+              1,
+              22,
+              0,
+              0,
+              5
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              30,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              29,
               0
             ],
             [
@@ -446,28 +626,46 @@
               0,
               0,
               0,
-              1,
               0,
               0,
-              23
+              0,
+              30
             ]
           ]
         }
       },
+      "old_val_templates_seen_in_train": {
+        "n": 216,
+        "accuracy": 0.9907,
+        "macro_f1": 0.9906,
+        "per_class_f1": {
+          "electric": 1.0,
+          "water": 1.0,
+          "elevator": 1.0,
+          "security": 0.957,
+          "cleaning": 1.0,
+          "noise": 1.0,
+          "parking": 0.98,
+          "facility": 0.98,
+          "other": 1.0
+        }
+      }
+    },
+    "e5_lr": {
       "test_all": {
         "n": 273,
-        "accuracy": 0.7656,
-        "macro_f1": 0.7651,
+        "accuracy": 0.7839,
+        "macro_f1": 0.784,
         "per_class_f1": {
-          "electric": 0.794,
-          "water": 0.793,
-          "elevator": 0.794,
-          "security": 0.678,
-          "cleaning": 0.764,
-          "noise": 0.759,
-          "parking": 0.82,
-          "facility": 0.71,
-          "other": 0.776
+          "electric": 0.812,
+          "water": 0.821,
+          "elevator": 0.8,
+          "security": 0.737,
+          "cleaning": 0.767,
+          "noise": 0.828,
+          "parking": 0.814,
+          "facility": 0.677,
+          "other": 0.8
         },
         "confusion_matrix": {
           "labels": [
@@ -483,21 +681,21 @@
           ],
           "rows_true_cols_pred": [
             [
-              25,
-              1,
+              26,
               0,
               1,
               0,
               0,
-              2,
+              0,
+              3,
               1,
-              2
+              1
             ],
             [
               1,
               23,
-              1,
               0,
+              1,
               2,
               0,
               0,
@@ -507,44 +705,44 @@
             [
               0,
               0,
-              25,
+              26,
               0,
               1,
               1,
               0,
-              1,
-              2
-            ],
-            [
-              1,
               0,
-              3,
-              20,
-              0,
-              2,
-              0,
-              2,
               2
             ],
             [
               0,
+              0,
               3,
-              1,
-              1,
               21,
-              2,
-              0,
               1,
+              1,
+              0,
+              3,
               1
             ],
             [
+              0,
+              2,
               1,
+              0,
+              23,
               1,
+              0,
+              2,
+              1
+            ],
+            [
+              2,
               1,
               1,
               0,
-              22,
-              2,
+              0,
+              24,
+              0,
               1,
               1
             ],
@@ -553,21 +751,21 @@
               0,
               0,
               4,
+              1,
               0,
-              0,
-              25,
+              24,
               0,
               1
             ],
             [
               2,
               0,
-              2,
-              1,
+              3,
               0,
               1,
+              1,
               2,
-              22,
+              21,
               1
             ],
             [
@@ -586,52 +784,50 @@
       },
       "test_agent_written": {
         "n": 183,
-        "accuracy": 0.7486,
-        "macro_f1": 0.7475,
+        "accuracy": 0.7705,
+        "macro_f1": 0.7706,
         "per_class_f1": {
           "electric": 0.837,
-          "water": 0.789,
-          "elevator": 0.75,
-          "security": 0.667,
-          "cleaning": 0.722,
-          "noise": 0.7,
-          "parking": 0.78,
-          "facility": 0.682,
-          "other": 0.8
+          "water": 0.842,
+          "elevator": 0.78,
+          "security": 0.718,
+          "cleaning": 0.75,
+          "noise": 0.769,
+          "parking": 0.769,
+          "facility": 0.651,
+          "other": 0.818
         }
       },
       "test_ds6": {
         "n": 90,
-        "accuracy": 0.8,
-        "macro_f1": 0.8006,
+        "accuracy": 0.8111,
+        "macro_f1": 0.8108,
         "per_class_f1": {
-          "electric": 0.7,
-          "water": 0.8,
-          "elevator": 0.87,
-          "security": 0.7,
-          "cleaning": 0.842,
-          "noise": 0.889,
+          "electric": 0.762,
+          "water": 0.778,
+          "elevator": 0.833,
+          "security": 0.778,
+          "cleaning": 0.8,
+          "noise": 0.947,
           "parking": 0.9,
-          "facility": 0.778,
-          "other": 0.727
+          "facility": 0.737,
+          "other": 0.762
         }
-      }
-    },
-    "ensemble_tfidf_e5": {
-      "test_all": {
-        "n": 273,
-        "accuracy": 0.8132,
-        "macro_f1": 0.8134,
+      },
+      "val_hard": {
+        "n": 270,
+        "accuracy": 0.7111,
+        "macro_f1": 0.7064,
         "per_class_f1": {
-          "electric": 0.812,
-          "water": 0.847,
-          "elevator": 0.871,
-          "security": 0.737,
-          "cleaning": 0.821,
-          "noise": 0.881,
-          "parking": 0.82,
-          "facility": 0.754,
-          "other": 0.776
+          "electric": 0.742,
+          "water": 0.778,
+          "elevator": 0.807,
+          "security": 0.414,
+          "cleaning": 0.586,
+          "noise": 0.667,
+          "parking": 0.829,
+          "facility": 0.735,
+          "other": 0.8
         },
         "confusion_matrix": {
           "labels": [
@@ -647,107 +843,166 @@
           ],
           "rows_true_cols_pred": [
             [
-              26,
+              23,
+              0,
+              0,
               1,
-              0,
-              0,
-              0,
-              0,
+              2,
               2,
               1,
-              2
+              1,
+              0
             ],
             [
-              1,
-              25,
-              0,
-              0,
-              2,
-              0,
-              0,
-              1,
-              1
-            ],
-            [
-              0,
-              0,
-              27,
-              0,
-              0,
-              1,
-              0,
-              0,
-              2
-            ],
-            [
-              1,
-              0,
               3,
               21,
               0,
+              2,
+              0,
+              0,
+              0,
+              1,
+              3
+            ],
+            [
+              0,
+              0,
+              23,
+              5,
+              0,
+              0,
+              0,
+              2,
+              0
+            ],
+            [
+              1,
+              1,
+              1,
+              12,
               1,
               0,
+              9,
+              4,
+              1
+            ],
+            [
+              0,
+              0,
+              3,
+              5,
+              17,
+              0,
+              0,
+              3,
+              2
+            ],
+            [
+              2,
+              2,
+              0,
+              1,
+              4,
+              16,
+              1,
               2,
               2
             ],
             [
-              0,
-              2,
-              1,
-              1,
-              23,
-              1,
-              0,
-              1,
-              1
-            ],
-            [
               1,
               0,
               0,
               0,
               0,
-              26,
-              1,
-              1,
-              1
+              0,
+              29,
+              0,
+              0
             ],
             [
               0,
               0,
               0,
-              4,
+              1,
+              3,
               0,
               0,
               25,
-              0,
               1
             ],
             [
-              3,
+              2,
               0,
-              1,
-              0,
-              0,
-              0,
-              3,
-              23,
-              1
-            ],
-            [
-              0,
-              1,
               0,
               1,
               1,
               0,
               0,
-              1,
+              0,
               26
             ]
           ]
         }
+      },
+      "old_val_templates_seen_in_train": {
+        "n": 216,
+        "accuracy": 0.8935,
+        "macro_f1": 0.8937,
+        "per_class_f1": {
+          "electric": 0.816,
+          "water": 0.837,
+          "elevator": 0.958,
+          "security": 0.816,
+          "cleaning": 0.957,
+          "noise": 0.913,
+          "parking": 0.939,
+          "facility": 0.868,
+          "other": 0.939
+        }
       }
+    }
+  },
+  "category_selection": {
+    "validation_set": "val_hard",
+    "val_n": 270,
+    "train_n_for_selection": 1189,
+    "tfidf_lr_macro_f1_by_C": {
+      "1": 0.8599,
+      "3": 0.8678,
+      "10": 0.8741,
+      "30": 0.8802,
+      "100": 0.8798,
+      "300": 0.8546
+    },
+    "e5_lr_macro_f1_by_C": {
+      "1": 0.6451,
+      "3": 0.6672,
+      "10": 0.689,
+      "30": 0.7064,
+      "100": 0.6807,
+      "300": 0.6852,
+      "1000": 0.6657
+    },
+    "chosen_C_tfidf": 30,
+    "chosen_C_e5": 30,
+    "mix_macro_f1_by_w_tfidf": {
+      "0.0": 0.7064,
+      "0.1": 0.7391,
+      "0.2": 0.7619,
+      "0.3": 0.7916,
+      "0.4": 0.8433,
+      "0.5": 0.866,
+      "0.6": 0.873,
+      "0.7": 0.8732,
+      "0.8": 0.8727,
+      "0.9": 0.8754,
+      "1.0": 0.8718
+    },
+    "chosen_w_tfidf": 0.9,
+    "val_macro_f1_at_chosen": {
+      "tfidf_lr": 0.8718,
+      "e5_lr": 0.7064,
+      "mix": 0.8754
     }
   },
   "feedback_knn": {
@@ -755,30 +1010,30 @@
       "0": {
         "corrected": 0,
         "retyped_corrected_sentences_correct": 0.0,
-        "other_wrong_sentences_correct": 0.0781
+        "other_wrong_sentences_correct": 0.1277
       },
       "5": {
         "corrected": 5,
-        "retyped_corrected_sentences_correct": 1.0,
-        "other_wrong_sentences_correct": 0.0678
+        "retyped_corrected_sentences_correct": 0.6,
+        "other_wrong_sentences_correct": 0.0714
       },
       "10": {
         "corrected": 10,
         "retyped_corrected_sentences_correct": 0.8,
-        "other_wrong_sentences_correct": 0.1111
+        "other_wrong_sentences_correct": 0.0541
       },
       "20": {
         "corrected": 20,
-        "retyped_corrected_sentences_correct": 0.75,
-        "other_wrong_sentences_correct": 0.0455
+        "retyped_corrected_sentences_correct": 0.9,
+        "other_wrong_sentences_correct": 0.0
       },
       "40": {
         "corrected": 40,
         "retyped_corrected_sentences_correct": 0.775,
-        "other_wrong_sentences_correct": 0.1667
+        "other_wrong_sentences_correct": 0.0
       }
     },
-    "protocol": "corrections drawn from LR errors in one random half of the test set, scored on the other half; mean/std over repeats",
+    "protocol": "corrections drawn from the served model's errors in one random half of the test set, scored on the other half; mean/std over repeats",
     "repeats": 20,
     "knn": {
       "k": 3,
@@ -788,202 +1043,866 @@
     },
     "macro_f1_by_corrections": {
       "0": {
-        "mean": 0.7668,
-        "std": 0.0297
+        "mean": 0.8287,
+        "std": 0.0271
       },
       "5": {
-        "mean": 0.765,
-        "std": 0.0311
+        "mean": 0.8254,
+        "std": 0.0304
       },
       "10": {
-        "mean": 0.7686,
-        "std": 0.0334
+        "mean": 0.8255,
+        "std": 0.0321
       },
       "20": {
-        "mean": 0.7686,
-        "std": 0.0317
+        "mean": 0.8235,
+        "std": 0.0326
       },
       "40": {
-        "mean": 0.7685,
-        "std": 0.0257
+        "mean": 0.823,
+        "std": 0.0311
       }
     }
   },
+  "urgent_rules_source": {
+    "file": "apps/api/src/modules/ai/gateway/keyword-baseline.ts",
+    "phrases": [
+      "cháy",
+      "khói",
+      "nổ",
+      "rò gas",
+      "mùi gas",
+      "ngập",
+      "điện giật",
+      "chập điện",
+      "kẹt trong thang",
+      "bị thương",
+      "bất tỉnh",
+      "cấp cứu",
+      "ngạt",
+      "đột quỵ"
+    ]
+  },
+  "urgent_meta": {
+    "note": "rules = URGENT_PHRASES the product already runs (urgent_hint, warning only); rules_or_* = rule OR model score >= threshold chosen on val_hard by F2",
+    "served_in_node": false
+  },
   "urgent": {
     "tfidf_lr": {
-      "C": 3000,
+      "threshold_chosen_on_val": 0.1,
       "test_all": {
         "positives": 24,
-        "precision": 0.6842,
-        "recall": 0.5417,
-        "f1": 0.6047
+        "precision": 0.3443,
+        "recall": 0.875,
+        "f1": 0.4941
       }
     },
     "e5_lr": {
-      "C": 1000,
+      "threshold_chosen_on_val": 0.45,
       "test_all": {
         "positives": 24,
-        "precision": 0.3784,
-        "recall": 0.5833,
-        "f1": 0.459
-      },
-      "synthetic_val": {
-        "positives": 27,
-        "precision": 0.8846,
-        "recall": 0.8519,
-        "f1": 0.8679
-      },
-      "test_agent_written": {
-        "positives": 9,
-        "precision": 0.2778,
-        "recall": 0.5556,
-        "f1": 0.3704
-      },
-      "test_ds6": {
-        "positives": 15,
-        "precision": 0.4737,
-        "recall": 0.6,
-        "f1": 0.5294
+        "precision": 0.2794,
+        "recall": 0.7917,
+        "f1": 0.413
+      }
+    },
+    "mix": {
+      "threshold_chosen_on_val": 0.27,
+      "test_all": {
+        "positives": 24,
+        "precision": 0.3333,
+        "recall": 0.9583,
+        "f1": 0.4946
+      }
+    },
+    "rules": {
+      "test_all": {
+        "positives": 24,
+        "precision": 0.6667,
+        "recall": 0.5,
+        "f1": 0.5714
+      }
+    },
+    "rules_or_tfidf_lr": {
+      "test_all": {
+        "positives": 24,
+        "precision": 0.3492,
+        "recall": 0.9167,
+        "f1": 0.5057
+      }
+    },
+    "rules_or_e5_lr": {
+      "test_all": {
+        "positives": 24,
+        "precision": 0.28,
+        "recall": 0.875,
+        "f1": 0.4242
+      }
+    },
+    "rules_or_mix": {
+      "test_all": {
+        "positives": 24,
+        "precision": 0.3151,
+        "recall": 0.9583,
+        "f1": 0.4742
       }
     }
   },
   "high": {
     "tfidf_lr": {
-      "C": 300,
+      "threshold_chosen_on_val": 0.06,
       "test_all": {
         "positives": 53,
-        "precision": 0.4717,
-        "recall": 0.4717,
-        "f1": 0.4717
+        "precision": 0.3481,
+        "recall": 0.8868,
+        "f1": 0.5
       }
     },
     "e5_lr": {
-      "C": 30,
+      "threshold_chosen_on_val": 0.35,
       "test_all": {
         "positives": 53,
-        "precision": 0.4419,
-        "recall": 0.717,
-        "f1": 0.5468
-      },
-      "synthetic_val": {
-        "positives": 59,
-        "precision": 0.6133,
-        "recall": 0.7797,
-        "f1": 0.6866
-      },
-      "test_agent_written": {
-        "positives": 30,
-        "precision": 0.3818,
-        "recall": 0.7,
-        "f1": 0.4941
-      },
-      "test_ds6": {
-        "positives": 23,
-        "precision": 0.5484,
-        "recall": 0.7391,
-        "f1": 0.6296
+        "precision": 0.2585,
+        "recall": 1.0,
+        "f1": 0.4109
+      }
+    },
+    "mix": {
+      "threshold_chosen_on_val": 0.18,
+      "test_all": {
+        "positives": 53,
+        "precision": 0.2454,
+        "recall": 1.0,
+        "f1": 0.3941
       }
     }
   },
   "duplicate": {
     "tfidf_cosine": {
-      "threshold": 0.0641,
-      "val_pairs": 200,
-      "test_pairs": 200,
+      "threshold": 0.9249,
+      "precision_target_reached_on_val": true,
+      "val_pairs": 400,
+      "test_pairs": 400,
       "val": {
-        "positives": 100,
-        "precision": 0.6712,
-        "recall": 0.98,
-        "f1": 0.7967
+        "positives": 200,
+        "precision": 1.0,
+        "recall": 0.015,
+        "f1": 0.0296
       },
       "test": {
-        "positives": 100,
-        "precision": 0.625,
-        "recall": 0.95,
-        "f1": 0.754
+        "positives": 200,
+        "precision": 1.0,
+        "recall": 0.045,
+        "f1": 0.0861
       },
-      "test_roc_auc": 0.8454,
+      "test_roc_auc": 0.7557,
       "negatives_by_kind": {
         "other_cat": {
-          "n": 33,
-          "false_positive_rate": 0.1515
+          "n": 47,
+          "false_positive_rate": 0.0
         },
         "same_cat_same_loc": {
-          "n": 38,
-          "false_positive_rate": 0.7105
+          "n": 83,
+          "false_positive_rate": 0.0
         },
         "same_cat_same_prob": {
-          "n": 29,
-          "false_positive_rate": 0.8621
+          "n": 70,
+          "false_positive_rate": 0.0
         }
       }
     },
     "e5_cosine": {
-      "threshold": 0.8235,
-      "val_pairs": 200,
-      "test_pairs": 200,
+      "threshold": 0.9493,
+      "precision_target_reached_on_val": true,
+      "val_pairs": 400,
+      "test_pairs": 400,
       "val": {
-        "positives": 100,
-        "precision": 0.5562,
-        "recall": 0.94,
-        "f1": 0.6989
+        "positives": 200,
+        "precision": 0.9508,
+        "recall": 0.29,
+        "f1": 0.4444
       },
       "test": {
-        "positives": 100,
-        "precision": 0.5607,
-        "recall": 0.97,
-        "f1": 0.7106
+        "positives": 200,
+        "precision": 0.9293,
+        "recall": 0.46,
+        "f1": 0.6154
       },
-      "test_roc_auc": 0.8174,
+      "test_roc_auc": 0.721,
       "negatives_by_kind": {
         "other_cat": {
-          "n": 33,
-          "false_positive_rate": 0.6667
+          "n": 47,
+          "false_positive_rate": 0.0
         },
         "same_cat_same_loc": {
-          "n": 38,
-          "false_positive_rate": 0.8158
+          "n": 83,
+          "false_positive_rate": 0.0602
         },
         "same_cat_same_prob": {
-          "n": 29,
-          "false_positive_rate": 0.7931
+          "n": 70,
+          "false_positive_rate": 0.0286
+        }
+      }
+    },
+    "gram_cosine": {
+      "threshold": 0.7434,
+      "precision_target_reached_on_val": true,
+      "val_pairs": 400,
+      "test_pairs": 400,
+      "val": {
+        "positives": 200,
+        "precision": 0.95,
+        "recall": 0.38,
+        "f1": 0.5429
+      },
+      "test": {
+        "positives": 200,
+        "precision": 0.9748,
+        "recall": 0.58,
+        "f1": 0.7273
+      },
+      "test_roc_auc": 0.9508,
+      "negatives_by_kind": {
+        "other_cat": {
+          "n": 47,
+          "false_positive_rate": 0.0
+        },
+        "same_cat_same_loc": {
+          "n": 83,
+          "false_positive_rate": 0.0
+        },
+        "same_cat_same_prob": {
+          "n": 70,
+          "false_positive_rate": 0.0429
         }
       }
     },
     "hybrid_e5_gram": {
-      "threshold": 0.1936,
-      "val_pairs": 200,
-      "test_pairs": 200,
+      "threshold": 2.0934,
+      "precision_target_reached_on_val": true,
+      "val_pairs": 400,
+      "test_pairs": 400,
       "val": {
-        "positives": 100,
-        "precision": 0.9074,
-        "recall": 0.98,
-        "f1": 0.9423
+        "positives": 200,
+        "precision": 0.9571,
+        "recall": 0.335,
+        "f1": 0.4963
       },
       "test": {
-        "positives": 100,
-        "precision": 0.9307,
-        "recall": 0.94,
-        "f1": 0.9353
+        "positives": 200,
+        "precision": 0.973,
+        "recall": 0.54,
+        "f1": 0.6945
       },
-      "test_roc_auc": 0.9791,
+      "test_roc_auc": 0.9496,
       "negatives_by_kind": {
         "other_cat": {
-          "n": 33,
+          "n": 47,
           "false_positive_rate": 0.0
         },
         "same_cat_same_loc": {
-          "n": 38,
+          "n": 83,
           "false_positive_rate": 0.0
         },
         "same_cat_same_prob": {
-          "n": 29,
-          "false_positive_rate": 0.2414
+          "n": 70,
+          "false_positive_rate": 0.0429
         }
       },
-      "w_e5": 1.1346,
-      "w_gram": 13.2502,
-      "bias": -9.6679
+      "C": 10,
+      "features": [
+        "cos_e5",
+        "cos_gram"
+      ]
+    },
+    "pair_lr_no_gap": {
+      "threshold": 2.0669,
+      "precision_target_reached_on_val": true,
+      "val_pairs": 400,
+      "test_pairs": 400,
+      "val": {
+        "positives": 200,
+        "precision": 0.9506,
+        "recall": 0.77,
+        "f1": 0.8508
+      },
+      "test": {
+        "positives": 200,
+        "precision": 0.982,
+        "recall": 0.82,
+        "f1": 0.8937
+      },
+      "test_roc_auc": 0.9784,
+      "negatives_by_kind": {
+        "other_cat": {
+          "n": 47,
+          "false_positive_rate": 0.0
+        },
+        "same_cat_same_loc": {
+          "n": 83,
+          "false_positive_rate": 0.012
+        },
+        "same_cat_same_prob": {
+          "n": 70,
+          "false_positive_rate": 0.0286
+        }
+      },
+      "C": 3,
+      "features": [
+        "cos_e5",
+        "cos_tfidf",
+        "cos_gram",
+        "cat_agree",
+        "same_top",
+        "unit_m",
+        "floor_m",
+        "block_m",
+        "lift_m",
+        "content_jaccard",
+        "lex_shared",
+        "lex_diff"
+      ]
+    },
+    "pair_lr_no_location": {
+      "threshold": 0.8774,
+      "precision_target_reached_on_val": true,
+      "val_pairs": 400,
+      "test_pairs": 400,
+      "val": {
+        "positives": 200,
+        "precision": 0.9516,
+        "recall": 0.885,
+        "f1": 0.9171
+      },
+      "test": {
+        "positives": 200,
+        "precision": 0.9783,
+        "recall": 0.9,
+        "f1": 0.9375
+      },
+      "test_roc_auc": 0.9909,
+      "negatives_by_kind": {
+        "other_cat": {
+          "n": 47,
+          "false_positive_rate": 0.0
+        },
+        "same_cat_same_loc": {
+          "n": 83,
+          "false_positive_rate": 0.0
+        },
+        "same_cat_same_prob": {
+          "n": 70,
+          "false_positive_rate": 0.0571
+        }
+      },
+      "C": 30,
+      "features": [
+        "cos_e5",
+        "cos_tfidf",
+        "cos_gram",
+        "cat_agree",
+        "same_top",
+        "log_gap_h",
+        "content_jaccard",
+        "lex_shared",
+        "lex_diff"
+      ]
+    },
+    "pair_lr": {
+      "threshold": 0.5285,
+      "precision_target_reached_on_val": true,
+      "val_pairs": 400,
+      "test_pairs": 400,
+      "val": {
+        "positives": 200,
+        "precision": 0.9579,
+        "recall": 0.91,
+        "f1": 0.9333
+      },
+      "test": {
+        "positives": 200,
+        "precision": 0.9793,
+        "recall": 0.945,
+        "f1": 0.9618
+      },
+      "test_roc_auc": 0.9944,
+      "negatives_by_kind": {
+        "other_cat": {
+          "n": 47,
+          "false_positive_rate": 0.0
+        },
+        "same_cat_same_loc": {
+          "n": 83,
+          "false_positive_rate": 0.0241
+        },
+        "same_cat_same_prob": {
+          "n": 70,
+          "false_positive_rate": 0.0286
+        }
+      },
+      "C": 30,
+      "features": [
+        "cos_e5",
+        "cos_tfidf",
+        "cos_gram",
+        "cat_agree",
+        "same_top",
+        "unit_m",
+        "floor_m",
+        "block_m",
+        "lift_m",
+        "log_gap_h",
+        "content_jaccard",
+        "lex_shared",
+        "lex_diff"
+      ],
+      "weights": {
+        "cos_e5": 21.02149,
+        "cos_tfidf": -3.18611,
+        "cos_gram": 15.47929,
+        "cat_agree": -3.10082,
+        "same_top": -0.40439,
+        "unit_m": 3.94623,
+        "floor_m": 3.02071,
+        "block_m": 2.93141,
+        "lift_m": 0.94855,
+        "log_gap_h": -1.12187,
+        "content_jaccard": 5.66352,
+        "lex_shared": 0.19327,
+        "lex_diff": -0.35305
+      },
+      "bias": -23.47534,
+      "precision_target": 0.95
+    }
+  },
+  "human_test": {
+    "n": 0,
+    "status": "empty: fill ml/dataset/test_human.csv (see ml/README.md), then rerun python ml/train.py"
+  },
+  "before": {
+    "note": "I1 as merged in #278/#280/#284 (e5 + LR, hybrid duplicate score); snapshot of ml/out/metrics_v1.json",
+    "meta": {
+      "test_n": 273,
+      "train_n": 1458,
+      "val_n": 216
+    },
+    "category": {
+      "tfidf_lr": {
+        "test_all": {
+          "n": 273,
+          "accuracy": 0.8059,
+          "macro_f1": 0.8009,
+          "per_class_f1": {
+            "electric": 0.906,
+            "water": 0.853,
+            "elevator": 0.889,
+            "security": 0.689,
+            "cleaning": 0.653,
+            "noise": 0.9,
+            "parking": 0.82,
+            "facility": 0.724,
+            "other": 0.774
+          },
+          "confusion_matrix": {
+            "labels": [
+              "electric",
+              "water",
+              "elevator",
+              "security",
+              "cleaning",
+              "noise",
+              "parking",
+              "facility",
+              "other"
+            ],
+            "rows_true_cols_pred": [
+              [
+                29,
+                0,
+                0,
+                0,
+                0,
+                0,
+                2,
+                0,
+                1
+              ],
+              [
+                0,
+                29,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                28,
+                0,
+                0,
+                1,
+                0,
+                0,
+                1
+              ],
+              [
+                1,
+                0,
+                3,
+                21,
+                1,
+                1,
+                0,
+                2,
+                1
+              ],
+              [
+                0,
+                7,
+                1,
+                1,
+                16,
+                1,
+                1,
+                3,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                2,
+                0,
+                27,
+                0,
+                0,
+                1
+              ],
+              [
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                25,
+                0,
+                4
+              ],
+              [
+                1,
+                1,
+                1,
+                4,
+                1,
+                0,
+                2,
+                21,
+                0
+              ],
+              [
+                1,
+                1,
+                0,
+                1,
+                1,
+                0,
+                1,
+                1,
+                24
+              ]
+            ]
+          }
+        },
+        "synthetic_val_macro_f1": 1.0
+      },
+      "e5_lr": {
+        "test_all": {
+          "n": 273,
+          "accuracy": 0.7656,
+          "macro_f1": 0.7651,
+          "per_class_f1": {
+            "electric": 0.794,
+            "water": 0.793,
+            "elevator": 0.794,
+            "security": 0.678,
+            "cleaning": 0.764,
+            "noise": 0.759,
+            "parking": 0.82,
+            "facility": 0.71,
+            "other": 0.776
+          },
+          "confusion_matrix": {
+            "labels": [
+              "electric",
+              "water",
+              "elevator",
+              "security",
+              "cleaning",
+              "noise",
+              "parking",
+              "facility",
+              "other"
+            ],
+            "rows_true_cols_pred": [
+              [
+                25,
+                1,
+                0,
+                1,
+                0,
+                0,
+                2,
+                1,
+                2
+              ],
+              [
+                1,
+                23,
+                1,
+                0,
+                2,
+                0,
+                0,
+                2,
+                1
+              ],
+              [
+                0,
+                0,
+                25,
+                0,
+                1,
+                1,
+                0,
+                1,
+                2
+              ],
+              [
+                1,
+                0,
+                3,
+                20,
+                0,
+                2,
+                0,
+                2,
+                2
+              ],
+              [
+                0,
+                3,
+                1,
+                1,
+                21,
+                2,
+                0,
+                1,
+                1
+              ],
+              [
+                1,
+                1,
+                1,
+                1,
+                0,
+                22,
+                2,
+                1,
+                1
+              ],
+              [
+                0,
+                0,
+                0,
+                4,
+                0,
+                0,
+                25,
+                0,
+                1
+              ],
+              [
+                2,
+                0,
+                2,
+                1,
+                0,
+                1,
+                2,
+                22,
+                1
+              ],
+              [
+                1,
+                0,
+                0,
+                1,
+                1,
+                0,
+                0,
+                1,
+                26
+              ]
+            ]
+          }
+        },
+        "synthetic_val_macro_f1": 0.9306
+      }
+    },
+    "urgent": {
+      "tfidf_lr": {
+        "C": 3000,
+        "test_all": {
+          "positives": 24,
+          "precision": 0.6842,
+          "recall": 0.5417,
+          "f1": 0.6047
+        }
+      },
+      "e5_lr": {
+        "C": 1000,
+        "test_all": {
+          "positives": 24,
+          "precision": 0.3784,
+          "recall": 0.5833,
+          "f1": 0.459
+        },
+        "synthetic_val": {
+          "positives": 27,
+          "precision": 0.8846,
+          "recall": 0.8519,
+          "f1": 0.8679
+        },
+        "test_agent_written": {
+          "positives": 9,
+          "precision": 0.2778,
+          "recall": 0.5556,
+          "f1": 0.3704
+        },
+        "test_ds6": {
+          "positives": 15,
+          "precision": 0.4737,
+          "recall": 0.6,
+          "f1": 0.5294
+        }
+      }
+    },
+    "high": {
+      "tfidf_lr": {
+        "C": 300,
+        "test_all": {
+          "positives": 53,
+          "precision": 0.4717,
+          "recall": 0.4717,
+          "f1": 0.4717
+        }
+      },
+      "e5_lr": {
+        "C": 30,
+        "test_all": {
+          "positives": 53,
+          "precision": 0.4419,
+          "recall": 0.717,
+          "f1": 0.5468
+        },
+        "synthetic_val": {
+          "positives": 59,
+          "precision": 0.6133,
+          "recall": 0.7797,
+          "f1": 0.6866
+        },
+        "test_agent_written": {
+          "positives": 30,
+          "precision": 0.3818,
+          "recall": 0.7,
+          "f1": 0.4941
+        },
+        "test_ds6": {
+          "positives": 23,
+          "precision": 0.5484,
+          "recall": 0.7391,
+          "f1": 0.6296
+        }
+      }
+    },
+    "duplicate": {
+      "tfidf_cosine": {
+        "threshold": 0.0641,
+        "test": {
+          "positives": 100,
+          "precision": 0.625,
+          "recall": 0.95,
+          "f1": 0.754
+        },
+        "test_roc_auc": 0.8454,
+        "negatives_by_kind": {
+          "other_cat": {
+            "n": 33,
+            "false_positive_rate": 0.1515
+          },
+          "same_cat_same_loc": {
+            "n": 38,
+            "false_positive_rate": 0.7105
+          },
+          "same_cat_same_prob": {
+            "n": 29,
+            "false_positive_rate": 0.8621
+          }
+        }
+      },
+      "e5_cosine": {
+        "threshold": 0.8235,
+        "test": {
+          "positives": 100,
+          "precision": 0.5607,
+          "recall": 0.97,
+          "f1": 0.7106
+        },
+        "test_roc_auc": 0.8174,
+        "negatives_by_kind": {
+          "other_cat": {
+            "n": 33,
+            "false_positive_rate": 0.6667
+          },
+          "same_cat_same_loc": {
+            "n": 38,
+            "false_positive_rate": 0.8158
+          },
+          "same_cat_same_prob": {
+            "n": 29,
+            "false_positive_rate": 0.7931
+          }
+        }
+      },
+      "hybrid_e5_gram": {
+        "threshold": 0.1936,
+        "test": {
+          "positives": 100,
+          "precision": 0.9307,
+          "recall": 0.94,
+          "f1": 0.9353
+        },
+        "test_roc_auc": 0.9791,
+        "negatives_by_kind": {
+          "other_cat": {
+            "n": 33,
+            "false_positive_rate": 0.0
+          },
+          "same_cat_same_loc": {
+            "n": 38,
+            "false_positive_rate": 0.0
+          },
+          "same_cat_same_prob": {
+            "n": 29,
+            "false_positive_rate": 0.2414
+          }
+        }
+      }
     }
   }
 }
