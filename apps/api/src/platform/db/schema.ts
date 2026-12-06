@@ -665,6 +665,10 @@ export interface HouseholdRequestMember {
   id_back_file_id: Int8 | null;
   id_front_file_id: Int8 | null;
   /**
+   * Thời điểm ảnh CCCD bị xóa theo thời hạn lưu (30 ngày sau khi hồ sơ bị từ chối); NULL = chưa xóa hoặc không có ảnh.
+   */
+  id_images_deleted_at: Timestamp | null;
+  /**
    * PII:direct
    */
   national_id: string;

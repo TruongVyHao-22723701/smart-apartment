@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { sql } from 'kysely';
 import { type Actor, PolicyEnforcer, type Resource, presentPii } from '../../../auth';
 import { FileAttachPort } from '../../../files';
@@ -41,6 +41,28 @@ import {
 } from './household.dto';
 
 const OBJECT = 'household_request';
+/** User decision 06/12/2026: images of a rejected request are deleted this many days after the rejection. */
+export const REJECTED_IMAGE_RETENTION_DAYS = 30;
+export const PARTY_TO_REQUEST = 'PARTY_TO_REQUEST';
+
+/** Who in a request the checking staff member is (matched by person, not only by login). */
+type PartyRelation = 'requester' | 'member' | 'resident';
+
+/** 403: the staff member is the declarant, a listed member or lives in the unit; audited by the caller. */
+class PartyToRequestError extends AppError {
+  constructor(
+    readonly relation: PartyRelation,
+    readonly buildingId: string,
+  ) {
+    super(
+      403,
+      PARTY_TO_REQUEST,
+      'Bạn có liên quan đến hồ sơ này nên không được kiểm hoặc duyệt',
+      'Người khai, thành viên trong hồ sơ hoặc người đang cư trú ở căn này không xử lý hồ sơ (D-072).',
+    );
+    this.name = 'PartyToRequestError';
+  }
+}
 
 interface RequestRow {
   id: string;
@@ -72,6 +94,7 @@ interface MemberRow {
   id_front_file_id: string | null;
   id_back_file_id: string | null;
   person_id: string | null;
+  id_images_deleted_at: Date | null;
 }
 
 /** How the caller sees one request: staff, the declarant, or a member who only sees their own line. */
@@ -102,6 +125,8 @@ const sameName = (a: string, b: string) =>
  */
 @Injectable()
 export class HouseholdService {
+  private readonly log = new Logger('household');
+
   constructor(
     private readonly tx: TxRunner,
     private readonly enforcer: PolicyEnforcer,
@@ -391,6 +416,14 @@ export class HouseholdService {
           })
           .where('id', '=', id)
           .execute();
+        // The row, the reason and the audit stay; the citizen id images go after the retention period.
+        const images = ((await this.members(tx, [id])).get(id) ?? []).flatMap((m) =>
+          [m.id_front_file_id, m.id_back_file_id].filter((f): f is string => f !== null),
+        );
+        await this.files.scheduleExpiry(tx, {
+          fileIds: images,
+          days: REJECTED_IMAGE_RETENTION_DAYS,
+        });
         return 'rejected';
       },
       why,
@@ -433,6 +466,48 @@ export class HouseholdService {
     change: (tx: TxContext, row: RequestRow) => Promise<HouseholdStatus>,
     reason?: string,
   ): Promise<void> {
+    try {
+      await this.runTransition(actor, id, verb, req, change, reason);
+    } catch (err) {
+      // The refusal rolled the transaction back, so its audit row is written on its own.
+      if (err instanceof PartyToRequestError) await this.auditParty(actor, id, verb, req, err);
+      throw err;
+    }
+  }
+
+  private async auditParty(
+    actor: Actor,
+    id: string,
+    verb: string,
+    req: RequestInfo,
+    err: PartyToRequestError,
+  ): Promise<void> {
+    try {
+      await this.tx.run((tx) =>
+        this.audit.record(tx, {
+          actorUserId: actor.userId,
+          action: `${OBJECT}.party_denied`,
+          objectType: OBJECT,
+          objectId: id,
+          buildingId: err.buildingId,
+          after: { attempted: verb, relation: err.relation },
+          correlationId: req.requestId,
+        }),
+      );
+    } catch (auditErr) {
+      // A broken audit write must not turn the refusal into a 500.
+      this.log.error(`${OBJECT}.party_denied audit failed: ${(auditErr as Error).message}`);
+    }
+  }
+
+  private async runTransition(
+    actor: Actor,
+    id: string,
+    verb: 'verify' | 'approve' | 'reject',
+    req: RequestInfo,
+    change: (tx: TxContext, row: RequestRow) => Promise<HouseholdStatus>,
+    reason?: string,
+  ): Promise<void> {
     await this.tx.run(async (tx) => {
       if (req.idempotencyKey !== undefined) {
         const claim = await this.idempotency.claim(tx, {
@@ -451,6 +526,7 @@ export class HouseholdService {
         .execute();
       const row = await this.find(tx, id);
       if (!row) throw notFound();
+      await this.assertNotParty(tx, actor, row);
       const status = await change(tx, row);
       await this.record(
         tx,
@@ -474,6 +550,54 @@ export class HouseholdService {
         await this.idempotency.complete(tx, req.idempotencyKey, 200, { id });
       }
     });
+  }
+
+  /**
+   * Customer care and the BQL head never handle a request they are part of. Compared by person: the
+   * declarant, a listed member (by person once approved, by citizen id before) and anyone with a
+   * pending or active relation to the unit (D-072; the login check alone misses a second account).
+   */
+  private async assertNotParty(tx: TxContext, actor: Actor, row: RequestRow): Promise<void> {
+    const personId = actor.personId;
+    if (personId === undefined) return;
+    const relation = await this.partyRelation(tx, personId, row);
+    if (relation !== null) throw new PartyToRequestError(relation, String(row.building_id));
+  }
+
+  private async partyRelation(
+    tx: TxContext,
+    personId: string,
+    row: RequestRow,
+  ): Promise<PartyRelation | null> {
+    if (String(row.requester_person_id) === personId) return 'requester';
+    const own = await tx.db
+      .selectFrom('person')
+      .select('national_id')
+      .where('id', '=', personId)
+      .executeTakeFirst();
+    const members = (await this.members(tx, [String(row.id)])).get(String(row.id)) ?? [];
+    const nationalId = own?.national_id ?? null;
+    if (
+      members.some(
+        (m) =>
+          (m.person_id !== null && String(m.person_id) === personId) ||
+          (nationalId !== null && m.national_id === nationalId),
+      )
+    ) {
+      return 'member';
+    }
+    const today = this.clock.today();
+    const lives = await tx.db
+      .selectFrom('residency')
+      .select('id')
+      .where('person_id', '=', personId)
+      .where('unit_id', '=', String(row.unit_id))
+      .where('status', 'in', ['pending', 'active'])
+      .where((eb) =>
+        eb.or([eb('valid_to', 'is', null), eb('valid_to', '>=', sql<Date>`${today}::date`)]),
+      )
+      .executeTakeFirst();
+    return lives ? 'resident' : null;
   }
 
   /** Turns an approved declaration into persons and active relations. */
@@ -802,6 +926,7 @@ export class HouseholdService {
         'id_front_file_id',
         'id_back_file_id',
         'person_id',
+        'id_images_deleted_at',
       ])
       .where('request_id', 'in', ids)
       .orderBy('id')
@@ -842,8 +967,10 @@ export class HouseholdService {
       decided_at: row.decided_at?.toISOString() ?? null,
       reject_reason: lens === 'member' ? null : row.reject_reason,
       members: visible.map((m): HouseholdMemberDto => {
-        const front = m.id_front_file_id === null ? null : String(m.id_front_file_id);
-        const back = m.id_back_file_id === null ? null : String(m.id_back_file_id);
+        // Once the retention period removed the images the ids stay in the row but lead nowhere.
+        const gone = m.id_images_deleted_at !== null;
+        const front = m.id_front_file_id === null || gone ? null : String(m.id_front_file_id);
+        const back = m.id_back_file_id === null || gone ? null : String(m.id_back_file_id);
         return {
           id: String(m.id),
           relation: m.relation,
@@ -857,6 +984,7 @@ export class HouseholdService {
           valid_from: m.valid_from,
           valid_to: m.valid_to,
           has_id_images: front !== null || back !== null,
+          id_images_deleted_at: m.id_images_deleted_at?.toISOString() ?? null,
           id_front_file_id: lens === 'staff' ? front : null,
           id_back_file_id: lens === 'staff' ? back : null,
         };

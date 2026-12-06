@@ -22835,6 +22835,11 @@
             "type": "boolean",
             "description": "Đã đính kèm ảnh CCCD"
           },
+          "id_images_deleted_at": {
+            "type": "string",
+            "nullable": true,
+            "description": "Thời điểm ảnh CCCD bị xóa theo thời hạn lưu (30 ngày sau khi hồ sơ bị từ chối); null = chưa xóa"
+          },
           "id_front_file_id": {
             "type": "string",
             "nullable": true,
@@ -22858,6 +22863,7 @@
           "valid_from",
           "valid_to",
           "has_id_images",
+          "id_images_deleted_at",
           "id_front_file_id",
           "id_back_file_id"
         ]

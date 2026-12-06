@@ -3,6 +3,7 @@ import { type Actor, PolicyPort } from '../../../auth';
 import { FileAccessRegistry, FileReferenceRegistry } from '../../../files';
 import { AuditService } from '../../../platform';
 import { HouseholdController } from './household.controller';
+import { HouseholdImageExpiryService } from './household-image-expiry.service';
 import { HouseholdService } from './household.service';
 
 /**
@@ -23,7 +24,7 @@ export class HouseholdModule implements OnModuleInit {
       module: HouseholdModule,
       imports: [auth, files],
       controllers: [HouseholdController],
-      providers: [HouseholdService],
+      providers: [HouseholdService, HouseholdImageExpiryService],
     };
   }
 

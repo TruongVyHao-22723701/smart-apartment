@@ -83,6 +83,17 @@ export abstract class FileAttachPort {
    * the file then expires that many calendar months (Vietnam time) after the claim.
    */
   abstract claim(tx: TxContext, request: FileClaimRequest): Promise<FileRecord>;
+  /**
+   * Starts the finite retention of files an owner already claimed (retention_until NULL): they may be
+   * cleaned `days` × 24 h after now (Clock), on the first sweep day at or after that instant. Call in the
+   * owner's transaction. Files that are deleted or already have a deadline are left alone.
+   */
+  abstract scheduleExpiry(
+    tx: TxContext,
+    request: { fileIds: readonly string[]; days: number },
+  ): Promise<void>;
+  /** Which of these files the retention sweep has already deleted, with the time it was marked. */
+  abstract deletedAmong(tx: TxContext, fileIds: readonly string[]): Promise<Map<string, Date>>;
 }
 
 const BIGINT_ID = /^\d{1,18}$/;
@@ -325,6 +336,47 @@ export class FileService extends FileAttachPort {
       .where('id', '=', file.id)
       .execute();
     return file;
+  }
+
+  async scheduleExpiry(
+    tx: TxContext,
+    request: { fileIds: readonly string[]; days: number },
+  ): Promise<void> {
+    if (!Number.isInteger(request.days) || request.days < 1) {
+      throw new Error('days must be a positive whole number');
+    }
+    const ids = [...new Set(request.fileIds)].sort((a, b) => (BigInt(a) < BigInt(b) ? -1 : 1));
+    if (ids.length === 0) return;
+    // Locked in id order, like claim: the sweep skips locked rows and sees the deadline afterwards.
+    await tx.db
+      .selectFrom('file_object')
+      .select('id')
+      .where('id', 'in', ids)
+      .orderBy('id')
+      .forUpdate()
+      .execute();
+    await tx.db
+      .updateTable('file_object')
+      .set({
+        retention_until: sql<Date>`((${this.clock.now()}::timestamptz AT TIME ZONE 'Asia/Ho_Chi_Minh' + make_interval(days => ${request.days}::int) - interval '1 microsecond')::date + 1)`,
+      })
+      .where('id', 'in', ids)
+      .where('deleted_at', 'is', null)
+      .where('retention_until', 'is', null)
+      .execute();
+  }
+
+  async deletedAmong(tx: TxContext, fileIds: readonly string[]): Promise<Map<string, Date>> {
+    const out = new Map<string, Date>();
+    if (fileIds.length === 0) return out;
+    const rows = await tx.db
+      .selectFrom('file_object')
+      .select(['id', 'deleted_at'])
+      .where('id', 'in', [...fileIds])
+      .where('deleted_at', 'is not', null)
+      .execute();
+    for (const r of rows) if (r.deleted_at) out.set(String(r.id), r.deleted_at);
+    return out;
   }
 }
 
