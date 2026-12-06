@@ -41,6 +41,7 @@ import { HouseholdQueuePage } from './features/res/household/HouseholdQueuePage'
 import { WaterForecastPage } from './features/water-forecast/WaterForecastPage';
 import { ContactsPage } from './features/tkt/ContactsPage';
 import { IncidentCenterPage } from './features/incident-center/IncidentCenterPage';
+import { ParcelsPage } from './features/qr/ParcelsPage';
 
 function SessionRoutes() {
   const { user, loading } = useSession();
@@ -142,6 +143,10 @@ function SessionRoutes() {
         <Route
           path="/incidents"
           element={user ? <IncidentPage key={user.id} /> : <Navigate to="/login" replace />}
+        />
+        <Route
+          path="/parcels"
+          element={user ? <ParcelsPage key={user.id} /> : <Navigate to="/login" replace />}
         />
         <Route
           path="/contacts"

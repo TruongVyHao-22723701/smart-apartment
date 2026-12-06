@@ -1,0 +1,346 @@
+[
+  {
+    "role": "RESIDENT",
+    "action": "parcel.record",
+    "scope": "unit",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2)"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "parcel.record",
+    "scope": "building",
+    "expected": "allow",
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2)"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "parcel.record",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2); security §3 bước 5–6"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "parcel.record",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2)"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "parcel.record",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2)"
+  },
+  {
+    "role": "TREASURER",
+    "action": "parcel.record",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2)"
+  },
+  {
+    "role": "TECH",
+    "action": "parcel.record",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2)"
+  },
+  {
+    "role": "GUARD",
+    "action": "parcel.record",
+    "scope": "building",
+    "expected": "allow",
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2)"
+  },
+  {
+    "role": "GUARD",
+    "action": "parcel.record",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2); security §3 bước 5–6"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "parcel.record",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2)"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "parcel.record",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2)"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "parcel.read",
+    "scope": "unit",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2)"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "parcel.read",
+    "scope": "building",
+    "expected": "allow",
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2)"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "parcel.read",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2); security §3 bước 5–6"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "parcel.read",
+    "scope": "building",
+    "expected": "allow",
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2)"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "parcel.read",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2); security §3 bước 5–6"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "parcel.read",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2)"
+  },
+  {
+    "role": "TREASURER",
+    "action": "parcel.read",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2)"
+  },
+  {
+    "role": "TECH",
+    "action": "parcel.read",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2)"
+  },
+  {
+    "role": "GUARD",
+    "action": "parcel.read",
+    "scope": "building",
+    "expected": "allow",
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2)"
+  },
+  {
+    "role": "GUARD",
+    "action": "parcel.read",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2); security §3 bước 5–6"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "parcel.read",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2)"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "parcel.read",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2)"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "parcel.deliver",
+    "scope": "unit",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2)"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "parcel.deliver",
+    "scope": "building",
+    "expected": "allow",
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2)"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "parcel.deliver",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2); security §3 bước 5–6"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "parcel.deliver",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2)"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "parcel.deliver",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2)"
+  },
+  {
+    "role": "TREASURER",
+    "action": "parcel.deliver",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2)"
+  },
+  {
+    "role": "TECH",
+    "action": "parcel.deliver",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2)"
+  },
+  {
+    "role": "GUARD",
+    "action": "parcel.deliver",
+    "scope": "building",
+    "expected": "allow",
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2)"
+  },
+  {
+    "role": "GUARD",
+    "action": "parcel.deliver",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2); security §3 bước 5–6"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "parcel.deliver",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2)"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "parcel.deliver",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2)"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "parcel.read_own",
+    "scope": "unit",
+    "expected": "allow",
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2)"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "parcel.read_own",
+    "scope": "other-unit",
+    "expected": "deny",
+    "status": 404,
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2); security §3 bước 5–6"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "parcel.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2)"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "parcel.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2)"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "parcel.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2)"
+  },
+  {
+    "role": "TREASURER",
+    "action": "parcel.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2)"
+  },
+  {
+    "role": "TECH",
+    "action": "parcel.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2)"
+  },
+  {
+    "role": "GUARD",
+    "action": "parcel.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2)"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "parcel.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2)"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "parcel.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-175, G8 (bưu phẩm tại sảnh, HomeID 2.2)"
+  }
+]
