@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { type Actor, PolicyEnforcer } from '../../../auth';
 import { AppError, AuditService, Clock, TxRunner } from '../../../platform';
 import { type BoardTicket, TICKET_OBJECT_TYPE, TicketBoardReader } from '../../tkt';
+import { type AiExplanationDto, LlmExplainer } from '../assistant';
 import { AiRunGate } from '../control';
 import { EmbeddingPort } from '../embedding';
 import { AiUsageLogger } from '../gateway';
@@ -36,6 +37,17 @@ const WRITE = `${TICKET_OBJECT_TYPE}.triage`;
 const MODEL_NAME = 'e5-pair-cluster';
 const MAX_ANALYSED = 80;
 const EXCERPT = 120;
+const PRIORITY_TEXT: Record<'urgent' | 'high' | 'normal', string> = {
+  urgent: 'khẩn',
+  high: 'cao',
+  normal: 'thường',
+};
+const RISK_TEXT: Record<BoardItemDto['risk']['level'], string> = {
+  overdue: 'đã quá hạn',
+  high: 'cao',
+  medium: 'trung bình',
+  low: 'thấp',
+};
 
 type Mode = IncidentBoardDto['mode'];
 interface Membership {
@@ -77,6 +89,7 @@ export class IncidentCenterService {
     private readonly audit: AuditService,
     private readonly clock: Clock,
     private readonly notices: ClusterNoticeService,
+    private readonly explainer: LlmExplainer,
   ) {}
 
   async board(
@@ -227,6 +240,81 @@ export class IncidentCenterService {
       });
     });
     return this.state(clusterId);
+  }
+
+  /**
+   * D-181: on-demand plain-language summary of one open incident (the board itself never calls the LLM, so loading
+   * it costs no external call). Only aggregate figures and fixed labels go out: group, report and household counts,
+   * time span, priority and risk labels, model certainty; never resident text, unit codes, floors or names (D-022).
+   */
+  async clusterSummary(
+    actor: Actor,
+    clusterId: string,
+    requestId?: string,
+  ): Promise<AiExplanationDto> {
+    await this.enforcer.authorizeAction(actor, READ, requestId);
+    const cluster = await this.loadCluster(clusterId);
+    const allowed = await this.buildingsInScope(actor, READ);
+    if (allowed !== null && !allowed.includes(cluster.building_id))
+      throw new AppError(404, 'NOT_FOUND', 'Không tìm thấy cụm');
+    if (cluster.status !== 'open') throw new AppError(404, 'NOT_FOUND', 'Cụm đã đóng');
+    const rows = await this.tx.run(({ db }) =>
+      db
+        .selectFrom('ai_incident_cluster_member')
+        .select(['ticket_id', 'similarity'])
+        .where('cluster_id', '=', clusterId)
+        .where('detached_by', 'is', null)
+        .execute(),
+    );
+    const members = (await this.reader.byIds(rows.map((r) => r.ticket_id))).sort(
+      (a, b) => a.createdAt.getTime() - b.createdAt.getTime() || Number(a.id) - Number(b.id),
+    );
+    if (members.length === 0) throw new AppError(404, 'NOT_FOUND', 'Cụm không còn phản ánh');
+    const similarity = new Map(
+      rows.filter((r) => r.similarity !== null).map((r) => [r.ticket_id, Number(r.similarity)]),
+    );
+    const now = this.clock.now();
+    const item = this.item({
+      kind: 'cluster',
+      cluster,
+      members,
+      analysis: new Map(),
+      similarity,
+      medians: await this.reader.typicalHoursByCategory(),
+      now,
+    });
+    const first = members[0]!.createdAt;
+    const last = members[members.length - 1]!.createdAt;
+    const sims = [...similarity.values()];
+    const facts: Array<readonly [string, string | number]> = [
+      ['Loại', 'sự cố gộp từ nhiều phản ánh trong cùng một tòa'],
+      ['Nhóm', categoryLabel(item.category)],
+      ['Số phản ánh', members.length],
+      ['Số hộ báo', item.households],
+      ['Khoảng thời gian gửi (giờ)', Math.max(1, Math.round(hoursBetween(last, first)))],
+      ['Phản ánh cũ nhất đã chờ (giờ)', Math.floor(hoursBetween(now, first))],
+      ['Cách gộp', item.origin === 'staff' ? 'nhân viên gộp tay' : 'AI cục bộ gộp'],
+      ['Ưu tiên AI gợi ý', PRIORITY_TEXT[item.ai_priority]],
+      ['Lý do ưu tiên', item.reasons.join('; ') || 'không có'],
+      ['Nguy cơ trễ hạn', RISK_TEXT[item.risk.level]],
+      ['Giải thích nguy cơ', item.risk.reason],
+    ];
+    if (sims.length)
+      facts.push(['Độ chắc mô hình trùng lặp (%)', Math.round(Math.max(...sims) * 100)]);
+    const local = [
+      item.grouping === null ? null : `${item.grouping}.`,
+      `Ưu tiên ${PRIORITY_TEXT[item.ai_priority]}${item.reasons.length ? `: ${item.reasons.join(', ')}` : ''}.`,
+      `${item.risk.reason}.`,
+    ]
+      .filter((s): s is string => !!s)
+      .join(' ');
+    const e = await this.explainer.explain({
+      feature: 'a1',
+      requestedBy: String(actor.userId),
+      facts,
+      local,
+    });
+    return { text: e.text, explanation_source: e.source, local_reason: e.localReason };
   }
 
   // ---------------------------------------------------------------------------------------- building

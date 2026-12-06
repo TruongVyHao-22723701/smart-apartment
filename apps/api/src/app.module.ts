@@ -14,7 +14,7 @@ import { AiControlModule } from './modules/ai/control';
 import { AiGatewayModule } from './modules/ai/gateway';
 import { AiTriageModule } from './modules/ai/triage';
 import { EmbeddingModule } from './modules/ai/embedding';
-import { AiAssistantModule } from './modules/ai/assistant';
+import { AiAssistantModule, LlmModule } from './modules/ai/assistant';
 import { KbModule } from './modules/ai/kb';
 import { FeeModule } from './modules/fee';
 import { MtrModule } from './modules/mtr';
@@ -107,6 +107,7 @@ export class AppModule {
         OpsModule.register(auth),
         EmbeddingModule,
         WaterForecastModule.register(auth, aiControl, aiGateway, cfg, mtr),
+        LlmModule,
       ],
       controllers: [HealthController, RetentionController],
     };

@@ -13,6 +13,13 @@ export class WaterForecastQuery {
   period_code?: string;
 }
 
+/** D-181: explain one unit the forecast or A3 marked "cần kiểm tra". */
+export class WaterExplainBody extends WaterForecastQuery {
+  @ApiProperty({ description: 'Căn đang bị đánh dấu cần kiểm tra trong kỳ' })
+  @Matches(/^\d{1,18}$/)
+  unit_id!: string;
+}
+
 export class WaterForecastModelDto {
   @ApiProperty() name!: string;
   @ApiProperty() version!: string;

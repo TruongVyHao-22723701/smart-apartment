@@ -1,4 +1,5 @@
 import { type DynamicModule, Module } from '@nestjs/common';
+import { LlmExplainer } from '../assistant';
 import { ClusterNoticeService } from './cluster-notice.service';
 import { IncidentCenterController } from './incident-center.controller';
 import { IncidentCenterService } from './incident-center.service';
@@ -24,7 +25,7 @@ export class AiTriageModule {
       module: AiTriageModule,
       imports: [auth, gateway, control, tkt, ntf],
       controllers: [SemanticTriageController, IncidentCenterController],
-      providers: [SemanticTriageService, IncidentCenterService, ClusterNoticeService],
+      providers: [SemanticTriageService, IncidentCenterService, ClusterNoticeService, LlmExplainer],
     };
   }
 }

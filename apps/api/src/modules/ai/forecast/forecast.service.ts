@@ -4,15 +4,59 @@ import { AppError, Clock, TxRunner, type TxContext } from '../../../platform';
 import { ConfigReader } from '../../cfg';
 import { WaterSeriesReader } from '../../mtr';
 import type { A3Config } from '../anomaly';
+import { type AiExplanationDto, LlmExplainer } from '../assistant';
 import { AiRunGate } from '../control';
 import { AiUsageLogger } from '../gateway';
-import type { WaterForecastDto, WaterForecastQuery } from './forecast.dto';
+import type {
+  WaterExplainBody,
+  WaterForecastDto,
+  WaterForecastQuery,
+  WaterForecastUnitDto,
+} from './forecast.dto';
 import { analyzeBuilding } from './insight';
 import { WATER_MODEL } from './water-model';
 
 /** Same reader set as the A3 flags (BQL_HEAD, ACCOUNTANT, TECH), so no new grant: residents do not see it (SRS §A3). */
 const READ = 'anomaly_flag.read';
 const LABEL = 'cần kiểm tra';
+const STATUS_TEXT: Record<WaterForecastUnitDto['status'], string> = {
+  high: 'cao hơn hẳn khoảng thường',
+  low: 'thấp hơn hẳn khoảng thường',
+  normal: 'trong khoảng thường (chỉ luật A3 gắn cờ)',
+  insufficient_history: 'chưa đủ lịch sử để dự báo',
+  no_reading: 'kỳ này chưa có chỉ số',
+  irregular: 'kỳ không thường lệ',
+};
+const RULE_LABEL: Record<string, string> = {
+  zero_streak: 'bằng 0 nhiều kỳ liền',
+  jump: 'tăng đột biến so với trung bình',
+  zscore: 'lệch xa mức thường dùng',
+  master_loss: 'chênh đồng hồ tổng',
+};
+
+/** D-181: the only data sent to the LLM for a water explanation: figures and fixed labels, no unit or building id. */
+export function waterExplainFacts(
+  u: WaterForecastUnitDto,
+  zThreshold: number,
+): Array<readonly [string, string | number]> {
+  const n = (v: number | null) => (v === null ? 'không có' : Math.round(v * 10) / 10);
+  return [
+    ['Loại', 'tiêu thụ nước một kỳ của một căn hộ, so với mô hình dự báo của chính căn đó'],
+    ['Kết luận mô hình', STATUS_TEXT[u.status]],
+    ['Tiêu thụ kỳ này (m³)', n(u.actual_m3)],
+    ['Mô hình dự báo (m³)', n(u.forecast_m3)],
+    ['Khoảng thường (m³)', `${n(u.low_m3)} đến ${n(u.high_m3)}`],
+    ['Điểm lệch z', u.z === null ? 'không có' : u.z],
+    ['Ngưỡng |z| gắn cần kiểm tra', zThreshold],
+    ['Cả tòa kỳ này so với thường lệ (%)', n(u.building_shift_pct)],
+    [
+      'Luật A3 cũng gắn cờ',
+      u.a3_rules.map((r) => RULE_LABEL[r] ?? 'luật A3').join('; ') || 'không',
+    ],
+    ['12 kỳ gần nhất (m³, cũ đến mới)', u.history.map((h) => n(h)).join(' ; ')],
+    ['Nhãn hệ thống', `"${LABEL}" (chưa phải kết luận rò rỉ)`],
+  ];
+}
 
 /**
  * STANDOUT-01: read-only forecast + residual score of one building's monthly water. Runs locally in Node
@@ -29,6 +73,7 @@ export class WaterForecastService {
     private readonly series: WaterSeriesReader,
     private readonly config: ConfigReader,
     private readonly clock: Clock,
+    private readonly explainer: LlmExplainer,
   ) {}
 
   async building(
@@ -106,6 +151,40 @@ export class WaterForecastService {
         reasons: u.reasons,
       })),
     };
+  }
+
+  /**
+   * D-181: plain-language explanation of one unit marked "cần kiểm tra". Same Policy, scope and AI controls as the
+   * forecast (it reuses `building`). Only figures go out: period, m³, normal range, z and threshold, the building-wide
+   * shift and the A3 rule labels; never the unit id/code, the building or a name (D-022).
+   */
+  async explain(
+    actor: Actor,
+    body: WaterExplainBody,
+    requestId?: string,
+  ): Promise<AiExplanationDto> {
+    const forecast = await this.building(
+      actor,
+      { building_id: body.building_id, period_code: body.period_code },
+      requestId,
+    );
+    if (forecast.status !== 'ok')
+      return {
+        text: 'Tính năng phân tích nước đang tạm dừng hoặc đang tắt.',
+        explanation_source: 'local',
+        local_reason: 'off',
+      };
+    const u = forecast.items.find((i) => i.unit_id === body.unit_id);
+    if (!u || !u.check)
+      throw new AppError(404, 'NOT_FOUND', 'Căn này không bị đánh dấu cần kiểm tra trong kỳ');
+    const facts = waterExplainFacts(u, forecast.model.z_threshold);
+    const e = await this.explainer.explain({
+      feature: 'a3',
+      requestedBy: String(actor.userId),
+      facts,
+      local: u.reasons.join(' '),
+    });
+    return { text: e.text, explanation_source: e.source, local_reason: e.localReason };
   }
 
   /** FR-AI-15: threshold is configuration; an unset key falls back to the value chosen at training time. */

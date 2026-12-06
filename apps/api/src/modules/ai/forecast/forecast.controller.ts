@@ -1,8 +1,9 @@
-import { Controller, Get, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, Query, Req } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { type Actor, CurrentActor, SessionOnly } from '../../../auth';
 import { ApiProblemResponses } from '../../../platform';
-import { WaterForecastDto, WaterForecastQuery } from './forecast.dto';
+import { AiExplanationDto } from '../assistant';
+import { WaterExplainBody, WaterForecastDto, WaterForecastQuery } from './forecast.dto';
 import { WaterForecastService } from './forecast.service';
 
 interface Req0 {
@@ -24,5 +25,17 @@ export class WaterForecastController {
   @ApiOkResponse({ type: WaterForecastDto })
   get(@CurrentActor() actor: Actor, @Query() query: WaterForecastQuery, @Req() req: Req0) {
     return this.service.building(actor, query, req.id === undefined ? undefined : String(req.id));
+  }
+
+  @Post('ai/water-forecast/explain')
+  @HttpCode(200)
+  @SessionOnly()
+  @ApiOperation({
+    summary:
+      'Giải thích một căn bị đánh dấu "cần kiểm tra" (gọi khi bấm nút; chỉ gửi số m³, z cho LLM, lỗi thì dùng lý do cục bộ)',
+  })
+  @ApiOkResponse({ type: AiExplanationDto })
+  explain(@CurrentActor() actor: Actor, @Body() body: WaterExplainBody, @Req() req: Req0) {
+    return this.service.explain(actor, body, req.id === undefined ? undefined : String(req.id));
   }
 }

@@ -2,6 +2,7 @@ import { Body, Controller, Get, HttpCode, Param, Post, Query, Req } from '@nestj
 import { ApiOkResponse, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { type Actor, CurrentActor, SessionOnly } from '../../../auth';
 import { ApiProblemResponses } from '../../../platform';
+import { AiExplanationDto } from '../assistant';
 import { ClusterActionDto, DetachTicketBodyDto, IncidentBoardDto } from './incident-center.dto';
 import { IncidentCenterService } from './incident-center.service';
 
@@ -60,5 +61,21 @@ export class IncidentCenterController {
     @Req() req: AiRequest,
   ): Promise<ClusterActionDto> {
     return this.service.resolve(actor, id, rid(req));
+  }
+
+  @Get('ai/incident-center/clusters/:id/summary')
+  @SessionOnly()
+  @ApiOperation({
+    summary:
+      'Giải thích sự cố gộp bằng ngôn ngữ thường (gọi khi bấm nút; chỉ gửi số liệu tổng hợp cho LLM, lỗi thì dùng câu cục bộ)',
+  })
+  @ApiOkResponse({ type: AiExplanationDto })
+  @ApiProblemResponses(401, 403, 404)
+  summary(
+    @CurrentActor() actor: Actor,
+    @Param('id') id: string,
+    @Req() req: AiRequest,
+  ): Promise<AiExplanationDto> {
+    return this.service.clusterSummary(actor, id, rid(req));
   }
 }

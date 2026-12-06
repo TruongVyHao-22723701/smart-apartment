@@ -1,4 +1,5 @@
 import { type DynamicModule, Module } from '@nestjs/common';
+import { LlmExplainer } from '../assistant';
 import { WaterForecastController } from './forecast.controller';
 import { WaterForecastService } from './forecast.service';
 
@@ -16,7 +17,7 @@ export class WaterForecastModule {
       module: WaterForecastModule,
       imports: [auth, control, gateway, cfg, mtr],
       controllers: [WaterForecastController],
-      providers: [WaterForecastService],
+      providers: [WaterForecastService, LlmExplainer],
     };
   }
 }

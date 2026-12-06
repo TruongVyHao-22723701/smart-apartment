@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import type { components } from '../../api/schema';
 import { Button } from '../../ui';
+import { AiExplain } from '../ai-explain/AiExplain';
 import { useSession } from '../auth/session';
 import { createSessionApi } from '../auth/session-api';
 import { CATEGORY_LABEL } from '../tkt/labels';
@@ -252,6 +253,15 @@ export function IncidentCenterPage() {
               ))}
               <li>{item.risk.reason}</li>
             </ul>
+            {item.kind === 'cluster' && item.cluster_id && (
+              <AiExplain
+                load={() =>
+                  api.client.GET('/ai/incident-center/clusters/{id}/summary', {
+                    params: { path: { id: item.cluster_id! } },
+                  })
+                }
+              />
+            )}
 
             <div className="mt-3 overflow-x-auto">
               <table className="w-full text-sm">

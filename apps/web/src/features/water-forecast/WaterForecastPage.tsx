@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { components } from '../../api/schema';
+import { AiExplain } from '../ai-explain/AiExplain';
 import { useSession } from '../auth/session';
 import { createSessionApi } from '../auth/session-api';
 
@@ -216,6 +217,20 @@ export function WaterForecastPage() {
                         <li key={r}>{r}</li>
                       ))}
                     </ul>
+                    {u.check && (
+                      <AiExplain
+                        key={`${buildingId}:${data.period_code ?? ''}:${u.unit_id}`}
+                        load={() =>
+                          api.client.POST('/ai/water-forecast/explain', {
+                            body: {
+                              building_id: buildingId,
+                              unit_id: u.unit_id,
+                              ...(data.period_code ? { period_code: data.period_code } : {}),
+                            },
+                          })
+                        }
+                      />
+                    )}
                   </td>
                   <td className="p-2">
                     {u.next_forecast_m3 === null ? '—' : `${n1.format(u.next_forecast_m3)} m³`}
