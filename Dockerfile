@@ -28,7 +28,7 @@ WORKDIR /repo
 COPY package.json package-lock.json .npmrc ./
 COPY apps/api/package.json apps/api/package.json
 COPY apps/web/package.json apps/web/package.json
-RUN npm ci --omit=dev --no-audit --no-fund -w apps/api   && rm -rf node_modules/onnxruntime-node/bin/napi-v6/darwin node_modules/onnxruntime-node/bin/napi-v6/win32
+RUN npm ci --omit=dev --no-audit --no-fund -w apps/api   && rm -rf node_modules/onnxruntime-node/bin/napi-v6/darwin node_modules/onnxruntime-node/bin/napi-v6/win32   && node -e "require('onnxruntime-node')"
 # P1-2: only the linux binaries of onnxruntime-node stay (.npmrc skips the CUDA download).
 
 # ---- local embedding model (P1-2): pinned revision + SHA-256 (ml/model-manifest.json), fetched at BUILD time only

@@ -57,6 +57,12 @@ Nhận định trung thực: (1) trên tập thử khó, e5 đóng băng + LR **
 chuỗi ký tự; (3) hai nhóm khó nhất: `security` (0,68) và `facility` (0,71); (4) lỗi trùng còn lại chủ yếu ở "cùng vấn đề, khác vị trí" (FPR 0,24) vì
 hai căn khác nhau báo cùng loại hỏng nhìn rất giống nhau — đúng bản chất cần CSKH xác nhận khi gộp.
 
+## Học từ CSKH sửa nhãn (thí nghiệm, `metrics.json › feedback_knn`)
+Bộ phân loại = LR trộn kNN (k=3) trên embedding e5 của các ví dụ CSKH đã sửa: `a = clip((cos_max − 0,88)/0,08, 0, 1)`, xác suất = `(1−a)·LR + a·phiếu kNN`
+(không có láng giềng gần → giữ nguyên LR). Mô phỏng: sửa N câu LR đoán sai trong nửa tập thử.
+- Macro-F1 trên nửa **còn lại** của tập thử: 0,767 (N=0) → 0,769 (N=10…40): **gần như không đổi**, vì mỗi câu thử là một sự cố khác nhau; sửa một câu không giúp câu khác diễn đạt khác.
+- Khi **cùng khiếu nại quay lại** (gõ lại không dấu/viết tắt/lỗi chính tả): câu đã sửa được đoán đúng 100% (N=5), 75–80% (N=10…40; so với 0% trước khi sửa). Đây là lợi ích thật nhưng hẹp; đừng quảng cáo thành "mô hình tự học tổng quát".
+
 ## Hạn chế
 - Dữ liệu tổng hợp: val tổng hợp (1,0 / 0,93) **dễ quá**, không phản ánh thực tế; chỉ số trên tập thử viết khác phong cách mới có ý nghĩa tương đối, và tập đó do agent soạn (chưa có người dùng thật). Không có dữ liệu phản ánh tiếng Việt thật để kiểm.
 - Nhãn "khẩn/cao" là quy ước của tác giả (cháy, giật, kẹt người, ngập, đột nhập…), chưa được BQL duyệt; danh sách 9 nhóm vẫn là đề xuất (xem `a1/ds6.ts`).
