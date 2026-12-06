@@ -40,7 +40,7 @@ export class FeeModule {
         IssueJobs,
         PayNoticeFacts,
       ],
-      exports: [FeeCalculator],
+      exports: [FeeCalculator, NoticeService],
     };
   }
 }

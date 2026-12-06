@@ -7,6 +7,7 @@ import { createSessionApi } from '../auth/session-api';
 import { useSession } from '../auth/session';
 
 type Status = components['schemas']['AiStatusDto'];
+type LlmStatus = components['schemas']['LlmStatusDto'];
 type Key = 'local_ai' | 'external_llm' | 'feature_a1' | 'feature_a2' | 'feature_a3' | 'feature_ocr';
 type Change = { key: 'kill_switch' | Key; value: string; label: string };
 const FEATURES = [
@@ -30,6 +31,7 @@ export function AiControlPage() {
     [],
   );
   const [state, setState] = useState<Status>();
+  const [llm, setLlm] = useState<LlmStatus>();
   const [loading, setLoading] = useState(true);
   const [problem, setProblem] = useState<UiProblem | null>(null);
   const [revision, setRevision] = useState(0);
@@ -48,6 +50,16 @@ export function AiControlPage() {
       .then(({ data }) => {
         if (!abort.signal.aborted && data) setState(data);
       })
+      .then(async () => {
+        // Key / quota status is for the system administrator only; BQL never reads it.
+        if (!admin || abort.signal.aborted) return;
+        try {
+          const { data } = await api.client.GET('/ai/llm-status', { signal: abort.signal });
+          if (!abort.signal.aborted && data) setLlm(data);
+        } catch {
+          /* quota figures are informative only: the flags above still work */
+        }
+      })
       .catch((err: unknown) => {
         if (!abort.signal.aborted) setProblem(problemOf(err, 'GET'));
       })
@@ -55,7 +67,7 @@ export function AiControlPage() {
         if (!abort.signal.aborted) setLoading(false);
       });
     return () => abort.abort();
-  }, [allowed, api, revision]);
+  }, [admin, allowed, api, revision]);
   function open(next: Change) {
     attempt.current = undefined;
     setProblem(null);
@@ -181,9 +193,36 @@ export function AiControlPage() {
                     </Button>
                   )}
                 </div>
-                <p>
-                  External LLM: {state.external_llm} (tắt). Hủy Kill Switch không bật External LLM.
-                </p>
+                <div className="flex flex-wrap items-center gap-4">
+                  <p>
+                    LLM ngoài (Gemini): {state.external_llm === 'L1' ? 'BẬT (L1)' : 'TẮT (L0)'}. Hủy
+                    Kill Switch không bật LLM ngoài.
+                  </p>
+                  {admin && (
+                    <Button
+                      variant="secondary"
+                      onClick={() =>
+                        open({
+                          key: 'external_llm',
+                          value: state.external_llm === 'L1' ? 'L0' : 'L1',
+                          label:
+                            state.external_llm === 'L1'
+                              ? 'Tắt LLM ngoài (L0)'
+                              : 'Bật LLM ngoài (L1)',
+                        })
+                      }
+                    >
+                      {state.external_llm === 'L1' ? 'Tắt LLM ngoài' : 'Bật LLM ngoài'}
+                    </Button>
+                  )}
+                </div>
+                {llm && (
+                  <p>
+                    Mô hình {llm.model} · khóa API: {llm.key_configured ? 'đã cấu hình' : 'chưa có'}{' '}
+                    · đã dùng hôm nay {llm.used_today}/{llm.daily_cap} lượt. Dữ liệu cá nhân được
+                    che trước khi gửi; không gửi ảnh.
+                  </p>
+                )}
                 <ul className="divide-y divide-line">
                   {FEATURES.map(([key, label]) => (
                     <li

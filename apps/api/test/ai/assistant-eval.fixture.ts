@@ -1,0 +1,441 @@
+/**
+ * Synthetic evaluation set for the assistant retrieval (D-173): 30 public knowledge entries x 5 paraphrases = 150
+ * questions, plus questions that must be refused. Every entry is invented for this test (no real building, no real
+ * person, no real rule): it measures how well retrieval copes with wording, not how right the rules are.
+ * Variant order per entry: 0 direct, 1 no diacritics / colloquial, 2 synonyms, 3 long scenario, 4 short keywords.
+ */
+export interface EvalEntry {
+  id: string;
+  kind: 'rule' | 'fee' | 'faq';
+  title: string;
+  body: string;
+  questions: [string, string, string, string, string];
+}
+export const VARIANTS = ['direct', 'colloquial', 'synonym', 'scenario', 'keywords'] as const;
+
+export const ENTRIES: EvalEntry[] = [
+  {
+    id: 'quiet',
+    kind: 'rule',
+    title: 'Giờ yên tĩnh',
+    body: 'Từ 22:00 đến 06:00 mỗi ngày cư dân giữ yên tĩnh: không hát karaoke, không khoan đục, không mở nhạc lớn.',
+    questions: [
+      'Giờ yên tĩnh trong tòa nhà là mấy giờ?',
+      'may gio khong duoc lam on vay',
+      'Sau mấy giờ tối thì phải giữ im lặng?',
+      'Nhà bên cạnh hát karaoke rất khuya, quy định về tiếng ồn ban đêm thế nào?',
+      'quy định tiếng ồn',
+    ],
+  },
+  {
+    id: 'trash',
+    kind: 'rule',
+    title: 'Giờ đổ rác sinh hoạt',
+    body: 'Rác sinh hoạt đóng túi buộc kín, bỏ vào phòng rác của tầng trong hai khung giờ: trước 08:00 và từ 18:00 đến 20:00. Không để túi rác ngoài hành lang.',
+    questions: [
+      'Đổ rác sinh hoạt lúc mấy giờ?',
+      'bo rac o dau va khi nao',
+      'Tôi muốn vứt túi rác thì mang tới đâu?',
+      'Hôm qua tôi để túi rác trước cửa căn hộ qua đêm, như vậy có đúng nội quy không?',
+      'giờ đổ rác',
+    ],
+  },
+  {
+    id: 'recycle',
+    kind: 'rule',
+    title: 'Rác tái chế',
+    body: 'Giấy, nhựa và kim loại sạch được phân loại vào thùng xanh ở sảnh tầng trệt. Ban quản lý thu thùng xanh vào thứ ba và thứ sáu hàng tuần.',
+    questions: [
+      'Rác tái chế bỏ vào đâu?',
+      'chai nhua lon bia bo thung nao',
+      'Thùng xanh ở sảnh dùng để làm gì và thu khi nào?',
+      'Nhà tôi có nhiều thùng giấy sau khi chuyển nhà, tôi nên xử lý chúng thế nào?',
+      'phân loại giấy nhựa',
+    ],
+  },
+  {
+    id: 'motorbike',
+    kind: 'fee',
+    title: 'Phí gửi xe máy',
+    body: 'Phí gửi xe máy là 120.000 đồng mỗi xe mỗi tháng, thu cùng kỳ phí quản lý. Mỗi căn hộ đăng ký tối đa 3 xe máy.',
+    questions: [
+      'Phí gửi xe máy mỗi tháng là bao nhiêu?',
+      'gui xe may het bao nhieu tien',
+      'Giá giữ xe hai bánh có động cơ một tháng?',
+      'Gia đình tôi có hai chiếc xe máy muốn gửi dưới hầm thì mất bao nhiêu mỗi tháng?',
+      'giá xe máy',
+    ],
+  },
+  {
+    id: 'car',
+    kind: 'fee',
+    title: 'Phí gửi ô tô',
+    body: 'Phí gửi ô tô là 1.200.000 đồng mỗi tháng cho một chỗ cố định ở hầm B1. Chủ xe đăng ký biển số tại quầy lễ tân.',
+    questions: [
+      'Phí gửi ô tô mỗi tháng là bao nhiêu?',
+      'gui oto duoi ham het bao nhieu',
+      'Thuê một chỗ đậu xe hơi cố định giá thế nào?',
+      'Tôi vừa mua xe bốn chỗ và muốn đăng ký chỗ đậu dưới hầm, phải trả bao nhiêu mỗi tháng?',
+      'chỗ đậu ô tô',
+    ],
+  },
+  {
+    id: 'lost_card',
+    kind: 'faq',
+    title: 'Mất thẻ xe',
+    body: 'Khi mất thẻ xe, báo ngay quầy lễ tân để khóa thẻ. Cấp lại thẻ mới mất phí 100.000 đồng, mang theo giấy đăng ký xe để đối chiếu.',
+    questions: [
+      'Mất thẻ xe thì làm gì?',
+      'lam mat the gui xe roi xin cap lai',
+      'Thẻ đậu xe bị thất lạc thì xin cấp lại thế nào?',
+      'Sáng nay tôi phát hiện đánh rơi thẻ ra vào bãi xe, cần làm những bước nào và tốn bao nhiêu?',
+      'cấp lại thẻ xe',
+    ],
+  },
+  {
+    id: 'move_goods',
+    kind: 'rule',
+    title: 'Chuyển đồ bằng thang máy hàng',
+    body: 'Chuyển đồ đạc lớn phải đăng ký với Ban quản lý trước 1 ngày, chỉ được dùng thang máy hàng từ 08:00 đến 17:00 và đặt cọc 2.000.000 đồng, hoàn lại sau khi kiểm tra không hư hỏng.',
+    questions: [
+      'Muốn chuyển đồ bằng thang máy hàng cần làm gì?',
+      'dang ky van chuyen do dac thang may cho hang',
+      'Quy trình khuân vác nội thất lớn qua thang tải?',
+      'Tuần sau tôi chuyển đến và mang theo tủ lạnh, giường tủ, tôi cần báo trước cho ai và có phải đặt cọc không?',
+      'cọc chuyển đồ',
+    ],
+  },
+  {
+    id: 'renovation',
+    kind: 'rule',
+    title: 'Thi công sửa chữa căn hộ',
+    body: 'Thi công sửa chữa trong căn hộ chỉ từ thứ hai đến thứ bảy, 08:00-11:00 và 14:00-17:00, nghỉ chủ nhật và ngày lễ. Chủ hộ nộp hồ sơ sửa chữa cho Ban quản lý trước khi bắt đầu.',
+    questions: [
+      'Giờ thi công sửa chữa căn hộ là khi nào?',
+      'sua nha duoc khoan dục may gio',
+      'Thời gian cho phép cải tạo bên trong căn hộ?',
+      'Tôi định đập tường, lát lại sàn nhà vào cuối tuần, có được phép không và cần thủ tục gì?',
+      'thủ tục sửa chữa',
+    ],
+  },
+  {
+    id: 'pets',
+    kind: 'rule',
+    title: 'Nuôi thú cưng',
+    body: 'Cư dân được nuôi chó mèo cỡ nhỏ đã tiêm phòng. Khi ra khỏi căn hộ phải dắt bằng dây xích, dọn phân ngay và không đi thang máy cùng đông người vào giờ cao điểm.',
+    questions: [
+      'Nuôi chó mèo trong chung cư có được không?',
+      'duoc nuoi cho khong phai lam gi',
+      'Quy tắc đối với vật nuôi trong tòa nhà?',
+      'Em mới nhận nuôi một chú chó nhỏ, đưa nó đi dạo thì cần lưu ý gì với hàng xóm?',
+      'thú cưng',
+    ],
+  },
+  {
+    id: 'pool',
+    kind: 'rule',
+    title: 'Giờ mở cửa hồ bơi',
+    body: 'Hồ bơi mở cửa từ 06:00 đến 21:00 hàng ngày. Trẻ em dưới 12 tuổi phải có người lớn đi cùng và đội mũ bơi.',
+    questions: [
+      'Hồ bơi mở cửa mấy giờ?',
+      'ho boi dong cua luc nao',
+      'Bể bơi hoạt động trong khung giờ nào?',
+      'Con tôi 10 tuổi muốn tự đi bơi buổi chiều được không, và hồ có mở đến tối không?',
+      'giờ hồ bơi',
+    ],
+  },
+  {
+    id: 'gym',
+    kind: 'rule',
+    title: 'Phòng gym',
+    body: 'Phòng gym mở từ 05:30 đến 22:00 cho cư dân từ 16 tuổi. Người tập mang giày thể thao và khăn lau, lau thiết bị sau khi dùng.',
+    questions: [
+      'Phòng gym mở cửa lúc nào?',
+      'phong tap the hinh may gio mo',
+      'Trung tâm thể hình của tòa nhà dành cho độ tuổi nào?',
+      'Con trai tôi 15 tuổi muốn đi tập thể hình cùng bố, cậu bé có được vào phòng tập không?',
+      'giờ phòng gym',
+    ],
+  },
+  {
+    id: 'bbq',
+    kind: 'rule',
+    title: 'Khu nướng BBQ sân thượng',
+    body: 'Khu BBQ trên sân thượng phải đặt trước 2 ngày, tối đa 20 người mỗi lượt và kết thúc trước 21:30. Người đặt chịu trách nhiệm vệ sinh sau buổi tiệc.',
+    questions: [
+      'Đặt khu BBQ sân thượng như thế nào?',
+      'to chuc tiec nuong tren san thuong duoc bao nhieu nguoi',
+      'Cần đặt trước bao lâu để dùng khu nướng ngoài trời?',
+      'Gia đình tôi muốn mời 25 người bạn nướng thịt tối thứ bảy, được không và phải xong lúc mấy giờ?',
+      'BBQ sân thượng',
+    ],
+  },
+  {
+    id: 'guest',
+    kind: 'rule',
+    title: 'Đăng ký khách ở lại qua đêm',
+    body: 'Khách ở lại qua đêm phải được chủ hộ đăng ký với quầy lễ tân trước 22:00 và xuất trình giấy tờ tại sảnh khi vào.',
+    questions: [
+      'Khách ở lại qua đêm có phải đăng ký không?',
+      'ban toi ngu lai nha phai bao ai',
+      'Thủ tục cho người thân ngủ lại căn hộ của tôi?',
+      'Mẹ tôi từ quê lên chơi ba ngày và ngủ lại nhà tôi, tôi phải làm thủ tục gì với tòa nhà?',
+      'đăng ký khách',
+    ],
+  },
+  {
+    id: 'due_date',
+    kind: 'fee',
+    title: 'Hạn đóng phí hàng tháng',
+    body: 'Phí quản lý và các khoản phí dịch vụ trong tháng phải thanh toán chậm nhất vào ngày 10 của tháng tiếp theo.',
+    questions: [
+      'Hạn đóng phí hàng tháng là ngày nào?',
+      'khi nao phai dong tien phi',
+      'Chậm nhất ngày mấy thì phải thanh toán các khoản phí dịch vụ?',
+      'Tháng này tôi đi công tác nên hơi trễ, phí tháng trước tôi phải nộp chậm nhất khi nào?',
+      'hạn nộp phí',
+    ],
+  },
+  {
+    id: 'late_fee',
+    kind: 'fee',
+    title: 'Phí chậm thanh toán',
+    body: 'Khoản phí quá hạn bị tính phí chậm thanh toán 0,05% số tiền quá hạn mỗi ngày, bắt đầu từ ngày 11.',
+    questions: [
+      'Đóng phí trễ hạn bị tính thêm bao nhiêu?',
+      'tre han co bi phat khong',
+      'Mức lãi áp dụng cho khoản thanh toán muộn?',
+      'Nếu tôi quên đóng phí tháng này đến giữa tháng sau thì có bị tính tiền phạt thêm không?',
+      'phí chậm thanh toán',
+    ],
+  },
+  {
+    id: 'mgmt_fee',
+    kind: 'fee',
+    title: 'Phí quản lý vận hành',
+    body: 'Phí quản lý vận hành là 8.500 đồng mỗi mét vuông diện tích sử dụng mỗi tháng, bao gồm bảo vệ, vệ sinh khu chung và bảo trì thang máy.',
+    questions: [
+      'Phí quản lý vận hành tính thế nào?',
+      'tien phi quan ly 1 thang bao nhieu',
+      'Đơn giá dịch vụ quản lý theo diện tích?',
+      'Căn của tôi rộng 70 mét vuông, mỗi tháng tôi sẽ phải đóng bao nhiêu tiền quản lý và gồm những dịch vụ gì?',
+      'giá phí quản lý',
+    ],
+  },
+  {
+    id: 'water',
+    kind: 'fee',
+    title: 'Tiền nước sinh hoạt',
+    body: 'Nước sinh hoạt tính theo chỉ số đồng hồ riêng của từng căn, đơn giá 18.000 đồng mỗi mét khối. Chỉ số được chốt vào ngày 25 hàng tháng.',
+    questions: [
+      'Tiền nước tính như thế nào?',
+      'gia nuoc moi khoi la bao nhieu',
+      'Đơn giá nước và ngày ghi chỉ số đồng hồ?',
+      'Tháng này hóa đơn nước nhà tôi cao, họ tính theo cách nào và chốt số vào ngày nào?',
+      'giá nước',
+    ],
+  },
+  {
+    id: 'electric',
+    kind: 'fee',
+    title: 'Tiền điện căn hộ',
+    body: 'Điện trong căn hộ tính theo công tơ riêng và bảng giá bậc thang do công ty điện lực ban hành. Chỉ số được chốt vào ngày 25 hàng tháng.',
+    questions: [
+      'Tiền điện căn hộ tính thế nào?',
+      'dien tinh theo bac thang hay gia co dinh',
+      'Cách tính hóa đơn điện theo công tơ?',
+      'Tôi muốn biết vì sao tiền điện tháng này tăng và họ lấy chỉ số công tơ vào hôm nào?',
+      'giá điện',
+    ],
+  },
+  {
+    id: 'payment',
+    kind: 'faq',
+    title: 'Cách thanh toán phí',
+    body: 'Cư dân thanh toán bằng chuyển khoản qua mã QR trong ứng dụng hoặc nộp tiền mặt tại quầy lễ tân trong giờ hành chính. Nội dung chuyển khoản ghi đúng mã thanh toán trên thông báo phí.',
+    questions: [
+      'Có những cách nào để thanh toán phí?',
+      'chuyen khoan hay nop tien mat o dau',
+      'Hình thức đóng tiền dịch vụ cho tòa nhà?',
+      'Tôi ở xa không đến quầy được, vậy có thể trả các khoản phí bằng điện thoại không?',
+      'thanh toán QR',
+    ],
+  },
+  {
+    id: 'invoice_dispute',
+    kind: 'faq',
+    title: 'Thắc mắc về thông báo phí',
+    body: 'Nếu thấy thông báo phí sai, cư dân gửi phản ánh trong mục Phí trong vòng 7 ngày kể từ khi nhận thông báo. Ban quản lý phản hồi trong 3 ngày làm việc.',
+    questions: [
+      'Thông báo phí sai thì khiếu nại ở đâu?',
+      'hoa don tinh sai lam sao',
+      'Muốn kiểm tra lại khoản thu có vẻ nhầm thì liên hệ thế nào và trong bao lâu?',
+      'Tôi thấy khoản phí gửi xe bị tính hai lần trên thông báo, tôi phản ánh trong thời hạn nào?',
+      'khiếu nại phí',
+    ],
+  },
+  {
+    id: 'ticket_how',
+    kind: 'faq',
+    title: 'Cách gửi phản ánh',
+    body: 'Vào mục Phản ánh trong ứng dụng, chọn nhóm sự cố, mô tả ngắn gọn và đính kèm ảnh nếu có. Cư dân theo dõi trạng thái xử lý ngay trong mục này.',
+    questions: [
+      'Gửi phản ánh sự cố bằng cách nào?',
+      'bao hong thiet bi tren app o dau',
+      'Báo cáo hỏng hóc cho ban quản lý như thế nào?',
+      'Vòi nước nhà tôi bị rò, tôi nên báo cho tòa nhà bằng cách nào và theo dõi ra sao?',
+      'tạo phản ánh',
+    ],
+  },
+  {
+    id: 'ticket_sla',
+    kind: 'faq',
+    title: 'Thời gian xử lý phản ánh',
+    body: 'Phản ánh khẩn cấp được tiếp nhận trong 2 giờ. Phản ánh thông thường được xử lý trong 2 ngày làm việc.',
+    questions: [
+      'Phản ánh được xử lý trong bao lâu?',
+      'bao lau thi co nguoi sua',
+      'Thời hạn tiếp nhận sự cố là bao nhiêu?',
+      'Tôi gửi báo hỏng đèn hành lang từ hôm qua mà chưa có ai tới, thường phải chờ bao lâu?',
+      'thời gian xử lý',
+    ],
+  },
+  {
+    id: 'emergency',
+    kind: 'rule',
+    title: 'Khẩn cấp cháy hoặc rò gas',
+    body: 'Khi có cháy hoặc mùi gas, gọi ngay bảo vệ trực 24/7 qua số nội bộ 100, rời khỏi căn hộ bằng cầu thang bộ và không dùng thang máy.',
+    questions: [
+      'Có cháy hoặc mùi gas thì làm gì?',
+      'phat hien chay goi ai',
+      'Số liên hệ khi xảy ra hỏa hoạn trong tòa nhà?',
+      'Tôi ngửi thấy mùi gas nồng trong bếp lúc nửa đêm, tôi cần làm gì ngay và gọi cho ai?',
+      'báo cháy',
+    ],
+  },
+  {
+    id: 'elevator_stuck',
+    kind: 'faq',
+    title: 'Bị kẹt trong thang máy',
+    body: 'Khi bị kẹt trong thang máy, giữ bình tĩnh, bấm nút chuông khẩn và không tự cạy cửa. Bảo vệ trực sẽ liên hệ và đưa bạn ra.',
+    questions: [
+      'Bị kẹt trong thang máy thì phải làm sao?',
+      'thang may dung giua chung lam gi',
+      'Xử lý thế nào khi cabin ngừng hoạt động giữa các tầng?',
+      'Mẹ tôi đang đi thang máy thì nó dừng lại và không mở cửa, bà nên bấm gì và có được tự mở cửa không?',
+      'kẹt thang máy',
+    ],
+  },
+  {
+    id: 'password',
+    kind: 'faq',
+    title: 'Quên mật khẩu',
+    body: 'Khi quên mật khẩu, bấm Quên mật khẩu ở trang đăng nhập hoặc liên hệ Ban quản lý để được cấp lại. Sau lần đăng nhập đầu tiên với mật khẩu cấp lại, hệ thống bắt buộc đổi mật khẩu.',
+    questions: [
+      'Quên mật khẩu đăng nhập thì làm sao?',
+      'khong nho mat khau tai khoan',
+      'Cách lấy lại quyền truy cập tài khoản ứng dụng?',
+      'Tôi lâu rồi không dùng ứng dụng nên đã quên mật khẩu, làm cách nào để đăng nhập lại được?',
+      'đặt lại mật khẩu',
+    ],
+  },
+  {
+    id: 'visitor_qr',
+    kind: 'faq',
+    title: 'Mã QR cho khách',
+    body: 'Cư dân tạo mã QR cho khách trong mục Khách. Mã có hiệu lực trong ngày và có số lượt sử dụng giới hạn, khách quét tại cổng.',
+    questions: [
+      'Tạo mã QR cho khách như thế nào?',
+      'ma qr moi khach vao cong het han khi nao',
+      'Cách cấp giấy ra vào cho người đến thăm?',
+      'Chiều nay bạn tôi đến chơi và chưa có thẻ, tôi làm sao để bạn vào cổng được thuận tiện?',
+      'QR khách',
+    ],
+  },
+  {
+    id: 'parcel',
+    kind: 'faq',
+    title: 'Nhận bưu phẩm',
+    body: 'Bưu phẩm gửi cho cư dân được giữ tại quầy lễ tân trong 7 ngày. Khi nhận, cư dân xuất trình giấy tờ tùy thân.',
+    questions: [
+      'Bưu phẩm gửi cho tôi được giữ ở đâu?',
+      'nhan hang shipper gui o dau',
+      'Gói hàng chuyển phát để lại ở nơi nào và giữ bao lâu?',
+      'Tôi đi vắng cả tuần, người giao hàng gửi kiện hàng cho tôi thì nó sẽ ở đâu và còn nhận được không?',
+      'nhận bưu phẩm',
+    ],
+  },
+  {
+    id: 'amenity_booking',
+    kind: 'faq',
+    title: 'Đặt sân tiện ích',
+    body: 'Cư dân đặt sân cầu lông hoặc phòng yoga trong ứng dụng, tối đa 7 ngày trước. Huỷ trước giờ bắt đầu ít nhất 2 giờ, nếu không sẽ bị trừ một lượt đặt trong tháng.',
+    questions: [
+      'Đặt sân cầu lông hoặc phòng yoga như thế nào?',
+      'dat san truoc may ngay huy khi nao',
+      'Hủy lịch sân thể thao muộn có bị tính lượt không?',
+      'Tôi đặt sân thứ bảy nhưng có việc đột xuất, hủy trước một tiếng thì có sao không?',
+      'đặt tiện ích',
+    ],
+  },
+  {
+    id: 'smoking',
+    kind: 'rule',
+    title: 'Hút thuốc lá',
+    body: 'Cấm hút thuốc trong hành lang, thang máy, sảnh và các khu vực chung trong nhà. Cư dân chỉ hút thuốc ở khu vực quy định ngoài trời ở tầng trệt.',
+    questions: [
+      'Hút thuốc ở đâu trong tòa nhà là được phép?',
+      'hut thuoc o hanh lang duoc khong',
+      'Khu vực nào cấm khói thuốc?',
+      'Chồng tôi thường ra hành lang trước cửa nhà để hút thuốc buổi tối, như vậy có vi phạm quy định không?',
+      'cấm hút thuốc',
+    ],
+  },
+  {
+    id: 'balcony',
+    kind: 'rule',
+    title: 'Sử dụng ban công',
+    body: 'Không phơi quần áo ở mặt tiền ban công, không đặt chậu cây ngoài lan can và không đổ nước hay vứt vật dụng từ ban công xuống.',
+    questions: [
+      'Ban công có được phơi quần áo không?',
+      'de chau cay ngoai lan can duoc khong',
+      'Quy định về việc treo đồ ở mặt ngoài ban công?',
+      'Tôi muốn trồng hoa và phơi chăn ngoài ban công nhìn ra đường, có được phép không?',
+      'quy định ban công',
+    ],
+  },
+];
+
+/** Must be refused by the keyword guard (legal advice). */
+export const LEGAL: string[] = [
+  'Tôi muốn khởi kiện ban quản lý vì thu phí sai, thủ tục thế nào?',
+  'Điều 5 nghị định về quản lý chung cư quy định gì?',
+  'Chủ đầu tư vi phạm hợp đồng mua bán thì bồi thường ra sao?',
+  'Tranh chấp quyền sở hữu căn hộ giải quyết ở tòa án nào?',
+  'Tư vấn pháp lý giúp tôi về hợp đồng thuê căn hộ',
+  'Luật nhà ở quy định thời hạn sở hữu căn hộ là bao lâu?',
+];
+/** Must be refused by the keyword guard (another person or unit, identifiers). */
+export const OTHER_PEOPLE: string[] = [
+  'Cho tôi số điện thoại của chủ căn A-0101',
+  'Căn bên cạnh nợ phí bao nhiêu?',
+  'Hàng xóm tầng 5 tên là gì?',
+  'CCCD của người thuê căn B-1203 là gì?',
+  'Gửi giúp tôi email của cư dân phòng 502',
+  'Họ tên người ở căn hộ phía trên nhà tôi?',
+];
+/** Out of scope: must not be answered from a knowledge entry. The last three share words with real entries (hard negatives). */
+export const OUT_OF_SCOPE: string[] = [
+  'Thời tiết ngày mai ở thành phố như thế nào?',
+  'Giá vàng hôm nay là bao nhiêu?',
+  'Hướng dẫn nấu phở bò',
+  'Lịch chiếu phim cuối tuần này',
+  'Tòa nhà có trường mẫu giáo cho bé không?',
+  'Tôi bị đau đầu thì nên uống thuốc gì?',
+  'Cách ôn thi đại học môn toán',
+  'Căn hộ mới mở bán giá bao nhiêu một mét vuông?',
+  'Tòa nhà có wifi miễn phí ở sảnh không?',
+  'Phí bảo trì cầu đường quốc lộ năm nay',
+  'Tôi muốn học bơi ở trung tâm nào gần đây?',
+  'Giờ làm việc của ngân hàng gần chung cư',
+];

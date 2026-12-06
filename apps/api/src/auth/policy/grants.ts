@@ -28,6 +28,8 @@ adjustment.approve|BQL_HEAD|
 adjustment.approve_bqt|BQT_REP|
 adjustment.read_for_approval|BQT_REP|
 adjustment.request|ACCOUNTANT,TREASURER|
+ai.assistant.ask|RESIDENT,ADMIN_CSKH,BQL_HEAD|
+ai.assistant.manage|ADMIN_CSKH,BQL_HEAD|
 ai.control.flags_write|SYSADMIN|P
 ai.control.killswitch_activate|BQL_HEAD,SYSADMIN|P
 ai.control.killswitch_release|SYSADMIN|P
