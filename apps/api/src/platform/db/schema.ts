@@ -161,6 +161,11 @@ export interface AiControlEvent {
   reason: string;
 }
 
+export interface AiLlmCallDay {
+  calls: Generated<number>;
+  day: Timestamp;
+}
+
 export interface AiSuggestion {
   confidence: Numeric | null;
   created_at: Generated<Timestamp>;
@@ -343,6 +348,45 @@ export interface AssetQr {
   deactivated_at: Timestamp | null;
   id: Generated<Int8>;
   token_hash: string;
+}
+
+export interface AssistantConversation {
+  created_at: Generated<Timestamp>;
+  id: Generated<Int8>;
+  title: string;
+  updated_at: Generated<Timestamp>;
+  user_id: Int8;
+}
+
+export interface AssistantKnowledge {
+  active: Generated<boolean>;
+  body: string;
+  created_at: Generated<Timestamp>;
+  created_by: Int8 | null;
+  embedding: Buffer | null;
+  embedding_version: string | null;
+  id: Generated<Int8>;
+  kind: string;
+  source: Generated<string>;
+  title: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: Int8 | null;
+}
+
+export interface AssistantMessage {
+  citations: Generated<Json>;
+  content: string;
+  conversation_id: Int8;
+  created_at: Generated<Timestamp>;
+  feedback: string | null;
+  feedback_at: Timestamp | null;
+  id: Generated<Int8>;
+  mode: string | null;
+  outcome: string | null;
+  resolved_knowledge_id: Int8 | null;
+  role: string;
+  tools: Generated<Json>;
+  user_id: Int8;
 }
 
 export interface Attachment {
@@ -1434,6 +1478,7 @@ export interface DB {
   access_pass: AccessPass;
   adjustment: Adjustment;
   ai_control_event: AiControlEvent;
+  ai_llm_call_day: AiLlmCallDay;
   ai_suggestion: AiSuggestion;
   ai_usage_log: AiUsageLog;
   amenity: Amenity;
@@ -1445,6 +1490,9 @@ export interface DB {
   approval_request: ApprovalRequest;
   asset: Asset;
   asset_qr: AssetQr;
+  assistant_conversation: AssistantConversation;
+  assistant_knowledge: AssistantKnowledge;
+  assistant_message: AssistantMessage;
   attachment: Attachment;
   audit_log: AuditLog;
   auth_session: AuthSession;
