@@ -146,4 +146,17 @@ export class TicketBoardReader {
     for (const r of rows) if (Number(r.n) >= minSamples) out.set(r.category, Number(r.hours));
     return out;
   }
+
+  /** F5: the residencies that reported these tickets (staff-entered tickets have none), deduplicated. */
+  async reporterResidencies(tx: TxContext, ticketIds: readonly string[]): Promise<string[]> {
+    if (ticketIds.length === 0) return [];
+    const rows = await tx.db
+      .selectFrom('ticket')
+      .select('reporter_residency_id')
+      .distinct()
+      .where('id', 'in', [...ticketIds])
+      .where('reporter_residency_id', 'is not', null)
+      .execute();
+    return rows.map((r) => String(r.reporter_residency_id));
+  }
 }
