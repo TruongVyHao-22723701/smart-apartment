@@ -370,6 +370,7 @@ describe.skipIf(!hasDb)('P1-2 semantic triage API (real PostgreSQL)', { timeout:
       [closed],
     );
     const sameInB = await newTicket(text, buildingB);
+    const urgentTwin = await newTicket(text, buildingA, true); // BR-753: never a candidate
 
     const r = await get(hcA, `/tickets/${second}/ai-triage`).expect(200);
     expect(r.body.state).toBe('ready');
@@ -378,6 +379,8 @@ describe.skipIf(!hasDb)('P1-2 semantic triage API (real PostgreSQL)', { timeout:
     expect(ids).not.toContain(other);
     expect(ids).not.toContain(closed);
     expect(ids).not.toContain(sameInB);
+    expect(ids).not.toContain(urgentTwin);
+    expect(await stored(urgentTwin)).toBe(0);
     expect(ids).not.toContain(second);
     const d = r.body.duplicates.find((x: { ticket_id: string }) => x.ticket_id === first);
     expect(d.similarity).toBeGreaterThan(0.5);

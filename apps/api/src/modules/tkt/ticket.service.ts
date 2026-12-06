@@ -1491,6 +1491,12 @@ export class TicketService {
         .where('id', '<>', excludeId)
         .where('status', '<>', 'closed')
         .where('parent_ticket_id', 'is', null)
+        // BR-753: an urgent or incident ticket never goes through AI, not even as a candidate.
+        .where('incident_id', 'is', null)
+        .where((eb) => eb.or([eb('priority', 'is', null), eb('priority', '<>', 'urgent')]))
+        .where((eb) =>
+          eb.or([eb('priority_selected', 'is', null), eb('priority_selected', '<>', 'urgent')]),
+        )
         .where('created_at', '>=', since)
         .orderBy('created_at', 'desc')
         .limit(limit)
