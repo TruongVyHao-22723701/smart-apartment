@@ -21,7 +21,11 @@ const sha256 = (s) => createHash('sha256').update(s, 'utf8').digest('hex');
 export async function insertDemoRich(client) {
   await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [D.LOCK_KEY]);
   const marked = await client.query('SELECT 1 FROM person WHERE email = $1', [D.MARKER_EMAIL]);
-  if (marked.rowCount > 0) return { skipped: true };
+  if (marked.rowCount > 0) {
+    // A run before the lock step existed left the 13 periods open: lock them now (idempotent).
+    const locked = await lockDemoPeriods(client);
+    return { skipped: true, locked };
+  }
 
   const q = async (text, params) => (await client.query(text, params)).rows;
   const one = async (text, params) => {
@@ -1014,6 +1018,9 @@ export async function insertDemoRich(client) {
     }
   }
 
+  // ---------- lock the 13 reading periods ----------
+  count.billing_period_locked = await lockDemoPeriods(client);
+
   // ---------- marker (last: a failed run leaves nothing, the transaction rolls back) ----------
   await client.query('INSERT INTO person (full_name, email, created_at) VALUES ($1,$2,$3)', [
     D.MARKER_NAME,
@@ -1021,6 +1028,40 @@ export async function insertDemoRich(client) {
     D.at(D.DEMO_TODAY, 8),
   ]);
   return { skipped: false, counts: count };
+}
+
+/**
+ * Closes the readings of the demo periods the way the lock flow would (FR-MTR-07): readings recorded/verified ->
+ * locked, then `reading_locked_at` on the period. The water forecast and the leak check read locked periods only,
+ * so without this the 12 months of history stay invisible. Only periods still open that hold simulated readings
+ * are touched (the one edit this add-only seed makes); the time is the cutoff + 2 days, never the clock.
+ * Returns how many periods it locked.
+ */
+export async function lockDemoPeriods(client) {
+  const codes = D.billingPeriods().map((p) => p.code);
+  const head = ACCOUNTS.find((a) => a.role === 'BQL_HEAD');
+  const open = (
+    await client.query(
+      `SELECT bp.id FROM billing_period bp
+        WHERE bp.code = ANY($1) AND bp.reading_locked_at IS NULL
+          AND EXISTS (SELECT 1 FROM meter_reading r WHERE r.period_id = bp.id AND r.source = 'simulated')`,
+      [codes],
+    )
+  ).rows.map((r) => r.id);
+  if (open.length === 0) return 0;
+  await client.query(
+    `UPDATE meter_reading SET status = 'locked'
+      WHERE period_id = ANY($1) AND status IN ('recorded', 'verified')`,
+    [open],
+  );
+  await client.query(
+    `UPDATE billing_period
+        SET reading_locked_at = cutoff_date + interval '2 days 10 hours',
+            locked_by = (SELECT id FROM user_account WHERE login_id = $2)
+      WHERE id = ANY($1)`,
+    [open, head?.login ?? null],
+  );
+  return open.length;
 }
 
 /** Entry used by the CLI and by tests: checks, connection, one transaction. */
@@ -1057,7 +1098,10 @@ export async function seedDemoRich(argv, env) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try {
     const result = await seedDemoRich(process.argv.slice(2), process.env);
-    if (result.skipped) console.log('Dữ liệu demo phong phú đã có (marker), không thêm gì.');
+    if (result.skipped)
+      console.log(
+        `Dữ liệu demo phong phú đã có (marker), không thêm gì; khóa thêm ${result.locked} kỳ chỉ số.`,
+      );
     else {
       console.log('Đã thêm dữ liệu demo phong phú (tổng hợp, D-022):');
       console.table(result.counts);

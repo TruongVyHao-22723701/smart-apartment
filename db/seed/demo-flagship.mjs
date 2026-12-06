@@ -41,12 +41,12 @@ const need = (v, what) => {
 /** Adds the scenario inside the caller's transaction. Returns counts, or { skipped: true }. */
 export async function insertDemoFlagship(client) {
   await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [LOCK_KEY]);
+  const q = async (text, params) => (await client.query(text, params)).rows;
   const marked = await client.query(`SELECT 1 FROM ticket WHERE description = $1 LIMIT 1`, [
     SCENARIO[0][4],
   ]);
-  if (marked.rowCount > 0) return { skipped: true };
+  if (marked.rowCount > 0) return { skipped: true, refreshed: await refresh(q) };
 
-  const q = async (text, params) => (await client.query(text, params)).rows;
   const login = Object.fromEntries(
     (
       await q('SELECT id, login_id FROM user_account WHERE login_id = ANY($1)', [
@@ -87,6 +87,25 @@ export async function insertDemoFlagship(client) {
   return { counts: { ticket: tickets } };
 }
 
+/**
+ * Second run: the board groups only reports of the last 48 hours, so a scenario seeded days before the demo has
+ * gone stale. Every scenario ticket still `new` (nobody touched it in a rehearsal) moves back to "minutes ago".
+ * Its history row keeps the first date (ticket_status_history is append-only). Tickets already handled keep
+ * their dates. Only synthetic scenario rows change.
+ */
+async function refresh(q) {
+  let moved = 0;
+  for (const [, minutesAgo, , , text] of SCENARIO) {
+    const rows = await q(
+      `UPDATE ticket SET created_at = now() - make_interval(mins => $2::int)
+        WHERE description = $1 AND status = 'new' RETURNING id`,
+      [text, minutesAgo],
+    );
+    moved += rows.length;
+  }
+  return moved;
+}
+
 export async function seedDemoFlagship(argv, env) {
   const online = Boolean(env.APP_ORIGINS);
   let databaseUrl;
@@ -120,7 +139,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try {
     const result = await seedDemoFlagship(process.argv.slice(2), process.env);
     if (result.skipped)
-      console.log('Kịch bản demo trung tâm điều phối đã có (marker), không thêm gì.');
+      console.log(
+        `Kịch bản demo trung tâm điều phối đã có: làm mới giờ gửi của ${result.refreshed} phản ánh còn "Mới".`,
+      );
     else
       console.log(
         `Đã thêm kịch bản demo trung tâm điều phối: ${result.counts.ticket} phản ánh (tổng hợp).`,
