@@ -360,6 +360,16 @@ export class EndResidencyDto {
   @IsString()
   @MaxLength(NOTE_MAX)
   retro_end_reason?: string;
+
+  @ApiProperty({
+    required: false,
+    description:
+      'Bắt buộc khi căn còn công nợ (LC-05, D-177; 422 DEBT_OUTSTANDING kèm outstanding_vnd). Nợ vẫn thuộc căn; không ghi dữ liệu cá nhân (D-022)',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(NOTE_MAX)
+  debt_reason?: string;
 }
 
 export class RejectResidencyDto {

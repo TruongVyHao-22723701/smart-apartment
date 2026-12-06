@@ -113,6 +113,8 @@ test('DEMO-07 move out and in during a period', async ({ browser }) => {
     await cskh.getByRole('button', { name: `Kết thúc #${old.id}`, exact: true }).click();
     await cskh.getByLabel('Đến hết ngày', { exact: true }).fill(dayBefore(todayVn()));
     await cskh.getByLabel('Lý do hồi tố').fill('Đã chuyển đi hôm trước (tổng hợp)');
+    // LC-05 (D-177): the flat still owes, so ending the relation needs a reason; the debt stays with the unit.
+    await cskh.getByLabel('Lý do khi căn còn công nợ').fill('Chủ hộ cam kết thanh toán (tổng hợp)');
     await cskh.getByRole('button', { name: 'Xác nhận', exact: true }).click();
     await expect(cskh.getByText('Máy chủ đã lưu thay đổi.')).toBeVisible();
 

@@ -7,11 +7,11 @@ D-177 (quyết định người dùng 06/12). Nhãn trạng thái từng mục �
 
 | Mục | Trạng thái | Ở đâu |
 |---|---|---|
-| LC-01 Cấp tài khoản từ dòng cư trú | ĐÃ SỬA, chờ merge (#304, opus đã review: 0 High, M/L đã sửa trừ L5) | `POST /residencies/{id}/account`, quyền `account.provision_resident` (BQL_HEAD theo tòa), nút ở `/res` |
+| LC-01 Cấp tài khoản từ dòng cư trú | ĐÃ SỬA (#304, đã merge; opus: 0 High, M/L đã sửa trừ L5) | `POST /residencies/{id}/account`, quyền `account.provision_resident` (BQL_HEAD theo tòa), nút ở `/res` |
 | LC-02 Phiên không cập nhật khi cư trú đổi | ĐÃ SỬA (#301, đã merge) | `session.tsx` đọc lại `/auth/me` khi focus và mỗi 60 s, chỉ đổi state khi khác; `AppShell` cập nhật `hasCurrentResidency` theo vai trò cư dân; `/auth/me` thêm `awaiting_residency`, trang chủ hiện "Hồ sơ đang chờ BQL duyệt" |
 | LC-03 BQL làm mà cư dân không biết | ĐÃ SỬA (#301, đã merge) | Cư trú, xe, chuyển đồ, đặt tiện ích đã có trên main (D-171, `794413e`); ghi thu thủ công ở #293. PR 1 thêm thẻ: sự kiện `CardChanged` (cấp, khóa, báo mất) → thông báo `card_change`, không số thẻ |
 | LC-04 `unit.occupancy_status` sửa tay | ĐÃ SỬA (#301, đã merge) | `ResidencyService.syncOccupancy` chạy trong giao dịch duyệt và `markEnded`: còn quan hệ `active` thì `occupied`, hết thì `vacant`; `renovating` không bị ghi đè |
-| LC-05 Kết thúc cư trú bỏ qua công nợ | CHƯA LÀM (xem `handoff-lifecycle.md`) | |
+| LC-05 Kết thúc cư trú bỏ qua công nợ | ĐÃ SỬA, chờ merge (#307; opus: High DEMO-07 và Medium cửa sổ đã sửa, Medium phân bổ tiền để người dùng quyết) | `end` trả 422 `DEBT_OUTSTANDING` kèm số nợ nếu thiếu `debt_reason`; cư dân chỉ thấy kỳ trùng các quan hệ của mình (`/receivables`, `/units/{id}/credit`, `/receipts`) |
 | LC-06 Đổi vai trò, trang cũ vẫn mở | ĐÃ SỬA (#301, đã merge) | Bộ chọn vai trò ở sidebar `navigate('/')` |
 | LC-07 Shell không hiện tài khoản | ĐÃ SỬA (#301, đã merge) | Sidebar hiện "Đăng nhập: <login_id>" dưới nhãn vai trò |
 | LC-08 Khóa cổng không gắn tài khoản | ĐÃ SỬA (#301, đã merge) | Khóa `sa.gate.chosen.<user id>` |

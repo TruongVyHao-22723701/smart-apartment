@@ -5,6 +5,7 @@ import {
   AppError,
   AuditService,
   Clock,
+  DebtSummaryReader,
   EventBus,
   IdempotencyService,
   JobQueuePort,
@@ -35,6 +36,9 @@ const conflict = (title: string, detail?: string) =>
 export const nextDay = (ymd: string): string =>
   new Date(Date.parse(`${ymd}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 
+/** Whole VND with dot thousands separators (`1.250.000`), no locale data needed. */
+const vnd = (n: number): string => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
 /** First instant of a Vietnam business day (UTC+7, no daylight saving). */
 const startOfDay = (ymd: string): Date => new Date(`${ymd}T00:00:00+07:00`);
 
@@ -59,6 +63,7 @@ export class ResidencyEndService implements OnModuleInit {
     private readonly scheduler: JobScheduler,
     private readonly residencies: ResidencyService,
     private readonly clock: Clock,
+    private readonly debts: DebtSummaryReader,
   ) {}
 
   onModuleInit(): void {
@@ -86,13 +91,14 @@ export class ResidencyEndService implements OnModuleInit {
       req.requestId,
     );
     const reason = input.retro_end_reason?.trim() || null;
+    const debtReason = input.debt_reason?.trim() || null;
     const row = await this.tx.run(async (tx) => {
       if (req.idempotencyKey !== undefined) {
         const claim = await this.idempotency.claim(tx, {
           key: req.idempotencyKey,
           userId: actor.userId,
           endpoint: normalizeEndpoint(req.method, req.url),
-          requestHash: requestHash({ valid_to: input.valid_to, reason }),
+          requestHash: requestHash({ valid_to: input.valid_to, reason, debtReason }),
         });
         if (claim.kind === 'replay') {
           return this.residencies.load(tx, (claim.body as { id: string }).id);
@@ -124,6 +130,19 @@ export class ResidencyEndService implements OnModuleInit {
           { field: 'retro_end_reason', code: 'REQUIRED' },
         ]);
       }
+      // LC-05 (D-177): the debt stays with the unit, but ending a relation while it owes needs a stated reason.
+      const debt = (await this.debts.summary(tx, [before.unit_id], today)).get(before.unit_id);
+      const outstanding = debt?.outstandingVnd ?? 0;
+      if (outstanding > 0 && !debtReason) {
+        throw new AppError(
+          422,
+          'DEBT_OUTSTANDING',
+          'Căn hộ còn công nợ, cần nhập lý do để kết thúc',
+          `Căn còn nợ ${vnd(outstanding)} đ. Nhập lý do để vẫn kết thúc; nợ vẫn thuộc căn.`,
+          [{ field: 'debt_reason', code: 'REQUIRED' }],
+          { outstanding_vnd: outstanding, overdue_vnd: debt?.overdueVnd ?? 0 },
+        );
+      }
       await tx.db
         .updateTable('residency')
         .set({ valid_to: input.valid_to, retro_end_reason: retroactive ? reason : null })
@@ -149,8 +168,19 @@ export class ResidencyEndService implements OnModuleInit {
         objectId: id,
         buildingId: after.building_id,
         before: { status: before.status, valid_to: before.valid_to },
-        after: { status: after.status, valid_to: after.valid_to, retroactive },
-        reason: retroactive ? (reason ?? undefined) : undefined,
+        after: {
+          status: after.status,
+          valid_to: after.valid_to,
+          retroactive,
+          ...(outstanding > 0 ? { outstanding_vnd: outstanding } : {}),
+        },
+        reason:
+          [
+            retroactive ? reason : null,
+            outstanding > 0 ? `Còn nợ ${vnd(outstanding)} đ: ${debtReason}` : null,
+          ]
+            .filter((x) => x !== null)
+            .join('; ') || undefined,
         correlationId: req.requestId,
       });
       if (req.idempotencyKey !== undefined) {

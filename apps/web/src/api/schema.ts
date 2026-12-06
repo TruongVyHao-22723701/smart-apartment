@@ -4858,6 +4858,8 @@ export interface components {
             valid_to: string;
             /** @description Bắt buộc khi valid_to đã qua (hồi tố, FR-RES-10; 422 REASON_REQUIRED); không ghi dữ liệu cá nhân (D-022) */
             retro_end_reason?: string;
+            /** @description Bắt buộc khi căn còn công nợ (LC-05, D-177; 422 DEBT_OUTSTANDING kèm outstanding_vnd). Nợ vẫn thuộc căn; không ghi dữ liệu cá nhân (D-022) */
+            debt_reason?: string;
         };
         TenancyNoteDto: {
             /**
@@ -5879,6 +5881,8 @@ export interface components {
             credit_vnd: number;
             /** @description Phần còn nợ đã quá hạn */
             overdue_vnd: number;
+            /** @description Chỉ cho cư dân (LC-05, D-180): tổng nợ còn của căn ở các kỳ ngoài thời gian người này ở. Chỉ một con số, không chi tiết, không danh tính hộ trước. Tiền trả vẫn phân bổ nợ cũ trước (FR-PAY-02) */
+            prior_vnd?: number;
         };
         UnitDebtResidencyDto: {
             id: string;
