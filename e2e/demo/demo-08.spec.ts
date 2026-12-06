@@ -83,7 +83,7 @@ test('DEMO-08 FAQ with sources and the water anomaly flag', async ({ browser }) 
 
     // ---- 1. A2: an answer with its source ---------------------------------------------------------
     const resident = await c.as('cudan');
-    // D-177: the old keyword FAQ left the menu (the assistant replaces it); its route stays as the baseline.
+    // D-178: the old keyword FAQ left the menu (the assistant replaces it); its route stays as the baseline.
     await resident.goto('/faq');
     await ask(resident, 'Giờ yên tĩnh của chung cư?');
     await expect(resident.getByRole('heading', { name: 'Trả lời', exact: true })).toBeVisible();

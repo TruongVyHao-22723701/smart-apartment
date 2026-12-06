@@ -70,7 +70,7 @@ describe('ModelEvaluation', () => {
     expect(JSON.parse(readFileSync(source, 'utf8'))).toEqual(ASSISTANT_METRICS);
   });
 
-  it('shows learned intent against the keyword rules with a confusion matrix (D-177)', () => {
+  it('shows learned intent against the keyword rules with a confusion matrix (D-178)', () => {
     expect(parseIntentMetrics({ meta: {}, learned: {}, keyword_rules: {} })).toBeNull();
     expect(INTENT_METRICS).not.toBeNull();
     render(<ModelEvaluation metrics={METRICS} />);

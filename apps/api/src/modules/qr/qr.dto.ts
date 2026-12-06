@@ -1,6 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
+  IsBoolean,
   IsIn,
   IsInt,
   IsOptional,
@@ -41,6 +42,27 @@ export class CreateAccessPassDto {
   @IsString()
   @MaxLength(200)
   guest_label?: string;
+  @ApiProperty({ required: false, description: 'G12: số người đi cùng (1..50)' })
+  @IsOptional()
+  @Transform(toNumber)
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  guest_count?: number;
+  @ApiProperty({ required: false, description: 'G12: biển số xe khách (PII), bảo vệ xem lúc quét' })
+  @IsOptional()
+  @Transform(trim)
+  @Matches(/^[A-Za-z0-9 .-]{4,15}$/)
+  guest_plate?: string;
+  @ApiProperty({
+    required: false,
+    description: 'G12: mục đích ghé thăm (không ghi dữ liệu cá nhân)',
+  })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(120)
+  visit_purpose?: string;
   @ApiProperty({
     required: false,
     description: 'Hạn tính từ lúc tạo (giờ); bỏ trống = mặc định cấu hình',
@@ -120,6 +142,9 @@ export class AccessPassDto {
   @ApiProperty() building_id!: string;
   @ApiProperty({ enum: PASS_KINDS }) kind!: PassKind;
   @ApiProperty({ type: String, nullable: true }) guest_label!: string | null;
+  @ApiProperty({ type: Number, nullable: true }) guest_count!: number | null;
+  @ApiProperty({ type: String, nullable: true }) guest_plate!: string | null;
+  @ApiProperty({ type: String, nullable: true }) visit_purpose!: string | null;
   @ApiProperty({ type: String, format: 'date-time' }) valid_from!: string;
   @ApiProperty({ type: String, format: 'date-time' }) valid_until!: string;
   @ApiProperty() max_uses!: number;
@@ -193,6 +218,49 @@ export class CreateMoveRequestDto {
   @IsOptional()
   @Matches(ID)
   residency_id?: string;
+  @ApiProperty({ required: false, description: 'Đơn vị vận chuyển / thi công' })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(120)
+  contractor_name?: string;
+  @ApiProperty({
+    required: false,
+    description: 'Số liên hệ công việc của người phụ trách tại hiện trường',
+  })
+  @IsOptional()
+  @Transform(trim)
+  @Matches(/^[0-9+. ()-]{8,20}$/)
+  contact_phone?: string;
+  @ApiProperty({ required: false, description: 'Số người vào làm việc (1–100)' })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  people_count?: number;
+  @ApiProperty({ required: false, description: 'Biển số xe chở hàng' })
+  @IsOptional()
+  @Transform(trim)
+  @Matches(/^[A-Za-z0-9 .-]{4,15}$/)
+  cargo_plate?: string;
+  @ApiProperty({ required: false, description: 'Danh mục đồ chuyển hoặc hạng mục thi công' })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(300)
+  items_note?: string;
+  @ApiProperty({
+    required: false,
+    example: '2026-11-25',
+    description: 'Ngày kết thúc thi công nhiều ngày (chỉ kind=construction, tối đa 60 ngày)',
+  })
+  @IsOptional()
+  @Matches(DATE)
+  end_date?: string;
+  @ApiProperty({ required: false, description: 'Cư dân đã đọc và đồng ý nội quy' })
+  @IsOptional()
+  @IsBoolean()
+  rules_accepted?: boolean;
 }
 
 export class ApproveMoveRequestDto {
@@ -264,6 +332,13 @@ export class MoveRequestDto {
   gate_name!: string | null;
   @ApiProperty({ enum: MOVE_STATUSES }) status!: MoveStatus;
   @ApiProperty({ type: String, nullable: true }) note!: string | null;
+  @ApiProperty({ type: String, nullable: true }) contractor_name!: string | null;
+  @ApiProperty({ type: String, nullable: true }) contact_phone!: string | null;
+  @ApiProperty({ type: Number, nullable: true }) people_count!: number | null;
+  @ApiProperty({ type: String, nullable: true }) cargo_plate!: string | null;
+  @ApiProperty({ type: String, nullable: true }) items_note!: string | null;
+  @ApiProperty({ type: String, nullable: true, example: '2026-11-25' }) end_date!: string | null;
+  @ApiProperty({ type: Boolean, nullable: true }) rules_accepted!: boolean | null;
   @ApiProperty({
     type: String,
     nullable: true,
@@ -370,6 +445,12 @@ export class ScanCheckResultDto {
   reason!: ScanReason;
   @ApiProperty({ type: String, nullable: true, description: 'PII; chỉ khi mã thuộc tòa của chốt' })
   guest_label!: string | null;
+  @ApiProperty({ type: Number, nullable: true, description: 'G12: số người đi cùng' })
+  guest_count!: number | null;
+  @ApiProperty({ type: String, nullable: true, description: 'G12: biển số xe khách (PII)' })
+  guest_plate!: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'G12: mục đích ghé thăm' })
+  visit_purpose!: string | null;
   @ApiProperty({ type: String, nullable: true }) unit_label!: string | null;
   @ApiProperty({ type: String, nullable: true, description: 'guest, shipper, move, construction' })
   kind!: string | null;
@@ -399,6 +480,9 @@ export class ScanOutcomeDto {
   @ApiProperty({ type: Number, nullable: true, description: 'Số lượt vào còn lại sau quyết định' })
   remaining_uses!: number | null;
   @ApiProperty({ type: String, nullable: true }) guest_label!: string | null;
+  @ApiProperty({ type: Number, nullable: true }) guest_count!: number | null;
+  @ApiProperty({ type: String, nullable: true }) guest_plate!: string | null;
+  @ApiProperty({ type: String, nullable: true }) visit_purpose!: string | null;
   @ApiProperty({ type: String, nullable: true }) unit_label!: string | null;
   @ApiProperty({ type: String, nullable: true }) kind!: string | null;
 }

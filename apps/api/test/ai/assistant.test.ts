@@ -516,7 +516,7 @@ describe.skipIf(!hasDb)('D-173 assistant (real PostgreSQL)', { timeout: 120_000 
     expect(again.answer.citations[0]).toMatchObject({ ref_id: created.id });
   });
 
-  it('D-177 C: management corrects an intent from the queue, the system admin retrains with before/after scores', async () => {
+  it('D-178 C: management corrects an intent from the queue, the system admin retrains with before/after scores', async () => {
     const sysadmin = await newSession('SYSADMIN', buildingA);
     // No identifier: the identity gate answers those before the classifier runs (the masking test is above).
     const q = `Thang máy tầng hầm hỏng thì báo ai ${tag}`;

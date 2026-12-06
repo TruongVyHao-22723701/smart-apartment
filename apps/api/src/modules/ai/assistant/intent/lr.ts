@@ -1,5 +1,5 @@
 /**
- * Multinomial logistic regression on e5 vectors, trained and applied in this process (D-173/D-177).
+ * Multinomial logistic regression on e5 vectors, trained and applied in this process (D-173/D-178).
  * Pure maths: no I/O, no Nest. The same code trains the shipped weights (offline script) and the weights an
  * administrator retrains from corrected questions at run time.
  */
@@ -81,7 +81,7 @@ export function trainSoftmax(
 }
 
 /**
- * Same training, yielding the event loop after every epoch: the API retrains in its own process (D-177 step C) and
+ * Same training, yielding the event loop after every epoch: the API retrains in its own process (D-178 step C) and
  * must keep answering other requests meanwhile.
  */
 export async function trainSoftmaxAsync(

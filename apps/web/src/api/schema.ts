@@ -3951,6 +3951,8 @@ export interface components {
             /** @description CR-004: true thì chỉ được đổi mật khẩu hoặc đăng xuất */
             must_change_password: boolean;
             roles: components["schemas"]["RoleDto"][];
+            /** @description LC-02: true khi người gắn với tài khoản có quan hệ cư trú chờ duyệt hoặc đã duyệt nhưng chưa tới ngày bắt đầu */
+            awaiting_residency: boolean;
         };
         AccountViewDto: {
             id: string;
@@ -4053,7 +4055,7 @@ export interface components {
         ControlFlagDto: {
             /** @description Lý do bắt buộc, không nhập thông tin cá nhân */
             reason: string;
-            /** @description on/off cho cờ; L1 (LLM ngoài bật, mặc định D-177) hoặc L0 (QTHT tắt khẩn) cho external_llm */
+            /** @description on/off cho cờ; L1 (LLM ngoài bật, mặc định D-178) hoặc L0 (QTHT tắt khẩn) cho external_llm */
             value: string;
         };
         AnomalyFlagDto: {
@@ -4336,7 +4338,7 @@ export interface components {
             /** Format: date-time */
             feedback_at: string;
             /**
-             * @description Nhãn ý định mô hình đã đoán (D-177)
+             * @description Nhãn ý định mô hình đã đoán (D-178)
              * @enum {string|null}
              */
             intent: "rule_question" | "my_debt" | "my_tickets" | "my_fees" | "legal" | "other_people" | "out_of_scope" | "smalltalk" | null;
@@ -5043,6 +5045,8 @@ export interface components {
             status: "pending" | "active" | "ended" | "rejected";
             /** @enum {string} */
             vehicle_type?: "car" | "motorbike" | "bicycle";
+            brand?: string | null;
+            color?: string | null;
             building_id?: string;
             residency_id?: string;
             /** @example 2026-11-01 */
@@ -5068,6 +5072,10 @@ export interface components {
             vehicle_type: "car" | "motorbike" | "bicycle";
             /** @example 59A-123.45 */
             plate_no: string;
+            /** @example Honda Vision */
+            brand?: string;
+            /** @example Trắng */
+            color?: string;
             /**
              * @description Mặc định hôm nay
              * @example 2026-11-05
@@ -7031,6 +7039,9 @@ export interface components {
             /** @enum {string} */
             kind: "guest" | "shipper" | "move" | "construction";
             guest_label: string | null;
+            guest_count: number | null;
+            guest_plate: string | null;
+            visit_purpose: string | null;
             /** Format: date-time */
             valid_from: string;
             /** Format: date-time */
@@ -7060,6 +7071,12 @@ export interface components {
             kind: "guest" | "shipper";
             /** @description Tên khách / ghi chú (PII) */
             guest_label?: string;
+            /** @description G12: số người đi cùng (1..50) */
+            guest_count?: number;
+            /** @description G12: biển số xe khách (PII), bảo vệ xem lúc quét */
+            guest_plate?: string;
+            /** @description G12: mục đích ghé thăm (không ghi dữ liệu cá nhân) */
+            visit_purpose?: string;
             /** @description Hạn tính từ lúc tạo (giờ); bỏ trống = mặc định cấu hình */
             valid_hours?: number;
             /** @description Số lượt vào; shipper luôn một lượt */
@@ -7076,6 +7093,9 @@ export interface components {
             /** @enum {string} */
             kind: "guest" | "shipper" | "move" | "construction";
             guest_label: string | null;
+            guest_count: number | null;
+            guest_plate: string | null;
+            visit_purpose: string | null;
             /** Format: date-time */
             valid_from: string;
             /** Format: date-time */
@@ -7114,6 +7134,14 @@ export interface components {
             /** @enum {string} */
             status: "pending" | "approved" | "rejected" | "cancelled";
             note: string | null;
+            contractor_name: string | null;
+            contact_phone: string | null;
+            people_count: number | null;
+            cargo_plate: string | null;
+            items_note: string | null;
+            /** @example 2026-11-25 */
+            end_date: string | null;
+            rules_accepted: boolean | null;
             /** @description Lý do từ chối (chỉ khi `rejected`) */
             reject_reason: string | null;
             /** Format: date-time */
@@ -7152,6 +7180,23 @@ export interface components {
             note?: string;
             /** @description Chỉ cần khi người gọi có nhiều quan hệ hiệu lực trên căn */
             residency_id?: string;
+            /** @description Đơn vị vận chuyển / thi công */
+            contractor_name?: string;
+            /** @description Số liên hệ công việc của người phụ trách tại hiện trường */
+            contact_phone?: string;
+            /** @description Số người vào làm việc (1–100) */
+            people_count?: number;
+            /** @description Biển số xe chở hàng */
+            cargo_plate?: string;
+            /** @description Danh mục đồ chuyển hoặc hạng mục thi công */
+            items_note?: string;
+            /**
+             * @description Ngày kết thúc thi công nhiều ngày (chỉ kind=construction, tối đa 60 ngày)
+             * @example 2026-11-25
+             */
+            end_date?: string;
+            /** @description Cư dân đã đọc và đồng ý nội quy */
+            rules_accepted?: boolean;
         };
         ApproveMoveRequestDto: {
             /** @description Đổi cổng khi duyệt; bỏ trống = giữ cổng của yêu cầu */
@@ -7190,6 +7235,12 @@ export interface components {
             reason: "ok" | "expired" | "no_uses" | "gate" | "revoked" | "unknown" | "guard";
             /** @description PII; chỉ khi mã thuộc tòa của chốt */
             guest_label: string | null;
+            /** @description G12: số người đi cùng */
+            guest_count: number | null;
+            /** @description G12: biển số xe khách (PII) */
+            guest_plate: string | null;
+            /** @description G12: mục đích ghé thăm */
+            visit_purpose: string | null;
             unit_label: string | null;
             /** @description guest, shipper, move, construction */
             kind: string | null;
@@ -7226,6 +7277,9 @@ export interface components {
             /** @description Số lượt vào còn lại sau quyết định */
             remaining_uses: number | null;
             guest_label: string | null;
+            guest_count: number | null;
+            guest_plate: string | null;
+            visit_purpose: string | null;
             unit_label: string | null;
             kind: string | null;
         };

@@ -105,6 +105,14 @@ describe('UF-R6 resident', () => {
     fireEvent.change(screen.getByLabelText('Ca'), { target: { value: 'morning' } });
     await screen.findAllByRole('option', { name: 'Cổng chính' });
     fireEvent.click(screen.getByRole('button', { name: 'Gửi yêu cầu' }));
+    expect(await screen.findByText('Cần xác nhận đã đọc nội quy.')).toBeTruthy();
+    expect(mocked.post).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText('Đơn vị vận chuyển'), {
+      target: { value: 'Vận tải An Phát' },
+    });
+    fireEvent.change(screen.getByLabelText('Số người vào làm việc'), { target: { value: '4' } });
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: 'Gửi yêu cầu' }));
     await waitFor(() => expect(mocked.post).toHaveBeenCalledTimes(1));
     const [path, init] = mocked.post.mock.calls[0] as [
       string,
@@ -116,6 +124,9 @@ describe('UF-R6 resident', () => {
       kind: 'move',
       planned_date: '2026-11-20',
       shift: 'morning',
+      contractor_name: 'Vận tải An Phát',
+      people_count: 4,
+      rules_accepted: true,
     });
     expect(init.params.header['Idempotency-Key']).toMatch(/[0-9a-f-]{36}/);
   });

@@ -157,7 +157,7 @@ export class AssistantController {
     return this.knowledge.resolve(actor, id, input);
   }
 
-  // ------------------------------------------------------------------ intent learning (D-177 step C)
+  // ------------------------------------------------------------------ intent learning (D-178 step C)
   @RequireAction('ai.assistant.manage')
   @Post('assistant/feedback-queue/:id/intent')
   @HttpCode(201)

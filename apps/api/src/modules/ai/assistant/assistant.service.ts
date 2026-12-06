@@ -409,7 +409,7 @@ export class AssistantService {
 
   private async classify(text: string): Promise<IntentResult> {
     try {
-      // Corrections and retrained weights from management (D-177 step C), reloaded when they changed.
+      // Corrections and retrained weights from management (D-178 step C), reloaded when they changed.
       await this.learning.sync();
       return await this.intents.classify(text);
     } catch (e) {

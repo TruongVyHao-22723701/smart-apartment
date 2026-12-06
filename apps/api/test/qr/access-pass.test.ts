@@ -264,6 +264,13 @@ describe.skipIf(!hasDb)('QR access passes (T08-S14-1)', { timeout: 120_000 }, ()
       expect(audit.rows[0].after).not.toContain('Khach thu');
     });
 
+    it('refuses a visitor plate or count outside the allowed shape (G12)', async () => {
+      const r = await newResident();
+      await create(r, { guest_plate: '!!' }).expect(400);
+      await create(r, { guest_count: 0 }).expect(400);
+      await create(r, { guest_count: 51 }).expect(400);
+    });
+
     it('a shipper pass is one use; hours and uses above the configured maximum are refused', async () => {
       const r = await newResident();
       const ship = await create(r, { kind: 'shipper' }).expect(201);

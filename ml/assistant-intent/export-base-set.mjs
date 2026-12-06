@@ -1,4 +1,4 @@
-// Writes the training and test sentences the API needs to retrain the intent classifier at run time (D-177, step C):
+// Writes the training and test sentences the API needs to retrain the intent classifier at run time (D-178, step C):
 // apps/api/src/modules/ai/assistant/intent/base-set.ts. The release image does not ship ml/, so the API carries a
 // generated copy; apps/api/test/ai/assistant-intent-base-set.test.ts fails when the copy drifts.
 // Usage (repo root): node ml/assistant-intent/export-base-set.mjs

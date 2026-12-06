@@ -99,7 +99,7 @@ describe('GD-01 gate and direction', () => {
     expect(screen.queryByText('Máy quét giả')).toBeNull();
     await pickGate();
     expect(await screen.findByText('Máy quét giả')).toBeTruthy();
-    expect(sessionStorage.getItem('sa.gate.chosen')).toBe('3');
+    expect(sessionStorage.getItem('sa.gate.chosen.9')).toBe('3');
   });
 
   it('says so when there is no gate', async () => {

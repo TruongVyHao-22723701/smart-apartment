@@ -43,7 +43,7 @@ export interface IntentModelState {
 }
 
 /**
- * Learning from use (D-177, step C). Management corrects the intent of a thumbs-down question (already masked when it
+ * Learning from use (D-178, step C). Management corrects the intent of a thumbs-down question (already masked when it
  * was stored, D-022) and the classifier uses the correction at once through kNN; the system administrator retrains
  * the softmax weights in this process on the shipped synthetic sentences plus every correction, and sees the test
  * accuracy before and after. Nothing leaves the process: the vectors come from the local e5 model.

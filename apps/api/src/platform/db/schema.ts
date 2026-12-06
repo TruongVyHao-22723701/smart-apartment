@@ -104,7 +104,15 @@ export interface AccessPass {
   created_at: Generated<Timestamp>;
   creator_residency_id: Int8;
   gate_id: Int8 | null;
+  /**
+   * G12: số người đi cùng (khách, shipper).
+   */
+  guest_count: number | null;
   guest_label: string | null;
+  /**
+   * G12: biển số xe của khách (PII trực tiếp), chuẩn hóa chữ hoa; chỉ lưu khi người dùng nhập, bảo vệ xem lúc quét.
+   */
+  guest_plate: string | null;
   id: Generated<Int8>;
   kind: PassKind;
   max_uses: number;
@@ -118,6 +126,10 @@ export interface AccessPass {
   unit_id: Int8;
   valid_from: Timestamp;
   valid_until: Timestamp;
+  /**
+   * G12: mục đích ghé thăm, văn bản ngắn (không ghi dữ liệu cá nhân).
+   */
+  visit_purpose: string | null;
 }
 
 export interface Adjustment {
@@ -467,7 +479,7 @@ export interface AssistantMessage {
   feedback_at: Timestamp | null;
   id: Generated<Int8>;
   /**
-   * D-177: nhãn ý định mô hình đoán cho lượt hỏi (chỉ dòng assistant); BQL thấy trong hàng chờ 👎 để sửa.
+   * D-178: nhãn ý định mô hình đoán cho lượt hỏi (chỉ dòng assistant); BQL thấy trong hàng chờ 👎 để sửa.
    */
   intent: string | null;
   mode: string | null;
@@ -1050,22 +1062,41 @@ export interface MeterReplacement {
 
 export interface MoveRequest {
   building_id: Int8;
+  /**
+   * G5: biển số xe chở hàng (PII trực tiếp), chuẩn hóa chữ hoa; bảo vệ xem để cho xe vào.
+   */
+  cargo_plate: string | null;
+  /**
+   * G5: số liên hệ công việc của người phụ trách tại hiện trường; dữ liệu tổng hợp, không dùng tra cứu cư dân.
+   */
+  contact_phone: string | null;
+  /**
+   * G5: đơn vị vận chuyển/thi công (tên tổ chức).
+   */
+  contractor_name: string | null;
   created_at: Generated<Timestamp>;
   decided_at: Timestamp | null;
   decided_by: Int8 | null;
+  /**
+   * G5: ngày kết thúc thi công nhiều ngày (chỉ construction, tối đa 60 ngày); mã QR có hiệu lực đến hết ca cuối.
+   */
+  end_date: Timestamp | null;
   gate_id: Int8 | null;
   id: Generated<Int8>;
+  items_note: string | null;
   kind: PassKind;
   /**
    * Nội dung yêu cầu (văn bản tự do, có thể chứa PII gián tiếp).
    */
   note: string | null;
+  people_count: number | null;
   planned_date: Timestamp;
   /**
    * Lý do từ chối do nhân sự nhập (văn bản tự do, có thể chứa PII gián tiếp).
    */
   reject_reason: string | null;
   residency_id: Int8;
+  rules_accepted: boolean | null;
   shift: Generated<string>;
   status: Generated<ApprovalStatus>;
   unit_id: Int8;
@@ -1500,7 +1531,15 @@ export interface VAiControlState {
 }
 
 export interface Vehicle {
+  /**
+   * G6: hãng/loại xe (văn bản tự do ngắn).
+   */
+  brand: string | null;
   building_id: Int8;
+  /**
+   * G6: màu xe; bảo vệ tra cứu thấy để đối chiếu tại cổng.
+   */
+  color: string | null;
   created_at: Generated<Timestamp>;
   created_by: Int8;
   id: Generated<Int8>;

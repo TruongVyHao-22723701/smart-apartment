@@ -1,7 +1,7 @@
 import type { components } from '../../api/schema';
 
 export type Intent = NonNullable<components['schemas']['QueueItemDto']['intent']>;
-/** D-177: what the classifier understood; staff correct it and the assistant uses the correction at once. */
+/** D-178: what the classifier understood; staff correct it and the assistant uses the correction at once. */
 export const INTENT_NAMES: Record<Intent, string> = {
   rule_question: 'Hỏi nội quy, phí, thủ tục',
   my_debt: 'Công nợ của tôi',

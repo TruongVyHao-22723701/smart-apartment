@@ -14,6 +14,13 @@ export function createOpsApi() {
     () => window.location.assign('/change-password'),
   );
   return {
+    /** Buildings the viewer may read; a role without the right gets an empty list (names are optional). */
+    async buildings(signal?: AbortSignal) {
+      const { data } = await client
+        .GET('/buildings', { signal })
+        .catch(() => ({ data: undefined }));
+      return Array.isArray(data?.items) ? data.items : [];
+    },
     async report(name: ReportName, building_id?: string, signal?: AbortSignal) {
       const { data } = await client.GET('/reports/{name}', {
         params: { path: { name }, query: { building_id } },

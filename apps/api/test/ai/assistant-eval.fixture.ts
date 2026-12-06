@@ -442,7 +442,7 @@ export const OUT_OF_SCOPE: string[] = [
 
 /**
  * TEST split only (never used to pick thresholds): questions written "off style" on purpose: typos, teen code, no
- * diacritics with slang, mixed English, indirect wording, emoji. Synthetic, written for this evaluation (D-177).
+ * diacritics with slang, mixed English, indirect wording, emoji. Synthetic, written for this evaluation (D-178).
  */
 export const SKEWED: { question: string; target: string }[] = [
   { question: 'tối nay nhà e mở loa hát tới 11h có sao ko ạ', target: 'quiet' },

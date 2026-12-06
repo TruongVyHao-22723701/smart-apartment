@@ -284,6 +284,22 @@ describe.skipIf(!hasDb)('QR guard scan (T08-S14-3)', { timeout: 120_000 }, () =>
       expect(after.rows[0].n).toBe(before.rows[0].n);
     });
 
+    it('shows the guard the visitor count, plate and purpose a resident entered (G12)', async () => {
+      const r = await newResident();
+      const p = await issue(r, {
+        guest_label: 'Khach G12',
+        guest_count: 3,
+        guest_plate: '59a1-123.45',
+        visit_purpose: 'Tham nguoi than',
+      });
+      const res = await check(guard, entry(p.token)).expect(200);
+      expect(res.body).toMatchObject({
+        guest_count: 3,
+        guest_plate: '59A1-123.45',
+        visit_purpose: 'Tham nguoi than',
+      });
+    });
+
     it('names the reason: unknown, expired, no uses, wrong gate, revoked, another building', async () => {
       const r = await newResident();
       const reasonOf = async (token: string, gate = gateA) =>

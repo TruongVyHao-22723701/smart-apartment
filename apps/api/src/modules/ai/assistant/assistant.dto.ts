@@ -146,7 +146,7 @@ export class QueueItemDto {
     enum: INTENT_LABELS,
     nullable: true,
     type: String,
-    description: 'Nhãn ý định mô hình đã đoán (D-177)',
+    description: 'Nhãn ý định mô hình đã đoán (D-178)',
   })
   intent!: string | null;
   @ApiProperty({
@@ -171,7 +171,7 @@ export class LlmStatusDto {
   @ApiProperty() daily_cap!: number;
 }
 
-// ------------------------------------------------------------------ intent learning (D-177 step C)
+// ------------------------------------------------------------------ intent learning (D-178 step C)
 export class CorrectIntentDto {
   @ApiProperty({ enum: INTENT_LABELS })
   @IsIn(INTENT_LABELS)

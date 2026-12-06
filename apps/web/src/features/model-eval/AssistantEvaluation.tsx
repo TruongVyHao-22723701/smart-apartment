@@ -23,7 +23,7 @@ function Th({ children }: { children?: React.ReactNode }) {
   );
 }
 
-/** Retrieval of the assistant on the TEST split (thresholds were picked on DEV), D-173/D-177. */
+/** Retrieval of the assistant on the TEST split (thresholds were picked on DEV), D-173/D-178. */
 export function AssistantEvaluation({ metrics }: { metrics: AssistantMetrics | null }) {
   if (!metrics) return null;
   const rows = Object.entries(metrics.systems);
@@ -127,7 +127,7 @@ function IntentConfusion({ report }: { report: IntentReport }) {
   );
 }
 
-/** What a question is about: learned (e5 + softmax) against the old keyword rules, D-177. */
+/** What a question is about: learned (e5 + softmax) against the old keyword rules, D-178. */
 export function IntentEvaluation({ metrics }: { metrics: IntentMetrics | null }) {
   if (!metrics) return null;
   const rows: [string, { test: IntentReport; skewed: IntentReport }][] = [
@@ -171,7 +171,7 @@ export function IntentEvaluation({ metrics }: { metrics: IntentMetrics | null })
 
 /**
  * System administrator: retrain the intent classifier in the API process from the shipped synthetic sentences plus
- * the corrections management made in the thumbs-down queue (D-177 step C); shows test accuracy before and after.
+ * the corrections management made in the thumbs-down queue (D-178 step C); shows test accuracy before and after.
  */
 export function IntentRetrainPanel() {
   const api = useMemo(() => createSessionApi(() => window.location.assign('/login')), []);

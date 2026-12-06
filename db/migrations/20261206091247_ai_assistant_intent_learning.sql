@@ -1,11 +1,11 @@
 -- Up Migration
--- D-173/D-177 (bước C): trợ lý học từ sử dụng. BQL/CSKH sửa nhãn ý định của câu bị 👎 → mẫu đã sửa (kNN dùng ngay);
+-- D-173/D-178 (bước C): trợ lý học từ sử dụng. BQL/CSKH sửa nhãn ý định của câu bị 👎 → mẫu đã sửa (kNN dùng ngay);
 -- QTHT bấm "huấn luyện lại" → trọng số softmax mới (lưu từng phiên bản, có số liệu trước/sau). Chỉ THÊM.
 -- Văn bản mẫu lấy từ câu hỏi ĐÃ CHE PII trong assistant_message (D-022); vector e5 tính trong tiến trình, không gửi ra ngoài.
 
 ALTER TABLE assistant_message
   ADD COLUMN intent varchar(20);
-COMMENT ON COLUMN assistant_message.intent IS 'D-177: nhãn ý định mô hình đoán cho lượt hỏi (chỉ dòng assistant); BQL thấy trong hàng chờ 👎 để sửa.';
+COMMENT ON COLUMN assistant_message.intent IS 'D-178: nhãn ý định mô hình đoán cho lượt hỏi (chỉ dòng assistant); BQL thấy trong hàng chờ 👎 để sửa.';
 
 CREATE TABLE assistant_intent_example (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -21,7 +21,7 @@ CREATE TABLE assistant_intent_example (
   created_by bigint NOT NULL REFERENCES user_account (id),
   created_at timestamptz NOT NULL DEFAULT now()
 );
-COMMENT ON TABLE assistant_intent_example IS 'D-177: câu hỏi (đã che PII) trong hàng chờ 👎 mà BQL/CSKH sửa nhãn ý định; trộn kNN vào bộ phân loại và dùng khi huấn luyện lại. Không sửa, không xóa.';
+COMMENT ON TABLE assistant_intent_example IS 'D-178: câu hỏi (đã che PII) trong hàng chờ 👎 mà BQL/CSKH sửa nhãn ý định; trộn kNN vào bộ phân loại và dùng khi huấn luyện lại. Không sửa, không xóa.';
 CREATE UNIQUE INDEX assistant_intent_example_message_uidx ON assistant_intent_example (message_id);
 
 CREATE TABLE assistant_intent_model (
@@ -35,7 +35,7 @@ CREATE TABLE assistant_intent_model (
   trained_by bigint NOT NULL REFERENCES user_account (id),
   trained_at timestamptz NOT NULL DEFAULT now()
 );
-COMMENT ON TABLE assistant_intent_model IS 'D-177: mỗi lần QTHT huấn luyện lại bộ phân loại ý định; dòng mới nhất cùng embedding_version được dùng.';
+COMMENT ON TABLE assistant_intent_model IS 'D-178: mỗi lần QTHT huấn luyện lại bộ phân loại ý định; dòng mới nhất cùng embedding_version được dùng.';
 
 GRANT SELECT, INSERT ON assistant_intent_example TO sa_app;
 GRANT SELECT, INSERT ON assistant_intent_model TO sa_app;

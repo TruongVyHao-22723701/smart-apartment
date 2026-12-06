@@ -1,6 +1,6 @@
 import raw from './assistant-intent-metrics.json';
 
-/** Confusion report of one classifier on one split (ml/out/assistant-intent-metrics.json, D-177). */
+/** Confusion report of one classifier on one split (ml/out/assistant-intent-metrics.json, D-178). */
 export interface IntentReport {
   n: number;
   accuracy: number;

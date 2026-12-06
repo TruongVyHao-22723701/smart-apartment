@@ -104,7 +104,7 @@ describe('assistant knowledge admin', () => {
     );
   });
 
-  it('corrects the intent of a 👎 question (D-177 C)', async () => {
+  it('corrects the intent of a 👎 question (D-178 C)', async () => {
     mocked.post.mockResolvedValue({ data: { message_id: '40', label: 'my_fees' } });
     show();
     await screen.findByText('Phí gửi xe máy');

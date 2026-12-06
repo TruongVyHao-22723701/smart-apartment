@@ -241,6 +241,14 @@ function Vehicles({ roles, units }: { roles: string[]; units: string[] }) {
                 header: 'Biển số',
                 render: (v) => v.plate_no ?? <span className="text-muted">Ẩn theo vai trò</span>,
               },
+              {
+                key: 'look',
+                header: 'Hãng / màu',
+                render: (v: Vehicle) =>
+                  [v.brand, v.color].filter(Boolean).join(' · ') || (
+                    <span className="text-muted">—</span>
+                  ),
+              },
               ...(lookup
                 ? []
                 : [
@@ -383,6 +391,8 @@ function RegisterForm({
   const codes = useUnitCodes(api.client, units.length > 1 ? units : []);
   const [type, setType] = useState<'car' | 'motorbike' | 'bicycle'>('motorbike');
   const [plate, setPlate] = useState('');
+  const [brand, setBrand] = useState('');
+  const [color, setColor] = useState('');
   const [missing, setMissing] = useState(false);
   return (
     <section aria-labelledby="reg-h" className="space-y-3">
@@ -401,9 +411,17 @@ function RegisterForm({
           setMissing(false);
           void run('Đã gửi đăng ký xe, chờ duyệt', async () => {
             await api.client.POST('/vehicles', {
-              body: { unit_id: unit, vehicle_type: type, plate_no: plate.trim() },
+              body: {
+                unit_id: unit,
+                vehicle_type: type,
+                plate_no: plate.trim(),
+                ...(brand.trim() ? { brand: brand.trim() } : {}),
+                ...(color.trim() ? { color: color.trim() } : {}),
+              },
             });
             setPlate('');
+            setBrand('');
+            setColor('');
           });
         }}
       >
@@ -433,6 +451,18 @@ function RegisterForm({
           required
           onChange={(e) => setPlate(e.target.value)}
           error={missing ? 'Vui lòng nhập biển số.' : undefined}
+        />
+        <TextField
+          label="Hãng xe (tùy chọn)"
+          value={brand}
+          maxLength={40}
+          onChange={(e) => setBrand(e.target.value)}
+        />
+        <TextField
+          label="Màu xe (tùy chọn)"
+          value={color}
+          maxLength={30}
+          onChange={(e) => setColor(e.target.value)}
         />
         <div className="flex items-end">
           <Button type="submit" disabled={busy}>

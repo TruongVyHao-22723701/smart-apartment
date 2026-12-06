@@ -57,7 +57,7 @@ export const AMENITIES = [
 ];
 
 /**
- * Approved documents, sources of the assistant (D-173/D-177): it finds a paragraph by meaning (e5 + BM25), not by a
+ * Approved documents, sources of the assistant (D-173/D-178): it finds a paragraph by meaning (e5 + BM25), not by a
  * list of known wordings. A paragraph must not hold a flat code, a phone number or an e-mail address: the assistant
  * never quotes such a paragraph.
  */
