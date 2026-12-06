@@ -8,6 +8,11 @@ export {
   type TicketUpdateRequest,
 } from './notification.port';
 export { NtfModule } from './ntf.module';
+export {
+  type NotifyRolesRequest,
+  type NotifyUserRequest,
+  type UserMessage,
+} from './user-notification.service';
 export { SimChannel, type ChannelResult } from './delivery.service';
 export { type AlertKind } from './ntf.dto';
 export { KIND_ADJUSTMENT, KIND_FEE, KIND_GENERAL, KIND_URGENT } from './ntf.common';

@@ -4,6 +4,7 @@ import { ProblemNotice, problemOf, type UiProblem } from './problems';
 import { ROLE_SHELLS, type ShellRole } from './roles';
 import { useSession } from '../features/auth/session';
 import { PAY_ROUTES } from '../features/pay/routes';
+import { NotificationBell } from '../features/ntf/NotificationBell';
 import { DESKTOP_INSTALL_STEPS, INSTALL_STEPS, isStandalone } from '../pwa/install-hint';
 
 interface ShellState {
@@ -261,6 +262,9 @@ function Shell({ children }: { children: ReactNode }) {
               <p className="mt-1.5 text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-sidebar-accent">
                 {role?.label ?? 'Tài khoản'}
               </p>
+            </div>
+            <div className="ml-auto lg:mt-4">
+              <NotificationBell />
             </div>
             <button
               type="button"

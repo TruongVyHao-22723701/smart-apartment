@@ -10,6 +10,7 @@ import { type Actor, CurrentActor, RequireAction, SessionOnly } from '../../auth
 import { ApiProblemResponses } from '../../platform';
 import { AlertService } from './alert.service';
 import { AnnouncementService } from './announcement.service';
+import { InboxService } from './inbox.service';
 import { RESIDENCY_CREATE_ACTION, type RequestInfo } from './ntf.common';
 import {
   AnnouncementDto,
@@ -21,13 +22,17 @@ import {
   ListAlertsQuery,
   ListAnnouncementsQuery,
   ListDeliveriesQuery,
+  ListMyNotificationsQuery,
   NotificationListDto,
   PublishResultDto,
   ReadResultDto,
   RejectAnnouncementDto,
+  ReadAllResultDto,
   ResidencyReviewDto,
   StaffAlertListDto,
   StaffAlertReadDto,
+  UnreadCountDto,
+  UserNotificationReadDto,
 } from './ntf.dto';
 
 interface NtfRequest {
@@ -190,14 +195,55 @@ export class AnnouncementController {
   ): Promise<ReadResultDto> {
     return this.announcements.markRead(actor, id, info(req));
   }
+}
 
-  @RequireAction('announcement.read_own')
+/** D-171: every signed-in account has its own notification list; rows are filtered by the session user. */
+@ApiTags('ntf')
+@Controller()
+export class UserNotificationController {
+  constructor(private readonly inbox: InboxService) {}
+
+  @SessionOnly()
   @Get('me/notifications')
-  @ApiOperation({ summary: 'Thông báo chưa đọc của tôi (đánh dấu đã nhận)' })
+  @ApiOperation({
+    summary: 'Thông báo của tôi: thông báo chung chưa đọc (đánh dấu đã nhận) và thông báo cá nhân',
+  })
   @ApiOkResponse({ type: NotificationListDto })
-  @ApiProblemResponses(401, 403)
-  mine(@CurrentActor() actor: Actor): Promise<NotificationListDto> {
-    return this.announcements.myNotifications(actor);
+  @ApiProblemResponses(400, 401)
+  mine(
+    @CurrentActor() actor: Actor,
+    @Query() query: ListMyNotificationsQuery,
+  ): Promise<NotificationListDto> {
+    return this.inbox.mine(actor, query);
+  }
+
+  @SessionOnly()
+  @Get('me/notifications/unread-count')
+  @ApiOperation({ summary: 'Số thông báo chưa đọc cho biểu tượng chuông (không đổi trạng thái)' })
+  @ApiOkResponse({ type: UnreadCountDto })
+  @ApiProblemResponses(401)
+  unread(@CurrentActor() actor: Actor): Promise<UnreadCountDto> {
+    return this.inbox.unreadCount(actor);
+  }
+
+  @SessionOnly()
+  @Post('me/notifications/read-all')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Đánh dấu đã đọc toàn bộ thông báo cá nhân của tôi' })
+  @ApiOkResponse({ type: ReadAllResultDto })
+  @ApiProblemResponses(401)
+  readAll(@CurrentActor() actor: Actor): Promise<ReadAllResultDto> {
+    return this.inbox.markAllRead(actor);
+  }
+
+  @SessionOnly()
+  @Post('me/notifications/:id/read')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Đánh dấu đã đọc một thông báo cá nhân của tôi' })
+  @ApiOkResponse({ type: UserNotificationReadDto })
+  @ApiProblemResponses(401, 404)
+  readOne(@CurrentActor() actor: Actor, @Param('id') id: string): Promise<UserNotificationReadDto> {
+    return this.inbox.markRead(actor, id);
   }
 }
 

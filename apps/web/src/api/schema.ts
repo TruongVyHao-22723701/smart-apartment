@@ -1183,23 +1183,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/me/notifications": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Thông báo chưa đọc của tôi (đánh dấu đã nhận) */
-        get: operations["AnnouncementController_mine"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/me/alerts": {
         parameters: {
             query?: never;
@@ -1313,6 +1296,74 @@ export interface paths {
         put?: never;
         /** Tắt thông báo đẩy trên thiết bị này */
         post: operations["PushController_remove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Thông báo của tôi: thông báo chung chưa đọc (đánh dấu đã nhận) và thông báo cá nhân */
+        get: operations["UserNotificationController_mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/notifications/unread-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Số thông báo chưa đọc cho biểu tượng chuông (không đổi trạng thái) */
+        get: operations["UserNotificationController_unread"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/notifications/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đánh dấu đã đọc toàn bộ thông báo cá nhân của tôi */
+        post: operations["UserNotificationController_readAll"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/notifications/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đánh dấu đã đọc một thông báo cá nhân của tôi */
+        post: operations["UserNotificationController_readOne"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4547,11 +4598,6 @@ export interface components {
             /** Format: date-time */
             read_at: string;
         };
-        NotificationListDto: {
-            items: components["schemas"]["AnnouncementDto"][];
-            /** @description Số thông báo chưa đọc */
-            unread_count: number;
-        };
         StaffAlertDto: {
             id: string;
             /** @enum {string} */
@@ -4611,6 +4657,40 @@ export interface components {
         PushEndpointDto: {
             /** @description Địa chỉ đăng ký do dịch vụ push của trình duyệt cấp */
             endpoint: string;
+        };
+        UserNotificationDto: {
+            id: string;
+            kind: string;
+            title: string;
+            body: string;
+            link: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            read_at: string | null;
+        };
+        UserNotificationPageDto: {
+            items: components["schemas"]["UserNotificationDto"][];
+            next_cursor: string | null;
+        };
+        NotificationListDto: {
+            /** @description Thông báo chung chưa đọc (cư dân) */
+            items: components["schemas"]["AnnouncementDto"][];
+            /** @description Thông báo cá nhân, mới nhất trước */
+            personal: components["schemas"]["UserNotificationPageDto"];
+            /** @description Số chưa đọc: thông báo chung cộng cá nhân */
+            unread_count: number;
+        };
+        UnreadCountDto: {
+            unread_count: number;
+        };
+        ReadAllResultDto: {
+            updated: number;
+        };
+        UserNotificationReadDto: {
+            id: string;
+            /** Format: date-time */
+            read_at: string;
         };
         RecordPaymentDto: {
             /** @description Căn thu tiền; thiếu ⇒ giao dịch chưa định danh (FR-PAY-04), khi đó cần building_id */
@@ -11796,43 +11876,6 @@ export interface operations {
             };
         };
     };
-    AnnouncementController_mine: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NotificationListDto"];
-                };
-            };
-            /** @description Lỗi (application/problem+json, api-contract §3) */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description Lỗi (application/problem+json, api-contract §3) */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
     AlertController_mine: {
         parameters: {
             query?: {
@@ -12134,6 +12177,143 @@ export interface operations {
             };
             /** @description Lỗi (application/problem+json, api-contract §3) */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    UserNotificationController_mine: {
+        parameters: {
+            query?: {
+                /** @description Con trỏ trang của thông báo cá nhân */
+                cursor?: string;
+                limit?: number;
+                unread_only?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationListDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    UserNotificationController_unread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnreadCountDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    UserNotificationController_readAll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadAllResultDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    UserNotificationController_readOne: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserNotificationReadDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

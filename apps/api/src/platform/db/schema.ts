@@ -1269,6 +1269,17 @@ export interface UserAccount {
   status: Generated<AccountStatus>;
 }
 
+export interface UserNotification {
+  body: string;
+  created_at: Generated<Timestamp>;
+  id: Generated<Int8>;
+  kind: string;
+  link: string | null;
+  read_at: Timestamp | null;
+  title: string;
+  user_id: Int8;
+}
+
 export interface VAiControlState {
   at: Timestamp | null;
   changed_by: Int8 | null;
@@ -1484,6 +1495,7 @@ export interface DB {
   ticket_status_history: TicketStatusHistory;
   unit: Unit;
   user_account: UserAccount;
+  user_notification: UserNotification;
   v_ai_control_state: VAiControlState;
   v_receivable_balance: VReceivableBalance;
   v_report_debt_aging: VReportDebtAging;
