@@ -439,6 +439,13 @@ export class ClaimService {
     // No status check here: a retry with the same Idempotency-Key must replay; `before` decides under the lock.
     const amount = input.amount_vnd ?? Number(claim.amount_vnd);
     const note = input.note || null;
+    if (amount !== Number(claim.amount_vnd) && note === null) {
+      throw unprocessable(
+        'NOTE_REQUIRED',
+        'Ghi chú lý do khi số tiền ghi thu khác số cư dân báo',
+        'note',
+      );
+    }
     let booked: { intentCode: string | null } = { intentCode: null };
     await this.payments.record(
       actor,
@@ -478,6 +485,24 @@ export class ClaimService {
                 'Khoản chuyển theo mã QR này đã được ghi thu tự động; hãy từ chối báo này với lý do "đã ghi thu"',
               );
             }
+            // The bank's own event for this code still waits in the exception queue (underpaid, expired…): booking
+            // the report too would take the same money twice. Only with an explicit duplicate confirmation.
+            const pending = await tx.db
+              .selectFrom('provider_event')
+              .select('id')
+              .where('code', '=', intent.code)
+              .where('status', 'in', ['received', 'exception'])
+              .executeTakeFirst();
+            if (
+              pending &&
+              !(input.confirm_duplicate === true && (input.duplicate_reason ?? '') !== '')
+            ) {
+              throw conflict(
+                'GATEWAY_EVENT_OPEN',
+                'Ngân hàng đã báo một giao dịch theo mã QR này đang nằm trong hàng ngoại lệ',
+                `Xử lý giao dịch ngoại lệ #${String(pending.id)} trước, hoặc gửi lại với confirm_duplicate và lý do nếu đúng là hai lần chuyển.`,
+              );
+            }
             booked = { intentCode: intent.code };
           }
         },
@@ -502,6 +527,7 @@ export class ClaimService {
               .set({ status: 'paid', paid_txn_id: txnId, paid_at: now })
               .where('id', '=', row.intent_id)
               .where('status', '=', 'pending')
+              .where('amount_vnd', '=', String(amount))
               .execute();
           }
           await this.audit.record(tx, {

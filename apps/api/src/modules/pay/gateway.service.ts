@@ -1078,12 +1078,27 @@ export class GatewayService implements OnModuleInit {
       let txnId: string | null = null;
       if (target) {
         if (rowIntent !== null) {
-          await tx.db
+          const intent = await tx.db
             .selectFrom('payment_intent')
-            .select('id')
+            .select(['status', 'paid_txn_id'])
             .where('id', '=', rowIntent)
             .forUpdate()
-            .execute();
+            .executeTakeFirst();
+          // P0-5 review: the same transfer already booked from the resident's report (payment_claim) must not be
+          // booked again from the bank's event; the accountant dismisses this event instead.
+          if (intent?.status === 'paid' && intent.paid_txn_id !== null) {
+            const byClaim = await tx.db
+              .selectFrom('payment_claim')
+              .select('id')
+              .where('txn_id', '=', intent.paid_txn_id)
+              .executeTakeFirst();
+            if (byClaim) {
+              throw conflict(
+                'INTENT_PAID_BY_CLAIM',
+                'Mã QR này đã được ghi thu theo báo chuyển khoản của cư dân; hãy bỏ qua giao dịch này (không ghi thu lần nữa)',
+              );
+            }
+          }
         }
         const periodId = (await this.booking.forToday(tx, target.buildingId, this.clock.today()))
           .id;
