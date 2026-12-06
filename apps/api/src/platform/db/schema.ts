@@ -1120,6 +1120,24 @@ export interface NoticeDelivery {
   status: Generated<DeliveryStatus>;
 }
 
+export interface Parcel {
+  building_id: Int8;
+  delivered_at: Timestamp | null;
+  delivered_by: Int8 | null;
+  description: string;
+  id: Generated<Int8>;
+  last_reminded_at: Timestamp | null;
+  pickup_code: string;
+  received_at: Timestamp;
+  received_by: Int8;
+  /**
+   * G8: tên người đến nhận (PII trực tiếp), nhập lúc giao.
+   */
+  receiver_name: string | null;
+  status: Generated<string>;
+  unit_id: Int8;
+}
+
 export interface PaymentAssignment {
   assigned_at: Generated<Timestamp>;
   assigned_by: Int8;
@@ -1735,6 +1753,7 @@ export interface DB {
   meter_replacement: MeterReplacement;
   move_request: MoveRequest;
   notice_delivery: NoticeDelivery;
+  parcel: Parcel;
   payment_assignment: PaymentAssignment;
   payment_claim: PaymentClaim;
   payment_gateway_setting: PaymentGatewaySetting;

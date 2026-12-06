@@ -3430,6 +3430,100 @@
         ]
       }
     },
+    "/ai/triage/retrain": {
+      "post": {
+        "operationId": "RetrainController_run",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetrainRunDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Học lại từ lần sửa: nạp lại bộ nhớ kNN và đo độ chính xác trước/sau (leave-one-out), có audit",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/ai/triage/retrain-runs": {
+      "get": {
+        "operationId": "RetrainController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetrainRunListDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "10 lần học lại gần nhất với số trước/sau",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
     "/files": {
       "post": {
         "operationId": "FilesController_upload",
@@ -21941,6 +22035,284 @@
         ]
       }
     },
+    "/parcels": {
+      "get": {
+        "operationId": "ParcelController_list",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "waiting",
+                "delivered"
+              ]
+            }
+          },
+          {
+            "name": "unit_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "building_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParcelListDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Bưu phẩm: của tòa (bảo vệ, Hành chính, BQL) hoặc của căn mình (cư dân, kèm mã nhận)",
+        "tags": [
+          "qr"
+        ]
+      },
+      "post": {
+        "operationId": "ParcelController_record",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordParcelDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParcelDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Bảo vệ/Hành chính ghi nhận bưu phẩm cho một căn; cư dân nhận thông báo kèm mã nhận",
+        "tags": [
+          "qr"
+        ]
+      }
+    },
+    "/parcels/{id}/deliver": {
+      "post": {
+        "operationId": "ParcelController_deliver",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeliverParcelDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParcelDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Giao bưu phẩm theo mã nhận do cư dân đưa, ghi tên người nhận",
+        "tags": [
+          "qr"
+        ]
+      }
+    },
     "/audit-logs": {
       "get": {
         "operationId": "OpsController_list",
@@ -24719,6 +25091,62 @@
           "active_tickets"
         ]
       },
+      "RetrainRunDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "run_at": {
+            "type": "string"
+          },
+          "examples": {
+            "type": "number",
+            "description": "Số lần CSKH sửa nhóm (đã che PII) dùng làm bộ nhớ kNN"
+          },
+          "accuracy_before": {
+            "type": "number",
+            "nullable": true,
+            "description": "Độ chính xác chỉ hồi quy (leave-one-out)"
+          },
+          "accuracy_after": {
+            "type": "number",
+            "nullable": true,
+            "description": "Độ chính xác hồi quy + kNN (leave-one-out)"
+          },
+          "fixed": {
+            "type": "number",
+            "description": "Số phiếu bộ nhớ sửa đúng thêm"
+          },
+          "broken": {
+            "type": "number",
+            "description": "Số phiếu bộ nhớ làm sai đi"
+          }
+        },
+        "required": [
+          "id",
+          "run_at",
+          "examples",
+          "accuracy_before",
+          "accuracy_after",
+          "fixed",
+          "broken"
+        ]
+      },
+      "RetrainRunListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RetrainRunDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
       "FileViewDto": {
         "type": "object",
         "properties": {
@@ -25311,6 +25739,10 @@
           "retro_end_reason": {
             "type": "string",
             "description": "Bắt buộc khi valid_to đã qua (hồi tố, FR-RES-10; 422 REASON_REQUIRED); không ghi dữ liệu cá nhân (D-022)"
+          },
+          "debt_reason": {
+            "type": "string",
+            "description": "Bắt buộc khi căn còn công nợ (LC-05, D-177; 422 DEBT_OUTSTANDING kèm outstanding_vnd). Nợ vẫn thuộc căn; không ghi dữ liệu cá nhân (D-022)"
           }
         },
         "required": [
@@ -28667,6 +29099,10 @@
           "overdue_vnd": {
             "type": "number",
             "description": "Phần còn nợ đã quá hạn"
+          },
+          "prior_vnd": {
+            "type": "number",
+            "description": "Chỉ cho cư dân (LC-05, D-180): tổng nợ còn của căn ở các kỳ ngoài thời gian người này ở. Chỉ một con số, không chi tiết, không danh tính hộ trước. Tiền trả vẫn phân bổ nợ cũ trước (FR-PAY-02)"
           }
         },
         "required": [
@@ -34305,6 +34741,119 @@
         "required": [
           "items",
           "next_cursor"
+        ]
+      },
+      "ParcelDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "building_id": {
+            "type": "string"
+          },
+          "unit_id": {
+            "type": "string"
+          },
+          "unit_label": {
+            "type": "string",
+            "nullable": true,
+            "description": "Mã căn, để bảo vệ đối chiếu"
+          },
+          "description": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "delivered"
+            ]
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "delivered_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "receiver_name": {
+            "type": "string",
+            "nullable": true,
+            "description": "PII; chỉ nhân viên xử lý thấy"
+          },
+          "pickup_code": {
+            "type": "string",
+            "nullable": true,
+            "description": "Mã nhận: chỉ cư dân của căn thấy, bảo vệ phải được cư dân đọc cho"
+          }
+        },
+        "required": [
+          "id",
+          "building_id",
+          "unit_id",
+          "unit_label",
+          "description",
+          "status",
+          "received_at",
+          "delivered_at",
+          "receiver_name",
+          "pickup_code"
+        ]
+      },
+      "ParcelListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParcelDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
+      },
+      "RecordParcelDto": {
+        "type": "object",
+        "properties": {
+          "unit_id": {
+            "type": "string",
+            "description": "Căn nhận bưu phẩm"
+          },
+          "description": {
+            "type": "string",
+            "description": "Hàng gì (không ghi tên người gửi), tối đa 200 ký tự"
+          }
+        },
+        "required": [
+          "unit_id",
+          "description"
+        ]
+      },
+      "DeliverParcelDto": {
+        "type": "object",
+        "properties": {
+          "pickup_code": {
+            "type": "string",
+            "description": "Mã nhận 6 chữ số do cư dân đưa"
+          },
+          "receiver_name": {
+            "type": "string",
+            "description": "Tên người đến nhận (PII)"
+          }
+        },
+        "required": [
+          "pickup_code",
+          "receiver_name"
         ]
       },
       "AuditEntryDto": {

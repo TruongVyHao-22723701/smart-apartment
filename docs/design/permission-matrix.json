@@ -770,6 +770,27 @@
    }
   ],
   [
+   "building; cư dân: unit",
+   {
+    "HC": [
+     "parcel.record",
+     "parcel.read",
+     "parcel.deliver"
+    ],
+    "BV": [
+     "parcel.record",
+     "parcel.read",
+     "parcel.deliver"
+    ],
+    "BQL": [
+     "parcel.read"
+    ],
+    "RES": [
+     "parcel.read_own"
+    ]
+   }
+  ],
+  [
    "building",
    {
     "BQL": [

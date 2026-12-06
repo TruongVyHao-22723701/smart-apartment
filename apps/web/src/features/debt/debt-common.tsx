@@ -25,21 +25,30 @@ export function UnitSummary({ api, unitId }: { api: Api; unitId: string }) {
         state={problem ? { kind: 'error', message: problem.message } : { kind: 'loading' }}
       />
     );
+  const prior = credit.prior_vnd ?? 0;
   return (
-    <dl className="grid gap-3 sm:grid-cols-3">
-      {(
-        [
-          ['Còn nợ', credit.receivable_vnd],
-          ['Trong đó quá hạn', credit.overdue_vnd],
-          ['Dư có', credit.credit_vnd],
-        ] as const
-      ).map(([label, value]) => (
-        <div key={label}>
-          <dt className="text-muted">{label}</dt>
-          <dd className="text-xl font-semibold">{formatVnd(value)}</dd>
-        </div>
-      ))}
-    </dl>
+    <>
+      <dl className="grid gap-3 sm:grid-cols-3">
+        {(
+          [
+            ['Còn nợ', credit.receivable_vnd],
+            ['Trong đó quá hạn', credit.overdue_vnd],
+            ['Dư có', credit.credit_vnd],
+          ] as const
+        ).map(([label, value]) => (
+          <div key={label}>
+            <dt className="text-muted">{label}</dt>
+            <dd className="text-xl font-semibold">{formatVnd(value)}</dd>
+          </div>
+        ))}
+      </dl>
+      {prior > 0 && (
+        <p className="mt-3 text-muted">
+          Nợ của căn trước thời gian bạn ở: <strong>{formatVnd(prior)}</strong>. Tiền thanh toán của
+          căn được trừ vào khoản nợ cũ nhất trước; liên hệ Ban quản lý nếu cần đối chiếu.
+        </p>
+      )}
+    </>
   );
 }
 

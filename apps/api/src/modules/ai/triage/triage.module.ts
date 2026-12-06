@@ -3,6 +3,8 @@ import { LlmExplainer } from '../assistant';
 import { ClusterNoticeService } from './cluster-notice.service';
 import { IncidentCenterController } from './incident-center.controller';
 import { IncidentCenterService } from './incident-center.service';
+import { RetrainController } from './retrain.controller';
+import { RetrainService } from './retrain.service';
 import { SemanticTriageController } from './triage.controller';
 import { SemanticTriageService } from './triage.service';
 
@@ -24,8 +26,14 @@ export class AiTriageModule {
     return {
       module: AiTriageModule,
       imports: [auth, gateway, control, tkt, ntf],
-      controllers: [SemanticTriageController, IncidentCenterController],
-      providers: [SemanticTriageService, IncidentCenterService, ClusterNoticeService, LlmExplainer],
+      controllers: [SemanticTriageController, IncidentCenterController, RetrainController],
+      providers: [
+        SemanticTriageService,
+        IncidentCenterService,
+        ClusterNoticeService,
+        RetrainService,
+        LlmExplainer,
+      ],
     };
   }
 }

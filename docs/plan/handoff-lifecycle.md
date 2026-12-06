@@ -22,3 +22,10 @@ Tài liệu chính: `docs/plan/lifecycle-audit-0612.md` (§0 trạng thái, §Lu
    - Không đụng `pay/payment.service.ts`, `claim.service.ts`, `ai/**`.
 3. **Chưa kiểm (§3 tài liệu audit):** đối chiếu menu `apps/web/src/app/AppShell.tsx` (`menuFor`) với `@RequireAction` + `grants.ts` cho tickets, mnt, incidents, meters, anomalies, amenities, reports, audit-logs; luồng chỉ số nước → lập phí; phiếu CSKH → kỹ thuật → đóng. Sửa lỗi tìm thấy trong PR nhỏ riêng.
 4. Mỗi PR trước khi báo sẵn sàng: `npm run sync:main -- --no-db --push` (không có migration). Cập nhật §0 của tài liệu audit.
+
+## Cập nhật 06/12 (phiên lifecycle-2)
+- **Phạm vi (coordinator, người dùng 06/12):** không thêm chức năng mới; chỉ sửa lỗi chặn luồng demo (quầy → BQL nhập → BQL_HEAD duyệt → cấp tài khoản → cư dân đăng nhập → phí/công nợ → chuyển đi).
+- #304 đã merge. #307 (LC-05) giữ theo D-177; opus review ghi ở bình luận PR.
+- **Mở, người dùng quyết (tiền):** FR-PAY-02 phân bổ tiền hộ mới vào nợ cũ của căn đang bị ẩn với cư dân; QR (`gateway.service.ts dueThrough`) và Dư có tính cả căn. Đề xuất: giữ luật, hiện thêm dòng tổng "nợ của căn trước thời gian bạn ở".
+- **Follow-up (không làm trước bảo vệ):** nhắc nợ `reminder.service.ts` dùng tổng nợ cả căn; danh sách thông báo phí chưa áp cửa sổ LC-05; biên lai lọc theo ngày nhận (Low).
+- **Bỏ (ngoài luồng demo):** đối chiếu menu–quyền cho meters, anomalies, water-forecast, gate/logs, model-evaluation, reports, audit-logs, incidents, maintenance (§3) chưa kiểm.
