@@ -1,4 +1,5 @@
 import { type DynamicModule, Module } from '@nestjs/common';
+import { AmenityPublicReader } from './amenity-public.reader';
 import { AmenityService } from './amenity.service';
 import { AmnJobsService } from './amn-jobs.service';
 import { AmnController } from './amn.controller';
@@ -22,7 +23,14 @@ export class AmnModule {
       module: AmnModule,
       imports: [auth, space, ntf, pay],
       controllers: [AmnController],
-      providers: [AmenityService, BookingService, AmnJobsService, AmnResidencyEndedHandler],
+      providers: [
+        AmenityService,
+        AmenityPublicReader,
+        BookingService,
+        AmnJobsService,
+        AmnResidencyEndedHandler,
+      ],
+      exports: [AmenityPublicReader],
     };
   }
 }

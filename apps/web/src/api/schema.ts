@@ -4390,6 +4390,8 @@ export interface components {
             unavailable_reason: string | null;
             /** @description Câu trả lời sẽ dùng LLM ngoài (cờ L1, có khóa, còn lượt trong ngày) */
             llm_active: boolean;
+            /** @description Tên model LLM ngoài đang dùng (vd gemini-3.8-flash) khi llm_active; rỗng khi không dùng */
+            llm_model: string | null;
         };
         AskAssistantDto: {
             question: string;
@@ -4400,7 +4402,7 @@ export interface components {
             /** @description Số [n] trong câu trả lời */
             n: number;
             /** @enum {string} */
-            source: "knowledge" | "kb";
+            source: "knowledge" | "kb" | "facility" | "fee";
             /** @description Mã mục tri thức hoặc mã phiên bản tài liệu */
             ref_id: string;
             title: string;
@@ -4418,6 +4420,8 @@ export interface components {
             citations: components["schemas"]["CitationDto"][];
             /** @description Tên công cụ tra dữ liệu cá nhân đã dùng */
             tools: string[];
+            /** @description Câu trả lời từ kiến thức chung, không phải quy định đã duyệt (D-184) */
+            general: boolean;
             /** @enum {string|null} */
             feedback: "up" | "down" | null;
             /** Format: date-time */

@@ -10,6 +10,7 @@ import {
   ReasonDialog,
   SelectField,
   StatusBadge,
+  SuggestField,
   TextField,
   type DataState,
 } from '../../ui';
@@ -44,6 +45,14 @@ const TYPE_LABEL: Record<string, string> = {
   motorbike: 'Xe máy',
   bicycle: 'Xe đạp',
 };
+
+/** Common values for the optional vehicle fields: tap one instead of typing (the field stays free text). */
+const BRANDS: Record<string, string[]> = {
+  motorbike: ['Honda', 'Yamaha', 'Suzuki', 'SYM', 'Piaggio', 'VinFast'],
+  car: ['Toyota', 'Hyundai', 'Kia', 'Mazda', 'VinFast', 'Honda'],
+  bicycle: [],
+};
+const COLORS = ['Đen', 'Trắng', 'Đỏ', 'Xanh', 'Xám', 'Bạc'];
 
 /**
  * UF-R8 (resident), UF-H2 (Hành chính, BQL head), UF-G4 (guard lookup, read only). The API stays the authority:
@@ -452,17 +461,21 @@ function RegisterForm({
           onChange={(e) => setPlate(e.target.value)}
           error={missing ? 'Vui lòng nhập biển số.' : undefined}
         />
-        <TextField
+        <SuggestField
           label="Hãng xe (tùy chọn)"
           value={brand}
           maxLength={40}
-          onChange={(e) => setBrand(e.target.value)}
+          onValueChange={setBrand}
+          suggestions={BRANDS[type] ?? []}
+          suggestionsLabel="Chọn nhanh"
         />
-        <TextField
+        <SuggestField
           label="Màu xe (tùy chọn)"
           value={color}
           maxLength={30}
-          onChange={(e) => setColor(e.target.value)}
+          onValueChange={setColor}
+          suggestions={COLORS}
+          suggestionsLabel="Chọn nhanh"
         />
         <div className="flex items-end">
           <Button type="submit" disabled={busy}>

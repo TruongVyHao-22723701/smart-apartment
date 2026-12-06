@@ -27,7 +27,8 @@ export class FeedbackDto {
 
 export class CitationDto {
   @ApiProperty({ description: 'Số [n] trong câu trả lời' }) n!: number;
-  @ApiProperty({ enum: ['knowledge', 'kb'] }) source!: 'knowledge' | 'kb';
+  @ApiProperty({ enum: ['knowledge', 'kb', 'facility', 'fee'] })
+  source!: 'knowledge' | 'kb' | 'facility' | 'fee';
   @ApiProperty({ description: 'Mã mục tri thức hoặc mã phiên bản tài liệu' }) ref_id!: string;
   @ApiProperty() title!: string;
   @ApiProperty({ type: String, nullable: true }) label!: string | null;
@@ -43,6 +44,10 @@ export class MessageDto {
   @ApiProperty({ type: [CitationDto] }) citations!: CitationDto[];
   @ApiProperty({ type: [String], description: 'Tên công cụ tra dữ liệu cá nhân đã dùng' })
   tools!: string[];
+  @ApiProperty({
+    description: 'Câu trả lời từ kiến thức chung, không phải quy định đã duyệt (D-184)',
+  })
+  general!: boolean;
   @ApiProperty({ enum: ['up', 'down'], nullable: true, type: String }) feedback!: string | null;
   @ApiProperty({ format: 'date-time' }) created_at!: string;
 }
@@ -81,6 +86,13 @@ export class AssistantStatusDto {
     description: 'Câu trả lời sẽ dùng LLM ngoài (cờ L1, có khóa, còn lượt trong ngày)',
   })
   llm_active!: boolean;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description:
+      'Tên model LLM ngoài đang dùng (vd gemini-3.8-flash) khi llm_active; rỗng khi không dùng',
+  })
+  llm_model!: string | null;
 }
 
 // ------------------------------------------------------------------ knowledge (BQL / CSKH)

@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { Button, SelectField, TextField } from './controls';
 import { DataRegion, DataTable, LoadMore } from './data';
 import { ReasonDialog } from './dialog';
 import { ImagePicker } from './ImagePicker';
+import { ChipGroup, QuantityField, SuggestField, joinChoices, recent } from './suggest';
 
 afterEach(() => {
   cleanup();
@@ -147,5 +148,104 @@ describe('shared controls', () => {
     unmount();
     expect(revoke).toHaveBeenCalledTimes(2);
     vi.unstubAllGlobals();
+  });
+});
+
+describe('less typing helpers', () => {
+  it('recent keeps distinct non-empty values in order, at most the limit', () => {
+    expect(recent([' A ', null, 'B', 'A', undefined, 'C', 'D'], 3)).toEqual(['A', 'B', 'C']);
+  });
+
+  it('joins chosen chips with the free text', () => {
+    expect(joinChoices(['Đồ nội thất', 'Thùng carton'], ' tủ lạnh ')).toBe(
+      'Đồ nội thất, Thùng carton; tủ lạnh',
+    );
+    expect(joinChoices([], 'chỉ ghi chú')).toBe('chỉ ghi chú');
+    expect(joinChoices(['Thùng carton'], '')).toBe('Thùng carton');
+  });
+
+  it('SuggestField fills from a chip, clears on a second tap and stays free text', () => {
+    function Example() {
+      const [v, setV] = useState('');
+      return (
+        <SuggestField
+          label="Biển số"
+          value={v}
+          onValueChange={setV}
+          suggestions={['59A-123.45', '51F-678.90']}
+        />
+      );
+    }
+    render(<Example />);
+    const input = screen.getByLabelText('Biển số') as HTMLInputElement;
+    expect(input.getAttribute('list')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '51F-678.90' }));
+    expect(input.value).toBe('51F-678.90');
+    expect(screen.getByRole('button', { name: '51F-678.90' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    fireEvent.click(screen.getByRole('button', { name: '51F-678.90' }));
+    expect(input.value).toBe('');
+    fireEvent.change(input, { target: { value: '30H-111.22' } });
+    expect(input.value).toBe('30H-111.22');
+  });
+
+  it('SuggestField shows no chips and no list without suggestions', () => {
+    render(<SuggestField label="Hãng" value="" onValueChange={() => undefined} suggestions={[]} />);
+    expect(screen.getByLabelText('Hãng').getAttribute('list')).toBeNull();
+    expect(screen.queryByRole('group')).toBeNull();
+  });
+
+  it('ChipGroup toggles several choices', () => {
+    function Example() {
+      const [v, setV] = useState<string[]>([]);
+      return (
+        <>
+          <ChipGroup legend="Đồ" options={['A', 'B', 'C']} value={v} onChange={setV} />
+          <output>{v.join('|')}</output>
+        </>
+      );
+    }
+    render(<Example />);
+    const group = screen.getByRole('group', { name: 'Đồ' });
+    fireEvent.click(within(group).getByRole('button', { name: 'B' }));
+    fireEvent.click(within(group).getByRole('button', { name: 'A' }));
+    expect(screen.getByRole('status').textContent).toBe('B|A');
+    fireEvent.click(within(group).getByRole('button', { name: 'B' }));
+    expect(screen.getByRole('status').textContent).toBe('A');
+  });
+
+  it('QuantityField steps from empty to min, clears below min, caps at max, takes a preset', () => {
+    function Example() {
+      const [v, setV] = useState('');
+      return (
+        <QuantityField
+          label="Số người"
+          min={1}
+          max={3}
+          presets={[2]}
+          value={v}
+          onValueChange={setV}
+        />
+      );
+    }
+    render(<Example />);
+    const input = screen.getByLabelText('Số người') as HTMLInputElement;
+    const minus = screen.getByRole('button', { name: 'Giảm: Số người' }) as HTMLButtonElement;
+    const plus = screen.getByRole('button', { name: 'Tăng: Số người' }) as HTMLButtonElement;
+    expect(minus.disabled).toBe(true);
+    fireEvent.click(plus);
+    expect(input.value).toBe('1');
+    fireEvent.click(plus);
+    fireEvent.click(plus);
+    expect(input.value).toBe('3');
+    expect(plus.disabled).toBe(true);
+    fireEvent.click(minus);
+    expect(input.value).toBe('2');
+    fireEvent.click(minus);
+    fireEvent.click(minus);
+    expect(input.value).toBe('');
+    fireEvent.click(screen.getByRole('button', { name: '2' }));
+    expect(input.value).toBe('2');
   });
 });

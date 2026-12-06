@@ -368,6 +368,34 @@ export class KbService {
     });
   }
 
+  /**
+   * Every approved version in force today in the given buildings plus the project-wide ones, newest version per
+   * document, without a word filter (the assistant reads them all, D-184). The caller resolves the buildings.
+   */
+  async publicVersions(buildings: readonly string[], limit = 60): Promise<KbVersionDto[]> {
+    const today = this.clock.today();
+    const filter: Expression<SqlBool> = buildings.length
+      ? sql<SqlBool>`(d.scope_building_id is null or d.scope_building_id in (${sql.join(buildings)}))`
+      : sql<SqlBool>`d.scope_building_id is null`;
+    return this.tx.run(async (tx) => {
+      const rows = await tx.db
+        .selectFrom('kb_document as d')
+        .innerJoin('kb_document_version as v', 'v.document_id', 'd.id')
+        .select(columns)
+        .where(filter)
+        .where('v.status', '=', 'approved')
+        .where(sql<SqlBool>`v.effective_from <= ${today}::date`)
+        .where(sql<SqlBool>`(v.effective_to is null or v.effective_to >= ${today}::date)`)
+        .where(
+          sql<SqlBool>`not exists (select 1 from kb_document_version newer where newer.document_id=v.document_id and newer.version_no>v.version_no and newer.status='approved' and newer.effective_from<=${today}::date and (newer.effective_to is null or newer.effective_to>=${today}::date))`,
+        )
+        .orderBy('d.id')
+        .limit(limit)
+        .execute();
+      return rows.map((r) => this.view(r));
+    });
+  }
+
   private async version(tx: TxContext, id: string): Promise<KbVersionDto> {
     const row = await tx.db
       .selectFrom('kb_document as d')

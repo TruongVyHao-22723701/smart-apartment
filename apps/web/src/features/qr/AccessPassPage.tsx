@@ -7,11 +7,13 @@ import {
   DataRegion,
   DataTable,
   LoadMore,
+  QuantityField,
   ReasonDialog,
   SelectField,
   StatusBadge,
-  TextField,
+  SuggestField,
   formatVietnamDate,
+  recent,
   type DataState,
 } from '../../ui';
 import { useSession } from '../auth/session';
@@ -46,6 +48,10 @@ const KIND_LABEL: Record<string, string> = {
   construction: 'Thi công',
 };
 const STAFF = ['ADMIN_CSKH', 'BQL_HEAD'];
+/** Ready-made values for the optional fields of the pass form; the API keeps its own defaults and limits. */
+const PURPOSES = ['Thăm người thân', 'Bạn bè đến chơi', 'Giao hàng', 'Sửa chữa, bảo trì'];
+const HOURS = [2, 4, 8, 12, 24, 72];
+const USES = [1, 2, 3, 5, 10];
 
 /**
  * UF-R5 (resident: list, create, show once, revoke) and UF-B13 (BQL head: revoke with a reason). The API is the
@@ -184,6 +190,7 @@ function Passes({ roles, units }: { roles: string[]; units: string[] }) {
         <CreateForm
           api={api}
           units={units}
+          history={items}
           busy={busy}
           setBusy={setBusy}
           setProblem={setProblem}
@@ -303,6 +310,7 @@ function ShownPass({ pass, onClose }: { pass: Created; onClose: () => void }) {
 function CreateForm({
   api,
   units,
+  history,
   busy,
   setBusy,
   setProblem,
@@ -310,6 +318,8 @@ function CreateForm({
 }: {
   api: ReturnType<typeof createSessionApi>;
   units: string[];
+  /** The passes already listed: the guests, plates and purposes used before are offered again. */
+  history: Pass[];
   busy: boolean;
   setBusy: (b: boolean) => void;
   setProblem: (p: UiProblem | null) => void;
@@ -343,6 +353,20 @@ function CreateForm({
       });
     return () => abort.abort();
   }, [api, unit]);
+
+  const past = useMemo(
+    () => [...history].sort((a, b) => b.valid_from.localeCompare(a.valid_from)),
+    [history],
+  );
+  const guests = recent(
+    past.map((p) => p.guest_label),
+    4,
+  );
+  const plates = recent(
+    past.map((p) => p.guest_plate),
+    4,
+  );
+  const purposes = recent([...past.map((p) => p.visit_purpose), ...PURPOSES], 6);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -416,45 +440,59 @@ function CreateForm({
             </option>
           ))}
         </SelectField>
-        <TextField
+        <SuggestField
           label="Tên khách (không bắt buộc)"
           value={label}
-          onChange={(e) => setLabel(e.target.value)}
+          onValueChange={setLabel}
+          suggestions={guests}
+          suggestionsLabel="Khách đã mời"
+          autoComplete="off"
           hint="Dữ liệu cá nhân, chỉ Ban quản lý thấy khi cần."
         />
-        <TextField
+        <QuantityField
           label="Số người đi cùng (không bắt buộc)"
-          inputMode="numeric"
+          min={1}
+          max={50}
+          presets={[1, 2, 3, 4]}
           value={count}
-          onChange={(e) => setCount(e.target.value)}
+          onValueChange={setCount}
         />
-        <TextField
+        <SuggestField
           label="Biển số xe khách (không bắt buộc)"
           value={plate}
-          onChange={(e) => setPlate(e.target.value)}
+          onValueChange={setPlate}
+          suggestions={plates}
+          suggestionsLabel="Biển số đã nhập"
+          autoCapitalize="characters"
+          autoComplete="off"
           hint="Dữ liệu cá nhân, bảo vệ thấy khi quét để cho xe vào."
         />
-        <TextField
+        <SuggestField
           label="Mục đích (không bắt buộc)"
           value={purpose}
-          onChange={(e) => setPurpose(e.target.value)}
-          hint="Ví dụ: thăm người thân, giao hàng. Không ghi dữ liệu cá nhân."
+          onValueChange={setPurpose}
+          suggestions={purposes}
+          suggestionsLabel="Chọn nhanh"
+          maxLength={120}
+          hint="Không ghi dữ liệu cá nhân."
         />
-        <TextField
-          label="Hạn (giờ)"
-          inputMode="numeric"
-          value={hours}
-          onChange={(e) => setHours(e.target.value)}
-          hint="Bỏ trống để dùng mặc định."
-        />
+        <SelectField label="Hạn (giờ)" value={hours} onChange={(e) => setHours(e.target.value)}>
+          <option value="">Mặc định</option>
+          {HOURS.map((h) => (
+            <option key={h} value={String(h)}>
+              {h < 24 || h % 24 !== 0 ? `${h} giờ` : `${h} giờ (${h / 24} ngày)`}
+            </option>
+          ))}
+        </SelectField>
         {kind === 'guest' && (
-          <TextField
-            label="Số lượt vào"
-            inputMode="numeric"
-            value={uses}
-            onChange={(e) => setUses(e.target.value)}
-            hint="Bỏ trống để dùng mặc định."
-          />
+          <SelectField label="Số lượt vào" value={uses} onChange={(e) => setUses(e.target.value)}>
+            <option value="">Mặc định</option>
+            {USES.map((u) => (
+              <option key={u} value={String(u)}>
+                {u} lượt
+              </option>
+            ))}
+          </SelectField>
         )}
         <div className="flex items-end">
           <Button type="submit" disabled={busy}>
