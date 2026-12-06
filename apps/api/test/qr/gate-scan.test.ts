@@ -238,6 +238,31 @@ describe.skipIf(!hasDb)('QR guard scan (T08-S14-3)', { timeout: 120_000 }, () =>
 
   // ------------------------------------------------------------------ step 1: check
 
+  describe('personal notice (D-171)', () => {
+    it('tells the resident who made the code when it is admitted, once, with no guest name', async () => {
+      const r = await newResident();
+      const pass = await issue(r);
+      const inbox = async () =>
+        (await get(r.session, '/me/notifications').expect(200)).body.personal.items as {
+          kind: string;
+          title: string;
+          body: string;
+          link: string;
+        }[];
+      const before = (await inbox()).length;
+      await check(guard, entry(pass.token)).expect(200);
+      expect(await inbox()).toHaveLength(before);
+      await admit(guard, pass.token).expect(200);
+      const rows = await inbox();
+      expect(rows).toHaveLength(before + 1);
+      expect(rows[0]).toMatchObject({ kind: 'qr_scanned', link: '/access-passes' });
+      const used = await issue(r, { uses: 1 });
+      await owner.query(`UPDATE access_pass SET remaining_uses = 0 WHERE id = $1`, [used.id]);
+      await admit(guard, used.token);
+      expect(await inbox()).toHaveLength(before + 1);
+    });
+  });
+
   describe('check (no side effect)', () => {
     it('tells whether the entry would pass, shows the unit and guest, and changes nothing', async () => {
       const r = await newResident();
