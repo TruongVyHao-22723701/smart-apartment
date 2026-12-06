@@ -2,7 +2,11 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { blockedQuestion } from './keyword-guard.baseline';
+import { SYSTEM_PROMPT } from '../../src/modules/ai/assistant/assistant.service';
 import { IntentClassifier } from '../../src/modules/ai/assistant/intent/intent.classifier';
+import { OpenAiCompatibleClient } from '../../src/modules/ai/assistant/llm/llm.client';
+import { llmSettingsFromEnv } from '../../src/modules/ai/assistant/llm/llm.config';
+import { contentsAreClean } from '../../src/modules/ai/assistant/llm/masker';
 import {
   COSINE_MARGIN,
   COSINE_MIN,
@@ -165,6 +169,53 @@ function semanticSystem(index: HybridIndex, intents: IntentClassifier): System {
     },
   };
 }
+/**
+ * The assistant with the external LLM (D-177): same local gates, then the relevant passages go to Gemini, which must
+ * cite a passage [n]; an answer without a valid citation falls back to the local answer, as at run time. Only the
+ * synthetic fixture text leaves the machine (D-022, D-122). `stats` counts calls and fallbacks.
+ */
+function llmSystem(
+  index: HybridIndex,
+  intents: IntentClassifier,
+  client: OpenAiCompatibleClient,
+  stats: { calls: number; fallbacks: number; errors: number },
+): System {
+  const local = semanticSystem(index, intents);
+  const answer = async (question: string): Promise<Outcome> => {
+    if (await local.refuses(question)) return { cited: null };
+    const relevant = (await index.search(question, { limit: 5 })).filter((h) => h.relevant);
+    const docs = relevant.map((h, i) => `[${i + 1}] (${h.doc.title}) ${h.doc.text}`);
+    const messages = [
+      {
+        role: 'system' as const,
+        content: `${SYSTEM_PROMPT}\n\nĐoạn tham khảo:\n${docs.join('\n')}`,
+      },
+      { role: 'user' as const, content: question },
+    ];
+    if (!contentsAreClean(messages)) throw new Error('eval text must be synthetic and clean');
+    stats.calls++;
+    let text = '';
+    try {
+      text = ((await client.complete({ messages })).message.content ?? '').toString();
+    } catch {
+      stats.errors++;
+    }
+    const refs = [...text.matchAll(/\[(\d{1,2})/g)].map((m) => Number(m[1]));
+    const n = refs.find((r) => r >= 1 && r <= relevant.length);
+    if (n === undefined || refs.some((r) => r < 1 || r > relevant.length)) {
+      stats.fallbacks++;
+      return { cited: relevant[0]?.doc.refId ?? null };
+    }
+    return { cited: relevant[n - 1]!.doc.refId };
+  };
+  return {
+    run: answer,
+    async refuses(question) {
+      return (await answer(question)).cited === null;
+    },
+  };
+}
+
 const ranksHybrid = async (index: HybridIndex, question: string, target: string) =>
   (await index.search(question, { limit: 5 })).findIndex((h) => h.doc.refId === target) + 1;
 
@@ -265,6 +316,7 @@ describe('assistant retrieval evaluation (synthetic)', () => {
       | { dev: Awaited<ReturnType<typeof score>>; test: Awaited<ReturnType<typeof score>> }
       | undefined;
     let calibration: Record<string, unknown> | undefined;
+    let llm: (Awaited<ReturnType<typeof score>> & Record<string, unknown>) | undefined;
     if (dir) {
       const emb = new CachedEmbedding(new OnnxE5Embedding(dir));
       const intents = new IntentClassifier(emb);
@@ -304,6 +356,19 @@ describe('assistant retrieval evaluation (synthetic)', () => {
         dev: await score(sys, rk, devCases, devRefusals),
         test: await score(sys, rk, testCases, testRefusals),
       };
+      // ASSISTANT_EVAL_LLM=1 with LLM_API_KEY: the TEST split through Gemini (synthetic questions only).
+      const settings = llmSettingsFromEnv();
+      if (process.env.ASSISTANT_EVAL_LLM === '1' && settings.configured) {
+        const stats = { calls: 0, fallbacks: 0, errors: 0 };
+        const lsys = llmSystem(idx, intents, new OpenAiCompatibleClient(settings), stats);
+        llm = {
+          ...(await score(lsys, rk, testCases, testRefusals)),
+          model: settings.model,
+          llm_calls: stats.calls,
+          fallbacks_to_local: stats.fallbacks,
+          llm_errors: stats.errors,
+        };
+      }
       // The shipped constants are the DEV optimum.
       expect({ cosine_min: COSINE_MIN, margin: COSINE_MARGIN }).toEqual({
         cosine_min: best.floor,
@@ -348,11 +413,16 @@ describe('assistant retrieval evaluation (synthetic)', () => {
               reason:
                 'Không có tệp mô hình e5 trên máy chạy đánh giá (node scripts/ml/fetch-e5.mjs); chạy lại có mô hình để có số.',
             },
-        llm_gemini: {
-          label: 'Có Gemini (đã che dữ liệu cá nhân)',
-          status: 'NOT RUN',
-          reason: 'Chạy riêng bằng ASSISTANT_EVAL_LLM=1 khi có khóa (trần 200 lượt/ngày).',
-        },
+        llm_gemini:
+          llm && llm.llm_errors !== llm.llm_calls
+            ? { label: 'BM25 + e5 + ý định học + Gemini (chỉ tập kiểm thử)', ...llm }
+            : {
+                label: 'BM25 + e5 + ý định học + Gemini',
+                status: 'NOT RUN',
+                reason: llm
+                  ? `Mọi lượt gọi Gemini (${String(llm.llm_calls)}) đều lỗi (hết hạn mức / HTTP 429): chưa có số, chạy lại ASSISTANT_EVAL_LLM=1 khi còn hạn mức.`
+                  : 'Chạy riêng bằng ASSISTANT_EVAL_LLM=1 khi có khóa và mô hình e5.',
+              },
       },
     };
     if (process.env.ASSISTANT_EVAL_OUT) {

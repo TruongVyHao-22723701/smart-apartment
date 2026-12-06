@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { METRICS, parseMetrics } from './metrics';
 import { ASSISTANT_METRICS, parseAssistantMetrics } from './assistantMetrics';
 import { ModelEvaluation } from './ModelEvalPage';
+import { INTENT_METRICS, parseIntentMetrics } from './intentMetrics';
 
 afterEach(cleanup);
 
@@ -67,5 +68,22 @@ describe('ModelEvaluation', () => {
   it('keeps the assistant web copy equal to ml/out/assistant-metrics.json', () => {
     const source = resolve(__dirname, '../../../../../ml/out/assistant-metrics.json');
     expect(JSON.parse(readFileSync(source, 'utf8'))).toEqual(ASSISTANT_METRICS);
+  });
+
+  it('shows learned intent against the keyword rules with a confusion matrix (D-177)', () => {
+    expect(parseIntentMetrics({ meta: {}, learned: {}, keyword_rules: {} })).toBeNull();
+    expect(INTENT_METRICS).not.toBeNull();
+    render(<ModelEvaluation metrics={METRICS} />);
+    const t = screen.getByRole('table', { name: 'Phân loại ý định' });
+    const fmt = (v: number) =>
+      v.toLocaleString('vi-VN', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+    expect(t.textContent).toContain(fmt(INTENT_METRICS!.learned.test.accuracy));
+    expect(t.textContent).toContain(fmt(INTENT_METRICS!.keyword_rules.test.accuracy));
+    expect(screen.getByRole('table', { name: 'Ma trận nhầm lẫn ý định' })).toBeTruthy();
+  });
+
+  it('keeps the intent web copy equal to ml/out/assistant-intent-metrics.json', () => {
+    const source = resolve(__dirname, '../../../../../ml/out/assistant-intent-metrics.json');
+    expect(JSON.parse(readFileSync(source, 'utf8'))).toEqual(INTENT_METRICS);
   });
 });

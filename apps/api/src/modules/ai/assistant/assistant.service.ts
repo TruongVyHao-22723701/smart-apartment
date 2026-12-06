@@ -84,7 +84,8 @@ const MSG = {
   not_found:
     'Mình chưa tìm thấy thông tin phù hợp trong quy định đã duyệt. Bạn có thể gửi phản ánh hoặc liên hệ Ban quản lý để được hỗ trợ.',
 } as const;
-const SYSTEM_PROMPT = `Bạn là trợ lý của Ban quản lý chung cư. Trả lời ngắn gọn, lịch sự, bằng tiếng Việt.
+/** Exported for the offline evaluation (`assistant-eval.test.ts`, ASSISTANT_EVAL_LLM=1). */
+export const SYSTEM_PROMPT = `Bạn là trợ lý của Ban quản lý chung cư. Trả lời ngắn gọn, lịch sự, bằng tiếng Việt.
 Quy tắc bắt buộc:
 - Chỉ dùng thông tin trong các đoạn tham khảo đánh số [n] hoặc kết quả công cụ. Không bịa, không đoán số tiền, giờ giấc, quy định.
 - Mỗi ý lấy từ đoạn tham khảo phải ghi nguồn dạng [n] ngay sau câu đó.

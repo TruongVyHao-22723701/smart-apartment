@@ -32,6 +32,8 @@ const queued = {
   answer: 'Chưa có căn cứ',
   outcome: 'refused',
   feedback_at: '2026-12-06T02:00:00Z',
+  intent: 'rule_question',
+  corrected_intent: null,
 };
 
 beforeEach(() => {
@@ -100,6 +102,25 @@ describe('assistant knowledge admin', () => {
         body: { kind: 'faq', title: 'Phí giữ xe ô tô là bao nhiêu?', body: '200.000 đồng' },
       }),
     );
+  });
+
+  it('corrects the intent of a 👎 question (D-177 C)', async () => {
+    mocked.post.mockResolvedValue({ data: { message_id: '40', label: 'my_fees' } });
+    show();
+    await screen.findByText('Phí gửi xe máy');
+    fireEvent.click(screen.getByRole('tab', { name: /Hàng chờ/ }));
+    expect(screen.getByText(/Ý định mô hình hiểu/).parentElement?.textContent).toContain(
+      'Hỏi nội quy',
+    );
+    fireEvent.change(screen.getByLabelText('Ý định đúng'), { target: { value: 'my_fees' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu nhãn ý định' }));
+    await waitFor(() =>
+      expect(mocked.post).toHaveBeenCalledWith('/assistant/feedback-queue/{id}/intent', {
+        params: { path: { id: '40' } },
+        body: { label: 'my_fees' },
+      }),
+    );
+    await screen.findByText(/Đã lưu nhãn ý định/);
   });
 
   it('does not claim success when saving fails', async () => {

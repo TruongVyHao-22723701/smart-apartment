@@ -83,7 +83,8 @@ test('DEMO-08 FAQ with sources and the water anomaly flag', async ({ browser }) 
 
     // ---- 1. A2: an answer with its source ---------------------------------------------------------
     const resident = await c.as('cudan');
-    await openMenu(resident, 'Hỏi đáp nội quy');
+    // D-177: the old keyword FAQ left the menu (the assistant replaces it); its route stays as the baseline.
+    await resident.goto('/faq');
     await ask(resident, 'Giờ yên tĩnh của chung cư?');
     await expect(resident.getByRole('heading', { name: 'Trả lời', exact: true })).toBeVisible();
     const answer = resident.getByRole('region', { name: 'Trả lời' });
@@ -158,7 +159,7 @@ test('DEMO-08 FAQ with sources and the water anomaly flag', async ({ browser }) 
     const techA = await c.as('kythuat.toa-a');
     expect((await api<{ items: unknown[] }>(techA, 'GET', '/anomaly-flags')).items).toHaveLength(0);
     expect((await call(resident, 'GET', '/anomaly-flags')).status).toBe(403);
-    await openMenu(resident, 'Hỏi đáp nội quy');
+    await resident.goto('/');
     await expect(resident.getByRole('link', { name: 'Cảnh báo bất thường nước' })).toHaveCount(0);
 
     expect(c.problems).toEqual([]);

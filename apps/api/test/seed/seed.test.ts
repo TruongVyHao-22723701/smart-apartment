@@ -4,8 +4,7 @@ import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ROLE_CODES } from '../../src/auth/policy/roles';
 import { ARGON2_OPTIONS, needsRehash, verifyPassword } from '../../src/auth/password';
-import type { KbVersionDto } from '../../src/modules/ai/kb/kb.dto';
-import { extract } from '../../src/modules/ai/kb/retrieval';
+import { findPii } from '../../src/modules/ai/assistant/llm/masker';
 import { ownerUrl, hasDb } from '../db/db-urls';
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore -- plain JS tool scripts without type declarations
@@ -27,8 +26,7 @@ interface Account {
   mustChangePassword?: boolean;
 }
 const ACCOUNTS: Account[] = seedData.ACCOUNTS;
-const KB_DOCUMENTS: { code: string; title: string; body: string; questions: string[] }[] =
-  demoData.KB_DOCUMENTS;
+const KB_DOCUMENTS: { code: string; title: string; body: string }[] = demoData.KB_DOCUMENTS;
 const AMENITIES: { name: string; rule: { mode: string } }[] = demoData.AMENITIES;
 
 describe('seed guards', () => {
@@ -93,32 +91,10 @@ describe('seed definition', () => {
 });
 
 describe('demo content (QA-30, QA-31)', () => {
-  const corpus: KbVersionDto[] = KB_DOCUMENTS.map((d, i) => ({
-    document_id: String(i + 1),
-    version_id: String(i + 1),
-    code: d.code,
-    title: d.title,
-    owner_user_id: '1',
-    scope_building_id: '1',
-    version_no: 1,
-    body: d.body,
-    status: 'approved',
-    effective_from: seedData.SEED_DATE,
-    effective_to: null,
-    approved_by: '2',
-  }));
-
-  it('answers every listed question from its own document', () => {
-    for (const d of KB_DOCUMENTS) {
-      for (const question of d.questions) {
-        const out = extract({ question, candidates: corpus });
-        expect([question, out.status, out.citations[0]?.code]).toEqual([
-          question,
-          'answered',
-          d.code,
-        ]);
-      }
-    }
+  it('has no personal data in any document paragraph (the assistant quotes paragraphs)', () => {
+    for (const d of KB_DOCUMENTS)
+      for (const paragraph of d.body.split('\n\n'))
+        expect([d.code, findPii(paragraph)]).toEqual([d.code, []]);
   });
 
   it('labels every amenity and document as synthetic', () => {

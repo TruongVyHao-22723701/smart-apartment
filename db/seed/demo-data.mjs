@@ -57,9 +57,9 @@ export const AMENITIES = [
 ];
 
 /**
- * Approved documents. The FAQ assistant quotes one paragraph that holds all words of a short question
- * or most words of a longer one (QA-33); `questions` lists wordings that are known to be answered. A paragraph must not hold a flat
- * code, a phone number or an e-mail address: the assistant never quotes such a paragraph.
+ * Approved documents, sources of the assistant (D-173/D-177): it finds a paragraph by meaning (e5 + BM25), not by a
+ * list of known wordings. A paragraph must not hold a flat code, a phone number or an e-mail address: the assistant
+ * never quotes such a paragraph.
  */
 export const KB_DOCUMENTS = [
   {
@@ -69,7 +69,6 @@ export const KB_DOCUMENTS = [
       '## Đăng ký thẻ xe\nCư dân đăng ký thẻ xe tại quầy Hành chính, mang theo giấy đăng ký xe. Thẻ xe được cấp trong 3 ngày làm việc.',
       '## Tốc độ trong hầm xe\nXe chạy trong hầm xe với tốc độ tối đa 5 km một giờ và phải bật đèn.',
     ].join('\n\n'),
-    questions: ['Đăng ký thẻ xe', 'Tốc độ trong hầm xe'],
   },
   {
     code: 'DEMO-NQ-DO-RAC',
@@ -78,7 +77,6 @@ export const KB_DOCUMENTS = [
       '## Giờ đổ rác\nCư dân đổ rác sinh hoạt từ 6 giờ đến 8 giờ và từ 18 giờ đến 20 giờ hằng ngày, tại phòng rác của mỗi tầng.',
       '## Rác cồng kềnh\nĐồ nội thất cũ và rác cồng kềnh phải đăng ký với Ban quản lý trước khi chuyển đi.',
     ].join('\n\n'),
-    questions: ['Giờ đổ rác', 'Rác cồng kềnh'],
   },
   {
     code: 'DEMO-NQ-THI-CONG',
@@ -87,7 +85,6 @@ export const KB_DOCUMENTS = [
       '## Đăng ký thi công\nCư dân đăng ký thi công sửa chữa với Ban quản lý trước ngày bắt đầu, kèm nội dung công việc và danh sách thợ.',
       '## Giờ thi công sửa chữa\nThi công sửa chữa trong giờ từ 8 giờ đến 11 giờ 30 và từ 14 giờ đến 17 giờ, từ thứ Hai đến thứ Sáu. Không thi công ngày lễ.',
     ].join('\n\n'),
-    questions: ['Đăng ký thi công', 'Giờ thi công sửa chữa'],
   },
 ];
 
