@@ -573,6 +573,22 @@ describe.skipIf(!hasDb)('D-173 assistant (real PostgreSQL)', { timeout: 120_000 
     expect(llm.sent).toHaveLength(0);
   });
 
+  it('LLM branch: a reply that repeats earlier answers is cut down to the new text', async () => {
+    gate.llm = true;
+    llm.sent = [];
+    const hello = 'Xin chào! Bạn cần Ban quản lý giúp gì ạ?';
+    const fresh = 'Dạ, rác đổ từ 6:00 đến 8:00 ạ.';
+    llm.script = [say(hello), say(`${hello}${fresh}`), say(`${hello}${hello}${fresh}`)];
+    const first = (await ask(res2, `xin chào ${tag}`).expect(200)).body;
+    expect(first.answer.content).toBe(hello);
+    const cid = first.conversation_id as string;
+    const second = (await ask(res2, `đổ rác như nào ${tag}`, cid).expect(200)).body;
+    expect(second.answer.content).toBe(fresh);
+    const third = (await ask(res2, `đổ rác lúc nào ${tag}`, cid).expect(200)).body;
+    expect(third.answer.content).toBe(fresh);
+    gate.llm = false;
+  });
+
   it('multi-turn: history reaches the LLM, only the owner reads or continues a conversation', async () => {
     gate.llm = true;
     llm.sent = [];
