@@ -42,7 +42,20 @@ ui-checks, dead-buttons, page-text). Số liệu và tài khoản đều tổng 
 
 ## 5. Nút bấm không làm gì (`dead-buttons.mjs`)
 
-DEAD_PLACEHOLDER
+Thăm dò bằng cách bấm từng nút (tối đa 14 nút mỗi trang, 10 tài khoản): **15 nút không đổi DOM, không gửi yêu cầu, không đổi địa chỉ**.
+Đều là trạng thái hợp lệ, không phải nút chết: nút đang ở tab/trạng thái được chọn sẵn ("Chờ duyệt", "Căn hộ", "Mục tri thức (0)",
+"Cuộc trò chuyện mới" khi đang ở cuộc mới, "Vào" khi hướng "Vào" đang chọn), nút lọc khi lọc không đổi ("Lọc"), và nút gửi biểu mẫu bị
+trình duyệt chặn do ô bắt buộc để trống ("Lưu chỉ số", "Tạo tài khoản"). Chưa soi riêng từng nút bằng tay.
+
+| Vai trò | Trang | Nút |
+|---|---|---|
+| SYSADMIN | /admin/accounts | Tạo tài khoản (biểu mẫu trống) |
+| BQL, CSKH | /res | Chờ duyệt, Căn hộ (tab đang chọn) |
+| BQL, CSKH, cư dân | /assistant | Cuộc trò chuyện mới |
+| BQL, CSKH | /staff/assistant-knowledge | Mục tri thức (0) |
+| KT, TQ, KỸ THUẬT | /meters | Lưu chỉ số (biểu mẫu trống) |
+| KT, TQ | /payment-claims | Lọc (không đổi) |
+| BẢO VỆ | /gate | Vào (đang chọn) |
 
 ## 6. Bảng Vai trò × Mục menu
 
