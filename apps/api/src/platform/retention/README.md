@@ -73,3 +73,23 @@ ca test đổi `sa_retention NOLOGIN` để tránh đua trạng thái role trên
 Checkpoint: xong khung registry, lịch, endpoint, handler FILES và test tích hợp; không quyết định mới,
 không thêm gói/migration/quyền DB. Còn upload/claim D-127 và review độc lập. Tiếp: Claude review PR,
 re-check, bổ sung phần deadline qua chuỗi migration trước khi nghiệm thu toàn L0B-5.
+
+## Ảnh CCCD của hồ sơ hộ bị từ chối: 30 ngày (D-174)
+
+Quyết định người dùng 06/12/2026 cho `household_request` (D-171). Không thêm handler, quyền DB hay
+`sa_retention` mới: RES chỉ đặt hạn, handler FILES ở trên xóa nội dung.
+
+- Khi CSKH/BQL **từ chối** hồ sơ, `HouseholdService.reject` gọi `FileAttachPort.scheduleExpiry` trong cùng
+  transaction: `retention_until` của ảnh trước/sau = ngày Việt Nam đầu tiên sau 30 × 24 giờ kể từ lúc từ chối
+  (giờ từ `Clock`, cùng công thức `claim` với `retainMonths`). Chỉ đặt cho tệp chưa xóa và chưa có hạn.
+  Hồ sơ **được duyệt** giữ ảnh (`retention_until` NULL), không đổi.
+- Sweep 02:00 đánh dấu `deleted_at` và xóa nội dung như mọi tệp tới hạn. Không cấu hình `RETENTION_DATABASE_URL` thì
+  ảnh vẫn nằm đó (và không bị đánh dấu), giống các tệp khác.
+- Job `household.image_expiry` của RES chạy mỗi ngày lúc 03:00, sau sweep: với mỗi thành viên của hồ sơ bị từ chối
+  mà **cả hai** tệp đã có `deleted_at`, ghi `household_request_member.id_images_deleted_at` và một audit
+  `household_request.identity_images_expired` (chỉ id và số tệp). Job không tự xóa gì, chạy lại không ghi trùng.
+- Migration đặt cùng hạn (30 ngày từ `decided_at`) cho ảnh của hồ sơ đã bị từ chối trước thay đổi này.
+- Rủi ro còn lại: `user_account.person_id` là UNIQUE, nhân viên có thêm tài khoản cư dân riêng là hai `person`; chỉ chặn được khi
+  cả hai có cùng số CCCD. Muốn chặn triệt để cần bắt buộc CCCD cho person của nhân viên (quyết định người dùng, chưa làm).
+- Giữa sweep 02:00 và job 03:00 API còn trả id tệp đã xóa (tải về trả 404); không lộ dữ liệu.
+- Bản ghi hồ sơ, lý do từ chối và audit giữ nguyên; API trả `id_images_deleted_at`, `has_id_images=false`, id tệp null.

@@ -636,5 +636,176 @@
     "expected": "deny",
     "status": 404,
     "note": "SRS §3 hàng 24; FR-AUTH-05; security §5.2; security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "ai.assistant.ask",
+    "scope": "unit",
+    "expected": "allow",
+    "note": "D-173 (06/12/2026): trợ lý trò chuyện; người dùng chốt phạm vi; không thuộc SRS §3 hàng 23 gốc (hỏi)"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "ai.assistant.ask",
+    "scope": "building",
+    "expected": "allow",
+    "note": "D-173 (06/12/2026): trợ lý trò chuyện; người dùng chốt phạm vi; không thuộc SRS §3 hàng 23 gốc (hỏi)"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "ai.assistant.ask",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "D-173 (06/12/2026): trợ lý trò chuyện; người dùng chốt phạm vi; không thuộc SRS §3 hàng 23 gốc (hỏi); security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "ai.assistant.ask",
+    "scope": "building",
+    "expected": "allow",
+    "note": "D-173 (06/12/2026): trợ lý trò chuyện; người dùng chốt phạm vi; không thuộc SRS §3 hàng 23 gốc (hỏi)"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "ai.assistant.ask",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "D-173 (06/12/2026): trợ lý trò chuyện; người dùng chốt phạm vi; không thuộc SRS §3 hàng 23 gốc (hỏi); security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "ai.assistant.ask",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-173 (06/12/2026): trợ lý trò chuyện; người dùng chốt phạm vi; không thuộc SRS §3 hàng 23 gốc (hỏi)"
+  },
+  {
+    "role": "TREASURER",
+    "action": "ai.assistant.ask",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-173 (06/12/2026): trợ lý trò chuyện; người dùng chốt phạm vi; không thuộc SRS §3 hàng 23 gốc (hỏi)"
+  },
+  {
+    "role": "TECH",
+    "action": "ai.assistant.ask",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-173 (06/12/2026): trợ lý trò chuyện; người dùng chốt phạm vi; không thuộc SRS §3 hàng 23 gốc (hỏi)"
+  },
+  {
+    "role": "GUARD",
+    "action": "ai.assistant.ask",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-173 (06/12/2026): trợ lý trò chuyện; người dùng chốt phạm vi; không thuộc SRS §3 hàng 23 gốc (hỏi)"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "ai.assistant.ask",
+    "scope": "project",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-173 (06/12/2026): trợ lý trò chuyện; người dùng chốt phạm vi; không thuộc SRS §3 hàng 23 gốc (hỏi)"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "ai.assistant.ask",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-173 (06/12/2026): trợ lý trò chuyện; người dùng chốt phạm vi; không thuộc SRS §3 hàng 23 gốc (hỏi)"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "ai.assistant.manage",
+    "scope": "unit",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-173 (06/12/2026): trợ lý trò chuyện; người dùng chốt phạm vi; không thuộc SRS §3 hàng 23 gốc (quản trị tri thức)"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "ai.assistant.manage",
+    "scope": "building",
+    "expected": "allow",
+    "note": "D-173 (06/12/2026): trợ lý trò chuyện; người dùng chốt phạm vi; không thuộc SRS §3 hàng 23 gốc (quản trị tri thức)"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "ai.assistant.manage",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "D-173 (06/12/2026): trợ lý trò chuyện; người dùng chốt phạm vi; không thuộc SRS §3 hàng 23 gốc (quản trị tri thức); security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "ai.assistant.manage",
+    "scope": "building",
+    "expected": "allow",
+    "note": "D-173 (06/12/2026): trợ lý trò chuyện; người dùng chốt phạm vi; không thuộc SRS §3 hàng 23 gốc (quản trị tri thức)"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "ai.assistant.manage",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "D-173 (06/12/2026): trợ lý trò chuyện; người dùng chốt phạm vi; không thuộc SRS §3 hàng 23 gốc (quản trị tri thức); security §3 bước 5–6, §5 phạm vi"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "ai.assistant.manage",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-173 (06/12/2026): trợ lý trò chuyện; người dùng chốt phạm vi; không thuộc SRS §3 hàng 23 gốc (quản trị tri thức)"
+  },
+  {
+    "role": "TREASURER",
+    "action": "ai.assistant.manage",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-173 (06/12/2026): trợ lý trò chuyện; người dùng chốt phạm vi; không thuộc SRS §3 hàng 23 gốc (quản trị tri thức)"
+  },
+  {
+    "role": "TECH",
+    "action": "ai.assistant.manage",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-173 (06/12/2026): trợ lý trò chuyện; người dùng chốt phạm vi; không thuộc SRS §3 hàng 23 gốc (quản trị tri thức)"
+  },
+  {
+    "role": "GUARD",
+    "action": "ai.assistant.manage",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-173 (06/12/2026): trợ lý trò chuyện; người dùng chốt phạm vi; không thuộc SRS §3 hàng 23 gốc (quản trị tri thức)"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "ai.assistant.manage",
+    "scope": "project",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-173 (06/12/2026): trợ lý trò chuyện; người dùng chốt phạm vi; không thuộc SRS §3 hàng 23 gốc (quản trị tri thức)"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "ai.assistant.manage",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-173 (06/12/2026): trợ lý trò chuyện; người dùng chốt phạm vi; không thuộc SRS §3 hàng 23 gốc (quản trị tri thức)"
   }
 ]

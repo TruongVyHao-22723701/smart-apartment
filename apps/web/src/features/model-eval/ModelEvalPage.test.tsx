@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { METRICS, parseMetrics } from './metrics';
+import { ASSISTANT_METRICS, parseAssistantMetrics } from './assistantMetrics';
 import { ModelEvaluation } from './ModelEvalPage';
 
 afterEach(cleanup);
@@ -38,8 +39,33 @@ describe('ModelEvaluation', () => {
     expect(screen.getByRole('note').textContent).toMatch(/Dữ liệu tổng hợp|Synthetic/i);
   });
 
+  it('shows before and after side by side, both read from the file', () => {
+    expect(METRICS?.before).toBeTruthy();
+    render(<ModelEvaluation metrics={METRICS} />);
+    const table = screen.getByRole('table', { name: 'So sánh trước sau' });
+    const row = within(table).getByText('Nhóm phản ánh: macro-F1').closest('tr') as HTMLElement;
+    const fmt = (v: number) =>
+      v.toLocaleString('vi-VN', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+    expect(row.textContent).toContain(fmt(METRICS!.before!.category.e5_lr!.test_all.macro_f1));
+    expect(row.textContent).toContain(fmt(METRICS!.category.served_mix!.test_all.macro_f1));
+  });
+
   it('keeps the web copy equal to ml/out/metrics.json', () => {
     const source = resolve(__dirname, '../../../../../ml/out/metrics.json');
     expect(JSON.parse(readFileSync(source, 'utf8'))).toEqual(METRICS);
+  });
+
+  it('shows the assistant retrieval table and marks the external LLM NOT RUN', () => {
+    expect(parseAssistantMetrics({})).toBeNull();
+    expect(ASSISTANT_METRICS).not.toBeNull();
+    render(<ModelEvaluation metrics={METRICS} />);
+    const t = screen.getByRole('table', { name: 'Truy xuất của trợ lý' });
+    expect(within(t).getAllByText(/NOT RUN/).length).toBeGreaterThan(0);
+    expect(within(t).getByText(/Hỏi đáp cũ/)).toBeTruthy();
+  });
+
+  it('keeps the assistant web copy equal to ml/out/assistant-metrics.json', () => {
+    const source = resolve(__dirname, '../../../../../ml/out/assistant-metrics.json');
+    expect(JSON.parse(readFileSync(source, 'utf8'))).toEqual(ASSISTANT_METRICS);
   });
 });

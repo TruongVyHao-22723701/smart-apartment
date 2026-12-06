@@ -169,6 +169,11 @@ nano /srv/sa/staging.env   # sửa IMAGE_OWNER; làm tương tự với prod.env
   Trên VPS không cài Node thì dùng image `api` đã kéo về:
   `docker run --rm --network none ghcr.io/<owner>/smart-apartment-api:<tag> node -e "console.log(require('web-push').generateVAPIDKeys())"`.
   Sau khi sửa env, chạy lại `deploy` cho môi trường đó.
+- Tùy chọn (D-173, trợ lý trò chuyện dùng LLM ngoài; mặc định tắt): `LLM_API_KEY` (khóa Gemini, mỗi môi trường một khóa, chỉ lưu
+  trong `/srv/sa/<env>.env` trên VPS, không đưa vào repo, workflow hay chat), `LLM_BASE_URL` và `LLM_MODEL` (để trống thì dùng endpoint
+  OpenAI-compatible của Gemini và model mặc định trong code), `LLM_DAILY_CALL_CAP` (mặc định 200 lời gọi/ngày). Có khóa vẫn chưa gọi ra
+  ngoài: chỉ Quản trị HT bật cờ `external_llm` (L1) trong trang điều khiển AI; công tắc AI toàn cục tắt thì cũng không gọi. Chỉ câu hỏi đã
+  che dữ liệu cá nhân mới được gửi (D-022). Sửa env xong chạy lại `deploy`.
 
 ## 5. GitHub: Environments và secret
 
@@ -231,6 +236,28 @@ sh /srv/sa/repo/ops/deploy/seed-online.sh staging --confirm-synthetic-data=stagi
 Tên biến ứng với đăng nhập: `SEED_PASSWORD_BQL` ↔ `bql.demo@example.test`; `KYTHUAT_TOA_A` ↔ `kythuat.toa-a.demo@example.test`.
 Seed đạt thì mở tệp, cất mật khẩu vào trình quản lý mật khẩu rồi xóa: `rm /srv/sa/seed-staging.env`.
 Tài khoản `doimatkhau` bị buộc đổi mật khẩu ở lần đăng nhập đầu. Nếu đã lỡ deploy và DB đã có dữ liệu, seed sẽ từ chối; đừng xóa DB prod đang dùng.
+
+### 7.1 Thêm dữ liệu demo phong phú (demo-rich, **chưa chạy online**)
+
+Dùng khi môi trường **đã seed nền** (§7) và muốn bổ sung dữ liệu cho GVHD dò 9 vai trò: 48 căn có cư dân (chủ hộ, người thuê, thành viên), 3 kỳ phí
+(2026-09/10/11) đủ trạng thái đã trả / trả một phần / quá hạn / chờ xác nhận chuyển khoản, 28 phản ánh đủ 8 trạng thái kèm bình luận và đánh giá,
+chỉ số nước 12 tháng có điểm bất thường, mã QR khách và lượt quét, thông báo cá nhân, xe, đặt tiện ích, hồ sơ khai báo cư trú chờ duyệt.
+Toàn bộ là dữ liệu tổng hợp (D-022). **Chỉ thêm dòng, không sửa hay xóa dữ liệu cũ** (D-171); chỉ đổi `unit.occupancy_status` từ `vacant` sang `occupied`
+ở các căn được thêm cư dân.
+
+Chạy tay trên VPS, sau seed nền, **chỉ khi người dùng đồng ý** (không nằm trong workflow nào). Dùng đúng image `seed` đã deploy (tag có `demo-rich.mjs`):
+
+```bash
+sh /srv/sa/repo/ops/deploy/seed-online.sh staging --confirm-synthetic-data=staging.example.vn demo-rich
+```
+
+- Từ chối nếu thiếu cờ xác nhận hoặc cờ không khớp host của `APP_ORIGINS` (cùng kiểm tra như §7); không cần mật khẩu mới (không tạo tài khoản).
+- Chạy lại là an toàn: người đánh dấu `seed.demo-rich@example.test` có mặt thì lệnh in "đã có (marker)" và không thêm gì; khóa `pg_advisory_xact_lock` chặn hai lần chạy cùng lúc;
+  toàn bộ nằm trong một giao dịch nên lỗi giữa chừng không để lại dòng nào.
+- Căn `A-0101` của tài khoản cư dân có sẵn khoản Live demo kỳ `2026-10` (D-166): lệnh không tạo thông báo thứ hai cho căn đó ở kỳ này.
+- Mốc "hôm nay" của trạng thái quá hạn là **06/12/2026**, cố định trong `db/seed/demo-rich-data.mjs` (không đọc giờ máy). Đổi mốc thì sửa file đó.
+- Thử cục bộ: `npm run db:reset` rồi `npm run seed:demo` (chạy lần hai sẽ không thêm gì). Lệnh cục bộ chỉ chạy với DB dev/CI.
+- Ảnh minh chứng chuyển khoản (`file_object`) chỉ có dòng trong DB, không có tệp thật; mã QR khách có băm của chuỗi `demo-rich-pass-NN` (NN = 01…16).
 
 ## 8. Triển khai, rollback hằng ngày
 

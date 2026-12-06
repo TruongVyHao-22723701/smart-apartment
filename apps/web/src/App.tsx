@@ -32,6 +32,8 @@ import { ModelEvalPage } from './features/model-eval/ModelEvalPage';
 import { AmenityPage } from './features/amn/AmenityPage';
 import { FaqPage } from './features/faq/FaqPage';
 import { FaqDocumentsPage } from './features/faq/FaqDocumentsPage';
+import { AssistantPage } from './features/assistant/AssistantPage';
+import { KnowledgePage } from './features/assistant/KnowledgePage';
 import { AnomalyPage } from './features/anomaly/AnomalyPage';
 import { NotificationsPage } from './features/ntf/NotificationsPage';
 import { HouseholdPage } from './features/res/household/HouseholdPage';
@@ -211,6 +213,14 @@ function SessionRoutes() {
         <Route
           path="/staff/faq-documents"
           element={user ? <FaqDocumentsPage key={user.id} /> : <Navigate to="/login" replace />}
+        />
+        <Route
+          path="/assistant"
+          element={user ? <AssistantPage key={user.id} /> : <Navigate to="/login" replace />}
+        />
+        <Route
+          path="/staff/assistant-knowledge"
+          element={user ? <KnowledgePage key={user.id} /> : <Navigate to="/login" replace />}
         />
         <Route
           path="/water-forecast"

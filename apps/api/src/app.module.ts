@@ -14,6 +14,7 @@ import { AiControlModule } from './modules/ai/control';
 import { AiGatewayModule } from './modules/ai/gateway';
 import { AiTriageModule } from './modules/ai/triage';
 import { EmbeddingModule } from './modules/ai/embedding';
+import { AiAssistantModule } from './modules/ai/assistant';
 import { KbModule } from './modules/ai/kb';
 import { FeeModule } from './modules/fee';
 import { MtrModule } from './modules/mtr';
@@ -69,6 +70,8 @@ export class AppModule {
     const ntf = NtfModule.register(auth, files);
     const pay = PayModule.register(auth, files, cfg, space, ntf, payPeriod(mtr));
     const tkt = TktModule.register(auth, files, cfg, space, ntf);
+    const fee = FeeModule.register(auth, cfg, mtr, vehicle, space, pay, ntf);
+    const kb = KbModule.register(auth, aiControl);
     const aiGateway = AiGatewayModule.register(auth, aiControl, A1LocalAi);
     return {
       module: AppModule,
@@ -81,8 +84,9 @@ export class AppModule {
         aiControl,
         aiGateway,
         AnomalyModule.register(auth, aiControl, aiGateway, cfg, mtr),
-        KbModule.register(auth, aiControl),
+        kb,
         AiA1Module.register(auth, aiGateway, tkt, cfg, ntf),
+        AiAssistantModule.register(auth, aiControl, kb, pay, tkt, fee),
         AiTriageModule.register(auth, aiGateway, aiControl, tkt),
         files,
         space,
@@ -95,7 +99,7 @@ export class AppModule {
         mtr,
         ntf,
         pay,
-        FeeModule.register(auth, cfg, mtr, vehicle, space, pay, ntf),
+        fee,
         tkt,
         MntModule.register(auth, files, tkt, ntf, cfg, authConfig.hashKey),
         AmnModule.register(auth, space, ntf, pay),

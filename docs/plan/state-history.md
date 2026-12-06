@@ -5,6 +5,7 @@ Thêm dòng mới ở đầu mục 1 khi kết thúc task; `STATE.md` chỉ gi�
 
 ## 1. Nhật ký
 
+- 06/12/2026: I1 improve (`claude/i1-improve`): val khó theo mẫu (`val_hard`), mô hình nhóm trộn TF-IDF+e5 chọn trên val (test acc 0,766 → 0,828), bộ phân loại cặp trùng học được (precision 0,979 / recall 0,945 trên cặp thử mới; thiết kế cũ recall 0,54), báo cáo khẩn luật+mô hình, mẫu `ml/dataset/test_human.csv`, trang so sánh trước/sau, test Python↔Node; cải thiện nhóm nhỏ và e5 vẫn thua TF-IDF, ghi rõ trong `ml/README.md`.
 - 06/12/2026: P1-2 (GVHD C) phần còn lại: sinh lại openapi/api client, test API `test/ai/triage.test.ts` (13 ca, embedding giả, 4 vai trò), web `CategoryPredictor` (cư dân thấy loại đoán khi gửi) và `SemanticTriageBox` (CSKH: gợi ý loại, "Có thể trùng #x", nút Gộp); nhánh `claude/gvhd-c-ai`.
 - 05/12/2026: THESIS-01 điều phối: sửa đặc tả UC-01…25 (bỏ hình sequence trong ch3, thêm dòng «Thiết kế tuần tự» trỏ ch4, activity UC-02/18), merge #266 kèm #267; build Word 201 hình, 88 bảng; mở phiên `thesis-screens` chụp ảnh ch6, kiểm thử ch7.
 - 05/12/2026: THESIS-01 W3 viết lại chương 6–8, phụ lục (FR đầy đủ, test case, bảng hỏi, cài đặt), nhật ký tuần; gỡ mã nội bộ trên 10 sơ đồ chi tiết và render lại; sửa bề rộng cột âm trong `build_docx.py` (PR #262).
