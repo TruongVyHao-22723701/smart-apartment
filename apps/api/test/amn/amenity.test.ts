@@ -569,13 +569,14 @@ describe.skipIf(!hasDb)('AMN amenities and bookings (T08-S12)', { timeout: 120_0
       const person = await insertPerson(pool, 'Dup', hcA.userId);
       const unit = await newUnit(buildingA, 'D');
       const r1 = await activate(person, unit);
-      const made = await post(hcA, '/residencies', {
-        person_id: person,
-        unit_id: unit,
-        type: 'owner',
-        valid_from: RELATION_FROM,
-      }).expect(201);
-      await post(bql, `/residencies/${made.body.id}/approve`).expect(200);
+      // D-183 refuses a second live relation of one person on a flat through the API, but old data may hold
+      // one (A-0401 on prod): insert it directly, already approved.
+      const second = await owner.query(
+        `INSERT INTO residency (person_id, unit_id, building_id, type, status, valid_from, approved_by, approved_at, created_by)
+         VALUES ($1, $2, $3, 'owner', 'active', $4, $5, now(), $6) RETURNING id`,
+        [person, unit, buildingA, RELATION_FROM, bql.userId, hcA.userId],
+      );
+      const made = { body: { id: String(second.rows[0].id) } };
       const dual = await newSession('RESIDENT', { unit, building: buildingA }, person);
       await hour(dual, id, unit, 7, 9)
         .expect(422)

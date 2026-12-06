@@ -56,6 +56,9 @@ export function ResidencyPage() {
   }, [chosen]);
   const [editor, setEditor] = useState<Editor>();
   const [busy, setBusy] = useState(false);
+  // New-relation form: the person typed or picked, and the relation the new one replaces (D-183).
+  const [formPerson, setFormPerson] = useState('');
+  const [replaceId, setReplaceId] = useState('');
   const [uncertain, setUncertain] = useState(false);
   const [problem, setProblem] = useState<UiProblem | null>(null);
   const [notice, setNotice] = useState('');
@@ -145,6 +148,15 @@ export function ResidencyPage() {
     return name ? `${name} (#${id})` : `#${id}`;
   };
   const unitLabel = (id: string) => unitCodes.get(id) ?? `#${id}`;
+  const sameUnitRelations =
+    editor?.kind === 'residency' && formPerson && chosen
+      ? residencies.rows.filter(
+          (r) =>
+            r.unit_id === chosen.id &&
+            r.person_id === formPerson &&
+            (r.status === 'active' || r.status === 'pending'),
+        )
+      : [];
   if (!hc && !approver)
     return (
       <main className="p-6">
@@ -162,6 +174,8 @@ export function ResidencyPage() {
     setProblem(null);
     setNotice('');
     setUncertain(false);
+    setFormPerson('');
+    setReplaceId('');
     setEditor(value);
   }
   async function save(e: FormEvent<HTMLFormElement>) {
@@ -706,7 +720,30 @@ export function ResidencyPage() {
           {editor?.kind === 'residency' && (
             <>
               <p>Căn {chosen?.code}</p>
-              <PersonPicker api={api} disabled={busy} />
+              <PersonPicker api={api} disabled={busy} onChange={setFormPerson} />
+              {sameUnitRelations.length > 0 && (
+                <div role="alert" className="space-y-2">
+                  {sameUnitRelations.map((r) => (
+                    <p key={r.id}>
+                      Người này đang là {TYPES[r.type].toLowerCase()} của căn (#{r.id},{' '}
+                      {r.status === 'active' ? 'đang hiệu lực' : 'đang chờ duyệt'}).{' '}
+                      {r.status === 'active' ? (
+                        <Button
+                          variant="secondary"
+                          disabled={busy}
+                          onClick={() => setReplaceId(replaceId === r.id ? '' : r.id)}
+                        >
+                          {replaceId === r.id
+                            ? `Bỏ thay quan hệ #${r.id}`
+                            : `Thay quan hệ #${r.id}`}
+                        </Button>
+                      ) : (
+                        'Hãy duyệt hoặc từ chối quan hệ này trước khi tạo quan hệ mới.'
+                      )}
+                    </p>
+                  ))}
+                </div>
+              )}
               <SelectField label="Loại quan hệ" name="type" disabled={busy}>
                 {Object.entries(TYPES).map(([key, label]) => (
                   <option key={key} value={key}>
@@ -726,6 +763,9 @@ export function ResidencyPage() {
                 label="Mã quan hệ được thay thế (nếu có)"
                 name="replaces_residency_id"
                 pattern="[0-9]{1,18}"
+                value={replaceId}
+                onChange={(e) => setReplaceId(e.target.value)}
+                hint="Đổi loại (thuê → chủ...) phải thay quan hệ cũ: khi duyệt, quan hệ cũ kết thúc vào ngày trước ngày bắt đầu mới."
                 disabled={busy}
               />
             </>
