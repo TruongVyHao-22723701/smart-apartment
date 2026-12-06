@@ -1,7 +1,7 @@
 # Tính năng nổi bật để demo: Trung tâm điều phối sự cố thông minh (06/12/2026)
 
 Trạng thái: PLAN của coordinator theo lời người dùng 06/12/2026: "plan và điều phối build hoàn chỉnh chức năng thông minh quản lý
-chung cư, để khi demo thì demo 1 chức năng nổi bật nhất của đề tài, do your best". Ghi quyết định **D-xxx** (số thực tế lấy bằng `declog.py next` khi commit; không chia trước,
+chung cư, để khi demo thì demo 1 chức năng nổi bật nhất của đề tài, do your best". Ghi quyết định **D-176** (số thực tế lấy bằng `declog.py next` khi commit; không chia trước,
 "tính năng nổi bật") ở PR đầu tiên của luồng W1.
 
 ## 1. Chọn gì và vì sao
@@ -33,7 +33,7 @@ chung cư, để khi demo thì demo 1 chức năng nổi bật nhất của đ�
 | F3 | Bảng điều phối CSKH/BQL: hàng đợi theo ưu tiên AI, nguy cơ trễ hạn (I5: trung vị theo nhóm → LR nếu kịp), chấp nhận/sửa 1 chạm | không thêm quyền mới nếu được; đổi grants → opus review |
 | F4 | Học từ lần sửa: lưu nhãn sửa (đã che PII) → kNN tức thì; nút huấn luyện lại cho QTHT, có audit; số trước/sau | mẫu `triage/semantic.ts` |
 | F5 | Thông báo trong app cho mọi cư dân trong cụm khi trạng thái sự cố đổi | dùng NTF sẵn có |
-| F6 | #288: hoàn thiện, bỏ nháp; cảnh báo nước → "Tạo phiếu" vào hàng đợi | D-xxx gộp; opus review đã có một lần |
+| F6 | #288: hoàn thiện, bỏ nháp; cảnh báo nước → "Tạo phiếu" vào hàng đợi | D-176 gộp; opus review đã có một lần |
 | F7 | Seed kịch bản demo: ~30 phản ánh tổng hợp có cụm thật (mất nước tòa A, thang máy B tầng 5…), 1 căn rò rỉ nước | add-only như #286 |
 | F8 | e2e `DEMO-FLAGSHIP` chạy đúng kịch bản §2 trên CI; ảnh chụp từng bước cho slide | e2e chạy trên `main` |
 | F9 | Kịch bản thuyết trình 1 trang + số liệu chốt (đọc từ `metrics.json`) | không sửa tệp chưa commit của người dùng trong checkout gốc |
