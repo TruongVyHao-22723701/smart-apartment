@@ -343,6 +343,14 @@ describe.skipIf(!hasDb)('QR move requests and gates (T08-S14-2)', { timeout: 120
       const r = await newResident();
       const made = await ask(r, { shift: 'morning', gate_id: gateA }).expect(201);
       const done = await approve(hcA, made.body.id, {}, `ap-${randomUUID()}`).expect(200);
+      // G2: the resident is told, in generic words.
+      const told = await owner.query(
+        `SELECT title FROM user_notification WHERE user_id = $1 AND kind = 'move_request_decision'`,
+        [r.session.userId],
+      );
+      expect(told.rows.map((x: { title: string }) => x.title)).toEqual([
+        'Đơn chuyển đồ/thi công đã được duyệt',
+      ]);
       expect(done.body).toMatchObject({
         status: 'approved',
         gate_id: gateA,
@@ -536,6 +544,13 @@ describe.skipIf(!hasDb)('QR move requests and gates (T08-S14-2)', { timeout: 120
       const made = await ask(r, { note: 'Chuyen do' }).expect(201);
       expect(made.body.reject_reason).toBeNull();
       const done = await reject(hcA, made.body.id, { reason: `  ${REASON}  ` }).expect(200);
+      const told = await owner.query(
+        `SELECT title, body FROM user_notification WHERE user_id = $1 AND kind = 'move_request_decision'`,
+        [r.session.userId],
+      );
+      expect(told.rows).toEqual([
+        { title: 'Đơn chuyển đồ/thi công bị từ chối', body: `Lý do: ${REASON}` },
+      ]);
       expect(done.body).toMatchObject({
         status: 'rejected',
         note: 'Chuyen do',

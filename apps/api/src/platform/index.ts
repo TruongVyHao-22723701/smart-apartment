@@ -28,6 +28,7 @@ export type {
   HouseholdRequestChangedPayload,
   ResidencyDecidedPayload,
   ResidencyRequestedPayload,
+  VehicleDecidedPayload,
 } from './events/residency-events';
 export {
   IdempotencyService,

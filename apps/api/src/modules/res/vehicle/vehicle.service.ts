@@ -12,6 +12,7 @@ import {
   AppError,
   AuditService,
   Clock,
+  EventBus,
   IdempotencyService,
   SeparationOfDutiesError,
   TxRunner,
@@ -99,6 +100,7 @@ export class VehicleService {
     private readonly counts: VehicleCountReader,
     private readonly limits: VehicleLimitSource,
     private readonly clock: Clock,
+    private readonly events: EventBus,
   ) {}
 
   async list(actor: Actor, query: ListVehiclesQuery, requestId?: string): Promise<VehicleListDto> {
@@ -321,12 +323,30 @@ export class VehicleService {
         reason,
         correlationId: req.requestId,
       });
+      await this.publishDecided(tx, actor, after, 'ended', reason);
       if (req.idempotencyKey !== undefined) {
         await this.idempotency.complete(tx, req.idempotencyKey, 200, { id });
       }
       return after;
     });
     return this.view(actor, row, await this.cardsFor(row.id), 'full');
+  }
+
+  /** G1: the resident who owns the vehicle is told in the same transaction (NTF subscribes). */
+  private async publishDecided(
+    tx: TxContext,
+    actor: Actor,
+    row: Row,
+    status: 'approved' | 'rejected' | 'ended',
+    reason?: string,
+  ): Promise<void> {
+    await this.events.publish(tx, 'VehicleDecided', {
+      vehicleId: row.id,
+      residencyId: row.residency_id,
+      status,
+      actorUserId: actor.userId,
+      reason,
+    });
   }
 
   /** `GET /units/{id}/vehicle-counts`: vehicles by type at a cutoff date (FR-RES-13); no plates. */
@@ -391,6 +411,7 @@ export class VehicleService {
         after: { status: after.status },
         correlationId: req.requestId,
       });
+      if (after.status === 'active') await this.publishDecided(tx, actor, after, 'approved');
       if (req.idempotencyKey !== undefined) {
         await this.idempotency.complete(tx, req.idempotencyKey, 200, { id });
       }
@@ -432,6 +453,7 @@ export class VehicleService {
       reason,
       correlationId: req.requestId,
     });
+    await this.publishDecided(tx, actor, after, 'rejected', reason);
     if (req.idempotencyKey !== undefined) {
       await this.idempotency.complete(tx, req.idempotencyKey, 200, { id: before.id });
     }

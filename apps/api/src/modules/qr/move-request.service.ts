@@ -10,6 +10,7 @@ import {
   type DB,
   type TxContext,
 } from '../../platform';
+import { NotificationPort } from '../ntf';
 import { UnitAreaReader } from '../res';
 import { effectiveStatus } from './access-pass.service';
 import {
@@ -95,6 +96,7 @@ export class MoveRequestService {
     private readonly units: UnitAreaReader,
     private readonly settings: QrSettings,
     private readonly clock: Clock,
+    private readonly notify: NotificationPort,
     @Inject(QR_HASH_KEY) private readonly key: Buffer,
   ) {}
 
@@ -316,6 +318,15 @@ export class MoveRequestService {
       after: { status: 'approved', pass_id: pass.id, gate_id: gateId, max_uses: uses },
       correlationId: req.requestId,
     });
+    // G2: tell the resident, generic text (D-022).
+    await this.notify.notifyUser(tx, {
+      residencyId: String(locked.residency_id),
+      kind: 'move_request_decision',
+      title: 'Đơn chuyển đồ/thi công đã được duyệt',
+      body: 'Mở trang Mã ra vào để lấy mã QR cho ca đã đăng ký.',
+      link: '/access-passes',
+      actorUserId: actor.userId,
+    });
     return this.dto(await this.load(tx, id), pass, null, now);
   }
 
@@ -361,7 +372,7 @@ export class MoveRequestService {
     await lockUnitPasses(tx, first.unit_id);
     const locked = await tx.db
       .selectFrom('move_request')
-      .select(['status', 'building_id'])
+      .select(['status', 'building_id', 'residency_id'])
       .where('id', '=', id)
       .forUpdate()
       .executeTakeFirstOrThrow();
@@ -383,6 +394,14 @@ export class MoveRequestService {
       after: { status: 'rejected' },
       reason,
       correlationId: req.requestId,
+    });
+    await this.notify.notifyUser(tx, {
+      residencyId: String(locked.residency_id),
+      kind: 'move_request_decision',
+      title: 'Đơn chuyển đồ/thi công bị từ chối',
+      body: `Lý do: ${reason}`,
+      link: '/access-passes',
+      actorUserId: actor.userId,
     });
     return this.dto(await this.load(tx, id), null, null, now);
   }

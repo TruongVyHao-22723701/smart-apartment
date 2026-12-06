@@ -349,6 +349,15 @@ export class BookingService {
           after: { status: 'confirmed' },
           correlationId: req.requestId,
         });
+        // G3: tell the resident, generic text (D-022).
+        await this.notify.notifyUser(tx, {
+          residencyId: String(found.residency_id),
+          kind: 'amenity_booking_decision',
+          title: 'Lượt đặt tiện ích đã được duyệt',
+          body: 'Ban quản lý đã xác nhận lượt đặt của bạn.',
+          link: '/amenities',
+          actorUserId: actor.userId,
+        });
         return this.dto(await this.load(tx, id));
       }),
     );
@@ -395,6 +404,14 @@ export class BookingService {
           before: { status: 'requested' },
           after: { status: 'rejected' },
           correlationId: req.requestId,
+        });
+        await this.notify.notifyUser(tx, {
+          residencyId: String(found.residency_id),
+          kind: 'amenity_booking_decision',
+          title: 'Lượt đặt tiện ích bị từ chối',
+          body: 'Ban quản lý đã từ chối lượt đặt của bạn. Mở trang Tiện ích để đặt lại.',
+          link: '/amenities',
+          actorUserId: actor.userId,
         });
         return this.dto(await this.load(tx, id));
       }),
