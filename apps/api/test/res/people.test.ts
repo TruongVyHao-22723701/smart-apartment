@@ -472,7 +472,7 @@ describe.skipIf(!hasDb)(
     });
 
     it('D-183: approval re-checks the overlap; a pending relation cannot be replaced', async () => {
-      const unit = await newUnit(buildingA, 'approve-check');
+      const unit = await newUnit(buildingA, 'ap-chk');
       const person = await madeByHc();
       // (a) Old data: an active tenant and a pending owner of the same person (inserted directly).
       const tenant = await activate(person, unit);
@@ -487,7 +487,7 @@ describe.skipIf(!hasDb)(
       expect(refused.body.detail).toContain(`#${tenant}`);
       expect((await rowOf(pid)).status).toBe('pending');
       // (b) Replacing a relation that is still pending is refused at creation.
-      const unit2 = await newUnit(buildingA, 'approve-check-2');
+      const unit2 = await newUnit(buildingA, 'ap-chk-2');
       const p2 = await madeByHc();
       const waiting = await createResidency(hcA, relation(p2, unit2)).expect(201);
       await createResidency(
