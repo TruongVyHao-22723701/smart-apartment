@@ -28,6 +28,7 @@ import { GateLogPage } from './features/qr/GateLogPage';
 import { PAY_ROUTES } from './features/pay/routes';
 import { GateScanPage } from './features/qr/GateScanPage';
 import { opsRoutes } from './features/ops/routes';
+import { ModelEvalPage } from './features/model-eval/ModelEvalPage';
 import { AmenityPage } from './features/amn/AmenityPage';
 import { FaqPage } from './features/faq/FaqPage';
 import { FaqDocumentsPage } from './features/faq/FaqDocumentsPage';
@@ -195,6 +196,10 @@ function SessionRoutes() {
         <Route
           path="/notifications"
           element={user ? <NotificationsPage key={user.id} /> : <Navigate to="/login" replace />}
+        />
+        <Route
+          path="/model-evaluation"
+          element={user ? <ModelEvalPage key={user.id} /> : <Navigate to="/login" replace />}
         />
         <Route
           path="/household"

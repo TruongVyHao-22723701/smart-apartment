@@ -100,7 +100,7 @@ export class AppModule {
         tkt,
         MntModule.register(auth, files, tkt, ntf, cfg, authConfig.hashKey),
         AmnModule.register(auth, space, ntf, pay),
-        QrModule.register(auth, space, cfg, authConfig.hashKey),
+        QrModule.register(auth, space, cfg, ntf, authConfig.hashKey),
         OpsModule.register(auth),
         EmbeddingModule,
       ],

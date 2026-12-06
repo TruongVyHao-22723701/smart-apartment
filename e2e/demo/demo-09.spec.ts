@@ -2,7 +2,7 @@
 // simulator stands in for SePay (provider mock); the match job books the receipt, the debt goes to zero and
 // the resident sees the receipt without any staff step. FR-PAY-19…22.
 import { expect, test } from '@playwright/test';
-import { api, cast, ensureIssued, openMenu } from './helpers';
+import { api, cast, ensureIssued, openMenu, photo } from './helpers';
 
 test.setTimeout(180_000);
 test.use({ actionTimeout: 15_000 });
@@ -38,8 +38,11 @@ test('DEMO-09 resident pays by VietQR', async ({ browser }) => {
     expect(intent.code).toMatch(/^SA[0-9A-Z]{8}$/);
     await expect(resident.getByRole('img', { name: /^Mã VietQR chuyển/ })).toBeVisible();
     await expect(resident.getByText(intent.code, { exact: true })).toBeVisible();
-    await resident.getByRole('button', { name: 'Tôi đã chuyển', exact: true }).click();
-    await expect(resident.getByText('Đang chờ ngân hàng xác nhận')).toBeVisible();
+    // P0-5 (D-171): "Tôi đã chuyển" now reports the transfer with proof; nothing is booked by it.
+    await resident.getByRole('button', { name: /^Tôi đã chuyển/ }).click();
+    await resident.getByLabel('Minh chứng chuyển khoản').setInputFiles(photo());
+    await resident.getByRole('button', { name: 'Gửi báo chuyển khoản', exact: true }).click();
+    await expect(resident.getByText(/^Đã gửi báo chuyển khoản/).first()).toBeVisible();
 
     // ---- 2. the bank (simulated by the system admin) reports the transfer -------------------------
     const admin = await c.as('sysadmin');
