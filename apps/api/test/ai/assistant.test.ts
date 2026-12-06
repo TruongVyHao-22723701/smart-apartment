@@ -396,6 +396,19 @@ describe.skipIf(!hasDb)('D-173 assistant (real PostgreSQL)', { timeout: 120_000 
     expect(staff.answer.tools).toEqual([]);
   });
 
+  it('LLM on: a non-resident asking how to report a repair gets a general answer, without tools', async () => {
+    gate.llm = true;
+    llm.sent = [];
+    llm.script = [say('Cư dân gửi phản ánh trong ứng dụng, Ban quản lý sẽ cử người xử lý.')];
+    const staff = (await ask(hc, 'Nếu hư hỏng, cần hỗ trợ sửa chữa thì làm như nào?').expect(200))
+      .body;
+    expect(staff.answer).toMatchObject({ mode: 'llm', outcome: 'answered', tools: [] });
+    expect(llm.sent[0]!.tools).toBeUndefined();
+    gate.llm = false;
+    const local = (await ask(hc, 'Phản ánh của tôi đang xử lý đến đâu rồi?').expect(200)).body;
+    expect(local.answer.outcome).toBe('refused');
+  });
+
   it('LLM branch: masks personal data, tool arguments are ignored, thought signature is replayed', async () => {
     await addKnowledge(
       hc,
@@ -571,6 +584,24 @@ describe.skipIf(!hasDb)('D-173 assistant (real PostgreSQL)', { timeout: 120_000 
     const local = (await ask(res1, 'xin chào').expect(200)).body;
     expect(local.answer).toMatchObject({ mode: 'local', outcome: 'answered' });
     expect(llm.sent).toHaveLength(0);
+  });
+
+  it('LLM branch: a reply that repeats earlier answers is cut down to the new text', async () => {
+    gate.llm = true;
+    llm.sent = [];
+    const hello = 'Xin chào! Bạn cần Ban quản lý giúp gì ạ?';
+    const fresh = 'Dạ, rác đổ từ 6:00 đến 8:00 ạ.';
+    llm.script = [say(hello), say(`${hello}${fresh}`), say(`${hello}${hello}${fresh}`)];
+    const first = (await ask(res2, `xin chào ${tag}`).expect(200)).body;
+    expect(first.answer.content).toBe(hello);
+    const cid = first.conversation_id as string;
+    const second = (await ask(res2, `đổ rác như nào ${tag}`, cid).expect(200)).body;
+    expect(second.answer.content).toContain(fresh);
+    expect(second.answer.content).not.toContain(hello);
+    const third = (await ask(res2, `đổ rác lúc nào ${tag}`, cid).expect(200)).body;
+    expect(third.answer.content).toContain(fresh);
+    expect(third.answer.content).not.toContain(hello);
+    gate.llm = false;
   });
 
   it('multi-turn: history reaches the LLM, only the owner reads or continues a conversation', async () => {
