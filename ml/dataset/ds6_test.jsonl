@@ -1,0 +1,90 @@
+{"text":"mat dien ca can ho tu chieu qua","category":"electric","high":false,"urgent":false,"src":"ds6"}
+{"text":"Ổ cắm phòng khách phát ra tia lửa lúc cắm phích","category":"electric","high":true,"urgent":true,"src":"ds6"}
+{"text":"Đèn hành lang tầng 10 chớp tắt liên tục","category":"electric","high":false,"urgent":false,"src":"ds6"}
+{"text":"attomat nhà em cứ sập hoài, ai kiểm tra giùm","category":"electric","high":false,"urgent":false,"src":"ds6"}
+{"text":"Bếp điện từ bị chập, có mùi cháy khét, nhà đầy khói","category":"electric","high":true,"urgent":true,"src":"ds6"}
+{"text":"Đèn tuýp phòng bếp đã cháy, nhờ thay mới giúp","category":"electric","high":false,"urgent":false,"src":"ds6"}
+{"text":"Nhà tôi sụt áp, tivi với tủ lạnh tắt bật liên tục","category":"electric","high":false,"urgent":false,"src":"ds6"}
+{"text":"Ổ cắm gần bồn rửa bị rỉ nước, có người bị điện giật nhẹ","category":"electric","high":true,"urgent":true,"src":"ds6"}
+{"text":"Tầng 6 cúp điện từ 3 giờ chiều đến giờ chưa có lại","category":"electric","high":false,"urgent":false,"src":"ds6"}
+{"text":"den phong ngu khong sang, thay bong roi van khong len","category":"electric","high":false,"urgent":false,"src":"ds6"}
+{"text":"mat nuoc tu sang den gio, tang 8 hoan toan khong co nuoc","category":"water","high":false,"urgent":false,"src":"ds6"}
+{"text":"Nước từ trần nhà bếp nhỏ xuống từng giọt, trần đã phồng","category":"water","high":false,"urgent":false,"src":"ds6"}
+{"text":"Bể phốt tràn, nước đen tràn ra lối vào nhà vệ sinh","category":"water","high":true,"urgent":false,"src":"ds6"}
+{"text":"Vòi nước ngoài ban công vặn không chặt, rỉ cả ngày","category":"water","high":false,"urgent":false,"src":"ds6"}
+{"text":"Ống nước phòng tắm bị vỡ, nước phun tung tóe ngập cả sàn","category":"water","high":true,"urgent":true,"src":"ds6"}
+{"text":"Xả bồn cầu rất yếu, phải xả hai ba lần mới sạch","category":"water","high":false,"urgent":false,"src":"ds6"}
+{"text":"Vòi sen chảy nước nóng thất thường lúc nóng lúc lạnh","category":"water","high":false,"urgent":false,"src":"ds6"}
+{"text":"nuoc may co mui hoi, nuoc duc nhu nuoc bun","category":"water","high":true,"urgent":false,"src":"ds6"}
+{"text":"Cầu thang tầng 3 bị ngập nước do ống chữa cháy rò","category":"water","high":true,"urgent":true,"src":"ds6"}
+{"text":"Sàn gỗ phồng lên do nước thấm từ nhà vệ sinh","category":"water","high":false,"urgent":false,"src":"ds6"}
+{"text":"thang may ket o tang 6, trong thang co 3 nguoi","category":"elevator","high":true,"urgent":true,"src":"ds6"}
+{"text":"Thang máy sáng nay chạy chậm và hay bị đứng ở tầng trệt","category":"elevator","high":false,"urgent":false,"src":"ds6"}
+{"text":"Cửa thang máy B cứ đóng lại khi tôi đang bước vào","category":"elevator","high":false,"urgent":false,"src":"ds6"}
+{"text":"Mình bị mắc kẹt trong thang máy gần 20 phút, bấm chuông không ai nghe","category":"elevator","high":true,"urgent":true,"src":"ds6"}
+{"text":"Thang máy số 1 hiện chữ lỗi, không nhận lệnh gọi","category":"elevator","high":false,"urgent":false,"src":"ds6"}
+{"text":"Nút gọi thang máy ở sảnh tầng 14 bị lỏng","category":"elevator","high":false,"urgent":false,"src":"ds6"}
+{"text":"Thang máy phát ra tiếng cọt kẹt và rung mạnh","category":"elevator","high":false,"urgent":false,"src":"ds6"}
+{"text":"Bảo trì thang máy xong nhưng vẫn còn tiếng ồn bất thường","category":"elevator","high":false,"urgent":false,"src":"ds6"}
+{"text":"thang may roi nhanh bat thuong, em bi chong mat","category":"elevator","high":true,"urgent":false,"src":"ds6"}
+{"text":"Cabin thang máy bị tróc sơn và có vết rỉ sét","category":"elevator","high":false,"urgent":false,"src":"ds6"}
+{"text":"co nguoi la dung truoc cua can ho luc 2 gio sang","category":"security","high":false,"urgent":false,"src":"ds6"}
+{"text":"Cổng chính sảnh để mở cả đêm, không có bảo vệ","category":"security","high":false,"urgent":false,"src":"ds6"}
+{"text":"Mất trộm giày dép để trước cửa nhà","category":"security","high":false,"urgent":false,"src":"ds6"}
+{"text":"Có đối tượng khả nghi mang búa vào thang bộ","category":"security","high":true,"urgent":true,"src":"ds6"}
+{"text":"Camera sảnh bị che khuất, nghi cố ý","category":"security","high":false,"urgent":false,"src":"ds6"}
+{"text":"Hai người xô đẩy dữ dội ở hành lang, có người bị thương","category":"security","high":true,"urgent":true,"src":"ds6"}
+{"text":"Nghi ngờ có người đánh cắp thẻ xe của tôi","category":"security","high":false,"urgent":false,"src":"ds6"}
+{"text":"Tôi thấy kẻ lạ đột nhập tầng hầm lúc rạng sáng","category":"security","high":true,"urgent":false,"src":"ds6"}
+{"text":"Bảo vệ ca đêm vắng mặt hai hôm nay","category":"security","high":false,"urgent":false,"src":"ds6"}
+{"text":"Cần kiểm tra thẻ từ thang máy vì ai cũng quẹt được tầng nhà tôi","category":"security","high":false,"urgent":false,"src":"ds6"}
+{"text":"rac chat dong o hanh lang tang 9 mui rat kho chiu","category":"cleaning","high":false,"urgent":false,"src":"ds6"}
+{"text":"Thang bộ bị đổ dầu ăn, người đi trơn ngã","category":"cleaning","high":false,"urgent":false,"src":"ds6"}
+{"text":"Phát hiện chuột chết trong ống rác","category":"cleaning","high":false,"urgent":false,"src":"ds6"}
+{"text":"Nhờ vệ sinh khu vực sảnh sau tiệc cuối tuần của cư dân khác","category":"cleaning","high":false,"urgent":false,"src":"ds6"}
+{"text":"Mùi nước tiểu nồng nặc ở thang bộ khu A","category":"cleaning","high":false,"urgent":false,"src":"ds6"}
+{"text":"Muỗi bay vào nhà ban đêm, nghi do bể nước bị ứ","category":"cleaning","high":false,"urgent":false,"src":"ds6"}
+{"text":"Khu để xe đạp bụi bẩn và đầy mạng nhện","category":"cleaning","high":false,"urgent":false,"src":"ds6"}
+{"text":"Thùng rác tái chế bị tràn, ruồi nhặng nhiều","category":"cleaning","high":false,"urgent":false,"src":"ds6"}
+{"text":"Cần lau chùi cửa kính thang máy hàng ngày","category":"cleaning","high":false,"urgent":false,"src":"ds6"}
+{"text":"Có con rắn trong bụi cây hành lang tầng trệt","category":"cleaning","high":true,"urgent":false,"src":"ds6"}
+{"text":"on qua, nha ben canh mo nhac dap ca dem","category":"noise","high":false,"urgent":false,"src":"ds6"}
+{"text":"Tiếng búa khoan ở tầng trên làm rung cả trần nhà","category":"noise","high":false,"urgent":false,"src":"ds6"}
+{"text":"Tiếng máy bơm tầng hầm chạy ì ầm cả đêm","category":"noise","high":false,"urgent":false,"src":"ds6"}
+{"text":"Hàng xóm cãi nhau đập đồ, nghe rất đáng sợ","category":"noise","high":true,"urgent":false,"src":"ds6"}
+{"text":"Tiếng ồn phát ra từ phòng tập nhảy gần căn nhà tôi","category":"noise","high":false,"urgent":false,"src":"ds6"}
+{"text":"Có người tổ chức tiệc ồn ào đến 2 giờ sáng","category":"noise","high":false,"urgent":false,"src":"ds6"}
+{"text":"Tiếng cưa cắt gạch từ sáng sớm, nhà có người bệnh cần yên tĩnh","category":"noise","high":false,"urgent":false,"src":"ds6"}
+{"text":"Tiếng kéo bàn ghế lê trên sàn nhà trên","category":"noise","high":false,"urgent":false,"src":"ds6"}
+{"text":"Chó nhà bên sủa vang cả hành lang","category":"noise","high":false,"urgent":false,"src":"ds6"}
+{"text":"Âm thanh rền rĩ từ ống thông gió làm khó ngủ","category":"noise","high":false,"urgent":false,"src":"ds6"}
+{"text":"bai xe ham b2 da day, khong con cho dau","category":"parking","high":false,"urgent":false,"src":"ds6"}
+{"text":"Xe người khác đậu lấn vạch sang chỗ xe tôi","category":"parking","high":false,"urgent":false,"src":"ds6"}
+{"text":"Thẻ quẹt xe vào hầm bị đỏ đèn, bảo vệ nói thẻ lỗi","category":"parking","high":false,"urgent":false,"src":"ds6"}
+{"text":"Cổng barie đóng sập vào đuôi xe tôi","category":"parking","high":true,"urgent":false,"src":"ds6"}
+{"text":"Xe máy dựng dưới sảnh làm tắc lối vào","category":"parking","high":false,"urgent":false,"src":"ds6"}
+{"text":"Chỗ để xe đạp đã bị ai đó khóa mất","category":"parking","high":false,"urgent":false,"src":"ds6"}
+{"text":"Camera hầm xe không ghi hình, xe tôi bị móp","category":"parking","high":false,"urgent":false,"src":"ds6"}
+{"text":"Đèn cảm biến hầm xe B1 hỏng","category":"parking","high":false,"urgent":false,"src":"ds6"}
+{"text":"Xe ô tô lạ chiếm chỗ cố định của căn tôi ba hôm nay","category":"parking","high":false,"urgent":false,"src":"ds6"}
+{"text":"Cần cấp thêm thẻ xe cho người thuê mới","category":"parking","high":false,"urgent":false,"src":"ds6"}
+{"text":"cua phong tam bi ket khong mo duoc, ben trong co nguoi gia","category":"facility","high":true,"urgent":true,"src":"ds6"}
+{"text":"Tay nắm cửa chính bị lỏng và rơi ra","category":"facility","high":false,"urgent":false,"src":"ds6"}
+{"text":"Tường phòng khách ẩm mốc và bong sơn","category":"facility","high":false,"urgent":false,"src":"ds6"}
+{"text":"Kính cửa sổ tầng cao bị nứt, sợ rơi xuống","category":"facility","high":true,"urgent":false,"src":"ds6"}
+{"text":"Bản lề tủ bếp âm tường hỏng","category":"facility","high":false,"urgent":false,"src":"ds6"}
+{"text":"Sơn cửa thoát hiểm trầy xước","category":"facility","high":false,"urgent":false,"src":"ds6"}
+{"text":"Cầu thang bộ có bậc bị mẻ, dễ vấp ngã","category":"facility","high":false,"urgent":false,"src":"ds6"}
+{"text":"Trần phòng ngủ nứt một đường dài","category":"facility","high":false,"urgent":false,"src":"ds6"}
+{"text":"Mảng tường ngoài ban công sắp rớt, có người bị thương nhẹ","category":"facility","high":true,"urgent":true,"src":"ds6"}
+{"text":"Cửa tầng hầm bị gỉ sét","category":"facility","high":false,"urgent":false,"src":"ds6"}
+{"text":"cho em hoi thu tuc dang ky xe moi","category":"other","high":false,"urgent":false,"src":"ds6"}
+{"text":"Muốn biết lịch thu phí quản lý tháng sau","category":"other","high":false,"urgent":false,"src":"ds6"}
+{"text":"Nhờ cấp giấy xác nhận đang ở chung cư","category":"other","high":false,"urgent":false,"src":"ds6"}
+{"text":"Có mùi gas rất nồng trong bếp nhà tôi","category":"other","high":true,"urgent":true,"src":"ds6"}
+{"text":"Nhà bên cạnh có khói đen bốc ra ngoài cửa sổ","category":"other","high":true,"urgent":true,"src":"ds6"}
+{"text":"Ông nội tôi té ngã bất tỉnh, cần hỗ trợ khẩn","category":"other","high":true,"urgent":true,"src":"ds6"}
+{"text":"Tôi bị chảy máu nhiều do vật sắc, xin cấp cứu","category":"other","high":true,"urgent":true,"src":"ds6"}
+{"text":"Hỏi thủ tục sang tên căn hộ","category":"other","high":false,"urgent":false,"src":"ds6"}
+{"text":"Góp ý khu vực công viên nên có thêm ghế đá","category":"other","high":false,"urgent":false,"src":"ds6"}
+{"text":"Cần số điện thoại của ban quản lý để liên hệ","category":"other","high":false,"urgent":false,"src":"ds6"}

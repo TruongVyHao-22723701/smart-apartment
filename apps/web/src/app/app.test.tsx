@@ -327,7 +327,9 @@ describe('login and role shells (T08-L0A-10)', () => {
         // The bell of the shell reads its own counter; only session reads matter here.
         if (pathname(request).endsWith('/unread-count')) return json({ unread_count: 0 });
         if (request.method === 'GET') {
-          if (++reads === 2) document.cookie = '__Host-sa_csrf=synthetic-refreshed; Path=/; Secure';
+          // The home page reads its figures too; only the session reads are counted here.
+          if (pathname(request).endsWith('/auth/me') && ++reads === 2)
+            document.cookie = '__Host-sa_csrf=synthetic-refreshed; Path=/; Secure';
           return json(me());
         }
         tokens.push(request.headers.get('X-CSRF-Token'));

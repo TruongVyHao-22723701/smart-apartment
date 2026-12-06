@@ -5,6 +5,7 @@ import { createSessionApi } from '../features/auth/session-api';
 import { ResidentArea } from '../features/res/HistoryPage';
 import { EmergencyContact, UrgentReport } from '../features/tkt/IncidentPage';
 import { UnreadSummary } from '../features/ntf/UnreadSummary';
+import { Dashboard } from '../features/dashboard/Dashboard';
 
 export { ROLE_SHELLS } from './roles';
 
@@ -52,14 +53,19 @@ function Home() {
               .filter((r) => r.role_code === 'RESIDENT' && r.unit_id !== null)
               .map((r) => r.unit_id as string)}
           />
+          {shell.hasCurrentResidency && (
+            <Dashboard key={role.code} client={api.client} role={role.code} />
+          )}
           {shell.hasCurrentResidency && <UnreadSummary api={api} />}
           <ResidentArea embedded onCurrentRights={shell.setHasCurrentResidency} />
         </div>
+      ) : role ? (
+        <div className="mt-6">
+          <Dashboard key={role.code} client={api.client} role={role.code} />
+        </div>
       ) : (
         <p className="mt-5 max-w-xl text-muted">
-          {role
-            ? 'Chọn một chức năng trong menu để bắt đầu làm việc.'
-            : 'Tài khoản chưa có vai trò hiệu lực được hỗ trợ. Vui lòng liên hệ ban quản lý.'}
+          Tài khoản chưa có vai trò hiệu lực được hỗ trợ. Vui lòng liên hệ ban quản lý.
         </p>
       )}
     </main>
