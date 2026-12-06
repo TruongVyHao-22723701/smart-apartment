@@ -4,6 +4,7 @@ import {
   AppError,
   AuditService,
   Clock,
+  EventBus,
   IdempotencyService,
   TxRunner,
   type TxContext,
@@ -60,6 +61,7 @@ export class CardService {
     private readonly audit: AuditService,
     private readonly idempotency: IdempotencyService,
     private readonly clock: Clock,
+    private readonly events: EventBus,
   ) {}
 
   /** `POST /cards`: staff issue a card; a resident only files a request. */
@@ -312,6 +314,16 @@ export class CardService {
       after: { status: row.status, kind: row.kind, replaces_card_id: row.replaces_card_id },
       correlationId: req.requestId,
     });
+    // LC-03: the resident of the relation is told in the same transaction (NTF subscribes); no card number.
+    if (row.status === 'issued' || row.status === 'locked' || row.status === 'lost') {
+      await this.events.publish(tx, 'CardChanged', {
+        cardId: row.id,
+        residencyId: row.residency_id,
+        kind: row.kind,
+        status: row.status,
+        actorUserId: actor.userId,
+      });
+    }
   }
 
   /** What the new card hangs on, read from the stored vehicle or relation (never from the body, NT-B5). */

@@ -41,6 +41,8 @@ export interface Me {
   login_id: string;
   must_change_password: boolean;
   roles: { role_code: string; scope: string; building_id: string | null; unit_id: string | null }[];
+  /** LC-02: the person has a relation waiting for approval, or approved but not started yet. */
+  awaiting_residency: boolean;
 }
 
 /**
@@ -362,6 +364,11 @@ export class AuthService {
       building_id: buildingId,
       unit_id: unitId,
     }));
-    return { ...user, roles: [...staffRoles, ...residentRoles] };
+    const awaiting = relations.some(
+      (r) =>
+        r.personId === personId &&
+        (r.status === 'pending' || (r.status === 'active' && r.validFrom > today)),
+    );
+    return { ...user, roles: [...staffRoles, ...residentRoles], awaiting_residency: awaiting };
   }
 }
