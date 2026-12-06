@@ -7121,7 +7121,7 @@ export interface components {
         WaterForecastModelDto: {
             name: string;
             version: string;
-            /** @description Ngưỡng |z| để gắn "cần kiểm tra" (PROPOSAL) */
+            /** @description Ngưỡng |z| để gắn "cần kiểm tra" (mặc định) */
             z_threshold: number;
             /** @description Dữ liệu huấn luyện (thật, công khai) */
             trained_on: string;
