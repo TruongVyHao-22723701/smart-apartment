@@ -20,7 +20,6 @@ import {
 import { INTENT_LABELS, type IntentLabel } from '../../src/modules/ai/assistant/intent/labels';
 import { IntentLearning } from '../../src/modules/ai/assistant/intent/intent-learning.service';
 import { INTENT_WEIGHTS } from '../../src/modules/ai/assistant/intent/intent-weights';
-import { GENERAL_PREFIX } from '../../src/modules/ai/assistant/assistant.service';
 import { LlmBudget } from '../../src/modules/ai/assistant/llm/llm.budget';
 import {
   type ChatMessage,
