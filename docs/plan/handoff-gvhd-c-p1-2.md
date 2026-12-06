@@ -20,3 +20,7 @@
 - Không chạy cả bộ test; test từng tệp (`npx vitest run apps/api/test/ai/triage.test.ts`, có `E5_MODEL_DIR=models/e5-small`).
 - Máy tên người dùng có `&` làm hỏng `npx`: dùng `node_modules/.bin` hoặc `npm run`.
 - PR #280 đã nói rõ nhãn tập thử do agent soạn; không đổi.
+
+## Tiến độ (cập nhật khi bàn giao, cùng ngày)
+Xong và typecheck api PASS: bước 1 (tkt: `ticket-hooks.ts`, hook trong `patch`, `openForDuplicates`, `CreateTicketDto.category`) và bước 2 (`modules/ai/triage/*`: `semantic.ts`, `e5-lr-weights.ts` sinh bằng `node scripts/ml/weights-to-ts.mjs`, `triage.{dto,service,controller,module}.ts`, đăng ký trong `app.module.ts`).
+CHƯA làm: `npm run openapi && npm run api:client` (sinh lại `openapi.json`, `apps/web/src/api/schema.ts`); test `apps/api/test/ai/triage.test.ts` (mẫu: `a1-suggest.test.ts`: stub `AiRunGate`, `newSession('ADMIN_CSKH'|'RESIDENT'…)`; chỉ ADMIN_CSKH có `ticket.triage`, RESIDENT có `ticket.create`; cần `E5_MODEL_DIR=models/e5-small`, `.env` cục bộ đã trỏ DB 5620); web (`CategoryPredictor.tsx`, `SemanticTriageBox.tsx` + chèn vào TicketPage/TicketDetail); E2E vai trò; PR. Chưa chạy thử service với DB thật.

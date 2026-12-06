@@ -39,6 +39,7 @@ import {
   invalid,
   notFound,
 } from './tkt.common';
+import { TicketHooks } from './ticket-hooks';
 import {
   type AssignTicketDto,
   type AssigneeListDto,
@@ -116,6 +117,7 @@ export class TicketService {
     private readonly units: UnitAreaReader,
     private readonly clock: Clock,
     private readonly names: PersonNameReader,
+    private readonly hooks: TicketHooks,
   ) {}
 
   // ---------------------------------------------------------------- create
@@ -166,6 +168,7 @@ export class TicketService {
           reporter_residency_id: residencyId,
           entered_by: onBehalf ? actor.userId : null,
           description: input.description,
+          category: input.category ?? null,
           priority_selected: opts.urgent === true ? 'urgent' : (input.priority_selected ?? null),
           status: 'new',
           created_by: actor.userId,
@@ -518,10 +521,12 @@ export class TicketService {
       () => this.ticketRef(id),
       req.requestId,
     );
+    let categoryChanged = false;
     await this.tx.run(async (tx) => {
       const replay = await this.claim(tx, actor, req, { id, ...input });
       if (replay !== undefined) return;
       let t = await this.load(tx, id, true);
+      categoryChanged = input.category !== undefined && input.category !== t.category;
       if (version !== undefined && t.row_version !== version) {
         throw new AppError(
           412,
@@ -580,6 +585,13 @@ export class TicketService {
       });
       await this.finish(tx, req, 200, id);
     });
+    if (categoryChanged && input.category !== undefined) {
+      await this.hooks.categorySet({
+        ticketId: id,
+        category: input.category,
+        actorUserId: actor.userId,
+      });
+    }
     return this.dto(actor, await this.tx.run((tx) => this.load(tx, id)));
   }
 
@@ -1422,6 +1434,37 @@ export class TicketService {
           row.priority_selected === 'urgent',
       }
     );
+  }
+
+  /**
+   * Open tickets of a building that a new one may duplicate (P1-2): not closed, not already attached to a root,
+   * last 45 days, newest first. NO authorization: the caller passed `ticket.triage` on the ticket in this building.
+   */
+  async openForDuplicates(
+    buildingId: string,
+    excludeId: string,
+    limit = 40,
+  ): Promise<Array<{ id: string; description: string; status: string; createdAt: Date }>> {
+    const since = new Date(this.clock.now().getTime() - 45 * 86_400_000);
+    const rows = await this.tx.run(({ db }) =>
+      db
+        .selectFrom('ticket')
+        .select(['id', 'description', 'status', 'created_at'])
+        .where('building_id', '=', buildingId)
+        .where('id', '<>', excludeId)
+        .where('status', '<>', 'closed')
+        .where('parent_ticket_id', 'is', null)
+        .where('created_at', '>=', since)
+        .orderBy('created_at', 'desc')
+        .limit(limit)
+        .execute(),
+    );
+    return rows.map((r) => ({
+      id: r.id,
+      description: r.description,
+      status: r.status,
+      createdAt: r.created_at,
+    }));
   }
 
   private async unitRef(id: string): Promise<Resource | undefined> {
