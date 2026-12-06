@@ -148,6 +148,18 @@ export interface Adjustment {
   unit_id: Int8;
 }
 
+export interface AiCategoryCorrection {
+  category: string;
+  corrected_by: Int8;
+  created_at: Generated<Timestamp>;
+  embedding: Json;
+  id: Generated<Int8>;
+  model_version: string;
+  predicted_category: string | null;
+  text_masked: string;
+  ticket_id: Int8;
+}
+
 export interface AiControlEvent {
   at: Generated<Timestamp>;
   changed_by: Int8;
@@ -183,6 +195,15 @@ export interface AiSuggestion {
    * FR-AI-03: có dấu hiệu khẩn trong ticket thường (cảnh báo, không đổi ưu tiên).
    */
   urgent_hint: Generated<boolean>;
+}
+
+export interface AiTicketEmbedding {
+  created_at: Generated<Timestamp>;
+  embedding: Json;
+  model_version: string;
+  predicted_category: string | null;
+  predicted_confidence: Numeric | null;
+  ticket_id: Int8;
 }
 
 export interface AiUsageLog {
@@ -1498,8 +1519,10 @@ export interface WorkOrder {
 export interface DB {
   access_pass: AccessPass;
   adjustment: Adjustment;
+  ai_category_correction: AiCategoryCorrection;
   ai_control_event: AiControlEvent;
   ai_suggestion: AiSuggestion;
+  ai_ticket_embedding: AiTicketEmbedding;
   ai_usage_log: AiUsageLog;
   amenity: Amenity;
   amenity_booking: AmenityBooking;
