@@ -3284,6 +3284,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/management-contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh bạ Ban quản lý: số trực, điện thoại văn phòng, giờ làm việc (G10) */
+        get: operations["IncidentController_contacts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/assets": {
         parameters: {
             query?: never;
@@ -6746,6 +6763,16 @@ export interface components {
             /** @description Số điện thoại trực (cấu hình) */
             phone: string | null;
             /** @description Nhắc: kênh khẩn chính là điện thoại trực, ngoài hệ thống (BR-715) */
+            notice: string;
+        };
+        ManagementContactsDto: {
+            /** @description Số trực 24/24 (cấu hình) */
+            hotline: string | null;
+            /** @description Điện thoại văn phòng BQL (cấu hình) */
+            office_phone: string | null;
+            /** @description Giờ làm việc của văn phòng BQL */
+            office_hours: string | null;
+            /** @description Nhắc: việc khẩn gọi số trực, không nhắn qua hệ thống (BR-715) */
             notice: string;
         };
         AssetDto: {
@@ -20981,6 +21008,45 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EmergencyContactDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    IncidentController_contacts: {
+        parameters: {
+            query?: {
+                building_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagementContactsDto"];
                 };
             };
             /** @description Lỗi (application/problem+json, api-contract §3) */

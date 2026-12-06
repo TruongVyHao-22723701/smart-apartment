@@ -728,6 +728,8 @@ export class TicketService {
       });
       await this.finish(tx, req, 200, id);
     });
+    // After commit: F5 tells the other residents of the ticket's incident cluster once (a replay is a no-op there).
+    await this.hooks.statusChanged({ ticketId: id, status: 'assigned', actorUserId: actor.userId });
     return this.dto(actor, await this.tx.run((tx) => this.load(tx, id)));
   }
 
