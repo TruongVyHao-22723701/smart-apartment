@@ -4022,6 +4022,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ai/water-forecast/leak-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tạo phiếu kiểm tra rò rỉ (nhóm nước, ưu tiên cao) cho căn đang bị dự báo đánh dấu; trùng thì trả phiếu đang mở */
+        post: operations["LeakCheckController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/jobs/{id}": {
         parameters: {
             query?: never;
@@ -4681,7 +4698,7 @@ export interface components {
              * @description Vì sao dùng câu cục bộ (null khi LLM trả lời)
              * @enum {string|null}
              */
-            local_reason: "off" | "no_key" | "cap" | "error" | "unsafe" | null;
+            local_reason: "off" | "no_key" | "cap" | "error" | "unsafe" | "emergency" | null;
         };
         RetrainRunDto: {
             id: string;
@@ -7682,6 +7699,17 @@ export interface components {
             period_code?: string;
             /** @description Căn đang bị đánh dấu cần kiểm tra trong kỳ */
             unit_id: string;
+        };
+        LeakCheckBodyDto: {
+            /** @description Tòa của căn (trong phạm vi Trưởng BQL) */
+            building_id: string;
+            /** @description Căn đang bị dự báo đánh dấu "cần kiểm tra" */
+            unit_id: string;
+        };
+        LeakCheckDto: {
+            ticket_id: string;
+            /** @description false: căn đã có phiếu kiểm tra rò rỉ đang mở, trả lại phiếu đó */
+            created: boolean;
         };
         JobChildrenDto: {
             total: number;
@@ -24412,6 +24440,76 @@ export interface operations {
             };
             /** @description Lỗi (application/problem+json, api-contract §3) */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    LeakCheckController_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeakCheckBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeakCheckDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

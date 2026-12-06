@@ -82,7 +82,7 @@ function incident(opts: {
     ticket('12', 'A-0302', 2),
     ticket('13', 'A-0203', 1),
   ];
-  const explain = vi.fn(async (i: { local: string }) => ({
+  const explain = vi.fn(async (_i: unknown) => ({
     text: 'LLM',
     source: 'llm',
     localReason: null,
@@ -115,7 +115,7 @@ describe('GET /ai/incident-center/clusters/:id/summary', () => {
     const { svc, explain } = incident({});
     const out = await svc.clusterSummary(actor, '5');
     expect(out).toEqual({ text: 'LLM', explanation_source: 'llm', local_reason: null });
-    const sent = (explain.mock.calls[0]![0] as { facts: [string, unknown][] }).facts
+    const sent = (explain.mock.calls[0]![0] as unknown as { facts: [string, unknown][] }).facts
       .map(([k, v]) => `${k}: ${v}`)
       .join('\n');
     expect(sent).toContain('Số phản ánh: 3');
@@ -198,7 +198,11 @@ describe('POST /ai/water-forecast/explain', () => {
     reasons: ['Lý do cục bộ.'],
   });
   function water(result: unknown) {
-    const explain = vi.fn(async () => ({ text: 'LLM', source: 'llm', localReason: null }));
+    const explain = vi.fn(async (_i: unknown) => ({
+      text: 'LLM',
+      source: 'llm',
+      localReason: null,
+    }));
     const svc = new WaterForecastService(
       {} as never,
       {} as never,
