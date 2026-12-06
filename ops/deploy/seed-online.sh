@@ -1,7 +1,9 @@
 #!/bin/sh
 # One-time synthetic seed of an online environment (DEP-03). Run by hand on the VPS, after
 # `deploy.sh <env> prepare` and before the first deploy; never part of the workflow.
-#   seed-online.sh <staging|prod> --confirm-synthetic-data=<host of APP_ORIGINS>
+#   seed-online.sh <staging|prod> --confirm-synthetic-data=<host of APP_ORIGINS> [demo-rich]
+# Without `demo-rich`: the base seed on an empty database (online.mjs). With it: ADD the rich synthetic demo data
+# (demo-rich.mjs) to a database that already has the base seed; runs once (marker), adds rows only.
 # Reads $SA_ROOT/<env>.env and the passwords in $SA_ROOT/seed-<env>.env (both mode 600).
 set -eu
 
@@ -12,7 +14,9 @@ die() {
   exit 1
 }
 
-[ $# -eq 2 ] || die "cách dùng: seed-online.sh <staging|prod> --confirm-synthetic-data=<host>"
+[ $# -eq 2 ] || { [ $# -eq 3 ] && [ "$3" = demo-rich ]; } || die "cách dùng: seed-online.sh <staging|prod> --confirm-synthetic-data=<host> [demo-rich]"
+SCRIPT=online.mjs
+[ "${3:-}" = demo-rich ] && SCRIPT=demo-rich.mjs
 ENVNAME=$1
 case $ENVNAME in staging | prod) ;; *) die "môi trường phải là staging hoặc prod" ;; esac
 ENV_FILE="$SA_ROOT/$ENVNAME.env"
@@ -26,4 +30,4 @@ if grep -q '[$"\\'"'"']' "$SEED_FILE"; then die "$SEED_FILE không được ch�
 
 SA_SEED_ENV_FILE="$SEED_FILE" docker compose -p "sa-$ENVNAME" --env-file "$ENV_FILE" \
   -f "$HERE/compose.app.yaml" -f "$HERE/compose.seed.yaml" \
-  run --rm -T seed node db/seed/online.mjs "$2" </dev/null
+  run --rm -T seed node "db/seed/$SCRIPT" "$2" </dev/null
