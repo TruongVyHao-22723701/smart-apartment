@@ -217,7 +217,8 @@
     ],
     "BQL": [
      "ticket.read",
-     "ticket.confirm_handover"
+     "ticket.confirm_handover",
+     "ticket.create_leak_check"
     ],
     "KY": [
      "ticket.read_assigned",

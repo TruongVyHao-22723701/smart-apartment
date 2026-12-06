@@ -132,4 +132,20 @@ export class TicketBoardReader {
     for (const r of rows) if (Number(r.n) >= minSamples) out.set(r.category, Number(r.hours));
     return out;
   }
+
+  /** F6: the newest ticket of a unit that is not closed and whose description starts with `prefix` (dedup key). */
+  async openForUnitWithPrefix(unitId: string, prefix: string): Promise<string | undefined> {
+    const row = await this.tx.run(({ db }) =>
+      db
+        .selectFrom('ticket')
+        .select('id')
+        .where('unit_id', '=', unitId)
+        .where('status', '<>', 'closed')
+        .where(sql<string>`left(description, ${prefix.length})`, '=', prefix)
+        .orderBy('created_at', 'desc')
+        .limit(1)
+        .executeTakeFirst(),
+    );
+    return row?.id;
+  }
 }
