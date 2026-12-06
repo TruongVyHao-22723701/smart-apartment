@@ -38,6 +38,17 @@ describe('ModelEvaluation', () => {
     expect(screen.getByRole('note').textContent).toMatch(/Dữ liệu tổng hợp|Synthetic/i);
   });
 
+  it('shows before and after side by side, both read from the file', () => {
+    expect(METRICS?.before).toBeTruthy();
+    render(<ModelEvaluation metrics={METRICS} />);
+    const table = screen.getByRole('table', { name: 'So sánh trước sau' });
+    const row = within(table).getByText('Nhóm phản ánh: macro-F1').closest('tr') as HTMLElement;
+    const fmt = (v: number) =>
+      v.toLocaleString('vi-VN', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+    expect(row.textContent).toContain(fmt(METRICS!.before!.category.e5_lr!.test_all.macro_f1));
+    expect(row.textContent).toContain(fmt(METRICS!.category.served_mix!.test_all.macro_f1));
+  });
+
   it('keeps the web copy equal to ml/out/metrics.json', () => {
     const source = resolve(__dirname, '../../../../../ml/out/metrics.json');
     expect(JSON.parse(readFileSync(source, 'utf8'))).toEqual(METRICS);
