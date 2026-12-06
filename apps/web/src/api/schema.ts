@@ -4389,8 +4389,8 @@ export interface components {
         };
         BoardItemDto: {
             /** @enum {string} */
-            kind: "cluster" | "ticket";
-            /** @description `c<id>` cho cụm, `t<id>` cho một phản ánh */
+            kind: "cluster" | "single";
+            /** @description `c<id>` cho cụm, `t<id>` cho một phản ánh lẻ (kind single) */
             key: string;
             cluster_id: string | null;
             building_id: string;
