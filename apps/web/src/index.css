@@ -1,1 +1,8 @@
 @import './ui/tokens.css';
+
+/* G11: batch fee notices are printed from a sheet outside #root, so the app shell stays out of the paper copy. */
+@media print {
+  body.printing-notices #root {
+    display: none;
+  }
+}
