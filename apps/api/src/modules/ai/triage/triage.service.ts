@@ -1,7 +1,7 @@
 import { Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import { type Actor, PolicyEnforcer } from '../../../auth';
 import { AppError, AuditService, Clock, TxRunner } from '../../../platform';
-import { TICKET_OBJECT_TYPE, TicketHooks, TicketService } from '../../tkt';
+import { TICKET_ACTIONS, TICKET_OBJECT_TYPE, TicketHooks, TicketService } from '../../tkt';
 import { AiRunGate } from '../control';
 import { EmbeddingPort, EmbeddingUnavailableError, cosine } from '../embedding';
 import { AiGateway, AiUsageLogger } from '../gateway';
@@ -54,9 +54,9 @@ export class SemanticTriageService implements OnModuleInit {
   /** Resident (or staff on their behalf) sees the guess while typing. Nothing is stored. */
   async preview(actor: Actor, text: string, requestId?: string): Promise<CategoryPreviewDto> {
     try {
-      await this.enforcer.authorizeAction(actor, 'ticket.create', requestId);
+      await this.enforcer.authorizeAction(actor, TICKET_ACTIONS.create, requestId);
     } catch {
-      await this.enforcer.authorizeAction(actor, 'ticket.create_on_behalf', requestId);
+      await this.enforcer.authorizeAction(actor, TICKET_ACTIONS.createOnBehalf, requestId);
     }
     const none: CategoryPreviewDto = {
       available: false,

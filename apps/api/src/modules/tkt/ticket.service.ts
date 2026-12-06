@@ -76,6 +76,11 @@ const OWNER = 'ticket';
 const MAX_COMMENTS = 200;
 /** Object type of a ticket in alerts and audit rows; other modules use this instead of naming the table. */
 export const TICKET_OBJECT_TYPE = OWNER;
+/** Ticket actions other modules check (a bare 'ticket.x' literal there trips deps:check). */
+export const TICKET_ACTIONS = {
+  create: 'ticket.create',
+  createOnBehalf: 'ticket.create_on_behalf',
+} as const;
 
 /** What `triageFacts` returns to the AI module. */
 export interface TriageFacts {
