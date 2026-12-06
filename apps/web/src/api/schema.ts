@@ -3951,7 +3951,7 @@ export interface components {
         ControlFlagDto: {
             /** @description Lý do bắt buộc, không nhập thông tin cá nhân */
             reason: string;
-            /** @description on/off cho cờ; L0 (tắt) hoặc L1 (bật LLM ngoài, D-173) cho external_llm */
+            /** @description on/off cho cờ; L1 (LLM ngoài bật, mặc định D-175) hoặc L0 (QTHT tắt khẩn) cho external_llm */
             value: string;
         };
         AnomalyFlagDto: {
