@@ -24,9 +24,15 @@ type Editor =
   | { kind: 'unit'; row?: Unit }
   | { kind: 'person'; row?: Person }
   | { kind: 'residency' }
-  | { kind: 'end' | 'note' | 'reject' | 'approve'; row: Residency };
+  | { kind: 'end' | 'note' | 'reject' | 'approve' | 'account'; row: Residency };
 const field = (form: FormData, key: string) => String(form.get(key) ?? '').trim();
 const optional = (form: FormData, key: string) => field(form, key) || undefined;
+/** LC-01: a login id from the unit code and the person id, e.g. `a-1203.45`; the BQL head may change it. */
+const suggestLogin = (unitCode: string, personId: string) =>
+  `${unitCode}.${personId}`
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]/g, '')
+    .slice(0, 50);
 
 /** HC-01…05 / BL-13. UI choices only; the API enforces the actual assignment and maker/checker. */
 export function ResidencyPage() {
@@ -34,6 +40,13 @@ export function ResidencyPage() {
   const api = useResApi();
   const hc = user?.roles.some((r) => r.role_code === 'ADMIN_CSKH');
   const approver = user?.roles.some((r) => r.role_code === 'BQL_HEAD');
+  // LC-01: only the BQL head of the relation's building issues the resident account (the API re-checks).
+  const headOf = (buildingId: string) =>
+    user?.roles.some(
+      (r) => r.role_code === 'BQL_HEAD' && (r.scope === 'global' || r.building_id === buildingId),
+    ) ?? false;
+  // The temporary password lives only in this state, is shown once and is dropped when the dialog closes.
+  const [issued, setIssued] = useState<{ login_id: string; temporary_password: string }>();
   const [tab, setTab] = useState<Tab>(hc ? 'units' : 'pending');
   const [filters, setFilters] = useState({ building: '', floor: '', q: '' });
   const [chosen, setChosen] = useState<Unit>();
@@ -145,6 +158,7 @@ export function ResidencyPage() {
       </main>
     );
   function open(value: Editor) {
+    setIssued(undefined);
     setProblem(null);
     setNotice('');
     setUncertain(false);
@@ -206,6 +220,17 @@ export function ResidencyPage() {
         await api.POST('/residencies', { body, headers: headers('/residencies', body) });
       } else {
         const params = { path: { id: editor.row.id } };
+        if (editor.kind === 'account') {
+          const { data } = await api.POST('/residencies/{id}/account', {
+            params,
+            body: { login_id: field(f, 'login_id') },
+          });
+          if (!data) throw new Error('Missing account response');
+          // Keep the dialog open: the BQL head reads the password out once, then closes it.
+          setIssued({ login_id: data.login_id, temporary_password: data.temporary_password });
+          residencies.reload();
+          return;
+        }
         if (editor.kind === 'note')
           await api.PATCH('/residencies/{id}/tenancy-note', {
             params,
@@ -317,6 +342,11 @@ export function ResidencyPage() {
                   </Button>
                   {r.created_by === user?.id && <p>Cần người khác duyệt.</p>}
                 </>
+              )}
+              {r.status === 'active' && headOf(r.building_id) && (
+                <Button onClick={() => open({ kind: 'account', row: r })}>
+                  Cấp tài khoản #{r.id}
+                </Button>
               )}
               {hc && r.status === 'active' && (
                 <Button variant="secondary" onClick={() => open({ kind: 'end', row: r })}>
@@ -512,12 +542,14 @@ export function ResidencyPage() {
                 note: 'Hướng dẫn / xác nhận tạm trú',
                 reject: 'Từ chối quan hệ',
                 approve: 'Duyệt quan hệ',
+                account: 'Cấp tài khoản cư dân',
               }[editor.kind]
             : ''
         }
         onClose={() => {
           if (!busy) {
             setEditor(undefined);
+            setIssued(undefined);
             setProblem(null);
           }
         }}
@@ -744,6 +776,40 @@ export function ResidencyPage() {
               <p>Ghi chú trong phạm vi BQL, không thay thế đăng ký nhà nước.</p>
             </>
           )}
+          {editor?.kind === 'account' && !issued && (
+            <>
+              <p>
+                Quan hệ #{editor.row.id}: {personLabel(editor.row.person_id)}, căn{' '}
+                {unitLabel(editor.row.unit_id)}. Tài khoản mang vai trò cư dân theo quan hệ cư trú;
+                hết quan hệ thì hết quyền.
+              </p>
+              <TextField
+                label="Tên đăng nhập"
+                name="login_id"
+                required
+                pattern="[A-Za-z0-9._\-]{3,50}"
+                defaultValue={suggestLogin(unitLabel(editor.row.unit_id), editor.row.person_id)}
+                hint="3–50 ký tự: chữ, số, dấu chấm, gạch dưới, gạch ngang."
+                disabled={busy}
+              />
+            </>
+          )}
+          {editor?.kind === 'account' && issued && (
+            <div role="status" className="space-y-2 border border-line p-4">
+              <p className="font-semibold">Đã cấp tài khoản. Mật khẩu tạm chỉ hiện lần này.</p>
+              <p>
+                Tên đăng nhập: <code className="text-lg">{issued.login_id}</code>
+              </p>
+              <p>
+                Mật khẩu tạm:{' '}
+                <code className="text-lg tracking-wider">{issued.temporary_password}</code>
+              </p>
+              <p className="text-muted">
+                Đưa cho cư dân tại quầy. Lần đăng nhập đầu hệ thống buộc đổi mật khẩu. Đóng hộp
+                thoại là mất mật khẩu này; nếu lỡ, nhờ quản trị viên đặt lại.
+              </p>
+            </div>
+          )}
           {editor?.kind === 'approve' && (
             <p>
               Xác nhận duyệt quan hệ #{editor.row.id}, cá nhân {personLabel(editor.row.person_id)},
@@ -752,14 +818,17 @@ export function ResidencyPage() {
             </p>
           )}
           <div className="flex gap-3">
-            <Button type="submit" disabled={busy || uncertain}>
-              {busy ? 'Đang gửi…' : 'Xác nhận'}
-            </Button>
+            {!issued && (
+              <Button type="submit" disabled={busy || uncertain}>
+                {busy ? 'Đang gửi…' : 'Xác nhận'}
+              </Button>
+            )}
             <Button
               variant="secondary"
               disabled={busy}
               onClick={() => {
                 setEditor(undefined);
+                setIssued(undefined);
                 setProblem(null);
                 units.reload();
                 people.reload();

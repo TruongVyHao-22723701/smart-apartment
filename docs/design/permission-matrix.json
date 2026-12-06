@@ -768,6 +768,14 @@
      "household_request.reject"
     ]
    }
+  ],
+  [
+   "building",
+   {
+    "BQL": [
+     "account.provision_resident"
+    ]
+   }
   ]
  ],
  "extra": {}
