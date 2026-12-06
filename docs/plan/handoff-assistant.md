@@ -38,3 +38,9 @@ Trang `/assistant` (chat nhiều lượt, trích nguồn, 👍/👎, thông báo
 
 ## Trạng thái PR khác của phiên này
 PR #279 (khai báo hộ) đã sửa xong finding opus Medium 1-2, đã `sync:main`, chờ CI + coordinator merge. Còn mở: Low 5 (tự duyệt qua personId), Low 6 (thời hạn lưu ảnh CCCD hồ sơ bị từ chối), ca test bảo mật bổ sung.
+
+## Cập nhật nhà cung cấp (coordinator, người dùng chốt 06/12/2026)
+Google Gemini chính thức (key từ Google AI Studio). Mặc định trong `.env.example` và config: `LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/`,
+`LLM_MODEL=gemini-3.8-flash`, `LLM_API_KEY=` (rỗng). Adapter vẫn theo chuẩn OpenAI-compatible để đổi nhà cung cấp. Ghi các mặc định này vào D-173.
+Việc cần làm trước khi code tool calling: đọc ai.google.dev/gemini-api/docs/openai (phần function calling) và ghi NGÀY KIỂM vào D-173 / tài liệu
+(chưa kiểm ở phiên này).
