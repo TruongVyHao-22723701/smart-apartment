@@ -86,13 +86,6 @@ export class AssistantStatusDto {
     description: 'Câu trả lời sẽ dùng LLM ngoài (cờ L1, có khóa, còn lượt trong ngày)',
   })
   llm_active!: boolean;
-  @ApiProperty({
-    type: String,
-    nullable: true,
-    description:
-      'Tên model LLM ngoài đang dùng (vd gemini-3.8-flash) khi llm_active; rỗng khi không dùng',
-  })
-  llm_model!: string | null;
 }
 
 // ------------------------------------------------------------------ knowledge (BQL / CSKH)

@@ -21,11 +21,9 @@ const TOOL: Record<string, string> = {
   tickets: 'phản ánh của bạn',
   fees: 'thông báo phí của bạn',
 };
+// Users see one building assistant: no provider, model or tier is named (user, 06/12/2026).
 const SKIPPED: Record<string, string> = {
-  cap: 'Đã hết lượt dùng AI nâng cao trong ngày, trợ lý trả lời ở chế độ cơ bản.',
-  error: 'AI nâng cao tạm thời không phản hồi, trợ lý trả lời ở chế độ cơ bản.',
-  unsafe: 'Câu hỏi chứa thông tin cá nhân nên không gửi đi xử lý; trợ lý trả lời ở chế độ cơ bản.',
-  invalid: 'Câu trả lời của AI nâng cao thiếu nguồn hợp lệ; hiển thị đoạn tài liệu liên quan.',
+  unsafe: 'Câu hỏi chứa thông tin cá nhân nên trợ lý chỉ trả lời từ tài liệu đã duyệt.',
 };
 
 /** Multi-turn assistant (D-173): every answer carries its sources; 👎 goes to the staff queue. */
@@ -205,9 +203,7 @@ function Assistant() {
           </p>
           {status?.llm_active && (
             <p className="text-muted">
-              Câu hỏi có thể được xử lý bởi dịch vụ AI bên ngoài
-              {status.llm_model ? ` (Gemini, model ${status.llm_model})` : ''} sau khi đã che thông
-              tin cá nhân.
+              Thông tin cá nhân trong câu hỏi được che trước khi trợ lý xử lý.
             </p>
           )}
         </header>
@@ -236,11 +232,7 @@ function Assistant() {
                   <AnswerText text={m.content} />
                 </div>
               ) : (
-                <AnswerBlock
-                  message={m}
-                  model={status?.llm_model ?? null}
-                  onVote={(v) => void vote(m.id, v)}
-                />
+                <AnswerBlock message={m} onVote={(v) => void vote(m.id, v)} />
               )}
             </li>
           ))}
@@ -270,11 +262,9 @@ function Assistant() {
 
 function AnswerBlock({
   message,
-  model,
   onVote,
 }: {
   message: Message;
-  model: string | null;
   onVote: (v: 'up' | 'down') => void;
 }) {
   return (
@@ -284,9 +274,6 @@ function AnswerBlock({
     >
       <div className="flex flex-wrap items-center gap-2">
         <p className="text-sm text-muted">Trợ lý</p>
-        <StatusBadge>
-          {message.mode === 'llm' ? (model ? `Gemini · ${model}` : 'AI nâng cao') : 'Chế độ cơ bản'}
-        </StatusBadge>
         {message.general && <StatusBadge tone="warning">Tham khảo chung</StatusBadge>}
         {message.outcome === 'refused' && (
           <StatusBadge tone="warning">Chưa trả lời được</StatusBadge>
