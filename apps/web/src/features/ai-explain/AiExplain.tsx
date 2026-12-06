@@ -5,12 +5,12 @@ import { Button } from '../../ui';
 type Explanation = components['schemas']['AiExplanationDto'];
 
 const WHY_LOCAL: Record<NonNullable<Explanation['local_reason']>, string> = {
-  off: 'AI ngoài đang tắt',
-  no_key: 'chưa cấu hình AI ngoài',
-  cap: 'đã hết lượt gọi AI hôm nay',
-  error: 'AI ngoài không trả lời',
-  unsafe: 'dữ liệu chưa an toàn để gửi',
-  emergency: 'có báo khẩn cấp, xử lý ngoài AI',
+  off: 'AI nâng cao đang tắt',
+  no_key: 'AI nâng cao chưa được cấu hình',
+  cap: 'đã hết lượt dùng AI nâng cao hôm nay',
+  error: 'AI nâng cao tạm thời không trả lời',
+  unsafe: 'dữ liệu không phù hợp để gửi đi',
+  emergency: 'có báo khẩn cấp, cần người xử lý',
 };
 
 /**
@@ -60,8 +60,8 @@ export function AiExplain({
         >
           <p className="text-xs text-muted">
             {result.explanation_source === 'llm'
-              ? 'AI viết từ số liệu tổng hợp (không gửi tên, mã căn hay nội dung phản ánh) · cần người kiểm lại'
-              : `Giải thích cục bộ${result.local_reason ? ` (${WHY_LOCAL[result.local_reason]})` : ''}`}
+              ? 'Giải thích bởi AI · cần người kiểm tra lại'
+              : `Giải thích tự động${result.local_reason ? ` (${WHY_LOCAL[result.local_reason]})` : ''}`}
           </p>
           <p className="mt-1">{result.text}</p>
         </div>

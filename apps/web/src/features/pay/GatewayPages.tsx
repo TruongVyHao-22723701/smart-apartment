@@ -326,12 +326,12 @@ function Gateway() {
           variant={status.live_enabled ? 'danger' : 'primary'}
           onClick={() => setSwitching(true)}
         >
-          {status.live_enabled ? 'Tắt thanh toán thật' : 'Bật thanh toán thật (demo)'}
+          {status.live_enabled ? 'Tắt thanh toán thật' : 'Bật thanh toán thật'}
         </Button>
       )}
       <ReasonDialog
         open={switching}
-        title={status.live_enabled ? 'Tắt thanh toán thật' : 'Bật thanh toán thật (demo)'}
+        title={status.live_enabled ? 'Tắt thanh toán thật' : 'Bật thanh toán thật'}
         pending={action.busy}
         error={action.problem?.message}
         maxLength={500}

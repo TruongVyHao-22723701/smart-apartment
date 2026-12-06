@@ -140,7 +140,7 @@ export function AnomalyPage() {
         </Link>
         <h1 className="mt-2 text-4xl">Cảnh báo bất thường nước</h1>
         <p className="text-muted">
-          Mỗi cờ chỉ có nghĩa “cần kiểm tra”, không phải kết luận rò rỉ hay gian lận.
+          Mỗi cảnh báo chỉ có nghĩa “Cần kiểm tra”, không phải kết luận rò rỉ hay gian lận.
         </p>
       </header>
       {!list && !run && <p role="alert">Bạn không có quyền xem khu vực này.</p>}
@@ -176,7 +176,9 @@ function Flags({ api, technician }: { api: Api; technician: boolean }) {
         setItems(data?.items ?? []);
         setDetail(data?.detail ?? 'summary');
         setState(
-          data?.items.length ? { kind: 'ready' } : { kind: 'empty', message: 'Không có cờ nào.' },
+          data?.items.length
+            ? { kind: 'ready' }
+            : { kind: 'empty', message: 'Không có cảnh báo nào.' },
         );
       })
       .catch((error: unknown) => {
@@ -197,7 +199,7 @@ function Flags({ api, technician }: { api: Api; technician: boolean }) {
         params: { path: { id: closing.flag.id }, header: { 'Idempotency-Key': closing.key } },
         body: { conclusion },
       });
-      setMessage('Đã đóng cờ kèm kết luận.');
+      setMessage('Đã đóng cảnh báo kèm kết luận.');
       setClosing(null);
       reload();
     } catch (error) {
@@ -217,7 +219,7 @@ function Flags({ api, technician }: { api: Api; technician: boolean }) {
   return (
     <section aria-labelledby="flags-h" className="space-y-4">
       <h2 id="flags-h" className="text-2xl">
-        Danh sách cờ
+        Danh sách cảnh báo
       </h2>
       <div className="max-w-xs">
         <SelectField
@@ -237,17 +239,17 @@ function Flags({ api, technician }: { api: Api; technician: boolean }) {
         </p>
       )}
       {state.kind === 'ready' && !full && (
-        <p className="text-muted">Chế độ tổng hợp: không hiển thị căn hộ hay chỉ số.</p>
+        <p className="text-muted">Chỉ hiển thị theo tòa: không hiện căn hộ hay chỉ số.</p>
       )}
       <DataRegion state={state}>
         <DataTable<Flag>
-          caption="Cờ cần kiểm tra (tối đa 200 cờ mới nhất)"
+          caption="Cảnh báo cần kiểm tra (tối đa 200 cảnh báo mới nhất)"
           rows={items}
           rowKey={(f) => f.id}
           columns={[
             {
               key: 'label',
-              header: 'Cờ',
+              header: 'Cảnh báo',
               render: (f) => <StatusBadge tone="warning">{f.label}</StatusBadge>,
             },
             { key: 'rule', header: 'Dấu hiệu', render: (f) => RULE_LABEL[f.rule_code] },
@@ -266,7 +268,11 @@ function Flags({ api, technician }: { api: Api; technician: boolean }) {
                   },
                 ]
               : []),
-            { key: 'created', header: 'Ngày gắn', render: (f) => formatVietnamDate(f.created_at) },
+            {
+              key: 'created',
+              header: 'Ngày phát hiện',
+              render: (f) => formatVietnamDate(f.created_at),
+            },
             {
               key: 'status',
               header: 'Trạng thái',
@@ -289,7 +295,7 @@ function Flags({ api, technician }: { api: Api; technician: boolean }) {
                             setClosing({ flag: f, key: crypto.randomUUID() });
                           }}
                         >
-                          Đóng cờ
+                          Đóng cảnh báo
                         </Button>
                       ) : null,
                   },
@@ -300,7 +306,7 @@ function Flags({ api, technician }: { api: Api; technician: boolean }) {
       </DataRegion>
       <Dialog
         open={closing !== null}
-        title="Đóng cờ kèm kết luận"
+        title="Đóng cảnh báo kèm kết luận"
         busy={busy}
         onClose={() => setClosing(null)}
       >

@@ -14,10 +14,11 @@ export class WaterLeakCheckModule {
     cfg: DynamicModule,
     mtr: DynamicModule,
     tkt: DynamicModule,
+    space: DynamicModule,
   ): DynamicModule {
     return {
       module: WaterLeakCheckModule,
-      imports: [auth, control, gateway, cfg, mtr, tkt],
+      imports: [auth, control, gateway, cfg, mtr, tkt, space],
       controllers: [LeakCheckController],
       providers: [WaterForecastService, LeakCheckService, LlmExplainer],
     };

@@ -4,7 +4,8 @@ import { AiExplain } from '../ai-explain/AiExplain';
 import { useSession } from '../auth/session';
 import { createSessionApi } from '../auth/session-api';
 
-// STANDOUT-01 (nguồn cảnh báo nước của trung tâm điều phối sự cố): dự báo nước theo tháng + mức lệch từng căn, mô hình học chạy trong backend.
+// STANDOUT-01: theo dõi tiêu thụ nước từng căn so với mức thường dùng (tính ở backend). Trang dành cho nhân viên:
+// chỉ hiện m³, mức thường và lời giải thích thường; không hiện tên mô hình, điểm thống kê hay mã luật.
 type Result = components['schemas']['WaterForecastDto'];
 type Unit = components['schemas']['WaterForecastUnitDto'];
 
@@ -13,11 +14,15 @@ const n1 = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 });
 const STATUS: Record<Unit['status'], { text: string; cls: string }> = {
   high: { text: 'Cao bất thường · cần kiểm tra', cls: 'bg-red-100 text-red-800' },
   low: { text: 'Thấp bất thường · cần kiểm tra', cls: 'bg-amber-100 text-amber-900' },
-  normal: { text: 'Trong khoảng thường', cls: 'bg-emerald-100 text-emerald-800' },
-  insufficient_history: { text: 'Chưa đủ lịch sử', cls: 'bg-slate-100 text-slate-700' },
+  normal: { text: 'Bình thường', cls: 'bg-emerald-100 text-emerald-800' },
+  insufficient_history: { text: 'Chưa đủ dữ liệu', cls: 'bg-slate-100 text-slate-700' },
   no_reading: { text: 'Chưa có chỉ số', cls: 'bg-slate-100 text-slate-700' },
-  irregular: { text: 'Kỳ không thường lệ', cls: 'bg-slate-100 text-slate-700' },
+  irregular: { text: 'Không so sánh kỳ này', cls: 'bg-slate-100 text-slate-700' },
 };
+/** A unit flagged by another warning sign while its level stays in the usual range. */
+const CHECK_ONLY = { text: 'Cần kiểm tra', cls: 'bg-amber-100 text-amber-900' };
+const badge = (u: Unit) => (u.check && u.status === 'normal' ? CHECK_ONLY : STATUS[u.status]);
+const m3 = (v: number | null) => (v === null ? '—' : `${n1.format(v)} m³`);
 
 /** Lịch sử ≤ 12 kỳ, điểm cuối tô đậm. */
 function Spark({ values, check }: { values: (number | null)[]; check: boolean }) {
@@ -56,7 +61,8 @@ export function WaterForecastPage() {
   const api = useMemo(() => createSessionApi(() => window.location.assign('/login')), []);
   const [buildings, setBuildings] = useState<{ id: string; name: string }[]>([]);
   const [buildingId, setBuildingId] = useState<string>('');
-  const [meters, setMeters] = useState<ReadonlyMap<string, string>>(new Map());
+  // '' = kỳ mặc định (kỳ đã chốt gần nhất có chỉ số).
+  const [period, setPeriod] = useState<string>('');
   const [data, setData] = useState<Result | null>(null);
   const [error, setError] = useState<string | null>(null);
   // F6 (D-176, quyền hẹp ticket.create_leak_check cho Trưởng BQL): phiếu kiểm tra rò rỉ một chạm vào hàng đợi điều phối.
@@ -75,21 +81,6 @@ export function WaterForecastPage() {
         if (items[0]) setBuildingId((cur) => cur || items[0]!.id);
       })
       .catch(() => setError('Không tải được danh sách tòa.'));
-    // Mã căn: số seri đồng hồ của căn (như trang cảnh báo A3); thiếu thì giữ mã id.
-    (async () => {
-      const found = new Map<string, string>();
-      let cursor: string | undefined;
-      do {
-        const { data: d } = await api.client.GET('/meters', {
-          params: { query: { limit: 100, cursor } },
-          signal: abort.signal,
-        });
-        for (const m of d?.items ?? [])
-          if (m.active && m.unit_id && m.serial_no) found.set(m.unit_id, m.serial_no);
-        cursor = d?.next_cursor ?? undefined;
-      } while (cursor);
-      if (!abort.signal.aborted) setMeters(found);
-    })().catch(() => undefined);
     return () => abort.abort();
   }, [api, allowed]);
 
@@ -100,17 +91,17 @@ export function WaterForecastPage() {
     setError(null);
     api.client
       .GET('/ai/water-forecast', {
-        params: { query: { building_id: buildingId } },
+        params: { query: { building_id: buildingId, ...(period ? { period_code: period } : {}) } },
         signal: abort.signal,
       })
       .then(({ data: d, error: e }) => {
         if (abort.signal.aborted) return;
-        if (e || !d) setError('Không tải được dự báo.');
+        if (e || !d) setError('Không tải được số liệu nước.');
         else setData(d);
       })
-      .catch(() => !abort.signal.aborted && setError('Không tải được dự báo.'));
+      .catch(() => !abort.signal.aborted && setError('Không tải được số liệu nước.'));
     return () => abort.abort();
-  }, [api, buildingId]);
+  }, [api, buildingId, period]);
 
   if (!allowed)
     return (
@@ -121,17 +112,18 @@ export function WaterForecastPage() {
 
   const items = (data?.items ?? []).filter((u) => !onlyCheck || u.check);
   const flagged = (data?.items ?? []).filter((u) => u.check).length;
-  const unitName = (id: string) => (meters.get(id) ? `Đồng hồ ${meters.get(id)}` : `Căn ${id}`);
+  const unitName = (u: Unit) => u.unit_code ?? `Căn #${u.unit_id}`;
+  // Phiếu rò rỉ chỉ cho kỳ mới nhất có chỉ số: máy chủ kiểm lại đúng kỳ đó.
+  const latest = !!data && data.period_code !== null && data.periods[0] === data.period_code;
 
   return (
     <main className="mx-auto max-w-6xl space-y-4 p-4">
       <header className="space-y-1">
-        <h1 className="text-2xl font-semibold">Dự báo và mức lệch tiêu thụ nước</h1>
+        <h1 className="text-2xl font-semibold">Theo dõi tiêu thụ nước</h1>
         <p className="text-sm text-muted">
-          Mô hình học (hồi quy Huber trên đặc trưng tỷ lệ, học từ 120 đồng hồ nước thật của BDG2) dự
-          báo kỳ này cho từng căn, so với chính căn đó và với các căn cùng tòa. Lệch xa khoảng
-          thường thì gắn “cần kiểm tra”, không phải kết luận rò rỉ. Luật A3 vẫn chạy song song và là
-          đường lùi khi tắt AI.
+          So sánh lượng nước mỗi căn dùng trong kỳ với mức thường dùng của chính căn đó. Căn dùng
+          cao hoặc thấp bất thường được đánh dấu “Cần kiểm tra”: đây là gợi ý để kiểm tra, chưa phải
+          kết luận rò rỉ.
         </p>
       </header>
 
@@ -141,7 +133,10 @@ export function WaterForecastPage() {
           <select
             className="rounded border px-2 py-1"
             value={buildingId}
-            onChange={(e) => setBuildingId(e.target.value)}
+            onChange={(e) => {
+              setBuildingId(e.target.value);
+              setPeriod('');
+            }}
           >
             {buildings.map((b) => (
               <option key={b.id} value={b.id}>
@@ -150,6 +145,22 @@ export function WaterForecastPage() {
             ))}
           </select>
         </label>
+        {data && data.periods.length > 0 && (
+          <label className="flex flex-col text-sm">
+            Kỳ
+            <select
+              className="rounded border px-2 py-1"
+              value={period || (data.period_code ?? '')}
+              onChange={(e) => setPeriod(e.target.value)}
+            >
+              {data.periods.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label className="flex items-center gap-2 text-sm">
           <input
             type="checkbox"
@@ -158,11 +169,9 @@ export function WaterForecastPage() {
           />
           Chỉ căn cần kiểm tra
         </label>
-        {data && (
+        {data && data.status === 'ok' && data.period_code && (
           <p className="text-sm">
-            Kỳ {data.period_code ?? '—'} · {flagged}/{data.items.length} căn cần kiểm tra · ngưỡng
-            |z| ≥ {n1.format(data.model.z_threshold)} · mô hình {data.model.name}{' '}
-            {data.model.version}
+            Kỳ {data.period_code} · {flagged}/{data.items.length} căn cần kiểm tra
           </p>
         )}
       </div>
@@ -173,46 +182,56 @@ export function WaterForecastPage() {
         </p>
       )}
       {data?.status === 'stopped' && (
-        <p role="status">AI đang tạm dừng (kill switch): chỉ còn luật A3.</p>
+        <p role="status">
+          Tính năng AI đang tạm dừng. Cảnh báo tiêu thụ bất thường vẫn xem được ở trang Cảnh báo bất
+          thường nước.
+        </p>
       )}
-      {data?.status === 'disabled' && <p role="status">Tính năng A3 đang tắt.</p>}
-      {!data && !error && <p role="status">Đang tính…</p>}
+      {data?.status === 'disabled' && (
+        <p role="status">Tính năng theo dõi tiêu thụ nước đang tắt.</p>
+      )}
+      {!data && !error && <p role="status">Đang tải…</p>}
+      {data?.status === 'ok' && data.pending_period_code && !period && (
+        <p role="status" className="rounded bg-amber-50 p-2 text-sm text-amber-900">
+          Kỳ {data.pending_period_code} đã chốt nhưng chưa có chỉ số nước nào được ghi, nên đang
+          hiển thị kỳ {data.period_code ?? 'gần nhất'}.
+        </p>
+      )}
+      {data?.status === 'ok' && data.period_code === null && (
+        <p role="status">Chưa có kỳ nào đã chốt chỉ số nước cho tòa này.</p>
+      )}
 
-      {data && data.status === 'ok' && (
+      {data && data.status === 'ok' && data.period_code !== null && (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b text-left">
                 <th className="p-2">Căn</th>
-                <th className="p-2">12 kỳ</th>
-                <th className="p-2">Dùng</th>
-                <th className="p-2">Dự báo (khoảng thường)</th>
-                <th className="p-2">Mức lệch z</th>
+                <th className="p-2">12 kỳ gần nhất</th>
+                <th className="p-2">Kỳ này</th>
+                <th className="p-2">Mức thường</th>
                 <th className="p-2">Đánh giá</th>
-                <th className="p-2">Lý do</th>
-                <th className="p-2">Dự báo kỳ tới</th>
-                {canLeakCheck && <th className="p-2">Phiếu</th>}
+                <th className="p-2">Ghi chú</th>
+                <th className="p-2">Dự kiến kỳ tới</th>
+                {canLeakCheck && latest && <th className="p-2">Phiếu</th>}
               </tr>
             </thead>
             <tbody>
               {items.map((u) => (
                 <tr key={u.unit_id} className="border-b align-top">
-                  <td className="p-2 font-medium">{unitName(u.unit_id)}</td>
+                  <td className="p-2 font-medium">{unitName(u)}</td>
                   <td className="p-2">
                     <Spark values={u.history} check={u.check} />
                   </td>
+                  <td className="p-2">{m3(u.actual_m3)}</td>
                   <td className="p-2">
-                    {u.actual_m3 === null ? '—' : `${n1.format(u.actual_m3)} m³`}
-                  </td>
-                  <td className="p-2">
-                    {u.forecast_m3 === null
+                    {u.low_m3 === null || u.high_m3 === null
                       ? '—'
-                      : `${n1.format(u.forecast_m3)} m³ (${n1.format(u.low_m3 ?? 0)}–${n1.format(u.high_m3 ?? 0)})`}
+                      : `${n1.format(u.low_m3)}–${n1.format(u.high_m3)} m³`}
                   </td>
-                  <td className="p-2">{u.z === null ? '—' : n1.format(u.z)}</td>
                   <td className="p-2">
-                    <span className={`rounded px-2 py-0.5 ${STATUS[u.status].cls}`}>
-                      {STATUS[u.status].text}
+                    <span className={`whitespace-nowrap rounded px-2 py-0.5 ${badge(u).cls}`}>
+                      {badge(u).text}
                     </span>
                   </td>
                   <td className="p-2">
@@ -236,10 +255,8 @@ export function WaterForecastPage() {
                       />
                     )}
                   </td>
-                  <td className="p-2">
-                    {u.next_forecast_m3 === null ? '—' : `${n1.format(u.next_forecast_m3)} m³`}
-                  </td>
-                  {canLeakCheck && (
+                  <td className="p-2">{m3(u.next_forecast_m3)}</td>
+                  {canLeakCheck && latest && (
                     <td className="p-2">
                       {leak[u.unit_id] ? (
                         <span role="status">{leak[u.unit_id]}</span>
@@ -280,13 +297,6 @@ export function WaterForecastPage() {
           </table>
         </div>
       )}
-
-      <footer className="text-xs text-muted">
-        Kiểm chứng phương pháp trên dữ liệu thật có nhãn chuyên gia (LEAD1.0, 200 tòa, theo ngày):
-        PR-AUC 0,27 so với 0,06 của luật A3 hiện tại. Áp dụng cho nước theo tháng là chuyển giao
-        chưa kiểm chứng trên chung cư thật; dữ liệu ở đây là dữ liệu tổng hợp. Nguồn:{' '}
-        {data?.model.attribution ?? 'BDG2, LEAD1.0'}.
-      </footer>
     </main>
   );
 }

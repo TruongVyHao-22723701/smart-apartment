@@ -413,10 +413,10 @@ function A1Box({ load, onUse }: { load: A1Load; onUse: (s: TicketAiSuggestions) 
         aria-label="Gợi ý AI"
         className="space-y-2 rounded-control border border-line bg-canvas p-3 text-sm"
       >
-        <p className="font-medium">
-          {keyword ? 'Gợi ý theo từ khóa (AI đang tắt)' : 'Gợi ý AI (mô hình cục bộ)'}
-        </p>
-        {data.state === 'emergency' && <p>Ca khẩn cấp: không qua AI, xử lý theo quy trình khẩn.</p>}
+        <p className="font-medium">{keyword ? 'Gợi ý theo từ khóa' : 'Gợi ý AI'}</p>
+        {data.state === 'emergency' && (
+          <p>Ca khẩn cấp: cần người xử lý ngay theo quy trình khẩn.</p>
+        )}
         {data.state === 'below_threshold' && (
           <p>
             AI chưa đủ chắc chắn

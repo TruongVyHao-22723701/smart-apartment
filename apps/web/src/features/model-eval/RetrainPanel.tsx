@@ -38,9 +38,9 @@ export function RetrainPanel() {
         Học lại phân loại phản ánh từ lần sửa của CSKH
       </h2>
       <p className="text-muted">
-        Mỗi lần CSKH sửa nhóm phản ánh được lưu (đã che thông tin cá nhân). Học lại = nạp lại các
-        lần sửa làm bộ nhớ kNN và đo trên chính các lần sửa đó, giữ riêng từng phiếu
-        (leave-one-out). Chạy trong máy chủ, có audit.
+        Mỗi lần CSKH sửa nhóm phản ánh được lưu (đã che thông tin cá nhân). Học lại = để hệ thống
+        ghi nhớ các lần sửa này và đo độ chính xác trên chính chúng. Mọi lần học lại đều được ghi
+        nhật ký.
       </p>
       <button
         type="button"

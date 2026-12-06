@@ -51,14 +51,14 @@ describe('A3 flags', () => {
     mocked.post.mockResolvedValue({ data: flag });
     renderPage();
     await screen.findByText('Kỳ 2026-10 · tiêu thụ 42,5 m³ · lịch sử 6 kỳ');
-    fireEvent.click(screen.getByRole('button', { name: 'Đóng cờ' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Đóng cảnh báo' }));
     const confirm = screen.getByRole('button', { name: 'Xác nhận đóng' });
     expect((confirm as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(screen.getByLabelText('Kết luận sau kiểm tra'), {
       target: { value: 'false_alarm' },
     });
     fireEvent.click(confirm);
-    await screen.findByText('Đã đóng cờ kèm kết luận.');
+    await screen.findByText('Đã đóng cảnh báo kèm kết luận.');
     const [path, init] = mocked.post.mock.calls[0] as [
       string,
       { body: unknown; params: { header: Record<string, string> } },
@@ -77,10 +77,10 @@ describe('A3 flags', () => {
       },
     });
     renderPage();
-    await screen.findByText('Chế độ tổng hợp: không hiển thị căn hộ hay chỉ số.');
+    await screen.findByText('Chỉ hiển thị theo tòa: không hiện căn hộ hay chỉ số.');
     expect(screen.queryByRole('columnheader', { name: 'Căn' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Đóng cờ' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Chạy A3' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Đóng cảnh báo' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Kiểm tra ngay' })).toBeNull();
   });
 
   it('lets the system administrator run A3 without reading flags', async () => {
@@ -96,8 +96,8 @@ describe('A3 flags', () => {
       },
     });
     renderPage();
-    fireEvent.click(screen.getByRole('button', { name: 'Chạy A3' }));
-    await screen.findByText('Đã xét 20 căn (bỏ qua 2), gắn 1 cờ mới cho kỳ 2026-10.');
+    fireEvent.click(screen.getByRole('button', { name: 'Kiểm tra ngay' }));
+    await screen.findByText('Đã xét 20 căn (bỏ qua 2), phát hiện 1 cảnh báo mới cho kỳ 2026-10.');
     expect(mocked.get).not.toHaveBeenCalled();
   });
 });
