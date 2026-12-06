@@ -38,6 +38,7 @@ import { AnomalyPage } from './features/anomaly/AnomalyPage';
 import { NotificationsPage } from './features/ntf/NotificationsPage';
 import { HouseholdPage } from './features/res/household/HouseholdPage';
 import { HouseholdQueuePage } from './features/res/household/HouseholdQueuePage';
+import { WaterForecastPage } from './features/water-forecast/WaterForecastPage';
 
 function SessionRoutes() {
   const { user, loading } = useSession();
@@ -220,6 +221,10 @@ function SessionRoutes() {
         <Route
           path="/staff/assistant-knowledge"
           element={user ? <KnowledgePage key={user.id} /> : <Navigate to="/login" replace />}
+        />
+        <Route
+          path="/water-forecast"
+          element={user ? <WaterForecastPage key={user.id} /> : <Navigate to="/login" replace />}
         />
         <Route
           path="/"

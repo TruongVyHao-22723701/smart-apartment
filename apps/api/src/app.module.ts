@@ -8,6 +8,7 @@ import { HealthController } from './health/health.controller';
 import { ApprovalConfigModule } from './approval-config';
 import { CfgModule } from './modules/cfg';
 import { AnomalyModule } from './modules/ai/anomaly';
+import { WaterForecastModule } from './modules/ai/forecast';
 import { AiA1Module, A1LocalAi } from './modules/ai/a1';
 import { AiControlModule } from './modules/ai/control';
 import { AiGatewayModule } from './modules/ai/gateway';
@@ -105,6 +106,7 @@ export class AppModule {
         QrModule.register(auth, space, cfg, ntf, authConfig.hashKey),
         OpsModule.register(auth),
         EmbeddingModule,
+        WaterForecastModule.register(auth, aiControl, aiGateway, cfg, mtr),
       ],
       controllers: [HealthController, RetentionController],
     };
