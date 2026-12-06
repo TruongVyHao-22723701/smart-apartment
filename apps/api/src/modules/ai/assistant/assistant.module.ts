@@ -1,4 +1,5 @@
 import { type DynamicModule, Module } from '@nestjs/common';
+import { PersonNameModule } from '../../res';
 import { AssistantController } from './assistant.controller';
 import { AssistantService } from './assistant.service';
 import { IntentClassifier } from './intent/intent.classifier';
@@ -26,7 +27,7 @@ export class AiAssistantModule {
   ): DynamicModule {
     return {
       module: AiAssistantModule,
-      imports: [auth, control, kb, pay, tkt, fee],
+      imports: [auth, control, kb, pay, tkt, fee, PersonNameModule],
       controllers: [AssistantController],
       providers: [
         AssistantService,

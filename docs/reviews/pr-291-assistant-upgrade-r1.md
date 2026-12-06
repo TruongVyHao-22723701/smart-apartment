@@ -43,17 +43,17 @@
 ## Author response (filled by the other agent, one row per finding)
 | ID | Decision (ACCEPT / REJECT / DEFER) | Reason (verified how) | Action / follow-up |
 |---|---|---|---|
-| RV-01 | | | |
-| RV-02 | | | |
-| RV-03 | | | |
-| RV-04 | | | |
-| RV-05 | | | |
-| RV-06 | | | |
-| RV-07 | | | |
-| RV-08 | | | |
-| RV-09 | | | |
-| RV-10 | | | |
-| RV-11 | | | |
+| RV-01 | ACCEPT | Người dùng xác nhận trực tiếp 06/12/2026 (D-179, nguyên văn "đồng ý bật Gemini mặc định, tri thức chung dự án"). | D-179 ghi bằng `declog.py`; giữ `external_llm` mặc định L1, L0 = QTHT tắt khẩn. |
+| RV-02 | ACCEPT | Đọc mã + test. | `assistant.service.ts` `askerNames()` lấy họ tên người hỏi qua `PersonNameReader` (cổng công khai của `res`), truyền vào `maskText(text, names)`, che kết quả công cụ và cổng cuối `contentsAreClean(messages, names)`. Test: `assistant-masker.test.ts` (tên không danh xưng) + `assistant.test.ts` "asker's own name is masked". |
+| RV-03 | ACCEPT (phần tối thiểu) | Đọc mã + test. | `correct()` trả 422 khi mô hình đoán `legal`/`other_people` và nhãn mới khác; test trong "D-178 C". Đường vô hiệu một mẫu (cột `active`) DEFER: follow-up sau bảo vệ. |
+| RV-04 | ACCEPT | Đọc mã. | Thêm `m.resolved_knowledge_id is null` vào `correct()`. |
+| RV-05 | DEFER | Có từ trước PR; 2 tòa dữ liệu tổng hợp, phạm vi tri thức toàn dự án theo D-179. | Follow-up nếu cần lọc theo tòa. |
+| RV-06 | DEFER | Low; chỉ QTHT bấm, chạy nền. | Follow-up: advisory lock + nhường event loop khi nhúng. |
+| RV-07 | DEFER | Low; chỉ một mô hình nhúng đang dùng. | Follow-up. |
+| RV-08 | DEFER | Low; trọng số chỉ do tiến trình huấn luyện ghi. | Follow-up: kiểm hình dạng trước khi dùng. |
+| RV-09 | DEFER | Low; ảnh hưởng chất lượng trả lời, không phải quyền. | Follow-up. |
+| RV-10 | DEFER | Low, tải nhỏ. | Không làm. |
+| RV-11 | DEFER | Low, chỉ chú thích. | Follow-up. |
 
 ## Re-check (reviewer, after fixes)
 | ID | Verified fixed? (YES / NO) | Note |

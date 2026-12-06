@@ -141,7 +141,7 @@ export class IntentLearning {
             order by q.id desc limit 1) as question
         from assistant_message m
         where m.id = ${messageId} and m.role = 'assistant' and m.feedback = 'down'
-          and m.tools = '[]'::jsonb`.execute(tx.db);
+          and m.tools = '[]'::jsonb and m.resolved_knowledge_id is null`.execute(tx.db);
       return r.rows[0];
     });
     if (!item?.question) throw notFound();

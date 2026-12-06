@@ -423,6 +423,23 @@ describe.skipIf(!hasDb)('D-173 assistant (real PostgreSQL)', { timeout: 120_000 
     gate.llm = false;
   });
 
+  it("LLM branch: the asker's own name is masked without an honorific (opus RV-02)", async () => {
+    const { full_name: name } = await db
+      .selectFrom('user_account')
+      .innerJoin('person', 'person.id', 'user_account.person_id')
+      .select('person.full_name')
+      .where('user_account.id', '=', res1.userId)
+      .executeTakeFirstOrThrow();
+    gate.llm = true;
+    llm.sent = [];
+    llm.script = [() => ({ message: { role: 'assistant', content: 'Hồ bơi mở cửa từ 6 giờ [1].' } })];
+    const a = (await ask(res1, `${name} hỏi hồ bơi mở cửa mấy giờ ${tag}`).expect(200)).body;
+    expect(JSON.stringify(llm.sent)).not.toContain(name);
+    expect(a.question.content).not.toContain(name);
+    expect(a.question.content).toContain('[TÊN]');
+    gate.llm = false;
+  });
+
   it('LLM branch: a passage answer needs a valid [n]; bad citations, failures and the cap fall back to local', async () => {
     const k = `Bãi xe ${tag}`;
     await addKnowledge(hc, k, `Bãi xe máy mở cửa suốt ngày đêm, xe ô tô gửi tại tầng hầm ${tag}.`);
@@ -539,6 +556,14 @@ describe.skipIf(!hasDb)('D-173 assistant (real PostgreSQL)', { timeout: 120_000 
     await send('post', hc, path, { label: 'not_a_label' }).expect(400);
     await send('post', hc, path, { label: 'my_tickets' }).expect(201);
     await send('post', bql, path, { label: 'legal' }).expect(409);
+    // A refused legal question cannot be relabelled into an answered one (opus RV-03).
+    const refusedQ = (await ask(res1, `Tư vấn pháp lý khởi kiện giúp tôi ${tag}`).expect(200)).body;
+    await send('post', res1, `/assistant/messages/${refusedQ.answer.id}/feedback`, {
+      value: 'down',
+    }).expect(200);
+    await send('post', hc, `/assistant/feedback-queue/${refusedQ.answer.id}/intent`, {
+      label: 'rule_question',
+    }).expect(422);
     const tool = (await ask(res1, 'Nợ của tôi còn bao nhiêu?').expect(200)).body;
     await send('post', res1, `/assistant/messages/${tool.answer.id}/feedback`, {
       value: 'down',

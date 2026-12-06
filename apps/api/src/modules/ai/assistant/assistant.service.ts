@@ -3,6 +3,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { type Actor, PolicyEnforcer } from '../../../auth';
 import { AppError, Clock, TxRunner, type TxContext } from '../../../platform';
 import { AiRunGate } from '../control';
+import { PersonNameReader } from '../../res';
 import { KbService } from '../kb/kb.service';
 import { EmbeddingPort, EmbeddingUnavailableError } from '../embedding';
 import { fold, hasIdentifier } from '../kb/retrieval';
@@ -153,6 +154,7 @@ export class AssistantService {
     private readonly intents: IntentClassifier,
     private readonly embedding: EmbeddingPort,
     private readonly learning: IntentLearning,
+    private readonly people: PersonNameReader,
   ) {}
 
   async status(actor: Actor): Promise<AssistantStatusDto> {
@@ -270,12 +272,14 @@ export class AssistantService {
     await this.gate.assertCanRun('a2');
     if (!this.intents.available()) throw unavailable();
     const text = question.trim();
-    const masked = maskText(text);
+    // The asker's own full name is known: mask it even without an honorific (opus RV-02, D-022).
+    const names = await this.askerNames(actor);
+    const masked = maskText(text, names);
     const history = conversationId ? await this.loadHistory(actor, conversationId) : [];
     if (history.length >= MAX_MESSAGES)
       throw new AppError(422, 'VALIDATION', 'Cuộc trò chuyện đã dài, hãy mở cuộc mới');
 
-    const outcome = await this.answer(actor, text, masked, history);
+    const outcome = await this.answer(actor, text, masked, history, names);
 
     const saved = await this.tx.run(async (tx) => {
       const now = this.clock.now();
@@ -371,12 +375,22 @@ export class AssistantService {
     });
   }
 
+  /** The asker's own full name (none for an account without a person), for the PII masker. */
+  private async askerNames(actor: Actor): Promise<string[]> {
+    const id = actor.personId;
+    if (!id) return [];
+    const map = await this.tx.run((tx) => this.people.namesOf(tx, [id]));
+    const name = map.get(id);
+    return name ? [name] : [];
+  }
+
   // ------------------------------------------------------------------ answering
   private async answer(
     actor: Actor,
     text: string,
     masked: string,
     history: Row[],
+    names: readonly string[],
   ): Promise<Outcome> {
     // Privacy gate (D-022), not a topic rule: a unit code, phone, citizen id or e-mail in the question is never looked
     // up; the tools always use the asker's own residencies.
@@ -400,7 +414,7 @@ export class AssistantService {
 
     let skip: LlmSkip | null = await this.llmSkipReason();
     if (skip === null) {
-      const out = await this.viaLlm(actor, masked, history, relevant, resident);
+      const out = await this.viaLlm(actor, masked, history, relevant, resident, names);
       if (typeof out !== 'string') return { ...out, intent: summary(intent) };
       skip = out;
     }
@@ -488,6 +502,7 @@ export class AssistantService {
     history: Row[],
     relevant: Hit[],
     resident: boolean,
+    names: readonly string[],
   ): Promise<Outcome | LlmSkip> {
     const docs = relevant.map((h, i) => `[${i + 1}] (${h.doc.title}) ${h.doc.text}`);
     const messages: ChatMessage[] = [
@@ -508,7 +523,7 @@ export class AssistantService {
     const used: string[] = [];
     for (let step = 0; step < MAX_STEPS; step++) {
       // The final gate: anything that still looks like personal data keeps the request at home.
-      if (!contentsAreClean(messages)) return 'unsafe';
+      if (!contentsAreClean(messages, names)) return 'unsafe';
       // The kill switch / L1 flag may flip mid-request: re-check before every external call.
       if (step > 0 && !(await this.gate.externalLlmOn())) return 'off';
       if (!(await this.budget.take())) return 'cap';
@@ -529,7 +544,9 @@ export class AssistantService {
           messages.push({
             role: 'tool',
             tool_call_id: call.id,
-            content: result ? maskText(JSON.stringify(result.data)) : '{"error":"unknown_tool"}',
+            content: result
+              ? maskText(JSON.stringify(result.data), names)
+              : '{"error":"unknown_tool"}',
           });
         }
         continue;
