@@ -377,6 +377,11 @@ export class SemanticTriageService implements OnModuleInit {
     }));
     return this.memory;
   }
+
+  /** F4: drop the cached kNN memory so the next prediction reloads every stored correction. */
+  forgetExamples(): void {
+    this.memory = undefined;
+  }
 }
 
 const round4 = (n: number): number => Math.round(n * 1e4) / 1e4;

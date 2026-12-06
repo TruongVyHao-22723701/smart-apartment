@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { useSession } from '../auth/session';
 import { ASSISTANT_METRICS, isNotRun, type AssistantMetrics } from './assistantMetrics';
 import { METRICS, type Binary, type Metrics, type Scored } from './metrics';
+import { RetrainPanel } from './RetrainPanel';
 
 const FP_KIND = 'same_cat_same_loc';
 
@@ -438,7 +439,10 @@ export function ModelEvalPage() {
       </Link>
       <h1 className="text-4xl">Đánh giá mô hình</h1>
       {allowed ? (
-        <ModelEvaluation metrics={METRICS} />
+        <>
+          <ModelEvaluation metrics={METRICS} />
+          <RetrainPanel />
+        </>
       ) : (
         <p role="alert">Trang này dành cho ban quản lý, CSKH và quản trị hệ thống.</p>
       )}

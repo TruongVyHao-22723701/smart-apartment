@@ -1,6 +1,8 @@
 import { type DynamicModule, Module } from '@nestjs/common';
 import { IncidentCenterController } from './incident-center.controller';
 import { IncidentCenterService } from './incident-center.service';
+import { RetrainController } from './retrain.controller';
+import { RetrainService } from './retrain.service';
 import { SemanticTriageController } from './triage.controller';
 import { SemanticTriageService } from './triage.service';
 
@@ -20,8 +22,8 @@ export class AiTriageModule {
     return {
       module: AiTriageModule,
       imports: [auth, gateway, control, tkt],
-      controllers: [SemanticTriageController, IncidentCenterController],
-      providers: [SemanticTriageService, IncidentCenterService],
+      controllers: [SemanticTriageController, IncidentCenterController, RetrainController],
+      providers: [SemanticTriageService, IncidentCenterService, RetrainService],
     };
   }
 }
