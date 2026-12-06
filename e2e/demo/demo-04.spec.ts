@@ -210,6 +210,8 @@ test('DEMO-04 guest and moving passes at the gate', async ({ browser }) => {
     await moves.getByLabel('Ca', { exact: true }).selectOption('all_day');
     await moves.getByLabel('Cổng', { exact: true }).selectOption(g1.id);
     await moves.getByLabel('Nội dung (không bắt buộc)').fill(`Chuyển tủ ${run}`);
+    await moves.getByLabel('Đơn vị vận chuyển').fill('Vận chuyển tổng hợp');
+    await moves.getByRole('checkbox', { name: /đồng ý nội quy chuyển đồ/ }).check();
     const requested = resident.waitForResponse(
       (r) => r.url().endsWith('/api/v1/move-requests') && r.request().method() === 'POST',
     );
