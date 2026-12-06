@@ -21,3 +21,5 @@ uploads
 # db/seed is only copied by the `seed` target, file by file (DEP-03).
 db/tools/reset.mjs
 db/tools/types.mjs
+models
+ml/data

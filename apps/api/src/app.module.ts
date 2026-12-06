@@ -11,6 +11,7 @@ import { AnomalyModule } from './modules/ai/anomaly';
 import { AiA1Module, A1LocalAi } from './modules/ai/a1';
 import { AiControlModule } from './modules/ai/control';
 import { AiGatewayModule } from './modules/ai/gateway';
+import { EmbeddingModule } from './modules/ai/embedding';
 import { KbModule } from './modules/ai/kb';
 import { FeeModule } from './modules/fee';
 import { MtrModule } from './modules/mtr';
@@ -95,6 +96,7 @@ export class AppModule {
         AmnModule.register(auth, space, ntf, pay),
         QrModule.register(auth, space, cfg, authConfig.hashKey),
         OpsModule.register(auth),
+        EmbeddingModule,
       ],
       controllers: [HealthController, RetentionController],
     };
