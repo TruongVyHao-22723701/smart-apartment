@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ProblemNotice, problemOf, type UiProblem } from '../../app/problems';
 import { Button, SelectField, TextField } from '../../ui';
 import type { Person, useResApi } from './shared';
@@ -9,7 +9,16 @@ type Client = ReturnType<typeof useResApi>;
  * Finds a person by name for a new relation (QA-08), through `GET /persons?q=`: the same search and
  * the same scope as the "Cá nhân" tab. The code stays editable and is what the form sends.
  */
-export function PersonPicker({ api, disabled }: { api: Client; disabled?: boolean }) {
+export function PersonPicker({
+  api,
+  disabled,
+  onChange,
+}: {
+  api: Client;
+  disabled?: boolean;
+  /** Told the code now in the field (picked or typed), so the form can warn about existing relations. */
+  onChange?: (personId: string) => void;
+}) {
   const [q, setQ] = useState('');
   const [id, setId] = useState('');
   // True while the code came from a search result, not from the keyboard.
@@ -18,6 +27,7 @@ export function PersonPicker({ api, disabled }: { api: Client; disabled?: boolea
   const [found, setFound] = useState<{ rows: Person[]; more: boolean }>();
   const [searching, setSearching] = useState(false);
   const [problem, setProblem] = useState<UiProblem | null>(null);
+  useEffect(() => onChange?.(id), [id, onChange]);
 
   async function search() {
     const text = q.trim();

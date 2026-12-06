@@ -62,6 +62,12 @@ export interface Row {
   created_at: Date;
 }
 
+const TYPE_LABEL: Record<ResidencyType, string> = {
+  owner: 'Chủ sở hữu',
+  tenant: 'Người thuê',
+  cohabitant: 'Người ở cùng',
+};
+
 const conflict = (title: string, detail?: string) =>
   new AppError(409, 'STATE_CONFLICT', title, detail);
 
@@ -185,13 +191,19 @@ export class ResidencyService {
           // The replaced relation must be of the same unit (so it is inside the scope Policy checked).
           const old = await tx.db
             .selectFrom('residency')
-            .select('id')
+            .select(['id', 'status', dateText('valid_from').as('valid_from')])
             .where('id', '=', values.replaces_residency_id)
             .where('unit_id', '=', values.unit_id)
-            .where('status', 'in', ['active', 'ended'])
+            .where('status', '=', 'active') // a pending relation must be decided first
             .executeTakeFirst();
           if (!old) throw badField('replaces_residency_id', 'invalid');
+          // The old relation ends the day before the new one starts (see `endReplaced`): that day must
+          // not come before the old start, or the table CHECK (valid_to >= valid_from) would fail.
+          if (values.valid_from <= old.valid_from) {
+            throw badField('valid_from', 'before_replaced');
+          }
         }
+        await this.requireNoPersonOverlap(tx, values);
         await this.requireMutualNote(tx, values);
         const inserted = await tx.db
           .insertInto('residency')
@@ -341,6 +353,10 @@ export class ResidencyService {
       }
       // Always on for residencies (D-072, D-108 Q5), whatever FR-AUTH-04 switch says.
       if (before.created_by === actor.userId) throw new SeparationOfDutiesError();
+      // D-183 again at approval: old data (or a race) may hold an active relation of the same person.
+      if (decision === 'approved') {
+        await this.requireNoPersonOverlap(tx, before, ['active'], before.id);
+      }
       const pending = (
         await this.approvals.listForSubject(tx, { subjectType: SUBJECT, subjectId: id })
       )
@@ -365,6 +381,7 @@ export class ResidencyService {
           .set({ status: 'active', approved_by: actor.userId, approved_at: this.clock.now() })
           .where('id', '=', id)
           .execute();
+        await this.endReplaced(tx, before, actor.userId);
         await this.syncOccupancy(tx, before.unit_id);
       }
       const after = await this.load(tx, id);
@@ -413,6 +430,101 @@ export class ResidencyService {
       .where('id', '=', unitId)
       .where('occupancy_status', '<>', 'renovating')
       .execute();
+  }
+
+  /**
+   * D-183: one person holds one relation per unit at a time. Refuses a `pending`/`active` relation of the
+   * same person on the same unit whose dates overlap the new one, except the relation being replaced
+   * (changing type = replace the old relation). Service rule only, no EXCLUDE: prod data may already hold
+   * such a pair (A-0401) and a new constraint would break the migration. The unit row is locked, so two
+   * concurrent creates for the same unit are checked one after the other.
+   */
+  private async requireNoPersonOverlap(
+    tx: TxContext,
+    v: {
+      person_id: string;
+      unit_id: string;
+      valid_from: string;
+      valid_to: string | null;
+      replaces_residency_id: string | null;
+    },
+    /** On create: pending and active clash. On approval: only active ones (a pending one cannot deadlock). */
+    statuses: ('pending' | 'active')[] = ['pending', 'active'],
+    selfId?: string,
+  ): Promise<void> {
+    await tx.db.selectFrom('unit').select('id').where('id', '=', v.unit_id).forUpdate().execute();
+    let q = tx.db
+      .selectFrom('residency')
+      .select(['id', 'type', 'status'])
+      .where('unit_id', '=', v.unit_id)
+      .where('person_id', '=', v.person_id)
+      .where('status', 'in', statuses)
+      .where(
+        sql<boolean>`daterange(valid_from, valid_to, '[]') && daterange(${v.valid_from}::date, ${v.valid_to}::date, '[]')`,
+      );
+    if (selfId !== undefined) q = q.where('id', '<>', selfId);
+    if (v.replaces_residency_id !== null) q = q.where('id', '<>', v.replaces_residency_id);
+    const clash = await q.orderBy('id').limit(1).executeTakeFirst();
+    if (clash) {
+      const type = TYPE_LABEL[clash.type];
+      const state = clash.status === 'pending' ? 'đang chờ duyệt' : 'đang hiệu lực';
+      // The client shows `detail` before `title`, so the detail repeats the facts.
+      const head = `Người này đã có quan hệ cư trú #${clash.id} (${type}, ${state}) trên căn này trong khoảng thời gian trùng.`;
+      throw conflict(
+        head,
+        `${head} ${
+          clash.status === 'active'
+            ? `Muốn đổi loại quan hệ, hãy thay thế quan hệ #${clash.id}.`
+            : `Hãy duyệt hoặc từ chối quan hệ #${clash.id} trước khi tạo quan hệ mới.`
+        }`,
+      );
+    }
+  }
+
+  /**
+   * D-183: approving a replacement closes the old relation the day before the new one starts (`valid_to`),
+   * keeps it as history and audits it. It becomes `ended` at once when that day is already past; when the
+   * new relation starts later, the old one stays `active` until its last day and the daily sweep ends it.
+   */
+  private async endReplaced(tx: TxContext, approved: Row, byUserId: string): Promise<void> {
+    if (approved.replaces_residency_id === null) return;
+    const old = await this.load(tx, approved.replaces_residency_id, true);
+    if (old.status !== 'active') return; // already ended or never approved: nothing to close
+    const last = sql<string>`(${approved.valid_from}::date - 1)`;
+    await tx.db
+      .updateTable('residency')
+      .set({ valid_to: sql<string>`least(coalesce(valid_to, ${last}), ${last})` })
+      .where('id', '=', old.id)
+      .execute();
+    let after = await this.load(tx, old.id);
+    const ended = after.valid_to !== null && after.valid_to < this.clock.today();
+    if (ended) {
+      await tx.db
+        .updateTable('residency')
+        .set({ status: 'ended' })
+        .where('id', '=', old.id)
+        .execute();
+      after = await this.load(tx, old.id);
+    }
+    await this.audit.record(tx, {
+      actorUserId: byUserId,
+      action: 'residency.replaced',
+      objectType: 'residency',
+      objectId: old.id,
+      buildingId: old.building_id,
+      before: { status: old.status, valid_to: old.valid_to },
+      after: { status: after.status, valid_to: after.valid_to, replaced_by: approved.id },
+    });
+    if (ended) {
+      await this.events.publish(tx, 'ResidencyEnded', {
+        residencyId: old.id,
+        personId: old.person_id,
+        unitId: old.unit_id,
+        buildingId: old.building_id,
+        validTo: after.valid_to as string,
+        retroactive: false,
+      });
+    }
   }
 
   /**
