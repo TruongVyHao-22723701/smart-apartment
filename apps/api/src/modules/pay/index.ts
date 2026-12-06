@@ -1,4 +1,5 @@
 // Public surface of PAY. Other modules import from here only (deps:check).
+export { DebtService } from './debt.service';
 export { PayModule } from './pay.module';
 export {
   BookingPeriodSource,

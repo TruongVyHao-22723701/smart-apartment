@@ -157,10 +157,27 @@ describe('L0B-6 real PostgreSQL: control, audit, gate', { timeout: 30_000 }, () 
     await write(qt, 'put', '/ai/control/flags/local_ai')
       .send({ value: 'unknown', reason: 'Test' })
       .expect(400);
-    const rejected = await write(qt, 'put', '/ai/control/flags/external_llm')
-      .send({ value: 'L1', reason: 'Test' })
-      .expect(422);
-    expect(rejected.body.code).toBe('NOT_APPROVED');
+    await write(qt, 'put', '/ai/control/flags/external_llm')
+      .send({ value: 'L2', reason: 'Test' })
+      .expect(400);
+  });
+  it('D-173: only the system admin turns the external LLM flag on (L1) and off again, audited', async () => {
+    await write(bql, 'put', '/ai/control/flags/external_llm')
+      .send({ value: 'L1', reason: 'Synthetic enable' })
+      .expect(403);
+    const on = await write(qt, 'put', '/ai/control/flags/external_llm')
+      .send({ value: 'L1', reason: 'Synthetic enable' })
+      .expect(200);
+    expect(on.body.external_llm).toBe('L1');
+    const off = await write(qt, 'put', '/ai/control/flags/external_llm')
+      .send({ value: 'L0', reason: 'Synthetic disable' })
+      .expect(200);
+    expect(off.body.external_llm).toBe('L0');
+    const audit = await pool.query(
+      "select after_data from audit_log where action='ai.control_change' and object_id=$1",
+      [on.body.history[0].id],
+    );
+    expect(audit.rows[0].after_data).toEqual({ key: 'external_llm', value: 'L1' });
   });
   it('NT-G7/G8/G9: ordered append-only changes, exact replay, flags while stopped, release preserves flags/L0', async () => {
     const key = randomUUID();

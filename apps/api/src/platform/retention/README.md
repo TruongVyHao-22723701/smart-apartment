@@ -74,7 +74,7 @@ Checkpoint: xong khung registry, lịch, endpoint, handler FILES và test tích 
 không thêm gói/migration/quyền DB. Còn upload/claim D-127 và review độc lập. Tiếp: Claude review PR,
 re-check, bổ sung phần deadline qua chuỗi migration trước khi nghiệm thu toàn L0B-5.
 
-## Ảnh CCCD của hồ sơ hộ bị từ chối: 30 ngày (D-173)
+## Ảnh CCCD của hồ sơ hộ bị từ chối: 30 ngày (D-174)
 
 Quyết định người dùng 06/12/2026 cho `household_request` (D-171). Không thêm handler, quyền DB hay
 `sa_retention` mới: RES chỉ đặt hạn, handler FILES ở trên xóa nội dung.

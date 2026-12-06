@@ -61,6 +61,11 @@ services:
       PAYMENT_LIVE_CAP_VND: ${PAYMENT_LIVE_CAP_VND:-50000}
       SEPAY_WEBHOOK_API_KEY: ${SEPAY_WEBHOOK_API_KEY:-}
       SEPAY_WEBHOOK_SECRET: ${SEPAY_WEBHOOK_SECRET:-}
+      # D-173 external LLM of the chat assistant: OFF by default (needs a key AND the SYSADMIN flag). Key only in /srv/sa/<env>.env.
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_DAILY_CALL_CAP: ${LLM_DAILY_CALL_CAP:-200}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       # Cloudflare -> edge Caddy -> app Caddy -> api: trust the private hops only.
       TRUST_PROXY: ${TRUST_PROXY:-uniquelocal}

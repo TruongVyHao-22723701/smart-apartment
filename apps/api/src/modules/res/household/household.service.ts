@@ -557,7 +557,7 @@ export class HouseholdService {
    * declarant, a listed member (by person once approved, by citizen id before) and anyone with a
    * pending or active relation to the unit (D-072). Limit: one login per person (`user_account.person_id` is
    * UNIQUE), so a staff member who also holds a separate resident account has two persons and is caught
-   * only through a citizen id on both; documented as a residual risk (D-173).
+   * only through a citizen id on both; documented as a residual risk (D-174).
    */
   private async assertNotParty(tx: TxContext, actor: Actor, row: RequestRow): Promise<void> {
     const personId = actor.personId;

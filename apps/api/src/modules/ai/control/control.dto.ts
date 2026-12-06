@@ -19,7 +19,10 @@ export class ControlReasonDto {
   reason!: string;
 }
 export class ControlFlagDto extends ControlReasonDto {
-  @ApiProperty({ description: 'on/off cho cờ; L0 cho external_llm', maxLength: 100 })
+  @ApiProperty({
+    description: 'on/off cho cờ; L0 (tắt) hoặc L1 (bật LLM ngoài, D-173) cho external_llm',
+    maxLength: 100,
+  })
   @IsString()
   @MaxLength(100)
   value!: string;
@@ -47,7 +50,7 @@ export class ControlEventDto {
 export class AiStatusDto {
   @ApiProperty() kill_switch!: boolean;
   @ApiProperty() local_ai!: boolean;
-  @ApiProperty({ enum: ['L0'] }) external_llm!: 'L0';
+  @ApiProperty({ enum: ['L0', 'L1'] }) external_llm!: 'L0' | 'L1';
   @ApiProperty({ type: AiFeaturesDto }) features!: AiFeaturesDto;
   @ApiProperty({ type: [ControlEventDto], description: 'Tối đa 50 thay đổi gần nhất, chỉ đọc' })
   history!: ControlEventDto[];
