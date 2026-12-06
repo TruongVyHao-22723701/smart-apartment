@@ -100,17 +100,18 @@ describe('QR payment for a resident (FR-PAY-19)', () => {
     expect(await screen.findByText('Chế độ thanh toán thật (demo)')).toBeTruthy();
   });
 
-  it('"Tôi đã chuyển" only waits; polling shows the receipt when the bank confirms', async () => {
+  it('"Tôi đã chuyển" opens the report with proof; polling shows the receipt once booked', async () => {
     // Fake timers that still move with real time, so findBy* keeps working; the poll needs 5 s.
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const onPaid = vi.fn();
     render(<QrPayment api={api} unitId="11" onPaid={onPaid} />);
     fireEvent.click((await screen.findAllByRole('button', { name: 'Thanh toán bằng QR' }))[0]!);
-    fireEvent.click(await screen.findByRole('button', { name: 'Tôi đã chuyển' }));
-    expect(await screen.findByText(/Hệ thống sẽ tự ghi nhận/)).toBeTruthy();
-    expect(post).toHaveBeenLastCalledWith('/payment-intents/{id}/mark-sent', {
-      params: { path: { id: '5' } },
-    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Tôi đã chuyển — gửi minh chứng' }));
+    expect(await screen.findByText(/Báo đã chuyển khoản \(mã/)).toBeTruthy();
+    // Without a proof file nothing is sent.
+    fireEvent.click(screen.getByRole('button', { name: 'Gửi báo chuyển khoản' }));
+    expect(await screen.findByText(/Đính kèm ảnh chụp hoặc PDF/)).toBeTruthy();
+    expect(post).not.toHaveBeenCalledWith('/units/{id}/payment-claims', expect.anything());
     expect(onPaid).not.toHaveBeenCalled();
     await act(async () => {
       vi.advanceTimersByTime(5_000);
@@ -128,7 +129,7 @@ describe('QR payment for a resident (FR-PAY-19)', () => {
     render(<QrPayment api={api} unitId="11" onPaid={() => undefined} />);
     fireEvent.click((await screen.findAllByRole('button', { name: 'Thanh toán bằng QR' }))[0]!);
     expect(await screen.findByText(/Thanh toán QR đang tắt/)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Tôi đã chuyển' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Tôi đã chuyển — gửi minh chứng' })).toBeNull();
   });
 
   it('offers a new code once the old one expired', async () => {

@@ -6,6 +6,7 @@ import { useSession } from '../auth/session';
 import { Screen, day, methodLabel, useApi, type Api } from '../pay/pay-common';
 import { ReceivableTable, UnitSummary } from './debt-common';
 import { QrPayment } from './QrPayment';
+import { MyClaims } from './TransferClaim';
 
 type Receipt = components['schemas']['UnitReceiptDto'];
 
@@ -63,6 +64,7 @@ function MyDebt() {
         <ReceivableTable api={api} unitId={unitId} />
       </div>
       <QrPayment key={unitId} api={api} unitId={unitId} onPaid={onPaid} />
+      <MyClaims key={`claims:${unitId}:${version}`} api={api} unitId={unitId} />
       <Receipts key={`receipts:${unitId}:${version}`} api={api} unitId={unitId} />
     </>
   );

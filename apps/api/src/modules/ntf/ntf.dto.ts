@@ -280,9 +280,62 @@ export class ReadResultDto {
   @ApiProperty({ type: String, format: 'date-time' }) read_at!: string;
 }
 
+export class UserNotificationDto {
+  @ApiProperty() id!: string;
+  @ApiProperty() kind!: string;
+  @ApiProperty() title!: string;
+  @ApiProperty() body!: string;
+  @ApiProperty({ type: String, nullable: true }) link!: string | null;
+  @ApiProperty({ type: String, format: 'date-time' }) created_at!: string;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true }) read_at!: string | null;
+}
+
+export class UserNotificationPageDto {
+  @ApiProperty({ type: [UserNotificationDto] }) items!: UserNotificationDto[];
+  @ApiProperty({ type: String, nullable: true }) next_cursor!: string | null;
+}
+
 export class NotificationListDto {
-  @ApiProperty({ type: [AnnouncementDto] }) items!: AnnouncementDto[];
-  @ApiProperty({ description: 'Số thông báo chưa đọc' }) unread_count!: number;
+  @ApiProperty({ type: [AnnouncementDto], description: 'Thông báo chung chưa đọc (cư dân)' })
+  items!: AnnouncementDto[];
+  @ApiProperty({ type: UserNotificationPageDto, description: 'Thông báo cá nhân, mới nhất trước' })
+  personal!: UserNotificationPageDto;
+  @ApiProperty({ description: 'Số chưa đọc: thông báo chung cộng cá nhân' }) unread_count!: number;
+}
+
+export class ListMyNotificationsQuery {
+  @ApiProperty({ required: false, description: 'Con trỏ trang của thông báo cá nhân' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  cursor?: string;
+
+  @ApiProperty({ required: false, default: DEFAULT_LIMIT, maximum: MAX_LIMIT })
+  @IsOptional()
+  @Transform(toNumber)
+  @IsInt()
+  @Min(1)
+  @Max(MAX_LIMIT)
+  limit?: number;
+
+  @ApiProperty({ required: false, type: Boolean })
+  @IsOptional()
+  @Transform(({ value }) => (value === 'true' ? true : value === 'false' ? false : value))
+  @IsBoolean()
+  unread_only?: boolean;
+}
+
+export class UnreadCountDto {
+  @ApiProperty() unread_count!: number;
+}
+
+export class UserNotificationReadDto {
+  @ApiProperty() id!: string;
+  @ApiProperty({ type: String, format: 'date-time' }) read_at!: string;
+}
+
+export class ReadAllResultDto {
+  @ApiProperty() updated!: number;
 }
 
 export class StaffAlertDto {

@@ -4,6 +4,7 @@ import { problemOf, type UiProblem } from '../../app/problems';
 import { Button, StatusBadge, formatVnd } from '../../ui';
 import { Notices, day, type Api } from '../pay/pay-common';
 import { QrImage } from '../qr/QrImage';
+import { ClaimForm } from './TransferClaim';
 
 type Intent = components['schemas']['PaymentIntentDto'];
 type Receivable = components['schemas']['ReceivableDto'];
@@ -12,7 +13,7 @@ const POLL_MS = 5_000;
 const OPEN = new Set<Intent['status']>(['pending', 'awaiting_confirmation']);
 const STATUS: Record<Intent['status'], [string, 'neutral' | 'warning' | 'success' | 'danger']> = {
   pending: ['Chờ chuyển khoản', 'neutral'],
-  awaiting_confirmation: ['Đang chờ ngân hàng xác nhận', 'warning'],
+  awaiting_confirmation: ['Đang chờ xác nhận', 'warning'],
   paid: ['Đã ghi nhận thanh toán', 'success'],
   expired: ['Mã đã hết hạn, hãy tạo mã mới', 'danger'],
   superseded: ['Mã đã được thay bằng mã mới', 'danger'],
@@ -22,7 +23,8 @@ const time = (iso: string) =>
 
 /**
  * PAY-01 (FR-PAY-19): "Thanh toán bằng QR" per period with debt. The VietQR string comes from the server and is drawn
- * here (D-167); "Tôi đã chuyển" only changes the display, the receipt appears when the bank's webhook is booked.
+ * here (D-167); "Tôi đã chuyển" opens the transfer report with proof (P0-5): the receipt appears when the bank's webhook
+ * is booked or when the accountant confirms the report.
  */
 export function QrPayment({
   api,
@@ -38,6 +40,7 @@ export function QrPayment({
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<UiProblem | null>(null);
   const [message, setMessage] = useState('');
+  const [reporting, setReporting] = useState(false);
 
   useEffect(() => {
     let stop = false;
@@ -104,14 +107,10 @@ export function QrPayment({
           })
         ).data,
     );
-  const markSent = (id: string) =>
+  const refresh = (id: string) =>
     act(
       async () =>
-        (
-          await api.client.POST('/payment-intents/{id}/mark-sent', {
-            params: { path: { id } },
-          })
-        ).data,
+        (await api.client.GET('/payment-intents/{id}', { params: { path: { id } } })).data,
     );
   async function copy(label: string, value: string) {
     try {
@@ -200,14 +199,32 @@ export function QrPayment({
               </dl>
             </div>
           )}
-          {intent.status === 'pending' && (
-            <Button disabled={busy} onClick={() => void markSent(intent.id)}>
-              Tôi đã chuyển
+          {OPEN.has(intent.status) && !reporting && (
+            <Button disabled={busy} onClick={() => setReporting(true)}>
+              Tôi đã chuyển — gửi minh chứng
             </Button>
+          )}
+          {OPEN.has(intent.status) && reporting && (
+            <ClaimForm
+              api={api}
+              unitId={unitId}
+              intent={intent}
+              onSubmitted={() => {
+                setReporting(false);
+                // refresh() clears the notices when it starts, so the confirmation is set after it.
+                void refresh(intent.id).then(() =>
+                  setMessage(
+                    'Đã gửi báo chuyển khoản. Kế toán sẽ đối chiếu sao kê và xác nhận; bạn sẽ nhận thông báo.',
+                  ),
+                );
+              }}
+              onCancel={() => setReporting(false)}
+            />
           )}
           {intent.status === 'awaiting_confirmation' && (
             <p role="status">
-              Hệ thống sẽ tự ghi nhận khi ngân hàng báo tiền vào. Bạn có thể đóng trang này.
+              Khoản chuyển đang chờ xác nhận: hệ thống tự ghi nhận khi ngân hàng báo tiền vào, hoặc
+              Kế toán xác nhận theo minh chứng bạn gửi. Bạn có thể đóng trang này.
             </p>
           )}
           {intent.status === 'paid' && (

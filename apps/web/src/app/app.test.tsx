@@ -324,6 +324,8 @@ describe('login and role shells (T08-L0A-10)', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (request: Request) => {
+        // The bell of the shell reads its own counter; only session reads matter here.
+        if (pathname(request).endsWith('/unread-count')) return json({ unread_count: 0 });
         if (request.method === 'GET') {
           if (++reads === 2) document.cookie = '__Host-sa_csrf=synthetic-refreshed; Path=/; Secure';
           return json(me());
