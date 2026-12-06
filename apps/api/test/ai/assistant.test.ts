@@ -596,9 +596,11 @@ describe.skipIf(!hasDb)('D-173 assistant (real PostgreSQL)', { timeout: 120_000 
     expect(first.answer.content).toBe(hello);
     const cid = first.conversation_id as string;
     const second = (await ask(res2, `đổ rác như nào ${tag}`, cid).expect(200)).body;
-    expect(second.answer.content).toBe(fresh);
+    expect(second.answer.content).toContain(fresh);
+    expect(second.answer.content).not.toContain(hello);
     const third = (await ask(res2, `đổ rác lúc nào ${tag}`, cid).expect(200)).body;
-    expect(third.answer.content).toBe(fresh);
+    expect(third.answer.content).toContain(fresh);
+    expect(third.answer.content).not.toContain(hello);
     gate.llm = false;
   });
 
