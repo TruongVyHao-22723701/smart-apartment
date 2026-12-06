@@ -235,18 +235,34 @@ export function MoveRequests({
           columns={[
             { key: 'unit', header: 'Căn', render: (m) => unitCode(m.unit_id) },
             { key: 'kind', header: 'Loại', render: (m) => KIND_LABEL[m.kind] ?? m.kind },
-            { key: 'date', header: 'Ngày', render: (m) => day(m.planned_date) },
+            {
+              key: 'date',
+              header: 'Ngày',
+              render: (m) =>
+                m.end_date && m.end_date !== m.planned_date
+                  ? `${day(m.planned_date)} – ${day(m.end_date)}`
+                  : day(m.planned_date),
+            },
             { key: 'shift', header: 'Ca', render: (m) => SHIFT_LABEL[m.shift] ?? m.shift },
             { key: 'gate', header: 'Cổng', render: (m) => m.gate_name ?? 'Mọi cổng của tòa' },
             {
               key: 'note',
               header: 'Nội dung',
-              render: (m) =>
-                m.note ? (
-                  <span className="break-words">{m.note}</span>
+              render: (m) => {
+                const lines = [
+                  m.contractor_name && `Đơn vị: ${m.contractor_name}`,
+                  m.contact_phone && `Liên hệ: ${m.contact_phone}`,
+                  m.people_count && `${m.people_count} người`,
+                  m.cargo_plate && `Xe: ${m.cargo_plate}`,
+                  m.items_note,
+                  m.note,
+                ].filter(Boolean);
+                return lines.length > 0 ? (
+                  <span className="break-words">{lines.join(' · ')}</span>
                 ) : (
                   <span className="text-muted">Không ghi</span>
-                ),
+                );
+              },
             },
             {
               key: 'status',
@@ -344,6 +360,13 @@ function RequestForm({
   const [shift, setShift] = useState<'morning' | 'afternoon' | 'all_day'>('all_day');
   const [gate, setGate] = useState('');
   const [note, setNote] = useState('');
+  const [contractor, setContractor] = useState('');
+  const [phone, setPhone] = useState('');
+  const [people, setPeople] = useState('');
+  const [cargoPlate, setCargoPlate] = useState('');
+  const [items, setItems] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [rules, setRules] = useState(false);
   const [gates, setGates] = useState<Gate[]>([]);
   const [formError, setFormError] = useState('');
   const attempt = useRef<{ body: string; key: string } | null>(null);
@@ -370,6 +393,14 @@ function RequestForm({
       setFormError('Chọn ngày dự kiến.');
       return;
     }
+    if (!rules) {
+      setFormError('Cần xác nhận đã đọc nội quy.');
+      return;
+    }
+    if (kind === 'construction' && endDate && endDate < date) {
+      setFormError('Ngày kết thúc không được trước ngày bắt đầu.');
+      return;
+    }
     setFormError('');
     const body = {
       unit_id: unit,
@@ -378,6 +409,13 @@ function RequestForm({
       shift,
       ...(gate ? { gate_id: gate } : {}),
       ...(note.trim() ? { note: note.trim() } : {}),
+      ...(contractor.trim() ? { contractor_name: contractor.trim() } : {}),
+      ...(phone.trim() ? { contact_phone: phone.trim() } : {}),
+      ...(people.trim() ? { people_count: Number(people) } : {}),
+      ...(cargoPlate.trim() ? { cargo_plate: cargoPlate.trim() } : {}),
+      ...(items.trim() ? { items_note: items.trim() } : {}),
+      ...(kind === 'construction' && endDate ? { end_date: endDate } : {}),
+      rules_accepted: true,
     };
     const signature = JSON.stringify(body);
     if (attempt.current?.body !== signature) {
@@ -393,6 +431,13 @@ function RequestForm({
       if (data) {
         attempt.current = null;
         setNote('');
+        setContractor('');
+        setPhone('');
+        setPeople('');
+        setCargoPlate('');
+        setItems('');
+        setEndDate('');
+        setRules(false);
         onCreated();
       }
     } catch (error) {
@@ -444,11 +489,61 @@ function RequestForm({
           </option>
         ))}
       </SelectField>
+      {kind === 'construction' && (
+        <TextField
+          label="Ngày kết thúc thi công (nếu nhiều ngày)"
+          type="date"
+          value={endDate}
+          min={date || undefined}
+          onChange={(e) => setEndDate(e.target.value)}
+        />
+      )}
+      <TextField
+        label={kind === 'construction' ? 'Đơn vị thi công' : 'Đơn vị vận chuyển'}
+        value={contractor}
+        maxLength={120}
+        onChange={(e) => setContractor(e.target.value)}
+      />
+      <TextField
+        label="Số điện thoại người phụ trách"
+        type="tel"
+        value={phone}
+        onChange={(e) => setPhone(e.target.value)}
+      />
+      <TextField
+        label="Số người vào làm việc"
+        type="number"
+        min={1}
+        max={100}
+        value={people}
+        onChange={(e) => setPeople(e.target.value)}
+      />
+      <TextField
+        label="Biển số xe chở hàng"
+        value={cargoPlate}
+        maxLength={15}
+        onChange={(e) => setCargoPlate(e.target.value)}
+      />
+      <TextField
+        label={kind === 'construction' ? 'Hạng mục thi công' : 'Danh mục đồ chuyển'}
+        value={items}
+        maxLength={300}
+        onChange={(e) => setItems(e.target.value)}
+      />
       <TextField
         label="Nội dung (không bắt buộc)"
         value={note}
         onChange={(e) => setNote(e.target.value)}
       />
+      <label className="flex items-start gap-2 sm:col-span-2">
+        <input
+          type="checkbox"
+          className="mt-1"
+          checked={rules}
+          onChange={(e) => setRules(e.target.checked)}
+        />
+        <span>Tôi đã đọc và đồng ý nội quy chuyển đồ, thi công của tòa nhà.</span>
+      </label>
       {formError && (
         <p role="alert" className="text-danger-text sm:col-span-2">
           {formError}

@@ -61,6 +61,8 @@ interface Row {
   building_id: string;
   vehicle_type: string;
   plate_no: string;
+  brand: string | null;
+  color: string | null;
   status: VehicleStatus;
   valid_from: string;
   valid_to: string | null;
@@ -215,6 +217,8 @@ export class VehicleService {
             building_id: unit.buildingId as string,
             vehicle_type: input.vehicle_type,
             plate_no: plateNo,
+            brand: input.brand || null,
+            color: input.color || null,
             status: 'pending',
             valid_from: validFrom,
             warning_note: warnings.length > 0 ? warnings.join(' ') : null,
@@ -568,6 +572,8 @@ export class VehicleService {
         unit_id: row.unit_id,
         unit_code: row.unit_code,
         plate_no: plate,
+        brand: row.brand,
+        color: row.color,
         status: row.status,
         card_status: cardStatus,
       };
@@ -580,6 +586,8 @@ export class VehicleService {
       residency_id: row.residency_id,
       vehicle_type: row.vehicle_type as VehicleType,
       plate_no: plate,
+      brand: row.brand,
+      color: row.color,
       status: row.status,
       valid_from: row.valid_from,
       valid_to: row.valid_to,
@@ -669,6 +677,8 @@ export const selectVehicle = (db: TxContext['db']) =>
       'v.building_id',
       'v.vehicle_type',
       'v.plate_no',
+      'v.brand',
+      'v.color',
       'v.status',
       dateText('v.valid_from').as('valid_from'),
       dateText('v.valid_to').as('valid_to'),

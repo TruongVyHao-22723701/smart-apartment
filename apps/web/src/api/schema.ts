@@ -4947,6 +4947,8 @@ export interface components {
             status: "pending" | "active" | "ended" | "rejected";
             /** @enum {string} */
             vehicle_type?: "car" | "motorbike" | "bicycle";
+            brand?: string | null;
+            color?: string | null;
             building_id?: string;
             residency_id?: string;
             /** @example 2026-11-01 */
@@ -4972,6 +4974,10 @@ export interface components {
             vehicle_type: "car" | "motorbike" | "bicycle";
             /** @example 59A-123.45 */
             plate_no: string;
+            /** @example Honda Vision */
+            brand?: string;
+            /** @example Trắng */
+            color?: string;
             /**
              * @description Mặc định hôm nay
              * @example 2026-11-05
@@ -7018,6 +7024,14 @@ export interface components {
             /** @enum {string} */
             status: "pending" | "approved" | "rejected" | "cancelled";
             note: string | null;
+            contractor_name: string | null;
+            contact_phone: string | null;
+            people_count: number | null;
+            cargo_plate: string | null;
+            items_note: string | null;
+            /** @example 2026-11-25 */
+            end_date: string | null;
+            rules_accepted: boolean | null;
             /** @description Lý do từ chối (chỉ khi `rejected`) */
             reject_reason: string | null;
             /** Format: date-time */
@@ -7056,6 +7070,23 @@ export interface components {
             note?: string;
             /** @description Chỉ cần khi người gọi có nhiều quan hệ hiệu lực trên căn */
             residency_id?: string;
+            /** @description Đơn vị vận chuyển / thi công */
+            contractor_name?: string;
+            /** @description Số liên hệ công việc của người phụ trách tại hiện trường */
+            contact_phone?: string;
+            /** @description Số người vào làm việc (1–100) */
+            people_count?: number;
+            /** @description Biển số xe chở hàng */
+            cargo_plate?: string;
+            /** @description Danh mục đồ chuyển hoặc hạng mục thi công */
+            items_note?: string;
+            /**
+             * @description Ngày kết thúc thi công nhiều ngày (chỉ kind=construction, tối đa 60 ngày)
+             * @example 2026-11-25
+             */
+            end_date?: string;
+            /** @description Cư dân đã đọc và đồng ý nội quy */
+            rules_accepted?: boolean;
         };
         ApproveMoveRequestDto: {
             /** @description Đổi cổng khi duyệt; bỏ trống = giữ cổng của yêu cầu */
