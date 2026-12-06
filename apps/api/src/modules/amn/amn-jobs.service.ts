@@ -7,6 +7,7 @@ import {
   type JobResult,
   type TxContext,
 } from '../../platform';
+import { NotificationPort } from '../ntf';
 import { releaseSeats } from './amn.common';
 
 export const COMPLETE_JOB = 'amn.complete';
@@ -24,6 +25,7 @@ export class AmnJobsService implements OnModuleInit {
     private readonly worker: JobWorker,
     private readonly scheduler: JobScheduler,
     private readonly audit: AuditService,
+    private readonly notify: NotificationPort,
     @Inject(Clock) private readonly clock: Clock,
   ) {}
 
@@ -71,7 +73,15 @@ export class AmnJobsService implements OnModuleInit {
           .skipLocked(),
       )
       .where('status', '=', 'requested')
-      .returning(['id', 'building_id', 'amenity_id', 'guests', 'slot_exclusive', 'slot_start'])
+      .returning([
+        'id',
+        'building_id',
+        'residency_id',
+        'amenity_id',
+        'guests',
+        'slot_exclusive',
+        'slot_start',
+      ])
       .execute();
     await releaseSeats(tx, lapsed);
     for (const r of lapsed) {
@@ -83,6 +93,14 @@ export class AmnJobsService implements OnModuleInit {
         buildingId: r.building_id,
         after: { status: 'cancelled' },
         reason: 'not_approved',
+      });
+      await this.notify.notifyUser(tx, {
+        residencyId: String(r.residency_id),
+        kind: 'amenity_booking_decision',
+        title: 'Lượt đặt tiện ích đã bị hủy',
+        body: 'Lượt đặt chưa được duyệt trước giờ bắt đầu nên đã tự hủy.',
+        link: '/amenities',
+        actorUserId: null,
       });
     }
     return { completed: done.length, lapsed: lapsed.length };

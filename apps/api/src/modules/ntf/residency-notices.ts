@@ -6,12 +6,14 @@ import {
   type ResidencyDecidedPayload,
   type ResidencyRequestedPayload,
   type TxContext,
+  type VehicleDecidedPayload,
 } from '../../platform';
 import { UserNotificationService } from './user-notification.service';
 
 const STAFF_RESIDENCY_LINK = '/res';
 const STAFF_HOUSEHOLD_LINK = '/households';
 const RESIDENT_HOUSEHOLD_LINK = '/household';
+const RESIDENT_VEHICLE_LINK = '/vehicles';
 
 /**
  * Personal notifications of residency approvals and household declarations (D-171). RES publishes the
@@ -30,6 +32,7 @@ export class ResidencyNotices implements OnModuleInit {
     this.events.subscribe('ResidencyRequested', (tx, p) => this.requested(tx, p));
     this.events.subscribe('ResidencyDecided', (tx, p) => this.decided(tx, p));
     this.events.subscribe('HouseholdRequestChanged', (tx, p) => this.household(tx, p));
+    this.events.subscribe('VehicleDecided', (tx, p) => this.vehicle(tx, p));
   }
 
   private async requested(tx: TxContext, p: ResidencyRequestedPayload): Promise<void> {
@@ -95,6 +98,26 @@ export class ResidencyNotices implements OnModuleInit {
       title: message[0],
       body: message[1],
       link: RESIDENT_HOUSEHOLD_LINK,
+    });
+  }
+
+  /** G1: the resident who registered the vehicle. No plate in the text (D-022). */
+  private async vehicle(tx: TxContext, p: VehicleDecidedPayload): Promise<void> {
+    const text = {
+      approved: ['Xe của bạn đã được duyệt', 'Ban quản lý đã duyệt đăng ký xe.'],
+      rejected: ['Đăng ký xe bị từ chối', `Lý do: ${p.reason ?? ''}`],
+      ended: [
+        'Xe đã ngừng hiệu lực',
+        'Ban quản lý đã ngừng đăng ký xe; thẻ gắn với xe cũng hết hạn.',
+      ],
+    }[p.status] as [string, string];
+    await this.notifications.notifyUser(tx, {
+      residencyId: p.residencyId,
+      kind: 'vehicle_decision',
+      title: text[0],
+      body: text[1],
+      link: RESIDENT_VEHICLE_LINK,
+      actorUserId: p.actorUserId,
     });
   }
 }
