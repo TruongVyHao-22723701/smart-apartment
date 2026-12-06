@@ -10,3 +10,4 @@ export {
   type WaterTierSet,
 } from './config.reader';
 export { WATER_TIER_KEY, type ConfigValueType } from './config.values';
+export { PublicFeeReader, type PublicFeeRate, type PublicFeeSchedule } from './public-fee.reader';

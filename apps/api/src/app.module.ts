@@ -72,6 +72,7 @@ export class AppModule {
     const tkt = TktModule.register(auth, files, cfg, space, ntf);
     const fee = FeeModule.register(auth, cfg, mtr, vehicle, space, pay, ntf);
     const kb = KbModule.register(auth, aiControl);
+    const amn = AmnModule.register(auth, space, ntf, pay);
     const aiGateway = AiGatewayModule.register(auth, aiControl, A1LocalAi);
     return {
       module: AppModule,
@@ -86,7 +87,7 @@ export class AppModule {
         AnomalyModule.register(auth, aiControl, aiGateway, cfg, mtr),
         kb,
         AiA1Module.register(auth, aiGateway, tkt, cfg, ntf),
-        AiAssistantModule.register(auth, aiControl, kb, pay, tkt, fee),
+        AiAssistantModule.register(auth, aiControl, kb, pay, tkt, fee, amn, cfg),
         AiTriageModule.register(auth, aiGateway, aiControl, tkt, ntf),
         files,
         space,
@@ -102,7 +103,7 @@ export class AppModule {
         fee,
         tkt,
         MntModule.register(auth, files, tkt, ntf, cfg, authConfig.hashKey),
-        AmnModule.register(auth, space, ntf, pay),
+        amn,
         QrModule.register(auth, space, cfg, ntf, authConfig.hashKey),
         OpsModule.register(auth),
         EmbeddingModule,

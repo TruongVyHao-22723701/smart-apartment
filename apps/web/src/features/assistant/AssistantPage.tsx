@@ -206,7 +206,8 @@ function Assistant() {
           </p>
           {status?.llm_active && (
             <p className="text-muted">
-              Câu hỏi có thể được gửi tới LLM ngoài sau khi đã che thông tin cá nhân.
+              Câu hỏi có thể được gửi tới LLM ngoài
+              {status.llm_model ? ` (${status.llm_model})` : ''} sau khi đã che thông tin cá nhân.
             </p>
           )}
         </header>
@@ -235,7 +236,11 @@ function Assistant() {
                   <AnswerText text={m.content} />
                 </div>
               ) : (
-                <AnswerBlock message={m} onVote={(v) => void vote(m.id, v)} />
+                <AnswerBlock
+                  message={m}
+                  model={status?.llm_model ?? null}
+                  onVote={(v) => void vote(m.id, v)}
+                />
               )}
             </li>
           ))}
@@ -265,9 +270,11 @@ function Assistant() {
 
 function AnswerBlock({
   message,
+  model,
   onVote,
 }: {
   message: Message;
+  model: string | null;
   onVote: (v: 'up' | 'down') => void;
 }) {
   return (
@@ -277,7 +284,10 @@ function AnswerBlock({
     >
       <div className="flex flex-wrap items-center gap-2">
         <p className="text-sm text-muted">Trợ lý</p>
-        <StatusBadge>{message.mode === 'llm' ? 'LLM ngoài' : 'AI cục bộ'}</StatusBadge>
+        <StatusBadge>
+          {message.mode === 'llm' ? (model ? `Gemini · ${model}` : 'LLM ngoài') : 'AI cục bộ'}
+        </StatusBadge>
+        {message.general && <StatusBadge tone="warning">Tham khảo chung</StatusBadge>}
         {message.outcome === 'refused' && (
           <StatusBadge tone="warning">Chưa trả lời được</StatusBadge>
         )}

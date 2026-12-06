@@ -24220,12 +24220,18 @@
           "llm_active": {
             "type": "boolean",
             "description": "Câu trả lời sẽ dùng LLM ngoài (cờ L1, có khóa, còn lượt trong ngày)"
+          },
+          "llm_model": {
+            "type": "string",
+            "nullable": true,
+            "description": "Tên model LLM ngoài đang dùng (vd gemini-3.8-flash) khi llm_active; rỗng khi không dùng"
           }
         },
         "required": [
           "available",
           "unavailable_reason",
-          "llm_active"
+          "llm_active",
+          "llm_model"
         ]
       },
       "AskAssistantDto": {
@@ -24255,7 +24261,9 @@
             "type": "string",
             "enum": [
               "knowledge",
-              "kb"
+              "kb",
+              "facility",
+              "fee"
             ]
           },
           "ref_id": {
@@ -24323,6 +24331,10 @@
               "type": "string"
             }
           },
+          "general": {
+            "type": "boolean",
+            "description": "Câu trả lời từ kiến thức chung, không phải quy định đã duyệt (D-184)"
+          },
           "feedback": {
             "type": "string",
             "enum": [
@@ -24344,6 +24356,7 @@
           "outcome",
           "citations",
           "tools",
+          "general",
           "feedback",
           "created_at"
         ]

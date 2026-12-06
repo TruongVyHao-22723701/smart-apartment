@@ -264,6 +264,19 @@ sh /srv/sa/repo/ops/deploy/seed-online.sh staging --confirm-synthetic-data=stagi
 - Thử cục bộ: `npm run db:reset` rồi `npm run seed:demo` (chạy lần hai sẽ không thêm gì). Lệnh cục bộ chỉ chạy với DB dev/CI.
 - Ảnh minh chứng chuyển khoản (`file_object`) chỉ có dòng trong DB, không có tệp thật; mã QR khách có băm của chuỗi `demo-rich-pass-NN` (NN = 01…16).
 
+### 7.2 Thêm gói tri thức chung (kb-general, D-184, **chưa chạy online**)
+
+11 tài liệu nội quy tổng hợp (tiêu đề kết thúc "(tổng hợp)", mã `GEN-NQ-01…11`, phạm vi toàn dự án) để trợ lý có tư liệu đọc: nội quy, giờ yên tĩnh, rác, thú cưng, gửi xe, PCCC, thang máy, tiện ích, thanh toán, thi công, khách. Dữ liệu tổng hợp (D-022), không có mã căn, số điện thoại hay tên thật; nội dung là quy tắc điển hình, không phải quy định của tòa nào.
+
+Chạy tay trên VPS, sau seed nền, **chỉ khi người dùng đồng ý** (không nằm trong workflow nào). Dùng image `seed` đã deploy (tag có `kb-general.mjs`):
+
+```bash
+sh /srv/sa/repo/ops/deploy/seed-online.sh staging --confirm-synthetic-data=staging.example.vn kb-general
+```
+
+- Cùng kiểm tra cờ xác nhận như §7. Chỉ thêm dòng: tài liệu có mã đã tồn tại thì bỏ qua (chạy lại an toàn); khóa `pg_advisory_xact_lock` chặn hai lần chạy cùng lúc; một giao dịch.
+- Mỗi tài liệu có người soạn `ADMIN_CSKH` khác người duyệt `BQL_HEAD`, hiệu lực từ 06/12/2026.
+
 ## 8. Triển khai, rollback hằng ngày
 
 | `action`   | Việc làm                                                               | Ghi chú                                  |

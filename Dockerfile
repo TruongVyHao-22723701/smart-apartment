@@ -68,13 +68,13 @@ USER node
 CMD ["node", "db/tools/migrate.mjs"]
 
 # ---- one-time synthetic seed of an online environment (DEP-03) --------------------------------
-# Only the online entry points (online.mjs, and demo-rich.mjs for the add-only rich demo data) and their data: the dev/CI seed.mjs, guard.mjs and db reset stay out.
+# Only the online entry points (online.mjs, demo-rich.mjs for the add-only rich demo data, and kb-general.mjs for the general knowledge pack) and their data: the dev/CI seed.mjs, guard.mjs and db reset stay out.
 FROM ${NODE_IMAGE} AS seed
 ENV NODE_ENV=production
 WORKDIR /repo
 COPY --from=prod-deps /repo/node_modules node_modules
 COPY --from=prod-deps /repo/package.json package.json
-COPY db/seed/online.mjs db/seed/online-guard.mjs db/seed/insert.mjs db/seed/data.mjs db/seed/cfg-data.mjs db/seed/demo-data.mjs db/seed/demo-rich.mjs db/seed/demo-rich-data.mjs db/seed/
+COPY db/seed/online.mjs db/seed/online-guard.mjs db/seed/insert.mjs db/seed/data.mjs db/seed/cfg-data.mjs db/seed/demo-data.mjs db/seed/demo-rich.mjs db/seed/demo-rich-data.mjs db/seed/kb-general.mjs db/seed/kb-general-data.mjs db/seed/
 USER node
 CMD ["node", "db/seed/online.mjs"]
 

@@ -5,6 +5,7 @@ import { AssistantService } from './assistant.service';
 import { IntentClassifier } from './intent/intent.classifier';
 import { IntentLearning } from './intent/intent-learning.service';
 import { KnowledgeService } from './knowledge.service';
+import { PublicContext } from './public-context';
 import { AssistantTools } from './tools';
 
 /**
@@ -21,14 +22,17 @@ export class AiAssistantModule {
     pay: DynamicModule,
     tkt: DynamicModule,
     fee: DynamicModule,
+    amn: DynamicModule,
+    cfg: DynamicModule,
   ): DynamicModule {
     return {
       module: AiAssistantModule,
-      imports: [auth, control, kb, pay, tkt, fee, PersonNameModule],
+      imports: [auth, control, kb, pay, tkt, fee, amn, cfg, PersonNameModule],
       controllers: [AssistantController],
       providers: [
         AssistantService,
         KnowledgeService,
+        PublicContext,
         AssistantTools,
         IntentClassifier,
         IntentLearning,

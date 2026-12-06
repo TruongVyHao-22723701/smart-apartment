@@ -5,6 +5,7 @@ import { ConfigController } from './config.controller';
 import { ConfigReader } from './config.reader';
 import { ConfigService } from './config.service';
 import { PgConfigReader } from './pg-config.reader';
+import { PublicFeeReader } from './public-fee.reader';
 
 /** CFG (layer L2, data-model §6B): effective-dated configuration, water tiers, change requests. */
 @Module({})
@@ -20,8 +21,9 @@ export class CfgModule {
         ChangeRequestService,
         ConfigFileReferences,
         { provide: ConfigReader, useClass: PgConfigReader },
+        PublicFeeReader,
       ],
-      exports: [ConfigReader],
+      exports: [ConfigReader, PublicFeeReader],
     };
   }
 }

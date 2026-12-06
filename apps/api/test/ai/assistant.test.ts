@@ -20,6 +20,7 @@ import {
 import { INTENT_LABELS, type IntentLabel } from '../../src/modules/ai/assistant/intent/labels';
 import { IntentLearning } from '../../src/modules/ai/assistant/intent/intent-learning.service';
 import { INTENT_WEIGHTS } from '../../src/modules/ai/assistant/intent/intent-weights';
+import { GENERAL_PREFIX } from '../../src/modules/ai/assistant/assistant.service';
 import { LlmBudget } from '../../src/modules/ai/assistant/llm/llm.budget';
 import {
   type ChatMessage,
@@ -29,6 +30,7 @@ import {
   type LlmRequest,
 } from '../../src/modules/ai/assistant/llm/llm.client';
 import { LlmSettings } from '../../src/modules/ai/assistant/llm/llm.config';
+import { GENERAL_PREFIX } from '../../src/modules/ai/assistant/assistant.service';
 import { AppError, Clock, FixedClock, TxRunner } from '../../src/platform';
 import {
   RATE_LIMIT_CONFIG,
@@ -456,21 +458,120 @@ describe.skipIf(!hasDb)('D-173 assistant (real PostgreSQL)', { timeout: 120_000 
     expect(a.answer).toMatchObject({ mode: 'llm' });
     expect(a.answer.citations).toHaveLength(1);
 
-    llm.script = [say('Bãi xe mở cả ngày [7].')];
+    llm.script = [say('Bãi xe mở cả ngày [99].')];
     a = (await ask(res1, q).expect(200)).body;
     expect(a.answer.mode).toBe('local');
     expect(a.llm_skipped).toBe('invalid');
     expect(a.answer.citations[0].title).toBe(k);
 
+    // D-184: no [n] and no tool = general knowledge; the server adds the label when the model left it out.
     llm.script = [say('Bãi xe mở cả ngày.')];
     a = (await ask(res1, q).expect(200)).body;
-    expect(a.llm_skipped).toBe('invalid');
+    expect(a.llm_skipped).toBeNull();
+    expect(a.answer).toMatchObject({ mode: 'llm', general: true, citations: [] });
+    expect(a.answer.content).toBe(`${GENERAL_PREFIX} Bãi xe mở cả ngày.`);
 
     llm.script = ['fail'];
     a = (await ask(res1, q).expect(200)).body;
     expect(a).toMatchObject({ llm_skipped: 'error' });
     expect(a.answer.mode).toBe('local');
     gate.llm = false;
+  });
+
+  async function addKb(code: string, title: string, body: string, building: string | null) {
+    const doc = await owner.query(
+      `INSERT INTO kb_document (code, title, owner_user_id, scope_building_id, created_at)
+       VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+      [code, title, hc.userId, building, NOW],
+    );
+    const ver = await owner.query(
+      `INSERT INTO kb_document_version (document_id, version_no, body, effective_from, created_by)
+       VALUES ($1, 1, $2, '2026-01-01', $3) RETURNING id`,
+      [doc.rows[0].id, body, hc.userId],
+    );
+    const req = await owner.query(
+      `INSERT INTO approval_request (subject_type, subject_id, building_id, step, step_role, requested_by, created_at)
+       VALUES ('kb_document_version', $1, $2, 1, 'BQL_HEAD', $3, $4) RETURNING id`,
+      [ver.rows[0].id, building, hc.userId, NOW],
+    );
+    await owner.query(
+      `UPDATE approval_request SET status = 'approved', decided_by = $2, decided_at = $3 WHERE id = $1`,
+      [req.rows[0].id, bql.userId, NOW],
+    );
+    await owner.query(
+      `UPDATE kb_document_version SET status = 'approved', approved_by = $2, approved_at = $3 WHERE id = $1`,
+      [ver.rows[0].id, bql.userId, NOW],
+    );
+  }
+
+  it('D-184: the LLM reads all public data of the asker scope, answers without a word match, labels general answers', async () => {
+    const project = (
+      await owner.query('SELECT project_id FROM building WHERE id = $1', [buildingA])
+    ).rows[0].project_id;
+    const b = await owner.query(
+      `INSERT INTO building (project_id, code, name) VALUES ($1, $2, 'Tòa B thử') RETURNING id`,
+      [project, `B${tag}`],
+    );
+    const buildingB = String(b.rows[0].id);
+    await addKb(
+      `T-${tag}-A`,
+      `Tài liệu tòa A ${tag}`,
+      '## Mục\nSạc xe điện ở tầng hầm.',
+      buildingA,
+    );
+    await addKb(`T-${tag}-B`, `Tài liệu tòa B ${tag}`, '## Mục\nSạc xe điện ở sân sau.', buildingB);
+    await addKb(`T-${tag}-G`, `Tài liệu chung ${tag}`, '## Mục\nQuy định chung toàn dự án.', null);
+    gate.llm = true;
+    const q = 'Nuôi sâu bọ cảnh có được không?';
+    for (const who of [res1, bql]) {
+      llm.sent = [];
+      llm.script = [say(`${GENERAL_PREFIX} Thường cần hỏi ý kiến hàng xóm.`)];
+      const a = (await ask(who, q).expect(200)).body;
+      // (a) no lexical hit, yet the LLM is called with the context and its answer is returned.
+      expect(a.answer).toMatchObject({ mode: 'llm', outcome: 'answered', general: true });
+      expect(a.answer.citations).toEqual([]);
+      expect(a.llm_skipped).toBeNull();
+      const system = JSON.stringify(llm.sent[0]!.messages[0]);
+      expect(system).toContain(`Tài liệu tòa A ${tag}`);
+      expect(system).toContain(`Tài liệu chung ${tag}`);
+      // (e) never another building.
+      expect(system).not.toContain(`Tài liệu tòa B ${tag}`);
+    }
+    // An answer from the context cites its item; the citation maps back to the document.
+    llm.sent = [];
+    llm.script = [
+      (req) => {
+        const sys = String((req.messages[0] as ChatMessage).content);
+        const n = new RegExp(String.raw`\[(\d+)\] \(Tài liệu chung ${tag}\)`).exec(sys)![1];
+        return { message: { role: 'assistant', content: `Có quy định chung [${n}].` } };
+      },
+    ];
+    const c = (await ask(res1, q).expect(200)).body;
+    expect(c.answer).toMatchObject({ mode: 'llm', general: false });
+    expect(c.answer.citations[0]).toMatchObject({ source: 'kb', title: `Tài liệu chung ${tag}` });
+    // (d) LLM off: the old refusal.
+    gate.llm = false;
+    const off = (await ask(res1, q).expect(200)).body;
+    expect(off.answer).toMatchObject({ mode: 'local', outcome: 'refused' });
+    expect(off.answer.general).toBe(false);
+  });
+
+  it('D-184: greetings and off-topic questions go to the LLM when it is on, stay local when off', async () => {
+    gate.llm = true;
+    llm.sent = [];
+    llm.script = [
+      say('Chào bạn, mình giúp gì được cho bạn?'),
+      say('Mình không có dữ liệu thời tiết.'),
+    ];
+    const hi = (await ask(res1, 'xin chào').expect(200)).body;
+    expect(hi.answer).toMatchObject({ mode: 'llm', outcome: 'answered' });
+    const weather = (await ask(res1, 'Thời tiết ngày mai thế nào').expect(200)).body;
+    expect(weather.answer).toMatchObject({ mode: 'llm', outcome: 'answered' });
+    gate.llm = false;
+    llm.sent = [];
+    const local = (await ask(res1, 'xin chào').expect(200)).body;
+    expect(local.answer).toMatchObject({ mode: 'local', outcome: 'answered' });
+    expect(llm.sent).toHaveLength(0);
   });
 
   it('multi-turn: history reaches the LLM, only the owner reads or continues a conversation', async () => {
