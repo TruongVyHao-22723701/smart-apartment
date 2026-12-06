@@ -995,5 +995,493 @@
     "expected": "deny",
     "status": 403,
     "note": "SRS §3 hàng 2; FR-RES-04, security §5.2; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "household_request.create",
+    "scope": "unit",
+    "expected": "allow",
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "household_request.create",
+    "scope": "other-unit",
+    "expected": "deny",
+    "status": 404,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ); security §3 bước 5–6"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "household_request.create",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "household_request.create",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "household_request.create",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "TREASURER",
+    "action": "household_request.create",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "TECH",
+    "action": "household_request.create",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "GUARD",
+    "action": "household_request.create",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "household_request.create",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "household_request.create",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "household_request.read_own",
+    "scope": "unit",
+    "expected": "allow",
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "household_request.read_own",
+    "scope": "other-unit",
+    "expected": "deny",
+    "status": 404,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ); security §3 bước 5–6"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "household_request.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "household_request.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "household_request.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "TREASURER",
+    "action": "household_request.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "TECH",
+    "action": "household_request.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "GUARD",
+    "action": "household_request.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "household_request.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "household_request.read_own",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "household_request.read",
+    "scope": "unit",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "household_request.read",
+    "scope": "building",
+    "expected": "allow",
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "household_request.read",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ); security §3 bước 5–6"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "household_request.read",
+    "scope": "building",
+    "expected": "allow",
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "household_request.read",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ); security §3 bước 5–6"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "household_request.read",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "TREASURER",
+    "action": "household_request.read",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "TECH",
+    "action": "household_request.read",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "GUARD",
+    "action": "household_request.read",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "household_request.read",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "household_request.read",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "household_request.verify",
+    "scope": "unit",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "household_request.verify",
+    "scope": "building",
+    "expected": "allow",
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "household_request.verify",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ); security §3 bước 5–6"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "household_request.verify",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "household_request.verify",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "TREASURER",
+    "action": "household_request.verify",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "TECH",
+    "action": "household_request.verify",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "GUARD",
+    "action": "household_request.verify",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "household_request.verify",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "household_request.verify",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "household_request.approve",
+    "scope": "unit",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "household_request.approve",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "household_request.approve",
+    "scope": "building",
+    "expected": "allow",
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "household_request.approve",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ); security §3 bước 5–6"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "household_request.approve",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "TREASURER",
+    "action": "household_request.approve",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "TECH",
+    "action": "household_request.approve",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "GUARD",
+    "action": "household_request.approve",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "household_request.approve",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "household_request.approve",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "household_request.reject",
+    "scope": "unit",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "household_request.reject",
+    "scope": "building",
+    "expected": "allow",
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "household_request.reject",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ); security §3 bước 5–6"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "household_request.reject",
+    "scope": "building",
+    "expected": "allow",
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "household_request.reject",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ); security §3 bước 5–6"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "household_request.reject",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "TREASURER",
+    "action": "household_request.reject",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "TECH",
+    "action": "household_request.reject",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "GUARD",
+    "action": "household_request.reject",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "household_request.reject",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "household_request.reject",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
   }
 ]

@@ -6,7 +6,7 @@ type Api = ReturnType<typeof createSessionApi>;
 export async function uploadPhoto(
   api: Api,
   file: File,
-  purpose: 'ticket_photo' | 'wo_photo' | 'incident_evidence',
+  purpose: 'ticket_photo' | 'wo_photo' | 'incident_evidence' | 'identity_document',
   buildingId?: string,
 ): Promise<string> {
   const form = new FormData();

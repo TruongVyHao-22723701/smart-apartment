@@ -184,6 +184,11 @@ export function ResidencyPage() {
           full_name: field(f, 'full_name'),
           phone: field(f, 'phone') || null,
           email: field(f, 'email') || null,
+          birth_date: field(f, 'birth_date') || null,
+          gender: (field(f, 'gender') || null) as Person['gender'],
+          hometown: field(f, 'hometown') || null,
+          // Blank keeps the stored number; the API never returns it in clear (masked only).
+          ...(field(f, 'national_id') ? { national_id: field(f, 'national_id') } : {}),
         };
         if (editor.row)
           await api.PATCH('/persons/{id}', { params: { path: { id: editor.row.id } }, body });
@@ -619,6 +624,44 @@ export function ResidencyPage() {
                 type="email"
                 maxLength={200}
                 defaultValue={editor.row?.email ?? ''}
+                disabled={busy}
+              />
+              <TextField
+                label="Ngày sinh"
+                name="birth_date"
+                type="date"
+                defaultValue={editor.row?.birth_date ?? ''}
+                disabled={busy}
+              />
+              <SelectField
+                label="Giới tính"
+                name="gender"
+                defaultValue={editor.row?.gender ?? ''}
+                disabled={busy}
+              >
+                <option value="">Chưa ghi</option>
+                <option value="male">Nam</option>
+                <option value="female">Nữ</option>
+                <option value="other">Khác</option>
+              </SelectField>
+              <TextField
+                label="Số định danh (12 chữ số)"
+                name="national_id"
+                inputMode="numeric"
+                pattern="[0-9]{12}"
+                maxLength={12}
+                hint={
+                  editor.row?.national_id_masked
+                    ? `Đang lưu ${editor.row.national_id_masked}; để trống nếu không đổi. Chỉ dùng dữ liệu tổng hợp.`
+                    : 'Chỉ dùng dữ liệu tổng hợp.'
+                }
+                disabled={busy}
+              />
+              <TextField
+                label="Quê quán"
+                name="hometown"
+                maxLength={200}
+                defaultValue={editor.row?.hometown ?? ''}
                 disabled={busy}
               />
             </>
