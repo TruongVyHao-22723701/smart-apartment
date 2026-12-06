@@ -20,6 +20,7 @@ import {
 } from './policy';
 import { SessionService } from './session.service';
 import { PgStaffDirectory, StaffDirectoryPort } from './staff-directory';
+import { PgResidentAccounts, ResidentAccountPort } from './resident-accounts';
 
 export interface AuthModuleOptions {
   /**
@@ -48,6 +49,7 @@ export class AuthModule {
         ActorLoader,
         PolicyEnforcer,
         { provide: StaffDirectoryPort, useClass: PgStaffDirectory },
+        { provide: ResidentAccountPort, useClass: PgResidentAccounts },
         { provide: PolicyPort, useClass: PolicyService },
         // Policy leaves BQT decisions open; the config switch only gates creating step 2 (D-018, D-134 (5), review M1).
         { provide: BqtStepFlag, useClass: OpenBqtStepFlag },
@@ -62,6 +64,7 @@ export class AuthModule {
         PolicyPort,
         ResidencyReader,
         StaffDirectoryPort,
+        ResidentAccountPort,
       ],
     };
   }
