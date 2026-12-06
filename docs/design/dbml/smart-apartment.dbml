@@ -1946,6 +1946,31 @@ Ref: work_order.qr_exception_confirmed_by > user_account.id
 // announcement.fee_notice_id, debt_reminder.announcement_id, idempotency_key.user_id, user_account.created_by.
 
 // ===================== TABLE GROUP (mỗi module một nhóm) =====================
+Table payment_claim {
+  id bigint [pk, increment]
+  unit_id bigint [not null]
+  building_id bigint [not null]
+  intent_id bigint [ref: > payment_intent.id]
+  amount_vnd bigint [not null, note: '> 0']
+  transferred_on date [not null]
+  bank_reference varchar(100)
+  note varchar(500)
+  evidence_file_id bigint [not null, unique, ref: > file_object.id]
+  status varchar(20) [not null, default: 'submitted', note: 'submitted | confirmed | rejected | withdrawn; final once decided (trigger)']
+  decision_note varchar(500) [note: 'bắt buộc khi rejected']
+  decided_by bigint [ref: > user_account.id]
+  decided_at timestamptz
+  txn_id bigint [unique, ref: > payment_txn.id, note: 'có đúng khi confirmed']
+  created_by bigint [not null, ref: > user_account.id]
+  created_at timestamptz [not null, default: `now()`]
+  indexes {
+    (unit_id, building_id) [name: 'payment_claim_unit_building_fkey', note: 'FK -> unit(id, building_id)']
+    intent_id [unique, name: 'payment_claim_open_intent_key', note: 'WHERE status = submitted']
+    (status, building_id, id) [name: 'payment_claim_queue_idx']
+  }
+  Note: 'P0-5 (D-171): cư dân báo đã chuyển khoản kèm minh chứng; KT/TQ xác nhận (ghi thu qua payment_txn, FR-PAY-02) hoặc từ chối có lý do.'
+}
+
 TableGroup space {
   project
   building
@@ -2003,6 +2028,7 @@ TableGroup payment {
   payment_intent
   provider_event
   payment_gateway_setting
+  payment_claim
 }
 TableGroup ticket {
   ticket

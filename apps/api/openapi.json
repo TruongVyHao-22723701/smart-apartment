@@ -7313,48 +7313,6 @@
         ]
       }
     },
-    "/me/notifications": {
-      "get": {
-        "operationId": "AnnouncementController_mine",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/NotificationListDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Lỗi (application/problem+json, api-contract §3)",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDto"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Lỗi (application/problem+json, api-contract §3)",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDto"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Thông báo chưa đọc của tôi (đánh dấu đã nhận)",
-        "tags": [
-          "ntf"
-        ]
-      }
-    },
     "/me/alerts": {
       "get": {
         "operationId": "AlertController_mine",
@@ -7759,6 +7717,191 @@
           }
         },
         "summary": "Tắt thông báo đẩy trên thiết bị này",
+        "tags": [
+          "ntf"
+        ]
+      }
+    },
+    "/me/notifications": {
+      "get": {
+        "operationId": "UserNotificationController_mine",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Con trỏ trang của thông báo cá nhân",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "unread_only",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationListDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Thông báo của tôi: thông báo chung chưa đọc (đánh dấu đã nhận) và thông báo cá nhân",
+        "tags": [
+          "ntf"
+        ]
+      }
+    },
+    "/me/notifications/unread-count": {
+      "get": {
+        "operationId": "UserNotificationController_unread",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreadCountDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Số thông báo chưa đọc cho biểu tượng chuông (không đổi trạng thái)",
+        "tags": [
+          "ntf"
+        ]
+      }
+    },
+    "/me/notifications/read-all": {
+      "post": {
+        "operationId": "UserNotificationController_readAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadAllResultDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Đánh dấu đã đọc toàn bộ thông báo cá nhân của tôi",
+        "tags": [
+          "ntf"
+        ]
+      }
+    },
+    "/me/notifications/{id}/read": {
+      "post": {
+        "operationId": "UserNotificationController_readOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserNotificationReadDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Đánh dấu đã đọc một thông báo cá nhân của tôi",
         "tags": [
           "ntf"
         ]
@@ -10624,6 +10767,610 @@
           }
         },
         "summary": "Xử lý ngoại lệ: ghi thu vào căn hoặc bỏ qua (có lý do)",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
+    "/units/{id}/payment-claims": {
+      "post": {
+        "operationId": "ClaimController_submit",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitClaimDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentClaimDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Cư dân báo đã chuyển khoản kèm minh chứng (không ghi thu)",
+        "tags": [
+          "pay"
+        ]
+      },
+      "get": {
+        "operationId": "ClaimController_listOwn",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "submitted",
+              "type": "string",
+              "enum": [
+                "submitted",
+                "confirmed",
+                "rejected",
+                "withdrawn",
+                "all"
+              ]
+            }
+          },
+          {
+            "name": "building_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unit_code",
+            "required": false,
+            "in": "query",
+            "description": "Mã căn (không phân biệt hoa thường)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentClaimListDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Lịch sử báo chuyển khoản của căn (cư dân)",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
+    "/payment-claims": {
+      "get": {
+        "operationId": "ClaimController_list",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "submitted",
+              "type": "string",
+              "enum": [
+                "submitted",
+                "confirmed",
+                "rejected",
+                "withdrawn",
+                "all"
+              ]
+            }
+          },
+          {
+            "name": "building_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unit_code",
+            "required": false,
+            "in": "query",
+            "description": "Mã căn (không phân biệt hoa thường)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentClaimListDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Hàng \"Chờ xác nhận\" chuyển khoản do cư dân báo (lọc trạng thái, tòa, mã căn)",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
+    "/payment-claims/{id}": {
+      "get": {
+        "operationId": "ClaimController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentClaimDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Chi tiết một báo chuyển khoản",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
+    "/payment-claims/{id}/confirm": {
+      "post": {
+        "operationId": "ClaimController_confirm",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmClaimDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentClaimDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Xác nhận: ghi thu qua luồng thu tiền chuẩn (phân bổ nợ cũ nhất trước), đóng báo",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
+    "/payment-claims/{id}/reject": {
+      "post": {
+        "operationId": "ClaimController_reject",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectClaimDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentClaimDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Từ chối báo chuyển khoản (bắt buộc lý do, cư dân được báo)",
         "tags": [
           "pay"
         ]
@@ -23437,25 +24184,6 @@
           "read_at"
         ]
       },
-      "NotificationListDto": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AnnouncementDto"
-            }
-          },
-          "unread_count": {
-            "type": "number",
-            "description": "Số thông báo chưa đọc"
-          }
-        },
-        "required": [
-          "items",
-          "unread_count"
-        ]
-      },
       "StaffAlertDto": {
         "type": "object",
         "properties": {
@@ -23655,6 +24383,131 @@
         },
         "required": [
           "endpoint"
+        ]
+      },
+      "UserNotificationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "link": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "read_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "body",
+          "link",
+          "created_at",
+          "read_at"
+        ]
+      },
+      "UserNotificationPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserNotificationDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
+      },
+      "NotificationListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Thông báo chung chưa đọc (cư dân)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnnouncementDto"
+            }
+          },
+          "personal": {
+            "description": "Thông báo cá nhân, mới nhất trước",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserNotificationPageDto"
+              }
+            ]
+          },
+          "unread_count": {
+            "type": "number",
+            "description": "Số chưa đọc: thông báo chung cộng cá nhân"
+          }
+        },
+        "required": [
+          "items",
+          "personal",
+          "unread_count"
+        ]
+      },
+      "UnreadCountDto": {
+        "type": "object",
+        "properties": {
+          "unread_count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "unread_count"
+        ]
+      },
+      "ReadAllResultDto": {
+        "type": "object",
+        "properties": {
+          "updated": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "updated"
+        ]
+      },
+      "UserNotificationReadDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "read_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "read_at"
         ]
       },
       "RecordPaymentDto": {
@@ -25375,6 +26228,211 @@
         },
         "required": [
           "action",
+          "reason"
+        ]
+      },
+      "SubmitClaimDto": {
+        "type": "object",
+        "properties": {
+          "amount_vnd": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 1000000000000
+          },
+          "transferred_on": {
+            "type": "string",
+            "example": "2026-12-05",
+            "description": "Ngày chuyển khoản (không ở tương lai, tối đa 90 ngày trước)"
+          },
+          "evidence_file_id": {
+            "type": "string",
+            "description": "Tệp minh chứng đã tải lên với purpose = evidence"
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Yêu cầu chuyển khoản VietQR của căn (nếu chuyển theo mã QR)"
+          },
+          "bank_reference": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Mã giao dịch ngân hàng"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "amount_vnd",
+          "transferred_on",
+          "evidence_file_id"
+        ]
+      },
+      "PaymentClaimDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "unit_id": {
+            "type": "string"
+          },
+          "unit_code": {
+            "type": "string"
+          },
+          "building_id": {
+            "type": "string"
+          },
+          "intent_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "intent_code": {
+            "type": "string",
+            "nullable": true,
+            "description": "Mã chuyển khoản QR (nếu có)"
+          },
+          "intent_paid": {
+            "type": "boolean",
+            "description": "Mã QR này đã được ghi thu tự động (không xác nhận lần nữa)"
+          },
+          "amount_vnd": {
+            "type": "number"
+          },
+          "transferred_on": {
+            "type": "string"
+          },
+          "bank_reference": {
+            "type": "string",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "evidence_file_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "submitted",
+              "confirmed",
+              "rejected",
+              "withdrawn"
+            ]
+          },
+          "decision_note": {
+            "type": "string",
+            "nullable": true
+          },
+          "decided_at": {
+            "type": "string",
+            "nullable": true
+          },
+          "txn_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "receipt_no": {
+            "type": "string",
+            "nullable": true
+          },
+          "receipt_amount_vnd": {
+            "type": "number",
+            "nullable": true,
+            "description": "Số tiền đã ghi thu (có thể khác số cư dân báo)"
+          },
+          "created_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "unit_id",
+          "unit_code",
+          "building_id",
+          "intent_id",
+          "intent_code",
+          "intent_paid",
+          "amount_vnd",
+          "transferred_on",
+          "bank_reference",
+          "note",
+          "evidence_file_id",
+          "status",
+          "decision_note",
+          "decided_at",
+          "txn_id",
+          "receipt_no",
+          "receipt_amount_vnd",
+          "created_at"
+        ]
+      },
+      "PaymentClaimListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentClaimDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "submitted_total": {
+            "type": "number",
+            "description": "Số báo chuyển khoản đang chờ trong phạm vi người xem"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "submitted_total"
+        ]
+      },
+      "ConfirmClaimDto": {
+        "type": "object",
+        "properties": {
+          "amount_vnd": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 1000000000000
+          },
+          "received_date": {
+            "type": "string",
+            "example": "2026-12-05"
+          },
+          "reference_no": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "confirm_duplicate": {
+            "type": "boolean",
+            "description": "Ghi dù có cảnh báo trùng (FR-PAY-06)"
+          },
+          "duplicate_reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      },
+      "RejectClaimDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
           "reason"
         ]
       },

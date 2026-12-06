@@ -22,6 +22,8 @@ import { PaymentService } from './payment.service';
 import { QueueService } from './queue.service';
 import { ReminderService } from './reminder.service';
 import { StatementService } from './statement.service';
+import { ClaimController } from './claim.controller';
+import { ClaimService } from './claim.service';
 import { GatewayController } from './gateway.controller';
 import { GATEWAY_CONFIG, gatewayConfigFromEnv } from './gateway.config';
 import { GatewayService } from './gateway.service';
@@ -53,6 +55,7 @@ export class PayModule {
         PayerLinkController,
         PeriodCloseController,
         GatewayController,
+        ClaimController,
       ],
       providers: [
         PaymentService,
@@ -73,6 +76,7 @@ export class PayModule {
         LedgerReconciler,
         { provide: DebtSummaryReader, useClass: PgDebtSummaryReader },
         GatewayService,
+        ClaimService,
         { provide: GATEWAY_CONFIG, useFactory: () => gatewayConfigFromEnv() },
       ],
       exports: [

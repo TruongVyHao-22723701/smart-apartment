@@ -5,6 +5,11 @@ import { AlertService } from './alert.service';
 import { AnnouncementService, type NoticeScope } from './announcement.service';
 import type { AlertKind } from './ntf.dto';
 import { PushService } from './push.service';
+import {
+  type NotifyRolesRequest,
+  type NotifyUserRequest,
+  UserNotificationService,
+} from './user-notification.service';
 
 export { noticeScope, type NoticeScope } from './announcement.service';
 
@@ -72,6 +77,16 @@ export abstract class NotificationPort {
    * (D-135). The message holds no ticket text.
    */
   abstract pushTicketUpdate(tx: TxContext, request: TicketUpdateRequest): Promise<void>;
+
+  /**
+   * Personal in-app notification (D-171) to one account, or to the person of a residency in force today.
+   * Returns the number of rows written (0 when there is no account, or it is the actor). `title`/`body`
+   * are shown as is: no other person's PII, no ID numbers (D-022).
+   */
+  abstract notifyUser(tx: TxContext, request: NotifyUserRequest): Promise<number>;
+
+  /** The same message to everybody holding one of `roles` in the building (a work queue got an item). */
+  abstract notifyRoles(tx: TxContext, request: NotifyRolesRequest): Promise<number>;
 }
 
 @Injectable()
@@ -80,6 +95,7 @@ export class NotificationService extends NotificationPort {
     private readonly announcements: AnnouncementService,
     private readonly alerts: AlertService,
     private readonly push: PushService,
+    private readonly personal: UserNotificationService,
   ) {
     super();
   }
@@ -94,5 +110,13 @@ export class NotificationService extends NotificationPort {
 
   pushTicketUpdate(tx: TxContext, request: TicketUpdateRequest): Promise<void> {
     return this.push.queueTicketUpdate(tx, request);
+  }
+
+  notifyUser(tx: TxContext, request: NotifyUserRequest): Promise<number> {
+    return this.personal.notifyUser(tx, request);
+  }
+
+  notifyRoles(tx: TxContext, request: NotifyRolesRequest): Promise<number> {
+    return this.personal.notifyRoles(tx, request);
   }
 }

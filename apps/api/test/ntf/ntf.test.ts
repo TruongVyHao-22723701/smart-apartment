@@ -708,4 +708,65 @@ describe.skipIf(!hasDb)('NTF: notices, delivery, alerts (T08-S04)', { timeout: 1
       ),
     ).rejects.toThrow();
   });
+
+  it('D-171: personal notifications are per account, counted on the bell and marked read', async () => {
+    const port = app.get(NotificationPort);
+    const staff = await newSession('ADMIN_CSKH', { building: buildingB });
+    const message = {
+      kind: 'residency_request',
+      title: 'Yêu cầu cư trú đã được duyệt',
+      body: 'Xem chi tiết hồ sơ của bạn.',
+      link: '/residency-requests',
+    };
+    const residencyOf = async (s: Session) =>
+      String(
+        (await owner.query('SELECT id FROM residency WHERE person_id = $1', [s.personId])).rows[0]
+          .id,
+      );
+    const rid = await residencyOf(resA2);
+    const count = async (s: Session) =>
+      (await get(s, '/me/notifications/unread-count').expect(200)).body.unread_count as number;
+    const before = await count(resA2);
+    const staffBefore = await count(staff);
+
+    expect(await tx((t) => port.notifyUser(t, { ...message, residencyId: rid }))).toBe(1);
+    expect(await tx((t) => port.notifyUser(t, { ...message, userId: staff.userId }))).toBe(1);
+    // Nobody is told about their own action.
+    expect(
+      await tx((t) =>
+        port.notifyUser(t, { ...message, userId: staff.userId, actorUserId: staff.userId }),
+      ),
+    ).toBe(0);
+    expect(await count(resA2)).toBe(before + 1);
+    expect(await count(staff)).toBe(staffBefore + 1);
+
+    // A staff account reads its own list; no building notices, only its rows.
+    const mine = await get(staff, '/me/notifications?unread_only=true').expect(200);
+    expect(mine.body.items).toEqual([]);
+    expect(mine.body.personal.items[0]).toMatchObject({ title: message.title, read_at: null });
+    const id = mine.body.personal.items[0].id as string;
+    // Someone else's row is the same 404 as a missing one.
+    await post(resA2, `/me/notifications/${id}/read`).expect(404);
+    await post(staff, '/me/notifications/999999999/read').expect(404);
+    const read = await post(staff, `/me/notifications/${id}/read`).expect(200);
+    const again = await post(staff, `/me/notifications/${id}/read`).expect(200);
+    expect(again.body.read_at).toBe(read.body.read_at);
+    expect(await count(staff)).toBe(staffBefore);
+
+    const all = await post(resA2, '/me/notifications/read-all').expect(200);
+    expect(all.body.updated).toBeGreaterThanOrEqual(1);
+    const after = await get(resA2, '/me/notifications?unread_only=true').expect(200);
+    expect(after.body.personal.items).toEqual([]);
+
+    // Role fan-out stays inside the building; an outside link is refused by the database.
+    const sent = await tx((t) =>
+      port.notifyRoles(t, { ...message, roles: ['ADMIN_CSKH'], buildingId: buildingB }),
+    );
+    expect(sent).toBeGreaterThanOrEqual(2);
+    const other = await get(hcA, '/me/notifications?unread_only=true').expect(200);
+    expect(other.body.personal.items).toEqual([]);
+    await expect(
+      tx((t) => port.notifyUser(t, { ...message, userId: staff.userId, link: '//evil.test' })),
+    ).rejects.toThrow();
+  });
 });
