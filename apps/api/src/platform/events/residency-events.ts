@@ -26,10 +26,20 @@ export interface HouseholdRequestChangedPayload {
   actorUserId: string;
 }
 
+/** A vehicle request was decided or a vehicle stopped (G1). The resident is told by residency; no plate in the event. */
+export interface VehicleDecidedPayload {
+  vehicleId: string;
+  residencyId: string;
+  status: 'approved' | 'rejected' | 'ended';
+  actorUserId: string;
+  reason?: string;
+}
+
 declare module './event-bus' {
   interface DomainEvents {
     ResidencyRequested: ResidencyRequestedPayload;
     ResidencyDecided: ResidencyDecidedPayload;
     HouseholdRequestChanged: HouseholdRequestChangedPayload;
+    VehicleDecided: VehicleDecidedPayload;
   }
 }

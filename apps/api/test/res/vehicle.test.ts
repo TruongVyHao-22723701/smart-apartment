@@ -324,6 +324,20 @@ describe.skipIf(!hasDb)('RES vehicles and cards (T08-S03)', { timeout: 90_000 },
     const ended = await post(hcA, `/vehicles/${id}/end`, { valid_to: TODAY }).expect(200);
     expect(ended.body).toMatchObject({ status: 'ended', valid_to: TODAY });
     await post(hcA, `/vehicles/${id}/end`, {}).expect(409);
+    // G1: the resident was told of the approval, the refusal and the stop, with no plate in the text.
+    const told = await owner.query(
+      `SELECT title, body FROM user_notification WHERE user_id = $1 AND kind = 'vehicle_decision'`,
+      [res1.userId],
+    );
+    const titles = told.rows.map((r: { title: string }) => r.title);
+    expect(titles).toEqual(
+      expect.arrayContaining([
+        'Đăng ký xe bị từ chối',
+        'Xe của bạn đã được duyệt',
+        'Xe đã ngừng hiệu lực',
+      ]),
+    );
+    expect(JSON.stringify(told.rows)).not.toMatch(/[A-Z0-9]{2,}-?\d{3,}/);
   });
 
   it('FR-RES-13: vehicle counts at the cutoff date, with the day boundaries', async () => {
