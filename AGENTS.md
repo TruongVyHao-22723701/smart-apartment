@@ -117,7 +117,7 @@ to read, open questions). Claude delegates reading a file over ~20 KB (FR matrix
   replacement text before citing.
 
 ## Tooling (run before committing)
-- `git config core.hooksPath .githooks` once per clone: enables `pre-commit` (runs the check below on staged files) and `commit-msg` (enforces the naming rule).
+- `git config core.hooksPath .githooks` once per clone: enables `pre-commit` (runs the check below on staged files), `commit-msg` (enforces the naming rule) and `pre-push` (refuses any push to `main`; push branches with `git push origin HEAD:refs/heads/<branch>`).
 - `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1`: doc lint + decision-log check + secret scan in one command.
 - `python scripts/mdpatch.py FILE SPEC.json`: atomic Markdown edits from a JSON spec (replace, replace_line, insert_after, insert_before, append); `--dry-run` to preview.
 - Build and test (repo root, Node >= 22.22.2, PG via `docker compose up -d`, `npm run env:init` once): `npm ci`; `npm run db:migrate` (roles + migrations), `db:reset` (local/CI only); `npm run db:types` / `db:types:check` (Kysely types; the check fails on drift); `npm run deps:check` (module layers + cross-module tables); `npm test`; `npm run test:authz` (NT-A harness against the L0A-14 fixture in `tests/authz/fixtures`; a missing fixture fails); `npm run openapi` / `api:client` regenerate and `openapi:check` fails when stale; `typecheck`, `lint`, `format:check`, `build`.
