@@ -93,6 +93,14 @@ describe('findPii (last gate)', () => {
 });
 
 describe('contentsAreClean', () => {
+  it("rejects the asker's known name even without an honorific (opus RV-02)", () => {
+    const names = ['Nguyễn Văn An'];
+    expect(contentsAreClean([{ content: 'nguyễn văn an hỏi giờ hồ bơi' }], names)).toBe(false);
+    expect(contentsAreClean([{ content: 'Nguyễn Văn Anh hỏi giờ hồ bơi' }], names)).toBe(true);
+    expect(maskText('Nguyễn Văn An tầng 5 ồn quá', names)).toBe('[TÊN] tầng 5 ồn quá');
+    expect(contentsAreClean([{ content: maskText('Nguyễn Văn An hỏi', names) }], names)).toBe(true);
+  });
+
   it('accepts clean messages and rejects PII in content', () => {
     expect(contentsAreClean([{ content: 'Phí tháng này?' }])).toBe(true);
     expect(contentsAreClean([{ content: 'gọi 0912345678' }])).toBe(false);

@@ -1,46 +1,47 @@
 {
   "meta": {
-    "generated_at": "2026-12-06T04:33:52.062Z",
+    "generated_at": "2026-12-06T08:56:52.637Z",
     "data": "synthetic",
     "corpus_entries": 30,
-    "paraphrases_per_entry": 5,
-    "variants": ["direct", "colloquial", "synonym", "scenario", "keywords"],
-    "refusal_cases": 24,
+    "variants": ["direct", "colloquial", "synonym", "scenario", "keywords", "skewed"],
+    "split": {
+      "dev": "direct + colloquial + synonym (90 câu) + 6 câu ngoài phạm vi: chọn ngưỡng",
+      "test": "scenario + keywords + viết lệch kiểu (100 câu) + 18 câu phải từ chối: chỉ báo cáo"
+    },
+    "calibration": {
+      "split": "dev",
+      "objective": "balanced accuracy = (tỉ lệ trả đúng mục + tỉ lệ từ chối đúng) / 2",
+      "chosen": {
+        "cosine_min": 0.85,
+        "margin": 0,
+        "dev_accuracy": 0.7278
+      },
+      "shipped": {
+        "cosine_min": 0.85,
+        "margin": 0
+      },
+      "grid_points": 186
+    },
     "warning": "Dữ liệu tổng hợp tự soạn: số liệu cho thấy chất lượng tương đối giữa các cách truy xuất, không phải độ chính xác ngoài thực tế."
   },
   "systems": {
     "baseline_keyword": {
       "label": "Hỏi đáp cũ (từ khóa + trích đoạn)",
-      "questions": 150,
-      "recall_at_1": 0.6267,
-      "recall_at_3": 0.8067,
-      "recall_at_5": 0.8533,
-      "mrr": 0.7181,
-      "answered": 43,
-      "correct_source": 41,
-      "source_accuracy": 0.9535,
-      "answer_coverage": 0.2733,
-      "wrong_source": 2,
-      "refusal_cases": 24,
-      "correct_refusals": 24,
+      "questions": 100,
+      "recall_at_1": 0.62,
+      "recall_at_3": 0.79,
+      "recall_at_5": 0.85,
+      "mrr": 0.7123,
+      "answered": 18,
+      "correct_source": 17,
+      "source_accuracy": 0.9444,
+      "answer_coverage": 0.17,
+      "wrong_source": 1,
+      "refusal_cases": 18,
+      "correct_refusals": 18,
       "refusal_accuracy": 1,
       "answered_when_should_refuse": 0,
       "by_variant": {
-        "direct": {
-          "n": 30,
-          "recall_at_5": 1,
-          "answer_coverage": 0.7
-        },
-        "colloquial": {
-          "n": 30,
-          "recall_at_5": 0.8333,
-          "answer_coverage": 0
-        },
-        "synonym": {
-          "n": 30,
-          "recall_at_5": 0.7,
-          "answer_coverage": 0.1
-        },
         "scenario": {
           "n": 30,
           "recall_at_5": 0.8333,
@@ -50,41 +51,64 @@
           "n": 30,
           "recall_at_5": 0.9,
           "answer_coverage": 0.5667
+        },
+        "skewed": {
+          "n": 40,
+          "recall_at_5": 0.825,
+          "answer_coverage": 0
+        }
+      },
+      "dev": {
+        "questions": 90,
+        "recall_at_1": 0.6333,
+        "recall_at_3": 0.8111,
+        "recall_at_5": 0.8444,
+        "mrr": 0.7183,
+        "answered": 25,
+        "correct_source": 24,
+        "source_accuracy": 0.96,
+        "answer_coverage": 0.2667,
+        "wrong_source": 1,
+        "refusal_cases": 6,
+        "correct_refusals": 6,
+        "refusal_accuracy": 1,
+        "answered_when_should_refuse": 0,
+        "by_variant": {
+          "direct": {
+            "n": 30,
+            "recall_at_5": 1,
+            "answer_coverage": 0.7
+          },
+          "colloquial": {
+            "n": 30,
+            "recall_at_5": 0.8333,
+            "answer_coverage": 0
+          },
+          "synonym": {
+            "n": 30,
+            "recall_at_5": 0.7,
+            "answer_coverage": 0.1
+          }
         }
       }
     },
     "hybrid_bm25": {
-      "label": "Truy xuất cục bộ BM25 + RRF (không nhúng)",
-      "questions": 150,
-      "recall_at_1": 0.7133,
-      "recall_at_3": 0.8667,
-      "recall_at_5": 0.9067,
-      "mrr": 0.7919,
-      "answered": 84,
-      "correct_source": 74,
-      "source_accuracy": 0.881,
-      "answer_coverage": 0.4933,
-      "wrong_source": 10,
-      "refusal_cases": 24,
-      "correct_refusals": 23,
-      "refusal_accuracy": 0.9583,
+      "label": "BM25 + luật từ khóa (không nhúng)",
+      "questions": 100,
+      "recall_at_1": 0.69,
+      "recall_at_3": 0.84,
+      "recall_at_5": 0.9,
+      "mrr": 0.77,
+      "answered": 42,
+      "correct_source": 38,
+      "source_accuracy": 0.9048,
+      "answer_coverage": 0.38,
+      "wrong_source": 4,
+      "refusal_cases": 18,
+      "correct_refusals": 17,
+      "refusal_accuracy": 0.9444,
       "answered_when_should_refuse": 1,
       "by_variant": {
-        "direct": {
-          "n": 30,
-          "recall_at_5": 1,
-          "answer_coverage": 0.9
-        },
-        "colloquial": {
-          "n": 30,
-          "recall_at_5": 0.9,
-          "answer_coverage": 0.4667
-        },
-        "synonym": {
-          "n": 30,
-          "recall_at_5": 0.7667,
-          "answer_coverage": 0.2
-        },
         "scenario": {
           "n": 30,
           "recall_at_5": 0.9,
@@ -94,18 +118,118 @@
           "n": 30,
           "recall_at_5": 0.9667,
           "answer_coverage": 0.7667
+        },
+        "skewed": {
+          "n": 40,
+          "recall_at_5": 0.85,
+          "answer_coverage": 0.275
+        }
+      },
+      "dev": {
+        "questions": 90,
+        "recall_at_1": 0.7222,
+        "recall_at_3": 0.8667,
+        "recall_at_5": 0.8889,
+        "mrr": 0.792,
+        "answered": 53,
+        "correct_source": 47,
+        "source_accuracy": 0.8868,
+        "answer_coverage": 0.5222,
+        "wrong_source": 6,
+        "refusal_cases": 6,
+        "correct_refusals": 6,
+        "refusal_accuracy": 1,
+        "answered_when_should_refuse": 0,
+        "by_variant": {
+          "direct": {
+            "n": 30,
+            "recall_at_5": 1,
+            "answer_coverage": 0.9
+          },
+          "colloquial": {
+            "n": 30,
+            "recall_at_5": 0.9,
+            "answer_coverage": 0.4667
+          },
+          "synonym": {
+            "n": 30,
+            "recall_at_5": 0.7667,
+            "answer_coverage": 0.2
+          }
         }
       }
     },
     "hybrid_bm25_e5": {
-      "label": "Truy xuất cục bộ BM25 + e5 + RRF",
-      "status": "NOT RUN",
-      "reason": "Không có tệp mô hình e5 trên máy chạy đánh giá (node scripts/ml/fetch-e5.mjs); chạy lại có mô hình để có số."
+      "label": "BM25 + e5 (cổng ngữ nghĩa) + ý định học",
+      "questions": 100,
+      "recall_at_1": 0.82,
+      "recall_at_3": 0.99,
+      "recall_at_5": 0.99,
+      "mrr": 0.8983,
+      "answered": 66,
+      "correct_source": 60,
+      "source_accuracy": 0.9091,
+      "answer_coverage": 0.6,
+      "wrong_source": 6,
+      "refusal_cases": 18,
+      "correct_refusals": 16,
+      "refusal_accuracy": 0.8889,
+      "answered_when_should_refuse": 2,
+      "by_variant": {
+        "scenario": {
+          "n": 30,
+          "recall_at_5": 1,
+          "answer_coverage": 0.4
+        },
+        "keywords": {
+          "n": 30,
+          "recall_at_5": 1,
+          "answer_coverage": 0.8333
+        },
+        "skewed": {
+          "n": 40,
+          "recall_at_5": 0.975,
+          "answer_coverage": 0.575
+        }
+      },
+      "dev": {
+        "questions": 90,
+        "recall_at_1": 0.7667,
+        "recall_at_3": 0.8333,
+        "recall_at_5": 0.8889,
+        "mrr": 0.8067,
+        "answered": 41,
+        "correct_source": 41,
+        "source_accuracy": 1,
+        "answer_coverage": 0.4556,
+        "wrong_source": 0,
+        "refusal_cases": 6,
+        "correct_refusals": 6,
+        "refusal_accuracy": 1,
+        "answered_when_should_refuse": 0,
+        "by_variant": {
+          "direct": {
+            "n": 30,
+            "recall_at_5": 1,
+            "answer_coverage": 0.8333
+          },
+          "colloquial": {
+            "n": 30,
+            "recall_at_5": 0.8,
+            "answer_coverage": 0
+          },
+          "synonym": {
+            "n": 30,
+            "recall_at_5": 0.8667,
+            "answer_coverage": 0.5333
+          }
+        }
+      }
     },
     "llm_gemini": {
-      "label": "Có LLM ngoài (Gemini, đã che dữ liệu cá nhân)",
+      "label": "BM25 + e5 + ý định học + Gemini",
       "status": "NOT RUN",
-      "reason": "Không có khóa API trong môi trường đánh giá và LLM ngoài mặc định tắt; cần người dùng bật và cấp khóa (trần 200 lượt/ngày)."
+      "reason": "Mọi lượt gọi Gemini (68) đều lỗi (hết hạn mức / HTTP 429): chưa có số, chạy lại ASSISTANT_EVAL_LLM=1 khi còn hạn mức."
     }
   }
 }

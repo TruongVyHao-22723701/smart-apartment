@@ -11,6 +11,15 @@ import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/app.setup';
 import { type AuthConfig, hashPassword } from '../../src/auth';
 import { AiRunGate } from '../../src/modules/ai/control';
+import { EmbeddingPort } from '../../src/modules/ai/embedding';
+import { fold } from '../../src/modules/ai/kb/retrieval';
+import {
+  IntentClassifier,
+  type IntentResult,
+} from '../../src/modules/ai/assistant/intent/intent.classifier';
+import { INTENT_LABELS, type IntentLabel } from '../../src/modules/ai/assistant/intent/labels';
+import { IntentLearning } from '../../src/modules/ai/assistant/intent/intent-learning.service';
+import { INTENT_WEIGHTS } from '../../src/modules/ai/assistant/intent/intent-weights';
 import { LlmBudget } from '../../src/modules/ai/assistant/llm/llm.budget';
 import {
   type ChatMessage,
@@ -60,6 +69,80 @@ const gate = {
   },
   externalLlmOn(): Promise<boolean> {
     return Promise.resolve(this.llm);
+  },
+};
+
+/**
+ * CI has no e5 model file: a deterministic bag-of-words embedding stands in for it (test only), with its own cosine
+ * floor. The run-time code path (semantic retrieval gate, stored vectors) is the same.
+ */
+const DIM = 512;
+const STOP = new Set([
+  'la',
+  'va',
+  'cua',
+  'thi',
+  'co',
+  'khong',
+  'nao',
+  'bao',
+  'nhieu',
+  'o',
+  'tai',
+  'vao',
+]);
+class BagEmbedding extends EmbeddingPort {
+  readonly model = { name: 'bag', version: 'bag-test-1', dim: DIM, cosineFloor: 0.45 };
+  available(): boolean {
+    return true;
+  }
+  embed(texts: readonly string[]): Promise<Float32Array[]> {
+    return Promise.resolve(
+      texts.map((t) => {
+        const v = new Float32Array(DIM);
+        for (const w of fold(t).match(/[a-z0-9]+/g) ?? []) {
+          if (w.length < 2 || STOP.has(w)) continue;
+          let h = 0;
+          for (const ch of w) h = (h * 31 + ch.charCodeAt(0)) % DIM;
+          v[h] = v[h]! + 1;
+        }
+        const n = Math.hypot(...v) || 1;
+        return v.map((x) => x / n);
+      }),
+    );
+  }
+}
+
+/** The learned classifier needs e5; in CI a fixed mapping stands in (test only), returning one-hot probabilities. */
+const intentOf = (text: string): IntentLabel => {
+  const q = fold(text);
+  if (/khoi kien|phap ly/.test(q)) return 'legal';
+  if (/can khac|hang xom/.test(q)) return 'other_people';
+  if (/^xin chao/.test(q)) return 'smalltalk';
+  if (/thoi tiet/.test(q)) return 'out_of_scope';
+  if (/no cua toi|cong no cua toi/.test(q)) return 'my_debt';
+  if (/phan anh cua toi/.test(q)) return 'my_tickets';
+  return 'rule_question';
+};
+const intents = {
+  available: () => true,
+  used: { examples: 0, weights: undefined as unknown },
+  use(state: { weights?: unknown; examples?: readonly unknown[] }) {
+    if (state.weights) this.used.weights = state.weights;
+    if (state.examples) this.used.examples = state.examples.length;
+  },
+  get current() {
+    return { weights: INTENT_WEIGHTS, examples: this.used.examples };
+  },
+  classify(text: string): Promise<IntentResult> {
+    const label = intentOf(text);
+    return Promise.resolve({
+      label,
+      confidence: 1,
+      probs: INTENT_LABELS.map((l) => (l === label ? 1 : 0)),
+      vector: new Float32Array(DIM),
+      source: 'lr',
+    });
   },
 };
 
@@ -201,6 +284,10 @@ describe.skipIf(!hasDb)('D-173 assistant (real PostgreSQL)', { timeout: 120_000 
       .useValue(llm)
       .overrideProvider(LlmSettings)
       .useValue(settings)
+      .overrideProvider(EmbeddingPort)
+      .useValue(new BagEmbedding())
+      .overrideProvider(IntentClassifier)
+      .useValue(intents)
       .overrideProvider(RATE_LIMIT_CONFIG)
       .useValue(
         rateLimitConfigFromEnv({
@@ -292,6 +379,8 @@ describe.skipIf(!hasDb)('D-173 assistant (real PostgreSQL)', { timeout: 120_000 
       expect(a.answer.outcome, q).toBe('refused');
     }
     expect(llm.sent).toHaveLength(0);
+    const off = (await ask(res1, 'Thời tiết ngày mai thế nào').expect(200)).body;
+    expect(off.answer.outcome).toBe('refused');
     gate.llm = false;
   });
 
@@ -331,6 +420,29 @@ describe.skipIf(!hasDb)('D-173 assistant (real PostgreSQL)', { timeout: 120_000 
     expect(a.question.content).not.toContain('Nguyễn Văn An');
     // The assistant message of the first step went back untouched, with the provider's extra field.
     expect(JSON.stringify(llm.sent[1])).toContain('thought_signature');
+    gate.llm = false;
+  });
+
+  it("LLM branch: the asker's own name is masked without an honorific (opus RV-02)", async () => {
+    // Letters only, so the identity gate (unit-code shapes) cannot refuse the question before the LLM.
+    const name = 'Phạm Thị Hoa Lan';
+    const { person_id } = await db
+      .selectFrom('user_account')
+      .select('person_id')
+      .where('id', '=', res1.userId)
+      .executeTakeFirstOrThrow();
+    await owner.query('UPDATE person SET full_name = $1 WHERE id = $2', [name, person_id]);
+    gate.llm = true;
+    llm.sent = [];
+    llm.script = [
+      () => ({ message: { role: 'assistant', content: 'Hồ bơi mở cửa từ 6 giờ [1].' } }),
+    ];
+    const a = (await ask(res1, `${name} hỏi hồ bơi mở cửa mấy giờ ${tag}`).expect(200)).body;
+    expect(llm.sent.length).toBeGreaterThan(0);
+    expect(JSON.stringify(llm.sent)).not.toContain(name);
+    expect(JSON.stringify(llm.sent)).toContain('[TÊN]');
+    expect(a.question.content).not.toContain(name);
+    expect(a.question.content).toContain('[TÊN]');
     gate.llm = false;
   });
 
@@ -427,6 +539,74 @@ describe.skipIf(!hasDb)('D-173 assistant (real PostgreSQL)', { timeout: 120_000 
     expect(again.answer.citations[0]).toMatchObject({ ref_id: created.id });
   });
 
+  it('D-178 C: management corrects an intent from the queue, the system admin retrains with before/after scores', async () => {
+    const sysadmin = await newSession('SYSADMIN', buildingA);
+    // No identifier: the identity gate answers those before the classifier runs (the masking test is above).
+    const q = `Thang máy tầng hầm hỏng thì báo ai ${tag}`;
+    const a = (await ask(res1, q).expect(200)).body;
+    await send('post', res1, `/assistant/messages/${a.answer.id}/feedback`, {
+      value: 'down',
+    }).expect(200);
+    const item = (
+      (await get(hc, '/assistant/feedback-queue').expect(200)).body.items as {
+        message_id: string;
+        intent: string | null;
+        corrected_intent: string | null;
+      }[]
+    ).find((i) => i.message_id === a.answer.id);
+    expect(item).toMatchObject({ intent: 'rule_question', corrected_intent: null });
+
+    const path = `/assistant/feedback-queue/${a.answer.id}/intent`;
+    await send('post', res1, path, { label: 'my_tickets' }).expect(403);
+    await send('post', sysadmin, path, { label: 'my_tickets' }).expect(403);
+    await send('post', hc, path, { label: 'not_a_label' }).expect(400);
+    await send('post', hc, path, { label: 'my_tickets' }).expect(201);
+    await send('post', bql, path, { label: 'legal' }).expect(409);
+    // A refused legal question cannot be relabelled into an answered one (opus RV-03).
+    const refusedQ = (await ask(res1, `Tư vấn pháp lý khởi kiện giúp tôi ${tag}`).expect(200)).body;
+    await send('post', res1, `/assistant/messages/${refusedQ.answer.id}/feedback`, {
+      value: 'down',
+    }).expect(200);
+    await send('post', hc, `/assistant/feedback-queue/${refusedQ.answer.id}/intent`, {
+      label: 'rule_question',
+    }).expect(422);
+    const tool = (await ask(res1, 'Nợ của tôi còn bao nhiêu?').expect(200)).body;
+    await send('post', res1, `/assistant/messages/${tool.answer.id}/feedback`, {
+      value: 'down',
+    }).expect(200);
+    // Answers built from personal data never reach the queue, so they cannot be corrected either (D-022).
+    await send('post', hc, `/assistant/feedback-queue/${tool.answer.id}/intent`, {
+      label: 'legal',
+    }).expect(404);
+
+    const stored = await db
+      .selectFrom('assistant_intent_example')
+      .select(['text', 'label', 'predicted'])
+      .where('message_id', '=', a.answer.id)
+      .executeTakeFirstOrThrow();
+    expect(stored).toMatchObject({ label: 'my_tickets', predicted: 'rule_question' });
+    expect(stored.text).toContain(tag);
+    const queued = (
+      (await get(hc, '/assistant/feedback-queue').expect(200)).body.items as {
+        message_id: string;
+        corrected_intent: string | null;
+      }[]
+    ).find((i) => i.message_id === a.answer.id);
+    expect(queued?.corrected_intent).toBe('my_tickets');
+
+    await get(hc, '/ai/intent-model').expect(403);
+    await send('post', bql, '/ai/intent-model/retrain', {}).expect(403);
+    const started = (await send('post', sysadmin, '/ai/intent-model/retrain', {}).expect(202)).body;
+    expect(started.status).toBe('training');
+    await app.get(IntentLearning).settled();
+    const model = (await get(sysadmin, '/ai/intent-model').expect(200)).body;
+    expect(model).toMatchObject({ source: 'retrained', status: 'idle', error: null });
+    expect(model.examples_used).toBeGreaterThanOrEqual(1);
+    expect(model.before.accuracy).toBeGreaterThanOrEqual(0);
+    expect(model.after.accuracy).toBeGreaterThan(0);
+    expect(intents.used.weights).toBeDefined();
+  }, 120_000);
+
   it('Kill switch stops the assistant', async () => {
     gate.state = 'stopped';
     await ask(res1, 'xin chào').expect(403);
@@ -439,6 +619,10 @@ describe.skipIf(!hasDb)('D-173 assistant (real PostgreSQL)', { timeout: 120_000 
         `2090-0${1 + Math.floor(Math.random() * 8)}-1${Math.floor(Math.random() * 9)}T03:00:00Z`,
       ),
     );
+    // A reused local database may already hold this random day from an earlier run.
+    await owner.query(`DELETE FROM ai_llm_call_day WHERE day = $1::date`, [
+      day.now().toISOString().slice(0, 10),
+    ]);
     const budget = new LlmBudget({ dailyCap: 3 } as LlmSettings, app.get(TxRunner), day);
     const taken = await Promise.all(Array.from({ length: 8 }, () => budget.take()));
     expect(taken.filter(Boolean)).toHaveLength(3);

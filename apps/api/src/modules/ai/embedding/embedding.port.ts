@@ -15,6 +15,8 @@ export interface EmbeddingModelInfo {
   /** Recorded with any stored vector or suggestion: a different version means re-embedding. */
   version: string;
   dim: number;
+  /** Cosine at or above which two texts count as the same topic for this model (retrieval gate); e5 uses the default. */
+  cosineFloor?: number;
 }
 
 export abstract class EmbeddingPort {
