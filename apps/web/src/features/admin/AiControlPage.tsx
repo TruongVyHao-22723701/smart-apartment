@@ -167,7 +167,7 @@ export function AiControlPage() {
             <>
               <section aria-labelledby="kill-title" className="space-y-4 border-y border-line py-5">
                 <h2 id="kill-title" className="text-2xl">
-                  Tạm dừng AI: {state.kill_switch ? 'ĐANG TẠM DỪNG' : 'KHÔNG TẠM DỪNG'}
+                  Trạng thái AI: {state.kill_switch ? 'ĐANG TẠM DỪNG' : 'ĐANG HOẠT ĐỘNG'}
                 </h2>
                 <p>
                   {state.kill_switch

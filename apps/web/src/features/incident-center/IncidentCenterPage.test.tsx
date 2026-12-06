@@ -101,6 +101,32 @@ describe('incident center board', () => {
     );
   });
 
+  it('emergency report shows "Khẩn cấp" and a link instead of AI actions', async () => {
+    as('ADMIN_CSKH');
+    const emergency = {
+      ...board.items[0]!,
+      kind: 'single',
+      key: 't9',
+      cluster_id: null,
+      ai_priority: 'normal',
+      reasons: ['Báo khẩn cấp: xử lý ngoài AI'],
+      tickets: [{ ...ticket('41', 'A-0301'), emergency: true }],
+    };
+    mocked.get.mockImplementation(async (path: string) =>
+      path === '/ai/incident-center/board'
+        ? { data: { ...board, items: [emergency] } }
+        : { data: { items: [] } },
+    );
+    renderPage();
+    expect(await screen.findByText('Khẩn cấp')).toBeTruthy();
+    expect(screen.queryByText('Bình thường')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Chấp nhận gợi ý/ })).toBeNull();
+    expect(screen.queryByLabelText(/Sửa nhóm phản ánh #41/)).toBeNull();
+    expect(screen.getByText(/xử lý ngoài AI: mở phản ánh để tiếp nhận/)).toBeTruthy();
+    const open = screen.getByRole('link', { name: 'Mở phản ánh để xử lý' });
+    expect(open.getAttribute('href')).toBe('/tickets/41');
+  });
+
   it('BQL head sees the board without actions; other roles are turned away', async () => {
     as('BQL_HEAD');
     renderPage();

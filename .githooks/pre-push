@@ -1,0 +1,18 @@
+#!/bin/sh
+# Refuses any push that would update main on the remote: work goes through a branch and a PR (AGENTS.md).
+# Guards the repo's push.default=upstream trap: a branch cut from origin/main tracks main, so
+# `git push origin <branch>` updates main, and an admin account bypasses the branch protection.
+# Push branches with an explicit refspec: git push origin HEAD:refs/heads/claude/<topic>
+# Bypass only on purpose (the user's own release step): git push --no-verify
+remote="$1"
+status=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$remote_ref" in
+    refs/heads/main)
+      echo "pre-push: refused, this push would update main on $remote (from $local_ref)." >&2
+      echo "pre-push: push your branch instead: git push origin HEAD:refs/heads/<branch>" >&2
+      status=1
+      ;;
+  esac
+done
+exit $status
