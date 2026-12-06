@@ -261,6 +261,15 @@ describe.skipIf(!hasDb)('RES household declaration (D-171)', { timeout: 120_000 
       [id],
     );
     expect(JSON.stringify(audit.rows)).not.toContain(child.national_id);
+    // Approval creates / completes persons: each leaves a person audit row without the personal values.
+    const people = await owner.query(
+      `SELECT action, after_data FROM audit_log WHERE object_type = 'person' AND correlation_id IS NOT NULL
+       AND action IN ('person.create', 'person.update') ORDER BY id DESC LIMIT 4`,
+    );
+    expect(people.rows.map((r: { action: string }) => r.action)).toEqual(
+      expect.arrayContaining(['person.create', 'person.update']),
+    );
+    expect(JSON.stringify(people.rows)).not.toContain(child.national_id);
   });
 
   it('a rejection needs a reason, which the declarant sees', async () => {

@@ -490,7 +490,7 @@ export class HouseholdService {
     await tx.db.selectFrom('unit').select('id').where('id', '=', unitId).forUpdate().execute();
     const members = (await this.members(tx, [String(request.id)])).get(String(request.id)) ?? [];
     for (const m of members) {
-      const personId = await this.upsertPerson(tx, request, m);
+      const personId = await this.upsertPerson(tx, actor, request, m, req);
       let residencyId: string | null = null;
       if (m.relation !== 'self') {
         const existing = await tx.db
@@ -553,7 +553,13 @@ export class HouseholdService {
    * `self` completes the declarant's own person. Another member is matched by citizen id: the name and
    * birth date on file must agree (else 409, staff sort it out), and only empty columns are filled.
    */
-  private async upsertPerson(tx: TxContext, request: RequestRow, m: MemberRow): Promise<string> {
+  private async upsertPerson(
+    tx: TxContext,
+    actor: Actor,
+    request: RequestRow,
+    m: MemberRow,
+    req: RequestInfo,
+  ): Promise<string> {
     const profile = {
       birth_date: m.birth_date,
       gender: m.gender,
@@ -562,11 +568,27 @@ export class HouseholdService {
     };
     if (m.relation === 'self') {
       const id = String(request.requester_person_id);
+      const before = await tx.db
+        .selectFrom('person')
+        .select([
+          'full_name',
+          'gender',
+          'hometown',
+          'national_id',
+          dateText('birth_date').as('birth_date'),
+        ])
+        .where('id', '=', id)
+        .forUpdate()
+        .executeTakeFirst();
       await tx.db
         .updateTable('person')
         .set({ full_name: m.full_name, ...profile })
         .where('id', '=', id)
         .execute();
+      await this.recordPerson(tx, actor, req, 'person.update', id, before, {
+        full_name: m.full_name,
+        ...profile,
+      });
       return id;
     }
     const found = await tx.db
@@ -581,6 +603,10 @@ export class HouseholdService {
         .values({ full_name: m.full_name, ...profile, created_by: String(request.created_by) })
         .returning('id')
         .executeTakeFirstOrThrow();
+      await this.recordPerson(tx, actor, req, 'person.create', String(created.id), undefined, {
+        full_name: m.full_name,
+        ...profile,
+      });
       return String(created.id);
     }
     if (
@@ -593,16 +619,44 @@ export class HouseholdService {
         'NATIONAL_ID_MISMATCH',
       );
     }
-    await tx.db
-      .updateTable('person')
-      .set({
-        birth_date: found.birth_date ?? m.birth_date,
-        gender: found.gender ?? m.gender,
-        hometown: found.hometown ?? m.hometown,
-      })
-      .where('id', '=', found.id)
-      .execute();
+    const filled = {
+      birth_date: found.birth_date ?? m.birth_date,
+      gender: found.gender ?? m.gender,
+      hometown: found.hometown ?? m.hometown,
+    };
+    await tx.db.updateTable('person').set(filled).where('id', '=', found.id).execute();
+    await this.recordPerson(
+      tx,
+      actor,
+      req,
+      'person.update',
+      String(found.id),
+      { birth_date: found.birth_date, gender: found.gender, hometown: found.hometown },
+      filled,
+    );
     return String(found.id);
+  }
+
+  /** Same audit shape as the person service: personal fields keep only that they changed. */
+  private recordPerson(
+    tx: TxContext,
+    actor: Actor,
+    req: RequestInfo,
+    action: 'person.create' | 'person.update',
+    id: string,
+    before: Record<string, unknown> | undefined,
+    after: Record<string, unknown>,
+  ): Promise<void> {
+    return this.audit.record(tx, {
+      actorUserId: actor.userId,
+      action,
+      objectType: 'person',
+      objectId: id,
+      before,
+      after,
+      pii: ['full_name', 'birth_date', 'gender', 'national_id', 'hometown'],
+      correlationId: req.requestId,
+    });
   }
 
   private checkMembers(members: readonly HouseholdMemberInput[], today: string): void {
