@@ -5,6 +5,7 @@ Thêm dòng mới ở đầu mục 1 khi kết thúc task; `STATE.md` chỉ gi�
 
 ## 1. Nhật ký
 
+- 06/12/2026: Dự báo nước (commit `a57a6d07`, `2d640320`, lỡ đẩy thẳng `main`, người dùng chọn giữ): kỳ mặc định = kỳ chốt mới nhất có chỉ số (kỳ 2026-12 chốt rỗng làm cả bảng "Chưa có chỉ số"), chọn kỳ, mã căn thật, chữ thường thay mô hình/z/luật A3; rà bỏ thuật ngữ kỹ thuật trên ~20 trang web.
 - 06/12/2026: F6 flagship (`claude/flagship-leak-check`): nút "Tạo phiếu kiểm tra rò rỉ" trên Dự báo nước, quyền hẹp `ticket.create_leak_check` cho BQL_HEAD (D-181), test service + web + fixture NT-A; opus review không High/Medium.
 - 06/12/2026: F4 phần 2 flagship (`claude/flagship-retrain`): nút "Học lại" cho QTHT trên trang Đánh giá mô hình (leave-one-out hồi quy vs hồi quy + kNN trên lần sửa của CSKH), lưu `ai_triage_retrain_run`, audit, dùng quyền có sẵn `ai.control.flags_write`.
 - 06/12/2026: F5 flagship (`claude/flagship-notices`): cư dân trong cụm sự cố nhận một thông báo trong app mỗi giai đoạn (phân công, đóng cụm), hook `TicketHooks.statusChanged`, chống lặp bằng `ai_incident_cluster_notice`.
