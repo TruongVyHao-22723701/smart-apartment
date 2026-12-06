@@ -54,16 +54,18 @@ type Step =
 const unresolved = (error: unknown) => !(error instanceof ApiProblem) || error.status >= 500;
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function readGate(): string {
+// LC-08: the key carries the account, so guard B signing in on guard A's tab never starts on A's gate.
+const gateKey = (userId: string) => `${GATE_KEY}.${userId}`;
+function readGate(userId: string): string {
   try {
-    return sessionStorage.getItem(GATE_KEY) ?? '';
+    return sessionStorage.getItem(gateKey(userId)) ?? '';
   } catch {
     return '';
   }
 }
-function rememberGate(id: string) {
+function rememberGate(userId: string, id: string) {
   try {
-    sessionStorage.setItem(GATE_KEY, id);
+    sessionStorage.setItem(gateKey(userId), id);
   } catch {
     /* the choice is only a convenience */
   }
@@ -90,13 +92,13 @@ export function GateScanPage() {
       </main>
     );
   }
-  return <Scan key={user?.id} />;
+  return <Scan key={user?.id} userId={user?.id ?? ''} />;
 }
 
-function Scan() {
+function Scan({ userId }: { userId: string }) {
   const api = useMemo(() => createSessionApi(() => window.location.assign('/login')), []);
   const [gates, setGates] = useState<Gate[] | null>(null);
-  const [gateId, setGateId] = useState(readGate);
+  const [gateId, setGateId] = useState(() => readGate(userId));
   const [direction, setDirection] = useState<Direction>('in');
   const [step, setStep] = useState<Step>({ kind: 'scan' });
   const [problem, setProblem] = useState<UiProblem | null>(null);
@@ -259,7 +261,7 @@ function Scan() {
             disabled={busy || step.kind !== 'scan'}
             onChange={(e) => {
               setGateId(e.target.value);
-              rememberGate(e.target.value);
+              rememberGate(userId, e.target.value);
             }}
           >
             <option value="">Chọn cổng</option>

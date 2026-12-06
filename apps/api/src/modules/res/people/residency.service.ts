@@ -365,6 +365,7 @@ export class ResidencyService {
           .set({ status: 'active', approved_by: actor.userId, approved_at: this.clock.now() })
           .where('id', '=', id)
           .execute();
+        await this.syncOccupancy(tx, before.unit_id);
       }
       const after = await this.load(tx, id);
       await this.audit.record(tx, {
@@ -394,6 +395,24 @@ export class ResidencyService {
       return after;
     });
     return view(row, true);
+  }
+
+  /**
+   * LC-04: `unit.occupancy_status` follows the relations: `occupied` while the unit has an active relation,
+   * `vacant` once none is left. `renovating` is set by hand and is never overwritten here. Runs in the
+   * caller's transaction, right after the relation changed state.
+   */
+  async syncOccupancy(tx: TxContext, unitId: string): Promise<void> {
+    await tx.db
+      .updateTable('unit')
+      .set({
+        occupancy_status: sql<string>`case when exists (
+          select 1 from residency r where r.unit_id = ${unitId} and r.status = 'active'
+        ) then 'occupied' else 'vacant' end`,
+      })
+      .where('id', '=', unitId)
+      .where('occupancy_status', '<>', 'renovating')
+      .execute();
   }
 
   /**

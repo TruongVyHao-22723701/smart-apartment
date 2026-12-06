@@ -273,6 +273,14 @@ describe.skipIf(!hasDb)('RES ending a relation (T08-S01-3)', { timeout: 60_000 }
       },
     ]);
     expect(await applyJobs(id)).toEqual([]); // nothing left for a job
+    // LC-04: the unit is vacant again unless another relation is still active there.
+    const occ = await owner.query(
+      `SELECT u.occupancy_status,
+              EXISTS (SELECT 1 FROM residency r WHERE r.unit_id = u.id AND r.status = 'active') AS busy
+         FROM unit u WHERE u.id = $1`,
+      [unitA1],
+    );
+    expect(occ.rows[0].occupancy_status).toBe(occ.rows[0].busy ? 'occupied' : 'vacant');
     const [audit] = await audits(id, 'residency.end');
     expect(audit.actor_user_id).toBe(bql.userId);
     expect(audit.reason).toBe('Khách báo trả nhà muộn');
