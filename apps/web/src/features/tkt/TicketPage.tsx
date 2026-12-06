@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import type { components } from '../../api/schema';
 import { ProblemNotice, problemOf, type UiProblem } from '../../app/problems';
 import {
@@ -61,6 +61,7 @@ export function TicketPage() {
 function Tickets({ roles, units }: { roles: string[]; units: string[] }) {
   const api = useMemo(() => createSessionApi(() => window.location.assign('/login')), []);
   const { id: selected } = useParams();
+  const navigate = useNavigate();
   const can = (...wanted: string[]) => roles.some((r) => wanted.includes(r));
   const resident = can('RESIDENT');
   const head = can('BQL_HEAD');
@@ -142,6 +143,20 @@ function Tickets({ roles, units }: { roles: string[]; units: string[] }) {
     : can('TECH') && !desk && !head
       ? 'Việc được giao'
       : 'Phản ánh sự cố';
+  // One ticket has its own page: the detail is never hidden under the list (audit #6).
+  if (selected) {
+    return (
+      <main className="mx-auto max-w-3xl space-y-6 p-4 lg:p-8">
+        <Link
+          to="/tickets"
+          className="kicker inline-flex min-h-12 items-center underline-offset-4 hover:underline"
+        >
+          Về danh sách
+        </Link>
+        <TicketDetail key={selected} api={api} id={selected} roles={roles} onChanged={reload} />
+      </main>
+    );
+  }
   return (
     <main className="mx-auto max-w-5xl space-y-6 p-4 lg:p-8">
       <Link
@@ -203,6 +218,7 @@ function Tickets({ roles, units }: { roles: string[]; units: string[] }) {
             caption="Danh sách phản ánh"
             rows={items}
             rowKey={(t) => t.id}
+            onRowClick={(t) => void navigate(`/tickets/${t.id}`)}
             columns={[
               {
                 key: 'id',
@@ -238,9 +254,6 @@ function Tickets({ roles, units }: { roles: string[]; units: string[] }) {
           <LoadMore nextCursor={next} loading={loadingMore} onLoad={() => void more()} />
         </DataRegion>
       </section>
-      {selected && (
-        <TicketDetail key={selected} api={api} id={selected} roles={roles} onChanged={reload} />
-      )}
       {head && <ReportPanel api={api} />}
     </main>
   );
