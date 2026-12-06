@@ -180,6 +180,9 @@ function menuFor(
         ...(is(role, 'BQL_HEAD', 'BQT_REP', 'SYSADMIN')
           ? [{ to: '/audit-logs', label: 'Nhật ký thao tác' }]
           : []),
+        ...(is(role, 'BQL_HEAD', 'ADMIN_CSKH', 'SYSADMIN')
+          ? [{ to: '/model-evaluation', label: 'Đánh giá mô hình' }]
+          : []),
       ],
     },
     {
