@@ -2126,8 +2126,34 @@ Table assistant_message {
   feedback varchar(4) [note: 'up, down']
   feedback_at timestamptz
   resolved_knowledge_id bigint
+  intent varchar(20) [note: 'D-177: nhãn ý định mô hình đoán (dòng assistant)']
   created_at timestamptz [not null, default: `now()`]
   Note: 'D-173: lượt hỏi/đáp; 👎 chờ BQL viết câu trả lời chuẩn.'
+}
+
+Table assistant_intent_example {
+  id bigint [pk, increment]
+  text varchar(500) [not null, note: 'câu hỏi đã che PII (từ hàng chờ 👎)']
+  label varchar(20) [not null, note: 'nhãn đúng do BQL/CSKH sửa']
+  predicted varchar(20)
+  embedding bytea [not null, note: 'vector e5 query, float32 LE']
+  embedding_version varchar(60) [not null]
+  message_id bigint [not null, unique]
+  created_by bigint [not null]
+  created_at timestamptz [not null, default: `now()`]
+  Note: 'D-177: mẫu ý định đã sửa; kNN + huấn luyện lại. Không sửa/xóa.'
+}
+
+Table assistant_intent_model {
+  id bigint [pk, increment]
+  weights jsonb [not null]
+  embedding_version varchar(60) [not null]
+  train_n integer [not null]
+  examples_n integer [not null]
+  metrics jsonb [not null, note: 'accuracy trước/sau trên tập kiểm thử tổng hợp']
+  trained_by bigint [not null]
+  trained_at timestamptz [not null, default: `now()`]
+  Note: 'D-177: mỗi lần QTHT huấn luyện lại; dòng mới nhất được dùng.'
 }
 
 Table ai_llm_call_day {
@@ -2142,12 +2168,17 @@ Ref: assistant_conversation.user_id > user_account.id
 Ref: assistant_message.conversation_id > assistant_conversation.id
 Ref: assistant_message.user_id > user_account.id
 Ref: assistant_message.resolved_knowledge_id > assistant_knowledge.id
+Ref: assistant_intent_example.message_id > assistant_message.id
+Ref: assistant_intent_example.created_by > user_account.id
+Ref: assistant_intent_model.trained_by > user_account.id
 
 TableGroup ai {
   assistant_knowledge
   assistant_conversation
   assistant_message
   ai_llm_call_day
+  assistant_intent_example
+  assistant_intent_model
   kb_document
   kb_document_version
   ai_suggestion

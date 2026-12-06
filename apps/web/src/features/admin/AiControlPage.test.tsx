@@ -116,7 +116,7 @@ it('system admin sees LLM quota without a key and switches external LLM to L1 wi
   show();
   await screen.findByText(/đã dùng hôm nay 3\/200/);
   expect(document.body.textContent).not.toMatch(/AIza|api[_-]?key=/i);
-  fireEvent.click(screen.getByRole('button', { name: 'Bật LLM ngoài' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Bật lại LLM ngoài' }));
   fireEvent.change(screen.getByLabelText('Lý do (bắt buộc)'), { target: { value: 'Thử nghiệm' } });
   fireEvent.click(screen.getByRole('button', { name: 'Xác nhận' }));
   await waitFor(() => expect(mock.put).toHaveBeenCalledTimes(1));
@@ -127,6 +127,6 @@ it('BQL neither reads LLM status nor sees the external LLM switch', async () => 
   mock.role = 'BQL_HEAD';
   show();
   await screen.findByText(/LLM ngoài \(Gemini\)/);
-  expect(screen.queryByRole('button', { name: 'Bật LLM ngoài' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Bật lại LLM ngoài' })).toBeNull();
   expect(mock.get.mock.calls.some((c) => c[0] === '/ai/llm-status')).toBe(false);
 });

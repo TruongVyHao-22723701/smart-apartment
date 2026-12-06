@@ -5,6 +5,7 @@ import { type BoardTicket, TICKET_OBJECT_TYPE, TicketBoardReader } from '../../t
 import { AiRunGate } from '../control';
 import { EmbeddingPort } from '../embedding';
 import { AiUsageLogger } from '../gateway';
+import { ClusterNoticeService } from './cluster-notice.service';
 import { E5_WEIGHTS } from './e5-lr-weights';
 import {
   CLUSTER_WINDOW_HOURS,
@@ -75,6 +76,7 @@ export class IncidentCenterService {
     private readonly usage: AiUsageLogger,
     private readonly audit: AuditService,
     private readonly clock: Clock,
+    private readonly notices: ClusterNoticeService,
   ) {}
 
   async board(
@@ -206,12 +208,15 @@ export class IncidentCenterService {
     const cluster = await this.loadCluster(clusterId);
     await this.assertBuilding(actor, cluster.building_id);
     await this.tx.run(async (tx) => {
-      await tx.db
+      const closed = await tx.db
         .updateTable('ai_incident_cluster')
         .set({ status: 'resolved', resolved_at: this.clock.now() })
         .where('id', '=', clusterId)
         .where('status', '=', 'open')
-        .execute();
+        .executeTakeFirst();
+      // F5: residents of the cluster hear once that it is done (only when this call closed it).
+      if (closed.numUpdatedRows > 0n)
+        await this.notices.tell(tx, clusterId, 'resolved', actor.userId);
       await this.audit.record(tx, {
         actorUserId: actor.userId,
         action: 'ai.cluster_resolve',

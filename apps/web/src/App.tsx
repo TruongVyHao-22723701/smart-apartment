@@ -39,6 +39,7 @@ import { NotificationsPage } from './features/ntf/NotificationsPage';
 import { HouseholdPage } from './features/res/household/HouseholdPage';
 import { HouseholdQueuePage } from './features/res/household/HouseholdQueuePage';
 import { WaterForecastPage } from './features/water-forecast/WaterForecastPage';
+import { ContactsPage } from './features/tkt/ContactsPage';
 import { IncidentCenterPage } from './features/incident-center/IncidentCenterPage';
 import { ParcelsPage } from './features/qr/ParcelsPage';
 
@@ -146,6 +147,10 @@ function SessionRoutes() {
         <Route
           path="/parcels"
           element={user ? <ParcelsPage key={user.id} /> : <Navigate to="/login" replace />}
+        />
+        <Route
+          path="/contacts"
+          element={user ? <ContactsPage key={user.id} /> : <Navigate to="/login" replace />}
         />
         <Route
           path="/incidents/:id"

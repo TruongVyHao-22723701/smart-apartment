@@ -33,7 +33,7 @@ const escape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export function maskText(text: string, names: readonly string[] = []): string {
   let out = text.normalize('NFC');
   for (const name of names) {
-    const n = name.trim();
+    const n = name.normalize('NFC').trim();
     if (n.length < 3) continue;
     out = out.replace(new RegExp(`(?<![\\p{L}])${escape(n)}(?![\\p{L}])`, 'giu'), MARK.name);
   }
@@ -74,9 +74,16 @@ export function findPii(text: string): string[] {
  */
 export function contentsAreClean(
   messages: readonly { content?: unknown; tool_calls?: unknown }[],
+  names: readonly string[] = [],
 ): boolean {
+  const known = names
+    .map((n) => n.trim())
+    .filter((n) => n.length >= 3)
+    .map((n) => new RegExp(`(?<![\\p{L}])${escape(n.normalize('NFC'))}(?![\\p{L}])`, 'iu'));
+  const hasName = (t: string) => known.some((re) => re.test(t.normalize('NFC')));
   for (const m of messages) {
-    if (typeof m.content === 'string' && findPii(m.content).length) return false;
+    if (typeof m.content === 'string' && (findPii(m.content).length || hasName(m.content)))
+      return false;
     if (Array.isArray(m.tool_calls))
       for (const c of m.tool_calls as { function?: { arguments?: unknown } }[])
         if (typeof c.function?.arguments === 'string' && findPii(c.function.arguments).length)

@@ -24,16 +24,32 @@ export interface Hit {
   cosine?: number;
   /** Share of the question's content words found in the passage (0..1). */
   coverage: number;
-  /** Passage close enough to the question to answer from it (heuristic thresholds, calibrated on the eval set). */
+  /** Passage close enough to the question to answer from it (see `HybridOptions.gate`). */
   relevant: boolean;
 }
 
 /**
  * Cosine floor of multilingual-e5-small for "same topic": unrelated Vietnamese texts already score about 0.70–0.78 with
- * this model, so the floor sits above that. PROPOSAL heuristic, calibrated on `ml/out/assistant-metrics.json`.
+ * this model, so the floor sits above that. Chosen on the DEV split of the assistant evaluation (direct, colloquial,
+ * synonym questions + half of the out-of-scope set) and reported on the TEST split (`ml/out/assistant-metrics.json`).
+ * Another embedding model brings its own floor (`EmbeddingModelInfo.cosineFloor`).
  */
-export const COSINE_MIN = 0.8;
+export const COSINE_MIN = 0.85;
+/** A passage also has to be within this distance of the best cosine of the question (rank gate). Same calibration. */
+export const COSINE_MARGIN = 0;
+/** Lexical gate, used only by the keyword baseline of the evaluation (`gate: 'lexical'`). */
 export const COVERAGE_MIN = 0.6;
+
+export interface HybridOptions {
+  /**
+   * `semantic` (default with an embedding model): relevant = cosine >= floor and close to the best cosine; without
+   * vectors nothing is relevant (fail closed). `lexical` (default without a model, evaluation baseline only): enough of
+   * the question's words appear in the passage.
+   */
+  gate?: 'semantic' | 'lexical';
+  cosineMin?: number;
+  margin?: number;
+}
 
 const unigrams = (text: string): Set<string> =>
   new Set(tokens(text).filter((t) => !t.includes('_')));
@@ -41,7 +57,8 @@ const sha = (text: string): string => createHash('sha1').update(text).digest('he
 
 /**
  * Hybrid retrieval over a small corpus (hundreds of passages): BM25 on folded syllables + e5 cosine, fused by
- * reciprocal rank. Without an embedding model (files missing, or it failed) only BM25 runs. Document vectors are
+ * reciprocal rank for ordering; whether a passage may be answered from is decided by meaning (cosine), not by shared
+ * words. Without an embedding model only BM25 ranks, and in the semantic gate nothing is relevant. Document vectors are
  * cached by content hash, so editing a passage re-embeds only that passage.
  */
 export class HybridIndex {
@@ -50,7 +67,18 @@ export class HybridIndex {
   private readonly vectors = new Map<string, { hash: string; vector: Float32Array }>();
   private readonly terms = new Map<string, Set<string>>();
 
-  constructor(private readonly embedding?: EmbeddingPort) {}
+  private readonly gate: 'semantic' | 'lexical';
+  private readonly cosineMin: number;
+  private readonly margin: number;
+
+  constructor(
+    private readonly embedding?: EmbeddingPort,
+    options: HybridOptions = {},
+  ) {
+    this.gate = options.gate ?? (embedding ? 'semantic' : 'lexical');
+    this.cosineMin = options.cosineMin ?? embedding?.model.cosineFloor ?? COSINE_MIN;
+    this.margin = options.margin ?? COSINE_MARGIN;
+  }
 
   get size(): number {
     return this.docs.length;
@@ -124,6 +152,7 @@ export class HybridIndex {
     const vectorRank = [...cos.entries()].sort((a, b) => b[1] - a[1]).map(([key]) => key);
     const fused = rrf([lexical.slice(0, 20).map((r) => r.key), vectorRank.slice(0, 20)]);
     const q = unigrams(question);
+    const best = Math.max(-1, ...cos.values());
     const byKey = new Map(this.docs.map((d) => [d.key, d]));
     const hits: Hit[] = [];
     for (const [key, score] of fused) {
@@ -139,8 +168,9 @@ export class HybridIndex {
         cosine: c,
         coverage,
         relevant:
-          (c !== undefined && c >= COSINE_MIN) ||
-          (coverage >= COVERAGE_MIN && overlap >= Math.min(2, q.size)),
+          this.gate === 'semantic'
+            ? c !== undefined && c >= this.cosineMin && c >= best - this.margin
+            : coverage >= COVERAGE_MIN && overlap >= Math.min(2, q.size),
       });
     }
     return hits

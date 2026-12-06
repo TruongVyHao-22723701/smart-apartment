@@ -18,6 +18,7 @@ import {
   DowngradeRequestDto,
   ReopenIncidentDto,
   EmergencyContactDto,
+  ManagementContactsDto,
   IncidentDetailDto,
   IncidentListDto,
   IncidentLogDto,
@@ -300,5 +301,17 @@ export class IncidentController {
   @ApiProblemResponses(400, 401)
   contact(@Query('building_id') buildingId?: string): Promise<EmergencyContactDto> {
     return this.incidents.emergencyContact(buildingId);
+  }
+
+  @SessionOnly()
+  @Get('management-contacts')
+  @ApiOperation({
+    summary: 'Danh bạ Ban quản lý: số trực, điện thoại văn phòng, giờ làm việc (G10)',
+  })
+  @ApiQuery({ name: 'building_id', required: false })
+  @ApiOkResponse({ type: ManagementContactsDto })
+  @ApiProblemResponses(400, 401)
+  contacts(@Query('building_id') buildingId?: string): Promise<ManagementContactsDto> {
+    return this.incidents.managementContacts(buildingId);
   }
 }
