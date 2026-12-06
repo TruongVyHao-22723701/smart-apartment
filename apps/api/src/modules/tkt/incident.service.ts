@@ -33,6 +33,7 @@ import {
   type DowngradeRequestDto,
   type ReopenIncidentDto,
   type EmergencyContactDto,
+  type ManagementContactsDto,
   INCIDENT_DEFAULT_LIMIT,
   type IncidentDetailDto,
   type IncidentDto,
@@ -253,6 +254,22 @@ export class IncidentService {
       this.config.find(tx, CONTACT_KEY, this.clock.today(), buildingId ?? null),
     );
     return { phone: entry?.text ?? null, notice: CONTACT_NOTICE };
+  }
+
+  /** `GET /management-contacts` (G10): duty phone, office phone and hours; each is configuration with an effective date. */
+  async managementContacts(buildingId?: string): Promise<ManagementContactsDto> {
+    if (buildingId !== undefined && !ID.test(buildingId)) throw badField('building_id', 'invalid');
+    return this.tx.run(async (tx) => {
+      const today = this.clock.today();
+      const text = async (key: string) =>
+        (await this.config.find(tx, key, today, buildingId ?? null))?.text ?? null;
+      return {
+        hotline: await text(CONTACT_KEY),
+        office_phone: await text('contact.office_phone'),
+        office_hours: await text('contact.office_hours'),
+        notice: CONTACT_NOTICE,
+      };
+    });
   }
 
   // ------------------------------------------------------------------- log

@@ -87,7 +87,7 @@ export class AppModule {
         kb,
         AiA1Module.register(auth, aiGateway, tkt, cfg, ntf),
         AiAssistantModule.register(auth, aiControl, kb, pay, tkt, fee),
-        AiTriageModule.register(auth, aiGateway, aiControl, tkt),
+        AiTriageModule.register(auth, aiGateway, aiControl, tkt, ntf),
         files,
         space,
         PeopleModule.register(auth, pay),
