@@ -87,6 +87,44 @@ export class PayFileReferences implements OnModuleInit {
       }
       return allowed;
     });
+    // Proof of a transfer a resident reported (P0-5, D-171): the household of the unit (residents with
+    // receivable.read_own there) and the accountant/treasurer of the building; staff reads are audited (D-022).
+    this.access.register(['evidence'], async ({ tx, caller, file }) => {
+      const actor = caller.actor as Actor | undefined;
+      if (!actor) return false;
+      const claim = await tx.db
+        .selectFrom('payment_claim')
+        .select(['id', 'unit_id', 'building_id'])
+        .where('evidence_file_id', '=', file.id)
+        .executeTakeFirst();
+      if (!claim) return false;
+      const res = {
+        type: 'payment_claim',
+        id: String(claim.id),
+        buildingId: String(claim.building_id),
+        unitId: String(claim.unit_id),
+      };
+      if (await this.holds(actor, 'payment.record', res)) {
+        await this.logRead(tx, actor, file.id, 'payment_claim', res.id, res.buildingId);
+        return true;
+      }
+      return this.holds(actor, 'receivable.read_own', {
+        type: 'payment_unit',
+        id: res.unitId,
+        unitId: res.unitId,
+        buildingId: res.buildingId,
+      });
+    });
+    this.registry.register({
+      name: 'payment_claim.evidence_file_id',
+      isReferenced: async (tx, fileId) =>
+        (await tx.db
+          .selectFrom('payment_claim')
+          .select('id')
+          .where('evidence_file_id', '=', fileId)
+          .limit(1)
+          .executeTakeFirst()) !== undefined,
+    });
     this.registry.register({
       name: 'payment_assignment.evidence_file_id',
       isReferenced: async (tx, fileId) =>
