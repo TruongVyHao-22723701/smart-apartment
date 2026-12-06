@@ -51,3 +51,8 @@ research/orginal/
 # Reference-only third-party skill and its generated output (CLAUDE.md: archify is reference only)
 .claude/skills/archify/
 .archify/
+
+# ML: model weights and raw downloads are fetched by script (ml/README.md), never committed
+/models/
+ml/data/raw/
+*.onnx

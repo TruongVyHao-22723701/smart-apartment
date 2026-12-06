@@ -15,6 +15,7 @@ import {
 } from '../../ui';
 import { createSessionApi } from '../auth/session-api';
 import { useUnitCodes as useUnitCodesById } from '../res/shared';
+import { QrActions } from './QrActions';
 import { QrImage } from './QrImage';
 
 type Api = ReturnType<typeof createSessionApi>;
@@ -270,6 +271,7 @@ export function MoveRequests({
                       Hiệu lực đến {formatVietnamDate(m.pass.valid_until, true)}, {m.pass.max_uses}{' '}
                       lượt. Mã nhập tay: <code className="break-all font-mono">{m.token}</code>
                     </p>
+                    <QrActions value={m.token} filename={`qr-ra-vao-${m.pass.id}.png`} />
                   </div>
                 ) : m.pass ? (
                   `QR ${m.pass.status === 'revoked' ? 'đã thu hồi' : 'không còn hiệu lực'}`

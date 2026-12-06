@@ -28,16 +28,26 @@ WORKDIR /repo
 COPY package.json package-lock.json .npmrc ./
 COPY apps/api/package.json apps/api/package.json
 COPY apps/web/package.json apps/web/package.json
-RUN npm ci --omit=dev --no-audit --no-fund -w apps/api
+RUN npm ci --omit=dev --no-audit --no-fund -w apps/api   && rm -rf node_modules/onnxruntime-node/bin/napi-v6/darwin node_modules/onnxruntime-node/bin/napi-v6/win32
+# P1-2: only the linux binaries of onnxruntime-node stay (.npmrc skips the CUDA download).
+
+# ---- local embedding model (P1-2): pinned revision + SHA-256 (ml/model-manifest.json), fetched at BUILD time only
+FROM ${NODE_IMAGE} AS model
+WORKDIR /repo
+COPY ml/model-manifest.json ml/model-manifest.json
+COPY scripts/ml/fetch-e5.mjs scripts/ml/fetch-e5.mjs
+RUN node scripts/ml/fetch-e5.mjs /repo/models/e5-small
 
 # ---- api runtime -------------------------------------------------------------------------------
 FROM ${NODE_IMAGE} AS api
-ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000 FILE_STORAGE_DIR=/var/lib/smart-apartment/files
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000 FILE_STORAGE_DIR=/var/lib/smart-apartment/files E5_MODEL_DIR=/repo/models/e5-small
 WORKDIR /repo
 COPY --from=prod-deps /repo/node_modules node_modules
 COPY --from=prod-deps /repo/package.json package.json
 COPY --from=build /repo/apps/api/package.json apps/api/package.json
 COPY --from=build /repo/apps/api/dist apps/api/dist
+# The API never downloads a model at run time (D-022, ADR-P06): it reads these files or serves the fallback.
+COPY --from=model /repo/models/e5-small models/e5-small
 RUN mkdir -p /var/lib/smart-apartment/files && chown node:node /var/lib/smart-apartment/files
 USER node
 EXPOSE 3000

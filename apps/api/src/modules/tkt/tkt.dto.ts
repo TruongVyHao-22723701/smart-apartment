@@ -206,6 +206,46 @@ export class ReopenDto {
   reason!: string;
 }
 
+export class ConfirmTicketDto {
+  @ApiProperty({ required: false, minimum: 1, maximum: 5, description: 'Đánh giá của cư dân' })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(5)
+  rating?: number;
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(1000)
+  rating_comment?: string;
+}
+
+export const COMMENT_ROLES = ['RESIDENT', 'ADMIN_CSKH', 'BQL_HEAD', 'TECH'] as const;
+export type CommentRole = (typeof COMMENT_ROLES)[number];
+
+export class CreateTicketCommentDto {
+  @ApiProperty()
+  @Transform(trim)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(2000)
+  body!: string;
+}
+
+export class TicketCommentDto {
+  @ApiProperty() id!: string;
+  @ApiProperty({ enum: COMMENT_ROLES }) author_role!: CommentRole;
+  @ApiProperty({ description: 'Bình luận của chính người đang xem' }) mine!: boolean;
+  @ApiProperty() body!: string;
+  @ApiProperty() created_at!: string;
+}
+
+export class TicketCommentListDto {
+  @ApiProperty({ type: [TicketCommentDto] }) items!: TicketCommentDto[];
+  @ApiProperty({ description: 'false khi phản ánh đã đóng: chỉ đọc' }) can_comment!: boolean;
+}
+
 export class MergeDto {
   @ApiProperty({ description: 'Ticket gốc (cùng tòa, đang mở)' })
   @Matches(ID)
@@ -325,6 +365,8 @@ export class TicketDto {
   @ApiProperty({ type: String, nullable: true }) confirm_deadline_at!: string | null;
   @ApiProperty({ type: String, nullable: true }) reopen_until!: string | null;
   @ApiProperty({ type: String, nullable: true }) closed_reason!: string | null;
+  @ApiProperty({ type: Number, nullable: true }) rating!: number | null;
+  @ApiProperty({ type: String, nullable: true }) rating_comment!: string | null;
   @ApiProperty({ type: String, nullable: true }) handover_checked_at!: string | null;
   @ApiProperty() overdue!: boolean;
   @ApiProperty() created_at!: string;

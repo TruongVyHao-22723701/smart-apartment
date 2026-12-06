@@ -71,11 +71,14 @@ export function DataTable<T>({
   columns,
   rows,
   rowKey,
+  onRowClick,
 }: {
   caption: string;
   columns: Column<T>[];
   rows: T[];
   rowKey: (row: T) => string;
+  /** Pointer shortcut only: the row must also hold a link or button that does the same for the keyboard. */
+  onRowClick?: (row: T) => void;
 }) {
   return (
     <div
@@ -105,7 +108,14 @@ export function DataTable<T>({
           {rows.map((row) => (
             <tr
               key={rowKey(row)}
-              className="border-t border-line transition-colors duration-100 hover:bg-canvas"
+              className={`border-t border-line transition-colors duration-100 hover:bg-canvas ${onRowClick ? 'cursor-pointer' : ''}`}
+              onClick={
+                onRowClick &&
+                ((e) => {
+                  if (!(e.target as Element).closest('a, button, input, select, label'))
+                    onRowClick(row);
+                })
+              }
             >
               {columns.map((c) => (
                 <td key={c.key} className="px-4 py-4 align-top">
