@@ -35,10 +35,10 @@ lý AI (#285). Phần còn lại khớp với app tham khảo: thông báo phí 
 | G13 | Tài liệu dự án cho cư dân (nội quy, hướng dẫn, biểu mẫu tải về) | Sity (tài liệu dự án), HomeID 7.5 | thiếu một phần | P2 | Có tài liệu hỏi đáp phía nhân viên và trợ lý; chưa có danh sách tải về cho cư dân |
 | G14 | Lọc căn hộ theo tình trạng/tầng/diện tích, nhập Excel căn và cư dân | HomeID 1.3–1.4 | thiếu một phần | P2 | Demo dùng seed tổng hợp |
 | G15 | Chuyên mục tin, nhóm cộng đồng | HomeID 7.2–7.3, Sity | thiếu | P2 | Không cần cho vận hành |
-| G16 | Phân kỳ thanh toán | HomeID 8.IV.B | thiếu | P2 / ASK | Luật tiền, cần người dùng chọn |
-| G17 | Công khai tài chính thu–chi hằng tháng, phiếu chi | Quy trình BQL (ngày 5–10 hằng tháng) | thiếu | **ASK** | SRS §1 ghi "công khai tài chính" ngoài phạm vi (đã duyệt); cần CR |
+| G16 | Phân kỳ thanh toán | HomeID 8.IV.B | bỏ theo người dùng 06/12 | — | D-175 |
+| G17 | Công khai tài chính thu–chi hằng tháng, phiếu chi | Quy trình BQL (ngày 5–10 hằng tháng) | bỏ theo người dùng 06/12 | — | Hướng phát triển (SRS §1 ngoài phạm vi); D-175 |
 | G18 | Quỹ bảo trì, hội nghị, biểu quyết | — | thiếu | **ASK** | SRS §1 ngoài phạm vi |
-| G19 | Khóa nước căn nợ quá hạn | Quy trình BQL | thiếu | **ASK** | Luật nghiệp vụ nhạy cảm (pháp lý), không tự làm |
+| G19 | Khóa nước căn nợ quá hạn | Quy trình BQL | bỏ theo người dùng 06/12 | — | D-175 |
 | G20 | Marketplace, dịch vụ đời sống, OTA, bảo hiểm, camera, nhận diện khuôn mặt, barrier | HomeID 3, SaLink 3, Sity, LOVAD | thiếu | ngoài phạm vi | SRS §1 |
 
 ## 3. Kế hoạch PR (mỗi nhóm merge độc lập)
@@ -54,5 +54,5 @@ Mỗi PR: test, migration chỉ thêm (tên `date -u +%Y%m%d%H%M%S`), seed tổn
 
 - Xong: trích xuất 5 tài liệu + quy trình BQL + KS-001, đối chiếu `main` đến #287, bảng trên.
 - Quyết định: D-175 (người dùng 06/12/2026).
-- Câu hỏi cho người dùng: G17 (công khai thu–chi có làm không, cần CR sửa SRS §1), G16, G19.
+- Người dùng 06/12: "Đồng ý bỏ cả 3" (G16, G17, G19), ghi trong D-175.
 - Tiếp: PR 1 → 8 theo §3; bàn giao `docs/plan/handoff-gap-apps.md`.
