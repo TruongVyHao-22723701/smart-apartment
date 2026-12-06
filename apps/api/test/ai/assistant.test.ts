@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { Writable } from 'node:stream';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -93,7 +93,8 @@ const callTool = (name: string) => (): LlmReply => ({
 describe.skipIf(!hasDb)('D-173 assistant (real PostgreSQL)', { timeout: 120_000 }, () => {
   const clock = new FixedClock(NOW);
   const llm = new FakeLlm();
-  const tag = randomUUID().slice(0, 6);
+  // Letters only: a hex tag with digits can look like a unit code or phone number to the guard and masker (flaky refusal).
+  const tag = Array.from(randomBytes(6), (b) => 'bcdfghjklmnpqrstvwxz'[b % 20]).join('');
   let pool: Pool;
   let owner: Pool;
   let db: Kysely<DB>;
