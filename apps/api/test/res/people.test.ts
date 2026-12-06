@@ -385,6 +385,92 @@ describe.skipIf(!hasDb)(
       await createResidency(hcA, relation(p4, shared, owner1)).expect(409);
     });
 
+    const rowOf = async (id: string) =>
+      (
+        await owner.query(
+          `SELECT status, to_char(valid_to, 'YYYY-MM-DD') AS valid_to FROM residency WHERE id = $1`,
+          [id],
+        )
+      ).rows[0];
+
+    it('D-183: one person holds one pending/active relation per flat at a time; others are free', async () => {
+      const unit = await newUnit(buildingA, 'one-person');
+      const [p1, p2] = [await madeByHc(), await madeByHc()];
+      const tenant = await activate(p1, unit);
+      // Same person, same flat, overlapping dates: refused with the existing code in the message.
+      const clash = await createResidency(hcA, relation(p1, unit, { type: 'owner' })).expect(409);
+      expect(clash.body.code).toBe('STATE_CONFLICT');
+      expect(clash.body.detail).toContain(`#${tenant}`);
+      expect(clash.body.detail).toContain('thay thế');
+      // A relation that is still pending counts too; the hint is to decide it first.
+      const other = await newUnit(buildingA, 'one-person-2');
+      const pending = await createResidency(hcA, relation(p1, other)).expect(201);
+      const again = await createResidency(hcA, relation(p1, other, { type: 'owner' })).expect(409);
+      expect(again.body.detail).toContain(`#${pending.body.id}`);
+      // Another person on the same flat is fine (BR-101), and so is the same person on another flat.
+      await createResidency(hcA, relation(p2, unit, { type: 'owner' })).expect(201);
+      await createResidency(hcA, relation(p1, await newUnit(buildingA, 'one-person-3'))).expect(
+        201,
+      );
+      // Two owners without a note: the old rule still holds.
+      const two = await createResidency(hcA, relation(await madeByHc(), unit, { type: 'owner' }));
+      expect(two.status).toBe(409);
+      // A relation with an end date no longer blocks a new one that starts after that date.
+      const endedUnit = await newUnit(buildingA, 'one-person-4');
+      const old = await activate(p1, endedUnit);
+      await write(bql, 'post', `/residencies/${old}/end`, {
+        valid_to: '2026-11-02',
+      }).expect(200);
+      await createResidency(hcA, relation(p1, endedUnit, { valid_from: '2026-11-03' })).expect(201);
+    });
+
+    it('D-183: changing type replaces the old relation; approval ends it the day before', async () => {
+      const unit = await newUnit(buildingA, 'replace');
+      const person = await madeByHc();
+      const tenant = await activate(person, unit);
+      // The new start must come after the old start.
+      await createResidency(
+        hcA,
+        relation(person, unit, { type: 'owner', replaces_residency_id: tenant }),
+      ).expect(400);
+      // Starts today (2026-11-02): the old one ends 2026-11-01 and becomes `ended` on approval.
+      const owned = await createResidency(
+        hcA,
+        relation(person, unit, {
+          type: 'owner',
+          valid_from: '2026-11-02',
+          replaces_residency_id: tenant,
+        }),
+      ).expect(201);
+      expect((await rowOf(tenant)).status).toBe('active'); // until the replacement is approved
+      await write(bql, 'post', `/residencies/${owned.body.id}/approve`, {}).expect(200);
+      expect(await rowOf(tenant)).toEqual({ status: 'ended', valid_to: '2026-11-01' });
+      expect((await rowOf(owned.body.id)).status).toBe('active');
+      const trail = await db
+        .selectFrom('audit_log')
+        .select('after_data')
+        .where('object_type', '=', 'residency')
+        .where('object_id', '=', tenant)
+        .where('action', '=', 'residency.replaced')
+        .execute();
+      expect(trail).toHaveLength(1);
+
+      // A future start: the old relation keeps its rights up to the day before, then the sweep ends it.
+      const unit2 = await newUnit(buildingA, 'replace-2');
+      const p2 = await madeByHc();
+      const first = await activate(p2, unit2);
+      const later = await createResidency(
+        hcA,
+        relation(p2, unit2, {
+          type: 'owner',
+          valid_from: '2026-11-10',
+          replaces_residency_id: first,
+        }),
+      ).expect(201);
+      await write(bql, 'post', `/residencies/${later.body.id}/approve`, {}).expect(200);
+      expect(await rowOf(first)).toEqual({ status: 'active', valid_to: '2026-11-09' });
+    });
+
     it('FR-RES-06: one person holds several units, and sees all of them once approved (RS-02)', async () => {
       const person = await madeByHc();
       const resident = await newSession('RESIDENT', { unit: unitA1, building: buildingA }, person);
