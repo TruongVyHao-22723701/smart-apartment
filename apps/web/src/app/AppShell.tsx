@@ -78,6 +78,12 @@ function menuFor(
         ...(is(role, 'ADMIN_CSKH', 'BQL_HEAD')
           ? [{ to: '/staff/faq-documents', label: 'Tài liệu hỏi đáp' }]
           : []),
+        ...(is(role, 'RESIDENT', 'ADMIN_CSKH', 'BQL_HEAD')
+          ? [{ to: '/assistant', label: 'Trợ lý hỏi đáp' }]
+          : []),
+        ...(is(role, 'ADMIN_CSKH', 'BQL_HEAD')
+          ? [{ to: '/staff/assistant-knowledge', label: 'Tri thức trợ lý' }]
+          : []),
         ...(code === 'RESIDENT' ? [{ to: '/household', label: 'Khai báo cư trú hộ' }] : []),
         ...(is(role, 'ADMIN_CSKH', 'BQL_HEAD')
           ? [{ to: '/households', label: 'Hồ sơ khai báo hộ' }]
