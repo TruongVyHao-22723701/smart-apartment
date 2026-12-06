@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { WaterForecastPage } from './WaterForecastPage';
 
-// F6 (D-180): only the BQL head sees the one-tap leak-check button, only on flagged rows.
+// F6 (D-181): only the BQL head sees the one-tap leak-check button, only on flagged rows.
 const mock = vi.hoisted(() => ({ role: 'BQL_HEAD', get: vi.fn(), post: vi.fn() }));
 vi.mock('../auth/session', () => ({
   useSession: () => ({

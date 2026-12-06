@@ -90,7 +90,7 @@ export class AppModule {
         AiTriageModule.register(auth, aiGateway, aiControl, tkt, ntf),
         files,
         space,
-        PeopleModule.register(auth),
+        PeopleModule.register(auth, pay),
         HouseholdModule.register(auth, files),
         HistoryModule.register(auth),
         cfg,

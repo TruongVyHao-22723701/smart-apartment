@@ -1,4 +1,4 @@
-// F6 (flagship, D-180): one-tap leak-check ticket. The service re-checks the narrow action, the
+// F6 (flagship, D-181): one-tap leak-check ticket. The service re-checks the narrow action, the
 // building scope, that the forecast runs and flags this unit, and that no open leak-check ticket exists. Policy and
 // the ticket module are faked: the grant itself is covered by the NT-A fixture (tests/authz/fixtures/ticket.json).
 import { describe, expect, it, vi } from 'vitest';

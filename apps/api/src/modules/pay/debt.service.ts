@@ -1,8 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { type RawBuilder, sql } from 'kysely';
 import { type Actor, PolicyEnforcer } from '../../auth';
-import { Clock, TxRunner } from '../../platform';
+import { Clock, TxRunner, type TxContext } from '../../platform';
 import { ConfigReader } from '../cfg';
+import { BookingPeriodSource } from './booking-period.source';
 import { ResidencyHistoryReader, UnitAreaReader, UnitCodeReader } from '../res';
 import {
   AGING_BUCKETS,
@@ -28,6 +29,18 @@ interface DebtVisibility {
   all: boolean;
   buildings: string[];
   units: string[];
+  /**
+   * LC-05 (D-177): units read only through `receivable.read_own`. A resident sees the periods that overlap their
+   * current relation with the unit (period cutoff on or after its first day), not the debt of an earlier household;
+   * the debt still belongs to the unit (FR-RES-07). Empty for staff.
+   */
+  own: string[];
+}
+
+/** Per own unit: the first day of the caller's current relation and the periods they may see. */
+interface OwnWindow {
+  since: string;
+  periodIds: string[];
 }
 
 /** One group of the aging report (key null: empty page) with the totals over every group in scope. */
@@ -71,11 +84,12 @@ export class DebtService {
     private readonly codes: UnitCodeReader,
     private readonly residencies: ResidencyHistoryReader,
     private readonly clock: Clock,
+    private readonly periods: BookingPeriodSource,
   ) {}
 
   /** Merges `receivable.read` and `receivable.read_own`; 403 when the role has neither. */
   private async visibility(actor: Actor, requestId?: string): Promise<DebtVisibility> {
-    const out: DebtVisibility = { all: false, buildings: [], units: [] };
+    const out: DebtVisibility = { all: false, buildings: [], units: [], own: [] };
     let granted = false;
     for (const action of [RECEIVABLE_READ, RECEIVABLE_READ_OWN]) {
       const scope = await this.enforcer.scopeFor(actor, action);
@@ -83,21 +97,78 @@ export class DebtService {
       else if (scope.kind === 'buildings') {
         out.buildings.push(...scope.ids);
         out.units.push(...(scope.unitIds ?? []));
-      } else if (scope.kind === 'units') out.units.push(...scope.ids);
-      else continue;
+      } else if (scope.kind === 'units') {
+        out.units.push(...scope.ids);
+        if (action === RECEIVABLE_READ_OWN) out.own.push(...scope.ids);
+      } else continue;
       granted = true;
     }
     if (!granted) await this.enforcer.authorizeAction(actor, RECEIVABLE_READ, requestId);
+    // A whole-project scope already shows every period; a building scope shows its own units through the
+    // building clause, so only units in other buildings keep the resident window.
+    if (out.all) out.own = [];
+    else out.own = [...new Set(out.own)];
     return out;
   }
 
-  private filter(v: DebtVisibility): RawBuilder<boolean> {
+  /**
+   * LC-05: the window of each own unit. A unit with no current relation of this person (or no person on the
+   * account) gets an empty window, so nothing of it is shown.
+   */
+  private async ownWindows(
+    tx: TxContext,
+    actor: Actor,
+    units: readonly string[],
+  ): Promise<Map<string, OwnWindow>> {
+    const out = new Map<string, OwnWindow>();
+    if (units.length === 0) return out;
+    const today = this.clock.today();
+    for (const unitId of units) {
+      const since =
+        actor.personId === undefined
+          ? null
+          : await this.residencies.effectiveSince(tx, actor.personId, unitId, today);
+      if (since === null || actor.personId === undefined) {
+        out.set(unitId, { since: '9999-12-31', periodIds: [] });
+        continue;
+      }
+      // Every approved relation of the person with the unit (owner then tenant keeps the earlier periods).
+      const spans = await this.residencies.personWindows(tx, actor.personId, unitId);
+      const first = spans[0]?.validFrom ?? since;
+      const ids = await sql<{ period_id: string }>`
+        SELECT DISTINCT period_id::text AS period_id FROM receivable
+         WHERE unit_id = ${unitId}::bigint`.execute(tx.db);
+      const periodIds: string[] = [];
+      for (const { period_id } of ids.rows) {
+        const p = await this.periods.get(tx, period_id);
+        if (p?.cutoffDate === undefined || p.periodStart === undefined) continue;
+        // A period overlapping none of the person's relations belongs to another household.
+        const overlaps = spans.some(
+          (w) =>
+            p.cutoffDate! >= w.validFrom && (w.validTo === null || p.periodStart! <= w.validTo),
+        );
+        if (overlaps) periodIds.push(period_id);
+      }
+      out.set(unitId, { since: first < since ? first : since, periodIds });
+    }
+    return out;
+  }
+
+  private filter(v: DebtVisibility, windows?: Map<string, OwnWindow>): RawBuilder<boolean> {
     if (v.all) return sql<boolean>`true`;
     const parts: RawBuilder<boolean>[] = [];
     if (v.buildings.length > 0)
       parts.push(sql<boolean>`r.building_id = ANY(${sql.val(v.buildings)}::bigint[])`);
-    if (v.units.length > 0)
-      parts.push(sql<boolean>`r.unit_id = ANY(${sql.val(v.units)}::bigint[])`);
+    const plain = v.units.filter((u) => !v.own.includes(u));
+    if (plain.length > 0) parts.push(sql<boolean>`r.unit_id = ANY(${sql.val(plain)}::bigint[])`);
+    for (const u of v.own) {
+      const ids = windows?.get(u)?.periodIds ?? [];
+      if (ids.length > 0) {
+        parts.push(
+          sql<boolean>`(r.unit_id = ${u}::bigint AND r.period_id = ANY(${sql.val(ids)}::bigint[]))`,
+        );
+      }
+    }
     return parts.length === 0 ? sql<boolean>`false` : sql<boolean>`(${sql.join(parts, sql` OR `)})`;
   }
 
@@ -115,7 +186,8 @@ export class DebtService {
     const after = query.cursor === undefined ? undefined : decodeCursor(query.cursor);
     const today = this.clock.today();
     return this.tx.run(async (tx) => {
-      const conds: RawBuilder<boolean>[] = [this.filter(vis)];
+      const windows = await this.ownWindows(tx, actor, vis.own);
+      const conds: RawBuilder<boolean>[] = [this.filter(vis, windows)];
       if ((query.status ?? 'open') === 'open') conds.push(sql<boolean>`r.balance_vnd > 0`);
       if (query.unit_id !== undefined)
         conds.push(sql<boolean>`r.unit_id = ${query.unit_id}::bigint`);
@@ -163,18 +235,52 @@ export class DebtService {
     actor: Actor,
     id: string,
     requestId?: string,
-  ): Promise<{ unitId: string; buildingId: string }> {
+  ): Promise<{ unitId: string; buildingId: string; own: boolean }> {
     const vis = await this.visibility(actor, requestId);
     if (!ID.test(id)) throw notFound();
     const unit = await this.tx.run((tx) => this.units.get(tx, id));
     if (!unit || !this.allows(vis, unit.unitId, unit.buildingId)) throw notFound();
-    return unit;
+    return {
+      ...unit,
+      own: vis.own.includes(unit.unitId) && !vis.buildings.includes(unit.buildingId),
+    };
   }
 
   async credit(actor: Actor, id: string, requestId?: string): Promise<UnitCreditDto> {
     const unit = await this.visibleUnit(actor, id, requestId);
     const today = this.clock.today();
     return this.tx.run(async (tx) => {
+      if (unit.own) {
+        // LC-05: a resident's totals cover only the periods of their own window; Dư có belongs to the unit.
+        const ids =
+          (await this.ownWindows(tx, actor, [unit.unitId])).get(unit.unitId)?.periodIds ?? [];
+        const mine = await sql<{
+          receivable: string;
+          overdue: string;
+          credit: string;
+          prior: string;
+        }>`
+          SELECT COALESCE((SELECT SUM(balance_vnd) FROM v_receivable_balance
+                            WHERE unit_id = ${unit.unitId}::bigint AND period_id = ANY(${sql.val(ids)}::bigint[])), 0)::text AS receivable,
+                 COALESCE((SELECT SUM(balance_vnd) FROM v_receivable_balance
+                            WHERE unit_id = ${unit.unitId}::bigint AND period_id = ANY(${sql.val(ids)}::bigint[])
+                              AND balance_vnd > 0 AND due_date < ${today}::date), 0)::text AS overdue,
+                 COALESCE((SELECT SUM(amount_vnd) FROM ledger_entry
+                            WHERE unit_id = ${unit.unitId}::bigint AND account = 'unit_credit'), 0)::text AS credit,
+                 COALESCE((SELECT SUM(balance_vnd) FROM v_receivable_balance
+                            WHERE unit_id = ${unit.unitId}::bigint AND balance_vnd > 0
+                              AND NOT (period_id = ANY(${sql.val(ids)}::bigint[]))), 0)::text AS prior`.execute(
+          tx.db,
+        );
+        return {
+          unit_id: unit.unitId,
+          receivable_vnd: Number(mine.rows[0]?.receivable ?? 0),
+          credit_vnd: Number(mine.rows[0]?.credit ?? 0),
+          overdue_vnd: Number(mine.rows[0]?.overdue ?? 0),
+          // D-180: one total only, so the resident knows a payment may first settle the unit's older debt.
+          prior_vnd: Number(mine.rows[0]?.prior ?? 0),
+        };
+      }
       const bal = await sql<{ receivable: string; credit: string }>`
         SELECT COALESCE(SUM(amount_vnd) FILTER (WHERE account = 'receivable'), 0)::text AS receivable,
                COALESCE(SUM(amount_vnd) FILTER (WHERE account = 'unit_credit'), 0)::text AS credit
@@ -258,7 +364,13 @@ export class DebtService {
     const unit = await this.visibleUnit(actor, id, requestId);
     const limit = query.limit ?? DEFAULT_LIMIT;
     const after = query.cursor === undefined ? undefined : decodeCursor(query.cursor);
-    return this.tx.run(async ({ db }) => {
+    return this.tx.run(async (tx) => {
+      const { db } = tx;
+      // LC-05: a resident sees the receipts booked since their current relation began, not an earlier household's.
+      const since = unit.own
+        ? ((await this.ownWindows(tx, actor, [unit.unitId])).get(unit.unitId)?.since ??
+          '9999-12-31')
+        : undefined;
       let q = db
         .selectFrom('payment_txn as p')
         .select([
@@ -280,6 +392,7 @@ export class DebtService {
         .orderBy('p.id', 'desc')
         .limit(limit + 1);
       if (after !== undefined) q = q.where('p.id', '<', after);
+      if (since !== undefined) q = q.where('p.received_date', '>=', since as unknown as Date);
       const rows = await q.execute();
       const page = rows.slice(0, limit);
       const lines =

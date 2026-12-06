@@ -5,7 +5,7 @@ Thêm dòng mới ở đầu mục 1 khi kết thúc task; `STATE.md` chỉ gi�
 
 ## 1. Nhật ký
 
-- 06/12/2026: F6 flagship (`claude/flagship-leak-check`): nút "Tạo phiếu kiểm tra rò rỉ" trên Dự báo nước, quyền hẹp `ticket.create_leak_check` cho BQL_HEAD (D-180), test service + web + fixture NT-A; opus review không High/Medium.
+- 06/12/2026: F6 flagship (`claude/flagship-leak-check`): nút "Tạo phiếu kiểm tra rò rỉ" trên Dự báo nước, quyền hẹp `ticket.create_leak_check` cho BQL_HEAD (D-181), test service + web + fixture NT-A; opus review không High/Medium.
 - 06/12/2026: F4 phần 2 flagship (`claude/flagship-retrain`): nút "Học lại" cho QTHT trên trang Đánh giá mô hình (leave-one-out hồi quy vs hồi quy + kNN trên lần sửa của CSKH), lưu `ai_triage_retrain_run`, audit, dùng quyền có sẵn `ai.control.flags_write`.
 - 06/12/2026: F5 flagship (`claude/flagship-notices`): cư dân trong cụm sự cố nhận một thông báo trong app mỗi giai đoạn (phân công, đóng cụm), hook `TicketHooks.statusChanged`, chống lặp bằng `ai_incident_cluster_notice`.
 - 06/12/2026: I1 improve (`claude/i1-improve`): val khó theo mẫu (`val_hard`), mô hình nhóm trộn TF-IDF+e5 chọn trên val (test acc 0,766 → 0,828), bộ phân loại cặp trùng học được (precision 0,979 / recall 0,945 trên cặp thử mới; thiết kế cũ recall 0,54), báo cáo khẩn luật+mô hình, mẫu `ml/dataset/test_human.csv`, trang so sánh trước/sau, test Python↔Node; cải thiện nhóm nhỏ và e5 vẫn thua TF-IDF, ghi rõ trong `ml/README.md`.
