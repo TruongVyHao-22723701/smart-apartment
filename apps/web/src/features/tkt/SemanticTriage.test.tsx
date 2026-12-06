@@ -55,6 +55,9 @@ const preview = (over: object = {}) => ({
     { category: 'water', confidence: 0.82 },
     { category: 'electric', confidence: 0.1 },
   ],
+  reasons: ['rò rỉ', 'vòi'],
+  similar_recent: 3,
+  similar_window_hours: 2,
   ...over,
 });
 const triage = (over: object = {}) => ({
@@ -112,6 +115,8 @@ describe('resident category guess', () => {
     expect(
       await screen.findByText('Hệ thống đoán: Nước (82%)', {}, { timeout: 3000 }),
     ).toBeTruthy();
+    expect(screen.getByText('Vì nội dung có: “rò rỉ”, “vòi”')).toBeTruthy();
+    expect(screen.getByText(/Có 3 phản ánh cùng nhóm ở tòa của bạn trong 2 giờ qua/)).toBeTruthy();
     await waitFor(() =>
       expect((screen.getByLabelText('Nhóm sự cố (có thể đổi)') as HTMLSelectElement).value).toBe(
         'water',
