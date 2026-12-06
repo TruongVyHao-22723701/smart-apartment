@@ -1,5 +1,13 @@
-import { createContext, useContext, useEffect, useId, useState, type ReactNode } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { ProblemNotice, problemOf, type UiProblem } from './problems';
 import { ROLE_SHELLS, type ShellRole } from './roles';
 import { useSession } from '../features/auth/session';
@@ -115,6 +123,9 @@ function menuFor(
           : []),
         ...(is(role, 'ADMIN_CSKH', 'BQL_HEAD', 'BQT_REP', 'TECH', 'GUARD')
           ? [{ to: '/incidents', label: 'Sự cố khẩn' }]
+          : []),
+        ...(is(role, 'ADMIN_CSKH', 'BQL_HEAD')
+          ? [{ to: '/incident-center', label: 'Điều phối sự cố (AI)' }]
           : []),
         ...(is(role, 'RESIDENT', 'ADMIN_CSKH', 'BQL_HEAD', 'GUARD')
           ? [{ to: '/parcels', label: 'Bưu phẩm tại sảnh' }]
@@ -241,6 +252,19 @@ function Shell({ children }: { children: ReactNode }) {
   const [hasCurrentResidency, setHasCurrentResidency] = useState(
     () => user?.roles.some((r) => r.role_code === 'RESIDENT' && !!r.unit_id) ?? false,
   );
+  // LC-02: the session is read again in the background; when the resident units change (approved,
+  // ended) the menu follows without a reload.
+  const residentUnits = (user?.roles ?? [])
+    .filter((r) => r.role_code === 'RESIDENT' && !!r.unit_id)
+    .map((r) => r.unit_id)
+    .join(',');
+  const firstUnits = useRef(residentUnits);
+  useEffect(() => {
+    if (firstUnits.current === residentUnits) return;
+    firstUnits.current = residentUnits;
+    setHasCurrentResidency(residentUnits !== '');
+  }, [residentUnits]);
+  const navigate = useNavigate();
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState<UiProblem | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -280,6 +304,15 @@ function Shell({ children }: { children: ReactNode }) {
               <p className="mt-1.5 text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-sidebar-accent">
                 {role?.label ?? 'Tài khoản'}
               </p>
+              {/* LC-07: who is signed in, so switching accounts during a demo is never ambiguous. */}
+              {user && (
+                <p
+                  className="mt-1 max-w-[14rem] truncate text-xs text-sidebar-muted"
+                  title={user.login_id}
+                >
+                  Đăng nhập: {user.login_id}
+                </p>
+              )}
             </div>
             <div className="ml-auto lg:mt-4">
               <NotificationBell />
@@ -309,6 +342,8 @@ function Shell({ children }: { children: ReactNode }) {
                   onChange={(e) => {
                     setSelected(e.target.value);
                     setProblem(null);
+                    // LC-06: a page of the previous role must not stay open under the new one.
+                    navigate('/');
                   }}
                   className="mt-2 min-h-12 w-full rounded-control border border-sidebar-muted/60 bg-sidebar px-3 text-sidebar-text"
                 >

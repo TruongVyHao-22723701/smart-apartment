@@ -505,6 +505,16 @@ describe.skipIf(!hasDb)('RES vehicles and cards (T08-S03)', { timeout: 90_000 },
     // The vehicle list shows the cards to staff and the card status to the guard.
     const g = await get(guard, `/vehicles?unit_id=${unitA1}`).expect(200);
     expect(g.body.items.find((v: { id: string }) => v.id === id).card_status).toBe('issued');
+    // LC-03: the resident is told of each card change, with no card number in the text (D-022).
+    const told = await owner.query(
+      `SELECT title, body FROM user_notification WHERE user_id = $1 AND kind = 'card_change'`,
+      [res1.userId],
+    );
+    const titles = told.rows.map((r: { title: string }) => r.title);
+    expect(titles).toEqual(
+      expect.arrayContaining(['Thẻ xe đã được cấp', 'Thẻ xe đã bị khóa', 'Thẻ xe đã được báo mất']),
+    );
+    expect(JSON.stringify(told.rows)).not.toContain(no);
   });
 
   it('FR-RES-12: a resident asking for a card leaves an audit trail only (202), no row', async () => {
