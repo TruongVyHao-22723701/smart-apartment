@@ -160,6 +160,7 @@ ticket.assign_approve|BQL_HEAD|
 ticket.confirm|RESIDENT|
 ticket.confirm_handover|BQL_HEAD|
 ticket.create|RESIDENT|
+ticket.create_leak_check|BQL_HEAD|
 ticket.create_on_behalf|ADMIN_CSKH|
 ticket.read|ADMIN_CSKH,BQL_HEAD|
 ticket.read_assigned|TECH|

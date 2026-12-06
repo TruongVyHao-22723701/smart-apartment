@@ -58,6 +58,9 @@ export function WaterForecastPage() {
   const [meters, setMeters] = useState<ReadonlyMap<string, string>>(new Map());
   const [data, setData] = useState<Result | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // F6 (D-176, quyền hẹp ticket.create_leak_check cho Trưởng BQL): phiếu kiểm tra rò rỉ một chạm vào hàng đợi điều phối.
+  const canLeakCheck = (user?.roles ?? []).some((r) => r.role_code === 'BQL_HEAD');
+  const [leak, setLeak] = useState<Record<string, string>>({});
   const [onlyCheck, setOnlyCheck] = useState(false);
 
   useEffect(() => {
@@ -187,6 +190,7 @@ export function WaterForecastPage() {
                 <th className="p-2">Đánh giá</th>
                 <th className="p-2">Lý do</th>
                 <th className="p-2">Dự báo kỳ tới</th>
+                {canLeakCheck && <th className="p-2">Phiếu</th>}
               </tr>
             </thead>
             <tbody>
@@ -220,6 +224,41 @@ export function WaterForecastPage() {
                   <td className="p-2">
                     {u.next_forecast_m3 === null ? '—' : `${n1.format(u.next_forecast_m3)} m³`}
                   </td>
+                  {canLeakCheck && (
+                    <td className="p-2">
+                      {leak[u.unit_id] ? (
+                        <span role="status">{leak[u.unit_id]}</span>
+                      ) : u.check ? (
+                        <button
+                          type="button"
+                          className="min-h-12 rounded-control bg-accent px-3 font-semibold text-white"
+                          onClick={() => {
+                            setLeak((m) => ({ ...m, [u.unit_id]: 'Đang tạo…' }));
+                            void api.client
+                              .POST('/ai/water-forecast/leak-check', {
+                                body: { building_id: buildingId, unit_id: u.unit_id },
+                                headers: { 'Idempotency-Key': crypto.randomUUID() },
+                              })
+                              .then(({ data: d }) =>
+                                setLeak((m) => ({
+                                  ...m,
+                                  [u.unit_id]: d
+                                    ? d.created
+                                      ? `Đã tạo phiếu #${d.ticket_id}`
+                                      : `Đã có phiếu #${d.ticket_id} đang mở`
+                                    : 'Không tạo được phiếu',
+                                })),
+                              )
+                              .catch(() =>
+                                setLeak((m) => ({ ...m, [u.unit_id]: 'Không tạo được phiếu' })),
+                              );
+                          }}
+                        >
+                          Tạo phiếu kiểm tra rò rỉ
+                        </button>
+                      ) : null}
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>

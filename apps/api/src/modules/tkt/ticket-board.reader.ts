@@ -159,4 +159,23 @@ export class TicketBoardReader {
       .execute();
     return rows.map((r) => String(r.reporter_residency_id));
   }
+
+  /** F6: the newest open staff-filed water ticket of a unit whose description starts with `prefix` (dedup key). */
+  async openForUnitWithPrefix(unitId: string, prefix: string): Promise<string | undefined> {
+    const row = await this.tx.run(({ db }) =>
+      db
+        .selectFrom('ticket')
+        .select('id')
+        .where('unit_id', '=', unitId)
+        .where('status', '<>', 'closed')
+        // Only staff-filed water tickets count, so a resident cannot block the check by typing the prefix.
+        .where('category', '=', 'water')
+        .where('entered_by', 'is not', null)
+        .where(sql<string>`left(description, ${prefix.length})`, '=', prefix)
+        .orderBy('created_at', 'desc')
+        .limit(1)
+        .executeTakeFirst(),
+    );
+    return row?.id;
+  }
 }

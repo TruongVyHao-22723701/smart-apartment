@@ -1111,5 +1111,84 @@
     "expected": "deny",
     "status": 403,
     "note": "SRS §3 hàng 14; FR-TKT-03; security §5.2"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "ticket.create_leak_check",
+    "scope": "unit",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-181 (F6, người dùng duyệt quyền hẹp 06/12/2026); FR-TKT-01"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "ticket.create_leak_check",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-181 (F6, người dùng duyệt quyền hẹp 06/12/2026); FR-TKT-01"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "ticket.create_leak_check",
+    "scope": "building",
+    "expected": "allow",
+    "note": "D-181 (F6, người dùng duyệt quyền hẹp 06/12/2026); FR-TKT-01"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "ticket.create_leak_check",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "D-181 (F6, người dùng duyệt quyền hẹp 06/12/2026); FR-TKT-01; security §5 phạm vi"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "ticket.create_leak_check",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-181 (F6, người dùng duyệt quyền hẹp 06/12/2026); FR-TKT-01"
+  },
+  {
+    "role": "TREASURER",
+    "action": "ticket.create_leak_check",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-181 (F6, người dùng duyệt quyền hẹp 06/12/2026); FR-TKT-01"
+  },
+  {
+    "role": "TECH",
+    "action": "ticket.create_leak_check",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-181 (F6, người dùng duyệt quyền hẹp 06/12/2026); FR-TKT-01"
+  },
+  {
+    "role": "GUARD",
+    "action": "ticket.create_leak_check",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-181 (F6, người dùng duyệt quyền hẹp 06/12/2026); FR-TKT-01"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "ticket.create_leak_check",
+    "scope": "project",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-181 (F6, người dùng duyệt quyền hẹp 06/12/2026); FR-TKT-01"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "ticket.create_leak_check",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-181 (F6, người dùng duyệt quyền hẹp 06/12/2026); FR-TKT-01"
   }
 ]
