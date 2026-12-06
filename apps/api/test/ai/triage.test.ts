@@ -348,7 +348,15 @@ describe.skipIf(!hasDb)('P1-2 semantic triage API (real PostgreSQL)', { timeout:
   });
 
   it('preview: missing model or AI flag off ⇒ available:false (200); Kill Switch ⇒ 403 AI_STOPPED', async () => {
-    const none = { available: false, category: null, confidence: null, alternatives: [] };
+    const none = {
+      available: false,
+      category: null,
+      confidence: null,
+      alternatives: [],
+      reasons: [],
+      similar_recent: null,
+      similar_window_hours: 2,
+    };
     embedding.present = false;
     expect(
       (await post(res1, '/ai/ticket-category-preview', { text: WATER }).expect(200)).body,
