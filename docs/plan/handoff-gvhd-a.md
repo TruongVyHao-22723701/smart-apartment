@@ -7,8 +7,7 @@ Còn lại:
 1. **P0-6 dashboard theo vai trò** ở `apps/web/src/app/RoleShell.tsx` (`Home`): trang dashboard mới cho 9 vai trò, số liệu từ API
    sẵn có (`/reports/tickets`, danh sách phản ánh, công nợ, sự cố...), chỉ gọi API vai đó có grant; BQL có biểu đồ phản ánh theo
    loại/trạng thái, công nợ, cảnh báo. Dùng skill `ui-ux-pro-max` và `dataviz`. Nhân viên vẫn thấy câu "Chọn một chức năng
-   trong menu" cho tới khi xong. Kèm sửa: `EmergencyContact` ở trang chủ cư dân phải truyền `buildingId` của căn (số trực seed
-   theo tòa nên trang chủ cư dân vẫn hiện "chưa cấu hình").
+   trong menu" cho tới khi xong.
 2. Nối `notifyUser` (sau khi phiên B merge lõi): đổi trạng thái phản ánh (`ticket.service.ts` `pushUpdate`), bình luận mới
    (`addComment`), khách quét QR (module `qr`).
 3. P1-4 trang "Đánh giá mô hình" (nếu còn thời gian, đọc `metrics.json` của phiên C).
