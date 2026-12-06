@@ -1,0 +1,930 @@
+{
+  "meta": {
+    "seed": 7,
+    "train_n": 1458,
+    "val_n": 216,
+    "test_n": 273,
+    "dedup": {
+      "e5_cosine_threshold": 0.96,
+      "char3gram_cosine_threshold": 0.8,
+      "median_nearest_e5_cosine": 0.914,
+      "removed": 0,
+      "kept": 273,
+      "removed_by_source": {
+        "agent_written": 0,
+        "ds6": 0
+      }
+    },
+    "train_sources": {
+      "synthetic": 1242,
+      "ds6": 216
+    },
+    "test_sources": {
+      "agent_written": 183,
+      "ds6": 90
+    },
+    "embedding": "multilingual-e5-small int8 ONNX (query: prefix, mean pool, L2)",
+    "warning": "Synthetic/agent-written data: numbers show relative model quality, not real-world accuracy."
+  },
+  "category": {
+    "tfidf_lr": {
+      "C": 1,
+      "synthetic_val": {
+        "n": 216,
+        "accuracy": 1.0,
+        "macro_f1": 1.0,
+        "per_class_f1": {
+          "electric": 1.0,
+          "water": 1.0,
+          "elevator": 1.0,
+          "security": 1.0,
+          "cleaning": 1.0,
+          "noise": 1.0,
+          "parking": 1.0,
+          "facility": 1.0,
+          "other": 1.0
+        },
+        "confusion_matrix": {
+          "labels": [
+            "electric",
+            "water",
+            "elevator",
+            "security",
+            "cleaning",
+            "noise",
+            "parking",
+            "facility",
+            "other"
+          ],
+          "rows_true_cols_pred": [
+            [
+              24,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              24,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              24,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              24,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              24,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              24,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              24,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              24,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              24
+            ]
+          ]
+        }
+      },
+      "test_all": {
+        "n": 273,
+        "accuracy": 0.8059,
+        "macro_f1": 0.8009,
+        "per_class_f1": {
+          "electric": 0.906,
+          "water": 0.853,
+          "elevator": 0.889,
+          "security": 0.689,
+          "cleaning": 0.653,
+          "noise": 0.9,
+          "parking": 0.82,
+          "facility": 0.724,
+          "other": 0.774
+        },
+        "confusion_matrix": {
+          "labels": [
+            "electric",
+            "water",
+            "elevator",
+            "security",
+            "cleaning",
+            "noise",
+            "parking",
+            "facility",
+            "other"
+          ],
+          "rows_true_cols_pred": [
+            [
+              29,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2,
+              0,
+              1
+            ],
+            [
+              0,
+              29,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              28,
+              0,
+              0,
+              1,
+              0,
+              0,
+              1
+            ],
+            [
+              1,
+              0,
+              3,
+              21,
+              1,
+              1,
+              0,
+              2,
+              1
+            ],
+            [
+              0,
+              7,
+              1,
+              1,
+              16,
+              1,
+              1,
+              3,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              2,
+              0,
+              27,
+              0,
+              0,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              25,
+              0,
+              4
+            ],
+            [
+              1,
+              1,
+              1,
+              4,
+              1,
+              0,
+              2,
+              21,
+              0
+            ],
+            [
+              1,
+              1,
+              0,
+              1,
+              1,
+              0,
+              1,
+              1,
+              24
+            ]
+          ]
+        }
+      },
+      "test_agent_written": {
+        "n": 183,
+        "accuracy": 0.7923,
+        "macro_f1": 0.786,
+        "per_class_f1": {
+          "electric": 0.864,
+          "water": 0.844,
+          "elevator": 0.9,
+          "security": 0.667,
+          "cleaning": 0.625,
+          "noise": 0.905,
+          "parking": 0.769,
+          "facility": 0.7,
+          "other": 0.8
+        }
+      },
+      "test_ds6": {
+        "n": 90,
+        "accuracy": 0.8333,
+        "macro_f1": 0.8282,
+        "per_class_f1": {
+          "electric": 1.0,
+          "water": 0.87,
+          "elevator": 0.87,
+          "security": 0.727,
+          "cleaning": 0.706,
+          "noise": 0.889,
+          "parking": 0.909,
+          "facility": 0.778,
+          "other": 0.706
+        }
+      }
+    },
+    "e5_lr": {
+      "C": 300,
+      "synthetic_val": {
+        "n": 216,
+        "accuracy": 0.9306,
+        "macro_f1": 0.9306,
+        "per_class_f1": {
+          "electric": 0.833,
+          "water": 0.979,
+          "elevator": 0.979,
+          "security": 0.864,
+          "cleaning": 0.958,
+          "noise": 0.885,
+          "parking": 0.98,
+          "facility": 0.92,
+          "other": 0.979
+        },
+        "confusion_matrix": {
+          "labels": [
+            "electric",
+            "water",
+            "elevator",
+            "security",
+            "cleaning",
+            "noise",
+            "parking",
+            "facility",
+            "other"
+          ],
+          "rows_true_cols_pred": [
+            [
+              20,
+              0,
+              0,
+              1,
+              0,
+              2,
+              0,
+              1,
+              0
+            ],
+            [
+              1,
+              23,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              23,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0,
+              19,
+              1,
+              0,
+              1,
+              2,
+              0
+            ],
+            [
+              1,
+              0,
+              0,
+              0,
+              23,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0,
+              0,
+              0,
+              23,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              24,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0,
+              23,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              23
+            ]
+          ]
+        }
+      },
+      "test_all": {
+        "n": 273,
+        "accuracy": 0.7656,
+        "macro_f1": 0.7651,
+        "per_class_f1": {
+          "electric": 0.794,
+          "water": 0.793,
+          "elevator": 0.794,
+          "security": 0.678,
+          "cleaning": 0.764,
+          "noise": 0.759,
+          "parking": 0.82,
+          "facility": 0.71,
+          "other": 0.776
+        },
+        "confusion_matrix": {
+          "labels": [
+            "electric",
+            "water",
+            "elevator",
+            "security",
+            "cleaning",
+            "noise",
+            "parking",
+            "facility",
+            "other"
+          ],
+          "rows_true_cols_pred": [
+            [
+              25,
+              1,
+              0,
+              1,
+              0,
+              0,
+              2,
+              1,
+              2
+            ],
+            [
+              1,
+              23,
+              1,
+              0,
+              2,
+              0,
+              0,
+              2,
+              1
+            ],
+            [
+              0,
+              0,
+              25,
+              0,
+              1,
+              1,
+              0,
+              1,
+              2
+            ],
+            [
+              1,
+              0,
+              3,
+              20,
+              0,
+              2,
+              0,
+              2,
+              2
+            ],
+            [
+              0,
+              3,
+              1,
+              1,
+              21,
+              2,
+              0,
+              1,
+              1
+            ],
+            [
+              1,
+              1,
+              1,
+              1,
+              0,
+              22,
+              2,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              4,
+              0,
+              0,
+              25,
+              0,
+              1
+            ],
+            [
+              2,
+              0,
+              2,
+              1,
+              0,
+              1,
+              2,
+              22,
+              1
+            ],
+            [
+              1,
+              0,
+              0,
+              1,
+              1,
+              0,
+              0,
+              1,
+              26
+            ]
+          ]
+        }
+      },
+      "test_agent_written": {
+        "n": 183,
+        "accuracy": 0.7486,
+        "macro_f1": 0.7475,
+        "per_class_f1": {
+          "electric": 0.837,
+          "water": 0.789,
+          "elevator": 0.75,
+          "security": 0.667,
+          "cleaning": 0.722,
+          "noise": 0.7,
+          "parking": 0.78,
+          "facility": 0.682,
+          "other": 0.8
+        }
+      },
+      "test_ds6": {
+        "n": 90,
+        "accuracy": 0.8,
+        "macro_f1": 0.8006,
+        "per_class_f1": {
+          "electric": 0.7,
+          "water": 0.8,
+          "elevator": 0.87,
+          "security": 0.7,
+          "cleaning": 0.842,
+          "noise": 0.889,
+          "parking": 0.9,
+          "facility": 0.778,
+          "other": 0.727
+        }
+      }
+    },
+    "ensemble_tfidf_e5": {
+      "test_all": {
+        "n": 273,
+        "accuracy": 0.8132,
+        "macro_f1": 0.8134,
+        "per_class_f1": {
+          "electric": 0.812,
+          "water": 0.847,
+          "elevator": 0.871,
+          "security": 0.737,
+          "cleaning": 0.821,
+          "noise": 0.881,
+          "parking": 0.82,
+          "facility": 0.754,
+          "other": 0.776
+        },
+        "confusion_matrix": {
+          "labels": [
+            "electric",
+            "water",
+            "elevator",
+            "security",
+            "cleaning",
+            "noise",
+            "parking",
+            "facility",
+            "other"
+          ],
+          "rows_true_cols_pred": [
+            [
+              26,
+              1,
+              0,
+              0,
+              0,
+              0,
+              2,
+              1,
+              2
+            ],
+            [
+              1,
+              25,
+              0,
+              0,
+              2,
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              27,
+              0,
+              0,
+              1,
+              0,
+              0,
+              2
+            ],
+            [
+              1,
+              0,
+              3,
+              21,
+              0,
+              1,
+              0,
+              2,
+              2
+            ],
+            [
+              0,
+              2,
+              1,
+              1,
+              23,
+              1,
+              0,
+              1,
+              1
+            ],
+            [
+              1,
+              0,
+              0,
+              0,
+              0,
+              26,
+              1,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              4,
+              0,
+              0,
+              25,
+              0,
+              1
+            ],
+            [
+              3,
+              0,
+              1,
+              0,
+              0,
+              0,
+              3,
+              23,
+              1
+            ],
+            [
+              0,
+              1,
+              0,
+              1,
+              1,
+              0,
+              0,
+              1,
+              26
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "urgent": {
+    "tfidf_lr": {
+      "C": 3000,
+      "test_all": {
+        "positives": 24,
+        "precision": 0.6842,
+        "recall": 0.5417,
+        "f1": 0.6047
+      }
+    },
+    "e5_lr": {
+      "C": 1000,
+      "test_all": {
+        "positives": 24,
+        "precision": 0.3784,
+        "recall": 0.5833,
+        "f1": 0.459
+      },
+      "synthetic_val": {
+        "positives": 27,
+        "precision": 0.8846,
+        "recall": 0.8519,
+        "f1": 0.8679
+      },
+      "test_agent_written": {
+        "positives": 9,
+        "precision": 0.2778,
+        "recall": 0.5556,
+        "f1": 0.3704
+      },
+      "test_ds6": {
+        "positives": 15,
+        "precision": 0.4737,
+        "recall": 0.6,
+        "f1": 0.5294
+      }
+    }
+  },
+  "high": {
+    "tfidf_lr": {
+      "C": 300,
+      "test_all": {
+        "positives": 53,
+        "precision": 0.4717,
+        "recall": 0.4717,
+        "f1": 0.4717
+      }
+    },
+    "e5_lr": {
+      "C": 30,
+      "test_all": {
+        "positives": 53,
+        "precision": 0.4419,
+        "recall": 0.717,
+        "f1": 0.5468
+      },
+      "synthetic_val": {
+        "positives": 59,
+        "precision": 0.6133,
+        "recall": 0.7797,
+        "f1": 0.6866
+      },
+      "test_agent_written": {
+        "positives": 30,
+        "precision": 0.3818,
+        "recall": 0.7,
+        "f1": 0.4941
+      },
+      "test_ds6": {
+        "positives": 23,
+        "precision": 0.5484,
+        "recall": 0.7391,
+        "f1": 0.6296
+      }
+    }
+  },
+  "duplicate": {
+    "tfidf_cosine": {
+      "threshold": 0.0641,
+      "val_pairs": 200,
+      "test_pairs": 200,
+      "val": {
+        "positives": 100,
+        "precision": 0.6712,
+        "recall": 0.98,
+        "f1": 0.7967
+      },
+      "test": {
+        "positives": 100,
+        "precision": 0.625,
+        "recall": 0.95,
+        "f1": 0.754
+      },
+      "test_roc_auc": 0.8454,
+      "negatives_by_kind": {
+        "other_cat": {
+          "n": 33,
+          "false_positive_rate": 0.1515
+        },
+        "same_cat_same_loc": {
+          "n": 38,
+          "false_positive_rate": 0.7105
+        },
+        "same_cat_same_prob": {
+          "n": 29,
+          "false_positive_rate": 0.8621
+        }
+      }
+    },
+    "e5_cosine": {
+      "threshold": 0.8235,
+      "val_pairs": 200,
+      "test_pairs": 200,
+      "val": {
+        "positives": 100,
+        "precision": 0.5562,
+        "recall": 0.94,
+        "f1": 0.6989
+      },
+      "test": {
+        "positives": 100,
+        "precision": 0.5607,
+        "recall": 0.97,
+        "f1": 0.7106
+      },
+      "test_roc_auc": 0.8174,
+      "negatives_by_kind": {
+        "other_cat": {
+          "n": 33,
+          "false_positive_rate": 0.6667
+        },
+        "same_cat_same_loc": {
+          "n": 38,
+          "false_positive_rate": 0.8158
+        },
+        "same_cat_same_prob": {
+          "n": 29,
+          "false_positive_rate": 0.7931
+        }
+      }
+    },
+    "hybrid_e5_gram": {
+      "threshold": 0.1936,
+      "val_pairs": 200,
+      "test_pairs": 200,
+      "val": {
+        "positives": 100,
+        "precision": 0.9074,
+        "recall": 0.98,
+        "f1": 0.9423
+      },
+      "test": {
+        "positives": 100,
+        "precision": 0.9307,
+        "recall": 0.94,
+        "f1": 0.9353
+      },
+      "test_roc_auc": 0.9791,
+      "negatives_by_kind": {
+        "other_cat": {
+          "n": 33,
+          "false_positive_rate": 0.0
+        },
+        "same_cat_same_loc": {
+          "n": 38,
+          "false_positive_rate": 0.0
+        },
+        "same_cat_same_prob": {
+          "n": 29,
+          "false_positive_rate": 0.2414
+        }
+      },
+      "w_e5": 1.1346,
+      "w_gram": 13.2502,
+      "bias": -9.6679
+    }
+  }
+}

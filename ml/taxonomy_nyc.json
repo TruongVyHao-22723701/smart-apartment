@@ -1,0 +1,14 @@
+{
+  "_note": "Mapping of NYC complaint categories to the 9 groups. SOURCE CLAIM: category names written from the public HPD complaint taxonomy (major categories of dataset ygpa-z7cr) and 311 complaint types as known to the author; NOT fetched in this session (data.cityofnewyork.us answered HTTP 403, see README). Verify against the real CSV with ml/eda.py, which reports unmapped values.",
+  "map": {
+    "electric": ["ELECTRIC", "LIGHTING", "OUTLET", "ELECTRICAL"],
+    "water": ["PLUMBING", "WATER LEAK", "WATER SYSTEM", "HEAT/HOT WATER", "HOT WATER", "SEWER", "WATER"],
+    "elevator": ["ELEVATOR"],
+    "security": ["SAFETY", "LOCKS", "INTERCOM", "ENTRANCE", "BUZZER", "SECURITY"],
+    "cleaning": ["UNSANITARY CONDITION", "RODENT", "PESTS", "MOLD", "GARBAGE", "SANITATION", "VERMIN", "CLEAN"],
+    "noise": ["NOISE"],
+    "parking": ["PARKING", "BLOCKED DRIVEWAY", "ILLEGAL PARKING", "DERELICT VEHICLE"],
+    "facility": ["PAINT/PLASTER", "DOOR/WINDOW", "FLOORING/STAIRS", "APPLIANCE", "OUTSIDE BUILDING", "GENERAL CONSTRUCTION", "CONSTRUCTION", "NONCONST", "GENERAL", "BOILER", "WINDOW", "DOOR", "CEILING", "STAIRS"],
+    "other": ["OTHER", "MISCELLANEOUS", "STANDING WATER LIST"]
+  }
+}
