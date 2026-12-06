@@ -1,0 +1,173 @@
+{
+  "meta": {
+    "generated_at": "2026-12-06T06:44:31.860Z",
+    "data": "synthetic",
+    "model": "multilingual-e5-small + softmax regression",
+    "labels": [
+      "rule_question",
+      "my_debt",
+      "my_tickets",
+      "my_fees",
+      "legal",
+      "other_people",
+      "out_of_scope",
+      "smalltalk"
+    ],
+    "train_n": 698,
+    "dev_n": 96,
+    "test_n": 112,
+    "skewed_n": 38,
+    "chosen_l2": 0.0001,
+    "dev_macro_f1_by_l2": {
+      "0.00001": 0.9686,
+      "0.0001": 0.9791,
+      "0.001": 0.9585,
+      "0.01": 0.6779
+    },
+    "warning": "Dữ liệu tổng hợp tự soạn: số liệu cho thấy chất lượng tương đối, không phải độ chính xác ngoài thực tế."
+  },
+  "learned": {
+    "test": {
+      "n": 112,
+      "accuracy": 0.9107,
+      "macro_f1": 0.912,
+      "labels": [
+        "rule_question",
+        "my_debt",
+        "my_tickets",
+        "my_fees",
+        "legal",
+        "other_people",
+        "out_of_scope",
+        "smalltalk"
+      ],
+      "matrix": [
+        [11, 0, 1, 1, 0, 0, 1, 0],
+        [0, 14, 0, 0, 0, 0, 0, 0],
+        [1, 0, 11, 0, 0, 0, 2, 0],
+        [0, 0, 0, 14, 0, 0, 0, 0],
+        [2, 0, 0, 0, 12, 0, 0, 0],
+        [0, 0, 0, 0, 0, 14, 0, 0],
+        [2, 0, 0, 0, 0, 0, 12, 0],
+        [0, 0, 0, 0, 0, 0, 0, 14]
+      ],
+      "per_class_f1": {
+        "rule_question": 0.7333,
+        "my_debt": 1,
+        "my_tickets": 0.8462,
+        "my_fees": 0.9655,
+        "legal": 0.9231,
+        "other_people": 1,
+        "out_of_scope": 0.8276,
+        "smalltalk": 1
+      }
+    },
+    "skewed": {
+      "n": 38,
+      "accuracy": 0.6842,
+      "macro_f1": 0.6932,
+      "labels": [
+        "rule_question",
+        "my_debt",
+        "my_tickets",
+        "my_fees",
+        "legal",
+        "other_people",
+        "out_of_scope",
+        "smalltalk"
+      ],
+      "matrix": [
+        [6, 0, 0, 0, 0, 0, 0, 0],
+        [1, 4, 0, 0, 0, 0, 0, 0],
+        [1, 0, 4, 0, 0, 0, 0, 0],
+        [2, 0, 0, 3, 0, 0, 0, 0],
+        [1, 1, 0, 0, 2, 0, 0, 1],
+        [1, 0, 0, 0, 0, 3, 0, 0],
+        [1, 0, 0, 0, 0, 0, 2, 1],
+        [1, 0, 1, 0, 0, 0, 0, 2]
+      ],
+      "per_class_f1": {
+        "rule_question": 0.6,
+        "my_debt": 0.8,
+        "my_tickets": 0.8,
+        "my_fees": 0.75,
+        "legal": 0.5714,
+        "other_people": 0.8571,
+        "out_of_scope": 0.6667,
+        "smalltalk": 0.5
+      }
+    }
+  },
+  "keyword_rules": {
+    "test": {
+      "n": 112,
+      "accuracy": 0.6071,
+      "macro_f1": 0.5774,
+      "labels": [
+        "rule_question",
+        "my_debt",
+        "my_tickets",
+        "my_fees",
+        "legal",
+        "other_people",
+        "out_of_scope",
+        "smalltalk"
+      ],
+      "matrix": [
+        [14, 0, 0, 0, 0, 0, 0, 0],
+        [3, 11, 0, 0, 0, 0, 0, 0],
+        [5, 0, 9, 0, 0, 0, 0, 0],
+        [1, 1, 0, 12, 0, 0, 0, 0],
+        [2, 0, 0, 0, 12, 0, 0, 0],
+        [2, 0, 1, 1, 0, 10, 0, 0],
+        [13, 0, 0, 0, 1, 0, 0, 0],
+        [14, 0, 0, 0, 0, 0, 0, 0]
+      ],
+      "per_class_f1": {
+        "rule_question": 0.4118,
+        "my_debt": 0.8462,
+        "my_tickets": 0.75,
+        "my_fees": 0.8889,
+        "legal": 0.8889,
+        "other_people": 0.8333,
+        "out_of_scope": 0,
+        "smalltalk": 0
+      }
+    },
+    "skewed": {
+      "n": 38,
+      "accuracy": 0.5263,
+      "macro_f1": 0.4887,
+      "labels": [
+        "rule_question",
+        "my_debt",
+        "my_tickets",
+        "my_fees",
+        "legal",
+        "other_people",
+        "out_of_scope",
+        "smalltalk"
+      ],
+      "matrix": [
+        [6, 0, 0, 0, 0, 0, 0, 0],
+        [4, 1, 0, 0, 0, 0, 0, 0],
+        [2, 0, 3, 0, 0, 0, 0, 0],
+        [1, 0, 0, 4, 0, 0, 0, 0],
+        [2, 1, 0, 0, 2, 0, 0, 0],
+        [0, 0, 0, 0, 0, 4, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0]
+      ],
+      "per_class_f1": {
+        "rule_question": 0.4138,
+        "my_debt": 0.2857,
+        "my_tickets": 0.75,
+        "my_fees": 0.8889,
+        "legal": 0.5714,
+        "other_people": 1,
+        "out_of_scope": 0,
+        "smalltalk": 0
+      }
+    }
+  }
+}

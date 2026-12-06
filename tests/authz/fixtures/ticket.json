@@ -1118,7 +1118,7 @@
     "scope": "unit",
     "expected": "deny",
     "status": 403,
-    "note": "D-176 sửa 06/12/2026 (F6, người dùng duyệt quyền hẹp); FR-TKT-01"
+    "note": "D-180 (F6, người dùng duyệt quyền hẹp 06/12/2026); FR-TKT-01"
   },
   {
     "role": "ADMIN_CSKH",
@@ -1126,14 +1126,14 @@
     "scope": "building",
     "expected": "deny",
     "status": 403,
-    "note": "D-176 sửa 06/12/2026 (F6, người dùng duyệt quyền hẹp); FR-TKT-01"
+    "note": "D-180 (F6, người dùng duyệt quyền hẹp 06/12/2026); FR-TKT-01"
   },
   {
     "role": "BQL_HEAD",
     "action": "ticket.create_leak_check",
     "scope": "building",
     "expected": "allow",
-    "note": "D-176 sửa 06/12/2026 (F6, người dùng duyệt quyền hẹp); FR-TKT-01"
+    "note": "D-180 (F6, người dùng duyệt quyền hẹp 06/12/2026); FR-TKT-01"
   },
   {
     "role": "BQL_HEAD",
@@ -1141,7 +1141,7 @@
     "scope": "other-building",
     "expected": "deny",
     "status": 404,
-    "note": "D-176 sửa 06/12/2026 (F6, người dùng duyệt quyền hẹp); FR-TKT-01; security §5 phạm vi"
+    "note": "D-180 (F6, người dùng duyệt quyền hẹp 06/12/2026); FR-TKT-01; security §5 phạm vi"
   },
   {
     "role": "ACCOUNTANT",
@@ -1149,7 +1149,7 @@
     "scope": "building",
     "expected": "deny",
     "status": 403,
-    "note": "D-176 sửa 06/12/2026 (F6, người dùng duyệt quyền hẹp); FR-TKT-01"
+    "note": "D-180 (F6, người dùng duyệt quyền hẹp 06/12/2026); FR-TKT-01"
   },
   {
     "role": "TREASURER",
@@ -1157,7 +1157,7 @@
     "scope": "building",
     "expected": "deny",
     "status": 403,
-    "note": "D-176 sửa 06/12/2026 (F6, người dùng duyệt quyền hẹp); FR-TKT-01"
+    "note": "D-180 (F6, người dùng duyệt quyền hẹp 06/12/2026); FR-TKT-01"
   },
   {
     "role": "TECH",
@@ -1165,7 +1165,7 @@
     "scope": "building",
     "expected": "deny",
     "status": 403,
-    "note": "D-176 sửa 06/12/2026 (F6, người dùng duyệt quyền hẹp); FR-TKT-01"
+    "note": "D-180 (F6, người dùng duyệt quyền hẹp 06/12/2026); FR-TKT-01"
   },
   {
     "role": "GUARD",
@@ -1173,7 +1173,7 @@
     "scope": "building",
     "expected": "deny",
     "status": 403,
-    "note": "D-176 sửa 06/12/2026 (F6, người dùng duyệt quyền hẹp); FR-TKT-01"
+    "note": "D-180 (F6, người dùng duyệt quyền hẹp 06/12/2026); FR-TKT-01"
   },
   {
     "role": "SYSADMIN",
@@ -1181,7 +1181,7 @@
     "scope": "project",
     "expected": "deny",
     "status": 403,
-    "note": "D-176 sửa 06/12/2026 (F6, người dùng duyệt quyền hẹp); FR-TKT-01"
+    "note": "D-180 (F6, người dùng duyệt quyền hẹp 06/12/2026); FR-TKT-01"
   },
   {
     "role": "BQT_REP",
@@ -1189,6 +1189,6 @@
     "scope": "building",
     "expected": "deny",
     "status": 403,
-    "note": "D-176 sửa 06/12/2026 (F6, người dùng duyệt quyền hẹp); FR-TKT-01"
+    "note": "D-180 (F6, người dùng duyệt quyền hẹp 06/12/2026); FR-TKT-01"
   }
 ]

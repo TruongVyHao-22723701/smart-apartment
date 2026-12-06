@@ -28,6 +28,8 @@ import {
   ListResidenciesQuery,
   PersonDto,
   PersonListDto,
+  ProvisionAccountDto,
+  ProvisionedAccountDto,
   RejectResidencyDto,
   ResidencyDto,
   ResidencyListDto,
@@ -35,6 +37,7 @@ import {
   UpdatePersonDto,
 } from './people.dto';
 import { PersonService } from './person.service';
+import { ResidencyAccountService } from './residency-account.service';
 import { ResidencyEndService } from './residency-end.service';
 import { ResidencyService } from './residency.service';
 
@@ -59,6 +62,7 @@ export class PeopleController {
     private readonly persons: PersonService,
     private readonly residencies: ResidencyService,
     private readonly ending: ResidencyEndService,
+    private readonly provisioning: ResidencyAccountService,
   ) {}
 
   /** `@SessionOnly()`: the route serves `person.read` and `person.read_min`; the service checks both. */
@@ -214,5 +218,23 @@ export class PeopleController {
     @Req() req: PeopleRequest,
   ): Promise<ResidencyDto> {
     return this.residencies.setTenancyNote(actor, id, body, info(req));
+  }
+
+  /** LC-01 (D-177): the route action is the coarse gate; the service re-checks it on the stored building. */
+  @RequireAction('account.provision_resident')
+  @Post('residencies/:id/account')
+  @ApiOperation({
+    summary:
+      'Cấp tài khoản cư dân cho người của quan hệ cư trú đang hiệu lực; mật khẩu tạm trả về một lần',
+  })
+  @ApiCreatedResponse({ type: ProvisionedAccountDto })
+  @ApiProblemResponses(400, 401, 403, 404, 409)
+  provisionAccount(
+    @CurrentActor() actor: Actor,
+    @Param('id') id: string,
+    @Body() body: ProvisionAccountDto,
+    @Req() req: PeopleRequest,
+  ): Promise<ProvisionedAccountDto> {
+    return this.provisioning.provision(actor, id, body, info(req));
   }
 }

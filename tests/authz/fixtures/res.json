@@ -1483,5 +1483,84 @@
     "expected": "deny",
     "status": 403,
     "note": "D-171; docs/plan/audit-gvhd-0612.md §6 (khai báo cư trú cả hộ)"
+  },
+  {
+    "role": "RESIDENT",
+    "action": "account.provision_resident",
+    "scope": "unit",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-177 LC-01 (cấp tài khoản cư dân từ dòng cư trú); docs/plan/lifecycle-audit-0612.md"
+  },
+  {
+    "role": "ADMIN_CSKH",
+    "action": "account.provision_resident",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-177 LC-01 (cấp tài khoản cư dân từ dòng cư trú); docs/plan/lifecycle-audit-0612.md"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "account.provision_resident",
+    "scope": "building",
+    "expected": "allow",
+    "note": "D-177 LC-01 (cấp tài khoản cư dân từ dòng cư trú); docs/plan/lifecycle-audit-0612.md"
+  },
+  {
+    "role": "BQL_HEAD",
+    "action": "account.provision_resident",
+    "scope": "other-building",
+    "expected": "deny",
+    "status": 404,
+    "note": "D-177 LC-01 (cấp tài khoản cư dân từ dòng cư trú); docs/plan/lifecycle-audit-0612.md; security §3 bước 5–6"
+  },
+  {
+    "role": "ACCOUNTANT",
+    "action": "account.provision_resident",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-177 LC-01 (cấp tài khoản cư dân từ dòng cư trú); docs/plan/lifecycle-audit-0612.md"
+  },
+  {
+    "role": "TREASURER",
+    "action": "account.provision_resident",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-177 LC-01 (cấp tài khoản cư dân từ dòng cư trú); docs/plan/lifecycle-audit-0612.md"
+  },
+  {
+    "role": "TECH",
+    "action": "account.provision_resident",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-177 LC-01 (cấp tài khoản cư dân từ dòng cư trú); docs/plan/lifecycle-audit-0612.md"
+  },
+  {
+    "role": "GUARD",
+    "action": "account.provision_resident",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-177 LC-01 (cấp tài khoản cư dân từ dòng cư trú); docs/plan/lifecycle-audit-0612.md"
+  },
+  {
+    "role": "SYSADMIN",
+    "action": "account.provision_resident",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-177 LC-01 (cấp tài khoản cư dân từ dòng cư trú); docs/plan/lifecycle-audit-0612.md"
+  },
+  {
+    "role": "BQT_REP",
+    "action": "account.provision_resident",
+    "scope": "building",
+    "expected": "deny",
+    "status": 403,
+    "note": "D-177 LC-01 (cấp tài khoản cư dân từ dòng cư trú); docs/plan/lifecycle-audit-0612.md"
   }
 ]

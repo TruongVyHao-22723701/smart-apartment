@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blockedQuestion, detectIntents } from '../../src/modules/ai/assistant/guard';
+import { blockedQuestion, detectIntents } from './keyword-guard.baseline';
 
 // The guard fails closed: legal advice and anything about other people / units never reaches the model or the tools.
 describe('blockedQuestion', () => {

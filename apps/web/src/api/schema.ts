@@ -526,6 +526,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/assistant/feedback-queue/{id}/intent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sửa nhãn ý định của một câu bị 👎 (câu đã che dữ liệu cá nhân); bộ phân loại dùng ngay (kNN) */
+        post: operations["AssistantController_correctIntent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/intent-model": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bộ phân loại ý định: trọng số đang dùng, số mẫu đã sửa, accuracy trước/sau */
+        get: operations["AssistantController_intentModel"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/intent-model/retrain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Huấn luyện lại bộ phân loại ý định trong tiến trình (câu tổng hợp + mẫu đã sửa); chạy nền */
+        post: operations["AssistantController_retrainIntent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ai/llm-status": {
         parameters: {
             query?: never;
@@ -834,6 +885,23 @@ export interface paths {
         head?: never;
         /** Ghi hướng dẫn/xác nhận tạm trú (mức BQL, không gọi dịch vụ nhà nước) */
         patch: operations["PeopleController_tenancyNote"];
+        trace?: never;
+    };
+    "/residencies/{id}/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cấp tài khoản cư dân cho người của quan hệ cư trú đang hiệu lực; mật khẩu tạm trả về một lần */
+        post: operations["PeopleController_provisionAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/me/household-units": {
@@ -4021,7 +4089,7 @@ export interface components {
         ControlFlagDto: {
             /** @description Lý do bắt buộc, không nhập thông tin cá nhân */
             reason: string;
-            /** @description on/off cho cờ; L0 (tắt) hoặc L1 (bật LLM ngoài, D-173) cho external_llm */
+            /** @description on/off cho cờ; L1 (LLM ngoài bật, mặc định D-178) hoặc L0 (QTHT tắt khẩn) cho external_llm */
             value: string;
         };
         AnomalyFlagDto: {
@@ -4303,6 +4371,16 @@ export interface components {
             outcome: "answered" | "refused";
             /** Format: date-time */
             feedback_at: string;
+            /**
+             * @description Nhãn ý định mô hình đã đoán (D-178)
+             * @enum {string|null}
+             */
+            intent: "rule_question" | "my_debt" | "my_tickets" | "my_fees" | "legal" | "other_people" | "out_of_scope" | "smalltalk" | null;
+            /**
+             * @description Nhãn đúng BQL/CSKH đã sửa; null = chưa sửa
+             * @enum {string|null}
+             */
+            corrected_intent: "rule_question" | "my_debt" | "my_tickets" | "my_fees" | "legal" | "other_people" | "out_of_scope" | "smalltalk" | null;
         };
         QueueListDto: {
             items: components["schemas"]["QueueItemDto"][];
@@ -4313,6 +4391,41 @@ export interface components {
             title: string;
             /** @description Nội dung công khai, không ghi dữ liệu cá nhân */
             body: string;
+        };
+        CorrectIntentDto: {
+            /** @enum {string} */
+            label: "rule_question" | "my_debt" | "my_tickets" | "my_fees" | "legal" | "other_people" | "out_of_scope" | "smalltalk";
+        };
+        IntentCorrectionDto: {
+            message_id: string;
+            /** @enum {string} */
+            label: "rule_question" | "my_debt" | "my_tickets" | "my_fees" | "legal" | "other_people" | "out_of_scope" | "smalltalk";
+        };
+        IntentScoreDto: {
+            accuracy: number;
+            macro_f1: number;
+        };
+        IntentModelDto: {
+            /**
+             * @description Trọng số đi kèm bản phát hành hay đã huấn luyện lại
+             * @enum {string}
+             */
+            source: "shipped" | "retrained";
+            /** Format: date-time */
+            trained_at: string | null;
+            /** @description Số câu huấn luyện (kể cả bản bỏ dấu và mẫu đã sửa) */
+            train_n: number | null;
+            /** @description Số mẫu đã sửa đang dùng (kNN) */
+            examples_n: number;
+            /** @description Số mẫu đã sửa trong lần huấn luyện gần nhất */
+            examples_used: number | null;
+            /** @description Số câu kiểm thử tổng hợp */
+            test_n: number;
+            before: components["schemas"]["IntentScoreDto"] | null;
+            after: components["schemas"]["IntentScoreDto"] | null;
+            /** @enum {string} */
+            status: "idle" | "training" | "failed";
+            error: string | null;
         };
         LlmStatusDto: {
             /** @enum {string} */
@@ -4666,6 +4779,17 @@ export interface components {
              * @example Đã hướng dẫn cư dân đăng ký tạm trú
              */
             note: string;
+        };
+        ProvisionAccountDto: {
+            /** @example a1203.nguyen */
+            login_id: string;
+        };
+        ProvisionedAccountDto: {
+            account_id: string;
+            login_id: string;
+            /** @description Hiện MỘT lần, không lưu ở đâu; cư dân phải đổi khi đăng nhập lần đầu */
+            temporary_password: string;
+            must_change_password: boolean;
         };
         HouseholdUnitDto: {
             unit_id: string;
@@ -9675,6 +9799,186 @@ export interface operations {
             };
         };
     };
+    AssistantController_correctIntent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrectIntentDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntentCorrectionDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    AssistantController_intentModel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntentModelDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    AssistantController_retrainIntent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntentModelDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
     AssistantController_llmStatus: {
         parameters: {
             query?: never;
@@ -10913,6 +11217,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResidencyDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    PeopleController_provisionAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProvisionAccountDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionedAccountDto"];
                 };
             };
             /** @description Lỗi (application/problem+json, api-contract §3) */

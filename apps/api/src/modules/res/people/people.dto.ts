@@ -385,3 +385,26 @@ export class TenancyNoteDto {
   @MaxLength(NOTE_MAX)
   note!: string;
 }
+
+/** LC-01 (D-177): login id the BQL head gives the resident; stored lower-case. */
+export class ProvisionAccountDto {
+  @ApiProperty({ example: 'a1203.nguyen', pattern: '^[A-Za-z0-9._-]{3,50}$' })
+  @Matches(/^[A-Za-z0-9._-]{3,50}$/)
+  login_id!: string;
+}
+
+export class ProvisionedAccountDto {
+  @ApiProperty()
+  account_id!: string;
+
+  @ApiProperty()
+  login_id!: string;
+
+  @ApiProperty({
+    description: 'Hiện MỘT lần, không lưu ở đâu; cư dân phải đổi khi đăng nhập lần đầu',
+  })
+  temporary_password!: string;
+
+  @ApiProperty()
+  must_change_password!: boolean;
+}

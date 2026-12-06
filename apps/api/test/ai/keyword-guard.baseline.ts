@@ -1,4 +1,6 @@
-import { fold, hasIdentifier } from '../kb/retrieval';
+// BASELINE ONLY (tests/eval): the keyword rules the assistant used before the learned classifier (D-178). Not used at run time.
+
+import { fold, hasIdentifier } from '../../src/modules/ai/kb/retrieval';
 
 export type Blocked = 'legal' | 'other_people';
 

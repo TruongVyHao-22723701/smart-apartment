@@ -432,6 +432,29 @@ export interface AssistantConversation {
   user_id: Int8;
 }
 
+export interface AssistantIntentExample {
+  created_at: Generated<Timestamp>;
+  created_by: Int8;
+  embedding: Buffer;
+  embedding_version: string;
+  id: Generated<Int8>;
+  label: string;
+  message_id: Int8;
+  predicted: string | null;
+  text: string;
+}
+
+export interface AssistantIntentModel {
+  embedding_version: string;
+  examples_n: number;
+  id: Generated<Int8>;
+  metrics: Json;
+  train_n: number;
+  trained_at: Generated<Timestamp>;
+  trained_by: Int8;
+  weights: Json;
+}
+
 export interface AssistantKnowledge {
   active: Generated<boolean>;
   body: string;
@@ -455,6 +478,10 @@ export interface AssistantMessage {
   feedback: string | null;
   feedback_at: Timestamp | null;
   id: Generated<Int8>;
+  /**
+   * D-178: nhãn ý định mô hình đoán cho lượt hỏi (chỉ dòng assistant); BQL thấy trong hàng chờ 👎 để sửa.
+   */
+  intent: string | null;
   mode: string | null;
   outcome: string | null;
   resolved_knowledge_id: Int8 | null;
@@ -1663,6 +1690,8 @@ export interface DB {
   asset: Asset;
   asset_qr: AssetQr;
   assistant_conversation: AssistantConversation;
+  assistant_intent_example: AssistantIntentExample;
+  assistant_intent_model: AssistantIntentModel;
   assistant_knowledge: AssistantKnowledge;
   assistant_message: AssistantMessage;
   attachment: Attachment;
