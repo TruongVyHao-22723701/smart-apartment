@@ -2361,6 +2361,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tickets/{id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trao đổi trên phản ánh */
+        get: operations["TicketController_comments"];
+        put?: never;
+        /** Gửi bình luận trên phản ánh chưa đóng */
+        post: operations["TicketController_addComment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tickets/{id}/reopen": {
         parameters: {
             query?: never;
@@ -5232,6 +5250,8 @@ export interface components {
             confirm_deadline_at: string | null;
             reopen_until: string | null;
             closed_reason: string | null;
+            rating: number | null;
+            rating_comment: string | null;
             handover_checked_at: string | null;
             overdue: boolean;
             created_at: string;
@@ -5286,6 +5306,8 @@ export interface components {
             confirm_deadline_at: string | null;
             reopen_until: string | null;
             closed_reason: string | null;
+            rating: number | null;
+            rating_comment: string | null;
             handover_checked_at: string | null;
             overdue: boolean;
             created_at: string;
@@ -5344,6 +5366,28 @@ export interface components {
             /** @description true = đạt, chuyển Chờ xác nhận; false = trả lại làm lại */
             passed: boolean;
             note?: string;
+        };
+        ConfirmTicketDto: {
+            /** @description Đánh giá của cư dân */
+            rating?: number;
+            rating_comment?: string;
+        };
+        TicketCommentDto: {
+            id: string;
+            /** @enum {string} */
+            author_role: "RESIDENT" | "ADMIN_CSKH" | "BQL_HEAD" | "TECH";
+            /** @description Bình luận của chính người đang xem */
+            mine: boolean;
+            body: string;
+            created_at: string;
+        };
+        TicketCommentListDto: {
+            items: components["schemas"]["TicketCommentDto"][];
+            /** @description false khi phản ánh đã đóng: chỉ đọc */
+            can_comment: boolean;
+        };
+        CreateTicketCommentDto: {
+            body: string;
         };
         ReopenDto: {
             reason: string;
@@ -16150,7 +16194,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmTicketDto"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -16158,6 +16206,135 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TicketDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    TicketController_comments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketCommentListDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    TicketController_addComment: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTicketCommentDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketCommentDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
                 };
             };
             /** @description Lỗi (application/problem+json, api-contract §3) */

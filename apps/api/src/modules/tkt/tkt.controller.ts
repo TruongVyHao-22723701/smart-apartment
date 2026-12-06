@@ -25,8 +25,10 @@ import { type RequestInfo, badField } from './tkt.common';
 import {
   AssignTicketDto,
   AssigneeListDto,
+  ConfirmTicketDto,
   ContractorRecordDto,
   ContractorRecordViewDto,
+  CreateTicketCommentDto,
   CreateTicketDto,
   HandoverCheckDto,
   ListTicketsQuery,
@@ -35,6 +37,8 @@ import {
   ProgressDto,
   ReopenDto,
   ReportQuery,
+  TicketCommentDto,
+  TicketCommentListDto,
   TicketDetailDto,
   TicketDto,
   TicketListDto,
@@ -213,14 +217,46 @@ export class TicketController {
   @ApiOperation({ summary: 'Cư dân xác nhận đạt; ticket đóng' })
   @ApiHeader({ name: 'Idempotency-Key', required: false })
   @ApiOkResponse({ type: TicketDto })
-  @ApiProblemResponses(401, 403, 404, 409)
+  @ApiProblemResponses(400, 401, 403, 404, 409)
   confirm(
     @CurrentActor() actor: Actor,
     @Param('id') id: string,
+    @Body() body: ConfirmTicketDto,
     @Req() req: TktRequest,
     @Headers('idempotency-key') key: string | undefined,
   ): Promise<TicketDto> {
-    return this.tickets.confirm(actor, id, info(req, key));
+    return this.tickets.confirm(actor, id, body, info(req, key));
+  }
+
+  /** Whoever may read the ticket may read and write its thread; the service decides. */
+  @SessionOnly()
+  @Get('tickets/:id/comments')
+  @ApiOperation({ summary: 'Trao đổi trên phản ánh' })
+  @ApiOkResponse({ type: TicketCommentListDto })
+  @ApiProblemResponses(401, 403, 404)
+  comments(
+    @CurrentActor() actor: Actor,
+    @Param('id') id: string,
+    @Req() req: TktRequest,
+  ): Promise<TicketCommentListDto> {
+    return this.tickets.comments(actor, id, info(req).requestId);
+  }
+
+  @SessionOnly()
+  @Post('tickets/:id/comments')
+  @HttpCode(201)
+  @ApiOperation({ summary: 'Gửi bình luận trên phản ánh chưa đóng' })
+  @ApiHeader({ name: 'Idempotency-Key', required: false })
+  @ApiCreatedResponse({ type: TicketCommentDto })
+  @ApiProblemResponses(400, 401, 403, 404, 409)
+  addComment(
+    @CurrentActor() actor: Actor,
+    @Param('id') id: string,
+    @Body() body: CreateTicketCommentDto,
+    @Req() req: TktRequest,
+    @Headers('idempotency-key') key: string | undefined,
+  ): Promise<TicketCommentDto> {
+    return this.tickets.addComment(actor, id, body, info(req, key));
   }
 
   @RequireAction('ticket.reopen')

@@ -760,4 +760,68 @@ describe.skipIf(!hasDb)('TKT tickets and work orders (T08-S09)', { timeout: 120_
     }).expect(201);
     expect((await trow(behalf.body.id)).entered_by).toBe(staff.userId);
   });
+  describe('thread and rating (D-171)', () => {
+    it('cư dân của căn, CSKH, BQL, KT được giao trao đổi; người ngoài không đọc được', async () => {
+      const id = await assigned();
+      const key = randomUUID();
+      const first = await post(
+        res1,
+        `/tickets/${id}/comments`,
+        { body: '  Còn rỉ nước  ' },
+        key,
+      ).expect(201);
+      expect(first.body).toMatchObject({
+        author_role: 'RESIDENT',
+        mine: true,
+        body: 'Còn rỉ nước',
+      });
+      const replay = await post(
+        res1,
+        `/tickets/${id}/comments`,
+        { body: 'Còn rỉ nước' },
+        key,
+      ).expect(201);
+      expect(replay.body.id).toBe(first.body.id);
+      await post(hcA, `/tickets/${id}/comments`, { body: 'Đã nhận' }).expect(201);
+      await post(bql, `/tickets/${id}/comments`, { body: 'Đang theo dõi' }).expect(201);
+      await post(tech, `/tickets/${id}/comments`, { body: 'Chiều nay sang' }).expect(201);
+      const seen = await get(res1, `/tickets/${id}/comments`).expect(200);
+      expect(seen.body.items.map((c: { author_role: string }) => c.author_role)).toEqual([
+        'RESIDENT',
+        'ADMIN_CSKH',
+        'BQL_HEAD',
+        'TECH',
+      ]);
+      expect(seen.body.items.map((c: { mine: boolean }) => c.mine)).toEqual([
+        true,
+        false,
+        false,
+        false,
+      ]);
+      expect(seen.body.can_comment).toBe(true);
+      await post(res1, `/tickets/${id}/comments`, { body: '   ' }).expect(400);
+      for (const outsider of [res2, tech2, hcB]) {
+        await get(outsider, `/tickets/${id}/comments`).expect(404);
+        await post(outsider, `/tickets/${id}/comments`, { body: 'x' }).expect(404);
+      }
+      await get(guard, `/tickets/${id}/comments`).expect(403);
+      await post(guard, `/tickets/${id}/comments`, { body: 'x' }).expect(403);
+    });
+
+    it('cư dân đánh giá khi xác nhận; đóng rồi thì chỉ đọc; mở lại thì bỏ đánh giá', async () => {
+      const id = await assigned();
+      await toPendingConfirm(id);
+      await post(res1, `/tickets/${id}/confirm`, { rating: 6 }).expect(400);
+      const done = await post(res1, `/tickets/${id}/confirm`, {
+        rating: 4,
+        rating_comment: 'Nhanh',
+      }).expect(200);
+      expect(done.body).toMatchObject({ status: 'closed', rating: 4, rating_comment: 'Nhanh' });
+      expect((await get(hcA, `/tickets/${id}`).expect(200)).body.rating).toBe(4);
+      expect((await get(res1, `/tickets/${id}/comments`).expect(200)).body.can_comment).toBe(false);
+      await post(res1, `/tickets/${id}/comments`, { body: 'thêm' }).expect(409);
+      const again = await post(res1, `/tickets/${id}/reopen`, { reason: 'Lại rỉ' }).expect(200);
+      expect(again.body).toMatchObject({ status: 'reopened', rating: null, rating_comment: null });
+    });
+  });
 });
