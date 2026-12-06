@@ -35,7 +35,11 @@ function Home() {
         tabIndex={-1}
         className="mt-3 border-b border-line pb-5 text-4xl lg:text-5xl"
       >
-        {role ? `Trang chủ · ${role.label}` : 'Chưa có vai trò được hỗ trợ'}
+        {role
+          ? `Trang chủ · ${role.label}`
+          : user?.awaiting_residency
+            ? 'Hồ sơ đang chờ BQL duyệt'
+            : 'Chưa có vai trò được hỗ trợ'}
       </h1>
       {role?.code === 'RESIDENT' ? (
         <div className="mt-6 space-y-4">
@@ -63,6 +67,13 @@ function Home() {
         <div className="mt-6">
           <Dashboard key={role.code} client={api.client} role={role.code} />
         </div>
+      ) : user?.awaiting_residency ? (
+        // LC-02: the session is read again every minute and on focus, so this page turns into the
+        // resident home by itself once the relation is approved and its start date has come.
+        <p className="mt-5 max-w-xl text-muted">
+          Ban quản lý đang duyệt quan hệ cư trú của bạn, hoặc ngày bắt đầu ở chưa tới. Trang này tự
+          chuyển sang trang chủ cư dân khi hồ sơ có hiệu lực, không cần đăng nhập lại.
+        </p>
       ) : (
         <p className="mt-5 max-w-xl text-muted">
           Tài khoản chưa có vai trò hiệu lực được hỗ trợ. Vui lòng liên hệ ban quản lý.

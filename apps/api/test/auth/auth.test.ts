@@ -165,6 +165,7 @@ describe.skipIf(!hasDb)('authentication and sessions (NT-F1…F7)', { timeout: 6
         { role_code: 'ACCOUNTANT', scope: 'global', building_id: null, unit_id: null },
         { role_code: 'TREASURER', scope: 'global', building_id: null, unit_id: null },
       ],
+      awaiting_residency: false,
     });
   });
 
@@ -263,6 +264,9 @@ describe.skipIf(!hasDb)('authentication and sessions (NT-F1…F7)', { timeout: 6
       [[openRelation, secondRelation, lastRelation]],
     );
     expect(await roles()).toEqual([]);
+    // LC-02: a pending relation and one that starts later are still waiting; the shell says so.
+    const me = await http().get('/api/v1/auth/me').set('Cookie', cookie).expect(200);
+    expect(me.body.awaiting_residency).toBe(true);
 
     // RV-02 of PR #199: still refused, and logged under the resident's own action. The leftover
     // RESIDENT row ends first, so the label can only come from the ended residency.

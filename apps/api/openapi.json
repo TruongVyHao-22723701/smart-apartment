@@ -22326,13 +22326,18 @@
             "items": {
               "$ref": "#/components/schemas/RoleDto"
             }
+          },
+          "awaiting_residency": {
+            "type": "boolean",
+            "description": "LC-02: true khi người gắn với tài khoản có quan hệ cư trú chờ duyệt hoặc đã duyệt nhưng chưa tới ngày bắt đầu"
           }
         },
         "required": [
           "id",
           "login_id",
           "must_change_password",
-          "roles"
+          "roles",
+          "awaiting_residency"
         ]
       },
       "AccountViewDto": {
@@ -23813,13 +23818,31 @@
             "items": {
               "$ref": "#/components/schemas/CategoryScoreDto"
             }
+          },
+          "reasons": {
+            "description": "Lý do: tối đa 3 từ/cụm trong nội dung đẩy mô hình TF-IDF về nhóm đoán (tính từ trọng số, không dùng LLM)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "similar_recent": {
+            "type": "number",
+            "nullable": true,
+            "description": "Số phản ánh đang mở cùng nhóm ở tòa của cư dân trong similar_window_hours giờ qua (không tính căn của mình); null với nhân viên hoặc khi chưa đoán"
+          },
+          "similar_window_hours": {
+            "type": "number"
           }
         },
         "required": [
           "available",
           "category",
           "confidence",
-          "alternatives"
+          "alternatives",
+          "reasons",
+          "similar_recent",
+          "similar_window_hours"
         ]
       },
       "DuplicateCandidateDto": {
@@ -32807,6 +32830,18 @@
             "type": "string",
             "nullable": true
           },
+          "guest_count": {
+            "type": "number",
+            "nullable": true
+          },
+          "guest_plate": {
+            "type": "string",
+            "nullable": true
+          },
+          "visit_purpose": {
+            "type": "string",
+            "nullable": true
+          },
           "valid_from": {
             "type": "string",
             "format": "date-time"
@@ -32852,6 +32887,9 @@
           "building_id",
           "kind",
           "guest_label",
+          "guest_count",
+          "guest_plate",
+          "visit_purpose",
           "valid_from",
           "valid_until",
           "max_uses",
@@ -32904,6 +32942,18 @@
             "type": "string",
             "description": "Tên khách / ghi chú (PII)"
           },
+          "guest_count": {
+            "type": "number",
+            "description": "G12: số người đi cùng (1..50)"
+          },
+          "guest_plate": {
+            "type": "string",
+            "description": "G12: biển số xe khách (PII), bảo vệ xem lúc quét"
+          },
+          "visit_purpose": {
+            "type": "string",
+            "description": "G12: mục đích ghé thăm (không ghi dữ liệu cá nhân)"
+          },
           "valid_hours": {
             "type": "number",
             "description": "Hạn tính từ lúc tạo (giờ); bỏ trống = mặc định cấu hình"
@@ -32948,6 +32998,18 @@
             ]
           },
           "guest_label": {
+            "type": "string",
+            "nullable": true
+          },
+          "guest_count": {
+            "type": "number",
+            "nullable": true
+          },
+          "guest_plate": {
+            "type": "string",
+            "nullable": true
+          },
+          "visit_purpose": {
             "type": "string",
             "nullable": true
           },
@@ -33000,6 +33062,9 @@
           "building_id",
           "kind",
           "guest_label",
+          "guest_count",
+          "guest_plate",
+          "visit_purpose",
           "valid_from",
           "valid_until",
           "max_uses",
@@ -33371,6 +33436,21 @@
             "nullable": true,
             "description": "PII; chỉ khi mã thuộc tòa của chốt"
           },
+          "guest_count": {
+            "type": "number",
+            "nullable": true,
+            "description": "G12: số người đi cùng"
+          },
+          "guest_plate": {
+            "type": "string",
+            "nullable": true,
+            "description": "G12: biển số xe khách (PII)"
+          },
+          "visit_purpose": {
+            "type": "string",
+            "nullable": true,
+            "description": "G12: mục đích ghé thăm"
+          },
           "unit_label": {
             "type": "string",
             "nullable": true
@@ -33390,6 +33470,9 @@
           "would_allow",
           "reason",
           "guest_label",
+          "guest_count",
+          "guest_plate",
+          "visit_purpose",
           "unit_label",
           "kind",
           "remaining_uses"
@@ -33483,6 +33566,18 @@
             "type": "string",
             "nullable": true
           },
+          "guest_count": {
+            "type": "number",
+            "nullable": true
+          },
+          "guest_plate": {
+            "type": "string",
+            "nullable": true
+          },
+          "visit_purpose": {
+            "type": "string",
+            "nullable": true
+          },
           "unit_label": {
             "type": "string",
             "nullable": true
@@ -33499,6 +33594,9 @@
           "log_id",
           "remaining_uses",
           "guest_label",
+          "guest_count",
+          "guest_plate",
+          "visit_purpose",
           "unit_label",
           "kind"
         ]
