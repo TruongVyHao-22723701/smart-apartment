@@ -4,8 +4,12 @@ import {
   clusterTitle,
   floorSummary,
   groupPairs,
+  groupingSentence,
+  incidentCategory,
   latenessRisk,
   majority,
+  sameIncident,
+  sameIncidentByRules,
 } from '../../src/modules/ai/triage/incident-center.logic';
 
 describe('incident center rules', () => {
@@ -62,5 +66,70 @@ describe('incident center rules', () => {
     const dflt = latenessRisk({ ...base, dueAt: null, medianHours: new Map() });
     expect(dflt.basis).toBe('default');
     expect(dflt.ratio).toBe(0.5);
+  });
+  it('uses a sure model guess over the resident choice, else the choice', () => {
+    expect(incidentCategory('facility', { category: 'water', confidence: 0.97 })).toBe('water');
+    expect(incidentCategory('water', { category: 'electric', confidence: 0.52 })).toBe('water');
+    expect(incidentCategory(null, { category: 'water', confidence: 0.6 })).toBe('water');
+    expect(incidentCategory(null, undefined)).toBeNull();
+  });
+  it('joins same shared-service reports above the logit floor, keeps other categories strict', () => {
+    const base = { duplicate: false, similarity: 0.02 };
+    expect(sameIncident({ ...base, categoryA: 'water', categoryB: 'water', logit: -3.8 })).toBe(
+      true,
+    );
+    expect(sameIncident({ ...base, categoryA: 'water', categoryB: 'water', logit: -6 })).toBe(
+      false,
+    );
+    expect(sameIncident({ ...base, categoryA: 'water', categoryB: 'electric', logit: -1 })).toBe(
+      false,
+    );
+    expect(sameIncident({ ...base, categoryA: 'noise', categoryB: 'noise', logit: -1 })).toBe(
+      false,
+    );
+    expect(
+      sameIncident({
+        categoryA: 'noise',
+        categoryB: 'noise',
+        logit: 1,
+        duplicate: true,
+        similarity: 0.7,
+      }),
+    ).toBe(true);
+    expect(
+      sameIncident({
+        categoryA: 'noise',
+        categoryB: 'other',
+        logit: 3,
+        duplicate: true,
+        similarity: 0.95,
+      }),
+    ).toBe(true);
+    expect(sameIncidentByRules({ categoryA: 'elevator', categoryB: 'elevator', cosine: 0 })).toBe(
+      true,
+    );
+    expect(sameIncidentByRules({ categoryA: 'noise', categoryB: 'noise', cosine: 0.2 })).toBe(
+      false,
+    );
+  });
+  it('explains a group with numbers only', () => {
+    expect(
+      groupingSentence({
+        reports: 4,
+        households: 4,
+        category: 'water',
+        hours: 1.9,
+        similarities: [0.02],
+      }),
+    ).toBe('4 phản ánh từ 4 hộ, cùng nhóm Cấp thoát nước, cùng tòa, gửi trong 2 giờ');
+    expect(
+      groupingSentence({
+        reports: 2,
+        households: 2,
+        category: 'noise',
+        hours: 0.2,
+        similarities: [0.93],
+      }),
+    ).toContain('chắc chắn 93%');
   });
 });
