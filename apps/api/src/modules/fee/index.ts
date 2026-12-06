@@ -8,4 +8,5 @@ export {
   type WaterAmount,
 } from './fee.calculator';
 export { FeeModule } from './fee.module';
+export { NoticeService } from './notice.service';
 export * from './fee.calc';

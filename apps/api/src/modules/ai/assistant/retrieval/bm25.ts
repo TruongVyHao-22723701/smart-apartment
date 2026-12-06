@@ -45,9 +45,7 @@ export class Bm25Index {
   }
 
   /** Scores for every document that shares at least one query token, best first. */
-  search(
-    query: string,
-  ): { key: string; score: number; matched: number; queryTerms: number }[] {
+  search(query: string): { key: string; score: number; matched: number; queryTerms: number }[] {
     const q = [...new Set(tokens(query))];
     const n = this.docs.length;
     const out: { key: string; score: number; matched: number; queryTerms: number }[] = [];

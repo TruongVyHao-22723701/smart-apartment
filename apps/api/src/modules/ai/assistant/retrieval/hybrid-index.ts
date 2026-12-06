@@ -59,7 +59,9 @@ export class HybridIndex {
   /** Replace the corpus. */
   set(docs: readonly PassageDoc[]): void {
     this.docs = [...docs];
-    this.bm25 = new Bm25Index(this.docs.map((d) => ({ key: d.key, text: `${d.title}\n${d.text}` })));
+    this.bm25 = new Bm25Index(
+      this.docs.map((d) => ({ key: d.key, text: `${d.title}\n${d.text}` })),
+    );
     this.terms.clear();
     for (const d of this.docs) this.terms.set(d.key, unigrams(`${d.title}\n${d.text}`));
     const live = new Set(this.docs.map((d) => d.key));
@@ -141,11 +143,14 @@ export class HybridIndex {
           (coverage >= COVERAGE_MIN && overlap >= Math.min(2, q.size)),
       });
     }
-    return hits.sort((a, b) => b.score - a.score || a.doc.key.localeCompare(b.doc.key)).slice(0, limit);
+    return hits
+      .sort((a, b) => b.score - a.score || a.doc.key.localeCompare(b.doc.key))
+      .slice(0, limit);
   }
 }
 
-export const toBytes = (v: Float32Array): Buffer => Buffer.from(v.buffer, v.byteOffset, v.byteLength);
+export const toBytes = (v: Float32Array): Buffer =>
+  Buffer.from(v.buffer, v.byteOffset, v.byteLength);
 export const fromBytes = (b: Buffer): Float32Array => {
   const copy = Buffer.from(b);
   return new Float32Array(copy.buffer, copy.byteOffset, Math.floor(copy.byteLength / 4));

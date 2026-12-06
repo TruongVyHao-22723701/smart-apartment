@@ -367,14 +367,19 @@
    "unit; project",
    {
     "RES": [
-     "ai.faq.ask"
+     "ai.faq.ask",
+     "ai.assistant.ask"
     ],
     "HC": [
-     "kb.manage"
+     "kb.manage",
+     "ai.assistant.ask",
+     "ai.assistant.manage"
     ],
     "BQL": [
      "kb.read",
-     "kb.approve"
+     "kb.approve",
+     "ai.assistant.ask",
+     "ai.assistant.manage"
     ],
     "QT": [
      "ai.faq.configure"

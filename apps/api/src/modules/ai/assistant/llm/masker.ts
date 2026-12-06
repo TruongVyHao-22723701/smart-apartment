@@ -22,7 +22,8 @@ const UNIT_WORDS =
   /(?<![\p{L}\d])(?:căn\s*hộ|căn|phòng|unit|apartment|flat|p)[\s.]*(?:số\s*)?[A-Za-z]?-?\d{1,4}(?![\p{L}\d])/giu;
 const HONORIFIC =
   /(?<![\p{L}])(?:anh|chị|ông|bà|cô|chú|bác|bạn|em|cậu|dì|mr|mrs|ms)\.?\s+(?:[A-ZĐ][\p{Ll}]+)(?:\s+[A-ZĐ][\p{Ll}]+){0,3}/gu;
-const SELF_NAME = /(?:tên\s+(?:tôi|mình|em)\s+là|tôi\s+tên\s+là|tôi\s+là)\s+(?:[A-ZĐ][\p{Ll}]+)(?:\s+[A-ZĐ][\p{Ll}]+){0,3}/giu;
+const SELF_NAME =
+  /(?:tên\s+(?:tôi|mình|em)\s+là|tôi\s+tên\s+là|tôi\s+là)\s+(?:[A-ZĐ][\p{Ll}]+)(?:\s+[A-ZĐ][\p{Ll}]+){0,3}/giu;
 
 const escape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -37,7 +38,9 @@ export function maskText(text: string, names: readonly string[] = []): string {
   out = out.replace(EMAIL, MARK.email);
   // Units before phones/ids: "căn hộ 502" must not survive as a 3-digit number.
   out = out.replace(UNIT_WORDS, MARK.unit);
-  out = out.replace(SELF_NAME, (m) => m.replace(/\s+[A-ZĐ][\p{Ll}]+(?:\s+[A-ZĐ][\p{Ll}]+){0,3}$/u, ` ${MARK.name}`));
+  out = out.replace(SELF_NAME, (m) =>
+    m.replace(/\s+[A-ZĐ][\p{Ll}]+(?:\s+[A-ZĐ][\p{Ll}]+){0,3}$/u, ` ${MARK.name}`),
+  );
   out = out.replace(HONORIFIC, (m) => `${m.split(/\s+/)[0]} ${MARK.name}`);
   out = out.replace(PHONE, MARK.phone);
   out = out.replace(NATIONAL_ID, MARK.id);
@@ -57,8 +60,8 @@ export function findPii(text: string): string[] {
   test(PHONE, 'phone');
   test(EMAIL, 'email');
   test(NATIONAL_ID, 'national_id');
-  test(UNIT_CODE, 'unit');
-  test(UNIT_WORDS, 'unit');
+  test(UNIT_CODE, 'flat');
+  test(UNIT_WORDS, 'flat');
   return found;
 }
 
