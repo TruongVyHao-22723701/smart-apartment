@@ -136,12 +136,12 @@ test('DEMO-02 ticket to closed with reopening, AI off and an emergency', async (
 
     // ---- 5. AI stopped: the manual flow still works (SC-301) -----------------------------------
     await openMenu(sys, 'Điều khiển AI');
-    await sys.getByRole('button', { name: 'Kích hoạt Kill Switch', exact: true }).click();
+    await sys.getByRole('button', { name: 'Tạm dừng AI', exact: true }).click();
     const reason = sys.getByRole('dialog');
     await reason.getByLabel('Lý do (bắt buộc)').fill('Trình diễn tắt AI (DEMO-02)');
     killed = true;
     await reason.getByRole('button', { name: 'Xác nhận', exact: true }).click();
-    await expect(sys.getByRole('heading', { name: 'Kill Switch: ĐANG KÍCH HOẠT' })).toBeVisible();
+    await expect(sys.getByRole('heading', { name: 'Trạng thái AI: ĐANG TẠM DỪNG' })).toBeVisible();
 
     const manual = await sendTicket(resident, `Đèn hành lang trước cửa căn không sáng ${run}`);
     await openTicket(cskh, 'Phản ánh sự cố', manual);
@@ -218,11 +218,11 @@ test('DEMO-02 ticket to closed with reopening, AI off and an emergency', async (
 
     // ---- 7. AI back on, by the system admin ------------------------------------------------------
     await openMenu(sys, 'Điều khiển AI');
-    await sys.getByRole('button', { name: 'Hủy kích hoạt Kill Switch', exact: true }).click();
+    await sys.getByRole('button', { name: 'Bật lại AI', exact: true }).click();
     const back = sys.getByRole('dialog');
     await back.getByLabel('Lý do (bắt buộc)').fill('Kết thúc trình diễn DEMO-02');
     await back.getByRole('button', { name: 'Xác nhận', exact: true }).click();
-    await expect(sys.getByRole('heading', { name: 'Kill Switch: ĐANG TẮT' })).toBeVisible();
+    await expect(sys.getByRole('heading', { name: 'Trạng thái AI: ĐANG HOẠT ĐỘNG' })).toBeVisible();
     killed = false;
 
     expect(c.problems).toEqual([]);
