@@ -82,6 +82,7 @@ function incident(opts: {
     ticket('12', 'A-0302', 2),
     ticket('13', 'A-0203', 1),
   ];
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const explain = vi.fn(async (_i: unknown) => ({
     text: 'LLM',
     source: 'llm',
@@ -198,6 +199,7 @@ describe('POST /ai/water-forecast/explain', () => {
     reasons: ['Lý do cục bộ.'],
   });
   function water(result: unknown) {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const explain = vi.fn(async (_i: unknown) => ({
       text: 'LLM',
       source: 'llm',
