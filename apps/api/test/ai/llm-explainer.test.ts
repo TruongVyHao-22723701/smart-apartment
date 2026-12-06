@@ -4,7 +4,7 @@ import { LlmError, type LlmRequest } from '../../src/modules/ai/assistant/llm/ll
 import { contentsAreClean } from '../../src/modules/ai/assistant/llm/masker';
 import { waterExplainFacts } from '../../src/modules/ai/forecast';
 
-// D-181: on-demand LLM explanations of local AI figures; every refusal falls back to the local sentence.
+// D-182: on-demand LLM explanations of local AI figures; every refusal falls back to the local sentence.
 const FACTS = [
   ['Nhóm', 'Cấp thoát nước'],
   ['Số phản ánh', 4],
@@ -86,6 +86,15 @@ describe('LlmExplainer', () => {
     const empty = build({ reply: async () => '   ' });
     expect(await run(empty.explainer)).toMatchObject({ source: 'local', localReason: 'error' });
   });
+});
+
+it('reuses an answer for the same figures without spending the cap again', async () => {
+  const { explainer, calls, take } = build({});
+  await run(explainer);
+  const again = await run(explainer);
+  expect(again.source).toBe('llm');
+  expect(calls).toHaveLength(1);
+  expect(take).toHaveBeenCalledTimes(1);
 });
 
 describe('waterExplainFacts', () => {

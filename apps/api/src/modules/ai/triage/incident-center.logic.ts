@@ -281,3 +281,51 @@ export function groupingSentence(input: {
     (best >= 0.5 ? ` (mô hình trùng lặp chắc chắn ${Math.round(best * 100)}%)` : '')
   );
 }
+
+// ------------------------------------------------------------------------------------- llm payload
+
+const PRIORITY_TEXT: Record<Priority, string> = { urgent: 'khẩn', high: 'cao', normal: 'thường' };
+const RISK_TEXT: Record<RiskLevel, string> = {
+  overdue: 'đã quá hạn',
+  high: 'cao',
+  medium: 'trung bình',
+  low: 'thấp',
+};
+export const priorityText = (p: Priority): string => PRIORITY_TEXT[p];
+
+/**
+ * D-182: the ONLY data sent to the external LLM for one incident: counts, hours and fixed labels. The category goes
+ * out only as a label of the fixed list (a free-text category, which staff or residents may type, becomes "Khác");
+ * no title, floor, unit code, resident text or id (D-022).
+ */
+export function clusterExplainFacts(input: {
+  category: string | null;
+  reports: number;
+  households: number;
+  spanHours: number;
+  waitHours: number;
+  origin: 'ai' | 'staff';
+  priority: Priority;
+  reasons: readonly string[];
+  risk: { level: RiskLevel; reason: string };
+  bestSimilarity: number | null;
+}): Array<readonly [string, string | number]> {
+  const label =
+    input.category === null ? 'Chưa phân nhóm' : (CATEGORY_LABELS[input.category] ?? 'Khác');
+  const facts: Array<readonly [string, string | number]> = [
+    ['Loại', 'sự cố gộp từ nhiều phản ánh trong cùng một tòa'],
+    ['Nhóm', label],
+    ['Số phản ánh', input.reports],
+    ['Số hộ báo', input.households],
+    ['Khoảng thời gian gửi (giờ)', Math.max(1, Math.round(input.spanHours))],
+    ['Phản ánh cũ nhất đã chờ (giờ)', Math.floor(input.waitHours)],
+    ['Cách gộp', input.origin === 'staff' ? 'nhân viên gộp tay' : 'AI cục bộ gộp'],
+    ['Ưu tiên AI gợi ý', PRIORITY_TEXT[input.priority]],
+    ['Lý do ưu tiên', input.reasons.join('; ') || 'không có'],
+    ['Nguy cơ trễ hạn', RISK_TEXT[input.risk.level]],
+    ['Giải thích nguy cơ', input.risk.reason],
+  ];
+  if (input.bestSimilarity !== null)
+    facts.push(['Độ chắc mô hình trùng lặp (%)', Math.round(input.bestSimilarity * 100)]);
+  return facts;
+}

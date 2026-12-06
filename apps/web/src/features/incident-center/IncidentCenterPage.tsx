@@ -255,6 +255,7 @@ export function IncidentCenterPage() {
             </ul>
             {item.kind === 'cluster' && item.cluster_id && (
               <AiExplain
+                key={`${item.key}:${item.tickets.length}:${board?.generated_at ?? ''}`}
                 load={() =>
                   api.client.GET('/ai/incident-center/clusters/{id}/summary', {
                     params: { path: { id: item.cluster_id! } },

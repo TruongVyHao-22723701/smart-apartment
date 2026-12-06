@@ -14,12 +14,14 @@ import {
   RISK_ORDER,
   advisePriority,
   categoryLabel,
+  clusterExplainFacts,
   clusterTitle,
   groupingSentence,
   groupPairs,
   incidentCategory,
   latenessRisk,
   majority,
+  priorityText,
   sameIncident,
   sameIncidentByRules,
 } from './incident-center.logic';
@@ -37,17 +39,6 @@ const WRITE = `${TICKET_OBJECT_TYPE}.triage`;
 const MODEL_NAME = 'e5-pair-cluster';
 const MAX_ANALYSED = 80;
 const EXCERPT = 120;
-const PRIORITY_TEXT: Record<'urgent' | 'high' | 'normal', string> = {
-  urgent: 'khẩn',
-  high: 'cao',
-  normal: 'thường',
-};
-const RISK_TEXT: Record<BoardItemDto['risk']['level'], string> = {
-  overdue: 'đã quá hạn',
-  high: 'cao',
-  medium: 'trung bình',
-  low: 'thấp',
-};
 
 type Mode = IncidentBoardDto['mode'];
 interface Membership {
@@ -243,7 +234,7 @@ export class IncidentCenterService {
   }
 
   /**
-   * D-181: on-demand plain-language summary of one open incident (the board itself never calls the LLM, so loading
+   * D-182: on-demand plain-language summary of one open incident (the board itself never calls the LLM, so loading
    * it costs no external call). Only aggregate figures and fixed labels go out: group, report and household counts,
    * time span, priority and risk labels, model certainty; never resident text, unit codes, floors or names (D-022).
    */
@@ -266,9 +257,10 @@ export class IncidentCenterService {
         .where('detached_by', 'is', null)
         .execute(),
     );
-    const members = (await this.reader.byIds(rows.map((r) => r.ticket_id))).sort(
-      (a, b) => a.createdAt.getTime() - b.createdAt.getTime() || Number(a.id) - Number(b.id),
-    );
+    // Same members as the board: closed reports no longer count.
+    const members = (await this.reader.byIds(rows.map((r) => r.ticket_id)))
+      .filter((t) => t.status !== 'closed')
+      .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime() || Number(a.id) - Number(b.id));
     if (members.length === 0) throw new AppError(404, 'NOT_FOUND', 'Cụm không còn phản ánh');
     const similarity = new Map(
       rows.filter((r) => r.similarity !== null).map((r) => [r.ticket_id, Number(r.similarity)]),
@@ -286,28 +278,31 @@ export class IncidentCenterService {
     const first = members[0]!.createdAt;
     const last = members[members.length - 1]!.createdAt;
     const sims = [...similarity.values()];
-    const facts: Array<readonly [string, string | number]> = [
-      ['Loại', 'sự cố gộp từ nhiều phản ánh trong cùng một tòa'],
-      ['Nhóm', categoryLabel(item.category)],
-      ['Số phản ánh', members.length],
-      ['Số hộ báo', item.households],
-      ['Khoảng thời gian gửi (giờ)', Math.max(1, Math.round(hoursBetween(last, first)))],
-      ['Phản ánh cũ nhất đã chờ (giờ)', Math.floor(hoursBetween(now, first))],
-      ['Cách gộp', item.origin === 'staff' ? 'nhân viên gộp tay' : 'AI cục bộ gộp'],
-      ['Ưu tiên AI gợi ý', PRIORITY_TEXT[item.ai_priority]],
-      ['Lý do ưu tiên', item.reasons.join('; ') || 'không có'],
-      ['Nguy cơ trễ hạn', RISK_TEXT[item.risk.level]],
-      ['Giải thích nguy cơ', item.risk.reason],
-    ];
-    if (sims.length)
-      facts.push(['Độ chắc mô hình trùng lặp (%)', Math.round(Math.max(...sims) * 100)]);
     const local = [
       item.grouping === null ? null : `${item.grouping}.`,
-      `Ưu tiên ${PRIORITY_TEXT[item.ai_priority]}${item.reasons.length ? `: ${item.reasons.join(', ')}` : ''}.`,
+      `Ưu tiên ${priorityText(item.ai_priority)}${item.reasons.length ? `: ${item.reasons.join(', ')}` : ''}.`,
       `${item.risk.reason}.`,
     ]
       .filter((s): s is string => !!s)
       .join(' ');
+    // Emergencies are handled outside AI (board label); a stopped or disabled A1 keeps everything at home too.
+    if (members.some((m) => m.emergency))
+      return { text: local, explanation_source: 'local', local_reason: 'emergency' };
+    const mode = await this.mode();
+    if (mode === 'stopped' || mode === 'off')
+      return { text: local, explanation_source: 'local', local_reason: 'off' };
+    const facts = clusterExplainFacts({
+      category: item.category,
+      reports: members.length,
+      households: item.households,
+      spanHours: hoursBetween(last, first),
+      waitHours: hoursBetween(now, first),
+      origin: item.origin,
+      priority: item.ai_priority,
+      reasons: item.reasons,
+      risk: item.risk,
+      bestSimilarity: sims.length ? Math.max(...sims) : null,
+    });
     const e = await this.explainer.explain({
       feature: 'a1',
       requestedBy: String(actor.userId),

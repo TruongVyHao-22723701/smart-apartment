@@ -10,10 +10,11 @@ const WHY_LOCAL: Record<NonNullable<Explanation['local_reason']>, string> = {
   cap: 'đã hết lượt gọi AI hôm nay',
   error: 'AI ngoài không trả lời',
   unsafe: 'dữ liệu chưa an toàn để gửi',
+  emergency: 'có báo khẩn cấp, xử lý ngoài AI',
 };
 
 /**
- * D-181: "Giải thích bằng AI" asks the server only when clicked (each click may spend one of the daily LLM calls).
+ * D-182: "Giải thích bằng AI" asks the server only when clicked (each click may spend one of the daily LLM calls).
  * The server sends aggregate figures only; when the LLM is off or fails it returns the local sentence, labelled so.
  */
 export function AiExplain({

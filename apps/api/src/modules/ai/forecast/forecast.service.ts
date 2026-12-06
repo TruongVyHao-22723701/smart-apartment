@@ -34,7 +34,7 @@ const RULE_LABEL: Record<string, string> = {
   master_loss: 'chênh đồng hồ tổng',
 };
 
-/** D-181: the only data sent to the LLM for a water explanation: figures and fixed labels, no unit or building id. */
+/** D-182: the only data sent to the LLM for a water explanation: figures and fixed labels, no unit or building id. */
 export function waterExplainFacts(
   u: WaterForecastUnitDto,
   zThreshold: number,
@@ -154,7 +154,7 @@ export class WaterForecastService {
   }
 
   /**
-   * D-181: plain-language explanation of one unit marked "cần kiểm tra". Same Policy, scope and AI controls as the
+   * D-182: plain-language explanation of one unit marked "cần kiểm tra". Same Policy, scope and AI controls as the
    * forecast (it reuses `building`). Only figures go out: period, m³, normal range, z and threshold, the building-wide
    * shift and the A3 rule labels; never the unit id/code, the building or a name (D-022).
    */

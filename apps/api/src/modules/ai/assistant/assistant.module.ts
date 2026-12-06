@@ -32,7 +32,7 @@ export class AiAssistantModule {
         AssistantTools,
         IntentClassifier,
         IntentLearning,
-        // LlmClient, LlmSettings and LlmBudget come from the global LlmModule (shared daily cap, D-181).
+        // LlmClient, LlmSettings and LlmBudget come from the global LlmModule (shared daily cap, D-182).
       ],
     };
   }

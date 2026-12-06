@@ -56,6 +56,6 @@ Ngoài phạm vi: LLM ngoài cho triage (Gemini dành cho trợ lý I2), mô hì
 
 ## 6. Ràng buộc bổ sung (người dùng, 06/12/2026)
 - ~~**Không LLM:** trung tâm điều phối và dự báo nước không gọi Gemini/LLM nào, kể cả nút tóm tắt. Câu giải thích sinh từ số liệu theo mẫu ("Giữ không LLM").~~
-  **Thay bởi D-181 (06/12/2026, "chức năng nào cần thì cho gọi api gemini"):** gộp, gợi ý, dự báo vẫn chạy cục bộ; chỉ thêm nút
+  **Thay bởi D-182 (06/12/2026, "chức năng nào cần thì cho gọi api gemini"):** gộp, gợi ý, dự báo vẫn chạy cục bộ; chỉ thêm nút
   "Giải thích bằng AI" theo nhu cầu cho một cụm sự cố và một căn nước cần kiểm tra, gửi số liệu tổng hợp, lỗi thì dùng câu cục bộ.
 - #288 đã merge (nguồn cảnh báo nước); F6 chỉ còn nút "Tạo phiếu kiểm tra rò rỉ" từ trang Dự báo nước vào hàng đợi điều phối.

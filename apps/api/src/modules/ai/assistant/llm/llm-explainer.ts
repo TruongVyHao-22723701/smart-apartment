@@ -7,8 +7,11 @@ import { LlmSettings } from './llm.config';
 import { contentsAreClean } from './masker';
 
 export type ExplanationSource = 'llm' | 'local';
-/** Why the local text was returned: L0 or Kill Switch, no key, daily cap, call failed, payload looked personal. */
-export type LocalReason = 'off' | 'no_key' | 'cap' | 'error' | 'unsafe';
+/**
+ * Why the local text was returned: L0 or Kill Switch (or the feature flag), no key, daily cap, call failed, payload
+ * looked personal, or an emergency report (handled outside AI; decided by the caller).
+ */
+export type LocalReason = 'off' | 'no_key' | 'cap' | 'error' | 'unsafe' | 'emergency';
 export interface Explanation {
   text: string;
   source: ExplanationSource;
@@ -21,9 +24,12 @@ const SYSTEM_PROMPT =
   'kiểm tra gì trước. Chỉ dùng số liệu được cho, không bịa thêm, không kết luận chắc chắn về nguyên nhân, không dùng ' +
   'markdown hay gạch đầu dòng.';
 const MAX_ANSWER = 900;
+/** Same figures within this window get the same answer without a new call (repeated clicks do not spend the cap). */
+const CACHE_MS = 10 * 60_000;
+const CACHE_MAX = 200;
 
 /**
- * D-181: a short plain-language explanation of figures the local AI already computed (incident cluster, water
+ * D-182: a short plain-language explanation of figures the local AI already computed (incident cluster, water
  * forecast), written by the external LLM only on demand. The payload is AGGREGATE FIGURES ONLY, built by the caller
  * from numbers and fixed labels (no resident text, unit code or name, D-022); `contentsAreClean` re-checks it and keeps
  * the call at home if anything looks personal. Any refusal or failure returns `local`, the existing local sentence.
@@ -32,6 +38,8 @@ const MAX_ANSWER = 900;
 @Injectable()
 export class LlmExplainer {
   private readonly log = new Logger('llm-explainer');
+  /** Per process, keyed by feature + the exact payload (aggregate figures only, nothing personal). */
+  private readonly cache = new Map<string, { text: string; at: number }>();
   constructor(
     private readonly gate: AiRunGate,
     private readonly settings: LlmSettings,
@@ -59,6 +67,11 @@ export class LlmExplainer {
       { role: 'user', content: input.facts.map(([k, v]) => `- ${k}: ${v}`).join('\n') },
     ];
     if (!contentsAreClean(messages)) return local('unsafe');
+    const key = `${input.feature}
+${messages[1]!.content}`;
+    const hit = this.cache.get(key);
+    if (hit && Date.now() - hit.at < CACHE_MS)
+      return { text: hit.text, source: 'llm', localReason: null };
     if (!(await this.budget.take())) return local('cap');
     const t0 = performance.now();
     try {
@@ -66,11 +79,9 @@ export class LlmExplainer {
       const text = typeof reply.message.content === 'string' ? reply.message.content.trim() : '';
       if (text === '') throw new LlmError('bad_response');
       await this.record(input, 'ok', t0);
-      return {
-        text: text.length > MAX_ANSWER ? `${text.slice(0, MAX_ANSWER - 1)}…` : text,
-        source: 'llm',
-        localReason: null,
-      };
+      const answer = text.length > MAX_ANSWER ? `${text.slice(0, MAX_ANSWER - 1)}…` : text;
+      this.remember(key, answer);
+      return { text: answer, source: 'llm', localReason: null };
     } catch (e) {
       this.log.warn(`llm_failed ${e instanceof Error ? e.message : 'error'}`);
       await this.record(
@@ -79,6 +90,15 @@ export class LlmExplainer {
         t0,
       );
       return local('error');
+    }
+  }
+
+  private remember(key: string, text: string): void {
+    this.cache.delete(key);
+    this.cache.set(key, { text, at: Date.now() });
+    for (const k of this.cache.keys()) {
+      if (this.cache.size <= CACHE_MAX) break;
+      this.cache.delete(k);
     }
   }
 
