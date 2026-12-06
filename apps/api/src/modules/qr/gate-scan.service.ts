@@ -418,11 +418,22 @@ export class GateScanService {
   ): Promise<Omit<ScanCheckResultDto, 'would_allow' | 'reason'>> {
     const pass = seen.pass;
     if (!pass || !seen.sameBuilding) {
-      return { guest_label: null, unit_label: null, kind: null, remaining_uses: null };
+      return {
+        guest_label: null,
+        guest_count: null,
+        guest_plate: null,
+        visit_purpose: null,
+        unit_label: null,
+        kind: null,
+        remaining_uses: null,
+      };
     }
     const codes = await this.unitCodes.codesOf(tx, [pass.unit_id]);
     return {
       guest_label: pass.guest_label,
+      guest_count: pass.guest_count,
+      guest_plate: pass.guest_plate,
+      visit_purpose: pass.visit_purpose,
       unit_label: codes.get(pass.unit_id) ?? null,
       kind: pass.kind,
       remaining_uses: pass.remaining_uses,
@@ -444,6 +455,9 @@ export class GateScanService {
       log_id: logId,
       remaining_uses: remaining,
       guest_label: labels.guest_label,
+      guest_count: labels.guest_count,
+      guest_plate: labels.guest_plate,
+      visit_purpose: labels.visit_purpose,
       unit_label: labels.unit_label,
       kind: labels.kind,
     };
