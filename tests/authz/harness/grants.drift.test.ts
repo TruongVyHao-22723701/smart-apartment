@@ -19,10 +19,10 @@ describe('grants.ts matches permission-matrix.json', () => {
     expect(actual).toEqual(expected);
   });
 
-  it('counts 161 actions and 241 granted pairs of 1449 (security §5.2 "Quy mô" + D-171 + G8)', () => {
+  it('counts 162 actions and 242 granted pairs of 1458 (security §5.2 "Quy mô" + D-171, D-177 + G8)', () => {
     const granted = Object.values(ACTIONS).reduce((n, r) => n + r.roles.length, 0);
-    expect(Object.keys(ACTIONS)).toHaveLength(161);
-    expect(granted).toBe(241);
-    expect(Object.keys(ACTIONS).length * ROLE_CODES.length).toBe(1449);
+    expect(Object.keys(ACTIONS)).toHaveLength(162);
+    expect(granted).toBe(242);
+    expect(Object.keys(ACTIONS).length * ROLE_CODES.length).toBe(1458);
   });
 });

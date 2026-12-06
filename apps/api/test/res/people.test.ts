@@ -246,6 +246,64 @@ describe.skipIf(!hasDb)(
       expect(again.body.code).toBe('STATE_CONFLICT');
     });
 
+    it('LC-01: the BQL head issues one resident account on an active relation; temp password once', async () => {
+      const person = await madeByHc();
+      const id = await activate(person, unitA1);
+      const login = `lc01.${person}`;
+      // HC cannot provision (403); a pending relation cannot get an account (409).
+      await write(hcA, 'post', `/residencies/${id}/account`, { login_id: login }).expect(403);
+      // The BQL head of another building does not learn the relation exists (404).
+      const bqlB = await newSession('BQL_HEAD', { building: buildingB });
+      await write(bqlB, 'post', `/residencies/${id}/account`, { login_id: login }).expect(404);
+      const made = await write(bql, 'post', `/residencies/${id}/account`, {
+        login_id: login,
+      }).expect(201);
+      expect(made.body).toMatchObject({ login_id: login, must_change_password: true });
+      expect(made.body.temporary_password).toMatch(/^[A-Za-z0-9]{12}$/);
+      const acc = await owner.query(
+        `SELECT person_id, must_change_password FROM user_account WHERE id = $1`,
+        [made.body.account_id],
+      );
+      expect(acc.rows[0]).toMatchObject({ person_id: person, must_change_password: true });
+      // A second press: 409 ACCOUNT_EXISTS, still one account.
+      const again = await write(bql, 'post', `/residencies/${id}/account`, {
+        login_id: `${login}x`,
+      }).expect(409);
+      expect(again.body.code).toBe('ACCOUNT_EXISTS');
+      // An upper-case copy of a taken login is still taken (case-insensitive unique).
+      const p2 = await madeByHc();
+      const id2 = await activate(p2, unitA1);
+      const taken = await write(bql, 'post', `/residencies/${id2}/account`, {
+        login_id: login.toUpperCase(),
+      }).expect(409);
+      expect(taken.body.code).toBe('LOGIN_TAKEN');
+      // A relation not in force gets no account (pending, ended).
+      const p3 = await madeByHc();
+      const pending = await write(hcA, 'post', '/residencies', {
+        person_id: p3,
+        unit_id: unitA1,
+        type: 'cohabitant',
+        valid_from: '2026-01-01',
+      }).expect(201);
+      const notActive = await write(bql, 'post', `/residencies/${pending.body.id}/account`, {
+        login_id: `lc01.${p3}`,
+      }).expect(409);
+      expect(notActive.body.code).toBe('STATE_CONFLICT');
+      // The temporary password signs in and the account must change it first (CR-004).
+      const signedIn = await http()
+        .post('/api/v1/auth/login')
+        .set('Origin', ORIGIN)
+        .send({ login_id: login, password: made.body.temporary_password })
+        .expect(200);
+      expect(signedIn.body.must_change_password).toBe(true);
+      // The audit never holds the password.
+      const audit = await owner.query(
+        `SELECT after_data FROM audit_log WHERE action = 'account.provision_resident' AND object_id = $1`,
+        [made.body.account_id],
+      );
+      expect(JSON.stringify(audit.rows)).not.toContain(made.body.temporary_password);
+    });
+
     it('NT-D5: HC cannot approve or reject (403); the maker cannot decide their own request', async () => {
       const person = await madeByHc();
       const made = await createResidency(hcA, relation(person, unitA2)).expect(201);

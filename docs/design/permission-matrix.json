@@ -789,6 +789,14 @@
      "parcel.read_own"
     ]
    }
+  ],
+  [
+   "building",
+   {
+    "BQL": [
+     "account.provision_resident"
+    ]
+   }
   ]
  ],
  "extra": {}
