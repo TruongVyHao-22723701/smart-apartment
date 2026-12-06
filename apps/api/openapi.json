@@ -18185,6 +18185,57 @@
         ]
       }
     },
+    "/management-contacts": {
+      "get": {
+        "operationId": "IncidentController_contacts",
+        "parameters": [
+          {
+            "name": "building_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManagementContactsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Danh bạ Ban quản lý: số trực, điện thoại văn phòng, giờ làm việc (G10)",
+        "tags": [
+          "emg"
+        ]
+      }
+    },
     "/assets": {
       "get": {
         "operationId": "MntController_listAssets",
@@ -31999,6 +32050,36 @@
         },
         "required": [
           "phone",
+          "notice"
+        ]
+      },
+      "ManagementContactsDto": {
+        "type": "object",
+        "properties": {
+          "hotline": {
+            "type": "string",
+            "nullable": true,
+            "description": "Số trực 24/24 (cấu hình)"
+          },
+          "office_phone": {
+            "type": "string",
+            "nullable": true,
+            "description": "Điện thoại văn phòng BQL (cấu hình)"
+          },
+          "office_hours": {
+            "type": "string",
+            "nullable": true,
+            "description": "Giờ làm việc của văn phòng BQL"
+          },
+          "notice": {
+            "type": "string",
+            "description": "Nhắc: việc khẩn gọi số trực, không nhắn qua hệ thống (BR-715)"
+          }
+        },
+        "required": [
+          "hotline",
+          "office_phone",
+          "office_hours",
           "notice"
         ]
       },
