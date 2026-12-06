@@ -195,8 +195,9 @@ export function AiControlPage() {
                 </div>
                 <div className="flex flex-wrap items-center gap-4">
                   <p>
-                    LLM ngoài (Gemini): {state.external_llm === 'L1' ? 'BẬT (L1)' : 'TẮT (L0)'}. Hủy
-                    Kill Switch không bật LLM ngoài.
+                    LLM ngoài (Gemini, bật mặc định theo D-175):{' '}
+                    {state.external_llm === 'L1' ? 'BẬT (L1)' : 'ĐÃ TẮT KHẨN (L0)'}. Kill Switch
+                    luôn chặn mọi lời gọi; hủy Kill Switch không bật lại LLM đã tắt khẩn.
                   </p>
                   {admin && (
                     <Button
@@ -207,12 +208,12 @@ export function AiControlPage() {
                           value: state.external_llm === 'L1' ? 'L0' : 'L1',
                           label:
                             state.external_llm === 'L1'
-                              ? 'Tắt LLM ngoài (L0)'
-                              : 'Bật LLM ngoài (L1)',
+                              ? 'Tắt khẩn LLM ngoài (L0)'
+                              : 'Bật lại LLM ngoài (L1)',
                         })
                       }
                     >
-                      {state.external_llm === 'L1' ? 'Tắt LLM ngoài' : 'Bật LLM ngoài'}
+                      {state.external_llm === 'L1' ? 'Tắt khẩn LLM ngoài' : 'Bật lại LLM ngoài'}
                     </Button>
                   )}
                 </div>

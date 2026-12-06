@@ -145,10 +145,10 @@ describe('L0B-6 real PostgreSQL: control, audit, gate', { timeout: 30_000 }, () 
     await get(expired).expect(403);
     await write(expired, 'delete').send({ reason: 'Synthetic expired role' }).expect(403);
   });
-  it('defaults to local/L0; requires reasons and rejects unapproved keys/external values', async () => {
+  it('D-175: defaults to local AI with the LLM on (L1); requires reasons and rejects unapproved keys/external values', async () => {
     const response = await get(qt).expect(200);
     expect(response.headers['cache-control']).toBe('no-store');
-    expect(response.body).toMatchObject({ external_llm: 'L0' });
+    expect(response.body).toMatchObject({ external_llm: 'L1' });
     await write(qt, 'post').send({ reason: '   ' }).expect(400);
     await write(qt, 'post').send({}).expect(400);
     await write(qt, 'put', '/ai/control/flags/provider')
@@ -161,7 +161,7 @@ describe('L0B-6 real PostgreSQL: control, audit, gate', { timeout: 30_000 }, () 
       .send({ value: 'L2', reason: 'Test' })
       .expect(400);
   });
-  it('D-173: only the system admin turns the external LLM flag on (L1) and off again, audited', async () => {
+  it('D-173/D-175: only the system admin switches the LLM off (L0, emergency) and on again (L1), audited', async () => {
     await write(bql, 'put', '/ai/control/flags/external_llm')
       .send({ value: 'L1', reason: 'Synthetic enable' })
       .expect(403);
