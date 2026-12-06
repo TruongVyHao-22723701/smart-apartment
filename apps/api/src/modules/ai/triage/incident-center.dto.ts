@@ -51,8 +51,9 @@ export class BoardSuggestionDto {
 }
 
 export class BoardItemDto {
-  @ApiProperty({ enum: ['cluster', 'ticket'] }) kind!: 'cluster' | 'ticket';
-  @ApiProperty({ description: '`c<id>` cho cụm, `t<id>` cho một phản ánh' }) key!: string;
+  @ApiProperty({ enum: ['cluster', 'single'] }) kind!: 'cluster' | 'single';
+  @ApiProperty({ description: '`c<id>` cho cụm, `t<id>` cho một phản ánh lẻ (kind single)' })
+  key!: string;
   @ApiProperty({ type: String, nullable: true }) cluster_id!: string | null;
   @ApiProperty() building_id!: string;
   @ApiProperty() title!: string;
