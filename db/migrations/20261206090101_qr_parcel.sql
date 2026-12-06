@@ -25,7 +25,3 @@ CREATE UNIQUE INDEX parcel_open_code_key ON parcel (building_id, pickup_code) WH
 
 GRANT SELECT, INSERT ON parcel TO sa_app;
 GRANT UPDATE (status, delivered_by, delivered_at, receiver_name, last_reminded_at) ON parcel TO sa_app;
-
--- D-022: the receiver name is direct PII; sa_retention blanks it 12 months after hand-over (no other column, no delete).
-GRANT SELECT (id, delivered_at, receiver_name) ON parcel TO sa_retention;
-GRANT UPDATE (receiver_name) ON parcel TO sa_retention;

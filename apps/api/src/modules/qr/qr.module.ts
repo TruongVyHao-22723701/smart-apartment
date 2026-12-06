@@ -3,7 +3,6 @@ import { AccessPassController } from './access-pass.controller';
 import { AccessPassService } from './access-pass.service';
 import { GateController } from './gate.controller';
 import { GateScanRetentionHandler } from './gate-scan-retention';
-import { ParcelRetentionHandler } from './parcel-retention';
 import { GateScanService } from './gate-scan.service';
 import { GateService } from './gate.service';
 import { MoveRequestController } from './move-request.controller';
@@ -52,7 +51,6 @@ export class QrModule {
         QrSettings,
         QrResidencyEndedHandler,
         GateScanRetentionHandler,
-        ParcelRetentionHandler,
         { provide: QR_HASH_KEY, useValue: hashKey },
       ],
     };
