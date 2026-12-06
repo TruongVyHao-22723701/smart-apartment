@@ -4,6 +4,7 @@ import type { components } from '../../api/schema';
 import { ProblemNotice, problemOf, type UiProblem } from '../../app/problems';
 import { Button, DataRegion, LoadMore, StatusBadge, formatVietnamDate } from '../../ui';
 import { createSessionApi } from '../auth/session-api';
+import { NOTIFICATIONS_CHANGED } from './NotificationBell';
 import { PushOptIn } from './PushOptIn';
 
 type Announcement = components['schemas']['AnnouncementDto'];
@@ -56,6 +57,7 @@ export function ResidentInboxPage() {
         });
         if (data) {
           setItems((old) => old.map((n) => (n.id === id ? { ...n, read_at: data.read_at } : n)));
+          window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
         }
       } catch (error) {
         setProblem(problemOf(error));

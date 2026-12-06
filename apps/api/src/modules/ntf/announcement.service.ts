@@ -46,7 +46,6 @@ import type {
   DeliveryListDto,
   ListAnnouncementsQuery,
   ListDeliveriesQuery,
-  NotificationListDto,
   PublishResultDto,
   ReadResultDto,
 } from './ntf.dto';
@@ -725,33 +724,13 @@ export class AnnouncementService {
   }
 
   /** `GET /me/notifications`: the caller's unread notices that are valid now; marks them delivered. */
-  async myNotifications(actor: Actor): Promise<NotificationListDto> {
+  async myNotices(actor: Actor): Promise<{ items: AnnouncementDto[]; unread_count: number }> {
     const personId = actor.personId;
     if (personId === undefined) throw notFound();
     const now = this.clock.now();
     return this.tx.run(async (tx) => {
-      const rows = await tx.db
-        .selectFrom('announcement')
+      const rows = await this.unreadNotices(tx, personId, now)
         .select(COLUMNS)
-        .where('announcement.status', '=', 'published')
-        .where((eb) => deliveredTo(eb, personId, now))
-        .where((eb) =>
-          eb.exists(
-            eb
-              .selectFrom('notice_delivery as d')
-              .select('d.id')
-              .whereRef('d.announcement_id', '=', 'announcement.id')
-              .where('d.person_id', '=', personId)
-              .where('d.channel', '=', 'in_app')
-              .where('d.status', '!=', 'read'),
-          ),
-        )
-        .where((eb) =>
-          eb.or([
-            eb('announcement.valid_until', 'is', null),
-            eb('announcement.valid_until', '>', now),
-          ]),
-        )
         .orderBy('announcement.id', 'desc')
         .limit(100)
         .execute();
@@ -771,6 +750,43 @@ export class AnnouncementService {
         items: rows.map((r) => view(r, files.get(String(r.id)))),
         unread_count: rows.length,
       };
+    });
+  }
+
+  /** Published, still valid notices delivered to the person and not yet read. */
+  private unreadNotices(tx: TxContext, personId: string, now: Date) {
+    return tx.db
+      .selectFrom('announcement')
+      .where('announcement.status', '=', 'published')
+      .where((eb) => deliveredTo(eb, personId, now))
+      .where((eb) =>
+        eb.exists(
+          eb
+            .selectFrom('notice_delivery as d')
+            .select('d.id')
+            .whereRef('d.announcement_id', '=', 'announcement.id')
+            .where('d.person_id', '=', personId)
+            .where('d.channel', '=', 'in_app')
+            .where('d.status', '!=', 'read'),
+        ),
+      )
+      .where((eb) =>
+        eb.or([
+          eb('announcement.valid_until', 'is', null),
+          eb('announcement.valid_until', '>', now),
+        ]),
+      );
+  }
+
+  /** Counter only: nothing is marked as delivered. */
+  async unreadNoticeCount(actor: Actor): Promise<number> {
+    const personId = actor.personId;
+    if (personId === undefined) return 0;
+    return this.tx.run(async (tx) => {
+      const row = await this.unreadNotices(tx, personId, this.clock.now())
+        .select((eb) => eb.fn.countAll<string>().as('n'))
+        .executeTakeFirstOrThrow();
+      return Number(row.n);
     });
   }
 

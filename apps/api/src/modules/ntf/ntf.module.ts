@@ -5,12 +5,18 @@ import { AudienceModule } from '../res';
 import { AlertService } from './alert.service';
 import { AnnouncementService } from './announcement.service';
 import { DeliveryService, SimChannel, SimulatedChannel } from './delivery.service';
+import { InboxService } from './inbox.service';
 import { NotificationPort, NotificationService } from './notification.port';
-import { AlertController, AnnouncementController } from './ntf.controller';
+import {
+  AlertController,
+  AnnouncementController,
+  UserNotificationController,
+} from './ntf.controller';
 import { PushChannel } from './push.channel';
 import { PushController } from './push.controller';
 import { PUSH_CONFIG, PushSender, WebPushSender, readPushSettings } from './push.sender';
 import { PushService } from './push.service';
+import { UserNotificationService } from './user-notification.service';
 
 const OWNER = 'announcement';
 
@@ -32,7 +38,12 @@ export class NtfModule implements OnModuleInit {
     return {
       module: NtfModule,
       imports: [auth, files, AudienceModule],
-      controllers: [AnnouncementController, AlertController, PushController],
+      controllers: [
+        AnnouncementController,
+        AlertController,
+        PushController,
+        UserNotificationController,
+      ],
       providers: [
         AnnouncementService,
         AlertService,
@@ -42,6 +53,8 @@ export class NtfModule implements OnModuleInit {
         NotificationService,
         { provide: NotificationPort, useExisting: NotificationService },
         PushService,
+        UserNotificationService,
+        InboxService,
         { provide: PushSender, useClass: WebPushSender },
         { provide: PUSH_CONFIG, useFactory: () => readPushSettings() },
       ],
