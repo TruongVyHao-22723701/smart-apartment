@@ -47,3 +47,6 @@ Việc cần làm trước khi code tool calling: đọc ai.google.dev/gemini-ap
 Ghi chú từ coordinator: `gemini-3.8-flash` đã kiểm chạy được qua endpoint OpenAI-compatible (HTTP 200, tiếng Việt). Key nằm trong `E:\SmartApartment\.env`
 (`LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`); chép 3 dòng sang `.env` của worktree khi cần thử thật, không in ra log/PR, không commit. Response có
 `extra_content.google.thought_signature`: nhiều lượt tool calling phải gửi lại NGUYÊN message assistant (kể cả trường này). Sandbox shell chặn mạng ra ngoài: thử thật cần tắt sandbox.
+Sửa tên secret (coordinator): là `LLM_API_KEY` (KHÔNG phải `GEMINI_API_KEY`), người dùng đã đặt trong GitHub Environments `staging` và `prod`. Mục (e): workflow deploy
+phải đưa `LLM_API_KEY` vào env của API trên VPS đúng cách các secret khác đang đi (xem `ops/deploy/README.md` và workflow deploy). `LLM_BASE_URL`/`LLM_MODEL` không bí mật:
+đặt mặc định trong config hoặc compose.
