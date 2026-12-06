@@ -20,6 +20,7 @@ import { QrModule } from './modules/qr';
 import { MntModule } from './modules/mnt';
 import { OpsModule } from './modules/ops';
 import { TktModule } from './modules/tkt';
+import { HouseholdModule } from './modules/res/household/household.module';
 import { NtfModule } from './modules/ntf';
 import { HistoryModule } from './modules/res/history/history.module';
 import { PeopleModule, PgResidencyReader } from './modules/res/people';
@@ -82,6 +83,7 @@ export class AppModule {
         files,
         space,
         PeopleModule.register(auth),
+        HouseholdModule.register(auth, files),
         HistoryModule.register(auth),
         cfg,
         ApprovalConfigModule.register(cfg),
