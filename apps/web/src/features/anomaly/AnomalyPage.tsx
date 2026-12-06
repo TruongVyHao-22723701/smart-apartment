@@ -55,6 +55,8 @@ function evidence(params: Flag['params_snapshot']): string {
 function useNames(api: Api, full: boolean) {
   const [buildings, setBuildings] = useState<ReadonlyMap<string, string>>(new Map());
   const [meters, setMeters] = useState<ReadonlyMap<string, string>>(new Map());
+  // Unit codes for roles that may read units but not meters (BQL): `Căn A-0306` instead of `Căn 21`.
+  const [units, setUnits] = useState<ReadonlyMap<string, string>>(new Map());
 
   useEffect(() => {
     const abort = new AbortController();
@@ -83,9 +85,27 @@ function useNames(api: Api, full: boolean) {
           if (m.active && m.unit_id && m.serial_no) found.set(m.unit_id, m.serial_no);
         cursor = data?.next_cursor ?? undefined;
       } while (cursor);
+      if (found.size === 0) throw new Error('no meters readable');
       if (!abort.signal.aborted) setMeters(found);
     };
-    load().catch(() => undefined);
+    load().catch(async () => {
+      // No right to list meters: fall back to the unit codes, still without any extra permission.
+      const codes = new Map<string, string>();
+      let cursor: string | undefined;
+      try {
+        do {
+          const { data } = await api.client.GET('/units', {
+            params: { query: { limit: 100, cursor } },
+            signal: abort.signal,
+          });
+          for (const u of data?.items ?? []) codes.set(u.id, u.code);
+          cursor = data?.next_cursor ?? undefined;
+        } while (cursor);
+      } catch {
+        return;
+      }
+      if (!abort.signal.aborted) setUnits(codes);
+    });
     return () => abort.abort();
   }, [api, full]);
 
@@ -94,7 +114,8 @@ function useNames(api: Api, full: boolean) {
     unit: (id: string | null) => {
       if (!id) return 'Cấp tòa';
       const serial = meters.get(id);
-      return serial ? `Đồng hồ ${serial}` : `Căn ${id}`;
+      const code = units.get(id);
+      return serial ? `Đồng hồ ${serial}` : `Căn ${code ?? id}`;
     },
   };
 }

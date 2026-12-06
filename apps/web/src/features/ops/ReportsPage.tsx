@@ -93,6 +93,18 @@ function Reports({ access }: { access: OpsAccess }) {
       });
     return () => controller.abort();
   }, [api, filter, revision]);
+  // Names of the buildings the viewer may read (Hành chính, BQL, Kế toán). Others keep the numeric code.
+  const [buildings, setBuildings] = useState<ReadonlyMap<string, string>>(new Map());
+  useEffect(() => {
+    const abort = new AbortController();
+    api
+      .buildings(abort.signal)
+      .then((items) => {
+        if (!abort.signal.aborted) setBuildings(new Map(items.map((b) => [b.id, b.name])));
+      })
+      .catch(() => undefined);
+    return () => abort.abort();
+  }, [api]);
   async function exportReport() {
     if (locked.current) return;
     locked.current = true;
@@ -119,6 +131,8 @@ function Reports({ access }: { access: OpsAccess }) {
       if (column.endsWith('_m3_x1000')) return (item / 1000).toLocaleString('vi-VN');
       return `${item.toLocaleString('vi-VN')}${column === 'loss_pct' ? '%' : ''}`;
     }
+    if (column === 'building_id' && typeof item === 'string')
+      return buildings.get(item) ?? `Tòa #${item}`;
     // The server sends '' where a figure does not exist (no master or unit reading).
     return typeof item === 'string' && item !== '' ? (SCOPES[item] ?? item) : '—';
   };
@@ -153,18 +167,31 @@ function Reports({ access }: { access: OpsAccess }) {
               </option>
             ))}
         </SelectField>
-        <TextField
-          label="Mã tòa"
-          name="building_id"
-          pattern="[1-9][0-9]{0,18}"
-          inputMode="numeric"
-          disabled={exporting}
-        />
+        {buildings.size > 0 ? (
+          <SelectField label="Tòa" name="building_id" defaultValue="" disabled={exporting}>
+            <option value="">Tất cả tòa được cấp</option>
+            {[...buildings].map(([id, name]) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </SelectField>
+        ) : (
+          <TextField
+            label="Mã tòa"
+            name="building_id"
+            pattern="[1-9][0-9]{0,18}"
+            inputMode="numeric"
+            disabled={exporting}
+          />
+        )}
         <Button type="submit" disabled={exporting}>
           Xem báo cáo
         </Button>
       </form>
-      <p className="text-muted">Để trống mã tòa để xem toàn bộ phạm vi được cấp.</p>
+      <p className="text-muted">
+        Không chọn tòa (hoặc để trống mã tòa) để xem toàn bộ phạm vi được cấp.
+      </p>
       <DataRegion
         state={
           loading
