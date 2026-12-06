@@ -35,6 +35,10 @@ production. Trang chỉ dùng dữ liệu tổng hợp và state trong RAM, khô
   Không tự tải lên, không chuyển ảnh tới AI. Kiểm MIME/cỡ ở đây chỉ giúp nhập
   liệu; máy chủ vẫn kiểm magic bytes, purpose và quyền. Nút chọn tệp gốc theo
   ngôn ngữ trình duyệt; luôn có nhãn/hướng dẫn tiếng Việt.
+- `SuggestField`, `ChipGroup`, `QuantityField` (`suggest.tsx`): giảm gõ tay. `SuggestField` là ô chữ tự do kèm chip giá trị đã dùng
+  (`recent(...)` lấy giá trị khác nhau, mới nhất trước) và `datalist`; chạm chip để điền, chạm lại để xóa. `ChipGroup` chọn nhiều
+  mục, ghép bằng `joinChoices(chips, ghiChu)`. `QuantityField` là số nguyên có nút −/+ và giá trị nhanh; rỗng = không khai.
+  Consumer chỉ truyền gợi ý lấy từ dữ liệu người dùng đã có (yêu cầu cũ, xe đã đăng ký); không ghi hằng số giả làm dữ liệu.
 - `formatVnd`: đồng nguyên, locale `vi-VN`; `formatVietnamDate`: múi giờ Việt
   Nam, ngày `dd/mm/yyyy`, giờ 24h nếu cần. Chuỗi thời điểm phải có `Z`/offset;
   ngày thuần nghiệp vụ cần được consumer xử lý riêng, không đổi ngầm thành UTC.
