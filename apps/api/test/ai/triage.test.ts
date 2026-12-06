@@ -319,6 +319,11 @@ describe.skipIf(!hasDb)('P1-2 semantic triage API (real PostgreSQL)', { timeout:
       const r = await post(who, '/ai/ticket-category-preview', { text: WATER }).expect(200);
       expect(r.body.available).toBe(true);
       expect(r.body.alternatives).toHaveLength(3);
+      // F1: reasons come from the weights; the "similar nearby" count is for residents only
+      expect(Array.isArray(r.body.reasons)).toBe(true);
+      expect(r.body.similar_window_hours).toBe(2);
+      if (who === hcA) expect(r.body.similar_recent).toBeNull();
+      else if (r.body.category !== null) expect(typeof r.body.similar_recent).toBe('number');
       expect(r.body.alternatives[0].confidence).toBeGreaterThanOrEqual(
         r.body.alternatives[1].confidence,
       );

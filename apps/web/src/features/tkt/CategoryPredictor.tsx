@@ -12,6 +12,8 @@ const pct = (n: number) => `${Math.round(n * 100)}%`;
 
 /**
  * P1-2: while the resident types, the system guesses the incident category (e5 + LR, local, nothing stored).
+ * F1 (flagship): the words that drove the guess and how many open reports of that group the building has had in
+ * the last hours (count only), both computed from numbers, no language model.
  * The guess is advice: the resident can change it, and an unavailable model, a stopped AI or any error simply
  * hides the box, so sending a report never depends on it.
  */
@@ -87,6 +89,18 @@ export function CategoryPredictor({
             ? `Hệ thống đoán: ${label(guess)} (${pct(preview?.confidence ?? 0)})`
             : 'Hệ thống chưa đủ chắc để đoán nhóm. Bạn có thể tự chọn.'}
       </p>
+      {guess && preview && preview.reasons.length > 0 && (
+        <p className="text-muted">
+          Vì nội dung có: {preview.reasons.map((r) => `“${r}”`).join(', ')}
+        </p>
+      )}
+      {guess && preview && (preview.similar_recent ?? 0) > 0 && (
+        <p className="rounded-control bg-warning-soft px-2 py-1 text-warning-text">
+          Có {preview.similar_recent} phản ánh cùng nhóm ở tòa của bạn trong{' '}
+          {preview.similar_window_hours} giờ qua: Ban quản lý có thể đã biết sự cố này, bạn vẫn gửi
+          được.
+        </p>
+      )}
       <SelectField
         label="Nhóm sự cố (có thể đổi)"
         value={value}
