@@ -813,6 +813,33 @@ describe.skipIf(!hasDb)('TKT tickets and work orders (T08-S09)', { timeout: 120_
       await post(guard, `/tickets/${id}/comments`, { body: 'x' }).expect(403);
     });
 
+    it('thông báo: đổi trạng thái và bình luận báo bên còn lại, không báo người tự làm', async () => {
+      const count = async (s: Session, kind: string) =>
+        (
+          await owner.query(
+            `SELECT count(*)::int AS n FROM user_notification WHERE user_id = $1 AND kind = $2`,
+            [s.userId, kind],
+          )
+        ).rows[0].n as number;
+      const id = await assigned();
+      const statusBefore = await count(res1, 'ticket_status');
+      const deskBefore = await count(hcA, 'ticket_comment');
+      const resBefore = await count(res1, 'ticket_comment');
+      await post(res1, `/tickets/${id}/comments`, { body: 'Còn rỉ' }).expect(201);
+      expect(await count(hcA, 'ticket_comment')).toBe(deskBefore + 1);
+      expect(await count(res1, 'ticket_comment')).toBe(resBefore);
+      await post(hcA, `/tickets/${id}/comments`, { body: 'Đã nhận' }).expect(201);
+      expect(await count(res1, 'ticket_comment')).toBe(resBefore + 1);
+      expect(await count(hcA, 'ticket_comment')).toBe(deskBefore + 1);
+      const link = await owner.query(
+        `SELECT link FROM user_notification WHERE user_id = $1 AND kind = 'ticket_comment' ORDER BY id DESC LIMIT 1`,
+        [res1.userId],
+      );
+      expect(link.rows[0].link).toBe(`/tickets/${id}`);
+      await toPendingConfirm(id);
+      expect(await count(res1, 'ticket_status')).toBeGreaterThan(statusBefore);
+    });
+
     it('xác nhận không kèm thân (client cũ) vẫn đóng được, không có đánh giá', async () => {
       const id = await assigned();
       await toPendingConfirm(id);

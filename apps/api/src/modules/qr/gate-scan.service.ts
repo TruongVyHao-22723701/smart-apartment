@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { type Selectable, sql } from 'kysely';
 import { type Actor, PolicyEnforcer } from '../../auth';
+import { NotificationPort } from '../ntf';
 import {
   AppError,
   AuditService,
@@ -93,6 +94,7 @@ export class GateScanService {
     private readonly unitCodes: UnitCodeReader,
     private readonly settings: QrSettings,
     private readonly clock: Clock,
+    private readonly notify: NotificationPort,
   ) {}
 
   // ---------------------------------------------------------------- step 1: check
@@ -218,6 +220,16 @@ export class GateScanService {
         .executeTakeFirst();
       if (taken) {
         const logId = await log('allowed', passId, null);
+        // D-171: tell whoever made the code that it was used. Generic text, no guest name (D-022).
+        if (seen.pass !== undefined)
+          await this.notify.notifyUser(tx, {
+            residencyId: String(seen.pass.creator_residency_id),
+            kind: 'qr_scanned',
+            title: 'Mã QR đã được sử dụng',
+            body: 'Mã QR bạn tạo vừa được quét tại cổng.',
+            link: '/access-passes',
+            actorUserId: actor.userId,
+          });
         return this.outcome('allowed', 'allowed', 'ok', logId, labels, taken.remaining_uses);
       }
       // Lost the race (another scan took the last use, or the pass was revoked meanwhile): read the new state.
