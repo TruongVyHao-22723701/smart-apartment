@@ -29,8 +29,10 @@ export function TicketThread({ api, id, status }: { api: Api; id: string; status
     const abort = new AbortController();
     api.client
       .GET('/tickets/{id}/comments', { params: { path: { id } }, signal: abort.signal })
-      .then(({ data }) => {
-        if (!abort.signal.aborted) setThread(data?.items ? data : null);
+      .then(({ data, error }) => {
+        if (abort.signal.aborted) return;
+        if (error) setProblem(problemOf(error, 'GET'));
+        setThread(data?.items ? data : null);
       })
       .catch((e: unknown) => {
         if (!abort.signal.aborted) setProblem(problemOf(e, 'GET'));
@@ -50,11 +52,15 @@ export function TicketThread({ api, id, status }: { api: Api; id: string; status
     setProblem(null);
     setBusy(true);
     try {
-      await api.client.POST('/tickets/{id}/comments', {
+      const { error: failed } = await api.client.POST('/tickets/{id}/comments', {
         params: { path: { id } },
         body: { body: text.trim() },
         headers: { 'Idempotency-Key': key.current },
       });
+      if (failed) {
+        setProblem(problemOf(failed, 'POST'));
+        return;
+      }
       key.current = crypto.randomUUID();
       setText('');
       setSent('Đã gửi bình luận.');

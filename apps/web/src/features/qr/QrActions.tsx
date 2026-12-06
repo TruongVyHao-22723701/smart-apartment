@@ -44,7 +44,8 @@ export function QrActions({ value, filename }: { value: string; filename: string
       link.href = url;
       link.download = filename;
       link.click();
-      URL.revokeObjectURL(url);
+      // Safari/iOS needs the URL alive until the download starts.
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       setNote('Đã tải ảnh QR.');
     } catch {
       setNote('Không tạo được ảnh. Hãy chụp màn hình mã QR.');
