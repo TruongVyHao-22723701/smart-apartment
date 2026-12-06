@@ -1,6 +1,7 @@
 import { Injectable, type OnModuleInit } from '@nestjs/common';
 import { StaffDirectoryPort } from '../../auth';
 import {
+  type CardChangedPayload,
   EventBus,
   type HouseholdRequestChangedPayload,
   type ResidencyDecidedPayload,
@@ -14,6 +15,7 @@ const STAFF_RESIDENCY_LINK = '/res';
 const STAFF_HOUSEHOLD_LINK = '/households';
 const RESIDENT_HOUSEHOLD_LINK = '/household';
 const RESIDENT_VEHICLE_LINK = '/vehicles';
+const RESIDENT_CARD_LINK = '/vehicles';
 
 /**
  * Personal notifications of residency approvals and household declarations (D-171). RES publishes the
@@ -33,6 +35,7 @@ export class ResidencyNotices implements OnModuleInit {
     this.events.subscribe('ResidencyDecided', (tx, p) => this.decided(tx, p));
     this.events.subscribe('HouseholdRequestChanged', (tx, p) => this.household(tx, p));
     this.events.subscribe('VehicleDecided', (tx, p) => this.vehicle(tx, p));
+    this.events.subscribe('CardChanged', (tx, p) => this.card(tx, p));
   }
 
   private async requested(tx: TxContext, p: ResidencyRequestedPayload): Promise<void> {
@@ -117,6 +120,24 @@ export class ResidencyNotices implements OnModuleInit {
       title: text[0],
       body: text[1],
       link: RESIDENT_VEHICLE_LINK,
+      actorUserId: p.actorUserId,
+    });
+  }
+
+  /** LC-03: the resident of the relation; no card number in the text (D-022). */
+  private async card(tx: TxContext, p: CardChangedPayload): Promise<void> {
+    const what = p.kind === 'vehicle_card' ? 'Thẻ xe' : 'Thẻ cư dân';
+    const text = {
+      issued: [`${what} đã được cấp`, 'Nhận thẻ tại quầy Ban quản lý.'],
+      locked: [`${what} đã bị khóa`, 'Liên hệ Ban quản lý nếu cần mở lại hoặc cấp lại.'],
+      lost: [`${what} đã được báo mất`, 'Thẻ cũ không còn dùng được ở cổng.'],
+    }[p.status] as [string, string];
+    await this.notifications.notifyUser(tx, {
+      residencyId: p.residencyId,
+      kind: 'card_change',
+      title: text[0],
+      body: text[1],
+      link: RESIDENT_CARD_LINK,
       actorUserId: p.actorUserId,
     });
   }

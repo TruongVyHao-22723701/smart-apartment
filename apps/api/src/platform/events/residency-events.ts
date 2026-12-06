@@ -35,11 +35,21 @@ export interface VehicleDecidedPayload {
   reason?: string;
 }
 
+/** LC-03: staff issued, locked or marked lost a card of a relation. No card number in the event. */
+export interface CardChangedPayload {
+  cardId: string;
+  residencyId: string;
+  kind: string;
+  status: 'issued' | 'locked' | 'lost';
+  actorUserId: string;
+}
+
 declare module './event-bus' {
   interface DomainEvents {
     ResidencyRequested: ResidencyRequestedPayload;
     ResidencyDecided: ResidencyDecidedPayload;
     HouseholdRequestChanged: HouseholdRequestChangedPayload;
     VehicleDecided: VehicleDecidedPayload;
+    CardChanged: CardChangedPayload;
   }
 }

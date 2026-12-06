@@ -54,16 +54,18 @@ type Step =
 const unresolved = (error: unknown) => !(error instanceof ApiProblem) || error.status >= 500;
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function readGate(): string {
+// LC-08: the key carries the account, so guard B signing in on guard A's tab never starts on A's gate.
+const gateKey = (userId: string) => `${GATE_KEY}.${userId}`;
+function readGate(userId: string): string {
   try {
-    return sessionStorage.getItem(GATE_KEY) ?? '';
+    return sessionStorage.getItem(gateKey(userId)) ?? '';
   } catch {
     return '';
   }
 }
-function rememberGate(id: string) {
+function rememberGate(userId: string, id: string) {
   try {
-    sessionStorage.setItem(GATE_KEY, id);
+    sessionStorage.setItem(gateKey(userId), id);
   } catch {
     /* the choice is only a convenience */
   }
@@ -90,13 +92,13 @@ export function GateScanPage() {
       </main>
     );
   }
-  return <Scan key={user?.id} />;
+  return <Scan key={user?.id} userId={user?.id ?? ''} />;
 }
 
-function Scan() {
+function Scan({ userId }: { userId: string }) {
   const api = useMemo(() => createSessionApi(() => window.location.assign('/login')), []);
   const [gates, setGates] = useState<Gate[] | null>(null);
-  const [gateId, setGateId] = useState(readGate);
+  const [gateId, setGateId] = useState(() => readGate(userId));
   const [direction, setDirection] = useState<Direction>('in');
   const [step, setStep] = useState<Step>({ kind: 'scan' });
   const [problem, setProblem] = useState<UiProblem | null>(null);
@@ -111,6 +113,9 @@ function Scan() {
     would_allow: false,
     reason: 'unknown',
     guest_label: null,
+    guest_count: null,
+    guest_plate: null,
+    visit_purpose: null,
     unit_label: null,
     kind: null,
     remaining_uses: null,
@@ -259,7 +264,7 @@ function Scan() {
             disabled={busy || step.kind !== 'scan'}
             onChange={(e) => {
               setGateId(e.target.value);
-              rememberGate(e.target.value);
+              rememberGate(userId, e.target.value);
             }}
           >
             <option value="">Chọn cổng</option>
@@ -404,7 +409,10 @@ function Details({
   gateLabel,
   direction,
 }: {
-  check: Pick<Check, 'guest_label' | 'unit_label' | 'kind'>;
+  check: Pick<
+    Check,
+    'guest_label' | 'guest_count' | 'guest_plate' | 'visit_purpose' | 'unit_label' | 'kind'
+  >;
   gateLabel?: string;
   direction?: Direction;
 }) {
@@ -414,6 +422,24 @@ function Details({
         <>
           <dt className="text-muted">Khách</dt>
           <dd>{check.guest_label}</dd>
+        </>
+      )}
+      {check.guest_count != null && (
+        <>
+          <dt className="text-muted">Số người</dt>
+          <dd>{check.guest_count}</dd>
+        </>
+      )}
+      {check.guest_plate && (
+        <>
+          <dt className="text-muted">Biển số xe</dt>
+          <dd>{check.guest_plate}</dd>
+        </>
+      )}
+      {check.visit_purpose && (
+        <>
+          <dt className="text-muted">Mục đích</dt>
+          <dd>{check.visit_purpose}</dd>
         </>
       )}
       {check.kind && (
