@@ -254,14 +254,22 @@ export class DebtService {
         // LC-05: a resident's totals cover only the periods of their own window; Dư có belongs to the unit.
         const ids =
           (await this.ownWindows(tx, actor, [unit.unitId])).get(unit.unitId)?.periodIds ?? [];
-        const mine = await sql<{ receivable: string; overdue: string; credit: string }>`
+        const mine = await sql<{
+          receivable: string;
+          overdue: string;
+          credit: string;
+          prior: string;
+        }>`
           SELECT COALESCE((SELECT SUM(balance_vnd) FROM v_receivable_balance
                             WHERE unit_id = ${unit.unitId}::bigint AND period_id = ANY(${sql.val(ids)}::bigint[])), 0)::text AS receivable,
                  COALESCE((SELECT SUM(balance_vnd) FROM v_receivable_balance
                             WHERE unit_id = ${unit.unitId}::bigint AND period_id = ANY(${sql.val(ids)}::bigint[])
                               AND balance_vnd > 0 AND due_date < ${today}::date), 0)::text AS overdue,
                  COALESCE((SELECT SUM(amount_vnd) FROM ledger_entry
-                            WHERE unit_id = ${unit.unitId}::bigint AND account = 'unit_credit'), 0)::text AS credit`.execute(
+                            WHERE unit_id = ${unit.unitId}::bigint AND account = 'unit_credit'), 0)::text AS credit,
+                 COALESCE((SELECT SUM(balance_vnd) FROM v_receivable_balance
+                            WHERE unit_id = ${unit.unitId}::bigint AND balance_vnd > 0
+                              AND NOT (period_id = ANY(${sql.val(ids)}::bigint[]))), 0)::text AS prior`.execute(
           tx.db,
         );
         return {
@@ -269,6 +277,8 @@ export class DebtService {
           receivable_vnd: Number(mine.rows[0]?.receivable ?? 0),
           credit_vnd: Number(mine.rows[0]?.credit ?? 0),
           overdue_vnd: Number(mine.rows[0]?.overdue ?? 0),
+          // D-178: one total only, so the resident knows a payment may first settle the unit's older debt.
+          prior_vnd: Number(mine.rows[0]?.prior ?? 0),
         };
       }
       const bal = await sql<{ receivable: string; credit: string }>`

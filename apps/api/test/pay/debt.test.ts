@@ -462,7 +462,11 @@ describe.skipIf(!hasDb)(
       const mine = await get(res, '/receivables?limit=100').expect(200);
       expect((mine.body.items as { id: string }[]).map((i) => i.id)).toEqual([cur.receivableId]);
       const credit = await get(res, `/units/${u}/credit`).expect(200);
-      expect(credit.body).toMatchObject({ receivable_vnd: 70_000, overdue_vnd: 0 });
+      expect(credit.body).toMatchObject({
+        receivable_vnd: 70_000,
+        overdue_vnd: 0,
+        prior_vnd: 90_000,
+      });
       // The receipt was booked before the relation began: not this household's to read.
       expect((await get(res, `/units/${u}/receipts`).expect(200)).body.items).toEqual([]);
       const staff = await get(acctA, `/receivables?unit_id=${u}&limit=100`).expect(200);
@@ -480,6 +484,8 @@ describe.skipIf(!hasDb)(
         [person, u, bldA, treasA.userId, user],
       );
       expect((await get(res, '/receivables?limit=100').expect(200)).body.items).toHaveLength(2);
+      expect((await get(res, `/units/${u}/credit`).expect(200)).body.prior_vnd).toBe(0);
+      expect((await get(acctA, `/units/${u}/credit`).expect(200)).body.prior_vnd).toBeUndefined();
 
       // Ending the relation while the unit owes needs a reason; the debt stays with the unit (D-177).
       const bql = await newSession('BQL_HEAD', bldA);
