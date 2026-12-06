@@ -38,7 +38,14 @@ function Home() {
       </h1>
       {role?.code === 'RESIDENT' ? (
         <div className="mt-6 space-y-4">
-          <EmergencyContact api={api} />
+          {/* The duty phone is configured per building (FR-EMG-04). */}
+          <EmergencyContact
+            api={api}
+            buildingId={
+              user?.roles.find((r) => r.role_code === 'RESIDENT' && r.building_id)?.building_id ??
+              undefined
+            }
+          />
           <UrgentReport
             api={api}
             units={(user?.roles ?? [])

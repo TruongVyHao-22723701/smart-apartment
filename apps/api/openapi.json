@@ -14299,6 +14299,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmTicketDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -14306,6 +14316,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TicketDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
                 }
               }
             }
@@ -14352,6 +14372,164 @@
           }
         },
         "summary": "Cư dân xác nhận đạt; ticket đóng",
+        "tags": [
+          "tkt"
+        ]
+      }
+    },
+    "/tickets/{id}/comments": {
+      "get": {
+        "operationId": "TicketController_comments",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketCommentListDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Trao đổi trên phản ánh",
+        "tags": [
+          "tkt"
+        ]
+      },
+      "post": {
+        "operationId": "TicketController_addComment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTicketCommentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketCommentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Gửi bình luận trên phản ánh chưa đóng",
         "tags": [
           "tkt"
         ]
@@ -27047,6 +27225,14 @@
             "type": "string",
             "nullable": true
           },
+          "rating": {
+            "type": "number",
+            "nullable": true
+          },
+          "rating_comment": {
+            "type": "string",
+            "nullable": true
+          },
           "handover_checked_at": {
             "type": "string",
             "nullable": true
@@ -27087,6 +27273,8 @@
           "confirm_deadline_at",
           "reopen_until",
           "closed_reason",
+          "rating",
+          "rating_comment",
           "handover_checked_at",
           "overdue",
           "created_at",
@@ -27309,6 +27497,14 @@
             "type": "string",
             "nullable": true
           },
+          "rating": {
+            "type": "number",
+            "nullable": true
+          },
+          "rating_comment": {
+            "type": "string",
+            "nullable": true
+          },
           "handover_checked_at": {
             "type": "string",
             "nullable": true
@@ -27361,6 +27557,8 @@
           "confirm_deadline_at",
           "reopen_until",
           "closed_reason",
+          "rating",
+          "rating_comment",
           "handover_checked_at",
           "overdue",
           "created_at",
@@ -27507,6 +27705,84 @@
         },
         "required": [
           "passed"
+        ]
+      },
+      "ConfirmTicketDto": {
+        "type": "object",
+        "properties": {
+          "rating": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 5,
+            "description": "Đánh giá của cư dân"
+          },
+          "rating_comment": {
+            "type": "string"
+          }
+        }
+      },
+      "TicketCommentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "author_role": {
+            "type": "string",
+            "enum": [
+              "RESIDENT",
+              "ADMIN_CSKH",
+              "BQL_HEAD",
+              "TECH"
+            ]
+          },
+          "mine": {
+            "type": "boolean",
+            "description": "Bình luận của chính người đang xem"
+          },
+          "body": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "author_role",
+          "mine",
+          "body",
+          "created_at"
+        ]
+      },
+      "TicketCommentListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TicketCommentDto"
+            }
+          },
+          "can_comment": {
+            "type": "boolean",
+            "description": "false khi phản ánh đã đóng: chỉ đọc"
+          }
+        },
+        "required": [
+          "items",
+          "can_comment"
+        ]
+      },
+      "CreateTicketCommentDto": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "body"
         ]
       },
       "ReopenDto": {

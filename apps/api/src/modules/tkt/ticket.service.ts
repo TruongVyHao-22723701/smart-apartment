@@ -42,8 +42,11 @@ import {
 import {
   type AssignTicketDto,
   type AssigneeListDto,
+  type CommentRole,
+  type ConfirmTicketDto,
   type ContractorRecordDto,
   type ContractorRecordViewDto,
+  type CreateTicketCommentDto,
   type CreateTicketDto,
   DEFAULT_LIMIT,
   type HandoverCheckDto,
@@ -55,6 +58,8 @@ import {
   type ProgressDto,
   type ReopenDto,
   type StatusHistoryDto,
+  type TicketCommentDto,
+  type TicketCommentListDto,
   type TicketDetailDto,
   type TicketDto,
   type TicketListDto,
@@ -66,6 +71,8 @@ type TicketRow = Selectable<DB['ticket']>;
 type WorkOrderRow = Selectable<DB['work_order']>;
 
 const OWNER = 'ticket';
+/** A thread longer than this keeps its newest messages. */
+const MAX_COMMENTS = 200;
 /** Object type of a ticket in alerts and audit rows; other modules use this instead of naming the table. */
 export const TICKET_OBJECT_TYPE = OWNER;
 
@@ -374,19 +381,112 @@ export class TicketService {
     });
   }
 
-  /** ticket.read (staff of the building), ticket.read_own (the unit's resident), ticket.read_assigned (its Kỹ thuật). */
-  private async authorizeRead(actor: Actor, ref: Resource, requestId?: string): Promise<void> {
+  /**
+   * ticket.read (staff of the building), ticket.read_own (the unit's resident), ticket.read_assigned (its Kỹ thuật).
+   * Returns the action that allowed it, so the thread can say in which capacity someone wrote.
+   */
+  private async authorizeRead(actor: Actor, ref: Resource, requestId?: string): Promise<string> {
     let status404 = false;
     for (const action of ['ticket.read', 'ticket.read_own', 'ticket.read_assigned']) {
       const d = await this.policy.decide(actor, action, ref);
       if (d.effect === 'allow') {
-        if (action !== 'ticket.read_assigned') return;
-        if (await this.isAssignee(actor.userId, ref.id as string)) return;
+        if (action !== 'ticket.read_assigned') return action;
+        if (await this.isAssignee(actor.userId, ref.id as string)) return action;
         status404 = true;
       } else if (d.status === 404) status404 = true;
     }
     if (status404) throw notFound();
     await this.enforcer.authorize(actor, 'ticket.read', ref, requestId);
+    return 'ticket.read';
+  }
+
+  // -------------------------------------------------------------- comments
+
+  /** `GET /tickets/{id}/comments` (D-171): the thread of one ticket, oldest first. */
+  async comments(actor: Actor, id: string, requestId?: string): Promise<TicketCommentListDto> {
+    const ref = await this.ticketRef(id);
+    if (!ref) throw notFound();
+    await this.authorizeRead(actor, ref, requestId);
+    return this.tx.run(async (tx) => {
+      const t = await this.load(tx, id);
+      const rows = await tx.db
+        .selectFrom('ticket_comment')
+        .selectAll()
+        .where('ticket_id', '=', id)
+        .orderBy('id', 'desc')
+        .limit(MAX_COMMENTS)
+        .execute();
+      return {
+        items: rows.reverse().map((r) => this.commentDto(actor, r)),
+        can_comment: t.status !== 'closed',
+      };
+    });
+  }
+
+  /** `POST /tickets/{id}/comments` (D-171): residents of the unit, the desk, the board, the assigned Kỹ thuật. */
+  async addComment(
+    actor: Actor,
+    id: string,
+    input: CreateTicketCommentDto,
+    req: RequestInfo,
+  ): Promise<TicketCommentDto> {
+    const ref = await this.ticketRef(id);
+    if (!ref) throw notFound();
+    const via = await this.authorizeRead(actor, ref, req.requestId);
+    const role: CommentRole =
+      via === 'ticket.read_own'
+        ? 'RESIDENT'
+        : via === 'ticket.read_assigned'
+          ? 'TECH'
+          : actor.assignments.some((a) => a.role === 'BQL_HEAD')
+            ? 'BQL_HEAD'
+            : 'ADMIN_CSKH';
+    return this.tx.run(async (tx) => {
+      const replay = await this.claim(tx, actor, req, { id, ...input });
+      if (replay !== undefined) {
+        const old = await tx.db
+          .selectFrom('ticket_comment')
+          .selectAll()
+          .where('id', '=', replay)
+          .executeTakeFirstOrThrow();
+        return this.commentDto(actor, old);
+      }
+      const t = await this.load(tx, id, true);
+      if (t.status === 'closed')
+        throw conflict('Phản ánh đã đóng', 'Gửi phản ánh mới nếu cần trao đổi thêm');
+      const row = await tx.db
+        .insertInto('ticket_comment')
+        .values({
+          ticket_id: id,
+          author_user_id: actor.userId,
+          author_role: role,
+          body: input.body,
+          created_at: this.clock.now(),
+        })
+        .returningAll()
+        .executeTakeFirstOrThrow();
+      // The text stays out of the audit entry: it may hold personal data.
+      await this.audit.record(tx, {
+        actorUserId: actor.userId,
+        action: 'ticket.comment',
+        objectType: OWNER,
+        objectId: id,
+        buildingId: ref.buildingId,
+        correlationId: req.requestId,
+      });
+      await this.finish(tx, req, 201, row.id);
+      return this.commentDto(actor, row);
+    });
+  }
+
+  private commentDto(actor: Actor, r: Selectable<DB['ticket_comment']>): TicketCommentDto {
+    return {
+      id: r.id,
+      author_role: r.author_role as CommentRole,
+      mine: String(r.author_user_id) === String(actor.userId),
+      body: r.body,
+      created_at: r.created_at.toISOString(),
+    };
   }
 
   private async isAssignee(userId: string, ticketId: string): Promise<boolean> {
@@ -867,7 +967,12 @@ export class TicketService {
   // ------------------------------------------------- resident confirmation
 
   /** `POST /tickets/{id}/confirm` (FR-TKT-06): the resident of the unit accepts the work; the ticket closes. */
-  async confirm(actor: Actor, id: string, req: RequestInfo): Promise<TicketDto> {
+  async confirm(
+    actor: Actor,
+    id: string,
+    input: ConfirmTicketDto,
+    req: RequestInfo,
+  ): Promise<TicketDto> {
     const ref = await this.enforcer.authorizeObject(
       actor,
       'ticket.confirm',
@@ -875,12 +980,19 @@ export class TicketService {
       req.requestId,
     );
     await this.tx.run(async (tx) => {
-      const replay = await this.claim(tx, actor, req, { id });
+      const replay = await this.claim(tx, actor, req, { id, ...input });
       if (replay !== undefined) return;
       const t = await this.load(tx, id, true);
       if (t.status !== 'pending_confirm')
         throw conflict('Ticket chưa ở trạng thái Chờ xác nhận', `trạng thái ${t.status}`);
       await this.close(tx, t, actor.userId, 'resident_confirmed', null);
+      if (input.rating !== undefined) {
+        await tx.db
+          .updateTable('ticket')
+          .set({ rating: input.rating, rating_comment: input.rating_comment || null })
+          .where('id', '=', id)
+          .execute();
+      }
       await this.audit.record(tx, {
         actorUserId: actor.userId,
         action: 'ticket.confirm',
@@ -925,6 +1037,9 @@ export class TicketService {
         reopen_until: null,
         confirm_deadline_at: null,
         closed_reason: null,
+        // The rating spoke about work that is now refused.
+        rating: null,
+        rating_comment: null,
       });
       await this.audit.record(tx, {
         actorUserId: actor.userId,
@@ -1372,6 +1487,8 @@ export class TicketService {
       confirm_deadline_at: iso(t.confirm_deadline_at),
       reopen_until: iso(t.reopen_until),
       closed_reason: t.closed_reason,
+      rating: t.rating,
+      rating_comment: t.rating_comment,
       handover_checked_at: iso(t.handover_checked_at),
       overdue: this.isOverdue(t),
       created_at: t.created_at.toISOString(),
