@@ -3,6 +3,7 @@ import { type Actor, PolicyEnforcer } from '../../../auth';
 import { AppError, Clock, TxRunner, type TxContext } from '../../../platform';
 import { ConfigReader } from '../../cfg';
 import { WaterSeriesReader } from '../../mtr';
+import { UnitCodeReader } from '../../res';
 import type { A3Config } from '../anomaly';
 import { type AiExplanationDto, LlmExplainer } from '../assistant';
 import { AiRunGate } from '../control';
@@ -18,11 +19,12 @@ import { WATER_MODEL } from './water-model';
 
 /** Same reader set as the A3 flags (BQL_HEAD, ACCOUNTANT, TECH), so no new grant: residents do not see it (SRS §A3). */
 const READ = 'anomaly_flag.read';
+const EMPTY = { period_code: null, periods: [], pending_period_code: null, items: [] };
 const LABEL = 'cần kiểm tra';
 const STATUS_TEXT: Record<WaterForecastUnitDto['status'], string> = {
-  high: 'cao hơn hẳn khoảng thường',
-  low: 'thấp hơn hẳn khoảng thường',
-  normal: 'trong khoảng thường (chỉ luật A3 gắn cờ)',
+  high: 'cao hơn hẳn mức thường',
+  low: 'thấp hơn hẳn mức thường',
+  normal: 'trong mức thường, nhưng có dấu hiệu khác cần xem',
   insufficient_history: 'chưa đủ lịch sử để dự báo',
   no_reading: 'kỳ này chưa có chỉ số',
   irregular: 'kỳ không thường lệ',
@@ -37,22 +39,17 @@ const RULE_LABEL: Record<string, string> = {
 /** D-182: the only data sent to the LLM for a water explanation: figures and fixed labels, no unit or building id. */
 export function waterExplainFacts(
   u: WaterForecastUnitDto,
-  zThreshold: number,
 ): Array<readonly [string, string | number]> {
   const n = (v: number | null) => (v === null ? 'không có' : Math.round(v * 10) / 10);
   return [
-    ['Loại', 'tiêu thụ nước một kỳ của một căn hộ, so với mô hình dự báo của chính căn đó'],
-    ['Kết luận mô hình', STATUS_TEXT[u.status]],
+    ['Loại', 'tiêu thụ nước một kỳ của một căn hộ, so với mức thường dùng của chính căn đó'],
+    ['Nhận định', STATUS_TEXT[u.status]],
     ['Tiêu thụ kỳ này (m³)', n(u.actual_m3)],
-    ['Mô hình dự báo (m³)', n(u.forecast_m3)],
-    ['Khoảng thường (m³)', `${n(u.low_m3)} đến ${n(u.high_m3)}`],
-    ['Điểm lệch z', u.z === null ? 'không có' : u.z],
-    ['Ngưỡng |z| gắn cần kiểm tra', zThreshold],
+    ['Mức dự kiến (m³)', n(u.forecast_m3)],
+    ['Mức thường (m³)', `${n(u.low_m3)} đến ${n(u.high_m3)}`],
     ['Cả tòa kỳ này so với thường lệ (%)', n(u.building_shift_pct)],
-    [
-      'Luật A3 cũng gắn cờ',
-      u.a3_rules.map((r) => RULE_LABEL[r] ?? 'luật A3').join('; ') || 'không',
-    ],
+    ['Dấu hiệu khác', u.a3_rules.map((r) => RULE_LABEL[r] ?? 'bất thường').join('; ') || 'không'],
+    ['Cách viết', 'tiếng Việt đơn giản cho nhân viên quản lý, không dùng thuật ngữ thống kê'],
     ['12 kỳ gần nhất (m³, cũ đến mới)', u.history.map((h) => n(h)).join(' ; ')],
     ['Nhãn hệ thống', `"${LABEL}" (chưa phải kết luận rò rỉ)`],
   ];
@@ -74,6 +71,7 @@ export class WaterForecastService {
     private readonly config: ConfigReader,
     private readonly clock: Clock,
     private readonly explainer: LlmExplainer,
+    private readonly unitCodes: UnitCodeReader,
   ) {}
 
   async building(
@@ -110,17 +108,26 @@ export class WaterForecastService {
           status: 'refused_kill_switch',
           requestedBy,
         });
-        return { ...base, status: 'stopped', period_code: null, items: [] };
+        return { ...base, ...EMPTY, status: 'stopped' };
       }
       if (e instanceof AppError && e.code === 'AI_DISABLED')
-        return { ...base, status: 'disabled', period_code: null, items: [] };
+        return { ...base, ...EMPTY, status: 'disabled' };
       throw e;
     }
     const t0 = performance.now();
-    const insight = await this.tx.run(async (tx) => {
+    const { insight, codes } = await this.tx.run(async (tx) => {
       const periods = await this.series.series(tx, query.building_id);
+      const ids = [...new Set(periods.flatMap((p) => p.units.map((u) => u.unitId)))];
+      const codes = await this.unitCodes.codesOf(tx, ids);
       const model = { ...WATER_MODEL, z_threshold: await this.zThreshold(tx) };
-      return analyzeBuilding(periods, model, await this.a3Config(tx), query.period_code);
+      const insight = analyzeBuilding(
+        periods,
+        model,
+        await this.a3Config(tx),
+        query.period_code,
+        (id) => codes.get(id) ?? id,
+      );
+      return { insight, codes };
     });
     await this.usage.record({
       feature: 'a3',
@@ -135,8 +142,11 @@ export class WaterForecastService {
       ...base,
       status: 'ok',
       period_code: insight.periodCode,
+      periods: insight.periods,
+      pending_period_code: insight.pendingPeriodCode,
       items: insight.units.map((u) => ({
         unit_id: u.unitId,
+        unit_code: codes.get(u.unitId) ?? null,
         actual_m3: u.actualM3,
         forecast_m3: u.forecastM3,
         low_m3: u.lowM3,
@@ -155,8 +165,8 @@ export class WaterForecastService {
 
   /**
    * D-182: plain-language explanation of one unit marked "cần kiểm tra". Same Policy, scope and AI controls as the
-   * forecast (it reuses `building`). Only figures go out: period, m³, normal range, z and threshold, the building-wide
-   * shift and the A3 rule labels; never the unit id/code, the building or a name (D-022).
+   * forecast (it reuses `building`). Only figures go out: m³, the usual range, the building-wide shift and plain
+   * labels; never the unit id/code, the building or a name (D-022).
    */
   async explain(
     actor: Actor,
@@ -177,7 +187,7 @@ export class WaterForecastService {
     const u = forecast.items.find((i) => i.unit_id === body.unit_id);
     if (!u || !u.check)
       throw new AppError(404, 'NOT_FOUND', 'Căn này không bị đánh dấu cần kiểm tra trong kỳ');
-    const facts = waterExplainFacts(u, forecast.model.z_threshold);
+    const facts = waterExplainFacts(u);
     const e = await this.explainer.explain({
       feature: 'a3',
       requestedBy: String(actor.userId),

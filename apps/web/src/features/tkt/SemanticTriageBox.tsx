@@ -64,7 +64,7 @@ export function SemanticTriageBox({
       className="space-y-3 rounded-control border border-line bg-canvas p-3 text-sm"
     >
       <div className="space-y-2">
-        <p className="font-medium">Gợi ý nhóm sự cố (mô hình cục bộ)</p>
+        <p className="font-medium">Gợi ý nhóm sự cố</p>
         {cat ? (
           <>
             <p>

@@ -185,6 +185,7 @@ describe('GET /ai/incident-center/clusters/:id/summary', () => {
 describe('POST /ai/water-forecast/explain', () => {
   const unit = (id: string, check: boolean) => ({
     unit_id: id,
+    unit_code: 'A-0901',
     actual_m3: 40,
     forecast_m3: 12,
     low_m3: 8,
@@ -214,6 +215,7 @@ describe('POST /ai/water-forecast/explain', () => {
       {} as never,
       {} as never,
       { explain } as never,
+      {} as never,
     );
     const building = vi.spyOn(svc, 'building');
     if (result instanceof Error) building.mockRejectedValue(result);
@@ -234,6 +236,7 @@ describe('POST /ai/water-forecast/explain', () => {
     expect(call.feature).toBe('a3');
     expect(call.local).toBe('Lý do cục bộ.');
     expect(JSON.stringify(call.facts)).not.toContain('901');
+    expect(JSON.stringify(call.facts)).not.toContain('A-0901');
   });
 
   it('refuses an unflagged or unknown unit, keeps the scope 404 and the stopped state', async () => {

@@ -102,7 +102,7 @@ describe('assistant page', () => {
       },
     });
     show();
-    await screen.findByText(/\(gemini-3\.8-flash\)/);
+    await screen.findByText(/Gemini, model gemini-3\.8-flash/);
     fireEvent.change(screen.getByLabelText('Câu hỏi'), { target: { value: 'Thời tiết?' } });
     fireEvent.click(screen.getByRole('button', { name: 'Hỏi' }));
     await screen.findByText('Gemini · gemini-3.8-flash');
@@ -127,7 +127,7 @@ describe('assistant page', () => {
     });
     show();
     await screen.findByText('Trợ lý tạm thời không dùng được');
-    expect(screen.getByText(/Kill Switch/)).toBeTruthy();
+    expect(screen.getByText(/Trợ lý AI đang tạm dừng/)).toBeTruthy();
     expect((screen.getByRole('button', { name: 'Hỏi' }) as HTMLButtonElement).disabled).toBe(true);
   });
 

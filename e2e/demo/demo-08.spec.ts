@@ -137,7 +137,7 @@ test('DEMO-08 FAQ with sources and the water anomaly flag', async ({ browser }) 
     // ---- 5. the technician (A-08) sees the flag, checks it and closes it --------------------------
     const tech = await c.as('kythuat.toa-b');
     await openMenu(tech, 'Cảnh báo bất thường nước');
-    const flags = tech.getByRole('table', { name: /Cờ cần kiểm tra/ });
+    const flags = tech.getByRole('table', { name: /Cảnh báo cần kiểm tra/ });
     const flag = flags.getByRole('row').filter({ hasText: SPIKE });
     await expect(flag).toContainText('Cần kiểm tra', { ignoreCase: true });
     await expect(flag).toContainText('Tăng đột biến');
@@ -146,12 +146,12 @@ test('DEMO-08 FAQ with sources and the water anomaly flag', async ({ browser }) 
     await expect(flags).not.toContainText(STEADY);
     await expect(flags).not.toContainText(SHORT);
     await expect(flags.locator('tbody tr')).toHaveCount(1);
-    await flag.getByRole('button', { name: 'Đóng cờ', exact: true }).click();
-    const dialog = tech.getByRole('dialog', { name: 'Đóng cờ kèm kết luận' });
+    await flag.getByRole('button', { name: 'Đóng cảnh báo', exact: true }).click();
+    const dialog = tech.getByRole('dialog', { name: 'Đóng cảnh báo kèm kết luận' });
     await expect(dialog).toContainText(SPIKE);
     await dialog.getByLabel('Kết luận sau kiểm tra').selectOption('confirmed');
     await dialog.getByRole('button', { name: 'Xác nhận đóng', exact: true }).click();
-    await expect(tech.getByText('Đã đóng cờ kèm kết luận.')).toBeVisible();
+    await expect(tech.getByText('Đã đóng cảnh báo kèm kết luận.')).toBeVisible();
     await tech.getByLabel('Trạng thái').selectOption('closed');
     await expect(flag).toContainText('Đã đóng: Đúng là bất thường');
 

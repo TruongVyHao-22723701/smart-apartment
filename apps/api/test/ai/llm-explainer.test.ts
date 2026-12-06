@@ -99,26 +99,25 @@ it('reuses an answer for the same figures without spending the cap again', async
 
 describe('waterExplainFacts', () => {
   it('sends figures and labels, never the unit id, and passes the PII gate', () => {
-    const facts = waterExplainFacts(
-      {
-        unit_id: '987654',
-        actual_m3: 41.27,
-        forecast_m3: 12.4,
-        low_m3: 8.1,
-        high_m3: 18.9,
-        z: 3.42,
-        status: 'high',
-        a3_rules: ['jump'],
-        check: true,
-        building_shift_pct: 4,
-        next_forecast_m3: 13,
-        history: [11.2, null, 12.8, 13.1, 10.9, 12, 12.4, 11.7, 12.9, 13.3, 12.1, 41.27],
-        reasons: ['Dùng 41,3 m³'],
-      },
-      2.5,
-    );
+    const facts = waterExplainFacts({
+      unit_id: '987654',
+      unit_code: 'A-0909',
+      actual_m3: 41.27,
+      forecast_m3: 12.4,
+      low_m3: 8.1,
+      high_m3: 18.9,
+      z: 3.42,
+      status: 'high',
+      a3_rules: ['jump'],
+      check: true,
+      building_shift_pct: 4,
+      next_forecast_m3: 13,
+      history: [11.2, null, 12.8, 13.1, 10.9, 12, 12.4, 11.7, 12.9, 13.3, 12.1, 41.27],
+      reasons: ['Dùng 41,3 m³'],
+    });
     const text = facts.map(([k, v]) => `- ${k}: ${v}`).join('\n');
     expect(text).not.toContain('987654');
+    expect(text).not.toContain('A-0909');
     expect(text).toContain('41.3');
     expect(text).toContain('tăng đột biến');
     expect(contentsAreClean([{ content: text }])).toBe(true);

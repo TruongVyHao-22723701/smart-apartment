@@ -12,10 +12,9 @@ type Status = components['schemas']['AssistantStatusDto'];
 type Conversation = components['schemas']['ConversationDto'];
 
 const WHY_OFF: Record<string, string> = {
-  AI_STOPPED: 'Trợ lý AI đang tạm dừng (Kill Switch). Vui lòng liên hệ Ban quản lý.',
+  AI_STOPPED: 'Trợ lý AI đang tạm dừng. Vui lòng liên hệ Ban quản lý.',
   AI_DISABLED: 'Trợ lý hỏi đáp đang tắt. Vui lòng liên hệ Ban quản lý.',
-  EMBEDDING_UNAVAILABLE:
-    'Trợ lý chưa sẵn sàng: máy chủ thiếu mô hình ngôn ngữ cục bộ. Vui lòng liên hệ Ban quản lý.',
+  EMBEDDING_UNAVAILABLE: 'Trợ lý chưa sẵn sàng. Vui lòng liên hệ Ban quản lý.',
 };
 const TOOL: Record<string, string> = {
   debt: 'công nợ của bạn',
@@ -23,10 +22,10 @@ const TOOL: Record<string, string> = {
   fees: 'thông báo phí của bạn',
 };
 const SKIPPED: Record<string, string> = {
-  cap: 'Đã hết lượt dùng LLM ngoài trong ngày, trợ lý trả lời bằng AI cục bộ.',
-  error: 'LLM ngoài không phản hồi, trợ lý trả lời bằng AI cục bộ.',
-  unsafe: 'Câu hỏi chứa thông tin cá nhân nên không gửi ra ngoài; trợ lý trả lời bằng AI cục bộ.',
-  invalid: 'LLM ngoài trả lời không có nguồn hợp lệ; hiển thị đoạn tài liệu liên quan.',
+  cap: 'Đã hết lượt dùng AI nâng cao trong ngày, trợ lý trả lời ở chế độ cơ bản.',
+  error: 'AI nâng cao tạm thời không phản hồi, trợ lý trả lời ở chế độ cơ bản.',
+  unsafe: 'Câu hỏi chứa thông tin cá nhân nên không gửi đi xử lý; trợ lý trả lời ở chế độ cơ bản.',
+  invalid: 'Câu trả lời của AI nâng cao thiếu nguồn hợp lệ; hiển thị đoạn tài liệu liên quan.',
 };
 
 /** Multi-turn assistant (D-173): every answer carries its sources; 👎 goes to the staff queue. */
@@ -206,8 +205,9 @@ function Assistant() {
           </p>
           {status?.llm_active && (
             <p className="text-muted">
-              Câu hỏi có thể được gửi tới LLM ngoài
-              {status.llm_model ? ` (${status.llm_model})` : ''} sau khi đã che thông tin cá nhân.
+              Câu hỏi có thể được xử lý bởi dịch vụ AI bên ngoài
+              {status.llm_model ? ` (Gemini, model ${status.llm_model})` : ''} sau khi đã che thông
+              tin cá nhân.
             </p>
           )}
         </header>
@@ -285,7 +285,7 @@ function AnswerBlock({
       <div className="flex flex-wrap items-center gap-2">
         <p className="text-sm text-muted">Trợ lý</p>
         <StatusBadge>
-          {message.mode === 'llm' ? (model ? `Gemini · ${model}` : 'LLM ngoài') : 'AI cục bộ'}
+          {message.mode === 'llm' ? (model ? `Gemini · ${model}` : 'AI nâng cao') : 'Chế độ cơ bản'}
         </StatusBadge>
         {message.general && <StatusBadge tone="warning">Tham khảo chung</StatusBadge>}
         {message.outcome === 'refused' && (

@@ -417,7 +417,7 @@ function ReadingForm({
       }
     } catch {
       if (turn !== photoTurn.current) return;
-      note = 'Không chạy được OCR trên thiết bị này. Vui lòng nhập tay.';
+      note = 'Không đọc được số từ ảnh trên thiết bị này. Vui lòng nhập tay.';
     }
     setOcrNote(note);
   }

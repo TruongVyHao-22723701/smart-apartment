@@ -35,7 +35,7 @@ describe('ModelEvaluation', () => {
     expect(base.textContent).toMatch(
       tfidf.accuracy.toLocaleString('vi-VN', { minimumFractionDigits: 3 }),
     );
-    expect(screen.getByRole('table', { name: 'Ma trận nhầm lẫn' })).toBeTruthy();
+    expect(screen.getByRole('table', { name: 'Bảng đối chiếu nhóm' })).toBeTruthy();
     expect(screen.getByRole('table', { name: 'Phát hiện trùng' })).toBeTruthy();
     expect(screen.getByRole('note').textContent).toMatch(/Dữ liệu tổng hợp|Synthetic/i);
   });
@@ -44,7 +44,9 @@ describe('ModelEvaluation', () => {
     expect(METRICS?.before).toBeTruthy();
     render(<ModelEvaluation metrics={METRICS} />);
     const table = screen.getByRole('table', { name: 'So sánh trước sau' });
-    const row = within(table).getByText('Nhóm phản ánh: macro-F1').closest('tr') as HTMLElement;
+    const row = within(table)
+      .getByText('Nhóm phản ánh: điểm cân bằng trung bình')
+      .closest('tr') as HTMLElement;
     const fmt = (v: number) =>
       v.toLocaleString('vi-VN', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
     expect(row.textContent).toContain(fmt(METRICS!.before!.category.e5_lr!.test_all.macro_f1));
@@ -79,7 +81,7 @@ describe('ModelEvaluation', () => {
       v.toLocaleString('vi-VN', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
     expect(t.textContent).toContain(fmt(INTENT_METRICS!.learned.test.accuracy));
     expect(t.textContent).toContain(fmt(INTENT_METRICS!.keyword_rules.test.accuracy));
-    expect(screen.getByRole('table', { name: 'Ma trận nhầm lẫn ý định' })).toBeTruthy();
+    expect(screen.getByRole('table', { name: 'Bảng đối chiếu ý định' })).toBeTruthy();
   });
 
   it('keeps the intent web copy equal to ml/out/assistant-intent-metrics.json', () => {

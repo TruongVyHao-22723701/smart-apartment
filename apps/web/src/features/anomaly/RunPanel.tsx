@@ -62,15 +62,15 @@ export function RunPanel({ api }: { api: Api }) {
           }}
         />
         <Button type="submit" disabled={busy}>
-          {busy ? 'Đang chạy…' : 'Chạy A3'}
+          {busy ? 'Đang chạy…' : 'Kiểm tra ngay'}
         </Button>
       </form>
       <ProblemNotice problem={problem} />
       {result && (
         <p role="status" className="rounded-control bg-accent-soft p-3 text-accent-strong">
           {result.status === 'skipped'
-            ? 'Tính năng A3 đang tắt, không chạy.'
-            : `Đã xét ${result.units_checked} căn (bỏ qua ${result.units_skipped}), gắn ${result.flags_created} cờ mới${result.period_code ? ` cho kỳ ${result.period_code}` : ''}.`}
+            ? 'Tính năng kiểm tra bất thường đang tắt, chưa chạy.'
+            : `Đã xét ${result.units_checked} căn (bỏ qua ${result.units_skipped}), phát hiện ${result.flags_created} cảnh báo mới${result.period_code ? ` cho kỳ ${result.period_code}` : ''}.`}
         </p>
       )}
     </section>
