@@ -106,9 +106,16 @@ export class TicketReportService {
         .where('t.scope', '=', 'warranty')
         .where('t.status', '<>', 'closed')
         .executeTakeFirstOrThrow();
+      // A snapshot, not a period figure: the home page shows where every ticket stands now (D-171).
+      const status = await base()
+        .select(['t.status as key', sql<string>`count(*)`.as('n')])
+        .groupBy('t.status')
+        .orderBy('t.status')
+        .execute();
       return {
         from,
         to,
+        by_status: status.map((r) => ({ key: r.key, count: Number(r.n) })),
         created: Number(created.n),
         closed: Number(closedRows.n),
         by_category: await group('category'),
@@ -129,6 +136,7 @@ const emptyReport = ({ from, to }: { from: string; to: string }): TicketReportDt
   closed: 0,
   by_category: [],
   by_scope: [],
+  by_status: [],
   avg_resolution_hours: null,
   overdue_open: 0,
   warranty_open: 0,

@@ -27900,6 +27900,13 @@
               "$ref": "#/components/schemas/CountByDto"
             }
           },
+          "by_status": {
+            "description": "Mọi ticket trong phạm vi theo trạng thái hiện tại (không lọc theo kỳ)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CountByDto"
+            }
+          },
           "avg_resolution_hours": {
             "type": "number",
             "nullable": true,
@@ -27921,6 +27928,7 @@
           "closed",
           "by_category",
           "by_scope",
+          "by_status",
           "avg_resolution_hours",
           "overdue_open",
           "warranty_open"

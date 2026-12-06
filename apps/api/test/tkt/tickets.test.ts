@@ -717,6 +717,11 @@ describe.skipIf(!hasDb)('TKT tickets and work orders (T08-S09)', { timeout: 120_
     expect(sum(rep.body.by_scope)).toBe(rep.body.created);
     expect(sum(rep.body.by_category)).toBe(rep.body.created);
     expect(rep.body.closed).toBeGreaterThan(0);
+    // D-171: the status chart is a snapshot of every ticket in scope, whatever the period.
+    const all = await owner.query(`SELECT count(*)::int AS n FROM ticket WHERE building_id = $1`, [
+      buildingA,
+    ]);
+    expect(sum(rep.body.by_status)).toBe(all.rows[0].n);
     expect(typeof rep.body.avg_resolution_hours).toBe('number');
     const month = await get(bql, `/reports/tickets?period=month&date=2026-11-15`).expect(200);
     expect(month.body).toMatchObject({ from: '2026-11-01', to: '2026-11-30' });
