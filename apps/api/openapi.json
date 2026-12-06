@@ -24009,12 +24009,12 @@
             "type": "string",
             "enum": [
               "cluster",
-              "ticket"
+              "single"
             ]
           },
           "key": {
             "type": "string",
-            "description": "`c<id>` cho cụm, `t<id>` cho một phản ánh"
+            "description": "`c<id>` cho cụm, `t<id>` cho một phản ánh lẻ (kind single)"
           },
           "cluster_id": {
             "type": "string",
