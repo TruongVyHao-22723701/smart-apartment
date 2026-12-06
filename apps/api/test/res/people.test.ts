@@ -471,6 +471,31 @@ describe.skipIf(!hasDb)(
       expect(await rowOf(first)).toEqual({ status: 'active', valid_to: '2026-11-09' });
     });
 
+    it('D-183: approval re-checks the overlap; a pending relation cannot be replaced', async () => {
+      const unit = await newUnit(buildingA, 'approve-check');
+      const person = await madeByHc();
+      // (a) Old data: an active tenant and a pending owner of the same person (inserted directly).
+      const tenant = await activate(person, unit);
+      const pendingOwner = await owner.query(
+        `INSERT INTO residency (person_id, unit_id, building_id, type, valid_from, created_by)
+         VALUES ($1, $2, $3, 'owner', '2026-11-01', $4) RETURNING id`,
+        [person, unit, buildingA, hcA.userId],
+      );
+      const pid = String(pendingOwner.rows[0].id);
+      // The overlap check runs before the approval row is read, so none is needed here.
+      const refused = await write(bql, 'post', `/residencies/${pid}/approve`, {}).expect(409);
+      expect(refused.body.detail).toContain(`#${tenant}`);
+      expect((await rowOf(pid)).status).toBe('pending');
+      // (b) Replacing a relation that is still pending is refused at creation.
+      const unit2 = await newUnit(buildingA, 'approve-check-2');
+      const p2 = await madeByHc();
+      const waiting = await createResidency(hcA, relation(p2, unit2)).expect(201);
+      await createResidency(
+        hcA,
+        relation(p2, unit2, { type: 'owner', replaces_residency_id: waiting.body.id }),
+      ).expect(400);
+    });
+
     it('FR-RES-06: one person holds several units, and sees all of them once approved (RS-02)', async () => {
       const person = await madeByHc();
       const resident = await newSession('RESIDENT', { unit: unitA1, building: buildingA }, person);

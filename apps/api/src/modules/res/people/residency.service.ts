@@ -194,12 +194,12 @@ export class ResidencyService {
             .select(['id', 'status', dateText('valid_from').as('valid_from')])
             .where('id', '=', values.replaces_residency_id)
             .where('unit_id', '=', values.unit_id)
-            .where('status', 'in', ['active', 'ended'])
+            .where('status', '=', 'active') // a pending relation must be decided first
             .executeTakeFirst();
           if (!old) throw badField('replaces_residency_id', 'invalid');
           // The old relation ends the day before the new one starts (see `endReplaced`): that day must
           // not come before the old start, or the table CHECK (valid_to >= valid_from) would fail.
-          if (old.status === 'active' && values.valid_from <= old.valid_from) {
+          if (values.valid_from <= old.valid_from) {
             throw badField('valid_from', 'before_replaced');
           }
         }
@@ -353,6 +353,10 @@ export class ResidencyService {
       }
       // Always on for residencies (D-072, D-108 Q5), whatever FR-AUTH-04 switch says.
       if (before.created_by === actor.userId) throw new SeparationOfDutiesError();
+      // D-183 again at approval: old data (or a race) may hold an active relation of the same person.
+      if (decision === 'approved') {
+        await this.requireNoPersonOverlap(tx, before, ['active'], before.id);
+      }
       const pending = (
         await this.approvals.listForSubject(tx, { subjectType: SUBJECT, subjectId: id })
       )
@@ -377,7 +381,7 @@ export class ResidencyService {
           .set({ status: 'active', approved_by: actor.userId, approved_at: this.clock.now() })
           .where('id', '=', id)
           .execute();
-        await this.endReplaced(tx, before);
+        await this.endReplaced(tx, before, actor.userId);
         await this.syncOccupancy(tx, before.unit_id);
       }
       const after = await this.load(tx, id);
@@ -444,6 +448,9 @@ export class ResidencyService {
       valid_to: string | null;
       replaces_residency_id: string | null;
     },
+    /** On create: pending and active clash. On approval: only active ones (a pending one cannot deadlock). */
+    statuses: ('pending' | 'active')[] = ['pending', 'active'],
+    selfId?: string,
   ): Promise<void> {
     await tx.db.selectFrom('unit').select('id').where('id', '=', v.unit_id).forUpdate().execute();
     let q = tx.db
@@ -451,10 +458,11 @@ export class ResidencyService {
       .select(['id', 'type', 'status'])
       .where('unit_id', '=', v.unit_id)
       .where('person_id', '=', v.person_id)
-      .where('status', 'in', ['pending', 'active'])
+      .where('status', 'in', statuses)
       .where(
         sql<boolean>`daterange(valid_from, valid_to, '[]') && daterange(${v.valid_from}::date, ${v.valid_to}::date, '[]')`,
       );
+    if (selfId !== undefined) q = q.where('id', '<>', selfId);
     if (v.replaces_residency_id !== null) q = q.where('id', '<>', v.replaces_residency_id);
     const clash = await q.orderBy('id').limit(1).executeTakeFirst();
     if (clash) {
@@ -478,7 +486,7 @@ export class ResidencyService {
    * keeps it as history and audits it. It becomes `ended` at once when that day is already past; when the
    * new relation starts later, the old one stays `active` until its last day and the daily sweep ends it.
    */
-  private async endReplaced(tx: TxContext, approved: Row): Promise<void> {
+  private async endReplaced(tx: TxContext, approved: Row, byUserId: string): Promise<void> {
     if (approved.replaces_residency_id === null) return;
     const old = await this.load(tx, approved.replaces_residency_id, true);
     if (old.status !== 'active') return; // already ended or never approved: nothing to close
@@ -499,7 +507,7 @@ export class ResidencyService {
       after = await this.load(tx, old.id);
     }
     await this.audit.record(tx, {
-      actorUserId: null,
+      actorUserId: byUserId,
       action: 'residency.replaced',
       objectType: 'residency',
       objectId: old.id,
