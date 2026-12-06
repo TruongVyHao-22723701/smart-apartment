@@ -42,6 +42,10 @@ const env = {
   RATE_LIMIT_LOGIN_IP_MAX: '1000',
   RATE_LIMIT_LOGIN_ACCOUNT_MAX: '1000',
   RATE_LIMIT_WRITE_MAX: '1000',
+  // The home page of each role loads about ten lists; a fast CI runner then passes the 600/min read and
+  // 1200/min cookie limits from the one test IP (limits are per IP), so reads fail with 429 mid-scenario.
+  RATE_LIMIT_READ_MAX: '20000',
+  RATE_LIMIT_COOKIE_IP_MAX: '40000',
   E2E_POSTGRES_PASSWORD: adminPassword,
   ADMIN_DATABASE_URL: connection('sa_e2e', adminPassword),
   OWNER_DATABASE_URL: connection('sa_owner', ownerPassword),
