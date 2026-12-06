@@ -243,6 +243,35 @@ describe.skipIf(!hasDb)(
       expect(again.body.code).toBe('STATE_CONFLICT');
     });
 
+    it('LC-01: the BQL head issues one resident account on an active relation; temp password once', async () => {
+      const person = await madeByHc();
+      const id = await activate(person, unitA1);
+      const login = `lc01.${person}`;
+      // HC cannot provision (403); a pending relation cannot get an account (409).
+      await write(hcA, 'post', `/residencies/${id}/account`, { login_id: login }).expect(403);
+      const made = await write(bql, 'post', `/residencies/${id}/account`, {
+        login_id: login,
+      }).expect(201);
+      expect(made.body).toMatchObject({ login_id: login, must_change_password: true });
+      expect(made.body.temporary_password).toMatch(/^[A-Za-z0-9]{12}$/);
+      const acc = await owner.query(
+        `SELECT person_id, must_change_password FROM user_account WHERE id = $1`,
+        [made.body.account_id],
+      );
+      expect(acc.rows[0]).toMatchObject({ person_id: person, must_change_password: true });
+      // A second press: 409 ACCOUNT_EXISTS, still one account.
+      const again = await write(bql, 'post', `/residencies/${id}/account`, {
+        login_id: `${login}x`,
+      }).expect(409);
+      expect(again.body.code).toBe('ACCOUNT_EXISTS');
+      // The audit never holds the password.
+      const audit = await owner.query(
+        `SELECT after_data FROM audit_log WHERE action = 'account.provision_resident' AND object_id = $1`,
+        [made.body.account_id],
+      );
+      expect(JSON.stringify(audit.rows)).not.toContain(made.body.temporary_password);
+    });
+
     it('NT-D5: HC cannot approve or reject (403); the maker cannot decide their own request', async () => {
       const person = await madeByHc();
       const made = await createResidency(hcA, relation(person, unitA2)).expect(201);
