@@ -22366,13 +22366,18 @@
             "items": {
               "$ref": "#/components/schemas/RoleDto"
             }
+          },
+          "awaiting_residency": {
+            "type": "boolean",
+            "description": "LC-02: true khi người gắn với tài khoản có quan hệ cư trú chờ duyệt hoặc đã duyệt nhưng chưa tới ngày bắt đầu"
           }
         },
         "required": [
           "id",
           "login_id",
           "must_change_password",
-          "roles"
+          "roles",
+          "awaiting_residency"
         ]
       },
       "AccountViewDto": {
@@ -23853,13 +23858,31 @@
             "items": {
               "$ref": "#/components/schemas/CategoryScoreDto"
             }
+          },
+          "reasons": {
+            "description": "Lý do: tối đa 3 từ/cụm trong nội dung đẩy mô hình TF-IDF về nhóm đoán (tính từ trọng số, không dùng LLM)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "similar_recent": {
+            "type": "number",
+            "nullable": true,
+            "description": "Số phản ánh đang mở cùng nhóm ở tòa của cư dân trong similar_window_hours giờ qua (không tính căn của mình); null với nhân viên hoặc khi chưa đoán"
+          },
+          "similar_window_hours": {
+            "type": "number"
           }
         },
         "required": [
           "available",
           "category",
           "confidence",
-          "alternatives"
+          "alternatives",
+          "reasons",
+          "similar_recent",
+          "similar_window_hours"
         ]
       },
       "DuplicateCandidateDto": {

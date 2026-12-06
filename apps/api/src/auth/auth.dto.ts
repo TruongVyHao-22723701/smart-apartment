@@ -90,4 +90,10 @@ export class MeDto {
 
   @ApiProperty({ type: [RoleDto] })
   roles!: RoleDto[];
+
+  @ApiProperty({
+    description:
+      'LC-02: true khi người gắn với tài khoản có quan hệ cư trú chờ duyệt hoặc đã duyệt nhưng chưa tới ngày bắt đầu',
+  })
+  awaiting_residency!: boolean;
 }

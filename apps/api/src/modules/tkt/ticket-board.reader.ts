@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { type Selectable, sql } from 'kysely';
-import { UnitCodeReader } from '../res';
+import { UnitAreaReader, UnitCodeReader } from '../res';
 import { Clock, type DB, TxRunner, type TxContext } from '../../platform';
 
 /** One open ticket as the incident coordination board sees it (flagship, docs/plan/flagship-ai-0612.md). */
@@ -47,7 +47,21 @@ export class TicketBoardReader {
     private readonly tx: TxRunner,
     private readonly units: UnitCodeReader,
     private readonly clock: Clock,
+    private readonly areas: UnitAreaReader,
   ) {}
+
+  /** Buildings of the given units (F1: "similar reports in your building"); unknown units are skipped. */
+  async buildingsOfUnits(unitIds: readonly string[]): Promise<string[]> {
+    const out = new Set<string>();
+    await this.tx.run(async (tx) => {
+      for (const id of unitIds.slice(0, 10)) {
+        if (!/^[0-9]{1,18}$/.test(id)) continue;
+        const unit = await this.areas.get(tx, id);
+        if (unit) out.add(unit.buildingId);
+      }
+    });
+    return [...out];
+  }
 
   /** Not closed, not folded under a root ticket, filed in the last `sinceDays` days, oldest first. */
   async openTickets(

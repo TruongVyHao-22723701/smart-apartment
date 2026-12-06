@@ -26,6 +26,9 @@ interface Session {
   reload: () => void;
 }
 
+/** LC-02: how often an open page reads the session again. */
+const REFRESH_MS = 60_000;
+
 const Context = createContext<Session | null>(null);
 
 export function SessionProvider({ children }: { children: ReactNode }) {
@@ -68,6 +71,35 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       controller.abort();
     };
   }, [api, revision]);
+
+  // LC-02: rights follow the residency (approved, ended) and the server reads them again on every
+  // request; the open page reads `/auth/me` again on focus and every minute, without the loading screen,
+  // so a resident approved or ended mid-session sees the right menu without pressing F5. The state only
+  // changes when the answer differs, so pages do not re-render for nothing.
+  const signedIn = user !== null;
+  useEffect(() => {
+    if (!signedIn) return;
+    let busy = false;
+    const refresh = () => {
+      if (busy || document.visibilityState === 'hidden') return;
+      busy = true;
+      api
+        .me()
+        .then((me) =>
+          setUser((old) => (old && JSON.stringify(old) === JSON.stringify(me) ? old : me)),
+        )
+        .catch(() => undefined) // 401 is handled by `expired`; a network blip waits for the next try
+        .finally(() => {
+          busy = false;
+        });
+    };
+    const timer = window.setInterval(refresh, REFRESH_MS);
+    window.addEventListener('focus', refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refresh);
+    };
+  }, [api, signedIn]);
 
   const login = async (input: LoginInput) => {
     await api.login(input);

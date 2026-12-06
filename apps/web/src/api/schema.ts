@@ -3917,6 +3917,8 @@ export interface components {
             /** @description CR-004: true thì chỉ được đổi mật khẩu hoặc đăng xuất */
             must_change_password: boolean;
             roles: components["schemas"]["RoleDto"][];
+            /** @description LC-02: true khi người gắn với tài khoản có quan hệ cư trú chờ duyệt hoặc đã duyệt nhưng chưa tới ngày bắt đầu */
+            awaiting_residency: boolean;
         };
         AccountViewDto: {
             id: string;
@@ -4337,6 +4339,11 @@ export interface components {
             confidence: number | null;
             /** @description Tối đa 3 nhóm cao nhất để cư dân chọn lại */
             alternatives: components["schemas"]["CategoryScoreDto"][];
+            /** @description Lý do: tối đa 3 từ/cụm trong nội dung đẩy mô hình TF-IDF về nhóm đoán (tính từ trọng số, không dùng LLM) */
+            reasons: string[];
+            /** @description Số phản ánh đang mở cùng nhóm ở tòa của cư dân trong similar_window_hours giờ qua (không tính căn của mình); null với nhân viên hoặc khi chưa đoán */
+            similar_recent: number | null;
+            similar_window_hours: number;
         };
         DuplicateCandidateDto: {
             ticket_id: string;
