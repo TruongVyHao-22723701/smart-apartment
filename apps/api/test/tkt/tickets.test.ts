@@ -808,6 +808,18 @@ describe.skipIf(!hasDb)('TKT tickets and work orders (T08-S09)', { timeout: 120_
       await post(guard, `/tickets/${id}/comments`, { body: 'x' }).expect(403);
     });
 
+    it('xác nhận không kèm thân (client cũ) vẫn đóng được, không có đánh giá', async () => {
+      const id = await assigned();
+      await toPendingConfirm(id);
+      const done = await http()
+        .post(`/api/v1/tickets/${id}/confirm`)
+        .set('Origin', ORIGIN)
+        .set('Cookie', res1.cookie)
+        .set('X-CSRF-Token', res1.csrf)
+        .expect(200);
+      expect(done.body).toMatchObject({ status: 'closed', rating: null });
+    });
+
     it('cư dân đánh giá khi xác nhận; đóng rồi thì chỉ đọc; mở lại thì bỏ đánh giá', async () => {
       const id = await assigned();
       await toPendingConfirm(id);
