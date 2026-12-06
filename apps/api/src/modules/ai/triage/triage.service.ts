@@ -16,7 +16,7 @@ import {
   pairFeatures,
   predictCategory,
 } from './semantic';
-import { type PairSide } from './pair';
+import { type DuplicateScore, type PairSide } from './pair';
 import { tfidfRow } from './tfidf';
 
 const TRIAGE_ACTION = `${TICKET_OBJECT_TYPE}.triage`;
@@ -25,6 +25,13 @@ const MODEL_NAME = 'e5-tfidf-lr-knn';
 export const MIN_CONFIDENCE = 0.4;
 const MAX_DUPLICATES = 3;
 const CATEGORIES = new Set(E5_WEIGHTS.category.classes);
+
+/** What the incident center needs of one report: the category guess, its vector and the pair-classifier side. */
+export interface TicketAnalysis {
+  prediction: CategoryPrediction;
+  vector: Float32Array;
+  side: PairSide;
+}
 
 const vecOf = (v: unknown): Float32Array => Float32Array.from(v as number[]);
 
@@ -157,6 +164,25 @@ export class SemanticTriageService implements OnModuleInit {
       neighbour_ticket_id: p.neighbourTicketId ?? null,
       duplicates: scored.slice(0, MAX_DUPLICATES),
     };
+  }
+
+  /**
+   * Flagship incident center: guess + vector of one ticket. NO authorization and no usage row: the caller (the
+   * center) authorized the board and records the run. `undefined` when there is no embedding model.
+   */
+  async analyse(ticketId: string, description: string): Promise<TicketAnalysis | undefined> {
+    const vector = await this.ticketVector(ticketId, description);
+    if (!vector) return undefined;
+    const prediction = predictCategory(E5_WEIGHTS, vector, description, await this.examples());
+    return { prediction, vector, side: this.pairSide(description, vector) };
+  }
+
+  /** Learned duplicate score (0..1 similarity + verdict) of two analysed reports, `gapHours` apart. */
+  pairScore(a: TicketAnalysis, b: TicketAnalysis, gapHours: number): DuplicateScore {
+    return duplicateScore(
+      E5_WEIGHTS.duplicate,
+      pairFeatures(E5_WEIGHTS.duplicate, a.side, b.side, gapHours),
+    );
   }
 
   /** Hook: CSKH chose a category. A choice different from the model's guess becomes a training example. */
