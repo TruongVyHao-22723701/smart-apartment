@@ -1,4 +1,4 @@
-// STANDOUT-01 (PROPOSAL): one building, one period → forecast, normal range, residual score and plain reasons per
+// STANDOUT-01: one building, one period → forecast, normal range, residual score and plain reasons per
 // unit. Pure: the service feeds it the MTR series and the A3 configuration. The ML layer is added NEXT TO the A3
 // rules (FR-AI-12 stays the baseline and the fallback); the label stays "cần kiểm tra", never a verdict (FR-AI-13).
 import type { WaterSeriesPeriod } from '../../mtr';

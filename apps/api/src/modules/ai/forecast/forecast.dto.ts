@@ -16,7 +16,7 @@ export class WaterForecastQuery {
 export class WaterForecastModelDto {
   @ApiProperty() name!: string;
   @ApiProperty() version!: string;
-  @ApiProperty({ description: 'Ngưỡng |z| để gắn "cần kiểm tra" (PROPOSAL)' }) z_threshold!: number;
+  @ApiProperty({ description: 'Ngưỡng |z| để gắn "cần kiểm tra" (mặc định)' }) z_threshold!: number;
   @ApiProperty({ description: 'Dữ liệu huấn luyện (thật, công khai)' }) trained_on!: string;
   @ApiProperty() attribution!: string;
 }
