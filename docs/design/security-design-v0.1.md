@@ -149,7 +149,7 @@ Dữ liệu máy đọc được: [permission-matrix.json](permission-matrix.jso
 | Ghi thu / phiếu thu | **KT**: `payment.record`, `payment.assign`<br>**TQ**: `payment.record`, `payment.assign` | building |
 | Đảo/điều chỉnh (đề nghị) | **KT**: `adjustment.request`<br>**TQ**: `adjustment.request` | building |
 | Duyệt điều chỉnh/đảo | **BQL**: `adjustment.approve`<br>**BQT**: `adjustment.read_for_approval`, `adjustment.approve_bqt` | building |
-| Gửi/xem/đóng phản ánh | **RES**: `ticket.create`, `ticket.read_own`, `ticket.confirm`, `ticket.reopen`<br>**HC**: `ticket.create_on_behalf`, `ticket.read`, `ticket.update`<br>**BQL**: `ticket.read`, `ticket.confirm_handover`<br>**KY**: `ticket.read_assigned`, `ticket.update_progress`<br>**BQT**: `ticket_summary.read` | unit (cư dân); building (staff) |
+| Gửi/xem/đóng phản ánh | **RES**: `ticket.create`, `ticket.read_own`, `ticket.confirm`, `ticket.reopen`<br>**HC**: `ticket.create_on_behalf`, `ticket.read`, `ticket.update`<br>**BQL**: `ticket.read`, `ticket.confirm_handover`, `ticket.create_leak_check` (F6, D-176 sửa)<br>**KY**: `ticket.read_assigned`, `ticket.update_progress`<br>**BQT**: `ticket_summary.read` | unit (cư dân); building (staff) |
 | Phân loại/phân công ticket | **HC**: `ticket.triage`, `ticket.assign`<br>**BQL**: `ticket.assign_approve` | building |
 | Xử lý work order, checklist | **BQL**: `work_order.read`<br>**KY**: `work_order.read`, `work_order.execute`, `checklist.submit` | building; assignee |
 | Lập/duyệt kế hoạch bảo trì | **BQL**: `maintenance_plan.write`, `maintenance_plan.approve`<br>**KY**: `maintenance_plan.write`<br>**BQT**: `maintenance_plan.read_for_approval`, `maintenance_plan.approve_bqt` | building |
