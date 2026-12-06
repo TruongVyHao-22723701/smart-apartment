@@ -214,7 +214,7 @@ describe.skipIf(!hasDb)('QR parcels at the lobby (G8)', { timeout: 120_000 }, ()
       expect(stored.pickup_code).toMatch(/^\d{6}$/);
       const notices = await noticesOf(r.unit);
       expect(notices).toHaveLength(1);
-      expect(notices[0].body).toContain(stored.pickup_code);
+      expect(notices[0].body).not.toContain(stored.pickup_code);
 
       const mine = await get(r.session, '/parcels').expect(200);
       expect(mine.body.items).toHaveLength(1);
