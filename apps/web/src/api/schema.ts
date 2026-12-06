@@ -372,6 +372,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ai/ticket-category-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đoán nhóm sự cố từ nội dung đang soạn (cư dân chọn lại được); không lưu gì */
+        post: operations["SemanticTriageController_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tickets/{id}/ai-triage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gợi ý nhóm (LR + kNN học từ CSKH) và phản ánh có thể trùng của một ticket */
+        get: operations["SemanticTriageController_forTicket"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/files": {
         parameters: {
             query?: never;
@@ -3903,6 +3937,45 @@ export interface components {
             /** @enum {string|null} */
             human_priority: "urgent" | "high" | "normal" | null;
         };
+        CategoryPreviewBodyDto: {
+            /** @description Nội dung đang soạn; chỉ xử lý cục bộ, không lưu (D-022) */
+            text: string;
+        };
+        CategoryScoreDto: {
+            category: string;
+            /** @description 0..1 */
+            confidence: number;
+        };
+        CategoryPreviewDto: {
+            /** @description false khi thiếu mô hình hoặc AI đang tắt: ẩn gợi ý, không phải lỗi */
+            available: boolean;
+            category: string | null;
+            confidence: number | null;
+            /** @description Tối đa 3 nhóm cao nhất để cư dân chọn lại */
+            alternatives: components["schemas"]["CategoryScoreDto"][];
+        };
+        DuplicateCandidateDto: {
+            ticket_id: string;
+            /** @description 0..1, độ giống (chỉ để hiển thị) */
+            similarity: number;
+            status: string;
+            created_at: string;
+            /** @description 120 ký tự đầu của mô tả (cùng tòa, CSKH được xem) */
+            excerpt: string;
+        };
+        TicketTriageDto: {
+            /** @enum {string} */
+            state: "ready" | "emergency" | "unavailable";
+            category: string | null;
+            confidence: number | null;
+            /**
+             * @description lr_knn: một ví dụ CSKH đã sửa trước đó ảnh hưởng kết quả
+             * @enum {string|null}
+             */
+            source: "lr" | "lr_knn" | null;
+            neighbour_ticket_id: string | null;
+            duplicates: components["schemas"]["DuplicateCandidateDto"][];
+        };
         FileViewDto: {
             /** @example 1001 */
             id: string;
@@ -5669,6 +5742,8 @@ export interface components {
             location_text?: string;
             /** @enum {string} */
             priority_selected?: "urgent" | "high" | "normal";
+            /** @description Nhóm sự cố cư dân chọn (gợi ý AI hoặc tự chọn); CSKH xác nhận khi tiếp nhận */
+            category?: string;
             /** @description Ảnh đã tải lên (purpose ticket_photo) */
             attachment_file_ids?: string[];
         };
@@ -8465,6 +8540,104 @@ export interface operations {
             };
             /** @description Lỗi (application/problem+json, api-contract §3) */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    SemanticTriageController_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryPreviewBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryPreviewDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    SemanticTriageController_forTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketTriageDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

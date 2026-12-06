@@ -83,6 +83,15 @@ export class CreateTicketDto {
   priority_selected?: Priority;
   @ApiProperty({
     required: false,
+    description: 'Nhóm sự cố cư dân chọn (gợi ý AI hoặc tự chọn); CSKH xác nhận khi tiếp nhận',
+  })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @Matches(/^[a-z_]{2,40}$/)
+  category?: string;
+  @ApiProperty({
+    required: false,
     type: [String],
     description: 'Ảnh đã tải lên (purpose ticket_photo)',
   })
