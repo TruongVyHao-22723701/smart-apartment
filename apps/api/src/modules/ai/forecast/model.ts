@@ -1,4 +1,4 @@
-// STANDOUT-01 (PROPOSAL): monthly water forecaster + standardized residual, the TypeScript port of
+// STANDOUT-01: monthly water forecaster + standardized residual, the TypeScript port of
 // ml/water_forecast/wf_common.py. Pure: no database, no Nest, no clock. The weights are learned in Python on real
 // meters (BDG2) and generated into ./water-model.ts; model.test.ts checks this port against ml/water_forecast/out/parity.json.
 
@@ -16,7 +16,7 @@ export interface WaterModel {
   sigma_global: number;
   sigma_k: number;
   sigma_floor: number;
-  /** |z| at or above this is "cần kiểm tra" (chosen on training folds, PROPOSAL default). */
+  /** |z| at or above this is "cần kiểm tra" (chosen on training folds, default). */
   z_threshold: number;
   interval_z: number;
   min_peers: number;

@@ -1,7 +1,7 @@
 {
   "name": "water-forecast-huber",
   "version": "0.1.0",
-  "status": "PROPOSAL (STANDOUT-01), chưa duyệt",
+  "status": "STANDOUT-01: nguồn cảnh báo nước của trung tâm điều phối sự cố",
   "trained_on": "BDG2 water_cleaned.csv, 120 meters, monthly totals 2016-2017, rescaled to median 15.0",
   "attribution": "Building Data Genome 2 (Miller et al., 2020), github.com/buds-lab/building-data-genome-project-2, CC BY-SA; weights are an adaptation",
   "features": [

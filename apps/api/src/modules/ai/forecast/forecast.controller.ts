@@ -9,7 +9,7 @@ interface Req0 {
   id?: unknown;
 }
 
-/** STANDOUT-01 (PROPOSAL, chờ duyệt phạm vi): dự báo + điểm lệch nước theo tháng, chạy cục bộ, chỉ đọc. */
+/** STANDOUT-01 (nguồn cảnh báo nước của trung tâm điều phối sự cố): dự báo + điểm lệch nước theo tháng, chạy cục bộ, chỉ đọc. */
 @ApiTags('ai-water-forecast')
 @ApiProblemResponses(400, 401, 403, 404)
 @Controller()

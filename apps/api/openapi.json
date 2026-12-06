@@ -33230,7 +33230,7 @@
           },
           "z_threshold": {
             "type": "number",
-            "description": "Ngưỡng |z| để gắn \"cần kiểm tra\" (PROPOSAL)"
+            "description": "Ngưỡng |z| để gắn \"cần kiểm tra\" (mặc định)"
           },
           "trained_on": {
             "type": "string",

@@ -1,4 +1,4 @@
-# ml/water_forecast — dự báo + bất thường nước (STANDOUT-01, PROPOSAL)
+# ml/water_forecast — dự báo + bất thường nước (STANDOUT-01)
 
 Đề xuất và kết quả: `docs/plan/standout-feature-proposal.md`. Python chỉ để huấn luyện và đánh giá; mô hình chạy trong Node
 (`apps/api/src/modules/ai/forecast`). Không dùng dữ liệu tổng hợp để học.
