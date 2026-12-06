@@ -14,6 +14,7 @@ import {
 } from '../../ui';
 import type { createSessionApi } from '../auth/session-api';
 import { ContractorPanel } from './ContractorPanel';
+import { SemanticTriageBox } from './SemanticTriageBox';
 import { TicketThread } from './TicketThread';
 import {
   CATEGORY_LABEL,
@@ -503,6 +504,22 @@ function TriagePanel({ api, ticket, busy, act }: PanelProps) {
     <form onSubmit={submit} className="space-y-3 rounded-control border border-line p-4">
       <h3 className="font-semibold">Tiếp nhận và phân loại</h3>
       <A1Box load={a1} onUse={applySuggestion} />
+      <SemanticTriageBox
+        api={api}
+        ticketId={ticket.id}
+        busy={busy}
+        canMerge={['new', 'triaged'].includes(ticket.status)}
+        onUseCategory={setCategory}
+        onMerge={(parentId) =>
+          void act('Đã gộp vào phản ánh gốc', () =>
+            api.client.POST('/tickets/{id}/merge', {
+              params: { path: { id: ticket.id } },
+              body: { parent_ticket_id: parentId },
+              headers: idem(),
+            }),
+          )
+        }
+      />
       <SelectField label="Phạm vi" value={scope} onChange={(e) => setScope(e.target.value)}>
         <option value="">Chọn phạm vi</option>
         {Object.entries(SCOPE_LABEL).map(([k, v]) => (

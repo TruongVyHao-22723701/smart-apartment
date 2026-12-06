@@ -17,6 +17,7 @@ import {
 import { useSession } from '../auth/session';
 import { createSessionApi } from '../auth/session-api';
 import { UnitPicker } from '../res/UnitPicker';
+import { CategoryPredictor } from './CategoryPredictor';
 import { useUnitCodes } from '../res/shared';
 import { TicketBadges, TicketDetail } from './TicketDetail';
 import { MAX_PHOTO, PRIORITY_LABEL, STATUS_LABEL, type Ticket } from './labels';
@@ -274,6 +275,7 @@ function CreateForm({
   const [description, setDescription] = useState('');
   const [location, setLocation] = useState('');
   const [priority, setPriority] = useState('');
+  const [category, setCategory] = useState('');
   const [photos, setPhotos] = useState<(File | null)[]>([null, null, null]);
   const [error, setError] = useState('');
   const [problem, setProblem] = useState<UiProblem | null>(null);
@@ -303,6 +305,7 @@ function CreateForm({
           unit_id: unit.trim(),
           description: description.trim(),
           ...(location.trim() ? { location_text: location.trim() } : {}),
+          ...(category ? { category } : {}),
           ...(priority ? { priority_selected: priority as 'normal' } : {}),
           ...(ids.length ? { attachment_file_ids: ids } : {}),
         },
@@ -350,6 +353,7 @@ function CreateForm({
         onChange={(e) => setDescription(e.target.value)}
         error={error || undefined}
       />
+      <CategoryPredictor api={api} text={description} value={category} onChange={setCategory} />
       <TextField
         label="Vị trí (tùy chọn)"
         maxLength={300}

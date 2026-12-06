@@ -1,0 +1,278 @@
+import { Injectable, Logger, type OnModuleInit } from '@nestjs/common';
+import { type Actor, PolicyEnforcer } from '../../../auth';
+import { AppError, AuditService, Clock, TxRunner } from '../../../platform';
+import { TICKET_ACTIONS, TICKET_OBJECT_TYPE, TicketHooks, TicketService } from '../../tkt';
+import { AiRunGate } from '../control';
+import { EmbeddingPort, EmbeddingUnavailableError, cosine } from '../embedding';
+import { AiGateway, AiUsageLogger } from '../gateway';
+import type { CategoryPreviewDto, TicketTriageDto } from './triage.dto';
+import { E5_WEIGHTS } from './e5-lr-weights';
+import {
+  type CategoryPrediction,
+  type Example,
+  duplicateScore,
+  maskPii,
+  predictCategory,
+} from './semantic';
+
+const TRIAGE_ACTION = `${TICKET_OBJECT_TYPE}.triage`;
+const MODEL_NAME = 'e5-small-lr-knn';
+/** PROPOSAL placeholder: below this the preview shows no single guess (the resident still picks from the list). */
+export const MIN_CONFIDENCE = 0.4;
+const MAX_DUPLICATES = 3;
+const CATEGORIES = new Set(E5_WEIGHTS.category.classes);
+
+const vecOf = (v: unknown): Float32Array => Float32Array.from(v as number[]);
+
+/**
+ * P1-2 semantic triage (audit I1): e5 vector + LR for the category, kNN over what CSKH corrected, cosine + gram
+ * score for duplicates. Everything runs in this process (D-022). Kill Switch and the `a1` flag are honoured; a
+ * missing model or a disabled feature gives "unavailable", never an error, so the screens fall back to manual work.
+ */
+@Injectable()
+export class SemanticTriageService implements OnModuleInit {
+  private readonly log = new Logger('semantic-triage');
+  private memory: Example[] | undefined;
+
+  constructor(
+    private readonly tx: TxRunner,
+    private readonly enforcer: PolicyEnforcer,
+    private readonly tickets: TicketService,
+    private readonly hooks: TicketHooks,
+    private readonly gate: AiRunGate,
+    private readonly gateway: AiGateway,
+    private readonly usage: AiUsageLogger,
+    private readonly embedding: EmbeddingPort,
+    private readonly audit: AuditService,
+    private readonly clock: Clock,
+  ) {}
+
+  onModuleInit(): void {
+    this.hooks.onCategorySet((e) => this.learn(e.ticketId, e.category, e.actorUserId));
+  }
+
+  /** Resident (or staff on their behalf) sees the guess while typing. Nothing is stored. */
+  async preview(actor: Actor, text: string, requestId?: string): Promise<CategoryPreviewDto> {
+    try {
+      await this.enforcer.authorizeAction(actor, TICKET_ACTIONS.create, requestId);
+    } catch {
+      await this.enforcer.authorizeAction(actor, TICKET_ACTIONS.createOnBehalf, requestId);
+    }
+    const none: CategoryPreviewDto = {
+      available: false,
+      category: null,
+      confidence: null,
+      alternatives: [],
+    };
+    if (!(await this.runnable(actor))) return none;
+    const t0 = performance.now();
+    const x = await this.embedOne(text);
+    if (!x) return none;
+    const p = predictCategory(E5_WEIGHTS, x, await this.examples());
+    await this.usage.record({
+      feature: 'a1',
+      branch: 'local',
+      status: 'ok',
+      requestedBy: String(actor.userId),
+      modelName: MODEL_NAME,
+      modelVersion: this.embedding.model.version.slice(0, 50),
+      latencyMs: Math.round(performance.now() - t0),
+    });
+    const sure = p.confidence >= MIN_CONFIDENCE;
+    return {
+      available: true,
+      category: sure ? p.category : null,
+      confidence: sure ? round4(p.confidence) : null,
+      alternatives: p.ranked
+        .slice(0, 3)
+        .map((r) => ({ category: r.category, confidence: round4(r.confidence) })),
+    };
+  }
+
+  /** CSKH: category guess and possible duplicates for one ticket (needs `ticket.triage` on it). */
+  async forTicket(actor: Actor, id: string, requestId?: string): Promise<TicketTriageDto> {
+    await this.enforcer.authorizeObject(
+      actor,
+      TRIAGE_ACTION,
+      () => this.tickets.ticketRef(id),
+      requestId,
+    );
+    const facts = await this.tickets.triageFacts(id);
+    if (!facts) throw new AppError(404, 'NOT_FOUND', 'Không tìm thấy');
+    const empty: TicketTriageDto = {
+      state: 'unavailable',
+      category: null,
+      confidence: null,
+      source: null,
+      neighbour_ticket_id: null,
+      duplicates: [],
+    };
+    if (facts.emergency) return { ...empty, state: 'emergency' }; // BR-753: never through AI
+    if (!facts.open || !(await this.runnable(actor))) return empty;
+    const x = await this.ticketVector(id, facts.description);
+    if (!x) return empty;
+    const p = predictCategory(E5_WEIGHTS, x, await this.examples());
+    const cands = await this.tickets.openForDuplicates(facts.buildingId, id);
+    const scored: TicketTriageDto['duplicates'] = [];
+    for (const c of cands) {
+      const cx = await this.ticketVector(c.id, c.description);
+      if (!cx) continue;
+      const s = duplicateScore(E5_WEIGHTS, cosine(x, cx), facts.description, c.description);
+      if (s.duplicate) {
+        scored.push({
+          ticket_id: c.id,
+          similarity: round4(s.similarity),
+          status: c.status,
+          created_at: c.createdAt.toISOString(),
+          excerpt: c.description.slice(0, 120),
+        });
+      }
+    }
+    scored.sort((a, b) => b.similarity - a.similarity);
+    await this.usage.record({
+      feature: 'a1',
+      branch: 'local',
+      status: 'ok',
+      requestedBy: String(actor.userId),
+      modelName: MODEL_NAME,
+      modelVersion: this.embedding.model.version.slice(0, 50),
+    });
+    return {
+      state: 'ready',
+      category: p.confidence >= MIN_CONFIDENCE ? p.category : null,
+      confidence: p.confidence >= MIN_CONFIDENCE ? round4(p.confidence) : null,
+      source: p.confidence >= MIN_CONFIDENCE ? p.source : null,
+      neighbour_ticket_id: p.neighbourTicketId ?? null,
+      duplicates: scored.slice(0, MAX_DUPLICATES),
+    };
+  }
+
+  /** Hook: CSKH chose a category. A choice different from the model's guess becomes a training example. */
+  private async learn(ticketId: string, category: string, userId: string): Promise<void> {
+    if (!CATEGORIES.has(category)) return;
+    const facts = await this.tickets.triageFacts(ticketId);
+    if (!facts || facts.emergency) return;
+    try {
+      await this.gate.assertCanRun('a1');
+    } catch {
+      return; // AI stopped or off: no learning either
+    }
+    const masked = maskPii(facts.description);
+    if (masked.length < 3) return;
+    const x = await this.embedOne(masked);
+    if (!x) return;
+    const memory = await this.examples();
+    const predicted: CategoryPrediction = predictCategory(
+      E5_WEIGHTS,
+      x,
+      memory.filter((m) => m.ticketId !== ticketId),
+    );
+    if (predicted.category === category) return;
+    const vector = Array.from(x, (v) => Math.round(v * 1e6) / 1e6);
+    await this.tx.run(async (tx) => {
+      const now = this.clock.now();
+      const values = {
+        category,
+        predicted_category: predicted.category,
+        text_masked: masked,
+        embedding: JSON.stringify(vector),
+        model_version: this.embedding.model.version.slice(0, 50),
+        corrected_by: userId,
+        created_at: now,
+      };
+      await tx.db
+        .insertInto('ai_category_correction')
+        .values({ ticket_id: ticketId, ...values })
+        .onConflict((oc) => oc.column('ticket_id').doUpdateSet(values))
+        .execute();
+      await this.audit.record(tx, {
+        actorUserId: userId,
+        action: 'ai.category_correction',
+        objectType: TICKET_OBJECT_TYPE,
+        objectId: ticketId,
+        buildingId: facts.buildingId,
+        after: { category, predicted_category: predicted.category },
+      });
+    });
+    this.memory = [
+      ...memory.filter((m) => m.ticketId !== ticketId),
+      { ticketId, category, vector: x },
+    ];
+  }
+
+  // -------------------------------------------------------------------------------------------------- helpers
+
+  /** Kill Switch (403) is rethrown; a disabled flag or a missing model means "unavailable". */
+  private async runnable(actor: Actor): Promise<boolean> {
+    if (!this.embedding.available()) return false;
+    await this.gateway.assertNotStopped('a1', actor);
+    try {
+      await this.gate.assertCanRun('a1');
+      return true;
+    } catch (e) {
+      if (e instanceof AppError && e.code === 'AI_DISABLED') return false;
+      throw e;
+    }
+  }
+
+  private async embedOne(text: string): Promise<Float32Array | undefined> {
+    try {
+      const [v] = await this.embedding.embed([text], 'query');
+      return v;
+    } catch (e) {
+      if (e instanceof EmbeddingUnavailableError) return undefined;
+      this.log.warn(`embedding failed: ${e instanceof Error ? e.message : 'unknown'}`);
+      return undefined;
+    }
+  }
+
+  /** Stored vector of a ticket (current model version) or a fresh one that is stored for next time. */
+  private async ticketVector(id: string, description: string): Promise<Float32Array | undefined> {
+    const version = this.embedding.model.version.slice(0, 50);
+    const stored = await this.tx.run(({ db }) =>
+      db
+        .selectFrom('ai_ticket_embedding')
+        .select(['embedding', 'model_version'])
+        .where('ticket_id', '=', id)
+        .executeTakeFirst(),
+    );
+    if (stored && stored.model_version === version) return vecOf(stored.embedding);
+    const x = await this.embedOne(description);
+    if (!x) return undefined;
+    const p = predictCategory(E5_WEIGHTS, x, []);
+    const values = {
+      model_version: version,
+      embedding: JSON.stringify(Array.from(x, (v) => Math.round(v * 1e6) / 1e6)),
+      predicted_category: p.category,
+      predicted_confidence: round4(p.confidence).toFixed(4),
+    };
+    await this.tx.run(({ db }) =>
+      db
+        .insertInto('ai_ticket_embedding')
+        .values({ ticket_id: id, ...values })
+        .onConflict((oc) => oc.column('ticket_id').doUpdateSet(values))
+        .execute(),
+    );
+    return x;
+  }
+
+  private async examples(): Promise<Example[]> {
+    if (this.memory) return this.memory;
+    const version = this.embedding.model.version.slice(0, 50);
+    const rows = await this.tx.run(({ db }) =>
+      db
+        .selectFrom('ai_category_correction')
+        .select(['ticket_id', 'category', 'embedding'])
+        .where('model_version', '=', version)
+        .execute(),
+    );
+    this.memory = rows.map((r) => ({
+      ticketId: r.ticket_id,
+      category: r.category,
+      vector: vecOf(r.embedding),
+    }));
+    return this.memory;
+  }
+}
+
+const round4 = (n: number): number => Math.round(n * 1e4) / 1e4;

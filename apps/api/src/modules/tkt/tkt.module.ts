@@ -5,6 +5,7 @@ import { NtfModule } from '../ntf';
 import { PersonNameModule } from '../res';
 import { IncidentController } from './incident.controller';
 import { IncidentService } from './incident.service';
+import { TicketHooks } from './ticket-hooks';
 import { TicketJobsService } from './ticket-jobs.service';
 import { TicketReportService } from './ticket-report.service';
 import { TicketService } from './ticket.service';
@@ -43,8 +44,9 @@ export class TktModule implements OnModuleInit {
         TicketFileReferences,
         IncidentService,
         WorkOrderService,
+        TicketHooks,
       ],
-      exports: [TicketService, WorkOrderService],
+      exports: [TicketService, WorkOrderService, TicketHooks],
     };
   }
 
