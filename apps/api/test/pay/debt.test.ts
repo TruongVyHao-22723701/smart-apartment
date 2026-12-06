@@ -534,6 +534,7 @@ describe.skipIf(!hasDb)(
         receivable_vnd: 0,
         credit_vnd: 60_000,
         overdue_vnd: 0,
+        prior_vnd: 0,
       });
       const receipts = await get(res, `/units/${u}/receipts`).expect(200);
       expect(receipts.body.items).toHaveLength(1);
