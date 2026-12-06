@@ -750,6 +750,65 @@
       }
     }
   },
+  "feedback_knn": {
+    "recurrence": {
+      "0": {
+        "corrected": 0,
+        "retyped_corrected_sentences_correct": 0.0,
+        "other_wrong_sentences_correct": 0.0781
+      },
+      "5": {
+        "corrected": 5,
+        "retyped_corrected_sentences_correct": 1.0,
+        "other_wrong_sentences_correct": 0.0678
+      },
+      "10": {
+        "corrected": 10,
+        "retyped_corrected_sentences_correct": 0.8,
+        "other_wrong_sentences_correct": 0.1111
+      },
+      "20": {
+        "corrected": 20,
+        "retyped_corrected_sentences_correct": 0.75,
+        "other_wrong_sentences_correct": 0.0455
+      },
+      "40": {
+        "corrected": 40,
+        "retyped_corrected_sentences_correct": 0.775,
+        "other_wrong_sentences_correct": 0.1667
+      }
+    },
+    "protocol": "corrections drawn from LR errors in one random half of the test set, scored on the other half; mean/std over repeats",
+    "repeats": 20,
+    "knn": {
+      "k": 3,
+      "lo": 0.88,
+      "hi": 0.96,
+      "temperature": 0.02
+    },
+    "macro_f1_by_corrections": {
+      "0": {
+        "mean": 0.7668,
+        "std": 0.0297
+      },
+      "5": {
+        "mean": 0.765,
+        "std": 0.0311
+      },
+      "10": {
+        "mean": 0.7686,
+        "std": 0.0334
+      },
+      "20": {
+        "mean": 0.7686,
+        "std": 0.0317
+      },
+      "40": {
+        "mean": 0.7685,
+        "std": 0.0257
+      }
+    }
+  },
   "urgent": {
     "tfidf_lr": {
       "C": 3000,
