@@ -71,6 +71,21 @@ export class KnowledgeService {
     return this.index.search(question, { limit, signal });
   }
 
+  /** The active rows as plain public text (the assistant reads them all, D-184). Nothing personal is stored here. */
+  async activeItems(
+    limit = 100,
+  ): Promise<{ id: string; kind: string; title: string; body: string }[]> {
+    return this.tx.run((tx) =>
+      tx.db
+        .selectFrom('assistant_knowledge')
+        .select(['id', 'kind', 'title', 'body'])
+        .where('active', '=', true)
+        .orderBy('id')
+        .limit(limit)
+        .execute(),
+    );
+  }
+
   private async refresh(force = false): Promise<void> {
     while (this.loading) await this.loading;
     const run = async () => {

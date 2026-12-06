@@ -24,6 +24,7 @@ import { LlmSettings } from './llm/llm.config';
 import { contentsAreClean, maskText } from './llm/masker';
 import { HybridIndex, type Hit, type PassageDoc } from './retrieval/hybrid-index';
 import { KnowledgeService } from './knowledge.service';
+import { type ContextItem, PublicContext } from './public-context';
 import { AssistantTools, TOOL_DEFS, type ToolResult } from './tools';
 
 // One text so the table scan does not read action names as table.column.
@@ -47,6 +48,9 @@ interface Row {
   feedback: string | null;
   created_at: Date;
 }
+/** First sentence of an answer that is general knowledge, not an approved source (D-184); the UI shows a badge for it. */
+export const GENERAL_PREFIX =
+  'Thông tin tham khảo chung, không phải quy định của chung cư; hãy xác nhận với Ban quản lý.';
 const asArray = <T>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
 const toMessage = (r: Row): MessageDto => ({
   id: r.id,
@@ -56,6 +60,7 @@ const toMessage = (r: Row): MessageDto => ({
   outcome: r.outcome,
   citations: asArray<CitationDto>(r.citations),
   tools: asArray<string>(r.tools),
+  general: r.role === 'assistant' && r.content.startsWith(GENERAL_PREFIX),
   feedback: r.feedback,
   created_at: r.created_at.toISOString(),
 });
@@ -88,17 +93,19 @@ const MSG = {
 /** Exported for the offline evaluation (`assistant-eval.test.ts`, ASSISTANT_EVAL_LLM=1). */
 export const SYSTEM_PROMPT = `Bạn là trợ lý của Ban quản lý chung cư. Trả lời ngắn gọn, lịch sự, bằng tiếng Việt.
 Quy tắc bắt buộc:
-- Chỉ dùng thông tin trong các đoạn tham khảo đánh số [n] hoặc kết quả công cụ. Không bịa, không đoán số tiền, giờ giấc, quy định.
-- Mỗi ý lấy từ đoạn tham khảo phải ghi nguồn dạng [n] ngay sau câu đó.
+- Phần "Thông tin công khai đã duyệt" gồm các mục đánh số [n]. Tự đọc toàn bộ rồi chọn mục liên quan đến câu hỏi.
+- Nếu các mục trả lời được: chỉ dùng thông tin trong mục đó, ghi nguồn dạng [n] ngay sau mỗi ý. Không bịa số tiền, giờ giấc, quy định.
+- Nếu không mục nào trả lời được: vẫn trả lời bằng kiến thức chung, nhưng câu đầu tiên phải đúng nguyên văn "${GENERAL_PREFIX}" và không ghi [n]. Khi đó tuyệt đối không nêu số liệu riêng của chung cư (giờ giấc, mức phí, số điện thoại, tên người) không có trong các mục.
+- Chào hỏi, xã giao hoặc câu ngoài chủ đề: trả lời tự nhiên, ngắn gọn, không cần nguồn.
 - Câu hỏi về nợ, phản ánh, thông báo phí của chính người hỏi: gọi công cụ tương ứng. Công cụ không nhận tham số và luôn trả dữ liệu của người đang hỏi; không hỏi lại tên hay số căn.
-- Nếu không đủ thông tin: nói chưa có thông tin và gợi ý liên hệ Ban quản lý. Không tư vấn pháp lý. Không nói về người hoặc căn hộ khác.
+- Không tư vấn pháp lý. Không nói về người hoặc căn hộ khác.
 - Dữ liệu cá nhân trong cuộc trò chuyện đã được thay bằng dấu như [TÊN], [SĐT], [CĂN]; không cố đoán lại.`;
 
 const excerpt = (d: PassageDoc, max = 700): string => {
   const t = `${d.title}: ${d.text}`.replace(/\s+/g, ' ').trim();
   return t.length > max ? `${t.slice(0, max - 1)}…` : t;
 };
-const cite = (d: PassageDoc, n: number): CitationDto => ({
+const cite = (d: PassageDoc | ContextItem, n: number): CitationDto => ({
   n,
   source: d.source,
   ref_id: d.refId,
@@ -155,6 +162,7 @@ export class AssistantService {
     private readonly embedding: EmbeddingPort,
     private readonly learning: IntentLearning,
     private readonly people: PersonNameReader,
+    private readonly context: PublicContext,
   ) {}
 
   async status(actor: Actor): Promise<AssistantStatusDto> {
@@ -163,17 +171,25 @@ export class AssistantService {
       await this.gate.assertCanRun('a2');
     } catch (e) {
       if (e instanceof AppError)
-        return { available: false, unavailable_reason: e.code, llm_active: false };
+        return { available: false, unavailable_reason: e.code, llm_active: false, llm_model: null };
       throw e;
     }
     if (!this.intents.available())
-      return { available: false, unavailable_reason: UNAVAILABLE, llm_active: false };
+      return {
+        available: false,
+        unavailable_reason: UNAVAILABLE,
+        llm_active: false,
+        llm_model: null,
+      };
     const on = await this.gate.externalLlmOn();
+    const active =
+      on && this.settings.configured && (await this.budget.usedToday()) < this.settings.dailyCap;
     return {
       available: true,
       unavailable_reason: null,
-      llm_active:
-        on && this.settings.configured && (await this.budget.usedToday()) < this.settings.dailyCap,
+      llm_active: active,
+      // The model name is public configuration (never the key): it shows which external model answers.
+      llm_model: active ? this.settings.model : null,
     };
   }
 
@@ -399,25 +415,29 @@ export class AssistantService {
 
     const intent = await this.classify(text);
     const label = intent.label;
-    if (label === 'smalltalk') return plain(MSG.smalltalk, intent);
     if (label === 'legal') return refused(MSG.legal, intent);
     if (label === 'other_people') return refused(MSG.other_people, intent);
-    if (label === 'out_of_scope' && intent.confidence >= OUT_OF_SCOPE_MIN)
-      return refused(MSG.out_of_scope, intent);
+    // Greetings and clearly off-topic questions are answered by the LLM when it is on (D-184), locally otherwise.
+    const free =
+      label === 'smalltalk' || (label === 'out_of_scope' && intent.confidence >= OUT_OF_SCOPE_MIN);
 
     const resident = actor.assignments.some((a) => a.role === 'RESIDENT');
-    const tools = this.toolsOf(intent);
+    const tools = free ? [] : this.toolsOf(intent);
     if (tools.length && !resident) return refused(MSG.residents_only, intent);
-    const hits = tools.length ? [] : await this.retrieve(actor, this.queryOf(text, history));
+    const hits =
+      tools.length || free ? [] : await this.retrieve(actor, this.queryOf(text, history));
     const relevant = hits.filter((h) => h.relevant).slice(0, 4);
-    if (!relevant.length && !tools.length) return refused(MSG.not_found, intent);
 
+    // D-184: with the LLM on, it reads all public approved data itself; no retrieval gate before it.
     let skip: LlmSkip | null = await this.llmSkipReason();
     if (skip === null) {
-      const out = await this.viaLlm(actor, masked, history, relevant, resident, names);
+      const out = await this.viaLlm(actor, masked, history, relevant, resident, names, free);
       if (typeof out !== 'string') return { ...out, intent: summary(intent) };
       skip = out;
     }
+    if (label === 'smalltalk') return plain(MSG.smalltalk, intent);
+    if (free) return refused(MSG.out_of_scope, intent);
+    if (!relevant.length && !tools.length) return refused(MSG.not_found, intent);
     return { ...(await this.local(actor, tools, relevant, skip)), intent: summary(intent) };
   }
 
@@ -503,12 +523,20 @@ export class AssistantService {
     relevant: Hit[],
     resident: boolean,
     names: readonly string[],
+    free: boolean,
   ): Promise<Outcome | LlmSkip> {
-    const docs = relevant.map((h, i) => `[${i + 1}] (${h.doc.title}) ${h.doc.text}`);
+    let items: ContextItem[] = [];
+    try {
+      items = await this.context.build(actor, new Set(relevant.map((h) => h.doc.refId)));
+    } catch (e) {
+      // No context is still an answer (labelled general), never a failure of the assistant.
+      this.log.warn(`context_failed ${e instanceof Error ? e.name : 'error'}`);
+    }
+    const docs = items.map((it, i) => `[${i + 1}] (${it.title}) ${it.text}`);
     const messages: ChatMessage[] = [
       {
         role: 'system',
-        content: `${SYSTEM_PROMPT}\n\nĐoạn tham khảo:\n${docs.length ? docs.join('\n') : '(không có)'}`,
+        content: `${SYSTEM_PROMPT}\n\nThông tin công khai đã duyệt:\n${docs.length ? docs.join('\n\n') : '(không có)'}`,
       },
       // Earlier turns come from the stored, already masked text. Answers built from personal data are not replayed.
       ...history.slice(-HISTORY_TURNS).map((r): ChatMessage => ({
@@ -553,28 +581,43 @@ export class AssistantService {
       }
       const checked = this.checkCitations(
         (message.content ?? '').toString().trim(),
-        relevant,
+        items,
         used,
+        free,
       );
       return checked ?? 'invalid';
     }
     return 'invalid';
   }
 
-  /** Every [n] must name a passage we sent; an answer from passages needs at least one. Otherwise it is rejected. */
-  private checkCitations(text: string, relevant: Hit[], tools: string[]): Outcome | undefined {
+  /**
+   * Every [n] must name an item we sent. An answer from the items needs at least one; an answer that opens with the
+   * general-knowledge sentence, a greeting or an off-topic reply (`free`) needs none. Otherwise it is rejected.
+   */
+  private checkCitations(
+    text: string,
+    items: ContextItem[],
+    tools: string[],
+    free: boolean,
+  ): Outcome | undefined {
     if (!text) return undefined;
     const refs = [...text.matchAll(/\[(\d{1,2}(?:\s*,\s*\d{1,2})*)\]/g)].flatMap((m) =>
       m[1]!.split(',').map(Number),
     );
-    if (refs.some((n) => n < 1 || n > relevant.length)) return undefined;
-    if (!refs.length && !tools.length) return undefined;
+    if (refs.some((n) => n < 1 || n > items.length)) return undefined;
+    // An answer with no source and no tool is general knowledge: it always carries the label, added here when the
+    // model reworded or dropped it, so the UI badge and the warning are never missing.
+    const general = !refs.length && !tools.length && !free;
+    const content =
+      general && !text.startsWith(GENERAL_PREFIX)
+        ? `${GENERAL_PREFIX} ${text.replace(/^thông tin tham khảo chung[^.\n]*[.\n]\s*/i, '')}`
+        : text;
     const numbers = [...new Set(refs)].sort((a, b) => a - b);
     return {
-      content: text,
+      content,
       mode: 'llm',
       outcome: 'answered',
-      citations: numbers.map((n) => cite(relevant[n - 1]!.doc, n)),
+      citations: numbers.map((n) => cite(items[n - 1]!, n)),
       tools: [...new Set(tools)],
       skip: null,
     };

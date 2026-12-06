@@ -17,6 +17,7 @@ const message = (over: Record<string, unknown>) => ({
   outcome: 'answered',
   citations: [{ n: 1, source: 'knowledge', ref_id: '5', title: 'Đổ rác', label: null }],
   tools: [],
+  general: false,
   feedback: null,
   created_at: '2026-12-06T01:00:00Z',
   ...over,
@@ -39,7 +40,7 @@ const show = () =>
 beforeEach(() => {
   vi.clearAllMocks();
   mocked.user = { id: '9', roles: [{ role_code: 'RESIDENT', scope: 'unit' }] };
-  route({ available: true, unavailable_reason: null, llm_active: false });
+  route({ available: true, unavailable_reason: null, llm_active: false, llm_model: null });
 });
 afterEach(cleanup);
 
@@ -79,6 +80,35 @@ describe('assistant page', () => {
     });
   });
 
+  it('names the Gemini model on an LLM answer and badges a general answer (D-184)', async () => {
+    route({
+      available: true,
+      unavailable_reason: null,
+      llm_active: true,
+      llm_model: 'gemini-3.8-flash',
+    });
+    mocked.post.mockResolvedValue({
+      data: {
+        conversation_id: '7',
+        question: message({ id: '0', role: 'user', content: 'Thời tiết?', citations: [] }),
+        answer: message({
+          mode: 'llm',
+          content:
+            'Thông tin tham khảo chung, không phải quy định của chung cư; hãy xác nhận với Ban quản lý. Trời mát.',
+          citations: [],
+          general: true,
+        }),
+        llm_skipped: null,
+      },
+    });
+    show();
+    await screen.findByText(/Gemini, model gemini-3\.8-flash/);
+    fireEvent.change(screen.getByLabelText('Câu hỏi'), { target: { value: 'Thời tiết?' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Hỏi' }));
+    await screen.findByText('Gemini · gemini-3.8-flash');
+    expect(screen.getByText('Tham khảo chung')).toBeTruthy();
+  });
+
   it('keeps the question and shows the problem when asking fails', async () => {
     mocked.post.mockRejectedValue(new Error('network'));
     show();
@@ -89,7 +119,12 @@ describe('assistant page', () => {
   });
 
   it('says why the assistant is off and blocks asking', async () => {
-    route({ available: false, unavailable_reason: 'AI_STOPPED', llm_active: false });
+    route({
+      available: false,
+      unavailable_reason: 'AI_STOPPED',
+      llm_active: false,
+      llm_model: null,
+    });
     show();
     await screen.findByText('Trợ lý tạm thời không dùng được');
     expect(screen.getByText(/Trợ lý AI đang tạm dừng/)).toBeTruthy();
