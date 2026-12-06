@@ -83,6 +83,9 @@ describe('UF-R5 resident', () => {
     expect(init.params.header['Idempotency-Key']).toMatch(/[0-9a-f-]{36}/);
     expect(await screen.findByRole('img', { name: /Mã QR/ })).toBeTruthy();
     expect(screen.getByText(TOKEN)).toBeTruthy();
+    // The new code takes the focus, so it cannot be missed above the form.
+    expect(document.activeElement?.textContent).toBe('QR vừa tạo');
+    expect(screen.getByRole('button', { name: /Tải ảnh QR/ })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Đã lưu mã/ }));
     expect(screen.queryByText(TOKEN)).toBeNull();
   });

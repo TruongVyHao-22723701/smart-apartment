@@ -14,6 +14,7 @@ import {
 } from '../../ui';
 import type { createSessionApi } from '../auth/session-api';
 import { ContractorPanel } from './ContractorPanel';
+import { TicketThread } from './TicketThread';
 import {
   CATEGORY_LABEL,
   MAX_PHOTO,
@@ -68,6 +69,8 @@ export function TicketDetail({
   const [busy, setBusy] = useState(false);
   const [revision, setRevision] = useState(0);
   const [reopening, setReopening] = useState(false);
+  const [rating, setRating] = useState('');
+  const [ratingNote, setRatingNote] = useState('');
 
   useEffect(() => {
     const abort = new AbortController();
@@ -159,6 +162,14 @@ export function TicketDetail({
                     </dd>
                   </>
                 )}
+                {t.rating != null && (
+                  <>
+                    <dt className="font-medium">Cư dân đánh giá</dt>
+                    <dd>
+                      {t.rating}/5{t.rating_comment ? ` — ${t.rating_comment}` : ''}
+                    </dd>
+                  </>
+                )}
                 {t.closed_reason && (
                   <>
                     <dt className="font-medium">Lý do đóng / hướng dẫn</dt>
@@ -206,6 +217,31 @@ export function TicketDetail({
               )}
             </div>
 
+            {resident && status === 'pending_confirm' && (
+              <fieldset className="space-y-3 rounded-control border border-line p-4">
+                <legend className="font-semibold">Đánh giá kết quả (không bắt buộc)</legend>
+                <SelectField
+                  label="Số điểm"
+                  value={rating}
+                  onChange={(e) => setRating(e.target.value)}
+                >
+                  <option value="">Không đánh giá</option>
+                  <option value="5">5 — Rất hài lòng</option>
+                  <option value="4">4 — Hài lòng</option>
+                  <option value="3">3 — Bình thường</option>
+                  <option value="2">2 — Chưa hài lòng</option>
+                  <option value="1">1 — Rất kém</option>
+                </SelectField>
+                {rating && (
+                  <TextArea
+                    label="Nhận xét"
+                    value={ratingNote}
+                    maxLength={1000}
+                    onChange={(e) => setRatingNote(e.target.value)}
+                  />
+                )}
+              </fieldset>
+            )}
             {resident && (status === 'pending_confirm' || reopenOpen) && (
               <div className="flex flex-wrap gap-3">
                 {status === 'pending_confirm' && (
@@ -215,6 +251,12 @@ export function TicketDetail({
                       void act('Đã xác nhận hoàn tất', () =>
                         api.client.POST('/tickets/{id}/confirm', {
                           params: path,
+                          body: rating
+                            ? {
+                                rating: Number(rating),
+                                ...(ratingNote.trim() ? { rating_comment: ratingNote.trim() } : {}),
+                              }
+                            : {},
                           headers: idem(),
                         }),
                       )
@@ -246,6 +288,8 @@ export function TicketDetail({
                 ).then((ok) => ok && setReopening(false))
               }
             />
+
+            <TicketThread api={api} id={id} status={status} />
 
             {can('ADMIN_CSKH') && ['new', 'triaged', 'reopened'].includes(status) && (
               <TriagePanel api={api} ticket={t} busy={busy} act={act} />

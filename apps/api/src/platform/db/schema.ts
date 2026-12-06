@@ -1198,6 +1198,8 @@ export interface Ticket {
   parent_ticket_id: Int8 | null;
   priority: string | null;
   priority_selected: string | null;
+  rating: number | null;
+  rating_comment: string | null;
   reopen_until: Timestamp | null;
   reporter_residency_id: Int8 | null;
   /**
@@ -1212,6 +1214,15 @@ export interface Ticket {
    * Ngày dự kiến có vật tư (EX-702)
    */
   waiting_until: Timestamp | null;
+}
+
+export interface TicketComment {
+  author_role: string;
+  author_user_id: Int8;
+  body: string;
+  created_at: Timestamp;
+  id: Generated<Int8>;
+  ticket_id: Int8;
 }
 
 export interface TicketStatusHistory {
@@ -1492,6 +1503,7 @@ export interface DB {
   statement_import: StatementImport;
   statement_line: StatementLine;
   ticket: Ticket;
+  ticket_comment: TicketComment;
   ticket_status_history: TicketStatusHistory;
   unit: Unit;
   user_account: UserAccount;

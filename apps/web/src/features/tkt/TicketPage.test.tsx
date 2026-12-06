@@ -217,6 +217,10 @@ describe('UF-H3 / UF-Y1 / UF-B8 theo vai trò', () => {
     );
     renderAt('/tickets/5');
     expect(await screen.findByText('Kiểm tra bàn giao')).toBeTruthy();
+    // The detail has its own page; the report stays with the list.
+    expect(screen.queryByText('Phản ánh mới')).toBeNull();
+    cleanup();
+    renderAt('/tickets');
     expect(await screen.findByText('Phản ánh mới')).toBeTruthy();
   });
 

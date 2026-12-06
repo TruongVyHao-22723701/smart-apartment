@@ -96,10 +96,10 @@ describe('S01-4 RES screens', () => {
     expect(screen.getByRole('link', { name: 'Lịch sử của tôi' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Thông báo của tôi' })).toBeNull();
   });
-  it('staff without a current residency keep the history link (RV-06)', () => {
+  it('staff screens have no personal history link (D-171)', () => {
     mock.user.roles = [{ role_code: 'ADMIN_CSKH' }];
     show(<RoleShell />);
-    expect(screen.getByRole('link', { name: 'Lịch sử của tôi' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Lịch sử của tôi' })).toBeNull();
   });
   it('staff who live here now reach history from the resident shell only', () => {
     mock.user.roles = [{ role_code: 'ADMIN_CSKH' }, { role_code: 'RESIDENT' }];
