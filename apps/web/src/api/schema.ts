@@ -7665,6 +7665,8 @@ export interface components {
         };
         WaterForecastUnitDto: {
             unit_id: string;
+            /** @description Mã căn in trên hồ sơ (vd. A-0101) */
+            unit_code: string | null;
             actual_m3: number | null;
             forecast_m3: number | null;
             low_m3: number | null;
@@ -7688,6 +7690,10 @@ export interface components {
             status: "ok" | "stopped" | "disabled";
             building_id: string;
             period_code: string | null;
+            /** @description Các kỳ đã khóa có chỉ số, mới nhất trước (để chọn kỳ xem) */
+            periods: string[];
+            /** @description Kỳ khóa mới nhất nhưng chưa có chỉ số nào (bị bỏ qua khi xem mặc định) */
+            pending_period_code: string | null;
             label: string;
             model: components["schemas"]["WaterForecastModelDto"];
             items: components["schemas"]["WaterForecastUnitDto"][];
@@ -7695,7 +7701,7 @@ export interface components {
         WaterExplainBody: {
             /** @description Tòa trong phạm vi được xem */
             building_id: string;
-            /** @description Kỳ YYYY-MM đã khóa; mặc định kỳ mới nhất */
+            /** @description Kỳ YYYY-MM đã khóa; mặc định kỳ khóa mới nhất có chỉ số */
             period_code?: string;
             /** @description Căn đang bị đánh dấu cần kiểm tra trong kỳ */
             unit_id: string;
@@ -24335,7 +24341,7 @@ export interface operations {
             query: {
                 /** @description Tòa trong phạm vi được xem */
                 building_id: string;
-                /** @description Kỳ YYYY-MM đã khóa; mặc định kỳ mới nhất */
+                /** @description Kỳ YYYY-MM đã khóa; mặc định kỳ khóa mới nhất có chỉ số */
                 period_code?: string;
             };
             header?: never;

@@ -22787,7 +22787,7 @@
             "name": "period_code",
             "required": false,
             "in": "query",
-            "description": "Kỳ YYYY-MM đã khóa; mặc định kỳ mới nhất",
+            "description": "Kỳ YYYY-MM đã khóa; mặc định kỳ khóa mới nhất có chỉ số",
             "schema": {
               "type": "string"
             }
@@ -35354,6 +35354,11 @@
           "unit_id": {
             "type": "string"
           },
+          "unit_code": {
+            "type": "string",
+            "nullable": true,
+            "description": "Mã căn in trên hồ sơ (vd. A-0101)"
+          },
           "actual_m3": {
             "type": "number",
             "nullable": true
@@ -35428,6 +35433,7 @@
         },
         "required": [
           "unit_id",
+          "unit_code",
           "actual_m3",
           "forecast_m3",
           "low_m3",
@@ -35460,6 +35466,18 @@
             "type": "string",
             "nullable": true
           },
+          "periods": {
+            "description": "Các kỳ đã khóa có chỉ số, mới nhất trước (để chọn kỳ xem)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "pending_period_code": {
+            "type": "string",
+            "nullable": true,
+            "description": "Kỳ khóa mới nhất nhưng chưa có chỉ số nào (bị bỏ qua khi xem mặc định)"
+          },
           "label": {
             "type": "string"
           },
@@ -35477,6 +35495,8 @@
           "status",
           "building_id",
           "period_code",
+          "periods",
+          "pending_period_code",
           "label",
           "model",
           "items"
@@ -35491,7 +35511,7 @@
           },
           "period_code": {
             "type": "string",
-            "description": "Kỳ YYYY-MM đã khóa; mặc định kỳ mới nhất"
+            "description": "Kỳ YYYY-MM đã khóa; mặc định kỳ khóa mới nhất có chỉ số"
           },
           "unit_id": {
             "type": "string",

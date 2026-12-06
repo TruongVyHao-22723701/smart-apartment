@@ -152,7 +152,7 @@ function menuFor(
           ? [{ to: '/anomalies', label: 'Cảnh báo bất thường nước' }]
           : []),
         ...(is(role, 'BQL_HEAD', 'ACCOUNTANT', 'TECH')
-          ? [{ to: '/water-forecast', label: 'Dự báo nước (AI)' }]
+          ? [{ to: '/water-forecast', label: 'Theo dõi tiêu thụ nước' }]
           : []),
       ],
     },
