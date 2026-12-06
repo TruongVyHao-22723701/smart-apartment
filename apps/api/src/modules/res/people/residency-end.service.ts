@@ -239,6 +239,7 @@ export class ResidencyEndService implements OnModuleInit {
       { subjectType: 'residency', subjectId: row.id },
       { userId: byUserId, reason: 'Quan hệ cư trú đã kết thúc' },
     );
+    await this.residencies.syncOccupancy(tx, row.unit_id);
     await this.events.publish(tx, 'ResidencyEnded', {
       residencyId: row.id,
       personId: row.person_id,

@@ -238,6 +238,9 @@ describe.skipIf(!hasDb)(
       expect(row.rows[0].approved_at).toBeInstanceOf(Date);
       const units = await get(resident, '/units').expect(200);
       expect(units.body.items.map((u: { id: string }) => u.id)).toEqual([unitA1]);
+      // LC-04: the unit follows the relation.
+      const unit = await owner.query(`SELECT occupancy_status FROM unit WHERE id = $1`, [unitA1]);
+      expect(unit.rows[0].occupancy_status).toBe('occupied');
       // A second decision is refused.
       const again = await write(bql, 'post', `/residencies/${id}/approve`, {}).expect(409);
       expect(again.body.code).toBe('STATE_CONFLICT');

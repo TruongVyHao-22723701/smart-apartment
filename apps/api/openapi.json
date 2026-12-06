@@ -22366,13 +22366,18 @@
             "items": {
               "$ref": "#/components/schemas/RoleDto"
             }
+          },
+          "awaiting_residency": {
+            "type": "boolean",
+            "description": "LC-02: true khi người gắn với tài khoản có quan hệ cư trú chờ duyệt hoặc đã duyệt nhưng chưa tới ngày bắt đầu"
           }
         },
         "required": [
           "id",
           "login_id",
           "must_change_password",
-          "roles"
+          "roles",
+          "awaiting_residency"
         ]
       },
       "AccountViewDto": {
