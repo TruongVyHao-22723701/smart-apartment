@@ -36,7 +36,7 @@ const parseUrl = (value, name) => {
 };
 const isSample = (value) => SAMPLE_PARTS.some((part) => value.toLowerCase().includes(part));
 
-function checkConfirmation(argv, env) {
+export function checkConfirmation(argv, env) {
   const usage = `chạy với đúng một tham số ${CONFIRM_FLAG}=<host của APP_ORIGINS>`;
   if (argv.length !== 1 || !argv[0].startsWith(`${CONFIRM_FLAG}=`))
     refuse(`thiếu cờ xác nhận: ${usage}`);
@@ -50,7 +50,7 @@ function checkConfirmation(argv, env) {
   }
 }
 
-function checkDatabaseUrl(env) {
+export function checkDatabaseUrl(env) {
   if (!env.OWNER_DATABASE_URL) refuse('thiếu OWNER_DATABASE_URL');
   const url = parseUrl(env.OWNER_DATABASE_URL, 'OWNER_DATABASE_URL');
   if (!/^postgres(ql)?:$/.test(url.protocol) || !url.password) {
