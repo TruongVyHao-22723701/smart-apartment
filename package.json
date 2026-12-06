@@ -25,6 +25,7 @@
     "db:types:check": "node db/tools/types.mjs --verify",
     "sync:main": "node scripts/sync-main.mjs",
     "seed": "node db/seed/seed.mjs",
+    "seed:demo": "node db/seed/demo-rich.mjs",
     "backup": "node ops/backup/run.mjs backup",
     "restore:check": "node ops/backup/run.mjs restore-check",
     "deps:check": "depcruise apps/api/src --config .dependency-cruiser.cjs && node scripts/deps/check-tables.mjs apps/api/src",
