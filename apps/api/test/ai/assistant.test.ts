@@ -424,19 +424,23 @@ describe.skipIf(!hasDb)('D-173 assistant (real PostgreSQL)', { timeout: 120_000 
   });
 
   it("LLM branch: the asker's own name is masked without an honorific (opus RV-02)", async () => {
-    const { full_name: name } = await db
+    // Letters only, so the identity gate (unit-code shapes) cannot refuse the question before the LLM.
+    const name = 'Phạm Thị Hoa Lan';
+    const { person_id } = await db
       .selectFrom('user_account')
-      .innerJoin('person', 'person.id', 'user_account.person_id')
-      .select('person.full_name')
-      .where('user_account.id', '=', res1.userId)
+      .select('person_id')
+      .where('id', '=', res1.userId)
       .executeTakeFirstOrThrow();
+    await owner.query('UPDATE person SET full_name = $1 WHERE id = $2', [name, person_id]);
     gate.llm = true;
     llm.sent = [];
     llm.script = [
       () => ({ message: { role: 'assistant', content: 'Hồ bơi mở cửa từ 6 giờ [1].' } }),
     ];
     const a = (await ask(res1, `${name} hỏi hồ bơi mở cửa mấy giờ ${tag}`).expect(200)).body;
+    expect(llm.sent.length).toBeGreaterThan(0);
     expect(JSON.stringify(llm.sent)).not.toContain(name);
+    expect(JSON.stringify(llm.sent)).toContain('[TÊN]');
     expect(a.question.content).not.toContain(name);
     expect(a.question.content).toContain('[TÊN]');
     gate.llm = false;

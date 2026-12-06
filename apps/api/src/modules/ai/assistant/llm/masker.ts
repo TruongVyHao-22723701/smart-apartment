@@ -33,7 +33,7 @@ const escape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export function maskText(text: string, names: readonly string[] = []): string {
   let out = text.normalize('NFC');
   for (const name of names) {
-    const n = name.trim();
+    const n = name.normalize('NFC').trim();
     if (n.length < 3) continue;
     out = out.replace(new RegExp(`(?<![\\p{L}])${escape(n)}(?![\\p{L}])`, 'giu'), MARK.name);
   }

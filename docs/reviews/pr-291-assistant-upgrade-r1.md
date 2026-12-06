@@ -57,14 +57,24 @@
 | RV-09 | DEFER                              | Low; ảnh hưởng chất lượng trả lời, không phải quyền.                                                             | Follow-up.                                                                                                                                                                                                                                                                                                                         |
 | RV-10 | DEFER                              | Low, tải nhỏ.                                                                                                    | Không làm.                                                                                                                                                                                                                                                                                                                         |
 | RV-11 | DEFER                              | Low, chỉ chú thích.                                                                                              | Follow-up.                                                                                                                                                                                                                                                                                                                         |
+| RV-12 | ACCEPT | Re-check r1. | Tên fixture đặt chỉ gồm chữ (`Phạm Thị Hoa Lan`), test khẳng định `llm.sent` khác rỗng và có `[TÊN]`. |
+| RV-13 | ACCEPT | Re-check r1. | `maskText` chuẩn hóa NFC cho `names`. |
+| RV-14 | DEFER | Câu chữ, không chặn merge; cần người dùng chốt trần 200/ngày đã duyệt chưa. | Giữ nguyên câu chữ (mặc định của reviewer). |
 
 ## Re-check (reviewer, after fixes)
 
+**Re-checked at:** `claude/assistant-ai-upgrade@1a21a4f` (sửa ở `c3aeda6` RV-03, `1dca832` RV-02/RV-04, `a5cb5b2` chỉ định dạng;
+merge `origin/main` không chạm tệp trợ lý). Chỉ đọc mã, không chạy test (D-137).
+
 | ID    | Verified fixed? (YES / NO) | Note |
 | ----- | -------------------------- | ---- |
-| RV-01 |                            |      |
-| RV-02 |                            |      |
-| RV-03 |                            |      |
+| RV-01 | YES | FACT: D-179 là USER DECISION, trích nguyên văn người dùng 06/12/2026 ("đồng ý bật Gemini mặc định, tri thức chung dự án", "Vẫn dùng vilao.ai"), ghi rõ rủi ro bên bán lại đã được chấp nhận và giữ biện pháp D-022 (che PII, trần 200/ngày, Kill Switch, L0, lỗi thì trả lời cục bộ). Hai dòng AGENTS.md dẫn D-178/D-179. Không còn chặn merge. Còn RV-14 (Low, câu chữ). |
+| RV-02 | YES | FACT: `askerNames()` lấy họ tên qua `PersonNameReader` (cổng công khai `res`, cùng cách `tkt` dùng); truyền vào `maskText` cho câu hỏi và kết quả công cụ, và vào cổng cuối `contentsAreClean(messages, names)` (kiểm cả system/đoạn KB/lịch sử). `escape` thoát đủ ký tự cú pháp, hợp lệ với cờ `u`; `-` và `/` không cần thoát ngoài lớp ký tự. Tên < 3 ký tự bị bỏ qua (chấp nhận). Tên xuất hiện trong đoạn KB hoặc lượt cũ lưu trước bản sửa → `unsafe` → trả lời cục bộ: an toàn (fail closed). Câu lưu ở `assistant_message` dùng bản đã che có tên. Còn lại (ASSUMPTION, chấp nhận với dữ liệu tổng hợp): tên không dấu, chỉ tên gọi, tên thành viên hộ không bị che. Xem RV-12, RV-13 (Low). |
+| RV-03 | YES (phần tối thiểu) | FACT: `correct()` trả 422 khi nhãn đoán lưu ở `m.intent` là `legal`/`other_people` và nhãn mới khác (`intent-learning.service.ts:150`), đúng đề xuất tối thiểu; `intent` lưu là `outcome.intent?.label`. Test "D-178 C" sẽ fail thật (không qua rỗng) nếu bộ phân loại không đoán `legal`. Còn lại, DEFER hợp lệ theo D-137 (không phải PII): chỉ chặn theo nhãn đoán của chính câu được sửa (câu pháp lý bị đoán `out_of_scope` vẫn đổi được sang `rule_question` và ghi đè kNN cho câu gần giống); chưa có đường vô hiệu một mẫu. |
+| RV-04 | YES | FACT: thêm `m.resolved_knowledge_id is null` (`intent-learning.service.ts:144`). |
+| RV-12 | NEW — Low | `apps/api/test/ai/assistant.test.ts:426-441`: test "asker's own name is masked" không khẳng định đã gọi LLM. Nếu câu bị từ chối trước (cổng `hasIdentifier` khi 8 ký tự UUID trong tên fixture `Test Person xxxxxxxx` có dạng chữ + 7 số, khoảng 1–2%; hoặc bộ phân loại/retrieval từ chối) thì `llm.sent` rỗng và test vẫn qua. Đề xuất: thêm `expect(llm.sent.length).toBeGreaterThan(0)` và kiểm `[TÊN]` có trong `JSON.stringify(llm.sent)`; tốt hơn đặt `full_name` fixture chỉ chữ (vd. `Nguyễn Văn ${tag}`). Follow-up được. |
+| RV-13 | NEW — Low | `llm/masker.ts:36-38`: `maskText` không chuẩn hóa NFC cho `names` (chỉ `contentsAreClean` làm). Tên lưu dạng NFD sẽ không bị che: cổng cuối vẫn chặn gọi ngoài (fail closed) nhưng câu lưu ở `assistant_message` (hiện ở hàng chờ cho BQL/CSKH) giữ nguyên tên. Đề xuất: `escape(n.normalize('NFC'))` trong `maskText`. |
+| RV-14 | NEW — Low | `AGENTS.md` dòng 69: mục "Still NOT approved" vẫn ghi "LLM budget cap" trong khi cùng câu nêu "daily call cap 200", và D-179 ghi trần 200/ngày là biện pháp người dùng giữ; dòng Gate 2 chỉ dẫn D-178. Câu chữ dễ hiểu nhầm là trần chưa duyệt. Đề xuất: hỏi người dùng có coi trần 200/ngày là đã duyệt theo D-179 không (mặc định: giữ nguyên câu chữ, chỉ thêm "D-179" vào dòng Gate 2). Không chặn merge. |
 
 ## Needs the user
 
