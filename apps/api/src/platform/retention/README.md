@@ -88,4 +88,8 @@ Quyết định người dùng 06/12/2026 cho `household_request` (D-171). Khôn
 - Job `household.image_expiry` của RES chạy mỗi ngày lúc 03:00, sau sweep: với mỗi thành viên của hồ sơ bị từ chối
   mà **cả hai** tệp đã có `deleted_at`, ghi `household_request_member.id_images_deleted_at` và một audit
   `household_request.identity_images_expired` (chỉ id và số tệp). Job không tự xóa gì, chạy lại không ghi trùng.
+- Migration đặt cùng hạn (30 ngày từ `decided_at`) cho ảnh của hồ sơ đã bị từ chối trước thay đổi này.
+- Rủi ro còn lại: `user_account.person_id` là UNIQUE, nhân viên có thêm tài khoản cư dân riêng là hai `person`; chỉ chặn được khi
+  cả hai có cùng số CCCD. Muốn chặn triệt để cần bắt buộc CCCD cho person của nhân viên (quyết định người dùng, chưa làm).
+- Giữa sweep 02:00 và job 03:00 API còn trả id tệp đã xóa (tải về trả 404); không lộ dữ liệu.
 - Bản ghi hồ sơ, lý do từ chối và audit giữ nguyên; API trả `id_images_deleted_at`, `has_id_images=false`, id tệp null.

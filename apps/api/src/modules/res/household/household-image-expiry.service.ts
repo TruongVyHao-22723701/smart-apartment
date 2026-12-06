@@ -13,6 +13,7 @@ import { REJECTED_IMAGE_RETENTION_DAYS } from './household.service';
 export const IMAGE_EXPIRY_JOB = 'household.image_expiry';
 /** One run records this many members; a longer backlog is finished by the next daily slot. */
 const BATCH = 200;
+const MAX_PAGES = 25;
 /** After the FILES retention sweep (02:00 Vietnam time), so the same night's deletions are recorded. */
 const OFFSET_MINUTES = 180;
 const DAY_MS = 86_400_000;
@@ -46,6 +47,25 @@ export class HouseholdImageExpiryService implements OnModuleInit {
 
   async run(tx: TxContext): Promise<JobResult> {
     const cutoff = new Date(this.clock.now().getTime() - REJECTED_IMAGE_RETENTION_DAYS * DAY_MS);
+    let marked = 0;
+    let pending = 0;
+    let after = '0';
+    // Pages by id: members whose files the sweep has not removed yet must not hide the later ones.
+    for (let page = 0; page < MAX_PAGES; page += 1) {
+      const done = await this.page(tx, cutoff, after);
+      marked += done.marked;
+      pending += done.pending;
+      if (done.count < BATCH) break;
+      after = done.last;
+    }
+    return { marked, pending };
+  }
+
+  private async page(
+    tx: TxContext,
+    cutoff: Date,
+    after: string,
+  ): Promise<{ marked: number; pending: number; count: number; last: string }> {
     const members = await tx.db
       .selectFrom('household_request_member as m')
       .innerJoin('household_request as r', 'r.id', 'm.request_id')
@@ -53,6 +73,7 @@ export class HouseholdImageExpiryService implements OnModuleInit {
       .where('r.status', '=', 'rejected')
       .where('r.decided_at', '<=', cutoff)
       .where('m.id_images_deleted_at', 'is', null)
+      .where('m.id', '>', after)
       .where((eb) =>
         eb.or([eb('m.id_front_file_id', 'is not', null), eb('m.id_back_file_id', 'is not', null)]),
       )
@@ -61,7 +82,7 @@ export class HouseholdImageExpiryService implements OnModuleInit {
       .forUpdate(['m'])
       .skipLocked()
       .execute();
-    if (members.length === 0) return { marked: 0, pending: 0 };
+    if (members.length === 0) return { marked: 0, pending: 0, count: 0, last: after };
     const all = members.flatMap((m) =>
       [m.id_front_file_id, m.id_back_file_id].filter((f): f is string => f !== null),
     );
@@ -95,6 +116,11 @@ export class HouseholdImageExpiryService implements OnModuleInit {
       });
       marked += 1;
     }
-    return { marked, pending: members.length - marked };
+    return {
+      marked,
+      pending: members.length - marked,
+      count: members.length,
+      last: String(members[members.length - 1]!.id),
+    };
   }
 }

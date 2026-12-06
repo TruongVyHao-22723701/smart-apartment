@@ -260,6 +260,10 @@ describe.skipIf(!hasDb)('RES household declaration (D-171)', { timeout: 120_000 
       [child.national_id, unit],
     );
     expect(relation).toEqual({ type: 'cohabitant', status: 'active' });
+    // An approved request keeps its images: no deadline is ever set on them.
+    expect(
+      (await one('SELECT retention_until FROM file_object WHERE id = $1', [front])).retention_until,
+    ).toBeNull();
     const person = await one('SELECT national_id FROM person WHERE id = $1', [head.personId]);
     expect(person.national_id).toBe(self.national_id);
 
