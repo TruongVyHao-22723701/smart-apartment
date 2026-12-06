@@ -197,7 +197,7 @@ Ghi chú diễn giải (cần xác nhận, SEC-08): (a) hàng 1 ô `D` của BQL
 
 **Hai họ AI (RV-02):** `ai.control.*` là action **điều khiển** (đổi trạng thái AI). `ai.run.*` là **thao tác của AI Gateway** (không phải action vai trò): `ai.run.a1` (gợi ý ticket), `ai.run.a2` (hỏi đáp), `ai.run.a3` (cờ bất thường), `ai.run.ocr`. Ánh xạ từ action của người dùng: `ai.faq.ask` → `ai.run.a2`; `ticket.triage` (xem/yêu cầu gợi ý) → `ai.run.a1`; job `/ai/a3/run` và `anomaly_flag.*` → `ai.run.a3`; `meter_reading.record` với OCR → `ai.run.ocr`. Kill Switch được kiểm **ở cổng vào AI Gateway** (sau khi Policy đã cho phép action người dùng), nên mọi đường vào đều bị chặn mà không cần đổi tên action vai trò. Kill Switch chỉ chặn họ `ai.run.*`; **không bao giờ** chặn `ai.control.*`, nếu không SYSADMIN không bật lại được (D-050).
 
-**Quy mô:** 149 action × 9 vai trò = 1341 cặp (vai trò, action) trong ma trận; 220 cặp được cấp, 1121 cặp bị từ chối (QA-34 thêm `amenity.read` cho BQL, chỉ đọc; CR-008 thêm `gate.list_own` cho RES; CR-007 thêm `amenity_booking.reject`, `amenity_booking.mark_no_show`; trước đó 145/216/1305).
+**Quy mô:** 158 action × 9 vai trò = 1422 cặp (vai trò, action) trong ma trận; 234 cặp được cấp (D-178 thêm `ticket.create_leak_check` cho BQL; số theo `grants.drift.test.ts`). Trước đó: 149 action, 220 cặp được cấp, 1121 cặp bị từ chối (QA-34 thêm `amenity.read` cho BQL, chỉ đọc; CR-008 thêm `gate.list_own` cho RES; CR-007 thêm `amenity_booking.reject`, `amenity_booking.mark_no_show`; trước đó 145/216/1305).
 
 Rev.4 (D-081) **không thêm action**: `GET /me/alerts` = `session` (chỉ dòng của người gọi); đề nghị/duyệt hoàn tiền dùng `adjustment.request`/`adjustment.approve`. Vì vậy số 145 action và 216 cặp không đổi.
 
