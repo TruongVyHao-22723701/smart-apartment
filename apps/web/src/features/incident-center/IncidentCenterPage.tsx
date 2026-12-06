@@ -245,7 +245,9 @@ export function IncidentCenterPage() {
                 {item.tickets.some((t) => t.emergency) ? (
                   <Chip cls="bg-danger-soft text-danger-text">Khẩn cấp</Chip>
                 ) : (
-                  <Chip cls={PRIORITY[item.ai_priority].cls}>{PRIORITY[item.ai_priority].text}</Chip>
+                  <Chip cls={PRIORITY[item.ai_priority].cls}>
+                    {PRIORITY[item.ai_priority].text}
+                  </Chip>
                 )}
                 <Chip cls={RISK[item.risk.level].cls}>{RISK[item.risk.level].text}</Chip>
               </div>
