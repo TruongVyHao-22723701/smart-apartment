@@ -224,7 +224,11 @@ export function ResidencyPage() {
             headers: headers(`reject/${editor.row.id}`, body),
           });
         } else {
-          const body = { valid_to: field(f, 'valid_to'), retro_end_reason: optional(f, 'reason') };
+          const body = {
+            valid_to: field(f, 'valid_to'),
+            retro_end_reason: optional(f, 'reason'),
+            debt_reason: optional(f, 'debt_reason'),
+          };
           await api.POST('/residencies/{id}/end', {
             params,
             body,
@@ -318,7 +322,8 @@ export function ResidencyPage() {
                   {r.created_by === user?.id && <p>Cần người khác duyệt.</p>}
                 </>
               )}
-              {hc && r.status === 'active' && (
+              {/* residency.end: ADMIN_CSKH and BQL_HEAD (grants.ts). */}
+              {(hc || approver) && r.status === 'active' && (
                 <Button variant="secondary" onClick={() => open({ kind: 'end', row: r })}>
                   Kết thúc #{r.id}
                 </Button>
@@ -708,6 +713,13 @@ export function ResidencyPage() {
                 name="reason"
                 maxLength={500}
                 hint="Bắt buộc khi ngày kết thúc đã qua; máy chủ kiểm theo giờ Việt Nam."
+                disabled={busy}
+              />
+              <TextArea
+                label="Lý do khi căn còn công nợ"
+                name="debt_reason"
+                maxLength={500}
+                hint="Bắt buộc khi căn còn nợ: máy chủ báo số nợ còn lại. Nợ vẫn thuộc căn, không xóa."
                 disabled={busy}
               />
               <p>

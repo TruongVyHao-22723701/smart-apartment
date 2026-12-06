@@ -4642,6 +4642,8 @@ export interface components {
             valid_to: string;
             /** @description Bắt buộc khi valid_to đã qua (hồi tố, FR-RES-10; 422 REASON_REQUIRED); không ghi dữ liệu cá nhân (D-022) */
             retro_end_reason?: string;
+            /** @description Bắt buộc khi căn còn công nợ (LC-05, D-177; 422 DEBT_OUTSTANDING kèm outstanding_vnd). Nợ vẫn thuộc căn; không ghi dữ liệu cá nhân (D-022) */
+            debt_reason?: string;
         };
         TenancyNoteDto: {
             /**

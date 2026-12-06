@@ -21,7 +21,14 @@ export function payPeriod(mtr: DynamicModule): { imports: DynamicModule[]; provi
           },
           async get(tx, periodId) {
             const p = await periods.get(tx, periodId);
-            return p ? { id: p.id, code: p.code, financialClosed: p.financialClosed } : undefined;
+            return p
+              ? {
+                  id: p.id,
+                  code: p.code,
+                  financialClosed: p.financialClosed,
+                  cutoffDate: p.cutoffDate,
+                }
+              : undefined;
           },
           async earliestOpenFrom(tx, periodId) {
             const p = await periods.earliestOpenFrom(tx, periodId);

@@ -7,6 +7,8 @@ export interface BookingPeriod {
   code?: string;
   /** Financially closed: nothing more is posted in it. */
   financialClosed: boolean;
+  /** Last day of the period, `YYYY-MM-DD` (set by `get`; LC-05 matches it with a resident's relation). */
+  cutoffDate?: string;
 }
 
 /**

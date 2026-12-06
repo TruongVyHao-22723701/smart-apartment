@@ -132,10 +132,14 @@ describe.skipIf(!hasDb)(
         ).rows[0].id,
       );
     /** A real notice line (the FK receivable.notice_line_id -> fee_notice_line, S06-3). */
-    const noticeLine = async (unitId: string, building: string): Promise<string> => {
+    const noticeLine = async (
+      unitId: string,
+      building: string,
+      periodId = period,
+    ): Promise<string> => {
       const found = await owner.query(
         `SELECT id FROM fee_notice WHERE unit_id = $1 AND period_id = $2 AND status = 'draft'`,
-        [unitId, period],
+        [unitId, periodId],
       );
       const notice =
         found.rows[0]?.id ??
@@ -143,7 +147,7 @@ describe.skipIf(!hasDb)(
           await owner.query(
             `INSERT INTO fee_notice (unit_id, building_id, period_id, created_by)
            VALUES ($1, $2, $3, $4) RETURNING id`,
-            [unitId, building, period, user],
+            [unitId, building, periodId, user],
           )
         ).rows[0].id;
       return String(
@@ -163,13 +167,14 @@ describe.skipIf(!hasDb)(
       amount: number,
       due: string,
       building = bldA,
+      periodId = period,
     ) => {
-      const noticeLineId = await noticeLine(unitId, building);
+      const noticeLineId = await noticeLine(unitId, building, periodId);
       return tx.run((t) =>
         ledger.postReceivable(t, {
           unitId,
           buildingId: building,
-          periodId: period,
+          periodId,
           feeTypeId: fee[feeCode]!,
           noticeLineId,
           amountVnd: amount,
@@ -226,7 +231,7 @@ describe.skipIf(!hasDb)(
           ))(),
       );
     /** A resident who lives in `unit` (an approved residency, as the residency screens would leave it). */
-    async function resident(unit: string, building: string): Promise<Session> {
+    async function resident(unit: string, building: string, from = '2026-01-01'): Promise<Session> {
       const person = await insertPerson(pool, 'Res', user);
       const loginId = `Test.${randomUUID().slice(0, 12)}`;
       const u = await db
@@ -253,8 +258,8 @@ describe.skipIf(!hasDb)(
         .execute();
       await owner.query(
         `INSERT INTO residency (person_id, unit_id, building_id, type, status, valid_from, approved_by, approved_at, created_by)
-       VALUES ($1, $2, $3, 'tenant', 'active', '2026-01-01', $4, now(), $5)`,
-        [person, unit, building, treasA.userId, user],
+       VALUES ($1, $2, $3, 'tenant', 'active', $6, $4, now(), $5)`,
+        [person, unit, building, treasA.userId, user, from],
       );
       const res = await http()
         .post('/api/v1/auth/login')
@@ -437,6 +442,60 @@ describe.skipIf(!hasDb)(
       await get(res, `/units/${u1}/credit`).expect(404);
       await get(res, `/units/${u1}/receipts`).expect(404);
       await get(res, `/units/${u2}/credit`).expect(200);
+    });
+
+    it('LC-05: a resident sees only the periods that overlap their relation; staff still see the unit’s whole debt', async () => {
+      const oct = String(
+        (
+          await owner.query(
+            `INSERT INTO billing_period (project_id, code, cutoff_date, period_start)
+             VALUES ($1, '2026-10', '2026-10-25', '2026-09-26') RETURNING id`,
+            [project],
+          )
+        ).rows[0].id,
+      );
+      const u = await newUnit();
+      await owe(u, 'management', 100_000, '2026-11-05', bldA, oct); // the earlier household's period
+      const cur = await owe(u, 'water', 70_000, '2026-12-05'); // period 2026-11 (cutoff 11-25)
+      await pay(acctA, { unit_id: u, amount_vnd: 10_000, received_date: '2026-10-20' }).expect(201);
+      const res = await resident(u, bldA, '2026-11-01');
+      const mine = await get(res, '/receivables?limit=100').expect(200);
+      expect((mine.body.items as { id: string }[]).map((i) => i.id)).toEqual([cur.receivableId]);
+      const credit = await get(res, `/units/${u}/credit`).expect(200);
+      expect(credit.body).toMatchObject({ receivable_vnd: 70_000, overdue_vnd: 0 });
+      // The receipt was booked before the relation began: not this household's to read.
+      expect((await get(res, `/units/${u}/receipts`).expect(200)).body.items).toEqual([]);
+      const staff = await get(acctA, `/receivables?unit_id=${u}&limit=100`).expect(200);
+      expect(staff.body.items).toHaveLength(2);
+      expect((await get(acctA, `/units/${u}/credit`).expect(200)).body.receivable_vnd).toBe(
+        160_000,
+      );
+
+      // Ending the relation while the unit owes needs a reason; the debt stays with the unit (D-177).
+      const bql = await newSession('BQL_HEAD', bldA);
+      const rel = String(
+        (await owner.query(`SELECT id FROM residency WHERE unit_id = $1`, [u])).rows[0].id,
+      );
+      const refused = await post(bql, `/residencies/${rel}/end`, { valid_to: '2026-11-30' }).expect(
+        422,
+      );
+      expect(refused.body).toMatchObject({ code: 'DEBT_OUTSTANDING', outstanding_vnd: 160_000 });
+      expect(refused.body.overdue_vnd).toBe(90_000);
+      await post(bql, `/residencies/${rel}/end`, {
+        valid_to: '2026-11-30',
+        debt_reason: 'Chủ hộ cam kết thanh toán trước 15/12',
+      }).expect(200);
+      const audit = (
+        await owner.query(
+          `SELECT reason, after_data FROM audit_log WHERE action = 'residency.end' AND object_id = $1`,
+          [rel],
+        )
+      ).rows[0];
+      expect(audit.reason).toBe('Còn nợ 160.000 đ: Chủ hộ cam kết thanh toán trước 15/12');
+      expect(audit.after_data.outstanding_vnd).toBe(160_000);
+      expect((await get(acctA, `/units/${u}/credit`).expect(200)).body.receivable_vnd).toBe(
+        160_000,
+      );
     });
 
     it('shows Dư có and a unit’s receipts to its resident, without payer or staff names (AF-022)', async () => {
