@@ -326,6 +326,7 @@ Theo [03-gaps-and-decisions.md](gptwork-synthesis/03-gaps-and-decisions.md) — 
 - 02/12/2026 — Coordinator 17: ghi D-161…D-164 (DM-09/SEC-09, sa_retention, guest_label, 12 tháng cố định); PR tài liệu gộp đồng bộ data-model, security-design, CR-009, kickoff-review.
 - 04/12/2026 — Người dùng duyệt CR-006 (PAY-01 VietQR qua SePay) với 3 điều kiện: thông báo lỗi không mất phiếu thu, MATCH_FAILED ở lượt job cuối, seed căn demo Live 20.000 đ; câu chữ CR6-01 sửa: trong phạm vi là thu tiền thật qua chuyển khoản VietQR (SePay), Live có kiểm soát theo D-166; ngoài phạm vi: thẻ, ví, thu hộ, hoàn tiền tự động, hệ thống giữ tiền
 - 06/12/2026 — claude/res-request-hardening: chặn người liên quan hồ sơ hộ theo personId, xóa ảnh CCCD hồ sơ bị từ chối sau 30 ngày (D-174)
+- 06/12/2026 — D-181 thay câu "KHÔNG gọi LLM nào (kể cả tóm tắt)" của D-176 theo câu duyệt mới hơn của người dùng 06/12/2026 "chức năng nào cần thì cho gọi api gemini": chỉ 2 nút giải thích theo nhu cầu (cụm sự cố, căn nước cần kiểm tra), chỉ số liệu tổng hợp; phần còn lại của D-176 giữ nguyên (gộp, gợi ý, dự báo vẫn chạy cục bộ).
 
 ## E. Ghi chú mâu thuẫn nguồn (chưa quyết định)
 
