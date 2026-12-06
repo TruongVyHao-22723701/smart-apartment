@@ -3,7 +3,7 @@
  * examples, the learned duplicate classifier (pair.ts) and the PII mask. Mirrors `ml/train.py` / `ml/features.py`
  * (Served, blend): change both together. No I/O, no Nest.
  */
-import { type DuplicateWeights } from './pair';
+import { type DuplicateWeights, normText } from './pair';
 import { type TfidfWeights, tfidfRow } from './tfidf';
 
 export { gramCosine, normText } from './pair';
@@ -130,4 +130,43 @@ export function maskPii(text: string): string {
     .replace(/(?<![\p{L}\d])[a-z]{1,2}[.-]?\d{3,4}(?![\p{L}\d])/giu, '[can]')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+/**
+ * Why the TF-IDF head leans to `category` (F1, "lý do"): the readable word terms (1-2 grams, not the char n-grams)
+ * of `text` that push this class above the average class, strongest first. A bigram hides its own words. Pure
+ * arithmetic on the exported weights: no language model writes the explanation.
+ */
+export function explainCategory(w: E5Weights, text: string, category: string, max = 3): string[] {
+  const c = w.category;
+  const k = c.classes.indexOf(category);
+  if (k < 0 || c.w_tfidf <= 0) return [];
+  const words = c.tfidf.word_vocab.length;
+  const stop = new Set(w.duplicate.stopwords);
+  const filler = (term: string): boolean =>
+    normText(term)
+      .split(' ')
+      .every((p) => p.length < 2 || stop.has(p));
+  const scored: Array<{ term: string; score: number }> = [];
+  for (const [j, v] of tfidfRow(c.tfidf, text)) {
+    if (j >= words) continue;
+    let mean = 0;
+    for (const row of c.tfidf.coef) mean += row[j]!;
+    mean /= c.tfidf.coef.length;
+    const score = (c.tfidf.coef[k]![j]! - mean) * v;
+    if (score > 0.05 && !filler(c.tfidf.word_vocab[j]!))
+      scored.push({ term: c.tfidf.word_vocab[j]!, score });
+  }
+  scored.sort((a, b) => b.score - a.score);
+  let out: string[] = [];
+  for (const { term } of scored) {
+    if (out.length >= max) break;
+    const parts = term.split(' ');
+    if (parts.length === 1) {
+      if (!out.some((o) => o.split(' ').includes(term))) out.push(term);
+    } else if (!out.includes(term)) {
+      out = [...out.filter((o) => !parts.includes(o)), term];
+    }
+  }
+  return out;
 }

@@ -13,9 +13,13 @@ import {
   advisePriority,
   categoryLabel,
   clusterTitle,
+  groupingSentence,
   groupPairs,
+  incidentCategory,
   latenessRisk,
   majority,
+  sameIncident,
+  sameIncidentByRules,
 } from './incident-center.logic';
 import type {
   BoardItemDto,
@@ -30,10 +34,6 @@ const READ = `${TICKET_OBJECT_TYPE}.read`;
 const WRITE = `${TICKET_OBJECT_TYPE}.triage`;
 const MODEL_NAME = 'e5-pair-cluster';
 const MAX_ANALYSED = 80;
-/** Keyword fallback (no embedding model): cosine of the TF-IDF rows, and the same declared category. */
-const RULES_COSINE = 0.5;
-/** A different predicted category is tolerated only when the pair classifier is this sure. */
-const STRONG_SIMILARITY = 0.9;
 const EXCERPT = 120;
 
 type Mode = IncidentBoardDto['mode'];
@@ -112,6 +112,7 @@ export class IncidentCenterService {
         eligible,
         memberships,
         similarity,
+        analysis,
       );
       if (mode === 'ai') {
         await this.usage.record({
@@ -236,10 +237,9 @@ export class IncidentCenterService {
   }): BoardItemDto {
     const { members, analysis, similarity, now } = args;
     const households = new Set(members.map((m) => m.unitId ?? `t${m.id}`)).size;
-    const aiCategories = members.map((m) => analysis.get(m.id)?.prediction.category ?? null);
     const category =
-      majority(members.map((m, i) => m.category ?? aiCategories[i] ?? null)) ??
-      majority(aiCategories);
+      args.cluster?.category ??
+      majority(members.map((m) => incidentCategory(m.category, analysis.get(m.id)?.prediction)));
     const oldest = members.reduce((a, b) => (a.createdAt <= b.createdAt ? a : b));
     const ageHours = hoursBetween(now, oldest.createdAt);
     const chose = members.some((m) => m.prioritySelected === 'high') ? 'high' : null;
@@ -263,11 +263,13 @@ export class IncidentCenterService {
       .filter((v): v is number => v !== undefined);
     const grouping =
       args.kind === 'cluster'
-        ? `${members.length} phản ánh từ ${households} hộ nói về cùng một việc` +
-          (sims.length > 0
-            ? ` (độ giống trung bình ${Math.round((sims.reduce((s, v) => s + v, 0) / sims.length) * 100)}%)`
-            : '') +
-          `, gửi trong ${Math.max(1, Math.round(hoursBetween(members[members.length - 1]!.createdAt, oldest.createdAt)))} giờ`
+        ? groupingSentence({
+            reports: members.length,
+            households,
+            category,
+            hours: hoursBetween(members[members.length - 1]!.createdAt, oldest.createdAt),
+            similarities: sims,
+          })
         : null;
     const score = advice.score * 10 + RISK_ORDER[risk.level] * 5 + (emergency ? 100 : 0);
     const id = args.cluster?.id ?? null;
@@ -349,11 +351,18 @@ export class IncidentCenterService {
           const y = analysis.get(b.id);
           if (!x || !y) continue;
           const s = this.triage.pairScore(x, y, gap);
-          const sameKind = x.prediction.category === y.prediction.category;
-          if (s.duplicate && (sameKind || s.similarity >= STRONG_SIMILARITY)) sim = s.similarity;
+          const joined = sameIncident({
+            categoryA: incidentCategory(a.category, x.prediction),
+            categoryB: incidentCategory(b.category, y.prediction),
+            duplicate: s.duplicate,
+            logit: s.logit,
+            similarity: s.similarity,
+          });
+          if (joined) sim = s.similarity;
         } else {
           const cos = sparseCosine(rows!.get(a.id)!, rows!.get(b.id)!);
-          if (cos >= RULES_COSINE && a.category !== null && a.category === b.category) sim = cos;
+          if (sameIncidentByRules({ categoryA: a.category, categoryB: b.category, cosine: cos }))
+            sim = cos;
         }
         if (sim === undefined) continue;
         out.push([a.id, b.id]);
@@ -371,6 +380,7 @@ export class IncidentCenterService {
     list: BoardTicket[],
     memberships: Map<string, Membership>,
     similarity: Map<string, number>,
+    analysis: Map<string, TicketAnalysis>,
   ): Promise<void> {
     if (groups.length === 0) return;
     const byId = new Map(list.map((t) => [t.id, t]));
@@ -386,7 +396,10 @@ export class IncidentCenterService {
             }),
           ),
         ].sort((a, b) => Number(a) - Number(b));
-        const category = majority(members.map((m) => m.category)) ?? 'other';
+        const category =
+          majority(
+            members.map((m) => incidentCategory(m.category, analysis.get(m.id)?.prediction)),
+          ) ?? 'other';
         const title = clusterTitle(
           category,
           new Set(members.map((m) => m.unitId ?? m.id)).size,

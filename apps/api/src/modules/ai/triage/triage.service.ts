@@ -1,7 +1,13 @@
 import { Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import { type Actor, PolicyEnforcer } from '../../../auth';
 import { AppError, AuditService, Clock, TxRunner } from '../../../platform';
-import { TICKET_ACTIONS, TICKET_OBJECT_TYPE, TicketHooks, TicketService } from '../../tkt';
+import {
+  TICKET_ACTIONS,
+  TICKET_OBJECT_TYPE,
+  TicketBoardReader,
+  TicketHooks,
+  TicketService,
+} from '../../tkt';
 import { AiRunGate } from '../control';
 import { EmbeddingPort, EmbeddingUnavailableError } from '../embedding';
 import { AiGateway, AiUsageLogger } from '../gateway';
@@ -12,18 +18,22 @@ import {
   type Example,
   categoryProbabilities,
   duplicateScore,
+  explainCategory,
   maskPii,
   pairFeatures,
   predictCategory,
 } from './semantic';
 import { type DuplicateScore, type PairSide } from './pair';
 import { tfidfRow } from './tfidf';
+import { incidentCategory } from './incident-center.logic';
 
 const TRIAGE_ACTION = `${TICKET_OBJECT_TYPE}.triage`;
 const MODEL_NAME = 'e5-tfidf-lr-knn';
 /** PROPOSAL placeholder: below this the preview shows no single guess (the resident still picks from the list). */
 export const MIN_CONFIDENCE = 0.4;
 const MAX_DUPLICATES = 3;
+/** F1: "N similar reports in your building in the last 2 hours" (count only, no content). */
+export const SIMILAR_WINDOW_HOURS = 2;
 const CATEGORIES = new Set(E5_WEIGHTS.category.classes);
 
 /** What the incident center needs of one report: the category guess, its vector and the pair-classifier side. */
@@ -56,6 +66,7 @@ export class SemanticTriageService implements OnModuleInit {
     private readonly embedding: EmbeddingPort,
     private readonly audit: AuditService,
     private readonly clock: Clock,
+    private readonly board: TicketBoardReader,
   ) {}
 
   onModuleInit(): void {
@@ -74,6 +85,9 @@ export class SemanticTriageService implements OnModuleInit {
       category: null,
       confidence: null,
       alternatives: [],
+      reasons: [],
+      similar_recent: null,
+      similar_window_hours: SIMILAR_WINDOW_HOURS,
     };
     if (!(await this.runnable(actor))) return none;
     const t0 = performance.now();
@@ -97,7 +111,48 @@ export class SemanticTriageService implements OnModuleInit {
       alternatives: p.ranked
         .slice(0, 3)
         .map((r) => ({ category: r.category, confidence: round4(r.confidence) })),
+      reasons: sure ? explainCategory(E5_WEIGHTS, text, p.category) : [],
+      similar_recent: sure ? await this.similarRecent(actor, p.category) : null,
+      similar_window_hours: SIMILAR_WINDOW_HOURS,
     };
+  }
+
+  /**
+   * F1: open reports of the same category filed in the resident's building(s) in the last two hours, not counting
+   * the resident's own flats. Only the number leaves this method (no text, no unit). Staff filing on behalf get
+   * null: the preview body does not say which flat yet. A report counts by its stored AI guess when sure, else by
+   * the category its resident chose (the same rule the incident center uses).
+   */
+  private async similarRecent(actor: Actor, category: string): Promise<number | null> {
+    const homes = await this.enforcer.scopeFor(actor, TICKET_ACTIONS.create);
+    if (homes.kind !== 'units' || homes.ids.length === 0) return null;
+    const buildings = await this.board.buildingsOfUnits(homes.ids);
+    if (buildings.length === 0) return null;
+    const own = new Set(homes.ids);
+    const recent = (await this.board.openTickets(buildings, SIMILAR_WINDOW_HOURS / 24)).filter(
+      (t) => t.unitId === null || !own.has(t.unitId),
+    );
+    if (recent.length === 0) return 0;
+    const stored = await this.tx.run(({ db }) =>
+      db
+        .selectFrom('ai_ticket_embedding')
+        .select(['ticket_id', 'predicted_category', 'predicted_confidence'])
+        .where(
+          'ticket_id',
+          'in',
+          recent.map((t) => t.id),
+        )
+        .execute(),
+    );
+    const guess = new Map(
+      stored.map((r) => [
+        r.ticket_id,
+        r.predicted_category === null
+          ? undefined
+          : { category: r.predicted_category, confidence: Number(r.predicted_confidence ?? 0) },
+      ]),
+    );
+    return recent.filter((t) => incidentCategory(t.category, guess.get(t.id)) === category).length;
   }
 
   /** CSKH: category guess and possible duplicates for one ticket (needs `ticket.triage` on it). */

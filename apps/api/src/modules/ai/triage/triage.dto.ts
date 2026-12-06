@@ -30,6 +30,20 @@ export class CategoryPreviewDto {
     description: 'Tối đa 3 nhóm cao nhất để cư dân chọn lại',
   })
   alternatives!: CategoryScoreDto[];
+  @ApiProperty({
+    type: [String],
+    description:
+      'Lý do: tối đa 3 từ/cụm trong nội dung đẩy mô hình TF-IDF về nhóm đoán (tính từ trọng số, không dùng LLM)',
+  })
+  reasons!: string[];
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description:
+      'Số phản ánh đang mở cùng nhóm ở tòa của cư dân trong similar_window_hours giờ qua (không tính căn của mình); null với nhân viên hoặc khi chưa đoán',
+  })
+  similar_recent!: number | null;
+  @ApiProperty() similar_window_hours!: number;
 }
 
 export class DuplicateCandidateDto {
