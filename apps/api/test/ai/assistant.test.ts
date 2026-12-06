@@ -432,7 +432,9 @@ describe.skipIf(!hasDb)('D-173 assistant (real PostgreSQL)', { timeout: 120_000 
       .executeTakeFirstOrThrow();
     gate.llm = true;
     llm.sent = [];
-    llm.script = [() => ({ message: { role: 'assistant', content: 'Hồ bơi mở cửa từ 6 giờ [1].' } })];
+    llm.script = [
+      () => ({ message: { role: 'assistant', content: 'Hồ bơi mở cửa từ 6 giờ [1].' } }),
+    ];
     const a = (await ask(res1, `${name} hỏi hồ bơi mở cửa mấy giờ ${tag}`).expect(200)).body;
     expect(JSON.stringify(llm.sent)).not.toContain(name);
     expect(a.question.content).not.toContain(name);
