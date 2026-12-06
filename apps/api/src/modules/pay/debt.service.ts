@@ -277,7 +277,7 @@ export class DebtService {
           receivable_vnd: Number(mine.rows[0]?.receivable ?? 0),
           credit_vnd: Number(mine.rows[0]?.credit ?? 0),
           overdue_vnd: Number(mine.rows[0]?.overdue ?? 0),
-          // D-178: one total only, so the resident knows a payment may first settle the unit's older debt.
+          // D-180: one total only, so the resident knows a payment may first settle the unit's older debt.
           prior_vnd: Number(mine.rows[0]?.prior ?? 0),
         };
       }
