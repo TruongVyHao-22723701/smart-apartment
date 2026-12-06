@@ -5,7 +5,7 @@ import { TICKET_OBJECT_TYPE, TicketBoardReader, TicketService } from '../../tkt'
 import type { LeakCheckBodyDto, LeakCheckDto } from './leak-check.dto';
 import { WaterForecastService } from './forecast.service';
 
-/** Narrow grant for F6 (user decision 06/12/2026, D-176 amended): BQL head, building scope. */
+/** Narrow grant for F6 (user decision 06/12/2026, D-178): BQL head, building scope. */
 export const LEAK_CHECK_ACTION = `${TICKET_OBJECT_TYPE}.create_leak_check`;
 /** Start of the ticket text; also the key that stops a second open leak-check ticket for the same unit. */
 export const LEAK_CHECK_PREFIX = '[Kiểm tra rò rỉ]';
