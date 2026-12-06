@@ -229,6 +229,12 @@ export class ClaimService {
           if (intent.status === 'paid') {
             throw conflict('INTENT_ALREADY_PAID', 'Khoản chuyển theo mã này đã được ghi thu');
           }
+          if (intent.status === 'superseded') {
+            throw conflict(
+              'INTENT_SUPERSEDED',
+              'Mã chuyển khoản này đã được thay bằng mã mới; chọn mã đang dùng hoặc gửi báo không kèm mã',
+            );
+          }
           intentId = String(intent.id);
           if (intent.status === 'pending' && intent.marked_sent_at === null) {
             await tx.db

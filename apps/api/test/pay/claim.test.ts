@@ -10,7 +10,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/app.setup';
 import { type AuthConfig, hashPassword } from '../../src/auth';
-import { GATEWAY_CONFIG, type GatewayConfig, LedgerService } from '../../src/modules/pay';
+import {
+  GATEWAY_CONFIG,
+  type GatewayConfig,
+  GatewayService,
+  LedgerService,
+} from '../../src/modules/pay';
 import { ProjectReader } from '../../src/modules/res';
 import { Clock, FixedClock, TxRunner } from '../../src/platform';
 import type { DB } from '../../src/platform/db/schema';
@@ -476,6 +481,41 @@ describe.skipIf(!hasDb)(
         (await owner.query(`SELECT count(*)::int AS n FROM payment_txn WHERE unit_id = $1`, [unit]))
           .rows[0].n,
       ).toBe(1);
+    });
+
+    it('a late bank event of a code booked from a report for another amount goes to DUPLICATE', async () => {
+      const { unit, res } = await setup();
+      const intent = (
+        await post(res, `/units/${unit}/payment-intents`, { period_id: period }).expect(200)
+      ).body;
+      const c = (await reportOk(res, unit, { intent_id: intent.id, amount_vnd: 500_000 })).body;
+      await post(acctA, `/payment-claims/${c.id}/confirm`, {}).expect(200);
+      // The intent stays pending (amount differs); the bank's own 500.000 for this code arrives late.
+      const event = String(
+        (
+          await owner.query(
+            `INSERT INTO provider_event (provider, provider_txn_id, amount_vnd, account_tail, payload, received_at, code)
+             VALUES ('mock', $1, 500000, '7890', '{}'::jsonb, $2, $3) RETURNING id::text`,
+            [`late-${randomUUID()}`, clock.now(), intent.code],
+          )
+        ).rows[0].id,
+      );
+      const gateway = app.get(GatewayService, { strict: false });
+      await tx.run((t) => gateway.match(t, event));
+      const ev = (
+        await owner.query(`SELECT status, exception_reason FROM provider_event WHERE id = $1`, [
+          event,
+        ])
+      ).rows[0];
+      expect(ev).toEqual({ status: 'exception', exception_reason: 'DUPLICATE' });
+      const resolved = await post(acctA, `/payment-exceptions/${event}/resolve`, {
+        action: 'record',
+        unit_id: unit,
+        reason: 'ghi thu theo mã QR',
+      });
+      expect(resolved.status).toBe(409);
+      expect(resolved.body.code).toBe('INTENT_PAID_BY_CLAIM');
+      expect(await openDebt(unit)).toBe(300_000);
     });
 
     it('a household that moved in later does not see the previous household reports or proof', async () => {

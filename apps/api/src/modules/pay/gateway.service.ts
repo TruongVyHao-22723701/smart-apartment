@@ -705,6 +705,17 @@ export class GatewayService implements OnModuleInit {
     return { exception: 1 };
   }
 
+  /** A confirmed resident report (payment_claim) already booked a receipt for this QR code. */
+  private async claimBooked(tx: TxContext, intentId: string): Promise<boolean> {
+    const row = await tx.db
+      .selectFrom('payment_claim')
+      .select('id')
+      .where('intent_id', '=', intentId)
+      .where('status', '=', 'confirmed')
+      .executeTakeFirst();
+    return row !== undefined;
+  }
+
   async match(tx: TxContext, eventId: string): Promise<JobResult> {
     const ev = await tx.db
       .selectFrom('provider_event')
@@ -733,6 +744,9 @@ export class GatewayService implements OnModuleInit {
     if (!intent) return this.toException(tx, eventId, 'UNKNOWN_CODE');
     const ref = { id: String(intent.id), building_id: String(intent.building_id) };
     if (intent.status === 'paid') return this.toException(tx, eventId, 'DUPLICATE', ref);
+    // P0-5 review: an accountant already booked this code from the resident's report, possibly for another amount
+    // (the intent then stays pending): the bank's own event is the same money, a person decides (DUPLICATE).
+    if (await this.claimBooked(tx, ref.id)) return this.toException(tx, eventId, 'DUPLICATE', ref);
     if (intent.status === 'superseded') return this.toException(tx, eventId, 'SUPERSEDED', ref);
     // Real and test money never pay each other's codes (a Live code after a switch back to mock/sandbox).
     if ((ev.provider === 'sepay_live') !== (intent.provider === 'sepay_live')) {
@@ -1078,26 +1092,19 @@ export class GatewayService implements OnModuleInit {
       let txnId: string | null = null;
       if (target) {
         if (rowIntent !== null) {
-          const intent = await tx.db
+          await tx.db
             .selectFrom('payment_intent')
-            .select(['status', 'paid_txn_id'])
+            .select('id')
             .where('id', '=', rowIntent)
             .forUpdate()
-            .executeTakeFirst();
-          // P0-5 review: the same transfer already booked from the resident's report (payment_claim) must not be
-          // booked again from the bank's event; the accountant dismisses this event instead.
-          if (intent?.status === 'paid' && intent.paid_txn_id !== null) {
-            const byClaim = await tx.db
-              .selectFrom('payment_claim')
-              .select('id')
-              .where('txn_id', '=', intent.paid_txn_id)
-              .executeTakeFirst();
-            if (byClaim) {
-              throw conflict(
-                'INTENT_PAID_BY_CLAIM',
-                'Mã QR này đã được ghi thu theo báo chuyển khoản của cư dân; hãy bỏ qua giao dịch này (không ghi thu lần nữa)',
-              );
-            }
+            .execute();
+          // P0-5 review: the same transfer already booked from the resident's report (payment_claim, whatever amount
+          // was confirmed) must not be booked again from the bank's event; the accountant dismisses this event.
+          if (await this.claimBooked(tx, rowIntent)) {
+            throw conflict(
+              'INTENT_PAID_BY_CLAIM',
+              'Mã QR này đã được ghi thu theo báo chuyển khoản của cư dân; hãy bỏ qua giao dịch này (không ghi thu lần nữa)',
+            );
           }
         }
         const periodId = (await this.booking.forToday(tx, target.buildingId, this.clock.today()))
