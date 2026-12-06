@@ -33,6 +33,8 @@ import { FaqPage } from './features/faq/FaqPage';
 import { FaqDocumentsPage } from './features/faq/FaqDocumentsPage';
 import { AnomalyPage } from './features/anomaly/AnomalyPage';
 import { NotificationsPage } from './features/ntf/NotificationsPage';
+import { HouseholdPage } from './features/res/household/HouseholdPage';
+import { HouseholdQueuePage } from './features/res/household/HouseholdQueuePage';
 
 function SessionRoutes() {
   const { user, loading } = useSession();
@@ -191,6 +193,14 @@ function SessionRoutes() {
         <Route
           path="/notifications"
           element={user ? <NotificationsPage key={user.id} /> : <Navigate to="/login" replace />}
+        />
+        <Route
+          path="/household"
+          element={user ? <HouseholdPage key={user.id} /> : <Navigate to="/login" replace />}
+        />
+        <Route
+          path="/households"
+          element={user ? <HouseholdQueuePage key={user.id} /> : <Navigate to="/login" replace />}
         />
         <Route
           path="/staff/faq-documents"

@@ -16,6 +16,7 @@ import { PushChannel } from './push.channel';
 import { PushController } from './push.controller';
 import { PUSH_CONFIG, PushSender, WebPushSender, readPushSettings } from './push.sender';
 import { PushService } from './push.service';
+import { ResidencyNotices } from './residency-notices';
 import { UserNotificationService } from './user-notification.service';
 
 const OWNER = 'announcement';
@@ -55,6 +56,7 @@ export class NtfModule implements OnModuleInit {
         PushService,
         UserNotificationService,
         InboxService,
+        ResidencyNotices,
         { provide: PushSender, useClass: WebPushSender },
         { provide: PUSH_CONFIG, useFactory: () => readPushSettings() },
       ],
