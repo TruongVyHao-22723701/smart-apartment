@@ -679,6 +679,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ai/triage/retrain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Học lại từ lần sửa: nạp lại bộ nhớ kNN và đo độ chính xác trước/sau (leave-one-out), có audit */
+        post: operations["RetrainController_run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/triage/retrain-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 10 lần học lại gần nhất với số trước/sau */
+        get: operations["RetrainController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/files": {
         parameters: {
             query?: never;
@@ -4569,6 +4603,23 @@ export interface components {
             /** @enum {string} */
             status: "open" | "resolved" | "dismissed";
             active_tickets: number;
+        };
+        RetrainRunDto: {
+            id: string;
+            run_at: string;
+            /** @description Số lần CSKH sửa nhóm (đã che PII) dùng làm bộ nhớ kNN */
+            examples: number;
+            /** @description Độ chính xác chỉ hồi quy (leave-one-out) */
+            accuracy_before: number | null;
+            /** @description Độ chính xác hồi quy + kNN (leave-one-out) */
+            accuracy_after: number | null;
+            /** @description Số phiếu bộ nhớ sửa đúng thêm */
+            fixed: number;
+            /** @description Số phiếu bộ nhớ làm sai đi */
+            broken: number;
+        };
+        RetrainRunListDto: {
+            items: components["schemas"]["RetrainRunDto"][];
         };
         FileViewDto: {
             /** @example 1001 */
@@ -10261,6 +10312,89 @@ export interface operations {
             };
             /** @description Lỗi (application/problem+json, api-contract §3) */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    RetrainController_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetrainRunDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    RetrainController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetrainRunListDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

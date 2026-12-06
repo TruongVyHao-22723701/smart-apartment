@@ -5,6 +5,7 @@ import { AssistantEvaluation, IntentEvaluation, IntentRetrainPanel } from './Ass
 import { ASSISTANT_METRICS } from './assistantMetrics';
 import { INTENT_METRICS } from './intentMetrics';
 import { METRICS, type Binary, type Metrics, type Scored } from './metrics';
+import { RetrainPanel } from './RetrainPanel';
 
 const FP_KIND = 'same_cat_same_loc';
 
@@ -393,6 +394,7 @@ export function ModelEvalPage() {
         <>
           <ModelEvaluation metrics={METRICS} />
           {user?.roles.some((r) => r.role_code === 'SYSADMIN') ? <IntentRetrainPanel /> : null}
+          <RetrainPanel />
         </>
       ) : (
         <p role="alert">Trang này dành cho ban quản lý, CSKH và quản trị hệ thống.</p>
