@@ -180,6 +180,12 @@ export async function insertDemoRich(client) {
   );
 
   // ---------- 2. vehicles ----------
+  const VEHICLE_BRANDS = {
+    car: ['Toyota Vios', 'Hyundai Accent', 'Mazda 3', 'VinFast VF e34'],
+    motorbike: ['Honda Vision', 'Yamaha Exciter', 'Honda Air Blade', 'Yamaha Janus'],
+    bicycle: ['Giant', 'Trinx', 'Asama', 'Thống Nhất'],
+  };
+  const VEHICLE_COLORS = ['Trắng', 'Đen', 'Xám', 'Đỏ', 'Xanh', 'Bạc'];
   const parking = {}; // unit code → { car, motorbike, bicycle } of active vehicles
   const vehicleStatus = (n) =>
     n % 17 === 5 ? 'pending' : n % 29 === 11 ? 'rejected' : n % 23 === 7 ? 'ended' : 'active';
@@ -190,8 +196,8 @@ export async function insertDemoRich(client) {
       const status = vehicleStatus(++vn);
       await client.query(
         `INSERT INTO vehicle (residency_id, unit_id, building_id, vehicle_type, plate_no, status, valid_from, valid_to,
-                              warning_note, created_by, created_at)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+                              warning_note, created_by, created_at, brand, color)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
         [
           home[code].primary.residencyId,
           unitByCode[code].id,
@@ -206,6 +212,8 @@ export async function insertDemoRich(client) {
             : null,
           U.cskh,
           D.at('2026-03-01', 9),
+          (VEHICLE_BRANDS[v.type] ?? VEHICLE_BRANDS.motorbike)[vn % 4],
+          VEHICLE_COLORS[vn % VEHICLE_COLORS.length],
         ],
       );
       bump('vehicle');

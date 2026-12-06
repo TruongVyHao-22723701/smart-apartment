@@ -317,7 +317,16 @@ describe.skipIf(!hasDb)('RES vehicles and cards (T08-S03)', { timeout: 90_000 },
       reason: 'Thiếu giấy tờ xe',
     }).expect(200);
     expect(refused.body.status).toBe('rejected');
-    const id = await activeVehicle(res1, unitA1, { valid_from: RELATION_FROM });
+    const id = await activeVehicle(res1, unitA1, {
+      valid_from: RELATION_FROM,
+      brand: 'Honda Vision',
+      color: 'Trắng',
+    });
+    const seen = await get(hcA, `/vehicles?unit_id=${unitA1}`).expect(200);
+    expect(seen.body.items.find((v: { id: string }) => v.id === id)).toMatchObject({
+      brand: 'Honda Vision',
+      color: 'Trắng',
+    });
     await post(hcA, `/vehicles/${id}/end`, { valid_to: '2026-11-03' }).expect(422); // in the future
     await post(hcA, `/vehicles/${id}/end`, { valid_to: '2026-10-01' }).expect(422); // before it started
     await post(res1, `/vehicles/${id}/end`, {}).expect(403);
@@ -407,7 +416,7 @@ describe.skipIf(!hasDb)('RES vehicles and cards (T08-S03)', { timeout: 90_000 },
     const item = found.body.items[0];
     expect(item).toMatchObject({ id, unit_id: unitA1, plate_no: p, status: 'active' });
     expect(Object.keys(item).sort()).toEqual(
-      ['card_status', 'id', 'plate_no', 'status', 'unit_code', 'unit_id'].sort(),
+      ['brand', 'card_status', 'color', 'id', 'plate_no', 'status', 'unit_code', 'unit_id'].sort(),
     );
     // Not in use ⇒ not in the lookup; nothing about money.
     const all = await get(guard, '/vehicles').expect(200);

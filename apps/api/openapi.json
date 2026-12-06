@@ -25865,6 +25865,14 @@
               "bicycle"
             ]
           },
+          "brand": {
+            "type": "string",
+            "nullable": true
+          },
+          "color": {
+            "type": "string",
+            "nullable": true
+          },
           "building_id": {
             "type": "string"
           },
@@ -25952,6 +25960,14 @@
           "plate_no": {
             "type": "string",
             "example": "59A-123.45"
+          },
+          "brand": {
+            "type": "string",
+            "example": "Honda Vision"
+          },
+          "color": {
+            "type": "string",
+            "example": "Trắng"
           },
           "valid_from": {
             "type": "string",
@@ -33057,6 +33073,35 @@
             "type": "string",
             "nullable": true
           },
+          "contractor_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "contact_phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "people_count": {
+            "type": "number",
+            "nullable": true
+          },
+          "cargo_plate": {
+            "type": "string",
+            "nullable": true
+          },
+          "items_note": {
+            "type": "string",
+            "nullable": true
+          },
+          "end_date": {
+            "type": "string",
+            "nullable": true,
+            "example": "2026-11-25"
+          },
+          "rules_accepted": {
+            "type": "boolean",
+            "nullable": true
+          },
           "reject_reason": {
             "type": "string",
             "nullable": true,
@@ -33098,6 +33143,13 @@
           "gate_name",
           "status",
           "note",
+          "contractor_name",
+          "contact_phone",
+          "people_count",
+          "cargo_plate",
+          "items_note",
+          "end_date",
+          "rules_accepted",
           "reject_reason",
           "created_at",
           "decided_at",
@@ -33168,6 +33220,35 @@
           "residency_id": {
             "type": "string",
             "description": "Chỉ cần khi người gọi có nhiều quan hệ hiệu lực trên căn"
+          },
+          "contractor_name": {
+            "type": "string",
+            "description": "Đơn vị vận chuyển / thi công"
+          },
+          "contact_phone": {
+            "type": "string",
+            "description": "Số liên hệ công việc của người phụ trách tại hiện trường"
+          },
+          "people_count": {
+            "type": "number",
+            "description": "Số người vào làm việc (1–100)"
+          },
+          "cargo_plate": {
+            "type": "string",
+            "description": "Biển số xe chở hàng"
+          },
+          "items_note": {
+            "type": "string",
+            "description": "Danh mục đồ chuyển hoặc hạng mục thi công"
+          },
+          "end_date": {
+            "type": "string",
+            "example": "2026-11-25",
+            "description": "Ngày kết thúc thi công nhiều ngày (chỉ kind=construction, tối đa 60 ngày)"
+          },
+          "rules_accepted": {
+            "type": "boolean",
+            "description": "Cư dân đã đọc và đồng ý nội quy"
           }
         },
         "required": [

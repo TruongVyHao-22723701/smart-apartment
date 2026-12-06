@@ -42,6 +42,8 @@ export class VehicleDto {
   @ApiProperty({ type: String, nullable: true, example: '59A-123.45' }) plate_no!: string | null;
   @ApiProperty({ enum: VEHICLE_STATUSES }) status!: VehicleStatus;
   @ApiProperty({ required: false, enum: VEHICLE_TYPES }) vehicle_type?: VehicleType;
+  @ApiProperty({ required: false, type: String, nullable: true }) brand?: string | null;
+  @ApiProperty({ required: false, type: String, nullable: true }) color?: string | null;
   @ApiProperty({ required: false }) building_id?: string;
   @ApiProperty({ required: false }) residency_id?: string;
   @ApiProperty({ required: false, example: '2026-11-01' }) valid_from?: string;
@@ -112,6 +114,20 @@ export class CreateVehicleDto {
   @Transform(trim)
   @Matches(PLATE)
   plate_no!: string;
+
+  @ApiProperty({ required: false, example: 'Honda Vision' })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(40)
+  brand?: string;
+
+  @ApiProperty({ required: false, example: 'Trắng' })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(30)
+  color?: string;
 
   @ApiProperty({ required: false, example: '2026-11-05', description: 'Mặc định hôm nay' })
   @IsOptional()

@@ -1023,22 +1023,41 @@ export interface MeterReplacement {
 
 export interface MoveRequest {
   building_id: Int8;
+  /**
+   * G5: biển số xe chở hàng (PII trực tiếp), chuẩn hóa chữ hoa; bảo vệ xem để cho xe vào.
+   */
+  cargo_plate: string | null;
+  /**
+   * G5: số liên hệ công việc của người phụ trách tại hiện trường; dữ liệu tổng hợp, không dùng tra cứu cư dân.
+   */
+  contact_phone: string | null;
+  /**
+   * G5: đơn vị vận chuyển/thi công (tên tổ chức).
+   */
+  contractor_name: string | null;
   created_at: Generated<Timestamp>;
   decided_at: Timestamp | null;
   decided_by: Int8 | null;
+  /**
+   * G5: ngày kết thúc thi công nhiều ngày (chỉ construction, tối đa 60 ngày); mã QR có hiệu lực đến hết ca cuối.
+   */
+  end_date: Timestamp | null;
   gate_id: Int8 | null;
   id: Generated<Int8>;
+  items_note: string | null;
   kind: PassKind;
   /**
    * Nội dung yêu cầu (văn bản tự do, có thể chứa PII gián tiếp).
    */
   note: string | null;
+  people_count: number | null;
   planned_date: Timestamp;
   /**
    * Lý do từ chối do nhân sự nhập (văn bản tự do, có thể chứa PII gián tiếp).
    */
   reject_reason: string | null;
   residency_id: Int8;
+  rules_accepted: boolean | null;
   shift: Generated<string>;
   status: Generated<ApprovalStatus>;
   unit_id: Int8;
@@ -1473,7 +1492,15 @@ export interface VAiControlState {
 }
 
 export interface Vehicle {
+  /**
+   * G6: hãng/loại xe (văn bản tự do ngắn).
+   */
+  brand: string | null;
   building_id: Int8;
+  /**
+   * G6: màu xe; bảo vệ tra cứu thấy để đối chiếu tại cổng.
+   */
+  color: string | null;
   created_at: Generated<Timestamp>;
   created_by: Int8;
   id: Generated<Int8>;
