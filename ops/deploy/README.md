@@ -175,6 +175,10 @@ nano /srv/sa/staging.env   # sửa IMAGE_OWNER; làm tương tự với prod.env
   Gemini ngay; không có khóa, hết trần, lỗi hoặc quá thời gian thì trả lời cục bộ (e5) và ghi rõ chế độ. Kill Switch luôn chặn; Quản trị HT
   có công tắc tắt khẩn (cờ `external_llm` = L0) trong trang điều khiển AI. Môi trường nào đã từng ghi L0 thì vẫn giữ L0 đến khi QTHT bật lại.
   Chỉ câu hỏi đã che dữ liệu cá nhân mới được gửi (D-022). Sửa env xong chạy lại `deploy`.
+  Nhà cung cấp đã chốt (D-179): `LLM_BASE_URL=https://api.vilao.ai/v1`, `LLM_MODEL=acc/gemini-3.8-flash` (bên bán lại, không phải
+  Google: dữ liệu qua bên thứ ba, tài khoản `acc/` có thể bị khóa; chỉ dữ liệu tổng hợp đã che). Code ghép `<LLM_BASE_URL>/chat/completions`,
+  gửi tên model nguyên văn (được phép có `/`), header `Authorization: Bearer`; không có allowlist theo tên miền Google. Khóa bị khóa hoặc trả
+  429 thì trợ lý tự quay về trả lời cục bộ. Kiểm nhanh sau deploy: trang Điều khiển AI → "Trạng thái LLM ngoài" (có khóa, lượt hôm nay).
 
 ## 5. GitHub: Environments và secret
 

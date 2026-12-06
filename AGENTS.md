@@ -66,7 +66,7 @@ PR's "Constraint delta". Do not copy this list into other files; point here.
   High/Medium finding (D-137 final sprint: no open High; a Medium outside security/PII/money may become a follow-up;
   sessions run no local test suites, CI `checks` is the test gate; e2e runs on `main` only); ASK items still stop for the user. No force push, no repo-setting changes. Closing a slice and
   real-device acceptance stay with the user.
-- **Still NOT approved** (do not implement as if decided): detailed MVP cut list (D-079 orders waves; only S20 is cut, D-117), MFA/TOTP, LLM budget cap (provider approved by D-122: Gemini; on by default for the assistant since D-178, daily call cap 200, synthetic data only, masked), Payload Approval Policy, requirement changes outside the SRS (including a FR for the kill
+- **Still NOT approved** (do not implement as if decided): detailed MVP cut list (D-079 orders waves; only S20 is cut, D-117), MFA/TOTP, LLM budget cap (provider: Gemini via the OpenAI-compatible reseller api.vilao.ai, D-179, replacing D-122's direct Google; on by default for the assistant since D-178, user-confirmed in D-179, daily call cap 200, synthetic data only, masked), Payload Approval Policy, requirement changes outside the SRS (including a FR for the kill
   switch), and every PROPOSAL / TASK-007 detail inside an ADR.
 - **Web Push APPROVED (D-135, 13/11/2026):** minimal opt-in push as the external channel of FR-NTF-05 (ticket updates, debt reminders, urgent alerts; generic text, no PII, D-022); do after the main slices and the FE round.
 - **RPO/RTO (D-098):** RPO 24h, RTO 4h: daily `pg_dump` + file folder backup, one restore
