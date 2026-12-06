@@ -15,6 +15,7 @@ import {
 import { useSession } from '../auth/session';
 import { createSessionApi } from '../auth/session-api';
 import { useUnits } from '../pay/pay-common';
+import { PrintNotices } from './PrintNotices';
 import {
   BATCH_STATUS,
   NOTICE_LABEL,
@@ -574,6 +575,7 @@ function BatchDetail({
             Trả về
           </Button>
         )}
+        {status === 'issued' && <PrintNotices api={api} batchId={batch.id} unitCode={unitCode} />}
         {status === 'approved' && can('BQL_HEAD') && (
           <Button disabled={busy || issuing} onClick={() => void issue()}>
             {batch.issue_state === 'partially_failed' ? 'Phát hành lại' : 'Phát hành'}
