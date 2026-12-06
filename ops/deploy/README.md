@@ -6,30 +6,30 @@ hai stack ứng dụng `sa-staging` và `sa-prod` (mỗi stack: `db`, `migrate`,
 Trong mỗi stack, `web` (Caddy) phục vụ SPA và chuyển `/api` sang `api`, nên **cùng origin**: cookie `__Host-`, SameSite=Lax
 và CSRF giữ nguyên như đã duyệt, không cần CORS.
 
-| Tệp | Vai trò |
-|---|---|
-| `Dockerfile` (gốc repo) | 4 target: `api` (non-root, chỉ deps production), `migrate` (vai DB + migration), `web` (Caddy + SPA), `seed` (chỉ seed online); không image nào chứa seed dev hay reset |
-| `.github/workflows/images.yml` | PR: build + `ci-smoke.sh`; tag `v*` hoặc chạy tay trên `main`: push `ghcr.io/<owner>/smart-apartment-{api,migrate,web,seed}:sha-<12>` (+ tag phiên bản) |
-| `.github/workflows/deploy.yml` | Deploy **chạy bằng tay** qua SSH: `prepare` / `deploy` / `rollback` |
-| `deploy.sh` | Phần chạy trên VPS: kiểm tệp env, cổng D-098 (prod), migrate trước up, lịch sử tag |
-| `seed-online.sh`, `compose.seed.yaml` | Seed dữ liệu tổng hợp một lần (DEP-03), chạy tay trên VPS |
-| `compose.app.yaml`, `Caddyfile.app` | Một stack ứng dụng; Caddy trong stack (HTTP nội bộ :8080, header bảo mật, cache asset) |
-| `edge/` | Edge: TLS bằng Cloudflare Origin Certificate, chỉ nhận IP Cloudflare; `tls-on.caddy` = Authenticated Origin Pulls |
-| `ci-smoke.sh` | Chỉ chạy trong CI, không chạy trên VPS |
+| Tệp                                   | Vai trò                                                                                                                                                                 |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Dockerfile` (gốc repo)               | 4 target: `api` (non-root, chỉ deps production), `migrate` (vai DB + migration), `web` (Caddy + SPA), `seed` (chỉ seed online); không image nào chứa seed dev hay reset |
+| `.github/workflows/images.yml`        | PR: build + `ci-smoke.sh`; tag `v*` hoặc chạy tay trên `main`: push `ghcr.io/<owner>/smart-apartment-{api,migrate,web,seed}:sha-<12>` (+ tag phiên bản)                 |
+| `.github/workflows/deploy.yml`        | Deploy **chạy bằng tay** qua SSH: `prepare` / `deploy` / `rollback`                                                                                                     |
+| `deploy.sh`                           | Phần chạy trên VPS: kiểm tệp env, cổng D-098 (prod), migrate trước up, lịch sử tag                                                                                      |
+| `seed-online.sh`, `compose.seed.yaml` | Seed dữ liệu tổng hợp một lần (DEP-03), chạy tay trên VPS                                                                                                               |
+| `compose.app.yaml`, `Caddyfile.app`   | Một stack ứng dụng; Caddy trong stack (HTTP nội bộ :8080, header bảo mật, cache asset)                                                                                  |
+| `edge/`                               | Edge: TLS bằng Cloudflare Origin Certificate, chỉ nhận IP Cloudflare; `tls-on.caddy` = Authenticated Origin Pulls                                                       |
+| `ci-smoke.sh`                         | Chỉ chạy trong CI, không chạy trên VPS                                                                                                                                  |
 
 ## 0. Đã chạy thử gì, chưa chạy thử gì
 
 Cập nhật 05/12/2026. Tag đang chạy trên từng môi trường: `docs/plan/STATE.md`; lịch sử trên VPS: `/srv/sa/state/<env>.history`.
 
-| Đã chạy thử | Ở đâu | Bằng chứng |
-|---|---|---|
-| Build image `api`, `migrate`, `web`; stack lên `healthy`; `caddy validate` (05/11/2026) | máy dev, Docker 27.1.1 | §0 bản trước |
-| `ci-smoke.sh`: build 4 image; `deploy.sh` prepare / deploy / rollback; seed online và các ca từ chối; cổng D-098 với sao lưu và khôi phục thử thật; edge AOP tắt/bật bằng chứng chỉ tự ký | job `images` trên PR (runner GitHub, dùng một lần) | workflow `images` |
-| VPS thật (Ubuntu 24.04): SSH chỉ bằng khóa, `sadeploy`, `/srv/sa/*`; tường lửa `ufw` + quy tắc `DOCKER-USER` cho cổng 443, còn sau khi khởi động lại | VPS, 05/12/2026 | `docs/plan/huong-dan-deploy-tu-dau.md` «Trạng thái thực tế» |
-| GitHub Environments + secret; workflow `deploy` qua SSH; kéo image từ GHCR về VPS; `prepare` và `deploy` cho staging và prod | VPS, 05/12/2026 | các lượt chạy workflow `deploy` ngày 05/12; `docs/plan/STATE.md` |
-| Trình tự lần đầu `prepare` → edge → seed online (DEP-03) → `deploy`, cả staging và prod | VPS, 05/12/2026 | `docs/plan/state-history.md` §1, `docs/plan/handoff-coordinator-0512b.md` |
-| Cổng D-098 trên prod: sao lưu trước deploy; timer `sa-backup@prod` và `sa-backup@staging` đã bật; khôi phục thử prod đạt 2 lần | VPS, 05/12/2026 | `docs/plan/handoff-coordinator-0512b.md`, log workflow `deploy` |
-| Qua Cloudflare: HTTPS, `http://` → 301, header bảo mật, `/api/v1/ready` 200 ở cả hai; 15 luồng trên staging, prod chỉ kiểm khói không đăng nhập (image `sha-ec2e4fa1114d`) | online, 05/12/2026 | `docs/reports/online-test-0512.md` |
+| Đã chạy thử                                                                                                                                                                               | Ở đâu                                              | Bằng chứng                                                                |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------- |
+| Build image `api`, `migrate`, `web`; stack lên `healthy`; `caddy validate` (05/11/2026)                                                                                                   | máy dev, Docker 27.1.1                             | §0 bản trước                                                              |
+| `ci-smoke.sh`: build 4 image; `deploy.sh` prepare / deploy / rollback; seed online và các ca từ chối; cổng D-098 với sao lưu và khôi phục thử thật; edge AOP tắt/bật bằng chứng chỉ tự ký | job `images` trên PR (runner GitHub, dùng một lần) | workflow `images`                                                         |
+| VPS thật (Ubuntu 24.04): SSH chỉ bằng khóa, `sadeploy`, `/srv/sa/*`; tường lửa `ufw` + quy tắc `DOCKER-USER` cho cổng 443, còn sau khi khởi động lại                                      | VPS, 05/12/2026                                    | `docs/plan/huong-dan-deploy-tu-dau.md` «Trạng thái thực tế»               |
+| GitHub Environments + secret; workflow `deploy` qua SSH; kéo image từ GHCR về VPS; `prepare` và `deploy` cho staging và prod                                                              | VPS, 05/12/2026                                    | các lượt chạy workflow `deploy` ngày 05/12; `docs/plan/STATE.md`          |
+| Trình tự lần đầu `prepare` → edge → seed online (DEP-03) → `deploy`, cả staging và prod                                                                                                   | VPS, 05/12/2026                                    | `docs/plan/state-history.md` §1, `docs/plan/handoff-coordinator-0512b.md` |
+| Cổng D-098 trên prod: sao lưu trước deploy; timer `sa-backup@prod` và `sa-backup@staging` đã bật; khôi phục thử prod đạt 2 lần                                                            | VPS, 05/12/2026                                    | `docs/plan/handoff-coordinator-0512b.md`, log workflow `deploy`           |
+| Qua Cloudflare: HTTPS, `http://` → 301, header bảo mật, `/api/v1/ready` 200 ở cả hai; 15 luồng trên staging, prod chỉ kiểm khói không đăng nhập (image `sha-ec2e4fa1114d`)                | online, 05/12/2026                                 | `docs/reports/online-test-0512.md`                                        |
 
 **CHƯA chạy thử, hoặc chưa có ghi nhận trong repo** (đừng coi là đạt):
 
@@ -169,11 +169,16 @@ nano /srv/sa/staging.env   # sửa IMAGE_OWNER; làm tương tự với prod.env
   Trên VPS không cài Node thì dùng image `api` đã kéo về:
   `docker run --rm --network none ghcr.io/<owner>/smart-apartment-api:<tag> node -e "console.log(require('web-push').generateVAPIDKeys())"`.
   Sau khi sửa env, chạy lại `deploy` cho môi trường đó.
-- Tùy chọn (D-173, trợ lý trò chuyện dùng LLM ngoài; mặc định tắt): `LLM_API_KEY` (khóa Gemini, mỗi môi trường một khóa, chỉ lưu
+- Trợ lý trò chuyện dùng Gemini (D-173, bật mặc định theo D-178): `LLM_API_KEY` (khóa Gemini, mỗi môi trường một khóa, chỉ lưu
   trong `/srv/sa/<env>.env` trên VPS, không đưa vào repo, workflow hay chat), `LLM_BASE_URL` và `LLM_MODEL` (để trống thì dùng endpoint
-  OpenAI-compatible của Gemini và model mặc định trong code), `LLM_DAILY_CALL_CAP` (mặc định 200 lời gọi/ngày). Có khóa vẫn chưa gọi ra
-  ngoài: chỉ Quản trị HT bật cờ `external_llm` (L1) trong trang điều khiển AI; công tắc AI toàn cục tắt thì cũng không gọi. Chỉ câu hỏi đã
-  che dữ liệu cá nhân mới được gửi (D-022). Sửa env xong chạy lại `deploy`.
+  OpenAI-compatible của Gemini và model mặc định trong code), `LLM_DAILY_CALL_CAP` (mặc định 200 lời gọi/ngày). Có khóa là trợ lý gọi
+  Gemini ngay; không có khóa, hết trần, lỗi hoặc quá thời gian thì trả lời cục bộ (e5) và ghi rõ chế độ. Kill Switch luôn chặn; Quản trị HT
+  có công tắc tắt khẩn (cờ `external_llm` = L0) trong trang điều khiển AI. Môi trường nào đã từng ghi L0 thì vẫn giữ L0 đến khi QTHT bật lại.
+  Chỉ câu hỏi đã che dữ liệu cá nhân mới được gửi (D-022). Sửa env xong chạy lại `deploy`.
+  Nhà cung cấp đã chốt (D-179): `LLM_BASE_URL=https://api.vilao.ai/v1`, `LLM_MODEL=acc/gemini-3.8-flash` (bên bán lại, không phải
+  Google: dữ liệu qua bên thứ ba, tài khoản `acc/` có thể bị khóa; chỉ dữ liệu tổng hợp đã che). Code ghép `<LLM_BASE_URL>/chat/completions`,
+  gửi tên model nguyên văn (được phép có `/`), header `Authorization: Bearer`; không có allowlist theo tên miền Google. Khóa bị khóa hoặc trả
+  429 thì trợ lý tự quay về trả lời cục bộ. Kiểm nhanh sau deploy: trang Điều khiển AI → "Trạng thái LLM ngoài" (có khóa, lượt hôm nay).
 
 ## 5. GitHub: Environments và secret
 
@@ -192,12 +197,12 @@ Thao tác (Settings → Environments), làm cho **cả** `staging` và `prod`, *
 2. Deployment branches and tags → **Selected branches and tags** → thêm quy tắc nhánh `main` (chỉ một quy tắc này).
 3. Add environment secret:
 
-| Tên | Giá trị | Lấy ở đâu |
-|---|---|---|
-| `DEPLOY_HOST` | IP VPS | §1 |
-| `DEPLOY_USER` | `sadeploy` | §1 |
-| `DEPLOY_SSH_KEY` | toàn bộ tệp khóa **riêng** `sa_deploy`, gồm dòng BEGIN và END | §2 |
-| `DEPLOY_KNOWN_HOSTS` | dòng `ssh-keyscan` đã đối chiếu vân tay | §2 |
+| Tên                  | Giá trị                                                       | Lấy ở đâu |
+| -------------------- | ------------------------------------------------------------- | --------- |
+| `DEPLOY_HOST`        | IP VPS                                                        | §1        |
+| `DEPLOY_USER`        | `sadeploy`                                                    | §1        |
+| `DEPLOY_SSH_KEY`     | toàn bộ tệp khóa **riêng** `sa_deploy`, gồm dòng BEGIN và END | §2        |
+| `DEPLOY_KNOWN_HOSTS` | dòng `ssh-keyscan` đã đối chiếu vân tay                       | §2        |
 
 4. Chỉ khi SSH không ở cổng 22: thêm environment **variable** `DEPLOY_PORT`.
 5. Không tạo repository secret trùng tên (workflow của mọi nhánh đọc được). Cất xong thì xóa tệp khóa riêng trên máy, hoặc chỉ giữ trong
@@ -261,11 +266,11 @@ sh /srv/sa/repo/ops/deploy/seed-online.sh staging --confirm-synthetic-data=stagi
 
 ## 8. Triển khai, rollback hằng ngày
 
-| `action` | Việc làm | Ghi chú |
-|---|---|---|
-| `prepare` | kéo image, bật `db`, `migrate` | chỉ cho môi trường chưa từng deploy |
-| `deploy` | kéo image, (prod: cổng D-098), **migrate trước**, `up --wait` | migrate lỗi thì bản đang chạy giữ nguyên |
-| `rollback` | đưa `api`/`web` về tag **đã từng chạy** ở môi trường đó, không migrate | migration không lùi (plan §8.4) |
+| `action`   | Việc làm                                                               | Ghi chú                                  |
+| ---------- | ---------------------------------------------------------------------- | ---------------------------------------- |
+| `prepare`  | kéo image, bật `db`, `migrate`                                         | chỉ cho môi trường chưa từng deploy      |
+| `deploy`   | kéo image, (prod: cổng D-098), **migrate trước**, `up --wait`          | migrate lỗi thì bản đang chạy giữ nguyên |
+| `rollback` | đưa `api`/`web` về tag **đã từng chạy** ở môi trường đó, không migrate | migration không lùi (plan §8.4)          |
 
 Prod luôn cần ô `confirm` đúng `prod <tag>`. Workflow chỉ nhận tag của commit nằm trên `main` (`images` cũng không publish tag `v*`
 ngoài `main`); đường tay không kiểm điều này, và tag trên GHCR chưa được ghim theo digest. Lịch sử tag: `/srv/sa/state/<env>.history`. Workflow chép script và compose từ `main` hiện tại
@@ -392,12 +397,12 @@ bật thêm công tắc Live trong ứng dụng, mỗi yêu cầu tối đa `PAY
    `SA…` và số tiền; trong SePay dùng công cụ mô phỏng giao dịch với đúng số tiền và nội dung chứa mã. Kiểm: công nợ tự gạch, biên
    nhận hiện cho cư dân, thông báo căn, audit `payment.gateway_record`. Thử thêm một giao dịch thiếu tiền: phải vào **Ngoại lệ
    chuyển khoản QR** của Kế toán. Quản trị HT xem trạng thái webhook ở **Cổng thanh toán QR** (dòng "Xác thực webhook").
-**Căn demo cho Live (seed online, D-166):** seed online (§7) tạo sẵn kỳ `2026-10` (26/09–25/10/2026) với **một** thông báo phí đã
-phát hành cho căn `A-0101` của cư dân `cudan.demo@example.test`: khoản thu thủ công **20.000 đ**, hạn 05/11/2026 (dưới trần 50.000 đ).
-FR-PAY-19 lấy toàn bộ nợ đến hạn của kỳ được chọn, nên căn đã có hóa đơn tháng thường vượt trần (422 `LIVE_AMOUNT_OVER_CAP`); khi demo Live,
-cư dân chọn **kỳ 2026-10** trong **Thanh toán bằng QR**, mã chỉ gồm 20.000 đ đó. Kế toán đừng tạo lại kỳ `2026-10` (đã có). Seed dev/CI
-và e2e không có khoản này. Môi trường đã seed trước bản này thì không có căn demo (seed online chỉ chạy một lần): dùng sandbox hoặc
-tạo khoản nhỏ bằng luồng phí thường.
+   **Căn demo cho Live (seed online, D-166):** seed online (§7) tạo sẵn kỳ `2026-10` (26/09–25/10/2026) với **một** thông báo phí đã
+   phát hành cho căn `A-0101` của cư dân `cudan.demo@example.test`: khoản thu thủ công **20.000 đ**, hạn 05/11/2026 (dưới trần 50.000 đ).
+   FR-PAY-19 lấy toàn bộ nợ đến hạn của kỳ được chọn, nên căn đã có hóa đơn tháng thường vượt trần (422 `LIVE_AMOUNT_OVER_CAP`); khi demo Live,
+   cư dân chọn **kỳ 2026-10** trong **Thanh toán bằng QR**, mã chỉ gồm 20.000 đ đó. Kế toán đừng tạo lại kỳ `2026-10` (đã có). Seed dev/CI
+   và e2e không có khoản này. Môi trường đã seed trước bản này thì không có căn demo (seed online chỉ chạy một lần): dùng sandbox hoặc
+   tạo khoản nhỏ bằng luồng phí thường.
 
 7. Live trên prod (chỉ khi người dùng quyết định, tiền thật): đổi `PAYMENT_PROVIDER=sepay_live`, deploy; Quản trị HT bật **Bật thanh
    toán thật (demo)** kèm lý do (có audit). Quét VietQR bằng app ngân hàng thật, chuyển khoản nhỏ (ví dụ 2.000 đ), kiểm như bước 6,

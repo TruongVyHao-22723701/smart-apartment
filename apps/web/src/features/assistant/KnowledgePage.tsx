@@ -15,6 +15,7 @@ import {
 } from '../../ui';
 import { useSession } from '../auth/session';
 import { createSessionApi } from '../auth/session-api';
+import { INTENT_NAMES, type Intent } from './intentNames';
 
 type Item = components['schemas']['KnowledgeDto'];
 type QueueItem = components['schemas']['QueueItemDto'];
@@ -58,6 +59,7 @@ function Knowledge() {
   const [message, setMessage] = useState('');
   const [missing, setMissing] = useState(false);
   const saving = useRef(false);
+  const [labels, setLabels] = useState<Record<string, Intent>>({});
 
   const load = useCallback(async () => {
     setState({ kind: 'loading' });
@@ -123,6 +125,21 @@ function Knowledge() {
     } finally {
       saving.current = false;
       setPending(false);
+    }
+  }
+
+  async function correctIntent(q: QueueItem) {
+    const label = labels[q.message_id] ?? q.intent ?? 'rule_question';
+    setProblem(null);
+    try {
+      await api.client.POST('/assistant/feedback-queue/{id}/intent', {
+        params: { path: { id: q.message_id } },
+        body: { label },
+      });
+      setMessage('Đã lưu nhãn ý định. Trợ lý dùng ngay cho câu tương tự.');
+      await load();
+    } catch (err) {
+      setProblem(problemOf(err, 'POST'));
     }
   }
 
@@ -234,6 +251,39 @@ function Knowledge() {
                       <span className="font-semibold">Trợ lý đã trả lời: </span>
                       {q.answer}
                     </p>
+                    <p className="text-sm">
+                      <span className="font-semibold">Ý định mô hình hiểu: </span>
+                      {q.intent ? INTENT_NAMES[q.intent] : 'Không rõ'}
+                      {q.corrected_intent ? (
+                        <>
+                          {' '}
+                          →{' '}
+                          <StatusBadge tone="success">
+                            {INTENT_NAMES[q.corrected_intent]}
+                          </StatusBadge>
+                        </>
+                      ) : null}
+                    </p>
+                    {q.corrected_intent ? null : (
+                      <div className="flex flex-wrap items-end gap-2">
+                        <SelectField
+                          label="Ý định đúng"
+                          value={labels[q.message_id] ?? q.intent ?? 'rule_question'}
+                          onChange={(e) =>
+                            setLabels({ ...labels, [q.message_id]: e.target.value as Intent })
+                          }
+                        >
+                          {(Object.keys(INTENT_NAMES) as Intent[]).map((l) => (
+                            <option key={l} value={l}>
+                              {INTENT_NAMES[l]}
+                            </option>
+                          ))}
+                        </SelectField>
+                        <Button variant="secondary" onClick={() => void correctIntent(q)}>
+                          Lưu nhãn ý định
+                        </Button>
+                      </div>
+                    )}
                     <Button
                       onClick={() =>
                         openDraft({

@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useSession } from '../auth/session';
-import { ASSISTANT_METRICS, isNotRun, type AssistantMetrics } from './assistantMetrics';
+import { AssistantEvaluation, IntentEvaluation, IntentRetrainPanel } from './AssistantEvaluation';
+import { ASSISTANT_METRICS } from './assistantMetrics';
+import { INTENT_METRICS } from './intentMetrics';
 import { METRICS, type Binary, type Metrics, type Scored } from './metrics';
 import { RetrainPanel } from './RetrainPanel';
 
@@ -238,57 +240,6 @@ function BeforeAfter({ metrics }: { metrics: Metrics }) {
   );
 }
 
-export function AssistantEvaluation({ metrics }: { metrics: AssistantMetrics | null }) {
-  if (!metrics) return null;
-  const rows = Object.entries(metrics.systems);
-  return (
-    <section aria-labelledby="me-assistant" className="space-y-2">
-      <h2 id="me-assistant" className="text-2xl">
-        Trợ lý trò chuyện: truy xuất tri thức
-      </h2>
-      <p className="text-sm text-muted">
-        {metrics.meta.corpus_entries} mục tri thức × {metrics.meta.paraphrases_per_entry} cách diễn
-        đạt và {metrics.meta.refusal_cases} câu phải từ chối. {metrics.meta.warning}
-      </p>
-      <table className="w-full text-sm" aria-label="Truy xuất của trợ lý">
-        <thead>
-          <tr>
-            <Th>Cách truy xuất</Th>
-            <Th>Recall@1</Th>
-            <Th>Recall@5</Th>
-            <Th>MRR</Th>
-            <Th>Trả lời được</Th>
-            <Th>Đúng nguồn</Th>
-            <Th>Từ chối đúng</Th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(([k, s]) =>
-            isNotRun(s) ? (
-              <tr key={k} className="border-t border-line">
-                <td className="px-2 py-1">{s.label}</td>
-                <td colSpan={6} className="px-2 py-1 text-muted">
-                  NOT RUN: {s.reason}
-                </td>
-              </tr>
-            ) : (
-              <tr key={k} className="border-t border-line">
-                <td className="px-2 py-1">{s.label}</td>
-                <td className="px-2 py-1 tabular-nums">{pct(s.recall_at_1)}</td>
-                <td className="px-2 py-1 tabular-nums">{pct(s.recall_at_5)}</td>
-                <td className="px-2 py-1 tabular-nums font-semibold">{pct(s.mrr)}</td>
-                <td className="px-2 py-1 tabular-nums">{pct(s.answer_coverage)}</td>
-                <td className="px-2 py-1 tabular-nums">{pct(s.source_accuracy)}</td>
-                <td className="px-2 py-1 tabular-nums">{pct(s.refusal_accuracy)}</td>
-              </tr>
-            ),
-          )}
-        </tbody>
-      </table>
-    </section>
-  );
-}
-
 export function ModelEvaluation({ metrics }: { metrics: Metrics | null }) {
   const categories = metrics ? Object.entries(metrics.category) : [];
   const [picked, setPicked] = useState('');
@@ -421,6 +372,7 @@ export function ModelEvaluation({ metrics }: { metrics: Metrics | null }) {
         />
       </section>
       <AssistantEvaluation metrics={ASSISTANT_METRICS} />
+      <IntentEvaluation metrics={INTENT_METRICS} />
     </div>
   );
 }
@@ -441,6 +393,7 @@ export function ModelEvalPage() {
       {allowed ? (
         <>
           <ModelEvaluation metrics={METRICS} />
+          {user?.roles.some((r) => r.role_code === 'SYSADMIN') ? <IntentRetrainPanel /> : null}
           <RetrainPanel />
         </>
       ) : (

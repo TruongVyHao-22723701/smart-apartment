@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsBoolean, IsIn, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import { INTENT_LABELS, type IntentLabel } from './intent/labels';
 
 const ID = /^[1-9]\d{0,17}$/;
 export const KNOWLEDGE_KINDS = ['rule', 'fee', 'faq'] as const;
@@ -141,6 +142,20 @@ export class QueueItemDto {
   @ApiProperty() answer!: string;
   @ApiProperty({ enum: ['answered', 'refused'] }) outcome!: string;
   @ApiProperty({ format: 'date-time' }) feedback_at!: string;
+  @ApiProperty({
+    enum: INTENT_LABELS,
+    nullable: true,
+    type: String,
+    description: 'Nhãn ý định mô hình đã đoán (D-178)',
+  })
+  intent!: string | null;
+  @ApiProperty({
+    enum: INTENT_LABELS,
+    nullable: true,
+    type: String,
+    description: 'Nhãn đúng BQL/CSKH đã sửa; null = chưa sửa',
+  })
+  corrected_intent!: string | null;
 }
 export class QueueListDto {
   @ApiProperty({ type: [QueueItemDto] }) items!: QueueItemDto[];
@@ -154,4 +169,45 @@ export class LlmStatusDto {
   @ApiProperty() model!: string;
   @ApiProperty() used_today!: number;
   @ApiProperty() daily_cap!: number;
+}
+
+// ------------------------------------------------------------------ intent learning (D-178 step C)
+export class CorrectIntentDto {
+  @ApiProperty({ enum: INTENT_LABELS })
+  @IsIn(INTENT_LABELS)
+  label!: IntentLabel;
+}
+export class IntentCorrectionDto {
+  @ApiProperty() message_id!: string;
+  @ApiProperty({ enum: INTENT_LABELS }) label!: string;
+}
+export class IntentScoreDto {
+  @ApiProperty() accuracy!: number;
+  @ApiProperty() macro_f1!: number;
+}
+export class IntentModelDto {
+  @ApiProperty({
+    enum: ['shipped', 'retrained'],
+    description: 'Trọng số đi kèm bản phát hành hay đã huấn luyện lại',
+  })
+  source!: 'shipped' | 'retrained';
+  @ApiProperty({ format: 'date-time', nullable: true, type: String }) trained_at!: string | null;
+  @ApiProperty({
+    nullable: true,
+    type: Number,
+    description: 'Số câu huấn luyện (kể cả bản bỏ dấu và mẫu đã sửa)',
+  })
+  train_n!: number | null;
+  @ApiProperty({ description: 'Số mẫu đã sửa đang dùng (kNN)' }) examples_n!: number;
+  @ApiProperty({
+    nullable: true,
+    type: Number,
+    description: 'Số mẫu đã sửa trong lần huấn luyện gần nhất',
+  })
+  examples_used!: number | null;
+  @ApiProperty({ description: 'Số câu kiểm thử tổng hợp' }) test_n!: number;
+  @ApiProperty({ type: IntentScoreDto, nullable: true }) before!: IntentScoreDto | null;
+  @ApiProperty({ type: IntentScoreDto, nullable: true }) after!: IntentScoreDto | null;
+  @ApiProperty({ enum: ['idle', 'training', 'failed'] }) status!: 'idle' | 'training' | 'failed';
+  @ApiProperty({ nullable: true, type: String }) error!: string | null;
 }

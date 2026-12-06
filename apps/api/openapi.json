@@ -2849,6 +2849,221 @@
         ]
       }
     },
+    "/assistant/feedback-queue/{id}/intent": {
+      "post": {
+        "operationId": "AssistantController_correctIntent",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectIntentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntentCorrectionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sửa nhãn ý định của một câu bị 👎 (câu đã che dữ liệu cá nhân); bộ phân loại dùng ngay (kNN)",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/ai/intent-model": {
+      "get": {
+        "operationId": "AssistantController_intentModel",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntentModelDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Bộ phân loại ý định: trọng số đang dùng, số mẫu đã sửa, accuracy trước/sau",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/ai/intent-model/retrain": {
+      "post": {
+        "operationId": "AssistantController_retrainIntent",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntentModelDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Huấn luyện lại bộ phân loại ý định trong tiến trình (câu tổng hợp + mẫu đã sửa); chạy nền",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
     "/ai/llm-status": {
       "get": {
         "operationId": "AssistantController_llmStatus",
@@ -22840,7 +23055,7 @@
           },
           "value": {
             "type": "string",
-            "description": "on/off cho cờ; L0 (tắt) hoặc L1 (bật LLM ngoài, D-173) cho external_llm",
+            "description": "on/off cho cờ; L1 (LLM ngoài bật, mặc định D-178) hoặc L0 (QTHT tắt khẩn) cho external_llm",
             "maxLength": 100
           }
         },
@@ -23820,6 +24035,36 @@
           "feedback_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "intent": {
+            "type": "string",
+            "enum": [
+              "rule_question",
+              "my_debt",
+              "my_tickets",
+              "my_fees",
+              "legal",
+              "other_people",
+              "out_of_scope",
+              "smalltalk"
+            ],
+            "nullable": true,
+            "description": "Nhãn ý định mô hình đã đoán (D-178)"
+          },
+          "corrected_intent": {
+            "type": "string",
+            "enum": [
+              "rule_question",
+              "my_debt",
+              "my_tickets",
+              "my_fees",
+              "legal",
+              "other_people",
+              "out_of_scope",
+              "smalltalk"
+            ],
+            "nullable": true,
+            "description": "Nhãn đúng BQL/CSKH đã sửa; null = chưa sửa"
           }
         },
         "required": [
@@ -23827,7 +24072,9 @@
           "question",
           "answer",
           "outcome",
-          "feedback_at"
+          "feedback_at",
+          "intent",
+          "corrected_intent"
         ]
       },
       "QueueListDto": {
@@ -23869,6 +24116,145 @@
           "kind",
           "title",
           "body"
+        ]
+      },
+      "CorrectIntentDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "enum": [
+              "rule_question",
+              "my_debt",
+              "my_tickets",
+              "my_fees",
+              "legal",
+              "other_people",
+              "out_of_scope",
+              "smalltalk"
+            ]
+          }
+        },
+        "required": [
+          "label"
+        ]
+      },
+      "IntentCorrectionDto": {
+        "type": "object",
+        "properties": {
+          "message_id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string",
+            "enum": [
+              "rule_question",
+              "my_debt",
+              "my_tickets",
+              "my_fees",
+              "legal",
+              "other_people",
+              "out_of_scope",
+              "smalltalk"
+            ]
+          }
+        },
+        "required": [
+          "message_id",
+          "label"
+        ]
+      },
+      "IntentScoreDto": {
+        "type": "object",
+        "properties": {
+          "accuracy": {
+            "type": "number"
+          },
+          "macro_f1": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "accuracy",
+          "macro_f1"
+        ]
+      },
+      "IntentModelDto": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "shipped",
+              "retrained"
+            ],
+            "description": "Trọng số đi kèm bản phát hành hay đã huấn luyện lại"
+          },
+          "trained_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "train_n": {
+            "type": "number",
+            "nullable": true,
+            "description": "Số câu huấn luyện (kể cả bản bỏ dấu và mẫu đã sửa)"
+          },
+          "examples_n": {
+            "type": "number",
+            "description": "Số mẫu đã sửa đang dùng (kNN)"
+          },
+          "examples_used": {
+            "type": "number",
+            "nullable": true,
+            "description": "Số mẫu đã sửa trong lần huấn luyện gần nhất"
+          },
+          "test_n": {
+            "type": "number",
+            "description": "Số câu kiểm thử tổng hợp"
+          },
+          "before": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IntentScoreDto"
+              }
+            ]
+          },
+          "after": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IntentScoreDto"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "idle",
+              "training",
+              "failed"
+            ]
+          },
+          "error": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "source",
+          "trained_at",
+          "train_n",
+          "examples_n",
+          "examples_used",
+          "test_n",
+          "before",
+          "after",
+          "status",
+          "error"
         ]
       },
       "LlmStatusDto": {

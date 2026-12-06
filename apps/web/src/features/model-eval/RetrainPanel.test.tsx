@@ -31,7 +31,7 @@ afterEach(cleanup);
 it('runs a retrain and shows the before/after accuracy', async () => {
   mock.post.mockResolvedValue({ data: run });
   render(<RetrainPanel />);
-  fireEvent.click(screen.getByRole('button', { name: 'Học lại' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Học lại phân loại phản ánh' }));
   await screen.findByText('Đã học lại từ 12 lần sửa.');
   expect(screen.getByText('50.0%')).toBeTruthy();
   expect(screen.getByText('75.0%')).toBeTruthy();
@@ -41,7 +41,7 @@ it('runs a retrain and shows the before/after accuracy', async () => {
 it('shows the refusal when the AI is stopped', async () => {
   mock.post.mockResolvedValue({ error: { title: 'Trợ lý AI đang dừng hoặc tắt: không học lại' } });
   render(<RetrainPanel />);
-  fireEvent.click(screen.getByRole('button', { name: 'Học lại' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Học lại phân loại phản ánh' }));
   await screen.findByText('Trợ lý AI đang dừng hoặc tắt: không học lại');
 });
 

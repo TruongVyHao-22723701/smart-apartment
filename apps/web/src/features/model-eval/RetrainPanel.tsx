@@ -33,9 +33,9 @@ export function RetrainPanel() {
   if (!admin) return null;
   const last = runs[0];
   return (
-    <section aria-labelledby="me-retrain" className="space-y-3">
-      <h2 id="me-retrain" className="text-2xl">
-        Học lại từ lần sửa của CSKH
+    <section aria-labelledby="me-ticket-retrain" className="space-y-3">
+      <h2 id="me-ticket-retrain" className="text-2xl">
+        Học lại phân loại phản ánh từ lần sửa của CSKH
       </h2>
       <p className="text-muted">
         Mỗi lần CSKH sửa nhóm phản ánh được lưu (đã che thông tin cá nhân). Học lại = nạp lại các
@@ -65,7 +65,7 @@ export function RetrainPanel() {
             .finally(() => setBusy(false));
         }}
       >
-        {busy ? 'Đang học lại…' : 'Học lại'}
+        {busy ? 'Đang học lại…' : 'Học lại phân loại phản ánh'}
       </button>
       <p role="status">{message}</p>
       {last && (
