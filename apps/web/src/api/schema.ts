@@ -5795,7 +5795,7 @@ export interface components {
             credit_vnd: number;
             /** @description Phần còn nợ đã quá hạn */
             overdue_vnd: number;
-            /** @description Chỉ cho cư dân (LC-05, D-178): tổng nợ còn của căn ở các kỳ ngoài thời gian người này ở. Chỉ một con số, không chi tiết, không danh tính hộ trước. Tiền trả vẫn phân bổ nợ cũ trước (FR-PAY-02) */
+            /** @description Chỉ cho cư dân (LC-05, D-180): tổng nợ còn của căn ở các kỳ ngoài thời gian người này ở. Chỉ một con số, không chi tiết, không danh tính hộ trước. Tiền trả vẫn phân bổ nợ cũ trước (FR-PAY-02) */
             prior_vnd?: number;
         };
         UnitDebtResidencyDto: {
