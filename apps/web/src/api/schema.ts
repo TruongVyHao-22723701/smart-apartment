@@ -679,6 +679,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ai/incident-center/clusters/{id}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Giải thích sự cố gộp bằng ngôn ngữ thường (gọi khi bấm nút; chỉ gửi số liệu tổng hợp cho LLM, lỗi thì dùng câu cục bộ) */
+        get: operations["IncidentCenterController_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ai/triage/retrain": {
         parameters: {
             query?: never;
@@ -3988,6 +4005,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ai/water-forecast/explain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Giải thích một căn bị đánh dấu "cần kiểm tra" (gọi khi bấm nút; chỉ gửi số m³, z cho LLM, lỗi thì dùng lý do cục bộ) */
+        post: operations["WaterForecastController_explain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/jobs/{id}": {
         parameters: {
             query?: never;
@@ -4638,6 +4672,16 @@ export interface components {
             /** @enum {string} */
             status: "open" | "resolved" | "dismissed";
             active_tickets: number;
+        };
+        AiExplanationDto: {
+            text: string;
+            /** @enum {string} */
+            explanation_source: "llm" | "local";
+            /**
+             * @description Vì sao dùng câu cục bộ (null khi LLM trả lời)
+             * @enum {string|null}
+             */
+            local_reason: "off" | "no_key" | "cap" | "error" | "unsafe" | null;
         };
         RetrainRunDto: {
             id: string;
@@ -7631,6 +7675,14 @@ export interface components {
             model: components["schemas"]["WaterForecastModelDto"];
             items: components["schemas"]["WaterForecastUnitDto"][];
         };
+        WaterExplainBody: {
+            /** @description Tòa trong phạm vi được xem */
+            building_id: string;
+            /** @description Kỳ YYYY-MM đã khóa; mặc định kỳ mới nhất */
+            period_code?: string;
+            /** @description Căn đang bị đánh dấu cần kiểm tra trong kỳ */
+            unit_id: string;
+        };
         JobChildrenDto: {
             total: number;
             active: number;
@@ -10363,6 +10415,54 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClusterActionDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    IncidentCenterController_summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiExplanationDto"];
                 };
             };
             /** @description Lỗi (application/problem+json, api-contract §3) */
@@ -24222,6 +24322,65 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WaterForecastDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    WaterForecastController_explain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WaterExplainBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiExplanationDto"];
                 };
             };
             /** @description Lỗi (application/problem+json, api-contract §3) */

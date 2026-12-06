@@ -53,7 +53,10 @@ export function AiExplain({
         </p>
       )}
       {result && (
-        <div role="status" className="rounded-control border border-line bg-canvas px-3 py-2 text-sm">
+        <div
+          role="status"
+          className="rounded-control border border-line bg-canvas px-3 py-2 text-sm"
+        >
           <p className="text-xs text-muted">
             {result.explanation_source === 'llm'
               ? 'AI viết từ số liệu tổng hợp (không gửi tên, mã căn hay nội dung phản ánh) · cần người kiểm lại'
