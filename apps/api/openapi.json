@@ -21779,6 +21779,87 @@
         ]
       }
     },
+    "/ai/water-forecast": {
+      "get": {
+        "operationId": "WaterForecastController_get",
+        "parameters": [
+          {
+            "name": "building_id",
+            "required": true,
+            "in": "query",
+            "description": "Tòa trong phạm vi được xem",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "period_code",
+            "required": false,
+            "in": "query",
+            "description": "Kỳ YYYY-MM đã khóa; mặc định kỳ mới nhất",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaterForecastDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Dự báo tiêu thụ nước và mức lệch từng căn của một tòa (mô hình học, cạnh luật A3)",
+        "tags": [
+          "ai-water-forecast"
+        ]
+      }
+    },
     "/jobs/{id}": {
       "get": {
         "operationId": "JobsController_get",
@@ -33136,6 +33217,169 @@
           "columns",
           "rows",
           "totals"
+        ]
+      },
+      "WaterForecastModelDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "z_threshold": {
+            "type": "number",
+            "description": "Ngưỡng |z| để gắn \"cần kiểm tra\" (mặc định)"
+          },
+          "trained_on": {
+            "type": "string",
+            "description": "Dữ liệu huấn luyện (thật, công khai)"
+          },
+          "attribution": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "version",
+          "z_threshold",
+          "trained_on",
+          "attribution"
+        ]
+      },
+      "WaterForecastUnitDto": {
+        "type": "object",
+        "properties": {
+          "unit_id": {
+            "type": "string"
+          },
+          "actual_m3": {
+            "type": "number",
+            "nullable": true
+          },
+          "forecast_m3": {
+            "type": "number",
+            "nullable": true
+          },
+          "low_m3": {
+            "type": "number",
+            "nullable": true
+          },
+          "high_m3": {
+            "type": "number",
+            "nullable": true
+          },
+          "z": {
+            "type": "number",
+            "nullable": true,
+            "description": "Phần dư chuẩn hóa; dương = dùng nhiều hơn dự báo"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "high",
+              "low",
+              "normal",
+              "insufficient_history",
+              "no_reading",
+              "irregular"
+            ]
+          },
+          "a3_rules": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "zero_streak",
+                "jump",
+                "zscore",
+                "master_loss"
+              ]
+            }
+          },
+          "check": {
+            "type": "boolean",
+            "description": "Mô hình hoặc luật A3 gắn \"cần kiểm tra\" (không phải kết luận rò rỉ)"
+          },
+          "building_shift_pct": {
+            "type": "number",
+            "nullable": true
+          },
+          "next_forecast_m3": {
+            "type": "number",
+            "nullable": true,
+            "description": "Dự báo kỳ kế tiếp"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "nullable": true
+            },
+            "description": "Tối đa 12 kỳ gần nhất (m³), null = không có"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "unit_id",
+          "actual_m3",
+          "forecast_m3",
+          "low_m3",
+          "high_m3",
+          "z",
+          "status",
+          "a3_rules",
+          "check",
+          "building_shift_pct",
+          "next_forecast_m3",
+          "history",
+          "reasons"
+        ]
+      },
+      "WaterForecastDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "stopped",
+              "disabled"
+            ]
+          },
+          "building_id": {
+            "type": "string"
+          },
+          "period_code": {
+            "type": "string",
+            "nullable": true
+          },
+          "label": {
+            "type": "string"
+          },
+          "model": {
+            "$ref": "#/components/schemas/WaterForecastModelDto"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WaterForecastUnitDto"
+            }
+          }
+        },
+        "required": [
+          "status",
+          "building_id",
+          "period_code",
+          "label",
+          "model",
+          "items"
         ]
       },
       "JobChildrenDto": {

@@ -3,20 +3,24 @@ import { type Actor, PolicyEnforcer } from '../../../auth';
 import { AppError, AuditService, Clock, TxRunner } from '../../../platform';
 import { TICKET_ACTIONS, TICKET_OBJECT_TYPE, TicketHooks, TicketService } from '../../tkt';
 import { AiRunGate } from '../control';
-import { EmbeddingPort, EmbeddingUnavailableError, cosine } from '../embedding';
+import { EmbeddingPort, EmbeddingUnavailableError } from '../embedding';
 import { AiGateway, AiUsageLogger } from '../gateway';
 import type { CategoryPreviewDto, TicketTriageDto } from './triage.dto';
 import { E5_WEIGHTS } from './e5-lr-weights';
 import {
   type CategoryPrediction,
   type Example,
+  categoryProbabilities,
   duplicateScore,
   maskPii,
+  pairFeatures,
   predictCategory,
 } from './semantic';
+import { type PairSide } from './pair';
+import { tfidfRow } from './tfidf';
 
 const TRIAGE_ACTION = `${TICKET_OBJECT_TYPE}.triage`;
-const MODEL_NAME = 'e5-small-lr-knn';
+const MODEL_NAME = 'e5-tfidf-lr-knn';
 /** PROPOSAL placeholder: below this the preview shows no single guess (the resident still picks from the list). */
 export const MIN_CONFIDENCE = 0.4;
 const MAX_DUPLICATES = 3;
@@ -68,7 +72,7 @@ export class SemanticTriageService implements OnModuleInit {
     const t0 = performance.now();
     const x = await this.embedOne(text);
     if (!x) return none;
-    const p = predictCategory(E5_WEIGHTS, x, await this.examples());
+    const p = predictCategory(E5_WEIGHTS, x, text, await this.examples());
     await this.usage.record({
       feature: 'a1',
       branch: 'local',
@@ -111,13 +115,21 @@ export class SemanticTriageService implements OnModuleInit {
     if (!facts.open || !(await this.runnable(actor))) return empty;
     const x = await this.ticketVector(id, facts.description);
     if (!x) return empty;
-    const p = predictCategory(E5_WEIGHTS, x, await this.examples());
+    const p = predictCategory(E5_WEIGHTS, x, facts.description, await this.examples());
     const cands = await this.tickets.openForDuplicates(facts.buildingId, id);
     const scored: TicketTriageDto['duplicates'] = [];
+    const self = this.pairSide(facts.description, x);
     for (const c of cands) {
       const cx = await this.ticketVector(c.id, c.description);
       if (!cx) continue;
-      const s = duplicateScore(E5_WEIGHTS, cosine(x, cx), facts.description, c.description);
+      const gapHours = Math.abs(c.createdAt.getTime() - facts.createdAt.getTime()) / 3_600_000;
+      const features = pairFeatures(
+        E5_WEIGHTS.duplicate,
+        self,
+        this.pairSide(c.description, cx),
+        gapHours,
+      );
+      const s = duplicateScore(E5_WEIGHTS.duplicate, features);
       if (s.duplicate) {
         scored.push({
           ticket_id: c.id,
@@ -165,6 +177,7 @@ export class SemanticTriageService implements OnModuleInit {
     const predicted: CategoryPrediction = predictCategory(
       E5_WEIGHTS,
       x,
+      masked,
       memory.filter((m) => m.ticketId !== ticketId),
     );
     if (predicted.category === category) return;
@@ -239,7 +252,7 @@ export class SemanticTriageService implements OnModuleInit {
     if (stored && stored.model_version === version) return vecOf(stored.embedding);
     const x = await this.embedOne(description);
     if (!x) return undefined;
-    const p = predictCategory(E5_WEIGHTS, x, []);
+    const p = predictCategory(E5_WEIGHTS, x, description, []);
     const values = {
       model_version: version,
       embedding: JSON.stringify(Array.from(x, (v) => Math.round(v * 1e6) / 1e6)),
@@ -254,6 +267,16 @@ export class SemanticTriageService implements OnModuleInit {
         .execute(),
     );
     return x;
+  }
+
+  /** What the pair classifier needs about one report (category probabilities without kNN, TF-IDF row, e5 vector). */
+  private pairSide(text: string, vector: Float32Array): PairSide {
+    return {
+      text,
+      vector,
+      probs: categoryProbabilities(E5_WEIGHTS, vector, text),
+      tfidf: tfidfRow(E5_WEIGHTS.category.tfidf, text),
+    };
   }
 
   private async examples(): Promise<Example[]> {

@@ -3766,6 +3766,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ai/water-forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dự báo tiêu thụ nước và mức lệch từng căn của một tòa (mô hình học, cạnh luật A3) */
+        get: operations["WaterForecastController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/jobs/{id}": {
         parameters: {
             query?: never;
@@ -7100,6 +7117,44 @@ export interface components {
             totals: {
                 [key: string]: number;
             };
+        };
+        WaterForecastModelDto: {
+            name: string;
+            version: string;
+            /** @description Ngưỡng |z| để gắn "cần kiểm tra" (mặc định) */
+            z_threshold: number;
+            /** @description Dữ liệu huấn luyện (thật, công khai) */
+            trained_on: string;
+            attribution: string;
+        };
+        WaterForecastUnitDto: {
+            unit_id: string;
+            actual_m3: number | null;
+            forecast_m3: number | null;
+            low_m3: number | null;
+            high_m3: number | null;
+            /** @description Phần dư chuẩn hóa; dương = dùng nhiều hơn dự báo */
+            z: number | null;
+            /** @enum {string} */
+            status: "high" | "low" | "normal" | "insufficient_history" | "no_reading" | "irregular";
+            a3_rules: ("zero_streak" | "jump" | "zscore" | "master_loss")[];
+            /** @description Mô hình hoặc luật A3 gắn "cần kiểm tra" (không phải kết luận rò rỉ) */
+            check: boolean;
+            building_shift_pct: number | null;
+            /** @description Dự báo kỳ kế tiếp */
+            next_forecast_m3: number | null;
+            /** @description Tối đa 12 kỳ gần nhất (m³), null = không có */
+            history: (number | null)[];
+            reasons: string[];
+        };
+        WaterForecastDto: {
+            /** @enum {string} */
+            status: "ok" | "stopped" | "disabled";
+            building_id: string;
+            period_code: string | null;
+            label: string;
+            model: components["schemas"]["WaterForecastModelDto"];
+            items: components["schemas"]["WaterForecastUnitDto"][];
         };
         JobChildrenDto: {
             total: number;
@@ -22904,6 +22959,66 @@ export interface operations {
                 };
                 content: {
                     "text/csv": string;
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    WaterForecastController_get: {
+        parameters: {
+            query: {
+                /** @description Tòa trong phạm vi được xem */
+                building_id: string;
+                /** @description Kỳ YYYY-MM đã khóa; mặc định kỳ mới nhất */
+                period_code?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaterForecastDto"];
                 };
             };
             /** @description Lỗi (application/problem+json, api-contract §3) */

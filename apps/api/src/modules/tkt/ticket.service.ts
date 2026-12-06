@@ -87,6 +87,8 @@ export interface TriageFacts {
   ticketId: string;
   buildingId: string;
   description: string;
+  /** When the ticket was filed (the duplicate classifier uses the time between two reports). */
+  createdAt: Date;
   /** false once the ticket is closed (no new suggestion is generated). */
   open: boolean;
   emergency: boolean;
@@ -1456,6 +1458,7 @@ export class TicketService {
           'id',
           'building_id',
           'description',
+          'created_at',
           'status',
           'priority',
           'priority_selected',
@@ -1469,6 +1472,7 @@ export class TicketService {
         ticketId: row.id,
         buildingId: row.building_id,
         description: row.description,
+        createdAt: row.created_at,
         open: row.status !== 'closed',
         emergency:
           row.incident_id !== null ||
