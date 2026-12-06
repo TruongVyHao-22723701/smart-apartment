@@ -69,3 +69,7 @@ CÒN LẠI (theo thứ tự):
 ## Tiến độ phiên B4 (06/12, worktree cool-chaum-8dc8a8, nhánh cục bộ `claude/cool-chaum-8dc8a8`, push `git push origin HEAD:claude/gvhd-assistant`)
 XONG: việc (1) phần tích hợp: `apps/api/test/ai/assistant.test.ts` (10/10 qua trên DB cổng 5702; chạy: `set -a; . ../../.env; cd apps/api; npx vitest run test/ai/assistant.test.ts`; `.env` chép từ `gvhd-b2-24e64c`, đã `npm ci` + `db:reset`). Lưu ý: guard chặn câu có SĐT/email/mã căn (`hasIdentifier`, `@`) trước khi gọi LLM; chỉ tên riêng mới đi qua masker.
 CÒN LẠI: (1) unit test `masker`, `bm25`, `hybrid-index`, `guard` (đặt cạnh nguồn trong `modules/ai/assistant/**`, chạy bằng `npx vitest run --config src/modules/ai/kb/vitest.config.mts <tệp>` hoặc mẫu `kb/vitest.config.mts`), rồi (2)…(6) như mục B3 ở trên (không đổi).
+
+## Tiến độ phiên B5 (06/12, nhánh `claude/gvhd-assistant-final`, PR #285)
+XONG: bộ thử 150 câu chạy được (`test/ai/assistant-eval.*`, timeout 180 s), số liệu `ml/out/assistant-metrics.json` + bản sao web, phần "Trợ lý trò chuyện" trên trang Đánh giá mô hình; biến `LLM_*` trong `compose.app.yaml`, README §4, `.env.example`; D-173; lint/typecheck/authz/test liên quan xanh; sync:main (giữ cả AiAssistantModule và AiTriageModule); PR #285 mở. Đang chờ CI `checks` và review opus.
+CÒN: sửa High/Medium của opus nếu có; coordinator merge. e5 và LLM thật là NOT RUN (cần tệp model / khóa). Kiểm lại tên model mặc định Gemini khi có khóa.
