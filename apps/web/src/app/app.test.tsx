@@ -325,7 +325,9 @@ describe('login and role shells (T08-L0A-10)', () => {
       'fetch',
       vi.fn(async (request: Request) => {
         if (request.method === 'GET') {
-          if (++reads === 2) document.cookie = '__Host-sa_csrf=synthetic-refreshed; Path=/; Secure';
+          // The home page reads its figures too; only the session reads are counted here.
+          if (pathname(request).endsWith('/auth/me') && ++reads === 2)
+            document.cookie = '__Host-sa_csrf=synthetic-refreshed; Path=/; Secure';
           return json(me());
         }
         tokens.push(request.headers.get('X-CSRF-Token'));

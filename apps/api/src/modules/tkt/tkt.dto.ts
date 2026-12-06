@@ -413,6 +413,11 @@ export class TicketReportDto {
   @ApiProperty({ type: [CountByDto] }) by_category!: CountByDto[];
   @ApiProperty({ type: [CountByDto] }) by_scope!: CountByDto[];
   @ApiProperty({
+    type: [CountByDto],
+    description: 'Mọi ticket trong phạm vi theo trạng thái hiện tại (không lọc theo kỳ)',
+  })
+  by_status!: CountByDto[];
+  @ApiProperty({
     type: Number,
     nullable: true,
     description: 'Giờ xử lý trung bình của ticket đóng trong kỳ',
