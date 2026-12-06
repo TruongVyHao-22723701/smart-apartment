@@ -26,7 +26,7 @@ const code = () => String(randomInt(0, 1_000_000)).padStart(6, '0');
 /**
  * Parcels at the lobby (G8, D-175). Hành chính or the guard records a parcel for a unit; the unit's residents are told
  * with a pickup code; the guard hands it over against the code and notes who came. Only residents of the unit read the
- * code. The audit never carries the code or the receiver name.
+ * code (it is never put in the notice, which staff with announcement.write can list). The audit never carries the code or the receiver name.
  */
 @Injectable()
 export class ParcelService {
@@ -218,7 +218,7 @@ export class ParcelService {
       kind: KIND_GENERAL,
       scope: noticeScope.unit(row.unit_id),
       title,
-      body: `${row.description}. Mã nhận: ${row.pickup_code}. Đưa mã này cho bảo vệ khi nhận. Xem mục Bưu phẩm.`,
+      body: 'Có bưu phẩm đang chờ tại sảnh. Mở mục Bưu phẩm để xem mã nhận và đưa mã này cho bảo vệ khi nhận.',
       createdBy: actorUserId ?? row.received_by,
     });
   }
