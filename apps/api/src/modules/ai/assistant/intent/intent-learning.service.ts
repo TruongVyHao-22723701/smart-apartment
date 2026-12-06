@@ -145,6 +145,14 @@ export class IntentLearning {
       return r.rows[0];
     });
     if (!item?.question) throw notFound();
+    // A correction steers later answers through kNN and cannot be withdrawn: it may make a refusal stricter, never
+    // turn a refused legal / other-people question into an answered one (opus RV-03).
+    if ((item.intent === 'legal' || item.intent === 'other_people') && label !== item.intent)
+      throw new AppError(
+        422,
+        'VALIDATION',
+        'Không được đổi nhãn của câu đã bị từ chối vì lý do pháp lý/người khác',
+      );
     // Stored questions are masked already; mask again so a rule change in the masker cannot leak an old row.
     const text = maskText(item.question).slice(0, 500);
     const [vector] = await this.embedding.embed([text], 'query');
