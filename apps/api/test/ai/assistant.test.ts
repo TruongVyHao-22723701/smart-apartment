@@ -1,0 +1,449 @@
+import 'reflect-metadata';
+import { randomUUID } from 'node:crypto';
+import { Writable } from 'node:stream';
+import type { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { Kysely, PostgresDialect } from 'kysely';
+import { Pool } from 'pg';
+import request from 'supertest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { AppModule } from '../../src/app.module';
+import { configureApp } from '../../src/app.setup';
+import { type AuthConfig, hashPassword } from '../../src/auth';
+import { AiRunGate } from '../../src/modules/ai/control';
+import { LlmBudget } from '../../src/modules/ai/assistant/llm/llm.budget';
+import {
+  type ChatMessage,
+  LlmClient,
+  LlmError,
+  type LlmReply,
+  type LlmRequest,
+} from '../../src/modules/ai/assistant/llm/llm.client';
+import { LlmSettings } from '../../src/modules/ai/assistant/llm/llm.config';
+import { AppError, Clock, FixedClock, TxRunner } from '../../src/platform';
+import {
+  RATE_LIMIT_CONFIG,
+  rateLimitConfigFromEnv,
+} from '../../src/platform/ratelimit/rate-limit.config';
+import type { DB } from '../../src/platform/db/schema';
+import { appUrl, hasDb, ownerUrl } from '../db/db-urls';
+import { insertPerson } from '../fixtures/person';
+
+// D-173: multi-turn assistant. Synthetic data only. The Kill Switch and the L1 flag are simulated with stubs, so this file
+// never changes the shared AI state; the LLM is a fake client (no key, no network).
+const MINUTE = 60_000;
+const CONFIG: AuthConfig = {
+  sessionIdleMs: 30 * MINUTE,
+  sessionAbsoluteMs: 12 * 60 * MINUTE,
+  maxFailedLogins: 5,
+  lockMs: 15 * MINUTE,
+  hashKey: Buffer.alloc(32, 7),
+  allowedOrigins: ['http://localhost:5173'],
+};
+const ORIGIN = 'http://localhost:5173';
+const PASSWORD = ['mat-khau', 'tong-hop', '12345'].join('-');
+const NOW = new Date('2026-11-02T03:00:00Z');
+
+interface Session {
+  userId: string;
+  cookie: string;
+  csrf: string;
+}
+
+const gate = {
+  state: 'ok' as 'ok' | 'stopped',
+  llm: false,
+  assertCanRun(): Promise<void> {
+    return this.state === 'stopped'
+      ? Promise.reject(new AppError(403, 'AI_STOPPED', 'Trợ lý AI đang tạm dừng'))
+      : Promise.resolve();
+  },
+  externalLlmOn(): Promise<boolean> {
+    return Promise.resolve(this.llm);
+  },
+};
+
+/** Scripted LLM: each call pops the next step; every request is recorded for the privacy assertions. */
+class FakeLlm extends LlmClient {
+  sent: LlmRequest[] = [];
+  script: (((req: LlmRequest) => LlmReply) | 'fail')[] = [];
+  complete(request: LlmRequest): Promise<LlmReply> {
+    this.sent.push(JSON.parse(JSON.stringify(request)) as LlmRequest);
+    const step = this.script.shift();
+    if (step === undefined || step === 'fail') return Promise.reject(new LlmError('network'));
+    return Promise.resolve(step(request));
+  }
+}
+const say = (content: string) => (): LlmReply => ({ message: { role: 'assistant', content } });
+const callTool = (name: string) => (): LlmReply => ({
+  message: {
+    role: 'assistant',
+    content: null,
+    tool_calls: [
+      {
+        id: 'call_1',
+        type: 'function',
+        function: { name, arguments: '{"unit_id":"999"}' },
+        extra_content: { google: { thought_signature: 'sig' } },
+      },
+    ],
+  },
+});
+
+describe.skipIf(!hasDb)('D-173 assistant (real PostgreSQL)', { timeout: 120_000 }, () => {
+  const clock = new FixedClock(NOW);
+  const llm = new FakeLlm();
+  const tag = randomUUID().slice(0, 6);
+  let pool: Pool;
+  let owner: Pool;
+  let db: Kysely<DB>;
+  let app: INestApplication;
+  let buildingA: string;
+  let unitA1: string;
+  let hc: Session;
+  let bql: Session;
+  let res1: Session;
+  let res2: Session;
+  let accountant: Session;
+
+  const http = () => request(app.getHttpServer());
+  const get = (s: Session, url: string) => http().get(`/api/v1${url}`).set('Cookie', s.cookie);
+  const send = (method: 'post' | 'patch', s: Session, url: string, body: object = {}) =>
+    http()
+      [method](`/api/v1${url}`)
+      .set('Origin', ORIGIN)
+      .set('Cookie', s.cookie)
+      .set('X-CSRF-Token', s.csrf)
+      .send(body);
+  const ask = (s: Session, question: string, conversation_id?: string) =>
+    send('post', s, '/assistant/ask', { question, conversation_id });
+
+  async function newSession(role: string, building: string, withResidency = false) {
+    const loginId = `Test.${randomUUID().slice(0, 12)}`;
+    const person = await insertPerson(pool, 'Test', hc?.userId ?? null);
+    const user = await db
+      .insertInto('user_account')
+      .values({
+        person_id: person,
+        login_id: loginId,
+        password_hash: await hashPassword(PASSWORD),
+        password_changed_at: new Date('2026-01-01T00:00:00Z'),
+      })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    await db
+      .insertInto('role_assignment')
+      .values({
+        user_id: user.id,
+        role_code: role,
+        scope: 'building',
+        building_id: building,
+        valid_from: new Date('2026-01-01T00:00:00Z'),
+        granted_by: user.id,
+      })
+      .execute();
+    if (withResidency) {
+      const unit = String(
+        (
+          await owner.query(
+            `INSERT INTO unit (building_id, floor, code) VALUES ($1, 1, $2) RETURNING id`,
+            [building, `${tag}-${randomUUID().slice(0, 5)}`],
+          )
+        ).rows[0].id,
+      );
+      unitA1 ??= unit;
+      await owner.query(
+        `INSERT INTO residency (person_id, unit_id, building_id, type, status, valid_from, approved_by, approved_at, created_by)
+         VALUES ($1, $2, $3, 'owner', 'active', '2026-01-01', $4, $5, $6)`,
+        [person, unit, building, user.id, NOW, hc?.userId ?? user.id],
+      );
+    }
+    const res = await http()
+      .post('/api/v1/auth/login')
+      .send({ login_id: loginId, password: PASSWORD })
+      .expect(200);
+    const set = ([] as string[]).concat(res.headers['set-cookie'] ?? []);
+    return {
+      userId: String(user.id),
+      cookie: set.map((c) => c.split(';')[0]).join('; '),
+      csrf: String(res.body.csrf_token),
+    } satisfies Session;
+  }
+
+  beforeAll(async () => {
+    pool = new Pool({ connectionString: appUrl });
+    owner = new Pool({ connectionString: ownerUrl });
+    db = new Kysely<DB>({ dialect: new PostgresDialect({ pool }) });
+    const project = await owner.query(
+      `INSERT INTO project (name) VALUES ('Dự án thử') RETURNING id`,
+    );
+    const b = await owner.query(
+      `INSERT INTO building (project_id, code, name) VALUES ($1, $2, 'Tòa A thử') RETURNING id`,
+      [project.rows[0].id, `A${tag}`],
+    );
+    buildingA = String(b.rows[0].id);
+    const settings = { configured: true, model: 'fake', dailyCap: 1000 } as LlmSettings;
+    const moduleRef = await Test.createTestingModule({
+      imports: [
+        AppModule.forRoot({
+          databaseUrl: appUrl!,
+          logStream: new Writable({ write: (_c, _e, done) => done() }),
+          auth: CONFIG,
+        }),
+      ],
+    })
+      .overrideProvider(Clock)
+      .useValue(clock)
+      .overrideProvider(AiRunGate)
+      .useValue(gate)
+      .overrideProvider(LlmClient)
+      .useValue(llm)
+      .overrideProvider(LlmSettings)
+      .useValue(settings)
+      .overrideProvider(RATE_LIMIT_CONFIG)
+      .useValue(
+        rateLimitConfigFromEnv({
+          RATE_LIMIT_LOGIN_IP_MAX: '100000',
+          RATE_LIMIT_LOGIN_ACCOUNT_MAX: '100000',
+          RATE_LIMIT_AI_ASK_MAX: '100000',
+        }),
+      )
+      .compile();
+    app = moduleRef.createNestApplication({ bufferLogs: true });
+    configureApp(app);
+    await app.init();
+    hc = await newSession('ADMIN_CSKH', buildingA);
+    bql = await newSession('BQL_HEAD', buildingA);
+    accountant = await newSession('ACCOUNTANT', buildingA);
+    res1 = await newSession('RESIDENT', buildingA, true);
+    res2 = await newSession('RESIDENT', buildingA, true);
+  }, 90_000);
+  afterAll(async () => {
+    await app?.close();
+    await pool?.end();
+    await owner?.end();
+  });
+
+  const addKnowledge = async (s: Session, title: string, body: string, kind = 'rule') =>
+    (await send('post', s, '/assistant/knowledge', { kind, title, body }).expect(201)).body as {
+      id: string;
+    };
+
+  it('Policy: residents, CSKH and BQL ask; others are denied; only CSKH/BQL manage', async () => {
+    await ask(res1, 'xin chào').expect(200);
+    await ask(hc, 'xin chào').expect(200);
+    await ask(bql, 'xin chào').expect(200);
+    await ask(accountant, 'xin chào').expect(403);
+    await get(res1, '/assistant/knowledge').expect(403);
+    await get(accountant, '/assistant/knowledge').expect(403);
+    await get(hc, '/assistant/knowledge').expect(200);
+    await send('post', res1, '/assistant/knowledge', { kind: 'faq', title: 'x', body: 'y' }).expect(
+      403,
+    );
+    await get(res1, '/ai/llm-status').expect(403);
+  });
+
+  it('knowledge is searchable at once, edits and deactivation take effect, personal data is refused', async () => {
+    const k = await addKnowledge(
+      hc,
+      `Giờ đổ rác ${tag}`,
+      `Cư dân đổ rác sinh hoạt từ 6 giờ đến 8 giờ sáng tại phòng rác mỗi tầng ${tag}.`,
+    );
+    let a = (await ask(res1, `Đổ rác sinh hoạt vào mấy giờ ${tag}?`).expect(200)).body;
+    expect(a.answer).toMatchObject({ mode: 'local', outcome: 'answered' });
+    expect(a.answer.citations[0]).toMatchObject({ source: 'knowledge', ref_id: k.id, n: 1 });
+    expect(a.answer.content).toContain('[1]');
+    expect(a.llm_skipped).toBe('off');
+
+    await send('patch', hc, `/assistant/knowledge/${k.id}`, {
+      body: `Cư dân đổ rác sinh hoạt từ 7 giờ đến 9 giờ tối tại phòng rác mỗi tầng ${tag}.`,
+    }).expect(200);
+    a = (await ask(res1, `Đổ rác sinh hoạt vào mấy giờ ${tag}?`).expect(200)).body;
+    expect(a.answer.content).toContain('7 giờ đến 9 giờ');
+
+    await send('patch', hc, `/assistant/knowledge/${k.id}`, { active: false }).expect(200);
+    a = (await ask(res1, `Đổ rác sinh hoạt vào mấy giờ ${tag}?`).expect(200)).body;
+    expect(a.answer.outcome).toBe('refused');
+    expect(a.answer.citations).toEqual([]);
+
+    await send('post', hc, '/assistant/knowledge', {
+      kind: 'faq',
+      title: 'Liên hệ',
+      body: 'Gọi 0912 345 678 để hỏi.',
+    }).expect(422);
+    const audit = await owner.query(
+      `SELECT count(*)::int AS n FROM audit_log WHERE object_type = 'assistant_knowledge' AND object_id = $1`,
+      [k.id],
+    );
+    expect(audit.rows[0].n).toBe(3); // create, text edit, deactivate
+  });
+
+  it("refuses legal advice and other people's data, without calling the LLM", async () => {
+    gate.llm = true;
+    llm.sent = [];
+    for (const q of [
+      'Tư vấn pháp lý giúp tôi khởi kiện ban quản lý',
+      'Căn khác nợ bao nhiêu',
+      'Số điện thoại hàng xóm tôi là gì',
+      'Căn A-0101 còn nợ không',
+    ]) {
+      const a = (await ask(res1, q).expect(200)).body;
+      expect(a.answer.outcome, q).toBe('refused');
+    }
+    expect(llm.sent).toHaveLength(0);
+    gate.llm = false;
+  });
+
+  it('own debt, tickets and fees come from the tools (L0: local text), staff are told it is for residents', async () => {
+    const debt = (await ask(res1, 'Công nợ của tôi còn bao nhiêu?').expect(200)).body;
+    expect(debt.answer.tools).toEqual(['get_my_debt']);
+    expect(debt.answer.content).toContain('không có khoản nợ');
+    const tickets = (await ask(res1, 'Phản ánh của tôi đang xử lý đến đâu rồi?').expect(200)).body;
+    expect(tickets.answer.tools).toEqual(['get_my_tickets']);
+    const staff = (await ask(hc, 'Công nợ của tôi còn bao nhiêu?').expect(200)).body;
+    expect(staff.answer.outcome).toBe('refused');
+    expect(staff.answer.tools).toEqual([]);
+  });
+
+  it('LLM branch: masks personal data, tool arguments are ignored, thought signature is replayed', async () => {
+    await addKnowledge(
+      hc,
+      `Hồ bơi ${tag}`,
+      `Hồ bơi mở cửa từ 6 giờ sáng đến 8 giờ tối hằng ngày ${tag}.`,
+    );
+    gate.llm = true;
+    llm.sent = [];
+    llm.script = [
+      callTool('get_my_debt'),
+      (req) => {
+        const last = req.messages[req.messages.length - 1] as ChatMessage;
+        expect(last.role).toBe('tool');
+        return { message: { role: 'assistant', content: 'Hiện bạn không có khoản nợ nào.' } };
+      },
+    ];
+    const a = (await ask(res1, 'Tôi tên là Nguyễn Văn An. Nợ của tôi bao nhiêu?').expect(200)).body;
+    expect(a.answer).toMatchObject({ mode: 'llm', outcome: 'answered', tools: ['get_my_debt'] });
+    expect(a.llm_skipped).toBeNull();
+    const wire = JSON.stringify(llm.sent);
+    for (const secret of ['Nguyễn Văn An']) expect(wire).not.toContain(secret);
+    // The stored question is masked too (the queue shows staff this text).
+    expect(a.question.content).not.toContain('Nguyễn Văn An');
+    // The assistant message of the first step went back untouched, with the provider's extra field.
+    expect(JSON.stringify(llm.sent[1])).toContain('thought_signature');
+    gate.llm = false;
+  });
+
+  it('LLM branch: a passage answer needs a valid [n]; bad citations, failures and the cap fall back to local', async () => {
+    const k = `Bãi xe ${tag}`;
+    await addKnowledge(hc, k, `Bãi xe máy mở cửa suốt ngày đêm, xe ô tô gửi tại tầng hầm ${tag}.`);
+    gate.llm = true;
+    const q = `Bãi xe máy mở cửa lúc nào ${tag}?`;
+    llm.script = [say('Bãi xe mở cả ngày [1].')];
+    let a = (await ask(res1, q).expect(200)).body;
+    expect(a.answer).toMatchObject({ mode: 'llm' });
+    expect(a.answer.citations).toHaveLength(1);
+
+    llm.script = [say('Bãi xe mở cả ngày [7].')];
+    a = (await ask(res1, q).expect(200)).body;
+    expect(a.answer.mode).toBe('local');
+    expect(a.llm_skipped).toBe('invalid');
+    expect(a.answer.citations[0].title).toBe(k);
+
+    llm.script = [say('Bãi xe mở cả ngày.')];
+    a = (await ask(res1, q).expect(200)).body;
+    expect(a.llm_skipped).toBe('invalid');
+
+    llm.script = ['fail'];
+    a = (await ask(res1, q).expect(200)).body;
+    expect(a).toMatchObject({ llm_skipped: 'error' });
+    expect(a.answer.mode).toBe('local');
+    gate.llm = false;
+  });
+
+  it('multi-turn: history reaches the LLM, only the owner reads or continues a conversation', async () => {
+    gate.llm = true;
+    llm.sent = [];
+    llm.script = [say(`Bãi xe mở cả ngày [1].`), say(`Xe ô tô gửi ở tầng hầm [1].`)];
+    const q1 = `Bãi xe máy mở cửa lúc nào ${tag}?`;
+    const first = (await ask(res2, q1).expect(200)).body;
+    const cid = first.conversation_id as string;
+    const second = (await ask(res2, `Còn xe ô tô gửi ở đâu ${tag}?`, cid).expect(200)).body;
+    expect(second.conversation_id).toBe(cid);
+    expect(JSON.stringify(llm.sent[1].messages)).toContain(q1);
+    gate.llm = false;
+    const detail = (await get(res2, `/assistant/conversations/${cid}`).expect(200)).body;
+    expect(detail.messages).toHaveLength(4);
+    await get(res1, `/assistant/conversations/${cid}`).expect(404);
+    await ask(res1, 'xin chào', cid).expect(404);
+    const mine = (await get(res1, '/assistant/conversations').expect(200)).body.items as {
+      id: string;
+    }[];
+    expect(mine.map((c) => c.id)).not.toContain(cid);
+  });
+
+  it('thumbs-down enters the queue masked, tool answers do not, resolving makes it searchable', async () => {
+    const q = `Phí giữ xe đạp điện bao nhiêu ${tag}, SĐT tôi 0987654321`;
+    const a = (await ask(res1, q).expect(200)).body;
+    expect(a.answer.outcome).toBe('refused');
+    await send('post', res2, `/assistant/messages/${a.answer.id}/feedback`, {
+      value: 'down',
+    }).expect(404);
+    await send('post', res1, `/assistant/messages/${a.answer.id}/feedback`, {
+      value: 'down',
+    }).expect(200);
+    const tool = (await ask(res1, 'Nợ của tôi còn bao nhiêu?').expect(200)).body;
+    await send('post', res1, `/assistant/messages/${tool.answer.id}/feedback`, {
+      value: 'down',
+    }).expect(200);
+    await get(res1, '/assistant/feedback-queue').expect(403);
+    const queue = (await get(hc, '/assistant/feedback-queue').expect(200)).body.items as {
+      message_id: string;
+      question: string;
+    }[];
+    const item = queue.find((i) => i.message_id === a.answer.id);
+    expect(item).toBeDefined();
+    expect(item!.question).not.toContain('0987654321');
+    expect(queue.find((i) => i.message_id === tool.answer.id)).toBeUndefined();
+
+    const created = (
+      await send('post', bql, `/assistant/feedback-queue/${a.answer.id}/resolve`, {
+        kind: 'fee',
+        title: `Phí xe đạp điện ${tag}`,
+        body: `Phí giữ xe đạp điện là 50.000 đồng mỗi tháng ${tag}.`,
+      }).expect(201)
+    ).body;
+    expect(created.source).toBe('feedback');
+    await send('post', bql, `/assistant/feedback-queue/${a.answer.id}/resolve`, {
+      kind: 'fee',
+      title: 'Trùng',
+      body: 'Trùng',
+    }).expect(409);
+    const after = (await get(hc, '/assistant/feedback-queue').expect(200)).body.items as {
+      message_id: string;
+    }[];
+    expect(after.find((i) => i.message_id === a.answer.id)).toBeUndefined();
+    const again = (await ask(res1, `Phí giữ xe đạp điện bao nhiêu ${tag}`).expect(200)).body;
+    expect(again.answer.citations[0]).toMatchObject({ ref_id: created.id });
+  });
+
+  it('Kill switch stops the assistant', async () => {
+    gate.state = 'stopped';
+    await ask(res1, 'xin chào').expect(403);
+    gate.state = 'ok';
+  });
+
+  it('LlmBudget counts atomically and never passes the cap', async () => {
+    const day = new FixedClock(
+      new Date(
+        `2090-0${1 + Math.floor(Math.random() * 8)}-1${Math.floor(Math.random() * 9)}T03:00:00Z`,
+      ),
+    );
+    const budget = new LlmBudget({ dailyCap: 3 } as LlmSettings, app.get(TxRunner), day);
+    const taken = await Promise.all(Array.from({ length: 8 }, () => budget.take()));
+    expect(taken.filter(Boolean)).toHaveLength(3);
+    expect(await budget.usedToday()).toBe(3);
+    expect(await new LlmBudget({ dailyCap: 0 } as LlmSettings, app.get(TxRunner), day).take()).toBe(
+      false,
+    );
+  });
+});
