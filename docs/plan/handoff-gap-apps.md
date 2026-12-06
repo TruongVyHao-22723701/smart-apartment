@@ -1,11 +1,16 @@
 # Bàn giao: gap-apps (06/12/2026)
 
-## Trạng thái (06/12, phiên làm PR; cập nhật cuối phiên)
-- PR 1 (G1–G3 thông báo cư dân + tài liệu này): #292, CI xanh. Nhánh `claude/gap-apps-73f4ec`.
-- PR 2 (G4 phiếu thu thủ công): #293, nhánh `claude/gap-pay-notify`, opus-architect: không High/Medium.
-- PR 3 (G5 + G6 biểu mẫu chuyển đồ/thi công + xe hãng/màu): worktree `../gap-forms`, nhánh `claude/gap-forms`.
-  API + web + seed xe xong, test cục bộ chạy nền; còn commit, `sync:main --push`, mở PR. Seed `move_request` chưa có (demo-rich không tạo đơn): thêm nếu còn chỗ.
-- PR 4–8 (G7 khảo sát, G8 bưu phẩm, G9 sổ trực ca, G10/G11 danh bạ + in thông báo phí, G12 QR khách): chưa làm.
+## Trạng thái (06/12, bàn giao sang account khác)
+- Đã merge: #292 (G1–G3), #293 (G4), #297 (G5/G6), #298 (G11), #299 (G12) (theo coordinator).
+- PR mở:
+  - #302 G10 (nhánh `claude/gap-contacts`): CI xanh nhưng conflict với main (#301, #303). Chạy `npm run sync:main -- --push` ở nhánh này; conflict hand-written ở `apps/web/src/App.tsx` và `apps/web/src/app/AppShell.tsx` là dòng chỉ-thêm: giữ cả hai bên (import + route + menu), `git add`, rồi `--continue`.
+  - #305 G8 bưu phẩm (nhánh `claude/gap-parcel`): mở, CI chưa kiểm. Có grants + PII (tên người nhận): cần `opus-architect` review.
+- Chưa làm: G9 sổ trực ca (`claude/gap-oplog`), G7 khảo sát ý kiến (`claude/gap-survey`). P2 G13–G15 chưa làm.
+- BỎ (D-175): G16, G17, G19.
+- Phiên `gap-apps-d` (G9/G7) đã bị dừng, chưa có mã.
+- Công thức và script: `side-session-notes/.../gap-apps-c-handoff.md` + `addgrants.py` (thư mục ghi chú chung của coordinator). Mẫu: #305 (`qr/parcel.*`, `test/qr/parcel.test.ts`, `tests/authz/fixtures/parcel.json`).
+- Lưu ý merge: `tests/authz/harness/grants.drift.test.ts` đếm cứng action/cặp (G8: 161/241/1449); PR có quyền mới đụng cùng dòng, cộng lại sau merge.
+- DB: worktree `gap-apps-c-8448ff` có .env cổng 5771 (container `gapc-db-1`, đang chạy); sau khi đổi nhánh có migration khác dùng `npm run db:reset`.
 
 ## Cách làm (bài học phiên này)
 - Hook chặn `git switch` trong worktree: mỗi PR dùng `git worktree add -b claude/<tên> ../<tên> origin/main`, rồi `cp -r` `node_modules` (gốc, apps/api, apps/web) từ worktree khác (nhanh hơn `npm ci`; `npm ci` chạy hai lần song song gây EBUSY).
