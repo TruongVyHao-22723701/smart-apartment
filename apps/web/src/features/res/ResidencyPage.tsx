@@ -689,8 +689,8 @@ export function ResidencyPage() {
                 maxLength={12}
                 hint={
                   editor.row?.national_id_masked
-                    ? `Đang lưu ${editor.row.national_id_masked}; để trống nếu không đổi. Chỉ dùng dữ liệu tổng hợp.`
-                    : 'Chỉ dùng dữ liệu tổng hợp.'
+                    ? `Đang lưu ${editor.row.national_id_masked}; để trống nếu không đổi.`
+                    : 'Gồm 12 chữ số.'
                 }
                 disabled={busy}
               />

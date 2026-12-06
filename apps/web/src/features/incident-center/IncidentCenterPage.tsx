@@ -15,7 +15,6 @@ type Ticket = components['schemas']['BoardTicketDto'];
 
 const VIEW_ROLES = ['ADMIN_CSKH', 'BQL_HEAD'];
 const label = (c: string | null | undefined) => (c ? (CATEGORY_LABEL[c] ?? c) : 'Chưa phân nhóm');
-const pct = (n: number | null | undefined) => (n == null ? '—' : `${Math.round(n * 100)}%`);
 const time = (iso: string) =>
   new Intl.DateTimeFormat('vi-VN', {
     timeZone: 'Asia/Ho_Chi_Minh',
@@ -27,11 +26,10 @@ const time = (iso: string) =>
 const idem = () => ({ 'Idempotency-Key': crypto.randomUUID() });
 
 const MODE: Record<Board['mode'], string> = {
-  ai: 'AI đang chạy: mô hình ngữ nghĩa e5 + bộ phân loại cặp, chạy trong máy chủ',
-  rules: 'Thiếu mô hình ngữ nghĩa: gộp theo nhóm và độ giống từ khóa',
+  ai: 'AI đang hỗ trợ gộp và xếp ưu tiên sự cố',
+  rules: 'AI chưa sẵn sàng: sự cố được gộp theo nhóm và từ khóa giống nhau',
   off: 'Tính năng AI đang tắt: chỉ hiện các cụm đã lưu, xử lý thủ công như bình thường',
-  stopped:
-    'AI đang tạm dừng (Kill Switch): chỉ hiện các cụm đã lưu, xử lý thủ công như bình thường',
+  stopped: 'AI đang tạm dừng: chỉ hiện các cụm đã lưu, xử lý thủ công như bình thường',
 };
 const PRIORITY: Record<Item['ai_priority'], { text: string; cls: string }> = {
   high: { text: 'Ưu tiên cao', cls: 'bg-danger-soft text-danger-text' },
@@ -292,16 +290,14 @@ export function IncidentCenterPage() {
                         {t.excerpt}
                         {t.emergency && (
                           <div className="font-medium text-danger-text">
-                            Báo khẩn: xử lý ngoài AI
+                            Báo khẩn: cần người xử lý ngay
                           </div>
                         )}
                       </td>
                       <td className="p-2">
                         <div>{label(t.category)}</div>
                         {t.ai_category && (
-                          <div className="text-muted">
-                            AI: {label(t.ai_category)} ({pct(t.ai_confidence)})
-                          </div>
+                          <div className="text-muted">AI gợi ý: {label(t.ai_category)}</div>
                         )}
                       </td>
                       <td className="p-2">{STATUS[t.status] ?? t.status}</td>

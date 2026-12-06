@@ -118,7 +118,7 @@ export function useUpload(api: Api) {
 }
 
 export const EVIDENCE_ACCEPT = 'image/jpeg,image/png,image/webp,application/pdf';
-export const EVIDENCE_HINT = 'JPG, PNG, WebP hoặc PDF, tối đa 10 MB. Dùng dữ liệu tổng hợp.';
+export const EVIDENCE_HINT = 'JPG, PNG, WebP hoặc PDF, tối đa 10 MB.';
 
 export interface Option {
   id: string;

@@ -209,7 +209,9 @@ function Knowledge() {
                       <StatusBadge tone={i.active ? 'success' : 'neutral'}>
                         {i.active ? 'Đang dùng' : 'Đã tắt'}
                       </StatusBadge>
-                      {!i.indexed && <StatusBadge tone="warning">Chưa có vectơ nhúng</StatusBadge>}
+                      {!i.indexed && (
+                        <StatusBadge tone="warning">Chưa sẵn sàng để tìm kiếm</StatusBadge>
+                      )}
                       {i.source === 'feedback' && <StatusBadge>Từ phản hồi 👎</StatusBadge>}
                     </div>
                     <p className="whitespace-pre-wrap break-words">{i.body}</p>

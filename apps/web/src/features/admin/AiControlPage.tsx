@@ -11,11 +11,34 @@ type LlmStatus = components['schemas']['LlmStatusDto'];
 type Key = 'local_ai' | 'external_llm' | 'feature_a1' | 'feature_a2' | 'feature_a3' | 'feature_ocr';
 type Change = { key: 'kill_switch' | Key; value: string; label: string };
 const FEATURES = [
-  ['a1', 'A1 · Gợi ý phân loại'],
-  ['a2', 'A2 · Hỏi đáp'],
-  ['a3', 'A3 · Phát hiện bất thường'],
-  ['ocr', 'OCR · Đọc chỉ số'],
+  ['a1', 'Gợi ý phân loại phản ánh'],
+  ['a2', 'Trợ lý hỏi đáp'],
+  ['a3', 'Phát hiện tiêu thụ nước bất thường'],
+  ['ocr', 'Đọc chỉ số từ ảnh'],
 ] as const;
+const CONTROL_LABEL: Record<string, string> = {
+  kill_switch: 'Tạm dừng AI',
+  local_ai: 'AI nội bộ',
+  external_llm: 'AI nâng cao',
+  feature_a1: 'Gợi ý phân loại phản ánh',
+  feature_a2: 'Trợ lý hỏi đáp',
+  feature_a3: 'Phát hiện tiêu thụ nước bất thường',
+  feature_ocr: 'Đọc chỉ số từ ảnh',
+};
+const VALUE_LABEL: Record<string, string> = {
+  on: 'bật',
+  off: 'tắt',
+  L1: 'bật',
+  L0: 'tắt khẩn',
+};
+const controlValue = (key: string, value: string | null | undefined) =>
+  value == null
+    ? 'Chưa đặt'
+    : key === 'kill_switch'
+      ? value === 'on'
+        ? 'tạm dừng'
+        : 'hoạt động'
+      : (VALUE_LABEL[value] ?? value);
 
 export function AiControlPage() {
   const { user } = useSession();
@@ -127,7 +150,7 @@ export function AiControlPage() {
       ) : (
         <>
           <p>
-            Kill Switch tạm dừng mọi tính năng AI. Các thao tác nghiệp vụ thủ công vẫn hoạt động.
+            Tạm dừng AI sẽ dừng mọi tính năng AI. Các thao tác nghiệp vụ thủ công vẫn hoạt động.
           </p>
           <ProblemNotice problem={change ? null : problem} />
           {message && <p role="status">{message}</p>}
@@ -144,40 +167,36 @@ export function AiControlPage() {
             <>
               <section aria-labelledby="kill-title" className="space-y-4 border-y border-line py-5">
                 <h2 id="kill-title" className="text-2xl">
-                  Kill Switch: {state.kill_switch ? 'ĐANG KÍCH HOẠT' : 'ĐANG TẮT'}
+                  Tạm dừng AI: {state.kill_switch ? 'ĐANG TẠM DỪNG' : 'KHÔNG TẠM DỪNG'}
                 </h2>
                 <p>
                   {state.kill_switch
                     ? 'Trợ lý AI đang tạm dừng.'
-                    : 'Trợ lý AI được phép chạy theo các cờ bên dưới.'}
+                    : 'Trợ lý AI được phép chạy theo các cài đặt bên dưới.'}
                 </p>
                 {!state.kill_switch && (
                   <Button
                     variant="danger"
-                    onClick={() =>
-                      open({ key: 'kill_switch', value: 'on', label: 'Kích hoạt Kill Switch' })
-                    }
+                    onClick={() => open({ key: 'kill_switch', value: 'on', label: 'Tạm dừng AI' })}
                   >
-                    Kích hoạt Kill Switch
+                    Tạm dừng AI
                   </Button>
                 )}
                 {state.kill_switch && admin && (
                   <Button
-                    onClick={() =>
-                      open({ key: 'kill_switch', value: 'off', label: 'Hủy kích hoạt Kill Switch' })
-                    }
+                    onClick={() => open({ key: 'kill_switch', value: 'off', label: 'Bật lại AI' })}
                   >
-                    Hủy kích hoạt Kill Switch
+                    Bật lại AI
                   </Button>
                 )}
-                {!admin && <p>Chỉ Quản trị hệ thống được hủy Kill Switch và đổi cờ AI.</p>}
+                {!admin && <p>Chỉ Quản trị hệ thống được bật lại AI và đổi cài đặt AI.</p>}
               </section>
               <section aria-labelledby="flags-title" className="space-y-4">
                 <h2 id="flags-title" className="text-2xl">
-                  Cờ AI
+                  Cài đặt AI
                 </h2>
                 <div className="flex flex-wrap items-center gap-4">
-                  <p>AI cục bộ: {state.local_ai ? 'BẬT' : 'TẮT'}</p>
+                  <p>AI nội bộ: {state.local_ai ? 'BẬT' : 'TẮT'}</p>
                   {admin && (
                     <Button
                       variant="secondary"
@@ -185,19 +204,20 @@ export function AiControlPage() {
                         open({
                           key: 'local_ai',
                           value: state.local_ai ? 'off' : 'on',
-                          label: state.local_ai ? 'Tắt AI cục bộ' : 'Bật AI cục bộ',
+                          label: state.local_ai ? 'Tắt AI nội bộ' : 'Bật AI nội bộ',
                         })
                       }
                     >
-                      Đổi cờ AI cục bộ
+                      Đổi cài đặt AI nội bộ
                     </Button>
                   )}
                 </div>
                 <div className="flex flex-wrap items-center gap-4">
                   <p>
-                    LLM ngoài (Gemini), bật mặc định theo D-178:{' '}
-                    {state.external_llm === 'L1' ? 'BẬT (L1)' : 'ĐÃ TẮT KHẨN (L0)'}. Kill Switch
-                    luôn chặn mọi lời gọi; hủy Kill Switch không bật lại LLM đã tắt khẩn.
+                    AI nâng cao (dịch vụ bên ngoài):{' '}
+                    {state.external_llm === 'L1' ? 'ĐANG BẬT' : 'ĐÃ TẮT KHẨN'}. Khi AI đang tạm
+                    dừng, AI nâng cao cũng bị chặn; bật lại AI không tự bật lại AI nâng cao đã tắt
+                    khẩn.
                   </p>
                   {admin && (
                     <Button
@@ -208,20 +228,20 @@ export function AiControlPage() {
                           value: state.external_llm === 'L1' ? 'L0' : 'L1',
                           label:
                             state.external_llm === 'L1'
-                              ? 'Tắt khẩn LLM ngoài (L0)'
-                              : 'Bật lại LLM ngoài (L1)',
+                              ? 'Tắt khẩn AI nâng cao'
+                              : 'Bật lại AI nâng cao',
                         })
                       }
                     >
-                      {state.external_llm === 'L1' ? 'Tắt khẩn LLM ngoài' : 'Bật lại LLM ngoài'}
+                      {state.external_llm === 'L1' ? 'Tắt khẩn AI nâng cao' : 'Bật lại AI nâng cao'}
                     </Button>
                   )}
                 </div>
                 {llm && (
                   <p>
-                    Mô hình {llm.model} · khóa API: {llm.key_configured ? 'đã cấu hình' : 'chưa có'}{' '}
-                    · đã dùng hôm nay {llm.used_today}/{llm.daily_cap} lượt. Dữ liệu cá nhân được
-                    che trước khi gửi; không gửi ảnh.
+                    Khóa kết nối dịch vụ: {llm.key_configured ? 'đã cấu hình' : 'chưa có'} · đã dùng
+                    hôm nay {llm.used_today}/{llm.daily_cap} lượt. Dữ liệu cá nhân được che trước
+                    khi gửi; không gửi ảnh.
                   </p>
                 )}
                 <ul className="divide-y divide-line">
@@ -240,11 +260,11 @@ export function AiControlPage() {
                             open({
                               key: `feature_${key}`,
                               value: state.features[key] ? 'off' : 'on',
-                              label: `Đổi cờ ${label}`,
+                              label: `Đổi cài đặt: ${label}`,
                             })
                           }
                         >
-                          Đổi cờ {key.toUpperCase()}
+                          Đổi cài đặt: {label}
                         </Button>
                       )}
                     </li>
@@ -262,8 +282,10 @@ export function AiControlPage() {
                     {state.history.map((event) => (
                       <li key={event.id} className="space-y-1 break-words py-3">
                         <p>
-                          {formatVietnamDate(event.at, true)} · {event.control_key}:{' '}
-                          {event.old_value ?? 'Chưa đặt'} → {event.new_value}
+                          {formatVietnamDate(event.at, true)} ·{' '}
+                          {CONTROL_LABEL[event.control_key] ?? event.control_key}:{' '}
+                          {controlValue(event.control_key, event.old_value)} →{' '}
+                          {controlValue(event.control_key, event.new_value)}
                         </p>
                         <p>
                           Người thay đổi #{event.changed_by} · {event.reason}

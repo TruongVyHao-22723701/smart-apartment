@@ -167,10 +167,7 @@ function Household() {
           Về trang chủ
         </Link>
         <h1 className="mt-2 text-4xl">Khai báo cư trú của hộ</h1>
-        <p className="text-muted">
-          Chủ hộ khai báo cả hộ; CSKH kiểm hồ sơ, BQL duyệt. Chỉ nhập dữ liệu tổng hợp trong bản
-          thử.
-        </p>
+        <p className="text-muted">Chủ hộ khai báo cả hộ; CSKH kiểm hồ sơ, BQL duyệt.</p>
       </header>
       <ProblemNotice problem={problem} />
       {message && (

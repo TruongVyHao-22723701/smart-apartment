@@ -146,7 +146,7 @@ export function QrPayment({
         <div className="space-y-4 rounded-control border border-line p-4">
           <p className="flex flex-wrap gap-2">
             <StatusBadge tone={STATUS[intent.status][1]}>{STATUS[intent.status][0]}</StatusBadge>
-            {intent.live && <StatusBadge tone="warning">Chế độ thanh toán thật (demo)</StatusBadge>}
+            {intent.live && <StatusBadge tone="warning">Chế độ thanh toán thật</StatusBadge>}
           </p>
           {intent.qr_payload && (
             <div className="grid gap-4 sm:grid-cols-[auto_1fr]">
