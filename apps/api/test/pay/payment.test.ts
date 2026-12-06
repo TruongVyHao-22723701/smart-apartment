@@ -280,6 +280,14 @@ describe.skipIf(!hasDb)('PAY: recording receipts (T08-S07-1)', { timeout: 90_000
     expect(mgmt.receivableId).toBeDefined();
     expect(await balances(u)).toEqual({ receivable: 230_000, credit: 0 });
     expect(await tx.run((t) => recon.check(t, [u]))).toEqual([]);
+    // G4: the unit was told once, with the amount and the receipt number but no payer name.
+    const told = await owner.query(
+      `SELECT title, body FROM announcement WHERE unit_id = $1 ORDER BY id`,
+      [u],
+    );
+    expect(told.rows).toHaveLength(1);
+    expect(told.rows[0].title).toBe('Đã ghi nhận khoản thu');
+    expect(told.rows[0].body).toContain(res.body.receipt_no);
   });
 
   it('turns the surplus into Dư có and the next issue could use it (FR-PAY-03)', async () => {

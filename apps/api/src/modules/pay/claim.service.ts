@@ -477,6 +477,7 @@ export class ClaimService {
       },
       req,
       {
+        notify: false,
         before: async (tx) => {
           const row = await tx.db
             .selectFrom('payment_claim')

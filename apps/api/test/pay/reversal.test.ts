@@ -743,7 +743,8 @@ describe.skipIf(!hasDb)('PAY: reversal, move, refund (T08-S08-3)', { timeout: 12
 
     const nu = await notices(u);
     const nv = await notices(v);
-    expect(nu.map((n) => n.title)).toEqual(['Đảo giao dịch ghi nhầm căn']);
+    // G4: the original receipt already told the unit (`Đã ghi nhận khoản thu`).
+    expect(nu.map((n) => n.title)).toEqual(['Đã ghi nhận khoản thu', 'Đảo giao dịch ghi nhầm căn']);
     expect(nv.map((n) => n.title)).toEqual(['Ghi nhận khoản thu cho căn của bạn']);
     const names = [await fullName(acctA.userId), await fullName(bqlA.userId)];
     for (const n of [...nu, ...nv]) {
@@ -752,7 +753,7 @@ describe.skipIf(!hasDb)('PAY: reversal, move, refund (T08-S08-3)', { timeout: 12
     }
     // The unit that got the money by mistake is not told where it went.
     const vCode = (await owner.query(`SELECT code FROM unit WHERE id = $1`, [v])).rows[0].code;
-    expect(nu[0]!.body).not.toContain(vCode);
+    expect(nu[1]!.body).not.toContain(vCode);
   });
 
   it('refuses a move to another building or to the same unit (422)', async () => {
@@ -849,8 +850,8 @@ describe.skipIf(!hasDb)('PAY: reversal, move, refund (T08-S08-3)', { timeout: 12
       ['refund', 10_000],
     ]);
     const n = await notices(u);
-    expect(n.map((x) => x.title)).toEqual(['Hoàn tiền từ Dư có']);
-    expect(n[0]!.body).not.toContain(await fullName(bqlA.userId));
+    expect(n.map((x) => x.title)).toEqual(['Đã ghi nhận khoản thu', 'Hoàn tiền từ Dư có']);
+    expect(n[1]!.body).not.toContain(await fullName(bqlA.userId));
   });
 
   it('D-134 (4): open debt is offset by the Dư có first; only the rest is refunded, and never while debt remains', async () => {

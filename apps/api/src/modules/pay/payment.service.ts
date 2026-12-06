@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { sql } from 'kysely';
 import { type Actor, PolicyEnforcer, type Resource } from '../../auth';
 import {
@@ -11,6 +11,7 @@ import {
   normalizeEndpoint,
   requestHash,
 } from '../../platform';
+import { KIND_GENERAL, NotificationPort, noticeScope } from '../ntf';
 import { UnitAreaReader } from '../res';
 import { BookingLock } from './booking-lock';
 import { LedgerService } from './ledger.service';
@@ -35,6 +36,8 @@ export const PAYMENT_RECORD = 'payment.record';
  */
 export interface RecordLink {
   statementLineId?: string;
+  /** `false` when the caller already tells the unit (a transfer claim says so itself). */
+  notify?: boolean;
   before?: (tx: TxContext) => Promise<void>;
   after?: (tx: TxContext, txnId: string) => Promise<void>;
 }
@@ -102,7 +105,10 @@ export class PaymentService {
     private readonly units: UnitAreaReader,
     private readonly booking: BookingLock,
     private readonly clock: Clock,
+    private readonly notify: NotificationPort,
   ) {}
+
+  private readonly log = new Logger(PaymentService.name);
 
   /** Resolves the building (and unit) of a request and checks `payment.record` on it. */
   private async scopeOf(
@@ -309,6 +315,9 @@ export class PaymentService {
             correlationId: req.requestId,
           });
         }
+        if (unitId !== null && link?.notify !== false) {
+          await this.tellUnit(tx, actor, unitId, receiptNo, input.amount_vnd);
+        }
         await this.idempotency.complete(tx, key, 201, dto);
         return dto;
       });
@@ -323,6 +332,38 @@ export class PaymentService {
       // A building id that does not exist (only a global role can name one): hidden, like any unknown object.
       if (pgConstraint(err) === 'payment_txn_building_id_fkey') throw notFound();
       throw err;
+    }
+  }
+
+  /**
+   * G4: tells the unit that a receipt was booked. A courtesy: a failure is undone to a savepoint and logged,
+   * the receipt stays (FR-PAY-21, as the gateway notice). Amount and receipt number only, no payer name.
+   */
+  private async tellUnit(
+    tx: TxContext,
+    actor: Actor,
+    unitId: string,
+    receiptNo: string,
+    amountVnd: number,
+  ): Promise<void> {
+    await sql`SAVEPOINT pay_record_notify`.execute(tx.db);
+    try {
+      await this.notify.announce(tx, {
+        kind: KIND_GENERAL,
+        scope: noticeScope.unit(unitId),
+        title: 'Đã ghi nhận khoản thu',
+        body:
+          `Ban quản lý đã ghi nhận ${amountVnd.toLocaleString('vi-VN')} đ, biên nhận ${receiptNo}. ` +
+          'Bạn có thể xem biên nhận trong mục Phí và công nợ.',
+        createdBy: String(actor.userId),
+        validUntil: new Date(this.clock.now().getTime() + 30 * 86_400_000),
+      });
+      await sql`RELEASE SAVEPOINT pay_record_notify`.execute(tx.db);
+    } catch (err) {
+      await sql`ROLLBACK TO SAVEPOINT pay_record_notify`.execute(tx.db);
+      this.log.warn(
+        `receipt ${receiptNo} booked, notice not sent: ${err instanceof Error ? err.name : 'error'}`,
+      );
     }
   }
 
