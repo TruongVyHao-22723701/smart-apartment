@@ -8,3 +8,12 @@ export {
   type IntentExample,
   type IntentResult,
 } from './intent/intent.classifier';
+export { LlmModule } from './llm/llm.module';
+export { LlmSettings } from './llm/llm.config';
+export {
+  LlmExplainer,
+  type Explanation,
+  type ExplanationSource,
+  type LocalReason,
+} from './llm/llm-explainer';
+export { AiExplanationDto } from './llm/explanation.dto';

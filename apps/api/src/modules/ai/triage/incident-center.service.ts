@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { type Actor, PolicyEnforcer } from '../../../auth';
 import { AppError, AuditService, Clock, TxRunner } from '../../../platform';
 import { type BoardTicket, TICKET_OBJECT_TYPE, TicketBoardReader } from '../../tkt';
+import { type AiExplanationDto, LlmExplainer } from '../assistant';
 import { AiRunGate } from '../control';
 import { EmbeddingPort } from '../embedding';
 import { AiUsageLogger } from '../gateway';
@@ -13,12 +14,14 @@ import {
   RISK_ORDER,
   advisePriority,
   categoryLabel,
+  clusterExplainFacts,
   clusterTitle,
   groupingSentence,
   groupPairs,
   incidentCategory,
   latenessRisk,
   majority,
+  priorityText,
   sameIncident,
   sameIncidentByRules,
 } from './incident-center.logic';
@@ -77,6 +80,7 @@ export class IncidentCenterService {
     private readonly audit: AuditService,
     private readonly clock: Clock,
     private readonly notices: ClusterNoticeService,
+    private readonly explainer: LlmExplainer,
   ) {}
 
   async board(
@@ -227,6 +231,85 @@ export class IncidentCenterService {
       });
     });
     return this.state(clusterId);
+  }
+
+  /**
+   * D-182: on-demand plain-language summary of one open incident (the board itself never calls the LLM, so loading
+   * it costs no external call). Only aggregate figures and fixed labels go out: group, report and household counts,
+   * time span, priority and risk labels, model certainty; never resident text, unit codes, floors or names (D-022).
+   */
+  async clusterSummary(
+    actor: Actor,
+    clusterId: string,
+    requestId?: string,
+  ): Promise<AiExplanationDto> {
+    await this.enforcer.authorizeAction(actor, READ, requestId);
+    const cluster = await this.loadCluster(clusterId);
+    const allowed = await this.buildingsInScope(actor, READ);
+    if (allowed !== null && !allowed.includes(cluster.building_id))
+      throw new AppError(404, 'NOT_FOUND', 'Không tìm thấy cụm');
+    if (cluster.status !== 'open') throw new AppError(404, 'NOT_FOUND', 'Cụm đã đóng');
+    const rows = await this.tx.run(({ db }) =>
+      db
+        .selectFrom('ai_incident_cluster_member')
+        .select(['ticket_id', 'similarity'])
+        .where('cluster_id', '=', clusterId)
+        .where('detached_by', 'is', null)
+        .execute(),
+    );
+    // Same members as the board: closed reports no longer count.
+    const members = (await this.reader.byIds(rows.map((r) => r.ticket_id)))
+      .filter((t) => t.status !== 'closed')
+      .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime() || Number(a.id) - Number(b.id));
+    if (members.length === 0) throw new AppError(404, 'NOT_FOUND', 'Cụm không còn phản ánh');
+    const similarity = new Map(
+      rows.filter((r) => r.similarity !== null).map((r) => [r.ticket_id, Number(r.similarity)]),
+    );
+    const now = this.clock.now();
+    const item = this.item({
+      kind: 'cluster',
+      cluster,
+      members,
+      analysis: new Map(),
+      similarity,
+      medians: await this.reader.typicalHoursByCategory(),
+      now,
+    });
+    const first = members[0]!.createdAt;
+    const last = members[members.length - 1]!.createdAt;
+    const sims = [...similarity.values()];
+    const local = [
+      item.grouping === null ? null : `${item.grouping}.`,
+      `Ưu tiên ${priorityText(item.ai_priority)}${item.reasons.length ? `: ${item.reasons.join(', ')}` : ''}.`,
+      `${item.risk.reason}.`,
+    ]
+      .filter((s): s is string => !!s)
+      .join(' ');
+    // Emergencies are handled outside AI (board label); a stopped or disabled A1 keeps everything at home too.
+    if (members.some((m) => m.emergency))
+      return { text: local, explanation_source: 'local', local_reason: 'emergency' };
+    const mode = await this.mode();
+    if (mode === 'stopped' || mode === 'off')
+      return { text: local, explanation_source: 'local', local_reason: 'off' };
+    const facts = clusterExplainFacts({
+      category: item.category,
+      reports: members.length,
+      households: item.households,
+      spanHours: hoursBetween(last, first),
+      waitHours: hoursBetween(now, first),
+      origin: item.origin,
+      priority: item.ai_priority,
+      reasons: item.reasons,
+      risk: item.risk,
+      bestSimilarity: sims.length ? Math.max(...sims) : null,
+    });
+    const e = await this.explainer.explain({
+      feature: 'a1',
+      requestedBy: String(actor.userId),
+      facts,
+      local,
+    });
+    return { text: e.text, explanation_source: e.source, local_reason: e.localReason };
   }
 
   // ---------------------------------------------------------------------------------------- building

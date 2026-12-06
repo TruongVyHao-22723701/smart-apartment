@@ -3430,6 +3430,67 @@
         ]
       }
     },
+    "/ai/incident-center/clusters/{id}/summary": {
+      "get": {
+        "operationId": "IncidentCenterController_summary",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiExplanationDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Giải thích sự cố gộp bằng ngôn ngữ thường (gọi khi bấm nút; chỉ gửi số liệu tổng hợp cho LLM, lỗi thì dùng câu cục bộ)",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
     "/ai/triage/retrain": {
       "post": {
         "operationId": "RetrainController_run",
@@ -22790,6 +22851,78 @@
         ]
       }
     },
+    "/ai/water-forecast/explain": {
+      "post": {
+        "operationId": "WaterForecastController_explain",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WaterExplainBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiExplanationDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Giải thích một căn bị đánh dấu \"cần kiểm tra\" (gọi khi bấm nút; chỉ gửi số m³, z cho LLM, lỗi thì dùng lý do cục bộ)",
+        "tags": [
+          "ai-water-forecast"
+        ]
+      }
+    },
     "/ai/water-forecast/leak-check": {
       "post": {
         "operationId": "LeakCheckController_create",
@@ -25180,6 +25313,39 @@
           "cluster_id",
           "status",
           "active_tickets"
+        ]
+      },
+      "AiExplanationDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "explanation_source": {
+            "type": "string",
+            "enum": [
+              "llm",
+              "local"
+            ]
+          },
+          "local_reason": {
+            "type": "string",
+            "enum": [
+              "off",
+              "no_key",
+              "cap",
+              "error",
+              "unsafe",
+              "emergency"
+            ],
+            "nullable": true,
+            "description": "Vì sao dùng câu cục bộ (null khi LLM trả lời)"
+          }
+        },
+        "required": [
+          "text",
+          "explanation_source",
+          "local_reason"
         ]
       },
       "RetrainRunDto": {
@@ -35314,6 +35480,27 @@
           "label",
           "model",
           "items"
+        ]
+      },
+      "WaterExplainBody": {
+        "type": "object",
+        "properties": {
+          "building_id": {
+            "type": "string",
+            "description": "Tòa trong phạm vi được xem"
+          },
+          "period_code": {
+            "type": "string",
+            "description": "Kỳ YYYY-MM đã khóa; mặc định kỳ mới nhất"
+          },
+          "unit_id": {
+            "type": "string",
+            "description": "Căn đang bị đánh dấu cần kiểm tra trong kỳ"
+          }
+        },
+        "required": [
+          "building_id",
+          "unit_id"
         ]
       },
       "LeakCheckBodyDto": {

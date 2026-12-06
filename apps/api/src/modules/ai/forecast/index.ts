@@ -3,3 +3,4 @@ export { analyzeBuilding, type BuildingInsight, type UnitInsight } from './insig
 export { type WaterModel, featuresAt, forecastNext, peerDevs, scoreSeries, toLog } from './model';
 export { WATER_MODEL } from './water-model';
 export { WaterLeakCheckModule } from './leak-check.module';
+export { waterExplainFacts } from './forecast.service';

@@ -5,9 +5,6 @@ import { AssistantService } from './assistant.service';
 import { IntentClassifier } from './intent/intent.classifier';
 import { IntentLearning } from './intent/intent-learning.service';
 import { KnowledgeService } from './knowledge.service';
-import { LlmBudget } from './llm/llm.budget';
-import { LlmClient, OpenAiCompatibleClient } from './llm/llm.client';
-import { LlmSettings, llmSettingsFromEnv } from './llm/llm.config';
 import { AssistantTools } from './tools';
 
 /**
@@ -35,13 +32,7 @@ export class AiAssistantModule {
         AssistantTools,
         IntentClassifier,
         IntentLearning,
-        LlmBudget,
-        { provide: LlmSettings, useFactory: () => llmSettingsFromEnv() },
-        {
-          provide: LlmClient,
-          useFactory: (s: LlmSettings) => new OpenAiCompatibleClient(s),
-          inject: [LlmSettings],
-        },
+        // LlmClient, LlmSettings and LlmBudget come from the global LlmModule (shared daily cap, D-182).
       ],
     };
   }

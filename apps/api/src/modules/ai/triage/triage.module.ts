@@ -1,4 +1,5 @@
 import { type DynamicModule, Module } from '@nestjs/common';
+import { LlmExplainer } from '../assistant';
 import { ClusterNoticeService } from './cluster-notice.service';
 import { IncidentCenterController } from './incident-center.controller';
 import { IncidentCenterService } from './incident-center.service';
@@ -31,6 +32,7 @@ export class AiTriageModule {
         IncidentCenterService,
         ClusterNoticeService,
         RetrainService,
+        LlmExplainer,
       ],
     };
   }

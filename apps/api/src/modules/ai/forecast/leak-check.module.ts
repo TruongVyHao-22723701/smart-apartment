@@ -1,6 +1,7 @@
 import { type DynamicModule, Module } from '@nestjs/common';
 import { LeakCheckController } from './leak-check.controller';
 import { LeakCheckService } from './leak-check.service';
+import { LlmExplainer } from '../assistant';
 import { WaterForecastService } from './forecast.service';
 
 /** F6: the forecast inputs (auth, control, gateway, cfg, mtr) plus the app's TKT instance to file the ticket. */
@@ -18,7 +19,7 @@ export class WaterLeakCheckModule {
       module: WaterLeakCheckModule,
       imports: [auth, control, gateway, cfg, mtr, tkt],
       controllers: [LeakCheckController],
-      providers: [WaterForecastService, LeakCheckService],
+      providers: [WaterForecastService, LeakCheckService, LlmExplainer],
     };
   }
 }
