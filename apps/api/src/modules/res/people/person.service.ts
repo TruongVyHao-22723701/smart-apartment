@@ -10,7 +10,17 @@ import {
   normalizeEndpoint,
   requestHash,
 } from '../../../platform';
-import { type Db, type RequestInfo, decodeCursor, encodeCursor, notFound } from './people.common';
+import {
+  type Db,
+  type RequestInfo,
+  badField,
+  dateText,
+  decodeCursor,
+  encodeCursor,
+  isRealDate,
+  notFound,
+  pgCode,
+} from './people.common';
 import {
   type CreatePersonDto,
   DEFAULT_LIMIT,
@@ -26,12 +36,34 @@ interface PersonRow {
   full_name: string;
   phone: string | null;
   email: string | null;
+  birth_date: string | null;
+  gender: string | null;
+  national_id: string | null;
+  hometown: string | null;
   created_at: Date;
 }
 
-const PERSON_COLUMNS = ['id', 'full_name', 'phone', 'email', 'created_at'] as const;
+const PERSON_COLUMNS = [
+  'id',
+  'full_name',
+  'phone',
+  'email',
+  dateText('birth_date').as('birth_date'),
+  'gender',
+  'national_id',
+  'hometown',
+  'created_at',
+] as const;
 /** Fields of a person that hold personal data: the audit keeps only that they changed (security §9). */
-const PII_FIELDS = ['full_name', 'phone', 'email'] as const;
+const PII_FIELDS = [
+  'full_name',
+  'phone',
+  'email',
+  'birth_date',
+  'gender',
+  'national_id',
+  'hometown',
+] as const;
 const EDITABLE = PII_FIELDS;
 
 export type Scope = { all: true } | { all: false; buildingIds: string[]; userId: string };
@@ -105,8 +137,13 @@ export class PersonService {
       full_name: input.full_name,
       phone: input.phone ?? null,
       email: input.email ?? null,
+      birth_date: input.birth_date ?? null,
+      gender: input.gender ?? null,
+      national_id: input.national_id ?? null,
+      hometown: input.hometown ?? null,
     };
-    const row = await this.tx.run(async (tx) => {
+    checkBirthDate(values.birth_date);
+    const created = this.tx.run(async (tx) => {
       if (req.idempotencyKey !== undefined) {
         const claim = await this.idempotency.claim(tx, {
           key: req.idempotencyKey,
@@ -135,6 +172,7 @@ export class PersonService {
       }
       return created;
     });
+    const row = await created.catch(duplicateNationalId);
     return this.present(actor, row, {});
   }
 
@@ -153,7 +191,8 @@ export class PersonService {
     await this.enforcer.authorizeAction(actor, 'person.write', req.requestId);
     const scope = await this.staffScope(actor, 'person.write');
     if (!scope || !ID.test(id)) throw notFound();
-    const row = await this.tx.run(async (tx) => {
+    checkBirthDate(input.birth_date);
+    const updated = this.tx.run(async (tx) => {
       const before = await tx.db
         .selectFrom('person')
         .select(PERSON_COLUMNS)
@@ -171,6 +210,7 @@ export class PersonService {
       await this.record(tx, actor, 'person.update', id, pick(before), pick(after), req);
       return after;
     });
+    const row = await updated.catch(duplicateNationalId);
     return this.present(actor, row, {});
   }
 
@@ -223,6 +263,11 @@ export class PersonService {
       full_name: name,
       phone: presentPii(roles, 'phone', row.phone, ctx),
       email: presentPii(roles, 'email', row.email, ctx),
+      // Only a full profile reaches this point (staff with `person.read`, or the person themselves).
+      birth_date: row.birth_date,
+      gender: row.gender,
+      national_id_masked: presentPii(roles, 'national_id', row.national_id, ctx),
+      hometown: row.hometown,
       created_at: row.created_at.toISOString(),
     };
   }
@@ -249,7 +294,20 @@ export class PersonService {
   }
 }
 
-const pick = (row: PersonRow) => ({ full_name: row.full_name, phone: row.phone, email: row.email });
+const pick = (row: PersonRow) =>
+  Object.fromEntries(PII_FIELDS.map((k) => [k, row[k]])) as Record<string, unknown>;
+
+function checkBirthDate(value: string | null | undefined): void {
+  if (value === undefined || value === null) return;
+  if (!isRealDate(value) || value < '1900-01-01') throw badField('birth_date', 'invalid');
+}
+
+function duplicateNationalId(err: unknown): never {
+  if (pgCode(err) === '23505') {
+    throw new AppError(409, 'STATE_CONFLICT', 'Số CCCD đã thuộc hồ sơ khác');
+  }
+  throw err;
+}
 
 /**
  * Which persons a staff scope sees: all, or those with a relation in one of the buildings, or

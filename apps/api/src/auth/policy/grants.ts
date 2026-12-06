@@ -88,6 +88,12 @@ gate.list_own|RESIDENT|
 gate.request_change|GUARD|
 gate.scan|GUARD|
 history.read_own|RESIDENT|
+household_request.approve|BQL_HEAD|
+household_request.create|RESIDENT|
+household_request.read|ADMIN_CSKH,BQL_HEAD|
+household_request.read_own|RESIDENT|
+household_request.reject|ADMIN_CSKH,BQL_HEAD|
+household_request.verify|ADMIN_CSKH|
 incident.assign|BQL_HEAD|
 incident.assign_when_bql_absent|ADMIN_CSKH,TECH,GUARD|
 incident.close|BQL_HEAD|

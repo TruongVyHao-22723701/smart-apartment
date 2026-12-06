@@ -744,6 +744,25 @@
      "config.system"
     ]
    }
+  ],
+  [
+   "building; cư dân: unit",
+   {
+    "RES": [
+     "household_request.create",
+     "household_request.read_own"
+    ],
+    "HC": [
+     "household_request.read",
+     "household_request.verify",
+     "household_request.reject"
+    ],
+    "BQL": [
+     "household_request.read",
+     "household_request.approve",
+     "household_request.reject"
+    ]
+   }
   ]
  ],
  "extra": {}

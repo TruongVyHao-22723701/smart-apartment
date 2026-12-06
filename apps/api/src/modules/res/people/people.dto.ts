@@ -59,8 +59,57 @@ export class PersonDto {
   })
   email?: string | null;
 
+  @ApiProperty({ type: String, nullable: true, required: false, example: '1990-05-17' })
+  birth_date?: string | null;
+
+  @ApiProperty({ type: String, nullable: true, required: false, enum: ['male', 'female', 'other'] })
+  gender?: string | null;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    required: false,
+    description: 'Số định danh, luôn che',
+    example: '********0001',
+  })
+  national_id_masked?: string | null;
+
+  @ApiProperty({ type: String, nullable: true, required: false, example: 'Hà Nội' })
+  hometown?: string | null;
+
   @ApiProperty({ required: false, description: 'Chỉ có khi người gọi xem hồ sơ đầy đủ' })
   created_at?: string;
+}
+
+/** Optional profile columns shared by create and update (D-171). */
+class PersonProfileDto {
+  @ApiProperty({ required: false, type: String, nullable: true, example: '1990-05-17' })
+  @IsOptional()
+  @Matches(DATE)
+  birth_date?: string | null;
+
+  @ApiProperty({ required: false, type: String, nullable: true, enum: ['male', 'female', 'other'] })
+  @IsOptional()
+  @IsIn(['male', 'female', 'other'])
+  gender?: string | null;
+
+  @ApiProperty({
+    required: false,
+    type: String,
+    nullable: true,
+    description: '12 chữ số (tổng hợp, D-022); chỉ ghi, đọc ra luôn che',
+  })
+  @IsOptional()
+  @Transform(trim)
+  @Matches(/^\d{12}$/)
+  national_id?: string | null;
+
+  @ApiProperty({ required: false, type: String, nullable: true })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(200)
+  hometown?: string | null;
 }
 
 export class PersonListDto {
@@ -98,7 +147,7 @@ export class ListPersonsQuery {
   cursor?: string;
 }
 
-export class CreatePersonDto {
+export class CreatePersonDto extends PersonProfileDto {
   @ApiProperty({ example: 'Nguyễn Văn Demo-01', description: 'Dữ liệu tổng hợp (D-022)' })
   @Transform(trim)
   @IsString()
@@ -120,7 +169,7 @@ export class CreatePersonDto {
   email?: string | null;
 }
 
-export class UpdatePersonDto {
+export class UpdatePersonDto extends PersonProfileDto {
   @ApiProperty({ required: false })
   @ValidateIf(sent)
   @Transform(trim)

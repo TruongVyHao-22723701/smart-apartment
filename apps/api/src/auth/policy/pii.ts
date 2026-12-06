@@ -6,7 +6,8 @@ import type { RoleCode } from './roles';
  * is a PROPOSAL taken from the "Hiển thị cho (đề xuất)" column; it is not an approved list.
  * Pure functions: no I/O, so they are tested without a database.
  */
-export type PiiField = 'full_name' | 'phone' | 'email' | 'plate_no' | 'guest_label' | 'payer_name';
+export type PiiField =
+  'full_name' | 'phone' | 'email' | 'plate_no' | 'guest_label' | 'payer_name' | 'national_id';
 
 export type Visibility = 'full' | 'masked' | 'hidden';
 
@@ -39,6 +40,8 @@ const TABLE: Readonly<Record<PiiField, Partial<Record<RoleCode, Visibility>>>> =
   guest_label: { RESIDENT: 'full', BQL_HEAD: 'full', GUARD: 'full' },
   // data-model §9 names the accountant (and BQL by flow); treasurer waits for the user's answer.
   payer_name: { ACCOUNTANT: 'full', BQL_HEAD: 'full' },
+  // D-171: a citizen id is never shown whole, not even to its owner.
+  national_id: { RESIDENT: 'masked', ADMIN_CSKH: 'masked', BQL_HEAD: 'masked' },
 };
 
 export interface PiiContext {
@@ -71,6 +74,9 @@ export function maskValue(field: PiiField, value: string): string {
     case 'email': {
       const at = value.lastIndexOf('@');
       return at > 1 ? `${value[0]}***${value.slice(at)}` : '***';
+    }
+    case 'national_id': {
+      return value.length > 4 ? stars(value.length - 4) + value.slice(-4) : stars(value.length);
     }
     case 'plate_no': {
       return value.length > 4 ? stars(value.length - 2) + value.slice(-2) : stars(value.length);
