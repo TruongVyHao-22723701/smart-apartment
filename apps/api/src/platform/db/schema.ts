@@ -962,6 +962,31 @@ export interface PaymentAssignment {
   unit_id: Int8;
 }
 
+export interface PaymentClaim {
+  amount_vnd: Int8;
+  /**
+   * Mã giao dịch ngân hàng cư dân khai (tùy chọn); kế toán đối chiếu sao kê
+   */
+  bank_reference: string | null;
+  building_id: Int8;
+  created_at: Generated<Timestamp>;
+  created_by: Int8;
+  decided_at: Timestamp | null;
+  decided_by: Int8 | null;
+  decision_note: string | null;
+  /**
+   * PII:indirect; ảnh/PDF biên lai chuyển khoản, chỉ cư dân gửi và KT/TQ của tòa xem
+   */
+  evidence_file_id: Int8;
+  id: Generated<Int8>;
+  intent_id: Int8 | null;
+  note: string | null;
+  status: Generated<string>;
+  transferred_on: Timestamp;
+  txn_id: Int8 | null;
+  unit_id: Int8;
+}
+
 export interface PaymentGatewaySetting {
   id: number;
   live_enabled: Generated<boolean>;
@@ -1512,6 +1537,7 @@ export interface DB {
   move_request: MoveRequest;
   notice_delivery: NoticeDelivery;
   payment_assignment: PaymentAssignment;
+  payment_claim: PaymentClaim;
   payment_gateway_setting: PaymentGatewaySetting;
   payment_intent: PaymentIntent;
   payment_payer_link: PaymentPayerLink;
