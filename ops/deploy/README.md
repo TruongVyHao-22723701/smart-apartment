@@ -169,7 +169,7 @@ nano /srv/sa/staging.env   # sửa IMAGE_OWNER; làm tương tự với prod.env
   Trên VPS không cài Node thì dùng image `api` đã kéo về:
   `docker run --rm --network none ghcr.io/<owner>/smart-apartment-api:<tag> node -e "console.log(require('web-push').generateVAPIDKeys())"`.
   Sau khi sửa env, chạy lại `deploy` cho môi trường đó.
-- Trợ lý trò chuyện dùng Gemini (D-173, bật mặc định theo D-175): `LLM_API_KEY` (khóa Gemini, mỗi môi trường một khóa, chỉ lưu
+- Trợ lý trò chuyện dùng Gemini (D-173, bật mặc định theo D-176): `LLM_API_KEY` (khóa Gemini, mỗi môi trường một khóa, chỉ lưu
   trong `/srv/sa/<env>.env` trên VPS, không đưa vào repo, workflow hay chat), `LLM_BASE_URL` và `LLM_MODEL` (để trống thì dùng endpoint
   OpenAI-compatible của Gemini và model mặc định trong code), `LLM_DAILY_CALL_CAP` (mặc định 200 lời gọi/ngày). Có khóa là trợ lý gọi
   Gemini ngay; không có khóa, hết trần, lỗi hoặc quá thời gian thì trả lời cục bộ (e5) và ghi rõ chế độ. Kill Switch luôn chặn; Quản trị HT

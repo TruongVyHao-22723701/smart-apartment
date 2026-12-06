@@ -602,6 +602,14 @@ describe.skipIf(!hasDb)('AMN amenities and bookings (T08-S12)', { timeout: 120_0
       const done = await post(hcA, `/amenity-bookings/${made.body.id}/approve`).expect(200);
       expect(done.body.status).toBe('confirmed');
       await post(hcA, `/amenity-bookings/${made.body.id}/approve`).expect(409);
+      // G3: the resident is told once.
+      const told = await owner.query(
+        `SELECT title FROM user_notification WHERE user_id = $1 AND kind = 'amenity_booking_decision'`,
+        [res1.userId],
+      );
+      expect(told.rows.map((x: { title: string }) => x.title)).toContain(
+        'Lượt đặt tiện ích đã được duyệt',
+      );
     });
   });
 

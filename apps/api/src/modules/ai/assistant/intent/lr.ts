@@ -1,5 +1,5 @@
 /**
- * Multinomial logistic regression on e5 vectors, trained and applied in this process (D-173/D-175).
+ * Multinomial logistic regression on e5 vectors, trained and applied in this process (D-173/D-176).
  * Pure maths: no I/O, no Nest. The same code trains the shipped weights (offline script) and the weights an
  * administrator retrains from corrected questions at run time.
  */

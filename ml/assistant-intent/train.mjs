@@ -1,4 +1,4 @@
-// Training sentences of the assistant intent classifier (D-173/D-175). Synthetic, hand written; no resident data.
+// Training sentences of the assistant intent classifier (D-173/D-176). Synthetic, hand written; no resident data.
 // Format: label -> sentences. The trainer adds an accent-stripped copy of every sentence. dev.mjs and test.mjs are
 // separate hand-written sets: never copy a sentence between files.
 export default {

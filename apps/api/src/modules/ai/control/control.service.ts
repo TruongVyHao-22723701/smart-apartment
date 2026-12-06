@@ -19,7 +19,7 @@ const [ACTIVATE, RELEASE, FLAGS, CONFIGURE] =
 const DEFAULTS: Readonly<Record<string, string>> = {
   kill_switch: 'off',
   local_ai: 'on',
-  // D-175: the external LLM (Gemini) is on by default; L0 is the system admin's emergency off switch.
+  // D-176: the external LLM (Gemini) is on by default; L0 is the system admin's emergency off switch.
   external_llm: 'L1',
   feature_a1: 'on',
   feature_a2: 'on',
@@ -160,7 +160,7 @@ export class AiRunGate {
     private readonly tx: TxRunner,
   ) {}
   /**
-   * D-173/D-175: the external LLM may run unless the Kill Switch is on or the system admin switched it off (L0). It is
+   * D-173/D-176: the external LLM may run unless the Kill Switch is on or the system admin switched it off (L0). It is
    * on by default (L1). The key, the daily cap and the PII masking are checked by the caller.
    */
   async externalLlmOn(): Promise<boolean> {

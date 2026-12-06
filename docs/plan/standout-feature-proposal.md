@@ -114,12 +114,14 @@ không thay A3.
 - _"Nó học thêm thế nào?"_ — Mỗi lần Kỹ thuật đóng cờ với kết luận đúng/sai là một nhãn; chạy lại `train_monthly.py` sinh trọng
   số mới, có số phiên bản.
 
-## 10. Việc cần người dùng quyết
+## 10. Quyết định về phạm vi (06/12/2026)
 
-1. **Duyệt phạm vi STANDOUT-01** (đưa vào báo cáo/demo hay để dự phòng). Mặc định: đưa vào như lớp bổ sung cạnh A3.
-2. Dùng LEAD (NC-ND) chỉ cục bộ để đánh giá, có trích nguồn. Mặc định: đồng ý.
-3. Màn cho cư dân (dự báo hóa đơn nước): ngoài SRS, cần CR. Mặc định: bỏ.
-4. Ngưỡng z: chuyển thành khóa cấu hình `ai.a3.ml_z` (cần migration + seed). Mặc định: làm sau khi duyệt.
+Gộp vào "Trung tâm điều phối sự cố thông minh" (`docs/plan/flagship-ai-0612.md`) làm nguồn cảnh báo thứ hai; không demo riêng.
+
+1. Phạm vi: đưa vào, như lớp bổ sung cạnh luật A3 (A3 vẫn là đường lùi khi tắt AI).
+2. LEAD (NC-ND) chỉ dùng cục bộ để đánh giá, không commit, có trích nguồn.
+3. Màn cho cư dân (dự báo hóa đơn nước): bỏ, ngoài SRS.
+4. Ngưỡng z là khóa cấu hình `ai.forecast.z_threshold` (kỹ thuật, FR-AI-15; migration + seed, mặc định 3,327).
 
 **Checkpoint:** xong: khảo sát, chấm điểm, benchmark, mô hình, module `ai/forecast`, trang `/water-forecast`, test parity.
 Chưa: duyệt phạm vi; chưa chạy trên dữ liệu seed online; benchmark LEAD chạy với bản 5 đặc trưng (2 đặc trưng cùng tòa luôn

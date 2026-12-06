@@ -1,4 +1,4 @@
-/** What a question is about (D-173/D-175). The classifier is learned (e5 + LR), not keyword rules. */
+/** What a question is about (D-173/D-176). The classifier is learned (e5 + LR), not keyword rules. */
 export const INTENT_LABELS = [
   'rule_question',
   'my_debt',

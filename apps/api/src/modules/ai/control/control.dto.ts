@@ -21,7 +21,7 @@ export class ControlReasonDto {
 export class ControlFlagDto extends ControlReasonDto {
   @ApiProperty({
     description:
-      'on/off cho cờ; L1 (LLM ngoài bật, mặc định D-175) hoặc L0 (QTHT tắt khẩn) cho external_llm',
+      'on/off cho cờ; L1 (LLM ngoài bật, mặc định D-176) hoặc L0 (QTHT tắt khẩn) cho external_llm',
     maxLength: 100,
   })
   @IsString()

@@ -74,7 +74,7 @@ export function classifyVector(
 
 /**
  * What a question is about, learned from examples (e5 query vector -> softmax regression), not keyword rules
- * (D-173/D-175). Runs in this process on the shipped model file (D-022, no network). Without the model the assistant
+ * (D-173/D-176). Runs in this process on the shipped model file (D-022, no network). Without the model the assistant
  * is unavailable: it does not fall back to keywords silently.
  *
  * The weights start as the shipped `INTENT_WEIGHTS`; an administrator's retraining (C) replaces them through
