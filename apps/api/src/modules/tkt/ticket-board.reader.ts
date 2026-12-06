@@ -147,6 +147,19 @@ export class TicketBoardReader {
     return out;
   }
 
+  /** F5: the residencies that reported these tickets (staff-entered tickets have none), deduplicated. */
+  async reporterResidencies(tx: TxContext, ticketIds: readonly string[]): Promise<string[]> {
+    if (ticketIds.length === 0) return [];
+    const rows = await tx.db
+      .selectFrom('ticket')
+      .select('reporter_residency_id')
+      .distinct()
+      .where('id', 'in', [...ticketIds])
+      .where('reporter_residency_id', 'is not', null)
+      .execute();
+    return rows.map((r) => String(r.reporter_residency_id));
+  }
+
   /** F6: the newest open staff-filed water ticket of a unit whose description starts with `prefix` (dedup key). */
   async openForUnitWithPrefix(unitId: string, prefix: string): Promise<string | undefined> {
     const row = await this.tx.run(({ db }) =>

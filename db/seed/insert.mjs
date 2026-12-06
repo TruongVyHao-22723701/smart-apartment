@@ -308,6 +308,17 @@ export async function insertSeedData(client, passwordFor) {
        VALUES ('emergency.contact_phone', $1, '1900 0000', 'text', $2, $3, $4)`,
       [id, EFFECTIVE_FROM, sysadminId, SEED_TIME],
     );
+    // G10: office phone and hours shown on the resident contact screen (synthetic).
+    for (const [key, text] of [
+      ['contact.office_phone', '028 0000 0000'],
+      ['contact.office_hours', 'Thứ Hai đến Thứ Sáu 08:00-17:00; ngoài giờ gọi số trực 24/24'],
+    ]) {
+      await client.query(
+        `INSERT INTO config_value (param_key, building_id, value_text, value_type, effective_from, created_by, created_at)
+         VALUES ($1, $2, $3, 'text', $4, $5, $6)`,
+        [key, id, text, EFFECTIVE_FROM, sysadminId, SEED_TIME],
+      );
+    }
   }
   const tierRequest = await newRequest('fee.water.tiers', null, 'water_tier', 'tariff_decision');
   for (const t of WATER_TIERS) {
