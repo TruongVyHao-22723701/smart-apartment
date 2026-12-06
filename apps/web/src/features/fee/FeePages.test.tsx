@@ -293,6 +293,21 @@ describe('L-14 held notice', () => {
   });
 });
 
+describe('G11 printed notices', () => {
+  it('loads the issued notices of a batch onto a print sheet', async () => {
+    batchStatus = 'issued';
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Xem lô #5' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'In thông báo phí của lô' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Bản in thông báo phí' });
+    expect(sheet.textContent).toContain('Thông báo phí kỳ 2026-11');
+    expect(sheet.textContent).toContain(LABEL);
+    expect(document.body.classList.contains('printing-notices')).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Đóng bản in' }));
+    expect(document.body.classList.contains('printing-notices')).toBe(false);
+  });
+});
+
 describe('UF-R2 resident', () => {
   it('lists issued notices and shows the label on the detail', async () => {
     mocked.user = { id: '4', roles: [{ role_code: 'RESIDENT', scope: 'unit' }] };
