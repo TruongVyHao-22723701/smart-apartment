@@ -171,7 +171,7 @@ export function householdShape(k) {
 export function vehiclePlan(u) {
   const r = mulberry32(5000 + u);
   const out = [];
-  const motos = u % 5 === 0 ? 0 : 1 + (u % 2);
+  const motos = u % 5 === 0 && u !== 0 ? 0 : 1 + (u % 2);
   for (let i = 0; i < motos; i++) out.push('motorbike');
   if (u % 4 === 1) out.push('car');
   if (u % 7 === 2) out.push('bicycle');
