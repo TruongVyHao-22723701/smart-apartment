@@ -56,3 +56,8 @@ research/orginal/
 /models/
 ml/data/raw/
 *.onnx
+
+# ml/ (P1-1): raw NYC downloads and embedding cache stay local
+ml/data/
+models/
+__pycache__/

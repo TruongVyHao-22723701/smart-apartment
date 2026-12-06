@@ -5649,6 +5649,8 @@ export interface components {
             closed: number;
             by_category: components["schemas"]["CountByDto"][];
             by_scope: components["schemas"]["CountByDto"][];
+            /** @description Mọi ticket trong phạm vi theo trạng thái hiện tại (không lọc theo kỳ) */
+            by_status: components["schemas"]["CountByDto"][];
             /** @description Giờ xử lý trung bình của ticket đóng trong kỳ */
             avg_resolution_hours: number | null;
             /** @description Ticket mở đang quá hạn */
