@@ -396,6 +396,19 @@ describe.skipIf(!hasDb)('D-173 assistant (real PostgreSQL)', { timeout: 120_000 
     expect(staff.answer.tools).toEqual([]);
   });
 
+  it('LLM on: a non-resident asking how to report a repair gets a general answer, without tools', async () => {
+    gate.llm = true;
+    llm.sent = [];
+    llm.script = [say('Cư dân gửi phản ánh trong ứng dụng, Ban quản lý sẽ cử người xử lý.')];
+    const staff = (await ask(hc, 'Nếu hư hỏng, cần hỗ trợ sửa chữa thì làm như nào?').expect(200))
+      .body;
+    expect(staff.answer).toMatchObject({ mode: 'llm', outcome: 'answered', tools: [] });
+    expect(llm.sent[0]!.tools).toBeUndefined();
+    gate.llm = false;
+    const local = (await ask(hc, 'Phản ánh của tôi đang xử lý đến đâu rồi?').expect(200)).body;
+    expect(local.answer.outcome).toBe('refused');
+  });
+
   it('LLM branch: masks personal data, tool arguments are ignored, thought signature is replayed', async () => {
     await addKnowledge(
       hc,

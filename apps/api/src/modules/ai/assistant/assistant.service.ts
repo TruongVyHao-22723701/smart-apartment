@@ -113,7 +113,7 @@ const stripEcho = (text: string, history: Row[]): string => {
     .filter(Boolean)
     .sort((a, b) => b.length - a.length);
   let out = text;
-  for (let again = true; again; ) {
+  for (let again = true; again;) {
     again = false;
     for (const p of past) {
       if (out.length > p.length && out.startsWith(p)) {
@@ -445,7 +445,9 @@ export class AssistantService {
 
     const resident = actor.assignments.some((a) => a.role === 'RESIDENT');
     const tools = free ? [] : this.toolsOf(intent);
-    if (tools.length && !resident) return refused(MSG.residents_only, intent);
+    // Personal-data tools are for residents only. A non-resident's "how do I report a repair" is still a general
+    // question: with the LLM on it answers from public data (no tools are offered to it); only the local path refuses.
+    const blocked = tools.length > 0 && !resident;
     const hits =
       tools.length || free ? [] : await this.retrieve(actor, this.queryOf(text, history));
     const relevant = hits.filter((h) => h.relevant).slice(0, 4);
@@ -457,6 +459,7 @@ export class AssistantService {
       if (typeof out !== 'string') return { ...out, intent: summary(intent) };
       skip = out;
     }
+    if (blocked) return refused(MSG.residents_only, intent);
     if (label === 'smalltalk') return plain(MSG.smalltalk, intent);
     if (free) return refused(MSG.out_of_scope, intent);
     if (!relevant.length && !tools.length) return refused(MSG.not_found, intent);
