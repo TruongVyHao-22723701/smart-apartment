@@ -232,7 +232,7 @@ export class ClaimService {
           if (intent.status === 'superseded') {
             throw conflict(
               'INTENT_SUPERSEDED',
-              'Mã chuyển khoản này đã được thay bằng mã mới; chọn mã đang dùng hoặc gửi báo không kèm mã',
+              'Mã chuyển khoản này đã được thay bằng mã mới; hãy báo theo mã đang dùng hoặc liên hệ Kế toán',
             );
           }
           intentId = String(intent.id);
