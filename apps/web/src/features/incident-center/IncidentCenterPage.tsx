@@ -242,7 +242,11 @@ export function IncidentCenterPage() {
                 <h2 className="text-xl font-semibold">{item.title}</h2>
               </div>
               <div className="flex flex-wrap gap-2">
-                <Chip cls={PRIORITY[item.ai_priority].cls}>{PRIORITY[item.ai_priority].text}</Chip>
+                {item.tickets.some((t) => t.emergency) ? (
+                  <Chip cls="bg-danger-soft text-danger-text">Khẩn cấp</Chip>
+                ) : (
+                  <Chip cls={PRIORITY[item.ai_priority].cls}>{PRIORITY[item.ai_priority].text}</Chip>
+                )}
                 <Chip cls={RISK[item.risk.level].cls}>{RISK[item.risk.level].text}</Chip>
               </div>
             </div>
@@ -307,20 +311,29 @@ export function IncidentCenterPage() {
                       <td className="p-2">{STATUS[t.status] ?? t.status}</td>
                       {canAct && (
                         <td className="space-y-2 p-2">
-                          <select
-                            aria-label={`Sửa nhóm phản ánh #${t.ticket_id}`}
-                            className="min-h-12 w-full rounded-control border border-line-strong bg-surface px-2"
-                            disabled={busy || t.emergency}
-                            value=""
-                            onChange={(e) => e.target.value && void relabel(t, e.target.value)}
-                          >
-                            <option value="">Sửa nhóm…</option>
-                            {Object.keys(CATEGORY_LABEL).map((c) => (
-                              <option key={c} value={c}>
-                                {label(c)}
-                              </option>
-                            ))}
-                          </select>
+                          {t.emergency ? (
+                            <Link
+                              className="font-medium text-accent-strong underline"
+                              to={`/tickets/${t.ticket_id}`}
+                            >
+                              Mở phản ánh để xử lý
+                            </Link>
+                          ) : (
+                            <select
+                              aria-label={`Sửa nhóm phản ánh #${t.ticket_id}`}
+                              className="min-h-12 w-full rounded-control border border-line-strong bg-surface px-2"
+                              disabled={busy}
+                              value=""
+                              onChange={(e) => e.target.value && void relabel(t, e.target.value)}
+                            >
+                              <option value="">Sửa nhóm…</option>
+                              {Object.keys(CATEGORY_LABEL).map((c) => (
+                                <option key={c} value={c}>
+                                  {label(c)}
+                                </option>
+                              ))}
+                            </select>
+                          )}
                           {item.kind === 'cluster' && (
                             <Button
                               variant="secondary"
@@ -341,13 +354,16 @@ export function IncidentCenterPage() {
 
             {canAct && (
               <div className="mt-3 flex flex-wrap items-center gap-3">
-                <Button
-                  disabled={busy || item.tickets.every((t) => t.emergency)}
-                  onClick={() => void accept(item)}
-                >
-                  Chấp nhận gợi ý: {label(item.suggestion.category)} ·{' '}
-                  {PRIORITY[item.suggestion.priority].text.toLowerCase()}
-                </Button>
+                {item.tickets.every((t) => t.emergency) ? (
+                  <p className="text-sm text-danger-text">
+                    Phản ánh khẩn được xử lý ngoài AI: mở phản ánh để tiếp nhận và phân công.
+                  </p>
+                ) : (
+                  <Button disabled={busy} onClick={() => void accept(item)}>
+                    Chấp nhận gợi ý: {label(item.suggestion.category)} ·{' '}
+                    {PRIORITY[item.suggestion.priority].text.toLowerCase()}
+                  </Button>
+                )}
                 {item.kind === 'cluster' && item.cluster_id && (
                   <Button variant="secondary" disabled={busy} onClick={() => void resolve(item)}>
                     Đóng sự cố gộp
