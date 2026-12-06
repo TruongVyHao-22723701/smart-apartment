@@ -61,3 +61,6 @@ ml/data/raw/
 ml/data/
 models/
 __pycache__/
+
+# STANDOUT-01: LEAD1.0 (NC-ND) and BDG2 downloads stay local
+ml/water_forecast/data/

@@ -1,0 +1,4 @@
+text,category,urgent,ghi chú
+"VÍ DỤ (xóa dòng này): Nước từ trần nhà tắm nhỏ giọt từ hôm qua, đã lau nhưng vẫn ướt",water,0,VÍ DỤ - xóa dòng này; viết bằng lời của chính bạn
+"VÍ DỤ (xóa dòng này): Thang máy dừng giữa tầng 7, có người bên trong đang gõ cửa",elevator,1,VÍ DỤ - xóa dòng này; urgent=1 khi cần xử lý ngay
+"VÍ DỤ (xóa dòng này): cho hoi gio lam viec cua BQL cuoi tuan",other,0,VÍ DỤ - xóa dòng này; không dấu cũng được

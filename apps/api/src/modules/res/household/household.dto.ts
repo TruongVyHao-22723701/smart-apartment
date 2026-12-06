@@ -190,6 +190,14 @@ export class HouseholdMemberDto {
   @ApiProperty({ description: 'Đã đính kèm ảnh CCCD' })
   has_id_images!: boolean;
 
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description:
+      'Thời điểm ảnh CCCD bị xóa theo thời hạn lưu (30 ngày sau khi hồ sơ bị từ chối); null = chưa xóa',
+  })
+  id_images_deleted_at!: string | null;
+
   @ApiProperty({ type: String, nullable: true, description: 'Chỉ CSKH/BQL; cư dân luôn null' })
   id_front_file_id!: string | null;
 

@@ -137,6 +137,9 @@ function menuFor(
         ...(is(role, 'BQL_HEAD', 'BQT_REP', 'ACCOUNTANT', 'TECH', 'SYSADMIN')
           ? [{ to: '/anomalies', label: 'Cảnh báo bất thường nước' }]
           : []),
+        ...(is(role, 'BQL_HEAD', 'ACCOUNTANT', 'TECH')
+          ? [{ to: '/water-forecast', label: 'Dự báo nước (AI)' }]
+          : []),
       ],
     },
     {

@@ -14,12 +14,14 @@ import { AiRunGate } from '../../src/modules/ai/control';
 import { EmbeddingPort } from '../../src/modules/ai/embedding';
 import { E5_WEIGHTS } from '../../src/modules/ai/triage/e5-lr-weights';
 import {
+  categoryProbabilities,
   duplicateScore,
   gramCosine,
-  lrProbabilities,
   maskPii,
+  pairFeatures,
   predictCategory,
 } from '../../src/modules/ai/triage/semantic';
+import { tfidfRow } from '../../src/modules/ai/triage/tfidf';
 import { AppError, Clock, FixedClock } from '../../src/platform';
 import {
   RATE_LIMIT_CONFIG,
@@ -91,8 +93,8 @@ interface Session {
 }
 
 describe('semantic triage maths (pure)', () => {
-  it('LR gives a probability distribution over the 9 classes', () => {
-    const p = lrProbabilities(E5_WEIGHTS, fakeVector('Nước chảy'));
+  it('category heads give a probability distribution over the 9 classes', () => {
+    const p = categoryProbabilities(E5_WEIGHTS, fakeVector('Nước chảy'), 'Nước chảy');
     expect(p).toHaveLength(E5_WEIGHTS.category.classes.length);
     expect(p.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 5);
     expect(Math.min(...p)).toBeGreaterThanOrEqual(0);
@@ -100,22 +102,37 @@ describe('semantic triage maths (pure)', () => {
 
   it('kNN: an example of the same text with another label overrides LR; a far one does not', () => {
     const x = fakeVector('Tiếng ồn đêm khuya từ căn bên cạnh');
-    const base = predictCategory(E5_WEIGHTS, x, []);
+    const text = 'Tiếng ồn đêm khuya từ căn bên cạnh';
+    const base = predictCategory(E5_WEIGHTS, x, text, []);
     expect(base.source).toBe('lr');
     const label = base.category === 'parking' ? 'water' : 'parking';
-    const near = predictCategory(E5_WEIGHTS, x, [{ ticketId: '1', category: label, vector: x }]);
+    const near = predictCategory(E5_WEIGHTS, x, text, [
+      { ticketId: '1', category: label, vector: x },
+    ]);
     expect(near).toMatchObject({ category: label, source: 'lr_knn', neighbourTicketId: '1' });
-    const far = predictCategory(E5_WEIGHTS, x, [
+    const far = predictCategory(E5_WEIGHTS, x, text, [
       { ticketId: '2', category: label, vector: fakeVector('một nội dung hoàn toàn khác') },
     ]);
     expect(far.category).toBe(base.category);
     expect(far.source).toBe('lr');
   });
 
-  it('duplicate score: identical text passes, unrelated text does not; PII is masked', () => {
+  it('duplicate score: identical reports pass, unrelated ones do not; PII is masked', () => {
+    const side = (text: string) => {
+      const vector = fakeVector(text);
+      return {
+        text,
+        vector,
+        probs: categoryProbabilities(E5_WEIGHTS, vector, text),
+        tfidf: tfidfRow(E5_WEIGHTS.category.tfidf, text),
+      };
+    };
+    const dup = E5_WEIGHTS.duplicate;
     const t = 'Vòi nước nhà bếp bị rò rỉ nhiều ngày';
-    expect(duplicateScore(E5_WEIGHTS, 1, t, t).duplicate).toBe(true);
-    expect(duplicateScore(E5_WEIGHTS, 0, t, 'Thang máy số 2 bị kẹt').duplicate).toBe(false);
+    const same = duplicateScore(dup, pairFeatures(dup, side(t), side(t), 2));
+    expect(same.duplicate).toBe(true);
+    const other = side('Thang máy số 2 bị kẹt');
+    expect(duplicateScore(dup, pairFeatures(dup, side(t), other, 400)).duplicate).toBe(false);
     expect(gramCosine(t, t)).toBeCloseTo(1, 5);
     const masked = maskPii('Gọi 0912 345 678 hoặc an@example.com, CCCD 012345678901');
     expect(masked).not.toMatch(/0912|example\.com|012345678901/);
@@ -451,7 +468,12 @@ describe.skipIf(!hasDb)('P1-2 semantic triage API (real PostgreSQL)', { timeout:
   it('learning: a category the desk picks against the guess is stored (PII masked) and steers the next guess (kNN)', async () => {
     const text = `Căn A-101 báo ồn lúc 2 giờ sáng, gọi 0912 345 678 hoặc an@example.com ${tag}`;
     const id = await newTicket(text);
-    const guess = predictCategory(E5_WEIGHTS, fakeVector(maskPii(text)), []).category;
+    const guess = predictCategory(
+      E5_WEIGHTS,
+      fakeVector(maskPii(text)),
+      maskPii(text),
+      [],
+    ).category;
     const chosen = guess === 'security' ? 'noise' : 'security';
 
     await patch(hcA, `/tickets/${id}`, { category: chosen }, await version(id)).expect(200);
@@ -488,11 +510,8 @@ describe.skipIf(!hasDb)('P1-2 semantic triage API (real PostgreSQL)', { timeout:
     // Picking the model's own guess, or re-sending the same category, teaches nothing.
     const agree = await newTicket(`Một việc khác hẳn về cửa kính ${tag}`);
     // The service embeds the masked text, and a random tag can look like a unit code.
-    const own = predictCategory(
-      E5_WEIGHTS,
-      fakeVector(maskPii(`Một việc khác hẳn về cửa kính ${tag}`)),
-      [],
-    );
+    const ownText = maskPii(`Một việc khác hẳn về cửa kính ${tag}`);
+    const own = predictCategory(E5_WEIGHTS, fakeVector(ownText), ownText, []);
     await patch(hcA, `/tickets/${agree}`, { category: own.category }, await version(agree)).expect(
       200,
     );

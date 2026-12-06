@@ -14,8 +14,32 @@ export interface Binary {
   recall: number;
   f1: number;
 }
+/** Numbers of I1 as first merged (ml/out/metrics_v1.json), kept so the page can show before / after. */
+export interface Before {
+  note: string;
+  meta: { test_n: number; train_n: number; val_n: number };
+  category: Record<string, { test_all: Scored; synthetic_val_macro_f1: number }>;
+  urgent: Record<string, { test_all: Binary }>;
+  duplicate: Record<
+    string,
+    {
+      threshold: number;
+      test: Binary;
+      test_roc_auc: number;
+      negatives_by_kind?: Record<string, { n: number; false_positive_rate: number }>;
+    }
+  >;
+}
 export interface Metrics {
   meta: { test_n: number; train_n: number; warning?: string };
+  /** Model choice on the hard validation set (ml/train.py). */
+  category_selection?: {
+    val_n: number;
+    chosen_w_tfidf: number;
+    val_macro_f1_at_chosen: Record<string, number>;
+  };
+  before?: Before;
+  human_test?: { n: number; status: string };
   category: Record<string, { test_all: Scored }>;
   urgent: Record<string, { test_all: Binary }>;
   high: Record<string, { test_all: Binary }>;
