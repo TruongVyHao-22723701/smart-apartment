@@ -7,14 +7,14 @@ D-177 (quyết định người dùng 06/12). Nhãn trạng thái từng mục �
 
 | Mục | Trạng thái | Ở đâu |
 |---|---|---|
-| LC-01 Cấp tài khoản từ dòng cư trú | ĐANG LÀM (PR 2, opus review) | |
-| LC-02 Phiên không cập nhật khi cư trú đổi | ĐÃ SỬA (PR 1) | `session.tsx` đọc lại `/auth/me` khi focus và mỗi 60 s, chỉ đổi state khi khác; `AppShell` cập nhật `hasCurrentResidency` theo vai trò cư dân; `/auth/me` thêm `awaiting_residency`, trang chủ hiện "Hồ sơ đang chờ BQL duyệt" |
-| LC-03 BQL làm mà cư dân không biết | ĐÃ SỬA (PR 1) | Cư trú, xe, chuyển đồ, đặt tiện ích đã có trên main (D-171, `794413e`); ghi thu thủ công ở #293. PR 1 thêm thẻ: sự kiện `CardChanged` (cấp, khóa, báo mất) → thông báo `card_change`, không số thẻ |
-| LC-04 `unit.occupancy_status` sửa tay | ĐÃ SỬA (PR 1) | `ResidencyService.syncOccupancy` chạy trong giao dịch duyệt và `markEnded`: còn quan hệ `active` thì `occupied`, hết thì `vacant`; `renovating` không bị ghi đè |
-| LC-05 Kết thúc cư trú bỏ qua công nợ | ĐANG LÀM (PR 3, opus review) | |
-| LC-06 Đổi vai trò, trang cũ vẫn mở | ĐÃ SỬA (PR 1) | Bộ chọn vai trò ở sidebar `navigate('/')` |
-| LC-07 Shell không hiện tài khoản | ĐÃ SỬA (PR 1) | Sidebar hiện "Đăng nhập: <login_id>" dưới nhãn vai trò |
-| LC-08 Khóa cổng không gắn tài khoản | ĐÃ SỬA (PR 1) | Khóa `sa.gate.chosen.<user id>` |
+| LC-01 Cấp tài khoản từ dòng cư trú | ĐÃ SỬA, chờ merge (#304, opus đã review: 0 High, M/L đã sửa trừ L5) | `POST /residencies/{id}/account`, quyền `account.provision_resident` (BQL_HEAD theo tòa), nút ở `/res` |
+| LC-02 Phiên không cập nhật khi cư trú đổi | ĐÃ SỬA (#301, đã merge) | `session.tsx` đọc lại `/auth/me` khi focus và mỗi 60 s, chỉ đổi state khi khác; `AppShell` cập nhật `hasCurrentResidency` theo vai trò cư dân; `/auth/me` thêm `awaiting_residency`, trang chủ hiện "Hồ sơ đang chờ BQL duyệt" |
+| LC-03 BQL làm mà cư dân không biết | ĐÃ SỬA (#301, đã merge) | Cư trú, xe, chuyển đồ, đặt tiện ích đã có trên main (D-171, `794413e`); ghi thu thủ công ở #293. PR 1 thêm thẻ: sự kiện `CardChanged` (cấp, khóa, báo mất) → thông báo `card_change`, không số thẻ |
+| LC-04 `unit.occupancy_status` sửa tay | ĐÃ SỬA (#301, đã merge) | `ResidencyService.syncOccupancy` chạy trong giao dịch duyệt và `markEnded`: còn quan hệ `active` thì `occupied`, hết thì `vacant`; `renovating` không bị ghi đè |
+| LC-05 Kết thúc cư trú bỏ qua công nợ | CHƯA LÀM (xem `handoff-lifecycle.md`) | |
+| LC-06 Đổi vai trò, trang cũ vẫn mở | ĐÃ SỬA (#301, đã merge) | Bộ chọn vai trò ở sidebar `navigate('/')` |
+| LC-07 Shell không hiện tài khoản | ĐÃ SỬA (#301, đã merge) | Sidebar hiện "Đăng nhập: <login_id>" dưới nhãn vai trò |
+| LC-08 Khóa cổng không gắn tài khoản | ĐÃ SỬA (#301, đã merge) | Khóa `sa.gate.chosen.<user id>` |
 | LC-09 Thông báo chốt người nhận lúc phát | GIỮ (thiết kế, brief S04 Q1) | Nợ vẫn hiện ở `/my-fees`; không đổi |
 | LC-10 Không có luồng cư dân tự đăng ký | GIỮ (D-177 mục 3) | Đăng ký tại quầy; xem §Luồng chuẩn. Ghi chú: sau khi có tài khoản, cư dân tự khai báo thành viên hộ ở `/household` (D-171) |
 | LC-11 BQL_HEAD tự tạo thì không ai duyệt | GHI CHÚ DEMO | §Luồng chuẩn bước 2: CSKH (Hành chính) tạo, Trưởng/phó BQL duyệt; tòa chỉ có một BQL thì không để BQL tự lập |
