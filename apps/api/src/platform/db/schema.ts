@@ -632,6 +632,51 @@ export interface GateScanLog {
   result: ScanResult;
 }
 
+export interface HouseholdRequest {
+  building_id: Int8;
+  created_at: Generated<Timestamp>;
+  created_by: Int8;
+  decided_at: Timestamp | null;
+  decided_by: Int8 | null;
+  id: Generated<Int8>;
+  reject_reason: string | null;
+  requester_person_id: Int8;
+  status: Generated<string>;
+  unit_id: Int8;
+  verified_at: Timestamp | null;
+  verified_by: Int8 | null;
+}
+
+export interface HouseholdRequestMember {
+  /**
+   * PII:direct
+   */
+  birth_date: Timestamp;
+  /**
+   * PII:direct
+   */
+  full_name: string;
+  gender: string;
+  /**
+   * PII:indirect
+   */
+  hometown: string;
+  id: Generated<Int8>;
+  id_back_file_id: Int8 | null;
+  id_front_file_id: Int8 | null;
+  /**
+   * PII:direct
+   */
+  national_id: string;
+  person_id: Int8 | null;
+  registration_type: string;
+  relation: string;
+  request_id: Int8;
+  residency_id: Int8 | null;
+  valid_from: Timestamp;
+  valid_to: Timestamp | null;
+}
+
 export interface IdempotencyKey {
   created_at: Generated<Timestamp>;
   endpoint: string;
@@ -1004,6 +1049,10 @@ export interface PaymentTxn {
 }
 
 export interface Person {
+  /**
+   * PII:direct
+   */
+  birth_date: Timestamp | null;
   created_at: Generated<Timestamp>;
   /**
    * Người lập (null cho seed). Dùng giới hạn phạm vi xem của nhân viên theo tòa với người chưa có quan hệ cư trú (D-113, RV-03).
@@ -1017,7 +1066,19 @@ export interface Person {
    * PII:direct
    */
   full_name: string;
+  /**
+   * PII:indirect
+   */
+  gender: string | null;
+  /**
+   * PII:indirect
+   */
+  hometown: string | null;
   id: Generated<Int8>;
+  /**
+   * PII:direct. Số định danh 12 chữ số; API chỉ trả dạng che.
+   */
+  national_id: string | null;
   /**
    * PII:direct
    */
@@ -1466,6 +1527,8 @@ export interface DB {
   file_object: FileObject;
   gate: Gate;
   gate_scan_log: GateScanLog;
+  household_request: HouseholdRequest;
+  household_request_member: HouseholdRequestMember;
   idempotency_key: IdempotencyKey;
   incident: Incident;
   incident_log: IncidentLog;
