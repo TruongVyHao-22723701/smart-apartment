@@ -251,6 +251,30 @@ const paymentExceptions: Tile = {
   },
 };
 
+const paymentClaims: Tile = {
+  label: 'Báo chuyển khoản chờ xác nhận',
+  to: '/payment-claims',
+  load: async (client, signal) => {
+    const { data } = await client.GET('/payment-claims', {
+      params: { query: { status: 'submitted', limit: PAGE } },
+      signal,
+    });
+    return listStat(data, 'warning');
+  },
+};
+
+const householdRequests = (label: string, status: 'submitted' | 'verified'): Tile => ({
+  label,
+  to: '/households',
+  load: async (client, signal) => {
+    const { data } = await client.GET('/household-requests', {
+      params: { query: { status, limit: PAGE } },
+      signal,
+    });
+    return listStat(data, 'warning');
+  },
+});
+
 const moveRequests = (label: string, status: 'pending' | 'approved', to?: string): Tile => ({
   label,
   to,
@@ -386,6 +410,7 @@ export const DASHBOARDS: Record<Code, { tiles: Tile[]; charts: Chart[] }> = {
           return listStat(data, 'warning');
         },
       },
+      householdRequests('Khai báo cư trú hộ chờ xác minh', 'submitted'),
       moveRequests('Chuyển đồ, thi công chờ duyệt', 'pending', '/access-passes'),
       {
         label: 'Xe chờ duyệt',
@@ -410,6 +435,7 @@ export const DASHBOARDS: Record<Code, { tiles: Tile[]; charts: Chart[] }> = {
       totalDebt,
       feeBatches('Đợt phí chờ duyệt', 'pending_review', '/fee-batches'),
       adjustments('Điều chỉnh chờ duyệt', 'pending'),
+      householdRequests('Khai báo cư trú hộ chờ duyệt', 'verified'),
       {
         label: 'Quan hệ cư trú chờ duyệt',
         to: '/res',
@@ -469,6 +495,7 @@ export const DASHBOARDS: Record<Code, { tiles: Tile[]; charts: Chart[] }> = {
       totalDebt,
       payments('Giao dịch chưa xác định', 'unidentified'),
       paymentExceptions,
+      paymentClaims,
       feeBatches('Đợt phí nháp', 'draft', '/fee-batches'),
       adjustments('Điều chỉnh chờ duyệt', 'pending'),
       openAnomalies,
@@ -482,6 +509,7 @@ export const DASHBOARDS: Record<Code, { tiles: Tile[]; charts: Chart[] }> = {
       payments('Giao dịch chưa xác định', 'unidentified'),
       payments('Giao dịch chờ ghi thu', 'assigned'),
       paymentExceptions,
+      paymentClaims,
       adjustments('Điều chỉnh chờ duyệt', 'pending'),
       unreadAlerts,
     ],

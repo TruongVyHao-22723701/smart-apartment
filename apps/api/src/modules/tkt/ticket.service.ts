@@ -477,9 +477,38 @@ export class TicketService {
         buildingId: ref.buildingId,
         correlationId: req.requestId,
       });
+      await this.notifyComment(tx, t, role, actor.userId);
       await this.finish(tx, req, 201, row.id);
       return this.commentDto(actor, row);
     });
+  }
+
+  /** D-171: the other side hears about a new comment: residents tell the desk, staff tell the reporter. */
+  private async notifyComment(
+    tx: TxContext,
+    t: TicketRow,
+    role: CommentRole,
+    actorUserId: string,
+  ): Promise<void> {
+    const message = {
+      kind: 'ticket_comment',
+      title: 'Phản ánh có bình luận mới',
+      body: 'Có bình luận mới trong phản ánh.',
+      link: `/tickets/${t.id}`,
+      actorUserId,
+    };
+    if (role === 'RESIDENT') {
+      await this.notify.notifyRoles(tx, {
+        ...message,
+        roles: ['ADMIN_CSKH'],
+        buildingId: String(t.building_id),
+      });
+    } else if (t.reporter_residency_id !== null) {
+      await this.notify.notifyUser(tx, {
+        ...message,
+        residencyId: String(t.reporter_residency_id),
+      });
+    }
   }
 
   private commentDto(actor: Actor, r: Selectable<DB['ticket_comment']>): TicketCommentDto {
@@ -1237,6 +1266,14 @@ export class TicketService {
     await this.notify.pushTicketUpdate(tx, {
       ticketId: String(t.id),
       residencyId: String(t.reporter_residency_id),
+      actorUserId: actorId === null ? null : String(actorId),
+    });
+    await this.notify.notifyUser(tx, {
+      residencyId: String(t.reporter_residency_id),
+      kind: 'ticket_status',
+      title: 'Phản ánh có cập nhật',
+      body: 'Phản ánh của bạn vừa đổi trạng thái.',
+      link: `/tickets/${t.id}`,
       actorUserId: actorId === null ? null : String(actorId),
     });
   }

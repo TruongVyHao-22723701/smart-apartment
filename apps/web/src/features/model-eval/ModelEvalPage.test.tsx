@@ -1,0 +1,45 @@
+import { cleanup, render, screen, within } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { METRICS, parseMetrics } from './metrics';
+import { ModelEvaluation } from './ModelEvalPage';
+
+afterEach(cleanup);
+
+describe('ModelEvaluation', () => {
+  it('shows no figures when there are no metrics', () => {
+    render(<ModelEvaluation metrics={null} />);
+    expect(screen.getByRole('status').textContent).toMatch(/Chưa có số liệu/);
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  it('rejects a half-written file instead of showing made-up numbers', () => {
+    expect(parseMetrics({})).toBeNull();
+    expect(
+      parseMetrics({ meta: { test_n: 1 }, category: {}, duplicate: {}, urgent: {}, high: {} }),
+    ).toBeNull();
+    expect(parseMetrics(null)).toBeNull();
+  });
+
+  it('reads the real file: accuracy, macro-F1, baseline, matrix, duplicate F1', () => {
+    expect(METRICS).not.toBeNull();
+    render(<ModelEvaluation metrics={METRICS} />);
+    const table = screen.getByRole('table', { name: 'Phân loại nhóm' });
+    const base = within(table)
+      .getByText(/mốc so sánh/)
+      .closest('tr') as HTMLElement;
+    const tfidf = METRICS!.category.tfidf_lr!.test_all;
+    expect(base.textContent).toMatch(
+      tfidf.accuracy.toLocaleString('vi-VN', { minimumFractionDigits: 3 }),
+    );
+    expect(screen.getByRole('table', { name: 'Ma trận nhầm lẫn' })).toBeTruthy();
+    expect(screen.getByRole('table', { name: 'Phát hiện trùng' })).toBeTruthy();
+    expect(screen.getByRole('note').textContent).toMatch(/Dữ liệu tổng hợp|Synthetic/i);
+  });
+
+  it('keeps the web copy equal to ml/out/metrics.json', () => {
+    const source = resolve(__dirname, '../../../../../ml/out/metrics.json');
+    expect(JSON.parse(readFileSync(source, 'utf8'))).toEqual(METRICS);
+  });
+});
