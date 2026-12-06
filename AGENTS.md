@@ -8,10 +8,8 @@ discussion style). Progress and next step: `docs/plan/STATE.md`.
 Reply and write documents in **Vietnamese** unless told otherwise.
 
 ## Active constraints (single source)
-
 Change this section only with a decision-log entry (`declog.py`) in the same PR, and say so in the
 PR's "Constraint delta". Do not copy this list into other files; point here.
-
 - **Approved:** Gate 1 = SRS + models (D-036, D-039). **Gate 2 (D-053):** architecture and stack are
   fixed by `docs/architecture/architecture-decision-v0.1.md` §6 (ADR-P01…P15): React + TypeScript +
   Tailwind (Responsive Web/PWA); Node.js + NestJS modular monolith; one PostgreSQL; Docker Compose on
@@ -80,7 +78,6 @@ PR's "Constraint delta". Do not copy this list into other files; point here.
 - Never commit `research/orginal/` (third-party sources, git-ignored on purpose).
 
 ## Read order
-
 1. This file, then `docs/plan/STATE.md`.
 2. `docs/architecture/architecture-decision-v0.1.md` (approved decisions; §6 status table).
 3. `docs/requirements/srs-v0.1.md` and `docs/analysis/success-criteria-v0.1.md`.
@@ -88,12 +85,12 @@ PR's "Constraint delta". Do not copy this list into other files; point here.
 5. Decisions: look up single entries with `declog.py show D-xxx` / `declog.py find <keyword>`; never read the
    whole `research/decision-log.md` (~100 KB). The active set is § Active constraints above.
 6. `docs/plan/lessons.md` (about 4 KB) before coding a task: avoid repeating past mistakes that cost tokens; add new lessons at the end.
-   Do not bulk-read `research/` (it holds sources and proposals, not decisions).
-   Steps 2–4 only for the section a task needs, never whole files. Past progress lives in `docs/plan/state-history.md`
-   (not loaded by default).
-   **Tool output (shell output is capped, `BASH_MAX_OUTPUT_LENGTH`).** Find with Grep first, then Read only the needed line
-   range; do not `cat`/`sed` several files in one shell command. Diffs: `--stat` first, then one file at a time, skipping generated
-   files (`openapi.json`, `api/schema.ts`, `db/schema.ts`). Long test/CI logs go to a scratch file, then `grep`/`tail`.
+Do not bulk-read `research/` (it holds sources and proposals, not decisions).
+Steps 2–4 only for the section a task needs, never whole files. Past progress lives in `docs/plan/state-history.md`
+(not loaded by default).
+**Tool output (shell output is capped, `BASH_MAX_OUTPUT_LENGTH`).** Find with Grep first, then Read only the needed line
+range; do not `cat`/`sed` several files in one shell command. Diffs: `--stat` first, then one file at a time, skipping generated
+files (`openapi.json`, `api/schema.ts`, `db/schema.ts`). Long test/CI logs go to a scratch file, then `grep`/`tail`.
 
 **Context budget (prompts and handoffs).** `AGENTS.md`/`CLAUDE.md` load automatically: a task prompt does not tell the
 agent to re-read them. A prompt or handoff names files **with section numbers** (e.g. "brief §6 T08-L0B-2"), not
@@ -102,7 +99,6 @@ to read, open questions). Claude delegates reading a file over ~20 KB (FR matrix
 `haiku-scout` and keeps only its summary.
 
 ## Decisions and evidence
-
 - Decision authority — AUTO: low-risk, reversible. PROPOSE: medium impact with trade-offs.
   ASK: MVP, major architecture, security/privacy, hardware/cost commitments, unverified business rules.
 - Do not change anything marked APPROVED, and do not label anything APPROVED without the
@@ -121,7 +117,6 @@ to read, open questions). Claude delegates reading a file over ~20 KB (FR matrix
   replacement text before citing.
 
 ## Tooling (run before committing)
-
 - `git config core.hooksPath .githooks` once per clone: enables `pre-commit` (runs the check below on staged files) and `commit-msg` (enforces the naming rule).
 - `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1`: doc lint + decision-log check + secret scan in one command.
 - `python scripts/mdpatch.py FILE SPEC.json`: atomic Markdown edits from a JSON spec (replace, replace_line, insert_after, insert_before, append); `--dry-run` to preview.
@@ -134,13 +129,11 @@ to read, open questions). Claude delegates reading a file over ~20 KB (FR matrix
   Both agents also read `docs/design/ui-motion-direction-v0.1.md` (D-114: visual direction, motion tokens, §8 checklist) before any UI task.
 
 ## Decision log
-
 Record decisions only through `.claude/skills/decision-log-keeper/scripts/declog.py`
 (`next`, `add-decision`, `add-assumption`, `add-log`, `check`; look up with `show`, `find`; set `PYTHONIOENCODING=utf-8`).
 Do not hand-edit `research/decision-log.md`. Run `check` before finishing.
 
 ## Documents and diagrams
-
 - Lint before reporting a doc task done:
   `python .claude/skills/doc-trace-lint/scripts/trace_lint.py docs` (must show 0 ERROR).
   A table row whose first cell is an FR/NFR/SC/BR/EX id counts as a definition: prefix such
@@ -159,7 +152,6 @@ Do not hand-edit `research/decision-log.md`. Run `check` before finishing.
     the repo, in batches of about 12 files).
 
 ## Working together (Claude Code + Codex + humans)
-
 - `main` is the shared line. Do not push directly to `main` for substantive work; use a branch
   `codex/<topic>` or `claude/<topic>` and open a Pull Request for the user to review.
 - One owner per file/area at a time. Before starting, check open PRs and branches
@@ -190,7 +182,6 @@ Do not hand-edit `research/decision-log.md`. Run `check` before finishing.
   Codex trực tiếp kiểm chứng bằng tài liệu nguồn và kiểm thử; quyền duyệt của người dùng không đổi.
 
 ## Commit and branch naming (short and readable)
-
 - Commit subject: `type(scope): short summary` — imperative, lowercase, no full stop, **max ~60 characters**.
   Types: `docs`, `feat`, `fix`, `refactor`, `test`, `chore`, `ci`, `build`.
   Scope = module or area in plain words (`srs`, `adr`, `diagrams`, `auth`, `billing`, `ci`).
@@ -204,7 +195,6 @@ Do not hand-edit `research/decision-log.md`. Run `check` before finishing.
   always next to the readable branch or tag name.
 
 ## Cross-review and parallel implementation (moved, no change in content)
-
 Full rules (working directory, pinned SHA, review file, author response, re-check; worktree per task, briefs, Codex queue)
 are in `docs/process/agents-extended.md` §1 (Cross-review protocol) and §2 (Parallel implementation). Read the section when
 you review a PR or start a parallel task; `.claude/skills/review-cycle/SKILL.md` gathers the review steps. Not part of
