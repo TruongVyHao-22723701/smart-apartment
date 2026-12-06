@@ -32,6 +32,7 @@ import { AmenityPage } from './features/amn/AmenityPage';
 import { FaqPage } from './features/faq/FaqPage';
 import { FaqDocumentsPage } from './features/faq/FaqDocumentsPage';
 import { AnomalyPage } from './features/anomaly/AnomalyPage';
+import { NotificationsPage } from './features/ntf/NotificationsPage';
 
 function SessionRoutes() {
   const { user, loading } = useSession();
@@ -186,10 +187,10 @@ function SessionRoutes() {
           path="/anomalies"
           element={user ? <AnomalyPage key={user.id} /> : <Navigate to="/login" replace />}
         />
-        {/* The path a push notification opens (D-135): the resident's notice list. */}
+        {/* D-171: personal notifications of every role; also what a push notification opens (D-135). */}
         <Route
           path="/notifications"
-          element={user ? <ResidentInboxPage key={user.id} /> : <Navigate to="/login" replace />}
+          element={user ? <NotificationsPage key={user.id} /> : <Navigate to="/login" replace />}
         />
         <Route
           path="/staff/faq-documents"

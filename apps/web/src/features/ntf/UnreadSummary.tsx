@@ -25,8 +25,9 @@ export function UnreadSummary({ api }: { api: Api }) {
         if (abort.signal.aborted) return;
         if (typeof data?.unread_count !== 'number') throw new Error('Missing notifications');
         setMine(data);
+        // The block is about building notices; personal ones are on the bell.
         setState(
-          data.unread_count > 0
+          data.items.length > 0
             ? { kind: 'ready' }
             : { kind: 'empty', message: 'Không có thông báo chưa đọc.' },
         );
@@ -51,7 +52,7 @@ export function UnreadSummary({ api }: { api: Api }) {
       <DataRegion state={state}>
         {mine && (
           <div className="space-y-2 rounded-control border border-accent-strong bg-surface p-4">
-            <p className="font-semibold">{mine.unread_count} thông báo chưa đọc</p>
+            <p className="font-semibold">{mine.items.length} thông báo chưa đọc</p>
             <ul className="space-y-2">
               {mine.items.slice(0, 3).map((n) => (
                 <li key={n.id} className="flex flex-wrap items-center gap-2 break-words">

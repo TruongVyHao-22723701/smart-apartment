@@ -4,6 +4,7 @@ import { DebtPage } from '../debt/DebtPage';
 import { MyDebtPage } from '../debt/MyDebtPage';
 import { ReplacementPage } from '../fee/ReplacementPage';
 import { AdjustmentPage } from './AdjustmentPage';
+import { ClaimsPage } from './ClaimsPage';
 import { PaymentExceptionsPage, PaymentGatewayPage } from './GatewayPages';
 import { PaymentPage } from './PaymentPage';
 import { PeriodClosePage } from './PeriodClosePage';
@@ -46,6 +47,12 @@ export const PAY_ROUTES: {
     label: 'Ngoại lệ chuyển khoản QR',
     roles: ['ACCOUNTANT', 'TREASURER'],
     Page: PaymentExceptionsPage,
+  },
+  {
+    path: '/payment-claims',
+    label: 'Chờ xác nhận chuyển khoản',
+    roles: ['ACCOUNTANT', 'TREASURER'],
+    Page: ClaimsPage,
   },
   {
     path: '/payment-gateway',

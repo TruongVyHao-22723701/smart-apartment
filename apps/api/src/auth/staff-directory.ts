@@ -32,6 +32,9 @@ export abstract class StaffDirectoryPort {
     buildingId: string | null,
   ): Promise<StaffMember[]>;
 
+  /** Active accounts of one person (a person may have none), for a personal notification. */
+  abstract accountIdsOfPerson(tx: TxContext, personId: string): Promise<string[]>;
+
   /** The account ids of `membersWithRole`. */
   async userIdsWithRole(
     tx: TxContext,
@@ -46,6 +49,17 @@ export abstract class StaffDirectoryPort {
 export class PgStaffDirectory extends StaffDirectoryPort {
   constructor(@Inject(Clock) private readonly clock: Clock) {
     super();
+  }
+
+  async accountIdsOfPerson(tx: TxContext, personId: string): Promise<string[]> {
+    const rows = await tx.db
+      .selectFrom('user_account')
+      .select('id')
+      .where('person_id', '=', personId)
+      .where('status', '=', 'active')
+      .orderBy('id')
+      .execute();
+    return rows.map((r) => String(r.id));
   }
 
   async membersWithRole(

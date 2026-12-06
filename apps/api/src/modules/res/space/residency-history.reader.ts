@@ -18,6 +18,17 @@ export interface UnitResidencyItem {
 export abstract class ResidencyHistoryReader {
   abstract personExists(tx: TxContext, personId: string): Promise<boolean>;
   abstract forUnit(tx: TxContext, unitId: string): Promise<UnitResidencyItem[]>;
+  /**
+   * First day of the person's relations with the unit that are effective on `today` (status `active`, `today` inside
+   * [valid_from, valid_to]); `null` when there is none. PAY uses it so a household that moved in later does not read
+   * what the previous household sent (P0-5 review M2). Dates are plain `YYYY-MM-DD` (Vietnam business day).
+   */
+  abstract effectiveSince(
+    tx: TxContext,
+    personId: string,
+    unitId: string,
+    today: string,
+  ): Promise<string | null>;
 }
 
 @Injectable()
@@ -29,6 +40,26 @@ export class PgResidencyHistoryReader extends ResidencyHistoryReader {
       .where('id', '=', personId)
       .executeTakeFirst();
     return row !== undefined;
+  }
+
+  async effectiveSince(
+    tx: TxContext,
+    personId: string,
+    unitId: string,
+    today: string,
+  ): Promise<string | null> {
+    const row = await tx.db
+      .selectFrom('residency')
+      .select(sql<string | null>`to_char(min(valid_from), 'YYYY-MM-DD')`.as('since'))
+      .where('person_id', '=', personId)
+      .where('unit_id', '=', unitId)
+      .where('status', '=', 'active')
+      .where('valid_from', '<=', sql<Date>`${today}::date`)
+      .where((eb) =>
+        eb.or([eb('valid_to', 'is', null), eb('valid_to', '>=', sql<Date>`${today}::date`)]),
+      )
+      .executeTakeFirst();
+    return row?.since ?? null;
   }
 
   async forUnit(tx: TxContext, unitId: string): Promise<UnitResidencyItem[]> {
