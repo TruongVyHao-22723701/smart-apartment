@@ -577,6 +577,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ai/incident-center/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bảng điều phối: phản ánh mở được gộp thành sự cố, xếp theo ưu tiên AI và nguy cơ trễ hạn */
+        get: operations["IncidentCenterController_board"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/incident-center/clusters/{id}/detach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tách một phản ánh khỏi cụm (lần chạy sau không gộp lại) */
+        post: operations["IncidentCenterController_detach"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/incident-center/clusters/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đóng sự cố gộp: cụm rời bảng điều phối, các phản ánh vẫn xử lý riêng */
+        post: operations["IncidentCenterController_resolve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/files": {
         parameters: {
             query?: never;
@@ -4291,6 +4342,96 @@ export interface components {
             source: "lr" | "lr_knn" | null;
             neighbour_ticket_id: string | null;
             duplicates: components["schemas"]["DuplicateCandidateDto"][];
+        };
+        BoardSummaryDto: {
+            open_tickets: number;
+            clusters: number;
+            /** @description Số mục quá hạn hoặc nguy cơ trễ cao */
+            at_risk: number;
+            /** @description Số phản ánh đã gộp vào cụm */
+            grouped_tickets: number;
+        };
+        BoardRiskDto: {
+            /** @enum {string} */
+            level: "overdue" | "high" | "medium" | "low";
+            /** @description Đã dùng bao nhiêu phần thời gian cho phép (1,0 = đến hạn) */
+            ratio: number;
+            /** @description Số giờ cho phép từ lúc nhận đến hạn */
+            target_hours: number;
+            /** @enum {string} */
+            basis: "due_at" | "median_group" | "default";
+            /** @description Câu giải thích sinh từ số liệu (không dùng LLM) */
+            reason: string;
+        };
+        BoardSuggestionDto: {
+            category: string | null;
+            /** @enum {string} */
+            priority: "high" | "normal";
+        };
+        BoardTicketDto: {
+            ticket_id: string;
+            unit_code: string | null;
+            status: string;
+            created_at: string;
+            due_at: string | null;
+            /** @description 120 ký tự đầu của mô tả (nhân viên cùng tòa được xem) */
+            excerpt: string;
+            /** @description Nhóm đang gán (cư dân hoặc CSKH chọn) */
+            category: string | null;
+            priority_selected: string | null;
+            /** @description Nhóm AI đoán; null khi AI tắt hoặc thiếu mô hình */
+            ai_category: string | null;
+            ai_confidence: number | null;
+            /** @description Độ giống với phản ánh gần nhất trong cùng cụm (0..1) */
+            similarity: number | null;
+            /** @description Khẩn cấp: xử lý ngoài AI (BR-753) */
+            emergency: boolean;
+        };
+        BoardItemDto: {
+            /** @enum {string} */
+            kind: "cluster" | "ticket";
+            /** @description `c<id>` cho cụm, `t<id>` cho một phản ánh */
+            key: string;
+            cluster_id: string | null;
+            building_id: string;
+            title: string;
+            category: string | null;
+            /** @description Số hộ khác nhau */
+            households: number;
+            /** @enum {string} */
+            origin: "ai" | "staff";
+            /** @enum {string} */
+            ai_priority: "high" | "normal";
+            /** @description Khóa sắp xếp, lớn hơn = xử lý trước */
+            score: number;
+            /** @description Lý do xếp ưu tiên (câu mẫu, không LLM) */
+            reasons: string[];
+            /** @description Vì sao AI gộp, sinh từ số liệu */
+            grouping: string | null;
+            risk: components["schemas"]["BoardRiskDto"];
+            suggestion: components["schemas"]["BoardSuggestionDto"];
+            opened_at: string;
+            tickets: components["schemas"]["BoardTicketDto"][];
+        };
+        IncidentBoardDto: {
+            /**
+             * @description ai = mô hình ngữ nghĩa; rules = thiếu mô hình, gộp bằng độ giống từ khóa; off/stopped = AI tắt hoặc Kill Switch, chỉ hiện dữ liệu đã lưu
+             * @enum {string}
+             */
+            mode: "ai" | "rules" | "off" | "stopped";
+            generated_at: string;
+            summary: components["schemas"]["BoardSummaryDto"];
+            items: components["schemas"]["BoardItemDto"][];
+        };
+        DetachTicketBodyDto: {
+            /** @description Phản ánh cần tách khỏi cụm */
+            ticket_id: string;
+        };
+        ClusterActionDto: {
+            cluster_id: string;
+            /** @enum {string} */
+            status: "open" | "resolved" | "dismissed";
+            active_tickets: number;
         };
         FileViewDto: {
             /** @example 1001 */
@@ -9551,6 +9692,163 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TicketTriageDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    IncidentCenterController_board: {
+        parameters: {
+            query?: {
+                building_id?: unknown;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentBoardDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    IncidentCenterController_detach: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DetachTicketBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClusterActionDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    IncidentCenterController_resolve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClusterActionDto"];
                 };
             };
             /** @description Lỗi (application/problem+json, api-contract §3) */

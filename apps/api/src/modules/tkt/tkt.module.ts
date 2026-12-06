@@ -6,6 +6,7 @@ import { PersonNameModule } from '../res';
 import { IncidentController } from './incident.controller';
 import { IncidentService } from './incident.service';
 import { TicketHooks } from './ticket-hooks';
+import { TicketBoardReader } from './ticket-board.reader';
 import { TicketJobsService } from './ticket-jobs.service';
 import { TicketReportService } from './ticket-report.service';
 import { TicketService } from './ticket.service';
@@ -45,8 +46,9 @@ export class TktModule implements OnModuleInit {
         IncidentService,
         WorkOrderService,
         TicketHooks,
+        TicketBoardReader,
       ],
-      exports: [TicketService, WorkOrderService, TicketHooks],
+      exports: [TicketService, WorkOrderService, TicketHooks, TicketBoardReader],
     };
   }
 

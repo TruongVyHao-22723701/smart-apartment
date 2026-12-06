@@ -3014,6 +3014,207 @@
         ]
       }
     },
+    "/ai/incident-center/board": {
+      "get": {
+        "operationId": "IncidentCenterController_board",
+        "parameters": [
+          {
+            "name": "building_id",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentBoardDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Bảng điều phối: phản ánh mở được gộp thành sự cố, xếp theo ưu tiên AI và nguy cơ trễ hạn",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/ai/incident-center/clusters/{id}/detach": {
+      "post": {
+        "operationId": "IncidentCenterController_detach",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DetachTicketBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClusterActionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Tách một phản ánh khỏi cụm (lần chạy sau không gộp lại)",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/ai/incident-center/clusters/{id}/resolve": {
+      "post": {
+        "operationId": "IncidentCenterController_resolve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClusterActionDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Đóng sự cố gộp: cụm rời bảng điều phối, các phản ánh vẫn xử lý riêng",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
     "/files": {
       "post": {
         "operationId": "FilesController_upload",
@@ -23646,6 +23847,325 @@
           "source",
           "neighbour_ticket_id",
           "duplicates"
+        ]
+      },
+      "BoardSummaryDto": {
+        "type": "object",
+        "properties": {
+          "open_tickets": {
+            "type": "number"
+          },
+          "clusters": {
+            "type": "number"
+          },
+          "at_risk": {
+            "type": "number",
+            "description": "Số mục quá hạn hoặc nguy cơ trễ cao"
+          },
+          "grouped_tickets": {
+            "type": "number",
+            "description": "Số phản ánh đã gộp vào cụm"
+          }
+        },
+        "required": [
+          "open_tickets",
+          "clusters",
+          "at_risk",
+          "grouped_tickets"
+        ]
+      },
+      "BoardRiskDto": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "string",
+            "enum": [
+              "overdue",
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "ratio": {
+            "type": "number",
+            "description": "Đã dùng bao nhiêu phần thời gian cho phép (1,0 = đến hạn)"
+          },
+          "target_hours": {
+            "type": "number",
+            "description": "Số giờ cho phép từ lúc nhận đến hạn"
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "due_at",
+              "median_group",
+              "default"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "Câu giải thích sinh từ số liệu (không dùng LLM)"
+          }
+        },
+        "required": [
+          "level",
+          "ratio",
+          "target_hours",
+          "basis",
+          "reason"
+        ]
+      },
+      "BoardSuggestionDto": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "nullable": true
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "high",
+              "normal"
+            ]
+          }
+        },
+        "required": [
+          "category",
+          "priority"
+        ]
+      },
+      "BoardTicketDto": {
+        "type": "object",
+        "properties": {
+          "ticket_id": {
+            "type": "string"
+          },
+          "unit_code": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "due_at": {
+            "type": "string",
+            "nullable": true
+          },
+          "excerpt": {
+            "type": "string",
+            "description": "120 ký tự đầu của mô tả (nhân viên cùng tòa được xem)"
+          },
+          "category": {
+            "type": "string",
+            "nullable": true,
+            "description": "Nhóm đang gán (cư dân hoặc CSKH chọn)"
+          },
+          "priority_selected": {
+            "type": "string",
+            "nullable": true
+          },
+          "ai_category": {
+            "type": "string",
+            "nullable": true,
+            "description": "Nhóm AI đoán; null khi AI tắt hoặc thiếu mô hình"
+          },
+          "ai_confidence": {
+            "type": "number",
+            "nullable": true
+          },
+          "similarity": {
+            "type": "number",
+            "nullable": true,
+            "description": "Độ giống với phản ánh gần nhất trong cùng cụm (0..1)"
+          },
+          "emergency": {
+            "type": "boolean",
+            "description": "Khẩn cấp: xử lý ngoài AI (BR-753)"
+          }
+        },
+        "required": [
+          "ticket_id",
+          "unit_code",
+          "status",
+          "created_at",
+          "due_at",
+          "excerpt",
+          "category",
+          "priority_selected",
+          "ai_category",
+          "ai_confidence",
+          "similarity",
+          "emergency"
+        ]
+      },
+      "BoardItemDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "cluster",
+              "ticket"
+            ]
+          },
+          "key": {
+            "type": "string",
+            "description": "`c<id>` cho cụm, `t<id>` cho một phản ánh"
+          },
+          "cluster_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "building_id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "nullable": true
+          },
+          "households": {
+            "type": "number",
+            "description": "Số hộ khác nhau"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "ai",
+              "staff"
+            ]
+          },
+          "ai_priority": {
+            "type": "string",
+            "enum": [
+              "high",
+              "normal"
+            ]
+          },
+          "score": {
+            "type": "number",
+            "description": "Khóa sắp xếp, lớn hơn = xử lý trước"
+          },
+          "reasons": {
+            "description": "Lý do xếp ưu tiên (câu mẫu, không LLM)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "grouping": {
+            "type": "string",
+            "nullable": true,
+            "description": "Vì sao AI gộp, sinh từ số liệu"
+          },
+          "risk": {
+            "$ref": "#/components/schemas/BoardRiskDto"
+          },
+          "suggestion": {
+            "$ref": "#/components/schemas/BoardSuggestionDto"
+          },
+          "opened_at": {
+            "type": "string"
+          },
+          "tickets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BoardTicketDto"
+            }
+          }
+        },
+        "required": [
+          "kind",
+          "key",
+          "cluster_id",
+          "building_id",
+          "title",
+          "category",
+          "households",
+          "origin",
+          "ai_priority",
+          "score",
+          "reasons",
+          "grouping",
+          "risk",
+          "suggestion",
+          "opened_at",
+          "tickets"
+        ]
+      },
+      "IncidentBoardDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "ai",
+              "rules",
+              "off",
+              "stopped"
+            ],
+            "description": "ai = mô hình ngữ nghĩa; rules = thiếu mô hình, gộp bằng độ giống từ khóa; off/stopped = AI tắt hoặc Kill Switch, chỉ hiện dữ liệu đã lưu"
+          },
+          "generated_at": {
+            "type": "string"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/BoardSummaryDto"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BoardItemDto"
+            }
+          }
+        },
+        "required": [
+          "mode",
+          "generated_at",
+          "summary",
+          "items"
+        ]
+      },
+      "DetachTicketBodyDto": {
+        "type": "object",
+        "properties": {
+          "ticket_id": {
+            "type": "string",
+            "description": "Phản ánh cần tách khỏi cụm"
+          }
+        },
+        "required": [
+          "ticket_id"
+        ]
+      },
+      "ClusterActionDto": {
+        "type": "object",
+        "properties": {
+          "cluster_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "resolved",
+              "dismissed"
+            ]
+          },
+          "active_tickets": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "cluster_id",
+          "status",
+          "active_tickets"
         ]
       },
       "FileViewDto": {
