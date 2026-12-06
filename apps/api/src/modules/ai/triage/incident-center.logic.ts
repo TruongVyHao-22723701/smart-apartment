@@ -217,3 +217,67 @@ export function latenessRisk(input: {
 }
 
 export const RISK_ORDER: Record<RiskLevel, number> = { overdue: 3, high: 2, medium: 1, low: 0 };
+
+// ------------------------------------------------------------------------------------------ incident membership
+
+/** A model guess at or above this replaces the category the resident picked (residents often pick a near group). */
+export const AI_CATEGORY_SURE = 0.8;
+/**
+ * Shared services: one fault silences many homes at once, so two reports of the same service, in one building and
+ * a few hours apart, are one incident even when worded very differently. The learned duplicate classifier
+ * (trained to find re-sent reports, precision first) is still consulted, at a looser floor, to keep a clearly
+ * different fault out.
+ */
+const SHARED_SERVICES = new Set(['water', 'electric', 'elevator']);
+/** Pair-classifier logit floor for shared-service reports (validation: same-incident pairs of the seed >= -3.8). */
+export const SHARED_SERVICE_LOGIT_FLOOR = -4.5;
+/** A duplicate verdict with this similarity joins two reports even when their categories differ. */
+export const STRONG_SIMILARITY = 0.9;
+
+/** Category the incident center uses for one report: a sure model guess, else the resident's choice, else the guess. */
+export function incidentCategory(
+  declared: string | null,
+  ai: { category: string; confidence: number } | undefined,
+): string | null {
+  if (ai && ai.confidence >= AI_CATEGORY_SURE) return ai.category;
+  return declared ?? ai?.category ?? null;
+}
+
+/** Whether two reports (same building, inside the time window) belong to one incident. */
+export function sameIncident(input: {
+  categoryA: string | null;
+  categoryB: string | null;
+  duplicate: boolean;
+  logit: number;
+  similarity: number;
+}): boolean {
+  const same = input.categoryA !== null && input.categoryA === input.categoryB;
+  if (input.duplicate && (same || input.similarity >= STRONG_SIMILARITY)) return true;
+  return same && SHARED_SERVICES.has(input.categoryA!) && input.logit >= SHARED_SERVICE_LOGIT_FLOOR;
+}
+
+/** Keyword fallback (no embedding model): same declared shared service, or same category and close wording. */
+export function sameIncidentByRules(input: {
+  categoryA: string | null;
+  categoryB: string | null;
+  cosine: number;
+}): boolean {
+  const same = input.categoryA !== null && input.categoryA === input.categoryB;
+  return same && (SHARED_SERVICES.has(input.categoryA!) || input.cosine >= 0.5);
+}
+
+/** "4 phản ánh từ 4 hộ, cùng nhóm Cấp thoát nước, cùng tòa, gửi trong 2 giờ (mô hình trùng lặp chắc chắn 93%)". */
+export function groupingSentence(input: {
+  reports: number;
+  households: number;
+  category: string | null;
+  hours: number;
+  similarities: readonly number[];
+}): string {
+  const best = input.similarities.length === 0 ? 0 : Math.max(...input.similarities);
+  return (
+    `${input.reports} phản ánh từ ${input.households} hộ, cùng nhóm ${categoryLabel(input.category)}, cùng tòa, ` +
+    `gửi trong ${Math.max(1, Math.round(input.hours))} giờ` +
+    (best >= 0.5 ? ` (mô hình trùng lặp chắc chắn ${Math.round(best * 100)}%)` : '')
+  );
+}
