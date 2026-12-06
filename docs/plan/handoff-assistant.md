@@ -44,3 +44,6 @@ Google Gemini chính thức (key từ Google AI Studio). Mặc định trong `.e
 `LLM_MODEL=gemini-3.8-flash`, `LLM_API_KEY=` (rỗng). Adapter vẫn theo chuẩn OpenAI-compatible để đổi nhà cung cấp. Ghi các mặc định này vào D-173.
 Việc cần làm trước khi code tool calling: đọc ai.google.dev/gemini-api/docs/openai (phần function calling) và ghi NGÀY KIỂM vào D-173 / tài liệu
 (chưa kiểm ở phiên này).
+Ghi chú từ coordinator: `gemini-3.8-flash` đã kiểm chạy được qua endpoint OpenAI-compatible (HTTP 200, tiếng Việt). Key nằm trong `E:\SmartApartment\.env`
+(`LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`); chép 3 dòng sang `.env` của worktree khi cần thử thật, không in ra log/PR, không commit. Response có
+`extra_content.google.thought_signature`: nhiều lượt tool calling phải gửi lại NGUYÊN message assistant (kể cả trường này). Sandbox shell chặn mạng ra ngoài: thử thật cần tắt sandbox.
