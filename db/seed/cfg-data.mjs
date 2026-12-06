@@ -24,6 +24,7 @@ export const TECHNICAL_VALUES = [
   { key: 'ai.a3.zero_periods', text: '2', type: 'int' },
   { key: 'ai.a3.jump_factor', text: '3.0', type: 'decimal' },
   { key: 'ai.a3.loss_pct', text: '20.0', type: 'decimal' },
+  { key: 'ai.forecast.z_threshold', text: '3.327', type: 'decimal' },
   { key: 'max_delivery_attempts', text: '3', type: 'int' },
   { key: 'qr.enabled', text: 'true', type: 'bool' },
 ];

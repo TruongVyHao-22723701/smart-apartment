@@ -3,7 +3,7 @@ import type { components } from '../../api/schema';
 import { useSession } from '../auth/session';
 import { createSessionApi } from '../auth/session-api';
 
-// STANDOUT-01 (PROPOSAL, chờ duyệt phạm vi): dự báo nước theo tháng + mức lệch từng căn, mô hình học chạy trong backend.
+// STANDOUT-01 (nguồn cảnh báo nước của trung tâm điều phối sự cố): dự báo nước theo tháng + mức lệch từng căn, mô hình học chạy trong backend.
 type Result = components['schemas']['WaterForecastDto'];
 type Unit = components['schemas']['WaterForecastUnitDto'];
 
@@ -126,8 +126,8 @@ export function WaterForecastPage() {
         <p className="text-sm text-muted">
           Mô hình học (hồi quy Huber trên đặc trưng tỷ lệ, học từ 120 đồng hồ nước thật của BDG2) dự
           báo kỳ này cho từng căn, so với chính căn đó và với các căn cùng tòa. Lệch xa khoảng
-          thường thì gắn “cần kiểm tra”, không phải kết luận rò rỉ. Luật A3 vẫn chạy song song. Bản
-          thử đề xuất (STANDOUT-01), chờ duyệt phạm vi.
+          thường thì gắn “cần kiểm tra”, không phải kết luận rò rỉ. Luật A3 vẫn chạy song song và là
+          đường lùi khi tắt AI.
         </p>
       </header>
 

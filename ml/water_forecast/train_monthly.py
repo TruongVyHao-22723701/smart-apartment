@@ -207,7 +207,7 @@ def main() -> int:
     model_json = {
         "name": "water-forecast-huber",
         "version": "0.1.0",
-        "status": "PROPOSAL (STANDOUT-01), chưa duyệt",
+        "status": "STANDOUT-01: nguồn cảnh báo nước của trung tâm điều phối sự cố",
         "trained_on": f"BDG2 water_cleaned.csv, {len(data)} meters, monthly totals 2016-2017, rescaled to median {wf.SCALE_MEDIAN}",
         "attribution": "Building Data Genome 2 (Miller et al., 2020), github.com/buds-lab/building-data-genome-project-2, CC BY-SA; weights are an adaptation",
         "features": wf.FEATURE_NAMES,

@@ -1,4 +1,4 @@
-"""Shared pieces of the water forecast + residual anomaly prototype (STANDOUT-01, PROPOSAL).
+"""Shared pieces of the water forecast + residual anomaly prototype (STANDOUT-01).
 
 Everything here is causal: a point is scored only from the points before it. The same feature recipe is
 re-implemented in TypeScript (`apps/api/src/modules/ai/forecast/model.ts`); `train_monthly.py` writes a parity

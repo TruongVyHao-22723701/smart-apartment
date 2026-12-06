@@ -2,7 +2,7 @@ import { type DynamicModule, Module } from '@nestjs/common';
 import { WaterForecastController } from './forecast.controller';
 import { WaterForecastService } from './forecast.service';
 
-/** STANDOUT-01 (PROPOSAL). Same module instances as A3: auth, control, gateway, cfg, mtr (WaterSeriesReader). */
+/** STANDOUT-01. Same module instances as A3: auth, control, gateway, cfg, mtr (WaterSeriesReader). */
 @Module({})
 export class WaterForecastModule {
   static register(

@@ -15,7 +15,7 @@ const READ = 'anomaly_flag.read';
 const LABEL = 'cần kiểm tra';
 
 /**
- * STANDOUT-01 (PROPOSAL): read-only forecast + residual score of one building's monthly water. Runs locally in Node
+ * STANDOUT-01: read-only forecast + residual score of one building's monthly water. Runs locally in Node
  * (nothing leaves the server, D-022), behind the same controls as A3: Policy first, Kill Switch, A3 feature flag.
  * It stores nothing: flags are still created by A3; this layer only explains and ranks.
  */
@@ -74,7 +74,8 @@ export class WaterForecastService {
     const t0 = performance.now();
     const insight = await this.tx.run(async (tx) => {
       const periods = await this.series.series(tx, query.building_id);
-      return analyzeBuilding(periods, WATER_MODEL, await this.a3Config(tx), query.period_code);
+      const model = { ...WATER_MODEL, z_threshold: await this.zThreshold(tx) };
+      return analyzeBuilding(periods, model, await this.a3Config(tx), query.period_code);
     });
     await this.usage.record({
       feature: 'a3',
@@ -105,6 +106,15 @@ export class WaterForecastService {
         reasons: u.reasons,
       })),
     };
+  }
+
+  /** FR-AI-15: threshold is configuration; an unset key falls back to the value chosen at training time. */
+  private async zThreshold(tx: TxContext): Promise<number> {
+    try {
+      return await this.config.decimal(tx, 'ai.forecast.z_threshold', this.clock.today());
+    } catch {
+      return WATER_MODEL.z_threshold;
+    }
   }
 
   private async a3Config(tx: TxContext): Promise<A3Config> {
