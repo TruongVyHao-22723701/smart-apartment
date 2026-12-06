@@ -129,6 +129,10 @@ meter_replacement.request|ACCOUNTANT,TREASURER,TECH|
 move_request.approve|ADMIN_CSKH,BQL_HEAD|
 move_request.create|RESIDENT|
 move_request.read|GUARD|
+parcel.deliver|ADMIN_CSKH,GUARD|
+parcel.read|ADMIN_CSKH,GUARD,BQL_HEAD|
+parcel.read_own|RESIDENT|
+parcel.record|ADMIN_CSKH,GUARD|
 payment.assign|ACCOUNTANT,TREASURER|
 payment.payer_link_read|BQL_HEAD,ACCOUNTANT,TREASURER|
 payment.payer_link_request|ACCOUNTANT,TREASURER|
