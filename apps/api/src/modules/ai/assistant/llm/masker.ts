@@ -16,12 +16,14 @@ const MARK = {
 const PHONE = /(?<![\d])(?:\+?84|0)[\s.\-()]{0,2}(?:\d[\s.\-()]{0,2}){8,10}(?![\d])/g;
 const EMAIL = /[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{1,63}/g;
 const NATIONAL_ID = /(?<![\d])(?:\d{12}|\d{9}|\d{3,4}[\s.\-]\d{3,4}[\s.\-]\d{3,4})(?![\d])/g;
+// Four groups of 3-4 digits ("079 123 456 789") are a citizen id, never a phone: matched before PHONE.
+const ID_GROUPED = /(?<![\d])\d{3,4}(?:[\s.\-]\d{3,4}){3}(?![\d])/g;
 // "A-0101", "A0101", "B 1203" (letters + 3-4 digits) and "căn hộ 502", "phòng 1203", "P.1203", "unit 5".
 const UNIT_CODE = /(?<![\p{L}\d])[A-Za-z]{1,2}[.\-\s]?\d{3,4}(?![\p{L}\d])/gu;
 const UNIT_WORDS =
   /(?<![\p{L}\d])(?:căn\s*hộ|căn|phòng|unit|apartment|flat|p)[\s.]*(?:số\s*)?[A-Za-z]?-?\d{1,4}(?![\p{L}\d])/giu;
 const HONORIFIC =
-  /(?<![\p{L}])(?:anh|chị|ông|bà|cô|chú|bác|bạn|em|cậu|dì|mr|mrs|ms)\.?\s+(?:[A-ZĐ][\p{Ll}]+)(?:\s+[A-ZĐ][\p{Ll}]+){0,3}/gu;
+  /(?<![\p{L}])(?:[Aa]nh|[Cc]hị|[Ôô]ng|[Bb]à|[Cc]ô|[Cc]hú|[Bb]ác|[Bb]ạn|[Ee]m|[Cc]ậu|[Dd]ì|[Mm]r|[Mm]rs|[Mm]s)\.?\s+(?:[A-ZĐ][\p{Ll}]+)(?:\s+[A-ZĐ][\p{Ll}]+){0,3}/gu;
 const SELF_NAME =
   /(?:tên\s+(?:tôi|mình|em)\s+là|tôi\s+tên\s+là|tôi\s+là)\s+(?:[A-ZĐ][\p{Ll}]+)(?:\s+[A-ZĐ][\p{Ll}]+){0,3}/giu;
 
@@ -42,6 +44,7 @@ export function maskText(text: string, names: readonly string[] = []): string {
     m.replace(/\s+[A-ZĐ][\p{Ll}]+(?:\s+[A-ZĐ][\p{Ll}]+){0,3}$/u, ` ${MARK.name}`),
   );
   out = out.replace(HONORIFIC, (m) => `${m.split(/\s+/)[0]} ${MARK.name}`);
+  out = out.replace(ID_GROUPED, MARK.id);
   out = out.replace(PHONE, MARK.phone);
   out = out.replace(NATIONAL_ID, MARK.id);
   out = out.replace(UNIT_CODE, MARK.unit);

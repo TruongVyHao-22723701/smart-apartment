@@ -369,7 +369,7 @@ describe.skipIf(!hasDb)('D-173 assistant (real PostgreSQL)', { timeout: 120_000 
     const cid = first.conversation_id as string;
     const second = (await ask(res2, `Còn xe ô tô gửi ở đâu ${tag}?`, cid).expect(200)).body;
     expect(second.conversation_id).toBe(cid);
-    expect(JSON.stringify(llm.sent[1].messages)).toContain(q1);
+    expect(JSON.stringify(llm.sent[1]!.messages)).toContain(q1);
     gate.llm = false;
     const detail = (await get(res2, `/assistant/conversations/${cid}`).expect(200)).body;
     expect(detail.messages).toHaveLength(4);
