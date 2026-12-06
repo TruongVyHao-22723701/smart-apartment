@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { blockedQuestion, detectIntents } from '../../src/modules/ai/assistant/guard';
+import { blockedQuestion, detectIntents } from './keyword-guard.baseline';
 import { INTENT_LABELS } from '../../src/modules/ai/assistant/intent/labels';
 import {
   confusion,
@@ -54,8 +54,8 @@ describe.skipIf(dir === undefined)('assistant intent classifier (e5 + LR)', () =
 
     let best: { l2: number; w: LrWeights; f1: number } | undefined;
     const grid: Record<string, number> = {};
-    for (const l2 of [1e-4, 1e-3, 1e-2]) {
-      const w = trainSoftmax(xTrain, yOf(trainAug), INTENT_LABELS, { l2 });
+    for (const l2 of [1e-5, 1e-4, 1e-3, 1e-2]) {
+      const w = trainSoftmax(xTrain, yOf(trainAug), INTENT_LABELS, { l2, epochs: 400 });
       const f1 = confusion(INTENT_LABELS, yOf(devPairs), predict(w, xDev)).macro_f1;
       grid[String(l2)] = f1;
       if (!best || f1 > best.f1) best = { l2, w, f1 };
@@ -111,6 +111,7 @@ describe.skipIf(dir === undefined)('assistant intent classifier (e5 + LR)', () =
         classes: w.classes,
         coef: w.coef.map((row) => row.map(r)),
         intercept: w.intercept.map(r),
+        ...(w.center ? { center: w.center.map((v) => Math.round(v * 1e6) / 1e6) } : {}),
       });
       writeFileSync(
         process.env.INTENT_WEIGHTS_OUT,

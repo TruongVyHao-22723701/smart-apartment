@@ -14,6 +14,8 @@ type Conversation = components['schemas']['ConversationDto'];
 const WHY_OFF: Record<string, string> = {
   AI_STOPPED: 'Trợ lý AI đang tạm dừng (Kill Switch). Vui lòng liên hệ Ban quản lý.',
   AI_DISABLED: 'Trợ lý hỏi đáp đang tắt. Vui lòng liên hệ Ban quản lý.',
+  EMBEDDING_UNAVAILABLE:
+    'Trợ lý chưa sẵn sàng: máy chủ thiếu mô hình ngôn ngữ cục bộ. Vui lòng liên hệ Ban quản lý.',
 };
 const TOOL: Record<string, string> = {
   debt: 'công nợ của bạn',

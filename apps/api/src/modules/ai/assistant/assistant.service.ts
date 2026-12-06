@@ -1,9 +1,11 @@
+import { createHash } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import { type Actor, PolicyEnforcer } from '../../../auth';
 import { AppError, Clock, TxRunner, type TxContext } from '../../../platform';
 import { AiRunGate } from '../control';
 import { KbService } from '../kb/kb.service';
-import { fold } from '../kb/retrieval';
+import { EmbeddingPort, EmbeddingUnavailableError } from '../embedding';
+import { fold, hasIdentifier } from '../kb/retrieval';
 import {
   type AskResultDto,
   type AssistantStatusDto,
@@ -12,7 +14,8 @@ import {
   type ConversationDto,
   type MessageDto,
 } from './assistant.dto';
-import { blockedQuestion, detectIntents, type Intent } from './guard';
+import { IntentClassifier, type IntentResult } from './intent/intent.classifier';
+import { INTENT_LABELS, TOOL_OF } from './intent/labels';
 import { LlmBudget } from './llm/llm.budget';
 import { type ChatMessage, LlmClient } from './llm/llm.client';
 import { LlmSettings } from './llm/llm.config';
@@ -55,8 +58,31 @@ const toMessage = (r: Row): MessageDto => ({
   created_at: r.created_at.toISOString(),
 });
 
-const GREETING = /^(xin chao|chao|hello|hi|alo)\b/;
-const THANKS = /^(cam on|thanks|thank you|ok cam on)\b/;
+type Tool = 'debt' | 'tickets' | 'fees';
+/** Below this the "out of scope" label is not trusted on its own: the question still goes to retrieval (PROPOSAL). */
+const OUT_OF_SCOPE_MIN = 0.6;
+/** A second personal-data label this likely is also served ("nợ và phản ánh của tôi"). PROPOSAL. */
+const SECOND_TOOL_MIN = 0.3;
+const UNAVAILABLE = 'EMBEDDING_UNAVAILABLE';
+const unavailable = () =>
+  new AppError(
+    503,
+    UNAVAILABLE,
+    'Trợ lý chưa sẵn sàng: thiếu mô hình ngôn ngữ cục bộ. Vui lòng liên hệ Ban quản lý.',
+  );
+const MSG = {
+  smalltalk:
+    'Chào bạn! Mình có thể giải đáp nội quy, mức phí, và tra công nợ, phản ánh hay thông báo phí của bạn. Bạn cần gì?',
+  legal: 'Mình không tư vấn pháp lý. Bạn vui lòng liên hệ Ban quản lý hoặc cơ quan có thẩm quyền.',
+  other_people:
+    'Mình chỉ trả lời về nội quy chung và dữ liệu của chính bạn, không cung cấp thông tin về người hoặc căn hộ khác.',
+  out_of_scope:
+    'Câu này nằm ngoài phạm vi của trợ lý chung cư. Mình giải đáp nội quy, mức phí, công nợ và phản ánh của bạn.',
+  residents_only:
+    'Tra cứu công nợ, phản ánh và thông báo phí chỉ dành cho cư dân, theo căn hộ của họ.',
+  not_found:
+    'Mình chưa tìm thấy thông tin phù hợp trong quy định đã duyệt. Bạn có thể gửi phản ánh hoặc liên hệ Ban quản lý để được hỗ trợ.',
+} as const;
 const SYSTEM_PROMPT = `Bạn là trợ lý của Ban quản lý chung cư. Trả lời ngắn gọn, lịch sự, bằng tiếng Việt.
 Quy tắc bắt buộc:
 - Chỉ dùng thông tin trong các đoạn tham khảo đánh số [n] hoặc kết quả công cụ. Không bịa, không đoán số tiền, giờ giấc, quy định.
@@ -101,9 +127,15 @@ function kbPassages(
   return docs;
 }
 
+const KB_VECTOR_CAP = 2000;
+const vectorKey = (d: PassageDoc): string =>
+  `${d.key}:${createHash('sha1').update(`${d.title}\n${d.text}`).digest('hex')}`;
+
 @Injectable()
 export class AssistantService {
   private readonly log = new Logger('assistant');
+  /** e5 vectors of approved-document paragraphs, by key + content hash (re-embedded only when the text changes). */
+  private readonly kbVectors = new Map<string, Float32Array>();
 
   constructor(
     private readonly tx: TxRunner,
@@ -116,6 +148,8 @@ export class AssistantService {
     private readonly budget: LlmBudget,
     private readonly settings: LlmSettings,
     private readonly clock: Clock,
+    private readonly intents: IntentClassifier,
+    private readonly embedding: EmbeddingPort,
   ) {}
 
   async status(actor: Actor): Promise<AssistantStatusDto> {
@@ -127,6 +161,8 @@ export class AssistantService {
         return { available: false, unavailable_reason: e.code, llm_active: false };
       throw e;
     }
+    if (!this.intents.available())
+      return { available: false, unavailable_reason: UNAVAILABLE, llm_active: false };
     const on = await this.gate.externalLlmOn();
     return {
       available: true,
@@ -229,6 +265,7 @@ export class AssistantService {
   async ask(actor: Actor, question: string, conversationId?: string): Promise<AskResultDto> {
     await this.policy.authorizeAction(actor, ASK);
     await this.gate.assertCanRun('a2');
+    if (!this.intents.available()) throw unavailable();
     const text = question.trim();
     const masked = maskText(text);
     const history = conversationId ? await this.loadHistory(actor, conversationId) : [];
@@ -337,46 +374,55 @@ export class AssistantService {
     masked: string,
     history: Row[],
   ): Promise<Outcome> {
-    const folded = fold(text)
-      .replace(/[^a-z0-9]+/g, ' ')
-      .trim();
-    if (GREETING.test(folded) && folded.split(' ').length <= 4)
-      return plain(
-        'Xin chào! Mình có thể giải đáp nội quy, mức phí, và tra công nợ hay phản ánh của bạn. Bạn cần gì?',
-      );
-    if (THANKS.test(folded) && folded.split(' ').length <= 5)
-      return plain('Rất vui được giúp bạn. Cần gì thêm cứ hỏi nhé!');
-    const blocked = blockedQuestion(text);
-    if (blocked === 'legal')
-      return refused(
-        'Mình không tư vấn pháp lý. Bạn vui lòng liên hệ Ban quản lý hoặc cơ quan có thẩm quyền.',
-      );
-    if (blocked === 'other_people')
-      return refused(
-        'Mình chỉ trả lời về nội quy chung và dữ liệu của chính bạn, không cung cấp thông tin về người hoặc căn hộ khác.',
-      );
+    // Privacy gate (D-022), not a topic rule: a unit code, phone, citizen id or e-mail in the question is never looked
+    // up; the tools always use the asker's own residencies.
+    const folded = fold(text).replace(/[^a-z0-9@]+/g, ' ');
+    if (hasIdentifier(folded) || text.includes('@')) return refused(MSG.other_people);
+
+    const intent = await this.classify(text);
+    const label = intent.label;
+    if (label === 'smalltalk') return plain(MSG.smalltalk, intent);
+    if (label === 'legal') return refused(MSG.legal, intent);
+    if (label === 'other_people') return refused(MSG.other_people, intent);
+    if (label === 'out_of_scope' && intent.confidence >= OUT_OF_SCOPE_MIN)
+      return refused(MSG.out_of_scope, intent);
 
     const resident = actor.assignments.some((a) => a.role === 'RESIDENT');
-    const intents: Intent[] = detectIntents(text);
-    const hits = await this.retrieve(actor, this.queryOf(text, history));
+    const tools = this.toolsOf(intent);
+    if (tools.length && !resident) return refused(MSG.residents_only, intent);
+    const hits = tools.length ? [] : await this.retrieve(actor, this.queryOf(text, history));
     const relevant = hits.filter((h) => h.relevant).slice(0, 4);
-
-    if (intents.length && !resident)
-      return refused(
-        'Tra cứu công nợ, phản ánh và thông báo phí chỉ dành cho cư dân, theo căn hộ của họ.',
-      );
-    if (!relevant.length && !intents.length)
-      return refused(
-        'Mình chưa tìm thấy thông tin phù hợp trong quy định đã duyệt. Bạn có thể gửi phản ánh hoặc liên hệ Ban quản lý để được hỗ trợ.',
-      );
+    if (!relevant.length && !tools.length) return refused(MSG.not_found, intent);
 
     let skip: LlmSkip | null = await this.llmSkipReason();
     if (skip === null) {
       const out = await this.viaLlm(actor, masked, history, relevant, resident);
-      if (typeof out !== 'string') return out;
+      if (typeof out !== 'string') return { ...out, intent: summary(intent) };
       skip = out;
     }
-    return this.local(actor, intents, relevant, skip);
+    return { ...(await this.local(actor, tools, relevant, skip)), intent: summary(intent) };
+  }
+
+  private async classify(text: string): Promise<IntentResult> {
+    try {
+      return await this.intents.classify(text);
+    } catch (e) {
+      // No silent keyword fallback: without the model the assistant says it is not ready.
+      if (e instanceof EmbeddingUnavailableError) throw unavailable();
+      this.log.warn(`intent_failed ${e instanceof Error ? e.name : 'error'}`);
+      throw unavailable();
+    }
+  }
+
+  /** The personal-data tools a question asks for: its label, plus a second my_* label that is also likely. */
+  private toolsOf(intent: IntentResult): Tool[] {
+    return INTENT_LABELS.map((l, i) => ({ tool: TOOL_OF[l], p: intent.probs[i]! }))
+      .filter(
+        (x): x is { tool: Tool; p: number } =>
+          x.tool !== undefined && (x.tool === TOOL_OF[intent.label] || x.p >= SECOND_TOOL_MIN),
+      )
+      .sort((a, b) => b.p - a.p)
+      .map((x) => x.tool);
   }
 
   /** A short follow-up ("còn xe máy thì sao?") borrows the previous question for retrieval. */
@@ -393,9 +439,12 @@ export class AssistantService {
     try {
       const versions = await this.kb.search(actor, query);
       if (versions.length) {
-        const index = new HybridIndex();
-        index.set(kbPassages(versions));
+        const index = new HybridIndex(this.embedding);
+        index.set(
+          kbPassages(versions).map((d) => ({ ...d, vector: this.kbVectors.get(vectorKey(d)) })),
+        );
         fromKb = await index.search(query, { limit: 2 });
+        this.rememberKbVectors(index, kbPassages(versions));
       }
     } catch (e) {
       // Approved documents are an extra source: a failure there must not take the assistant down.
@@ -406,6 +455,18 @@ export class AssistantService {
       ...fromKb.filter((h) => h.relevant),
       ...own.filter((h) => !h.relevant),
     ];
+  }
+
+  private rememberKbVectors(index: HybridIndex, docs: PassageDoc[]): void {
+    for (const d of docs) {
+      const v = index.vectorOf(d.key);
+      if (v) this.kbVectors.set(vectorKey(d), v);
+    }
+    // Bounded cache: approved documents are few; drop the oldest entries past the cap.
+    for (const key of this.kbVectors.keys()) {
+      if (this.kbVectors.size <= KB_VECTOR_CAP) break;
+      this.kbVectors.delete(key);
+    }
   }
 
   private async llmSkipReason(): Promise<LlmSkip | null> {
@@ -498,7 +559,7 @@ export class AssistantService {
 
   private async local(
     actor: Actor,
-    intents: Intent[],
+    tools: Tool[],
     relevant: Hit[],
     skip: LlmSkip | null,
   ): Promise<Outcome> {
@@ -508,8 +569,8 @@ export class AssistantService {
       tickets: 'get_my_tickets',
       fees: 'get_my_fee_notices',
     } as const;
-    for (const intent of intents) {
-      const r = await this.tools.run(actor, names[intent]);
+    for (const tool of tools) {
+      const r = await this.tools.run(actor, names[tool]);
       if (r) results.push(r);
     }
     if (results.length)
@@ -540,13 +601,22 @@ interface Outcome {
   citations: CitationDto[];
   tools: string[];
   skip: LlmSkip | null;
+  intent?: { label: string; confidence: number };
 }
-const plain = (content: string): Outcome => ({
+const summary = (i: IntentResult) => ({
+  label: i.label,
+  confidence: Math.round(i.confidence * 1000) / 1000,
+});
+const plain = (content: string, intent?: IntentResult): Outcome => ({
   content,
   mode: 'local',
   outcome: 'answered',
   citations: [],
   tools: [],
   skip: null,
+  ...(intent ? { intent: summary(intent) } : {}),
 });
-const refused = (content: string): Outcome => ({ ...plain(content), outcome: 'refused' });
+const refused = (content: string, intent?: IntentResult): Outcome => ({
+  ...plain(content, intent),
+  outcome: 'refused',
+});

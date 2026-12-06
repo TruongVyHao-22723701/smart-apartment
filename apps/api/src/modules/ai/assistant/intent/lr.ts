@@ -8,6 +8,11 @@ export interface LrWeights {
   /** One row per class, one column per embedding dimension. */
   coef: number[][];
   intercept: number[];
+  /**
+   * Training mean of the vectors. e5 vectors share a large common direction (unrelated texts already have cosine
+   * ~0.75); subtracting the mean and re-normalising lets a small linear model see the differences.
+   */
+  center?: number[];
 }
 
 export interface TrainOptions {
@@ -15,8 +20,30 @@ export interface TrainOptions {
   l2: number;
   epochs: number;
   learningRate: number;
+  /** Centre and re-normalise the vectors (stored in the weights as `center`). */
+  center: boolean;
 }
-export const DEFAULT_TRAIN: TrainOptions = { l2: 1e-3, epochs: 300, learningRate: 0.05 };
+export const DEFAULT_TRAIN: TrainOptions = {
+  l2: 1e-3,
+  epochs: 300,
+  learningRate: 0.05,
+  center: true,
+};
+
+/** Subtract the centre and scale to unit length (identity without a centre). */
+export function centred(x: ArrayLike<number>, center?: readonly number[]): ArrayLike<number> {
+  if (!center) return x;
+  const out = new Float64Array(x.length);
+  let norm = 0;
+  for (let i = 0; i < x.length; i++) {
+    const v = x[i]! - (center[i] ?? 0);
+    out[i] = v;
+    norm += v * v;
+  }
+  norm = Math.sqrt(norm) || 1;
+  for (let i = 0; i < out.length; i++) out[i] = out[i]! / norm;
+  return out;
+}
 
 const dot = (a: ArrayLike<number>, b: ArrayLike<number>): number => {
   let s = 0;
@@ -31,7 +58,8 @@ export function softmax(logits: readonly number[]): number[] {
   return e.map((v) => v / z);
 }
 
-export function predictProbs(w: LrWeights, x: ArrayLike<number>): number[] {
+export function predictProbs(w: LrWeights, raw: ArrayLike<number>): number[] {
+  const x = centred(raw, w.center);
   return softmax(w.coef.map((row, i) => dot(row, x) + (w.intercept[i] ?? 0)));
 }
 
@@ -40,15 +68,21 @@ export function predictProbs(w: LrWeights, x: ArrayLike<number>): number[] {
  * gives the same weights.
  */
 export function trainSoftmax(
-  vectors: readonly ArrayLike<number>[],
+  rawVectors: readonly ArrayLike<number>[],
   labels: readonly number[],
   classes: readonly string[],
   options: Partial<TrainOptions> = {},
 ): LrWeights {
   const o = { ...DEFAULT_TRAIN, ...options };
-  const n = vectors.length;
+  const n = rawVectors.length;
   const k = classes.length;
-  const d = vectors[0]?.length ?? 0;
+  const d = rawVectors[0]?.length ?? 0;
+  let center: number[] | undefined;
+  if (o.center && n > 0) {
+    center = new Array<number>(d).fill(0);
+    for (const v of rawVectors) for (let j = 0; j < d; j++) center[j] = center[j]! + v[j]! / n;
+  }
+  const vectors = rawVectors.map((v) => centred(v, center));
   const coef = Array.from({ length: k }, () => new Float64Array(d));
   const intercept = new Float64Array(k);
   const m1 = Array.from({ length: k }, () => new Float64Array(d + 1));
@@ -85,6 +119,7 @@ export function trainSoftmax(
     classes: [...classes],
     coef: coef.map((r) => Array.from(r)),
     intercept: Array.from(intercept),
+    ...(center ? { center: center.map((c) => Math.round(c * 1e6) / 1e6) } : {}),
   };
 }
 

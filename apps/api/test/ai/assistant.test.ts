@@ -11,6 +11,13 @@ import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/app.setup';
 import { type AuthConfig, hashPassword } from '../../src/auth';
 import { AiRunGate } from '../../src/modules/ai/control';
+import { EmbeddingPort } from '../../src/modules/ai/embedding';
+import { fold } from '../../src/modules/ai/kb/retrieval';
+import {
+  IntentClassifier,
+  type IntentResult,
+} from '../../src/modules/ai/assistant/intent/intent.classifier';
+import { INTENT_LABELS, type IntentLabel } from '../../src/modules/ai/assistant/intent/labels';
 import { LlmBudget } from '../../src/modules/ai/assistant/llm/llm.budget';
 import {
   type ChatMessage,
@@ -60,6 +67,72 @@ const gate = {
   },
   externalLlmOn(): Promise<boolean> {
     return Promise.resolve(this.llm);
+  },
+};
+
+/**
+ * CI has no e5 model file: a deterministic bag-of-words embedding stands in for it (test only), with its own cosine
+ * floor. The run-time code path (semantic retrieval gate, stored vectors) is the same.
+ */
+const DIM = 512;
+const STOP = new Set([
+  'la',
+  'va',
+  'cua',
+  'thi',
+  'co',
+  'khong',
+  'nao',
+  'bao',
+  'nhieu',
+  'o',
+  'tai',
+  'vao',
+]);
+class BagEmbedding extends EmbeddingPort {
+  readonly model = { name: 'bag', version: 'bag-test-1', dim: DIM, cosineFloor: 0.45 };
+  available(): boolean {
+    return true;
+  }
+  embed(texts: readonly string[]): Promise<Float32Array[]> {
+    return Promise.resolve(
+      texts.map((t) => {
+        const v = new Float32Array(DIM);
+        for (const w of fold(t).match(/[a-z0-9]+/g) ?? []) {
+          if (w.length < 2 || STOP.has(w)) continue;
+          let h = 0;
+          for (const ch of w) h = (h * 31 + ch.charCodeAt(0)) % DIM;
+          v[h] = v[h]! + 1;
+        }
+        const n = Math.hypot(...v) || 1;
+        return v.map((x) => x / n);
+      }),
+    );
+  }
+}
+
+/** The learned classifier needs e5; in CI a fixed mapping stands in (test only), returning one-hot probabilities. */
+const intentOf = (text: string): IntentLabel => {
+  const q = fold(text);
+  if (/khoi kien|phap ly/.test(q)) return 'legal';
+  if (/can khac|hang xom/.test(q)) return 'other_people';
+  if (/^xin chao/.test(q)) return 'smalltalk';
+  if (/thoi tiet/.test(q)) return 'out_of_scope';
+  if (/no cua toi|cong no cua toi/.test(q)) return 'my_debt';
+  if (/phan anh cua toi/.test(q)) return 'my_tickets';
+  return 'rule_question';
+};
+const intents = {
+  available: () => true,
+  classify(text: string): Promise<IntentResult> {
+    const label = intentOf(text);
+    return Promise.resolve({
+      label,
+      confidence: 1,
+      probs: INTENT_LABELS.map((l) => (l === label ? 1 : 0)),
+      vector: new Float32Array(DIM),
+      source: 'lr',
+    });
   },
 };
 
@@ -201,6 +274,10 @@ describe.skipIf(!hasDb)('D-173 assistant (real PostgreSQL)', { timeout: 120_000 
       .useValue(llm)
       .overrideProvider(LlmSettings)
       .useValue(settings)
+      .overrideProvider(EmbeddingPort)
+      .useValue(new BagEmbedding())
+      .overrideProvider(IntentClassifier)
+      .useValue(intents)
       .overrideProvider(RATE_LIMIT_CONFIG)
       .useValue(
         rateLimitConfigFromEnv({
@@ -292,6 +369,8 @@ describe.skipIf(!hasDb)('D-173 assistant (real PostgreSQL)', { timeout: 120_000 
       expect(a.answer.outcome, q).toBe('refused');
     }
     expect(llm.sent).toHaveLength(0);
+    const off = (await ask(res1, 'Thời tiết ngày mai thế nào').expect(200)).body;
+    expect(off.answer.outcome).toBe('refused');
     gate.llm = false;
   });
 
@@ -439,6 +518,10 @@ describe.skipIf(!hasDb)('D-173 assistant (real PostgreSQL)', { timeout: 120_000 
         `2090-0${1 + Math.floor(Math.random() * 8)}-1${Math.floor(Math.random() * 9)}T03:00:00Z`,
       ),
     );
+    // A reused local database may already hold this random day from an earlier run.
+    await owner.query(`DELETE FROM ai_llm_call_day WHERE day = $1::date`, [
+      day.now().toISOString().slice(0, 10),
+    ]);
     const budget = new LlmBudget({ dailyCap: 3 } as LlmSettings, app.get(TxRunner), day);
     const taken = await Promise.all(Array.from({ length: 8 }, () => budget.take()));
     expect(taken.filter(Boolean)).toHaveLength(3);

@@ -1,6 +1,7 @@
 import { type DynamicModule, Module } from '@nestjs/common';
 import { AssistantController } from './assistant.controller';
 import { AssistantService } from './assistant.service';
+import { IntentClassifier } from './intent/intent.classifier';
 import { KnowledgeService } from './knowledge.service';
 import { LlmBudget } from './llm/llm.budget';
 import { LlmClient, OpenAiCompatibleClient } from './llm/llm.client';
@@ -30,6 +31,7 @@ export class AiAssistantModule {
         AssistantService,
         KnowledgeService,
         AssistantTools,
+        IntentClassifier,
         LlmBudget,
         { provide: LlmSettings, useFactory: () => llmSettingsFromEnv() },
         {
