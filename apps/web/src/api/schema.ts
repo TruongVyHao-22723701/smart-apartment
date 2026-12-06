@@ -3868,6 +3868,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/parcels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bưu phẩm: của tòa (bảo vệ, Hành chính, BQL) hoặc của căn mình (cư dân, kèm mã nhận) */
+        get: operations["ParcelController_list"];
+        put?: never;
+        /** Bảo vệ/Hành chính ghi nhận bưu phẩm cho một căn; cư dân nhận thông báo kèm mã nhận */
+        post: operations["ParcelController_record"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/parcels/{id}/deliver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Giao bưu phẩm theo mã nhận do cư dân đưa, ghi tên người nhận */
+        post: operations["ParcelController_deliver"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/audit-logs": {
         parameters: {
             query?: never;
@@ -7456,6 +7491,40 @@ export interface components {
         ScanLogListDto: {
             items: components["schemas"]["ScanLogDto"][];
             next_cursor: string | null;
+        };
+        ParcelDto: {
+            id: string;
+            building_id: string;
+            unit_id: string;
+            /** @description Mã căn, để bảo vệ đối chiếu */
+            unit_label: string | null;
+            description: string;
+            /** @enum {string} */
+            status: "waiting" | "delivered";
+            /** Format: date-time */
+            received_at: string;
+            /** Format: date-time */
+            delivered_at: string | null;
+            /** @description PII; chỉ nhân viên xử lý thấy */
+            receiver_name: string | null;
+            /** @description Mã nhận: chỉ cư dân của căn thấy, bảo vệ phải được cư dân đọc cho */
+            pickup_code: string | null;
+        };
+        ParcelListDto: {
+            items: components["schemas"]["ParcelDto"][];
+            next_cursor: string | null;
+        };
+        RecordParcelDto: {
+            /** @description Căn nhận bưu phẩm */
+            unit_id: string;
+            /** @description Hàng gì (không ghi tên người gửi), tối đa 200 ký tự */
+            description: string;
+        };
+        DeliverParcelDto: {
+            /** @description Mã nhận 6 chữ số do cư dân đưa */
+            pickup_code: string;
+            /** @description Tên người đến nhận (PII) */
+            receiver_name: string;
         };
         AuditEntryDto: {
             id: string;
@@ -23660,6 +23729,205 @@ export interface operations {
             };
             /** @description Lỗi (application/problem+json, api-contract §3) */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    ParcelController_list: {
+        parameters: {
+            query?: {
+                status?: "waiting" | "delivered";
+                unit_id?: string;
+                building_id?: string;
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParcelListDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    ParcelController_record: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordParcelDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParcelDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    ParcelController_deliver: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliverParcelDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParcelDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -127,6 +127,9 @@ function menuFor(
         ...(is(role, 'ADMIN_CSKH', 'BQL_HEAD')
           ? [{ to: '/incident-center', label: 'Điều phối sự cố (AI)' }]
           : []),
+        ...(is(role, 'RESIDENT', 'ADMIN_CSKH', 'BQL_HEAD', 'GUARD')
+          ? [{ to: '/parcels', label: 'Bưu phẩm tại sảnh' }]
+          : []),
       ],
     },
     {

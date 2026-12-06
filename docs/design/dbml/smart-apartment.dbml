@@ -1262,6 +1262,26 @@ Table move_request {
   Note: 'FR-QR-05 (S14-2): duyệt bởi Hành chính/BQL trong một giao dịch, không qua approval_request; chưa duyệt thì không có QR. UNIQUE một access_pass cho mỗi yêu cầu.'
 }
 
+Table parcel {
+  id bigint [pk, increment]
+  building_id bigint [not null]
+  unit_id bigint [not null]
+  description varchar(200) [not null, note: 'hàng gì (không ghi tên người gửi)']
+  pickup_code char(6) [not null, note: '6 chữ số, duy nhất trong tòa khi còn chờ']
+  status varchar(12) [not null, default: 'waiting', note: 'waiting | delivered (CHECK)']
+  received_by bigint [not null]
+  received_at timestamptz [not null]
+  delivered_by bigint
+  delivered_at timestamptz
+  receiver_name varchar(120) [note: 'PII trực tiếp, nhập lúc giao']
+  last_reminded_at timestamptz
+  indexes {
+    (building_id, status, id) [name: 'parcel_building_status_idx']
+    (unit_id, id) [name: 'parcel_unit_idx']
+  }
+  Note: 'G8 (D-175): bưu phẩm tại sảnh; nhắc lại khi quá hạn chờ nhận.'
+}
+
 Table access_pass {
   id bigint [pk, increment]
   unit_id bigint [not null]
@@ -2050,6 +2070,7 @@ TableGroup maintenance {
 }
 TableGroup access {
   gate
+  parcel
   move_request
   access_pass
   gate_scan_log
