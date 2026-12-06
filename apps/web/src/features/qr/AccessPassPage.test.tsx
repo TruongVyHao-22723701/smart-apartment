@@ -90,6 +90,41 @@ describe('UF-R5 resident', () => {
     expect(screen.queryByText(TOKEN)).toBeNull();
   });
 
+  it('offers earlier guests and plates, and sends chosen hours, uses and headcount', async () => {
+    as('RESIDENT', '11');
+    serve({
+      enabled: true,
+      items: [{ ...pass, guest_plate: '51F-678.90', visit_purpose: 'Thăm người thân' }],
+      next_cursor: null,
+    });
+    mocked.post.mockResolvedValue({ data: { ...pass, token: TOKEN } });
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Khách thử' }));
+    fireEvent.click(screen.getByRole('button', { name: '51F-678.90' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Giao hàng' }));
+    fireEvent.change(screen.getByLabelText('Hạn (giờ)'), { target: { value: '4' } });
+    fireEvent.change(screen.getByLabelText('Số lượt vào'), { target: { value: '2' } });
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Tăng: Số người đi cùng (không bắt buộc)' }),
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Tăng: Số người đi cùng (không bắt buộc)' }),
+    );
+    fireEvent.click(screen.getAllByRole('button', { name: 'Tạo QR' })[0] as HTMLElement);
+    await waitFor(() => expect(mocked.post).toHaveBeenCalledTimes(1));
+    const [, init] = mocked.post.mock.calls[0] as [string, { body: unknown }];
+    expect(init.body).toEqual({
+      unit_id: '11',
+      kind: 'guest',
+      guest_label: 'Khách thử',
+      guest_plate: '51F-678.90',
+      guest_count: 2,
+      visit_purpose: 'Giao hàng',
+      valid_hours: 4,
+      uses: 2,
+    });
+  });
+
   it('lets the resident pick a gate of the building; no choice sends no gate', async () => {
     as('RESIDENT', '11');
     serve({ enabled: true, items: [], next_cursor: null });

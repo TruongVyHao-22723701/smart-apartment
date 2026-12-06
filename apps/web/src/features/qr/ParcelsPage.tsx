@@ -1,13 +1,21 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import type { components } from '../../api/schema';
 import { ProblemNotice, problemOf, type UiProblem } from '../../app/problems';
-import { Button, DataRegion, SelectField, StatusBadge, TextField } from '../../ui';
+import { Button, DataRegion, SelectField, StatusBadge, SuggestField, TextField } from '../../ui';
 import { useSession } from '../auth/session';
 import { createSessionApi } from '../auth/session-api';
 import { useUnits } from '../pay/pay-common';
 
 type Parcel = components['schemas']['ParcelDto'];
 const STAFF = ['GUARD', 'ADMIN_CSKH'];
+/** What the guard usually receives: tap one, or type something else. */
+const PARCEL_KINDS = [
+  'Gói hàng nhỏ',
+  'Thùng hàng',
+  'Thư, giấy tờ',
+  'Đồ ăn, thức uống',
+  'Hàng cồng kềnh',
+];
 
 /**
  * G8: parcels at the lobby. Guard and Hành chính record and hand over; BQL reads; a resident sees the parcels of their
@@ -107,10 +115,12 @@ function RecordForm({
           </option>
         ))}
       </SelectField>
-      <TextField
+      <SuggestField
         label="Hàng gì"
         value={text}
-        onChange={(e) => setText(e.target.value)}
+        onValueChange={setText}
+        suggestions={PARCEL_KINDS}
+        suggestionsLabel="Chọn nhanh"
         hint="Không ghi tên người gửi."
       />
       <ProblemNotice problem={problem} />

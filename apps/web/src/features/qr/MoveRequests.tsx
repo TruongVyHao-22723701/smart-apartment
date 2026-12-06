@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import type { components } from '../../api/schema';
 import { ApiProblem, ProblemNotice, problemOf, type UiProblem } from '../../app/problems';
 import {
@@ -6,11 +6,16 @@ import {
   DataRegion,
   DataTable,
   LoadMore,
+  ChipGroup,
+  QuantityField,
   ReasonDialog,
   SelectField,
   StatusBadge,
+  SuggestField,
   TextField,
   formatVietnamDate,
+  joinChoices,
+  recent,
   type DataState,
 } from '../../ui';
 import { createSessionApi } from '../auth/session-api';
@@ -40,6 +45,24 @@ const STATUS_TONE: Record<string, 'neutral' | 'warning' | 'success' | 'danger'> 
   rejected: 'danger',
   cancelled: 'neutral',
 };
+/** Ready-made choices for the list of goods or works, so the resident taps instead of types. */
+const GOODS: Record<'move' | 'construction', string[]> = {
+  move: [
+    'Đồ nội thất',
+    'Đồ điện gia dụng',
+    'Thùng carton',
+    'Quần áo, đồ cá nhân',
+    'Đồ cồng kềnh (tủ, giường)',
+  ],
+  construction: [
+    'Sơn, sửa tường',
+    'Lát sàn, ốp gạch',
+    'Điện, nước',
+    'Lắp điều hòa',
+    'Đồ nội thất gắn cố định',
+  ],
+};
+const SELF_MOVE = 'Tự chuyển';
 /** `YYYY-MM-DD` as `DD/MM/YYYY` without going through a time zone. */
 const day = (d: string) => d.split('-').reverse().join('/');
 
@@ -218,6 +241,7 @@ export function MoveRequests({
         <RequestForm
           api={api}
           units={units}
+          history={items}
           busy={busy}
           setBusy={setBusy}
           setProblem={setProblem}
@@ -341,6 +365,7 @@ export function MoveRequests({
 function RequestForm({
   api,
   units,
+  history,
   busy,
   setBusy,
   setProblem,
@@ -348,6 +373,8 @@ function RequestForm({
 }: {
   api: Api;
   units: string[];
+  /** The resident's earlier requests: their phone, carrier and plates are offered again. */
+  history: MoveRequest[];
   busy: boolean;
   setBusy: (b: boolean) => void;
   setProblem: (p: UiProblem | null) => void;
@@ -365,6 +392,9 @@ function RequestForm({
   const [people, setPeople] = useState('');
   const [cargoPlate, setCargoPlate] = useState('');
   const [items, setItems] = useState('');
+  const [goods, setGoods] = useState<string[]>([]);
+  const [registered, setRegistered] = useState<{ unit: string; plate: string }[]>([]);
+  const phoneFilled = useRef(false);
   const [endDate, setEndDate] = useState('');
   const [rules, setRules] = useState(false);
   const [gates, setGates] = useState<Gate[]>([]);
@@ -385,6 +415,59 @@ function RequestForm({
       });
     return () => abort.abort();
   }, [api, unit]);
+
+  // The vehicles registered for the resident's flats (`GET /vehicles`, own scope): plates to tap.
+  useEffect(() => {
+    const abort = new AbortController();
+    api.client
+      .GET('/vehicles', { params: { query: { limit: 25 } }, signal: abort.signal })
+      .then(({ data }) => {
+        if (abort.signal.aborted) return;
+        setRegistered(
+          (data?.items ?? [])
+            .filter(
+              (v) =>
+                v.plate_no &&
+                (v.status === 'active' || v.status === 'pending') &&
+                v.vehicle_type !== 'bicycle',
+            )
+            .map((v) => ({ unit: v.unit_id, plate: v.plate_no as string })),
+        );
+      })
+      .catch(() => undefined);
+    return () => abort.abort();
+  }, [api]);
+
+  // The contact phone is a stable value: start from the one used last time (still editable).
+  const past = useMemo(
+    () => [...history].sort((a, b) => b.created_at.localeCompare(a.created_at)),
+    [history],
+  );
+  useEffect(() => {
+    if (phoneFilled.current || past.length === 0) return;
+    phoneFilled.current = true;
+    const last = past.find((h) => h.contact_phone)?.contact_phone;
+    if (last) setPhone((cur) => cur || last);
+  }, [past]);
+  const phones = recent(
+    past.map((h) => h.contact_phone),
+    3,
+  );
+  const carriers = recent(
+    [
+      ...past.filter((h) => h.kind === kind).map((h) => h.contractor_name),
+      ...(kind === 'move' ? [SELF_MOVE] : []),
+    ],
+    4,
+  );
+  const plates = recent(
+    [
+      ...past.map((h) => h.cargo_plate),
+      ...registered.filter((r) => r.unit === unit).map((r) => r.plate),
+    ],
+    5,
+  );
+  const goodsExtraMax = Math.max(0, 300 - goods.join(', ').length - 2);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -413,7 +496,7 @@ function RequestForm({
       ...(phone.trim() ? { contact_phone: phone.trim() } : {}),
       ...(people.trim() ? { people_count: Number(people) } : {}),
       ...(cargoPlate.trim() ? { cargo_plate: cargoPlate.trim() } : {}),
-      ...(items.trim() ? { items_note: items.trim() } : {}),
+      ...(joinChoices(goods, items) ? { items_note: joinChoices(goods, items) } : {}),
       ...(kind === 'construction' && endDate ? { end_date: endDate } : {}),
       rules_accepted: true,
     };
@@ -432,10 +515,10 @@ function RequestForm({
         attempt.current = null;
         setNote('');
         setContractor('');
-        setPhone('');
         setPeople('');
         setCargoPlate('');
         setItems('');
+        setGoods([]);
         setEndDate('');
         setRules(false);
         onCreated();
@@ -461,7 +544,10 @@ function RequestForm({
       <SelectField
         label="Loại yêu cầu"
         value={kind}
-        onChange={(e) => setKind(e.target.value as 'move' | 'construction')}
+        onChange={(e) => {
+          setKind(e.target.value as 'move' | 'construction');
+          setGoods([]);
+        }}
       >
         <option value="move">Chuyển đồ</option>
         <option value="construction">Thi công</option>
@@ -498,38 +584,60 @@ function RequestForm({
           onChange={(e) => setEndDate(e.target.value)}
         />
       )}
-      <TextField
+      <SuggestField
         label={kind === 'construction' ? 'Đơn vị thi công' : 'Đơn vị vận chuyển'}
         value={contractor}
         maxLength={120}
-        onChange={(e) => setContractor(e.target.value)}
+        onValueChange={setContractor}
+        suggestions={carriers}
+        suggestionsLabel="Đã dùng trước đây"
+        autoComplete="organization"
       />
-      <TextField
+      <SuggestField
         label="Số điện thoại người phụ trách"
         type="tel"
+        inputMode="tel"
+        autoComplete="tel"
         value={phone}
-        onChange={(e) => setPhone(e.target.value)}
+        onValueChange={setPhone}
+        suggestions={phones}
+        suggestionsLabel="Số đã dùng"
       />
-      <TextField
+      <QuantityField
         label="Số người vào làm việc"
-        type="number"
         min={1}
         max={100}
+        presets={[2, 3, 4, 6]}
         value={people}
-        onChange={(e) => setPeople(e.target.value)}
+        onValueChange={setPeople}
       />
-      <TextField
+      <SuggestField
         label="Biển số xe chở hàng"
         value={cargoPlate}
         maxLength={15}
-        onChange={(e) => setCargoPlate(e.target.value)}
+        autoCapitalize="characters"
+        onValueChange={setCargoPlate}
+        suggestions={plates}
+        suggestionsLabel="Xe đã dùng hoặc đã đăng ký"
       />
-      <TextField
-        label={kind === 'construction' ? 'Hạng mục thi công' : 'Danh mục đồ chuyển'}
-        value={items}
-        maxLength={300}
-        onChange={(e) => setItems(e.target.value)}
-      />
+      <div className="space-y-3 sm:col-span-2">
+        <ChipGroup
+          legend={kind === 'construction' ? 'Hạng mục thi công' : 'Danh mục đồ chuyển'}
+          options={GOODS[kind]}
+          value={goods}
+          onChange={setGoods}
+        />
+        <TextField
+          label={
+            kind === 'construction'
+              ? 'Hạng mục khác (không bắt buộc)'
+              : 'Đồ khác cần ghi rõ (không bắt buộc)'
+          }
+          value={items}
+          maxLength={goodsExtraMax}
+          onChange={(e) => setItems(e.target.value)}
+        />
+      </div>
       <TextField
         label="Nội dung (không bắt buộc)"
         value={note}

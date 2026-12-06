@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AccessPassPage } from './AccessPassPage';
@@ -129,6 +129,87 @@ describe('UF-R6 resident', () => {
       rules_accepted: true,
     });
     expect(init.params.header['Idempotency-Key']).toMatch(/[0-9a-f-]{36}/);
+  });
+
+  it('fills the phone from the last request and offers carriers, plates and goods to tap', async () => {
+    as('RESIDENT', '11');
+    serve([
+      {
+        ...approved,
+        contractor_name: 'Vận tải An Phát',
+        contact_phone: '0900000001',
+        cargo_plate: '51C-123.45',
+      },
+    ]);
+    const answer = mocked.get.getMockImplementation() as (path: string) => Promise<unknown>;
+    mocked.get.mockImplementation((path: string) =>
+      path === '/vehicles'
+        ? Promise.resolve({
+            data: {
+              items: [
+                {
+                  id: '1',
+                  unit_id: '11',
+                  plate_no: '59A-123.45',
+                  status: 'active',
+                  vehicle_type: 'car',
+                },
+                {
+                  id: '2',
+                  unit_id: '11',
+                  plate_no: '59X-999.99',
+                  status: 'ended',
+                  vehicle_type: 'car',
+                },
+                {
+                  id: '3',
+                  unit_id: '11',
+                  plate_no: 'XD-0001',
+                  status: 'active',
+                  vehicle_type: 'bicycle',
+                },
+              ],
+              next_cursor: null,
+            },
+          })
+        : answer(path),
+    );
+    mocked.post.mockResolvedValue({ data: { ...base, status: 'pending' } });
+    renderPage();
+    const phone = (await screen.findByLabelText(
+      'Số điện thoại người phụ trách',
+    )) as HTMLInputElement;
+    await waitFor(() => expect(phone.value).toBe('0900000001'));
+    fireEvent.change(await screen.findByLabelText('Ngày dự kiến'), {
+      target: { value: '2026-11-20' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Vận tải An Phát' }));
+    fireEvent.click(await screen.findByRole('button', { name: '59A-123.45' }));
+    expect(screen.queryByRole('button', { name: '59X-999.99' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'XD-0001' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Đồ nội thất' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Thùng carton' }));
+    fireEvent.change(screen.getByLabelText('Đồ khác cần ghi rõ (không bắt buộc)'), {
+      target: { value: 'tủ lạnh' },
+    });
+    const people = screen.getByRole('group', { name: 'Chọn nhanh (Số người vào làm việc)' });
+    fireEvent.click(within(people).getByRole('button', { name: '4' }));
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: 'Gửi yêu cầu' }));
+    await waitFor(() => expect(mocked.post).toHaveBeenCalledTimes(1));
+    const [, init] = mocked.post.mock.calls[0] as [string, { body: unknown }];
+    expect(init.body).toEqual({
+      unit_id: '11',
+      kind: 'move',
+      planned_date: '2026-11-20',
+      shift: 'all_day',
+      contractor_name: 'Vận tải An Phát',
+      contact_phone: '0900000001',
+      people_count: 4,
+      cargo_plate: '59A-123.45',
+      items_note: 'Đồ nội thất, Thùng carton; tủ lạnh',
+      rules_accepted: true,
+    });
   });
 
   it('asks for a date before sending', async () => {
