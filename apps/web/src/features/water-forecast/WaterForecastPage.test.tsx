@@ -15,6 +15,7 @@ vi.mock('../auth/session-api', () => ({
 
 const row = (unit_id: string, check: boolean) => ({
   unit_id,
+  unit_code: `A-0${unit_id}01`,
   actual_m3: check ? 31 : 12,
   forecast_m3: 12,
   low_m3: 9,
@@ -32,6 +33,8 @@ const forecast = {
   status: 'ok',
   building_id: '1',
   period_code: '2026-11',
+  periods: ['2026-11', '2026-10'],
+  pending_period_code: null as string | null,
   label: 'cần kiểm tra',
   model: { name: 'm', version: '1', z_threshold: 3, trained_on: 't', attribution: 'a' },
   items: [row('11', true), row('12', false)],
@@ -40,11 +43,32 @@ const forecast = {
 beforeEach(() => {
   vi.clearAllMocks();
   mock.role = 'BQL_HEAD';
-  mock.get.mockImplementation(async (path: string) => {
+  forecast.pending_period_code = null;
+  mock.get.mockImplementation(async (path: string, init?: { params?: { query?: object } }) => {
     if (path === '/buildings') return { data: { items: [{ id: '1', name: 'Tòa A' }] } };
-    if (path === '/meters') return { data: { items: [], next_cursor: null } };
+    const q = (init?.params?.query ?? {}) as { period_code?: string };
+    if (q.period_code === '2026-10') return { data: { ...forecast, period_code: '2026-10' } };
     return { data: forecast };
   });
+});
+
+it('shows unit codes and plain figures, no model or statistics wording', async () => {
+  render(<WaterForecastPage />);
+  await screen.findByText('A-01101');
+  expect(screen.getByText('Kỳ 2026-11 · 1/2 căn cần kiểm tra')).toBeTruthy();
+  const text = document.body.textContent ?? '';
+  expect(text).not.toMatch(/mô hình|Huber|BDG2|PR-AUC|\|z\||kill switch|luật A3/i);
+  expect(screen.queryByRole('columnheader', { name: /z/ })).toBeNull();
+});
+
+it('explains a skipped empty period and lets the user pick another one', async () => {
+  forecast.pending_period_code = '2026-12';
+  render(<WaterForecastPage />);
+  await screen.findByText(/Kỳ 2026-12 đã chốt nhưng chưa có chỉ số nước nào/);
+  fireEvent.change(screen.getByLabelText('Kỳ'), { target: { value: '2026-10' } });
+  await screen.findByText('Kỳ 2026-10 · 1/2 căn cần kiểm tra');
+  // Leak-check tickets only for the newest period the server judges.
+  expect(screen.queryByRole('button', { name: 'Tạo phiếu kiểm tra rò rỉ' })).toBeNull();
 });
 afterEach(cleanup);
 

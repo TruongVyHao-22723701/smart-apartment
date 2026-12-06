@@ -30,15 +30,9 @@ export function AssistantEvaluation({ metrics }: { metrics: AssistantMetrics | n
   return (
     <section aria-labelledby="me-assistant" className="space-y-2">
       <h2 id="me-assistant" className="text-2xl">
-        Trợ lý trò chuyện: truy xuất tri thức
+        Trợ lý trò chuyện: tìm đúng nội dung trả lời
       </h2>
-      <p className="text-sm text-muted">
-        {metrics.meta.corpus_entries} mục tri thức.{' '}
-        {metrics.meta.split
-          ? `Tập chọn ngưỡng: ${metrics.meta.split.dev}. Tập báo cáo: ${metrics.meta.split.test}.`
-          : null}{' '}
-        {metrics.meta.warning}
-      </p>
+      <p className="text-sm text-muted">{metrics.meta.corpus_entries} mục tri thức.</p>
       <table className="w-full text-sm" aria-label="Truy xuất của trợ lý">
         <thead>
           <tr>
@@ -47,8 +41,8 @@ export function AssistantEvaluation({ metrics }: { metrics: AssistantMetrics | n
             <Th>Câu viết lệch kiểu</Th>
             <Th>Đúng nguồn</Th>
             <Th>Từ chối đúng</Th>
-            <Th>Recall@5</Th>
-            <Th>MRR</Th>
+            <Th>Có trong 5 kết quả đầu</Th>
+            <Th>Thứ hạng trung bình</Th>
           </tr>
         </thead>
         <tbody>
@@ -66,8 +60,8 @@ export function AssistantEvaluation({ metrics }: { metrics: AssistantMetrics | n
                   {s.label}
                   {s.llm_calls !== undefined ? (
                     <span className="block text-xs text-muted">
-                      {s.llm_calls} lượt gọi; {s.fallbacks_to_local ?? 0} lượt không trích nguồn hợp
-                      lệ, quay về trả lời cục bộ
+                      {s.llm_calls} lượt dùng AI nâng cao; {s.fallbacks_to_local ?? 0} lượt không có
+                      nguồn hợp lệ, quay về chế độ cơ bản
                     </span>
                   ) : null}
                 </td>
@@ -91,9 +85,9 @@ export function AssistantEvaluation({ metrics }: { metrics: AssistantMetrics | n
 function IntentConfusion({ report }: { report: IntentReport }) {
   return (
     <div className="overflow-x-auto">
-      <table className="text-xs" aria-label="Ma trận nhầm lẫn ý định">
+      <table className="text-xs" aria-label="Bảng đối chiếu ý định">
         <caption className="pb-1 text-left text-sm text-muted">
-          Hàng: nhãn đúng; cột: mô hình đoán (tập kiểm thử, {report.n} câu).
+          Hàng: ý định đúng; cột: ý định hệ thống chọn ({report.n} câu kiểm tra).
         </caption>
         <thead>
           <tr>
@@ -132,7 +126,7 @@ export function IntentEvaluation({ metrics }: { metrics: IntentMetrics | null })
   if (!metrics) return null;
   const rows: [string, { test: IntentReport; skewed: IntentReport }][] = [
     ['Luật từ khóa cũ (mốc so sánh)', metrics.keyword_rules],
-    [`Học từ ví dụ: ${metrics.meta.model}`, metrics.learned],
+    ['Học từ ví dụ (cách mới)', metrics.learned],
   ];
   return (
     <section aria-labelledby="me-intent" className="space-y-2">
@@ -140,17 +134,16 @@ export function IntentEvaluation({ metrics }: { metrics: IntentMetrics | null })
         Trợ lý trò chuyện: hiểu ý định câu hỏi
       </h2>
       <p className="text-sm text-muted">
-        Huấn luyện {metrics.meta.train_n} câu (kể cả bản bỏ dấu), chọn tham số trên{' '}
-        {metrics.meta.dev_n} câu, báo cáo trên {metrics.meta.test_n} câu kiểm thử và{' '}
-        {metrics.meta.skewed_n} câu viết lệch kiểu. {metrics.meta.warning}
+        Kết quả đo trên {metrics.meta.test_n} câu kiểm tra và {metrics.meta.skewed_n} câu viết lệch
+        kiểu.
       </p>
       <table className="w-full text-sm" aria-label="Phân loại ý định">
         <thead>
           <tr>
             <Th>Cách phân loại</Th>
-            <Th>Accuracy</Th>
-            <Th>Macro-F1</Th>
-            <Th>Accuracy câu lệch kiểu</Th>
+            <Th>Tỉ lệ đúng</Th>
+            <Th>Điểm cân bằng trung bình</Th>
+            <Th>Tỉ lệ đúng ở câu lệch kiểu</Th>
           </tr>
         </thead>
         <tbody>
@@ -214,7 +207,7 @@ export function IntentRetrainPanel() {
   return (
     <section aria-labelledby="me-retrain" className="space-y-2">
       <h2 id="me-retrain" className="text-2xl">
-        Huấn luyện lại bộ phân loại ý định
+        Học lại cách hiểu ý định câu hỏi
       </h2>
       {problem && <ProblemNotice problem={problem} />}
       {model ? (
@@ -222,29 +215,29 @@ export function IntentRetrainPanel() {
           <p className="text-sm">
             Đang dùng:{' '}
             {model.source === 'retrained'
-              ? `trọng số huấn luyện lại lúc ${formatVietnamDate(model.trained_at ?? '', true)} (${model.train_n} câu)`
-              : 'trọng số đi kèm bản phát hành'}
+              ? `bản học lại lúc ${formatVietnamDate(model.trained_at ?? '', true)} (${model.train_n} câu)`
+              : 'bản mặc định đi kèm hệ thống'}
             . Mẫu BQL/CSKH đã sửa nhãn: {model.examples_n}.
           </p>
           {model.before && model.after ? (
-            <table className="text-sm" aria-label="Accuracy trước sau huấn luyện lại">
+            <table className="text-sm" aria-label="Tỉ lệ đúng trước và sau khi học lại">
               <thead>
                 <tr>
-                  <Th>Tập kiểm thử ({model.test_n} câu)</Th>
+                  <Th>Câu kiểm tra ({model.test_n} câu)</Th>
                   <Th>Trước</Th>
                   <Th>Sau</Th>
                 </tr>
               </thead>
               <tbody>
                 <tr className="border-t border-line">
-                  <td className="px-2 py-1">Accuracy</td>
+                  <td className="px-2 py-1">Tỉ lệ đúng</td>
                   <td className="px-2 py-1 tabular-nums">{pct(model.before.accuracy)}</td>
                   <td className="px-2 py-1 tabular-nums font-semibold">
                     {pct(model.after.accuracy)}
                   </td>
                 </tr>
                 <tr className="border-t border-line">
-                  <td className="px-2 py-1">Macro-F1</td>
+                  <td className="px-2 py-1">Điểm cân bằng trung bình</td>
                   <td className="px-2 py-1 tabular-nums">{pct(model.before.macro_f1)}</td>
                   <td className="px-2 py-1 tabular-nums font-semibold">
                     {pct(model.after.macro_f1)}
@@ -254,12 +247,12 @@ export function IntentRetrainPanel() {
             </table>
           ) : null}
           {model.status === 'training' ? (
-            <p role="status">Đang huấn luyện lại trên máy chủ…</p>
+            <p role="status">Đang học lại…</p>
           ) : model.status === 'failed' ? (
-            <p role="alert">Lần huấn luyện gần nhất thất bại; trọng số cũ vẫn được dùng.</p>
+            <p role="alert">Lần học lại gần nhất thất bại; bản cũ vẫn được dùng.</p>
           ) : null}
           <Button onClick={() => void retrain()} disabled={pending || model.status === 'training'}>
-            Huấn luyện lại
+            Học lại
           </Button>
         </>
       ) : null}

@@ -343,7 +343,7 @@ describe('A1 gợi ý trong TriagePanel (FR-AI-01…05)', () => {
 
     serveAi(() => Promise.resolve({ data: ai({ state: 'emergency', suggestion: null }) }));
     renderAt('/tickets/5');
-    expect(await screen.findByText(/không qua AI/)).toBeTruthy();
+    expect(await screen.findByText(/cần người xử lý ngay/)).toBeTruthy();
     cleanup();
 
     serveAi(() =>

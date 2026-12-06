@@ -97,7 +97,7 @@ describe('QR payment for a resident (FR-PAY-19)', () => {
     post.mockResolvedValueOnce({ data: intent('pending', { live: true, provider: 'sepay_live' }) });
     render(<QrPayment api={api} unitId="11" onPaid={() => undefined} />);
     fireEvent.click((await screen.findAllByRole('button', { name: 'Thanh toán bằng QR' }))[0]!);
-    expect(await screen.findByText('Chế độ thanh toán thật (demo)')).toBeTruthy();
+    expect(await screen.findByText('Chế độ thanh toán thật')).toBeTruthy();
   });
 
   it('"Tôi đã chuyển" opens the report with proof; polling shows the receipt once booked', async () => {

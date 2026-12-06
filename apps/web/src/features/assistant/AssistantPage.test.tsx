@@ -92,7 +92,7 @@ describe('assistant page', () => {
     route({ available: false, unavailable_reason: 'AI_STOPPED', llm_active: false });
     show();
     await screen.findByText('Trợ lý tạm thời không dùng được');
-    expect(screen.getByText(/Kill Switch/)).toBeTruthy();
+    expect(screen.getByText(/Trợ lý AI đang tạm dừng/)).toBeTruthy();
     expect((screen.getByRole('button', { name: 'Hỏi' }) as HTMLButtonElement).disabled).toBe(true);
   });
 

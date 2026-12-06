@@ -58,9 +58,8 @@ export class LeakCheckService {
 
     const description =
       `${LEAK_CHECK_PREFIX} Kỳ ${result.period_code ?? '—'}: dùng ${f1(unit.actual_m3)} m³, ` +
-      `dự báo ${f1(unit.forecast_m3)} m³ (khoảng thường ${f1(unit.low_m3)}–${f1(unit.high_m3)}), ` +
-      `mức lệch z = ${unit.z === null ? '—' : unit.z.toFixed(2)}. ` +
-      (unit.reasons.length > 0 ? `${unit.reasons.join('; ')}. ` : '') +
+      `mức thường ${f1(unit.low_m3)}–${f1(unit.high_m3)} m³. ` +
+      (unit.reasons.length > 0 ? `${unit.reasons.join(' ')} ` : '') +
       'Đề nghị kỹ thuật kiểm tra rò rỉ (phiếu tạo từ trang Dự báo nước).';
     const ticket = await this.tickets.create(
       actor,

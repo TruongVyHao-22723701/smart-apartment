@@ -7,7 +7,10 @@ export class WaterForecastQuery {
   @Matches(/^\d{1,18}$/)
   building_id!: string;
 
-  @ApiProperty({ required: false, description: 'Kỳ YYYY-MM đã khóa; mặc định kỳ mới nhất' })
+  @ApiProperty({
+    required: false,
+    description: 'Kỳ YYYY-MM đã khóa; mặc định kỳ khóa mới nhất có chỉ số',
+  })
   @IsOptional()
   @Matches(/^\d{4}-(0[1-9]|1[0-2])$/)
   period_code?: string;
@@ -30,6 +33,8 @@ export class WaterForecastModelDto {
 
 export class WaterForecastUnitDto {
   @ApiProperty() unit_id!: string;
+  @ApiProperty({ nullable: true, type: String, description: 'Mã căn in trên hồ sơ (vd. A-0101)' })
+  unit_code!: string | null;
   @ApiProperty({ nullable: true, type: Number }) actual_m3!: number | null;
   @ApiProperty({ nullable: true, type: Number }) forecast_m3!: number | null;
   @ApiProperty({ nullable: true, type: Number }) low_m3!: number | null;
@@ -65,6 +70,17 @@ export class WaterForecastDto {
   @ApiProperty({ enum: ['ok', 'stopped', 'disabled'] }) status!: 'ok' | 'stopped' | 'disabled';
   @ApiProperty() building_id!: string;
   @ApiProperty({ nullable: true, type: String }) period_code!: string | null;
+  @ApiProperty({
+    type: [String],
+    description: 'Các kỳ đã khóa có chỉ số, mới nhất trước (để chọn kỳ xem)',
+  })
+  periods!: string[];
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description: 'Kỳ khóa mới nhất nhưng chưa có chỉ số nào (bị bỏ qua khi xem mặc định)',
+  })
+  pending_period_code!: string | null;
   @ApiProperty() label!: string;
   @ApiProperty({ type: WaterForecastModelDto }) model!: WaterForecastModelDto;
   @ApiProperty({ type: [WaterForecastUnitDto] }) items!: WaterForecastUnitDto[];

@@ -84,7 +84,8 @@ describe('analyzeBuilding', () => {
     expect(first.status).toBe('high');
     expect(first.check).toBe(true);
     expect(first.forecastM3!).toBeLessThan(first.actualM3!);
-    expect(first.reasons.join(' ')).toContain('dự báo');
+    expect(first.reasons.join(' ')).toContain('cao hơn mức thường');
+    expect(first.reasons.join(' ')).not.toMatch(/mô hình|luật A3|z/);
     const steady = r.units.find((u) => u.unitId === '2')!;
     expect(steady.status).toBe('normal');
     expect(steady.nextForecastM3).not.toBeNull();
@@ -104,7 +105,41 @@ describe('analyzeBuilding', () => {
   it('returns nothing for an unknown period', () => {
     expect(analyzeBuilding(building(6), WATER_MODEL, A3, '2025-01')).toEqual({
       periodCode: null,
+      periods: ['2026-06', '2026-05', '2026-04', '2026-03', '2026-02', '2026-01'],
+      pendingPeriodCode: null,
       units: [],
     });
+  });
+
+  it('skips a newest period locked before any reading was entered', () => {
+    // Locking writes a `missing` row (value null) per meter: the period exists but has no usable reading.
+    const periods = building(11);
+    periods.push({
+      ...periods[10]!,
+      periodId: '12',
+      code: '2026-12',
+      units: periods[10]!.units.map((u) => ({ ...u, consumptionM3x1000: null })),
+    });
+    const r = analyzeBuilding(periods, WATER_MODEL, A3);
+    expect(r.periodCode).toBe('2026-11');
+    expect(r.pendingPeriodCode).toBe('2026-12');
+    expect(r.periods[0]).toBe('2026-11');
+    expect(r.units.some((u) => u.status !== 'no_reading')).toBe(true);
+    // The empty period can still be asked for explicitly.
+    const empty = analyzeBuilding(periods, WATER_MODEL, A3, '2026-12');
+    expect(empty.units.every((u) => u.status === 'no_reading')).toBe(true);
+  });
+
+  it('orders unflagged units by their printed code, naturally', () => {
+    const codes: Record<string, string> = {
+      '1': 'A-1001',
+      '2': 'A-0102',
+      '3': 'A-0101',
+      '4': 'A-0201',
+      '5': 'A-0901',
+    };
+    const r = analyzeBuilding(building(12), WATER_MODEL, A3, undefined, (id) => codes[id]!);
+    const rest = r.units.filter((u) => !u.check).map((u) => codes[u.unitId]);
+    expect(rest).toEqual([...rest].sort((a, b) => a!.localeCompare(b!, 'vi', { numeric: true })));
   });
 });

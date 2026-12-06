@@ -220,7 +220,7 @@ describe('S19 OCR suggestion (FR-OCR-01/02)', () => {
     enable(true);
     mocked.ocr.mockRejectedValue(new Error('wasm'));
     await attach('Chụp/Tải ảnh đồng hồ (bắt buộc)');
-    expect(await screen.findByText(/Không chạy được OCR/)).toBeTruthy();
+    expect(await screen.findByText(/Không đọc được số từ ảnh/)).toBeTruthy();
     expect(value().value).toBe('');
   });
 });

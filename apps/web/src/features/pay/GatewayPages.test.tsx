@@ -156,7 +156,7 @@ describe('gateway page for the system admin (D-166)', () => {
       webhook_auth: ['api_key', 'hmac'],
     };
     show(<PaymentGatewayPage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Bật thanh toán thật (demo)' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Bật thanh toán thật' }));
     expect(screen.queryByRole('button', { name: 'Giả lập' })).toBeNull();
     type('Lý do (bắt buộc)', 'Demo hội đồng');
     fireEvent.click(screen.getByRole('button', { name: 'Xác nhận' }));
