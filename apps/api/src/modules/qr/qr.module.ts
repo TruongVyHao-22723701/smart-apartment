@@ -24,11 +24,12 @@ export class QrModule {
     auth: DynamicModule,
     space: DynamicModule,
     cfg: DynamicModule,
+    ntf: DynamicModule,
     hashKey: Buffer,
   ): DynamicModule {
     return {
       module: QrModule,
-      imports: [auth, space, cfg],
+      imports: [auth, space, cfg, ntf],
       controllers: [AccessPassController, MoveRequestController, GateController, GateLogController],
       providers: [
         AccessPassService,
