@@ -12,7 +12,16 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/app.setup';
 import { type AuthConfig, hashPassword } from '../../src/auth';
-import { Clock, FixedClock } from '../../src/platform';
+import { FileAttachPort } from '../../src/files';
+import { HouseholdImageExpiryService } from '../../src/modules/res/household/household-image-expiry.service';
+import {
+  AuditService,
+  Clock,
+  FixedClock,
+  JobScheduler,
+  JobWorker,
+  TxRunner,
+} from '../../src/platform';
 import { appUrl, hasDb, ownerUrl } from '../db/db-urls';
 import { insertPerson } from '../fixtures/person';
 
@@ -251,6 +260,10 @@ describe.skipIf(!hasDb)('RES household declaration (D-171)', { timeout: 120_000 
       [child.national_id, unit],
     );
     expect(relation).toEqual({ type: 'cohabitant', status: 'active' });
+    // An approved request keeps its images: no deadline is ever set on them.
+    expect(
+      (await one('SELECT retention_until FROM file_object WHERE id = $1', [front])).retention_until,
+    ).toBeNull();
     const person = await one('SELECT national_id FROM person WHERE id = $1', [head.personId]);
     expect(person.national_id).toBe(self.national_id);
 
@@ -298,5 +311,238 @@ describe.skipIf(!hasDb)('RES household declaration (D-171)', { timeout: 120_000 
     const clash = await post(bql, `/household-requests/${id}/approve`).expect(409);
     expect(clash.body.code).toBe('NATIONAL_ID_MISMATCH');
     await post(bql, `/household-requests/${id}/reject`, { reason: 'Trùng CCCD' }).expect(200);
+  });
+  describe('staff who are part of the request (person, not only login)', () => {
+    const verifyCode = async (who: Session, id: string, status = 403) =>
+      (await post(who, `/household-requests/${id}/verify`).expect(status)).body.code;
+    const partyAudit = async (id: string, userId: string) =>
+      (
+        await owner.query(
+          `SELECT after_data FROM audit_log WHERE action = 'household_request.party_denied'
+           AND object_id = $1 AND actor_user_id = $2 ORDER BY id`,
+          [id, userId],
+        )
+      ).rows.map((r: { after_data: { relation: string; attempted: string } }) => r.after_data);
+    const declare = async (members: object[]) =>
+      String(
+        (await post(head, '/household-requests', { unit_id: unit, members }).expect(201)).body.id,
+      );
+
+    it('the declarant cannot check or decide their own request through another role', async () => {
+      // The owner also holds a customer care assignment in this building.
+      await owner.query(
+        `INSERT INTO role_assignment (user_id, role_code, scope, building_id, valid_from, granted_by)
+         VALUES ($1, 'ADMIN_CSKH', 'building', $2, '2026-01-01', $1)`,
+        [head.userId, building],
+      );
+      const id = await declare([member('child')]);
+      expect(await verifyCode(head, id)).toBe('PARTY_TO_REQUEST');
+      await post(head, `/household-requests/${id}/reject`, { reason: 'Tự từ chối' }).expect(403);
+      expect(await partyAudit(id, head.userId)).toEqual([
+        { attempted: 'verify', relation: 'requester' },
+        { attempted: 'reject', relation: 'requester' },
+      ]);
+      await owner.query(
+        `UPDATE role_assignment SET valid_to = '2026-01-02' WHERE user_id = $1 AND role_code = 'ADMIN_CSKH'`,
+        [head.userId],
+      );
+      await post(hc, `/household-requests/${id}/reject`, { reason: 'Dọn' }).expect(200);
+    });
+
+    it('a person listed in the request (by citizen id) cannot check it', async () => {
+      const listed = await session('ADMIN_CSKH', { building });
+      const nid = nationalId();
+      await owner.query('UPDATE person SET national_id = $1 WHERE id = $2', [nid, listed.personId]);
+      const id = await declare([member('relative', { national_id: nid })]);
+      expect(await verifyCode(listed, id)).toBe('PARTY_TO_REQUEST');
+      expect(await partyAudit(id, listed.userId)).toEqual([
+        { attempted: 'verify', relation: 'member' },
+      ]);
+      expect((await one(`SELECT status FROM household_request WHERE id = $1`, [id])).status).toBe(
+        'submitted',
+      );
+      await post(hc, `/household-requests/${id}/reject`, { reason: 'Dọn' }).expect(200);
+    });
+
+    it('someone living in the unit cannot check, approve or reject', async () => {
+      const resident = await session('ADMIN_CSKH', { building });
+      await relate(resident, 'cohabitant', hc, bql);
+      const bqlResident = await session('BQL_HEAD', { building });
+      await relate(bqlResident, 'tenant', hc, bql);
+      const id = await declare([member('child')]);
+      expect(await verifyCode(resident, id)).toBe('PARTY_TO_REQUEST');
+      expect(await partyAudit(id, resident.userId)).toEqual([
+        { attempted: 'verify', relation: 'resident' },
+      ]);
+      await post(hc, `/household-requests/${id}/verify`).expect(200);
+      for (const verb of ['approve', 'reject'] as const) {
+        const res = await post(bqlResident, `/household-requests/${id}/${verb}`, {
+          reason: 'x',
+        }).expect(403);
+        expect(res.body.code).toBe('PARTY_TO_REQUEST');
+      }
+      expect(await partyAudit(id, bqlResident.userId)).toEqual([
+        { attempted: 'approve', relation: 'resident' },
+        { attempted: 'reject', relation: 'resident' },
+      ]);
+      expect((await one(`SELECT status FROM household_request WHERE id = $1`, [id])).status).toBe(
+        'verified',
+      );
+      await post(bql, `/household-requests/${id}/reject`, { reason: 'Dọn' }).expect(200);
+      // An ended relation no longer makes the person a party.
+      await owner.query(
+        `UPDATE residency SET status = 'ended', valid_to = '2026-06-01' WHERE person_id = $1`,
+        [resident.personId],
+      );
+      const later = await declare([member('child')]);
+      await post(resident, `/household-requests/${later}/verify`).expect(200);
+      await post(bql, `/household-requests/${later}/reject`, { reason: 'Dọn' }).expect(200);
+    });
+  });
+
+  it('staff of another building cannot read or download the citizen id images (Medium 3)', async () => {
+    const bqlOther = await session('BQL_HEAD', { building: otherBuilding });
+    const front = await upload(head);
+    const back = await upload(head);
+    const id = String(
+      (
+        await post(head, '/household-requests', {
+          unit_id: unit,
+          members: [
+            member('child', {
+              birth_date: '2000-01-01',
+              id_front_file_id: front,
+              id_back_file_id: back,
+            }),
+          ],
+        }).expect(201)
+      ).body.id,
+    );
+    const reads = () =>
+      one(
+        `SELECT count(*)::int AS n FROM audit_log WHERE action = 'household_request.identity_read' AND object_type = 'identity_document' AND object_id = ANY($1)`,
+        [[front, back]],
+      );
+    const before = (await reads()).n;
+    for (const other of [hcOther, bqlOther]) {
+      await get(other, `/files/${front}`).expect(404);
+      await get(other, `/files/${back}`).expect(404);
+      await get(other, `/household-requests/${id}`).expect(404);
+      expect((await get(other, '/household-requests').expect(200)).body.items).toEqual([]);
+      await post(other, `/household-requests/${id}/reject`, { reason: 'x' }).expect(404);
+    }
+    expect((await reads()).n).toBe(before);
+    await get(hc, `/files/${back}`).expect(200);
+    expect((await reads()).n).toBe(before + 1);
+    await post(hc, `/household-requests/${id}/reject`, { reason: 'Dọn' }).expect(200);
+  });
+
+  it('images of a rejected request expire 30 days later; row, reason and audit stay (D-171)', async () => {
+    const front = await upload(head);
+    const back = await upload(head);
+    const kept = await upload(head);
+    const keptBack = await upload(head);
+    // An approved request keeps its images: it must not be touched by the expiry.
+    const id = String(
+      (
+        await post(head, '/household-requests', {
+          unit_id: unit,
+          members: [
+            member('child', {
+              birth_date: '2000-01-01',
+              id_front_file_id: front,
+              id_back_file_id: back,
+            }),
+          ],
+        }).expect(201)
+      ).body.id,
+    );
+    await post(hc, `/household-requests/${id}/reject`, { reason: 'Ảnh mờ' }).expect(200);
+    const deadline = async (file: string) =>
+      await one(`SELECT retention_until::text AS d, deleted_at FROM file_object WHERE id = $1`, [
+        file,
+      ]);
+    // Rejected 2026-11-02 10:00 (Vietnam): the first sweep day after 30 × 24 h is 2026-12-03.
+    expect((await deadline(front)).d).toBe('2026-12-03');
+    expect((await deadline(back)).d).toBe('2026-12-03');
+
+    const okId = String(
+      (
+        await post(head, '/household-requests', {
+          unit_id: unit,
+          members: [
+            member('child', {
+              birth_date: '2000-01-01',
+              id_front_file_id: kept,
+              id_back_file_id: keptBack,
+            }),
+          ],
+        }).expect(201)
+      ).body.id,
+    );
+    expect((await deadline(kept)).d).toBeNull();
+
+    const later = new FixedClock(new Date('2026-12-04T03:00:00Z'));
+    const job = new HouseholdImageExpiryService(
+      app.get(JobWorker),
+      app.get(JobScheduler),
+      app.get(FileAttachPort),
+      app.get(AuditService),
+      later,
+    );
+    const run = () => app.get(TxRunner).run((tx) => job.run(tx));
+    const marker = async () =>
+      (
+        await one(
+          `SELECT id_images_deleted_at FROM household_request_member WHERE request_id = $1`,
+          [id],
+        )
+      ).id_images_deleted_at;
+    const audits = async () =>
+      (
+        await owner.query(
+          `SELECT after_data FROM audit_log WHERE action = 'household_request.identity_images_expired' AND object_id = $1`,
+          [id],
+        )
+      ).rows;
+
+    // The retention sweep has not run: nothing is claimed as deleted.
+    await run();
+    expect(await marker()).toBeNull();
+    // One side gone is not enough either.
+    await owner.query(`UPDATE file_object SET deleted_at = '2026-12-03T19:00:00Z' WHERE id = $1`, [
+      front,
+    ]);
+    await run();
+    expect(await marker()).toBeNull();
+    await owner.query(`UPDATE file_object SET deleted_at = '2026-12-03T19:05:00Z' WHERE id = $1`, [
+      back,
+    ]);
+    await run();
+    expect(new Date(await marker()).toISOString()).toBe('2026-12-03T19:05:00.000Z');
+    expect(await audits()).toHaveLength(1);
+    expect(JSON.stringify(await audits())).toMatch(/file_count/);
+    await run();
+    expect(await audits()).toHaveLength(1); // idempotent
+
+    // The request stays, with its reason and a clear mark; the images are no longer offered.
+    const seen = await get(hc, `/household-requests/${id}`).expect(200);
+    expect(seen.body).toMatchObject({ status: 'rejected', reject_reason: 'Ảnh mờ' });
+    expect(seen.body.members[0]).toMatchObject({
+      has_id_images: false,
+      id_front_file_id: null,
+      id_back_file_id: null,
+      id_images_deleted_at: '2026-12-03T19:05:00.000Z',
+    });
+    await get(hc, `/files/${front}`).expect(404);
+    const mine = await get(head, `/household-requests/${id}`).expect(200);
+    expect(mine.body.members[0].id_images_deleted_at).toBe('2026-12-03T19:05:00.000Z');
+
+    // Neither the open request nor its images were touched.
+    expect(
+      (await get(hc, `/household-requests/${okId}`).expect(200)).body.members[0].has_id_images,
+    ).toBe(true);
+    await post(hc, `/household-requests/${okId}/reject`, { reason: 'Dọn' }).expect(200);
+    expect((await deadline(kept)).d).toBe('2026-12-03');
   });
 });
