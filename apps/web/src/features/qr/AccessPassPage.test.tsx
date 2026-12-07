@@ -72,6 +72,8 @@ describe('UF-R5 resident', () => {
     serve({ enabled: true, items: [], next_cursor: null });
     mocked.post.mockResolvedValue({ data: { ...pass, token: TOKEN } });
     renderPage();
+    // The form sits behind a button so the list stays on the first screen (UX-9).
+    fireEvent.click(await screen.findByRole('button', { name: 'Tạo QR mới' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Tạo QR' }));
     await waitFor(() => expect(mocked.post).toHaveBeenCalledTimes(1));
     const [path, init] = mocked.post.mock.calls[0] as [
@@ -99,6 +101,7 @@ describe('UF-R5 resident', () => {
     });
     mocked.post.mockResolvedValue({ data: { ...pass, token: TOKEN } });
     renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Tạo QR mới' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Khách thử' }));
     fireEvent.click(screen.getByRole('button', { name: '51F-678.90' }));
     fireEvent.click(screen.getByRole('button', { name: 'Giao hàng' }));
@@ -130,6 +133,7 @@ describe('UF-R5 resident', () => {
     serve({ enabled: true, items: [], next_cursor: null });
     mocked.post.mockResolvedValue({ data: { ...pass, gate_id: '4', token: TOKEN } });
     renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Tạo QR mới' }));
     await screen.findAllByRole('option', { name: 'Cổng hầm xe' });
     const select = screen.getAllByLabelText('Cổng')[0] as HTMLElement; // the pass form comes first
 
@@ -166,7 +170,7 @@ describe('UF-R5 resident', () => {
     serve({ enabled: false, items: [], next_cursor: null });
     renderPage();
     expect(await screen.findByText(/đang tắt/)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Tạo QR' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Tạo QR mới' })).toBeNull();
   });
 });
 
@@ -176,7 +180,7 @@ describe('UF-B13 BQL head', () => {
     serve({ enabled: true, items: [pass], next_cursor: null });
     mocked.post.mockResolvedValue({ data: { ...pass, status: 'revoked' } });
     renderPage();
-    expect(screen.queryByRole('button', { name: 'Tạo QR' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Tạo QR mới' })).toBeNull();
     fireEvent.click(await screen.findByRole('button', { name: 'Thu hồi' }));
     fireEvent.change(await screen.findByLabelText(/Lý do/), { target: { value: 'Khách gây rối' } });
     fireEvent.click(screen.getByRole('button', { name: /Xác nhận|Gửi/ }));

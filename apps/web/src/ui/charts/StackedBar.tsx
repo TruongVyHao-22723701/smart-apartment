@@ -21,6 +21,8 @@ export interface StackedBarProps {
   ariaLabel: string;
   /** Format a value in the text list; defaults to a vi-VN number. */
   format?: (value: number) => string;
+  /** When set, the value table under the chart starts closed behind this summary text (it repeats the chart). */
+  collapseTable?: string;
 }
 
 const total = (b: StackBar) => b.segments.reduce((s, x) => s + x.value, 0);
@@ -35,6 +37,7 @@ export function StackedBar({
   unit,
   ariaLabel,
   format = formatNumber,
+  collapseTable,
 }: StackedBarProps) {
   const max = Math.max(...bars.map(total), 1);
   const legend = new Map<string, StackSegment>();
@@ -46,6 +49,39 @@ export function StackedBar({
   const H = horizontal ? bars.length * (rowH + 8) + 4 : 190;
   const labelW = horizontal ? 70 : 0;
   const colW = horizontal ? 0 : Math.min(40, (W - 20) / Math.max(1, bars.length) - 6);
+
+  const valueTable = (
+    <table className="w-full text-sm">
+      <caption className="sr-only">{ariaLabel}</caption>
+      <thead className="sr-only">
+        <tr>
+          <th scope="col">Nhóm</th>
+          {[...legend.values()].map((s) => (
+            <th key={s.id} scope="col">
+              {s.label}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {bars.map((bar, i) => (
+          <tr key={`${bar.label}:${i}`} className="border-t border-line">
+            <th scope="row" className="py-1 pr-3 text-left font-medium">
+              {bar.label}
+            </th>
+            {[...legend.values()].map((l) => {
+              const seg = bar.segments.find((s) => s.id === l.id);
+              return (
+                <td key={l.id} className="py-1 pr-3 text-right tabular-nums">
+                  {seg ? `${format(seg.value)} ${unit}` : '—'}
+                </td>
+              );
+            })}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
 
   return (
     <figure className="space-y-2">
@@ -133,36 +169,16 @@ export function StackedBar({
             </li>
           ))}
         </ul>
-        <table className="w-full text-sm">
-          <caption className="sr-only">{ariaLabel}</caption>
-          <thead className="sr-only">
-            <tr>
-              <th scope="col">Nhóm</th>
-              {[...legend.values()].map((s) => (
-                <th key={s.id} scope="col">
-                  {s.label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {bars.map((bar, i) => (
-              <tr key={`${bar.label}:${i}`} className="border-t border-line">
-                <th scope="row" className="py-1 pr-3 text-left font-medium">
-                  {bar.label}
-                </th>
-                {[...legend.values()].map((l) => {
-                  const seg = bar.segments.find((s) => s.id === l.id);
-                  return (
-                    <td key={l.id} className="py-1 pr-3 text-right tabular-nums">
-                      {seg ? `${format(seg.value)} ${unit}` : '—'}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        {collapseTable ? (
+          <details className="text-sm">
+            <summary className="inline-flex min-h-12 cursor-pointer items-center font-semibold">
+              {collapseTable}
+            </summary>
+            {valueTable}
+          </details>
+        ) : (
+          valueTable
+        )}
       </figcaption>
     </figure>
   );

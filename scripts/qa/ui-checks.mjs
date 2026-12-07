@@ -32,7 +32,8 @@ const inView = async (loc) => {
   await p.waitForLoadState('networkidle');
   const forms = await p.locator('main button').allInnerTexts();
   rec('QR: nút trên trang', forms.length > 0, forms.slice(0, 8).join(' | '));
-  const create = p.getByRole('button', { name: /Tạo QR/ }).first();
+  await p.getByRole('button', { name: 'Tạo QR mới', exact: true }).click(); // form opens as a dialog
+  const create = p.getByRole('dialog').getByRole('button', { name: 'Tạo QR', exact: true });
   const lab = p.getByLabel(/Tên khách|Nhãn|Khách/).first();
   if (await lab.count()) await lab.fill('QA UI Khách');
   await create.scrollIntoViewIfNeeded();

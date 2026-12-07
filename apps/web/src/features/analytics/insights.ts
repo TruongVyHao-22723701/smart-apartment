@@ -121,7 +121,7 @@ function lossSentence(d: OverviewDto): Insight | null {
 export function buildInsights(
   d: OverviewDto,
   rows: readonly AnomalyRowDto[],
-  opts: { financeFirst?: boolean } = {},
+  opts: { financeFirst?: boolean; groupUnits?: boolean } = {},
 ): Insight[] {
   const out: Insight[] = [];
   const alerts: Insight[] = [];
@@ -134,14 +134,26 @@ export function buildInsights(
         Number(b.kind === 'flag') - Number(a.kind === 'flag') ||
         (RANK[a.rule] ?? 9) - (RANK[b.rule] ?? 9),
     );
-  for (const r of flats.slice(0, 4))
+  if (opts.groupUnits && flats.length > 0) {
+    // The viewer also has the table "Căn cần kiểm tra" on this page: one line points to it instead of repeating
+    // its rows here (docs/analysis/ux-dashboard-data-lifecycle-v0.1.md T6).
+    const codes = [...new Set(flats.map((r) => r.unit_code).filter((c): c is string => !!c))];
+    const shown = codes.slice(0, 4).join(', ');
+    alerts.push({
+      id: 'units',
+      kind: 'alert',
+      to: '#bat-thuong',
+      text: `${codes.length} căn cần kiểm tra: ${shown}${codes.length > 4 ? ' và các căn khác' : ''}. Lý do, số liệu và nút tạo phiếu ở bảng “Căn cần kiểm tra” ngay bên dưới.`,
+    });
+  }
+  for (const r of opts.groupUnits ? [] : flats.slice(0, 4))
     alerts.push({
       id: `${r.rule}:${r.unit_id}`,
       kind: 'alert',
       to: `/analytics/units/${r.unit_id}`,
       text: rowSentence(r)!,
     });
-  if (flats.length > 4)
+  if (!opts.groupUnits && flats.length > 4)
     alerts.push({
       id: 'more',
       kind: 'info',

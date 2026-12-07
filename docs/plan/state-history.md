@@ -5,6 +5,7 @@ Thêm dòng mới ở đầu mục 1 khi kết thúc task; `STATE.md` chỉ gi�
 
 ## 1. Nhật ký
 
+- 07/12/2026: D-189 làm UX-1 (`/analytics`: 4 thẻ chính + "Số liệu khác", thẻ thất thoát riêng, tóm tắt gộp các căn và trỏ xuống bảng, bảng "Căn cần kiểm tra" lên trước biểu đồ, bảng số của cột chồng thu gọn), DATA-1 (dòng "Số liệu mới nhất đã khóa sổ" + cảnh báo khi ≥ 3 tháng), DEMO-1 (kịch bản 6b.1, 6b.10). Chưa xem trên staging.
 - 07/12/2026: Đánh giá UX dashboard, điều hướng và vòng đời dữ liệu (PROPOSAL): `docs/analysis/ux-dashboard-data-lifecycle-v0.1.md`; chờ người dùng trả lời §7 (5 câu) rồi mới sửa code.
 - 07/12/2026: Đổi hướng GVHD xong phần code (#327…#339, bàn giao `docs/plan/handoff-coordinator-0712b.md`). Cập nhật kịch bản demo (Bước 6b phân tích dữ liệu vận hành), kịch bản thuyết trình (Slide 24b, sửa Slide 25/27) và bảng §I của `pivot-data-analytics-0712.md` theo chữ giao diện mới; đưa hai kịch bản vào repo (`claude/demo-script-analytics`).
 - 07/12/2026: Trang Đánh giá mô hình có khối "Kết quả phân tích dữ liệu vận hành" (`claude/analytics-model-eval-49ddd5`): bộ luật so với "tăng hơn 2 lần" (bắt 87% so với 13% sự cố; cảnh báo đúng khoảng 7/10) và dự báo nước (lệch 1,70 m³ so với 1,90 m³); số lấy từ `analytics-metrics.json` do notebook `ml/sim` xuất. H2 kiểm: phí kỳ 2026-11 của A-0101 đã tính từ chỉ số giả lập (nước 170.379 đ cho 23,931 m³), không cần sửa seed.
