@@ -36,7 +36,9 @@ async function createPass(page: Page, label: string, gate: string, uses?: number
   await openMenu(page, 'QR khách và shipper');
   const form = page.getByRole('region', { name: 'Tạo QR mới', exact: true });
   await form.getByLabel('Cổng', { exact: true }).selectOption(gate);
-  await form.getByLabel('Tên khách (không bắt buộc)').fill(label);
+  // A suggest field: after the first guest a chip group "Khách đã mời (Tên khách …)" also matches a
+  // loose label, and the input turns from textbox into combobox; an exact label picks only the input.
+  await form.getByLabel('Tên khách (không bắt buộc)', { exact: true }).fill(label);
   // A select since the less-typing forms change (options 1, 2, 3, 5, 10).
   if (uses !== undefined) await form.getByLabel('Số lượt vào').selectOption(String(uses));
   const created = page.waitForResponse(
@@ -211,7 +213,8 @@ test('DEMO-04 guest and moving passes at the gate', async ({ browser }) => {
     await moves.getByLabel('Ca', { exact: true }).selectOption('all_day');
     await moves.getByLabel('Cổng', { exact: true }).selectOption(g1.id);
     await moves.getByLabel('Nội dung (không bắt buộc)').fill(`Chuyển tủ ${run}`);
-    await moves.getByLabel('Đơn vị vận chuyển').fill('Vận chuyển tổng hợp');
+    // Suggest field too: exact label so a saved-values chip group never matches.
+    await moves.getByLabel('Đơn vị vận chuyển', { exact: true }).fill('Vận chuyển tổng hợp');
     await moves.getByRole('checkbox', { name: /đồng ý nội quy chuyển đồ/ }).check();
     const requested = resident.waitForResponse(
       (r) => r.url().endsWith('/api/v1/move-requests') && r.request().method() === 'POST',
