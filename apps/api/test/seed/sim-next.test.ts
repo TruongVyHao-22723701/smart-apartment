@@ -163,7 +163,9 @@ describe.skipIf(!hasDb || !adminUrl)('next month loader on its own database', ()
   it('adds period 2026-12 open and untouched by A3, once; a second run adds nothing', async () => {
     await inTx((c) => insertDemoRich(c));
     const flagsBefore = await n('select count(*)::int n from anomaly_flag');
-    const first = await inTx((c) => insertNextPeriod(c, OUT));
+    const first = (await inTx((c) => insertNextPeriod(c, OUT))) as {
+      counts: Record<string, number>;
+    };
     expect(first.counts).toEqual({
       meter_reading: 122,
       elec_reading_sim: 120,
@@ -188,7 +190,7 @@ describe.skipIf(!hasDb || !adminUrl)('next month loader on its own database', ()
       ),
     ).toBe(0);
     expect(await n('select count(*)::int n from anomaly_flag')).toBe(flagsBefore); // A3 runs after the lock, not here
-    const second = await inTx((c) => insertNextPeriod(c, OUT));
+    const second = (await inTx((c) => insertNextPeriod(c, OUT))) as { skipped: string };
     expect(second.skipped).toMatch(/đã có 122 chỉ số/);
     expect(
       await n('select count(*)::int n from meter_reading where period_id=' + period.rows[0].id),
