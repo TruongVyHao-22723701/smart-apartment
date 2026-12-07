@@ -15,6 +15,8 @@ import {
 import { useSession } from '../auth/session';
 import { createSessionApi } from '../auth/session-api';
 import { RunPanel } from './RunPanel';
+import { RULE_TEXT as ANALYTICS_RULE_TEXT, fmt1, longPeriod } from '../analytics/format';
+import { useLinkedTickets } from './useLinkedTickets';
 
 type Api = ReturnType<typeof createSessionApi>;
 type Flag = components['schemas']['AnomalyFlagDto'];
@@ -216,6 +218,13 @@ function Flags({ api, technician }: { api: Api; technician: boolean }) {
 
   const full = detail === 'full';
   const names = useNames(api, full);
+  const { ticketOf, suggestions } = useLinkedTickets(
+    api,
+    items.map((f) => f.building_id),
+    status,
+    full && state.kind === 'ready',
+    revision,
+  );
   return (
     <section aria-labelledby="flags-h" className="space-y-4">
       <h2 id="flags-h" className="text-2xl">
@@ -281,6 +290,25 @@ function Flags({ api, technician }: { api: Api; technician: boolean }) {
                   ? 'Đang mở'
                   : `Đã đóng: ${CONCLUSION_LABEL[f.conclusion as Conclusion] ?? 'không rõ'}`,
             },
+            ...(full
+              ? [
+                  {
+                    key: 'ticket',
+                    header: 'Phiếu liên kết',
+                    render: (f: Flag) =>
+                      ticketOf.get(f.id) ? (
+                        <Link
+                          className="underline underline-offset-4"
+                          to={`/tickets/${ticketOf.get(f.id)}`}
+                        >
+                          Phiếu #{ticketOf.get(f.id)}
+                        </Link>
+                      ) : (
+                        'Chưa có'
+                      ),
+                  },
+                ]
+              : []),
             ...(technician && full
               ? [
                   {
@@ -304,6 +332,43 @@ function Flags({ api, technician }: { api: Api; technician: boolean }) {
           ]}
         />
       </DataRegion>
+      {full && suggestions.length > 0 && (
+        <section aria-labelledby="sug-h" className="space-y-3">
+          <h2 id="sug-h" className="text-2xl">
+            Gợi ý kiểm tra
+          </h2>
+          <p className="text-muted">
+            Dấu hiệu tham khảo chưa thành cảnh báo: không có nút đóng và không lưu kết luận.
+          </p>
+          <DataTable<(typeof suggestions)[number]>
+            caption="Gợi ý kiểm tra"
+            rows={suggestions}
+            rowKey={(r) => `${r.unit_id}:${r.rule}:${r.period_code}`}
+            columns={[
+              { key: 'unit', header: 'Căn', render: (r) => r.unit_code ?? 'Cả tòa' },
+              {
+                key: 'rule',
+                header: 'Dấu hiệu',
+                render: (r) => (
+                  <StatusBadge tone="neutral">
+                    Gợi ý · {ANALYTICS_RULE_TEXT[r.rule] ?? r.rule}
+                  </StatusBadge>
+                ),
+              },
+              {
+                key: 'val',
+                header: 'Số liệu',
+                render: (r) =>
+                  [r.value, r.reference]
+                    .map((v) => (typeof v === 'number' ? fmt1(v) : v))
+                    .filter((v) => v != null && v !== '')
+                    .join(' so với ') || '—',
+              },
+              { key: 'period', header: 'Kỳ', render: (r) => longPeriod(r.period_code) },
+            ]}
+          />
+        </section>
+      )}
       <Dialog
         open={closing !== null}
         title="Đóng cảnh báo kèm kết luận"
