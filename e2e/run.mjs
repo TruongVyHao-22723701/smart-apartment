@@ -163,8 +163,6 @@ try {
   await compose('up', '-d', '--wait', 'db');
   // Fixed loopback endpoint + own Compose project/DB. Never take URLs from the caller/.env.
   await npm('run', 'db:reset');
-  // DEMO-AN reads the simulated operating data (24 months, flagged flats): add-only, synthetic (D-171, D-186).
-  await npm('run', 'seed:demo');
   const owner = new pg.Client({ connectionString: env.OWNER_DATABASE_URL });
   await owner.connect();
   try {
