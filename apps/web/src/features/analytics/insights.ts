@@ -18,6 +18,7 @@ export interface Insight {
   kind: 'alert' | 'info';
 }
 
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const millions = (v: number) => `${fmt1(v / 1_000_000)} triệu đồng`;
 
 /** The measured value of an anomaly row, in words: “23,9 m³ (trung bình 12 tháng trước: 14,3 m³)”. */
@@ -206,7 +207,7 @@ export function trendSentence(s: BuildingSeriesDto, unit: string): string | null
   const last = items[items.length - 1];
   if (!last || last.total == null) return null;
   const prev = items[items.length - 2];
-  let text = `${monthText(last.period_code)} cả tòa dùng ${fmt0(last.total)} ${unit}`;
+  let text = `${cap(monthText(last.period_code))} cả tòa dùng ${fmt0(last.total)} ${unit}`;
   if (prev?.total != null && prev.total > 0) {
     const p = ((last.total - prev.total) / prev.total) * 100;
     text += `, ${Math.abs(p) < 0.05 ? 'gần như không đổi' : `${p > 0 ? 'tăng' : 'giảm'} ${fmt1(Math.abs(p))}%`} so với ${monthText(prev.period_code)} (${fmt0(prev.total)} ${unit})`;
@@ -241,13 +242,13 @@ export function lossLineSentence(p: {
   loss_pct: number | null;
 }): string {
   if (p.loss_pct == null || p.master_m3 == null || p.units_m3 == null)
-    return `${monthText(p.period_code)}: chưa đủ chỉ số để tính thất thoát.`;
+    return `${cap(monthText(p.period_code))}: chưa đủ chỉ số để tính thất thoát.`;
   const body = `đồng hồ tổng ${fmt1(p.master_m3)} m³, cộng các căn ${fmt1(p.units_m3)} m³`;
   if (p.loss_pct > 20)
-    return `${monthText(p.period_code)}: ${body}, thất thoát ${fmt1(p.loss_pct)}%, vượt mức 20% cần kiểm tra.`;
+    return `${cap(monthText(p.period_code))}: ${body}, thất thoát ${fmt1(p.loss_pct)}%, vượt mức 20% cần kiểm tra.`;
   if (p.loss_pct < 0)
-    return `${monthText(p.period_code)}: ${body}, ra −${fmt1(Math.abs(p.loss_pct))}%. Số âm vì các căn cộng lại cao hơn đồng hồ tổng, nên có căn bị ghi sai chỉ số.`;
-  return `${monthText(p.period_code)}: ${body}, thất thoát ${fmt1(p.loss_pct)}%, trong mức bình thường.`;
+    return `${cap(monthText(p.period_code))}: ${body}, ra −${fmt1(Math.abs(p.loss_pct))}%. Số âm vì các căn cộng lại cao hơn đồng hồ tổng, nên có căn bị ghi sai chỉ số.`;
+  return `${cap(monthText(p.period_code))}: ${body}, thất thoát ${fmt1(p.loss_pct)}%, trong mức bình thường.`;
 }
 
 /** Under the heat map: how many flats are high or flagged and which is the highest. */
@@ -281,5 +282,5 @@ export function unitSentence(d: UnitDetailDto, name: string, unit: string): stri
     );
   const joined =
     parts.length > 1 ? `${parts.slice(0, -1).join(', ')} và ${parts.at(-1)}` : (parts[0] ?? '');
-  return `${monthText(d.period_code)}, ${name} dùng ${fmt1(now)} ${unit}${joined ? `: ${joined}` : ''}.`;
+  return `${cap(monthText(d.period_code))}, ${name} dùng ${fmt1(now)} ${unit}${joined ? `: ${joined}` : ''}.`;
 }

@@ -52,7 +52,7 @@ export const BAND: Record<HeatBand, { glyph: string; word: string; rect: string;
 const CW = 74;
 const CH = 34;
 const GAP = 4;
-const LABEL_W = 44;
+const LABEL_W = 56;
 const HEAD_H = 20;
 
 /** A grid of clickable cells (floor × stack). SVG, keyboard operable, never colour alone. */

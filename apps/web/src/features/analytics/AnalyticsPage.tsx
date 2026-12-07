@@ -356,7 +356,7 @@ function Kpis({ d }: { d: OverviewDto }) {
           note="Tính đến hôm nay, không đổi theo tháng chọn."
           explain={debtHelp()}
         >
-          {d.debt_aging && <DebtBar aging={d.debt_aging} />}
+          {d.debt_aging && <DebtList aging={d.debt_aging} />}
         </StatCard>
         <StatCard
           title="Phiếu quá hạn xử lý"
@@ -437,6 +437,20 @@ function LossNote({ pct }: { pct: number | null }) {
       <span aria-hidden="true">{pct > 20 ? '⚑' : '→'}</span> Đồng hồ tổng lệch {fmt1(pct)}% so với
       tổng các căn{pct > 20 ? ' · vượt mức 20%' : ''}
     </>
+  );
+}
+
+/** The aging inside a card: four plain lines, colour only as a marker next to the words and the amount. */
+function DebtList({ aging }: { aging: NonNullable<OverviewDto['debt_aging']> }) {
+  return (
+    <ul aria-label="Tiền còn nợ chia theo số ngày quá hạn" className="mt-2 space-y-1 text-sm">
+      {aging.map((b) => (
+        <li key={b.bucket} className="flex items-baseline justify-between gap-2">
+          <span>{AGING_LABEL[b.bucket]}</span>
+          <span className="tabular-nums">{millions(b.vnd)} triệu</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -785,7 +799,11 @@ function AnomalySection({
           rows={rows}
           rowKey={(r) => `${r.kind}:${r.flag_id ?? r.unit_id ?? 'b'}:${r.rule}:${r.period_code}`}
           columns={[
-            { key: 'unit', header: 'Căn', render: (r) => r.unit_code ?? 'Cả tòa' },
+            {
+              key: 'unit',
+              header: 'Căn',
+              render: (r) => <span className="whitespace-nowrap">{r.unit_code ?? 'Cả tòa'}</span>,
+            },
             {
               key: 'rule',
               header: 'Vì sao cần kiểm tra',
@@ -819,7 +837,7 @@ function AnomalySection({
               key: 'act',
               header: 'Thao tác',
               render: (r) => (
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2 whitespace-nowrap">
                   {r.unit_id && (
                     <Link
                       className="inline-flex min-h-12 items-center underline underline-offset-4"
