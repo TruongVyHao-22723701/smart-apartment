@@ -1,0 +1,84 @@
+{
+  "schema": 1,
+  "source": "ml/sim/analysis.ipynb (xuất HTML: ml/sim/analysis.html); dữ liệu giả lập ml/sim/out/*.csv, không có người thật (D-022)",
+  "split": {
+    "train_to": "2026-05",
+    "test_from": "2026-06",
+    "test_to": "2026-11",
+    "test_periods": 6
+  },
+  "simulation": {
+    "water_noise_sd_pct": 8,
+    "units": 120,
+    "periods": 24
+  },
+  "anomaly": {
+    "scored_from": "2025-06",
+    "unit_periods": 2160,
+    "positive_unit_periods": 40,
+    "events": 23,
+    "rules": {
+      "true_positive": 23,
+      "false_positive": 11,
+      "missed": 17,
+      "precision": 0.676,
+      "recall": 0.575,
+      "f1": 0.622,
+      "events_caught": 20,
+      "event_recall": 0.87
+    },
+    "baseline": {
+      "true_positive": 3,
+      "false_positive": 29,
+      "missed": 37,
+      "precision": 0.094,
+      "recall": 0.075,
+      "f1": 0.083,
+      "events_caught": 3,
+      "event_recall": 0.13
+    },
+    "by_kind": {
+      "burst": {
+        "events": 1,
+        "rules_recall": 1.0,
+        "baseline_recall": 1.0
+      },
+      "leak": {
+        "events": 17,
+        "rules_recall": 0.82,
+        "baseline_recall": 0.0
+      },
+      "meter_stuck": {
+        "events": 3,
+        "rules_recall": 1.0,
+        "baseline_recall": 0.0
+      },
+      "typo": {
+        "events": 1,
+        "rules_recall": 1.0,
+        "baseline_recall": 1.0
+      },
+      "vacant_usage": {
+        "events": 1,
+        "rules_recall": 1.0,
+        "baseline_recall": 1.0
+      }
+    }
+  },
+  "water_forecast": {
+    "units": 109,
+    "unit_months": 654,
+    "mean_actual_m3": 16.361,
+    "mean_abs_error_m3": {
+      "last_month": 1.904,
+      "same_month_last_year": 1.996,
+      "learned": 1.828,
+      "forecast_service": 1.703
+    },
+    "ratio_to_last_month": {
+      "same_month_last_year": 1.048,
+      "learned": 0.96,
+      "forecast_service": 0.895
+    }
+  }
+}
