@@ -25,6 +25,8 @@ export const overview: OverviewDto = {
     flags_open: null,
   },
   ticket_trend: [],
+  ticket_by_building: [],
+  ticket_by_category: [],
   occupancy_pct: 88,
   occupancy_delta_pt: 0.5,
   collection_pct: 91.4,
