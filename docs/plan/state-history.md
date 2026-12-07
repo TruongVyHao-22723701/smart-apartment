@@ -5,6 +5,7 @@ Thêm dòng mới ở đầu mục 1 khi kết thúc task; `STATE.md` chỉ gi�
 
 ## 1. Nhật ký
 
+- 07/12/2026: Đổi hướng GVHD bước 2: `docs/plan/pivot-data-analytics-0712.md` (gap analysis, sửa spec theo code thật: 120 căn/một dự án, B-0805 bắn `jump`, giá phí hiện có), CR-012; quyết định D-186 (migration chỉ thêm bảng, SVG, giữ ngưỡng), D-187 (8 mặc định §K), D-188 (chế độ làm gấp đến hết 07/12).
 - 06/12/2026: Dự báo nước (commit `a57a6d07`, `2d640320`, lỡ đẩy thẳng `main`, người dùng chọn giữ): kỳ mặc định = kỳ chốt mới nhất có chỉ số (kỳ 2026-12 chốt rỗng làm cả bảng "Chưa có chỉ số"), chọn kỳ, mã căn thật, chữ thường thay mô hình/z/luật A3; rà bỏ thuật ngữ kỹ thuật trên ~20 trang web.
 - 06/12/2026: F6 flagship (`claude/flagship-leak-check`): nút "Tạo phiếu kiểm tra rò rỉ" trên Dự báo nước, quyền hẹp `ticket.create_leak_check` cho BQL_HEAD (D-181), test service + web + fixture NT-A; opus review không High/Medium.
 - 06/12/2026: F4 phần 2 flagship (`claude/flagship-retrain`): nút "Học lại" cho QTHT trên trang Đánh giá mô hình (leave-one-out hồi quy vs hồi quy + kNN trên lần sửa của CSKH), lưu `ai_triage_retrain_run`, audit, dùng quyền có sẵn `ai.control.flags_write`.
