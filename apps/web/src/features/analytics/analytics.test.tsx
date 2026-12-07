@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { AnalyticsPage, Freshness } from './AnalyticsPage';
 import { buildInsights } from './insights';
+import type { AnomalyRowDto } from './types';
 import { MyUsagePage } from './MyUsagePage';
 import { GuidePage } from './GuidePage';
 import { myUsage, overview } from './fixtures';
@@ -145,7 +146,8 @@ it('opens with the sentences worth noticing and points to the table instead of r
 });
 
 it('still writes one sentence per flat when the viewer has no table to point to', () => {
-  const items = buildInsights(overview, anomalies);
+  // The mocked rows carry only the fields the page reads.
+  const items = buildInsights(overview, anomalies as unknown as AnomalyRowDto[]);
   const text = items.map((i) => i.text).join(' ');
   expect(text).toContain('Căn A-0101 dùng 25,6 m³');
   expect(text).toContain('gấp 1,8 lần mức trung bình 14,3 m³ của 12 tháng trước');
