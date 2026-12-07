@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { HeatmapGrid, LineChart, Sparkline, StackedBar } from '.';
-import { niceMax } from './tones';
+import { niceMax, niceScale } from './tones';
 
 afterEach(cleanup);
 
@@ -100,4 +100,32 @@ it('StackedBar repeats every figure as text so colour is never the only carrier'
   expect(screen.getByText('100 đ')).toBeTruthy();
   expect(screen.getByText('50 đ')).toBeTruthy();
   expect(screen.getByText('0 đ')).toBeTruthy();
+});
+
+it('niceScale keeps 0…niceMax without negatives and gives round steps that include 0 with them', () => {
+  expect(niceScale(2190, 0)).toEqual({ top: 2500, bottom: 0, ticks: [0, 625, 1250, 1875, 2500] });
+  const s = niceScale(23.3, -8.27);
+  expect(s.bottom).toBe(-10);
+  expect(s.top).toBe(30);
+  expect(s.ticks).toEqual([-10, 0, 10, 20, 30]);
+});
+
+it('LineChart draws a labelled threshold line, room under zero and a legend entry for it', () => {
+  const { container } = render(
+    <LineChart
+      labels={['10/26', '11/26', '12/26']}
+      unit="%"
+      ariaLabel="Thất thoát"
+      series={[{ id: 'loss', label: 'Thất thoát (%)', values: [7.9, 23.3, -8.3] }]}
+      threshold={{ value: 20, label: 'Mức cần kiểm tra: 20%' }}
+      flags={[1]}
+    />,
+  );
+  // The label sits on the chart and in the legend; the dashed line is drawn in the warning colour.
+  expect(screen.getAllByText('Mức cần kiểm tra: 20%')).toHaveLength(2);
+  expect(container.querySelector('line[stroke-dasharray="6 4"]')).toBeTruthy();
+  // The axis runs below zero, so the negative month is inside the chart and 0 is a tick.
+  const ticks = [...container.querySelectorAll('svg text')].map((t) => t.textContent);
+  expect(ticks).toContain('0');
+  expect(ticks).toContain('-10');
 });

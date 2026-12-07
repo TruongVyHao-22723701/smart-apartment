@@ -1,6 +1,6 @@
 // “Điều đáng chú ý tháng này”: conclusions written from fixed templates and the real figures. No LLM, nothing
 // leaves the browser (D-022). Every sentence names the flat or the chart it is about and links to it.
-import { fmt0, fmt1, monthText, previousPeriod, yearRef } from './format';
+import { fmt0, fmt1, fmtMillions, fmtPct, monthText, previousPeriod, yearRef } from './format';
 import type {
   AnomalyRowDto,
   BuildingSeriesDto,
@@ -19,7 +19,7 @@ export interface Insight {
 }
 
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
-const millions = (v: number) => `${fmt1(v / 1_000_000)} triệu đồng`;
+const millions = (v: number) => `${fmtMillions(v)} triệu đồng`;
 
 /** The measured value of an anomaly row, in words: “23,9 m³ (trung bình 12 tháng trước: 14,3 m³)”. */
 export function describeRow(r: Pick<AnomalyRowDto, 'rule' | 'value' | 'reference'>): string {
@@ -95,20 +95,20 @@ function lossSentence(d: OverviewDto): Insight | null {
   const prev = [...d.loss_series]
     .reverse()
     .find((p) => p.period_code < d.period_code && p.loss_pct != null);
-  const prevText = prev?.loss_pct == null ? '' : `, tháng trước là ${fmt1(prev.loss_pct)}%`;
+  const prevText = prev?.loss_pct == null ? '' : `, tháng trước là ${fmtPct(prev.loss_pct)}%`;
   if (loss > 20)
     return {
       id: 'loss',
       kind: 'alert',
       to: '#bieu-do-that-thoat',
-      text: `Đồng hồ tổng của tòa lệch ${fmt1(loss)}% so với tổng các căn (quá mức 20%${prevText}): có thể rò rỉ đường ống chung hoặc ghi sai chỉ số.`,
+      text: `Đồng hồ tổng của tòa lệch ${fmtPct(loss)}% so với tổng các căn (quá mức 20%${prevText}): có thể rò rỉ đường ống chung hoặc ghi sai chỉ số.`,
     };
   if (loss < 0)
     return {
       id: 'loss',
       kind: 'alert',
       to: '#bieu-do-that-thoat',
-      text: `Cộng các căn lại cao hơn đồng hồ tổng ${fmt1(Math.abs(loss))}%: không thể có thật, nhiều khả năng có căn bị ghi sai chỉ số, cần rà lại chỉ số các căn.`,
+      text: `Cộng các căn lại cao hơn đồng hồ tổng ${fmtPct(Math.abs(loss))}%: không thể có thật, nhiều khả năng có căn bị ghi sai chỉ số, cần rà lại chỉ số các căn.`,
     };
   return null;
 }
@@ -171,14 +171,14 @@ export function buildInsights(
       to: '#bieu-do-nuoc',
       text: `Cả tòa dùng ${fmt0(d.water_m3)} m³ nước trong ${monthText(d.period_code)}, ${
         up
-          ? `tăng ${fmt1(d.water_mom_pct)}%`
+          ? `tăng ${fmtPct(d.water_mom_pct)}%`
           : down
-            ? `giảm ${fmt1(Math.abs(d.water_mom_pct))}%`
+            ? `giảm ${fmtPct(Math.abs(d.water_mom_pct))}%`
             : 'gần như không đổi'
       } so với ${monthText(previousPeriod(d.period_code))}${
         d.water_yoy_pct == null
           ? ''
-          : ` và ${d.water_yoy_pct > 0.05 ? `cao hơn ${fmt1(d.water_yoy_pct)}%` : d.water_yoy_pct < -0.05 ? `thấp hơn ${fmt1(Math.abs(d.water_yoy_pct))}%` : 'gần bằng'} so với ${yearRef(d.period_code)}`
+          : ` và ${d.water_yoy_pct > 0.05 ? `cao hơn ${fmtPct(d.water_yoy_pct)}%` : d.water_yoy_pct < -0.05 ? `thấp hơn ${fmtPct(Math.abs(d.water_yoy_pct))}%` : 'gần bằng'} so với ${yearRef(d.period_code)}`
       }.`,
     });
   }
@@ -189,7 +189,7 @@ export function buildInsights(
       id: 'collection',
       kind: d.collection_pct < 80 ? 'alert' : 'info',
       to: '#tai-chinh',
-      text: `Đã thu ${fmt1(d.collection_pct)}% số tiền thông báo của ${monthText(d.period_code)}${
+      text: `Đã thu ${fmtPct(d.collection_pct)}% số tiền thông báo của ${monthText(d.period_code)}${
         d.debt_total_vnd == null
           ? '.'
           : `; hiện còn nợ ${millions(d.debt_total_vnd)}${old > 0 ? `, trong đó ${millions(old)} đã quá hạn trên 90 ngày` : ''}.`
@@ -229,7 +229,7 @@ export function buildInsights(
 
 // ---- one-sentence readings under the charts ------------------------------------------------------
 
-/** Under the 24-month chart: what the last point says. */
+/** Under the 24-month chart: one sentence about the last point (the forecast is named in the chart's legend). */
 export function trendSentence(s: BuildingSeriesDto, unit: string): string | null {
   const items = s.items;
   const last = items[items.length - 1];
@@ -238,28 +238,19 @@ export function trendSentence(s: BuildingSeriesDto, unit: string): string | null
   let text = `${cap(monthText(last.period_code))} cả tòa dùng ${fmt0(last.total)} ${unit}`;
   if (prev?.total != null && prev.total > 0) {
     const p = ((last.total - prev.total) / prev.total) * 100;
-    text += `, ${Math.abs(p) < 0.05 ? 'gần như không đổi' : `${p > 0 ? 'tăng' : 'giảm'} ${fmt1(Math.abs(p))}%`} so với ${monthText(prev.period_code)} (${fmt0(prev.total)} ${unit})`;
+    text += `, ${Math.abs(p) < 0.05 ? 'gần như không đổi' : `${p > 0 ? 'tăng' : 'giảm'} ${fmtPct(Math.abs(p))}%`} so với ${monthText(prev.period_code)}`;
   }
-  if (last.same_period_last_year != null)
-    text += `; cùng tháng năm ngoái là ${fmt0(last.same_period_last_year)} ${unit}`;
-  text += '.';
   if (last.mean6 != null && last.sd6 != null) {
     const low = Math.max(0, last.mean6 - last.sd6);
     const high = last.mean6 + last.sd6;
     text +=
       last.total > high
-        ? ' Cao hơn dải dao động bình thường.'
+        ? ' và cao hơn dải dao động bình thường'
         : last.total < low
-          ? ' Thấp hơn dải dao động bình thường.'
-          : ' Nằm trong dải dao động bình thường.';
+          ? ' và thấp hơn dải dao động bình thường'
+          : ' và nằm trong dải dao động bình thường';
   }
-  if (s.forecast_next)
-    text += ` Dự báo ${monthText(s.forecast_next.period_code)}: khoảng ${fmt0(s.forecast_next.value)} ${unit}${
-      s.forecast_next.low != null && s.forecast_next.high != null
-        ? ` (từ ${fmt0(s.forecast_next.low)} đến ${fmt0(s.forecast_next.high)})`
-        : ''
-    }.`;
-  return text;
+  return `${text}.`;
 }
 
 /** Under the master-meter chart. */
@@ -273,10 +264,10 @@ export function lossLineSentence(p: {
     return `${cap(monthText(p.period_code))}: chưa đủ chỉ số để tính thất thoát.`;
   const body = `đồng hồ tổng ${fmt1(p.master_m3)} m³, cộng các căn ${fmt1(p.units_m3)} m³`;
   if (p.loss_pct > 20)
-    return `${cap(monthText(p.period_code))}: ${body}, thất thoát ${fmt1(p.loss_pct)}%, vượt mức 20% cần kiểm tra.`;
+    return `${cap(monthText(p.period_code))}: ${body}, thất thoát ${fmtPct(p.loss_pct)}%, vượt mức 20% cần kiểm tra.`;
   if (p.loss_pct < 0)
-    return `${cap(monthText(p.period_code))}: ${body}, ra −${fmt1(Math.abs(p.loss_pct))}%. Số âm vì các căn cộng lại cao hơn đồng hồ tổng, nên có căn bị ghi sai chỉ số.`;
-  return `${cap(monthText(p.period_code))}: ${body}, thất thoát ${fmt1(p.loss_pct)}%, trong mức bình thường.`;
+    return `${cap(monthText(p.period_code))}: ${body}, ra −${fmtPct(Math.abs(p.loss_pct))}%. Số âm vì các căn cộng lại cao hơn đồng hồ tổng, nên có căn bị ghi sai chỉ số.`;
+  return `${cap(monthText(p.period_code))}: ${body}, thất thoát ${fmtPct(p.loss_pct)}%, trong mức bình thường.`;
 }
 
 /** Under the heat map: how many flats are high or flagged and which is the highest. */
@@ -286,7 +277,7 @@ export function heatSentence(items: readonly HeatCellDto[], what: string): strin
   const flagged = items.filter((i) => i.band === 'flag');
   const high = items.filter((i) => i.band === 'high');
   const top = [...real].sort((a, b) => b.value! - a.value!)[0]!;
-  return `Trong ${items.length} căn: ${flagged.length} căn đang có cảnh báo (⚑), ${high.length} căn dùng ${what} ở mức cao (▲). Cao nhất là căn ${top.unit_code}, gấp ${fmt1(top.value)} lần mốc so sánh.`;
+  return `Trong ${items.length} căn có ${flagged.length} căn đang có cảnh báo (⚑) và ${high.length} căn dùng ${what} ở mức cao (▲); cao nhất là căn ${top.unit_code}, gấp ${fmt1(top.value)} lần mốc so sánh.`;
 }
 
 /** The one-sentence reading at the top of a flat's page. */

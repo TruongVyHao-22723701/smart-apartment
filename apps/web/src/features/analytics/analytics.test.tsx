@@ -1,7 +1,8 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { AnalyticsPage, Freshness } from './AnalyticsPage';
+import { fmtMillions, fmtPct } from './format';
 import { buildInsights } from './insights';
 import type { AnomalyRowDto } from './types';
 import { MyUsagePage } from './MyUsagePage';
@@ -103,7 +104,12 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-const renderAt = (ui: React.ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter>);
+const renderAt = (ui: React.ReactElement, url = '/analytics') =>
+  render(<MemoryRouter initialEntries={[url]}>{ui}</MemoryRouter>);
+
+/** The card with this title, wherever it sits on the page. */
+const card = (title: string) =>
+  screen.getByRole('heading', { name: title, level: 3 }).closest('li') as HTMLElement;
 
 it('shows four main cards first, the others below, each in plain words with its answers (AC-01, UX-1)', async () => {
   mock.roles = [{ role_code: 'BQL_HEAD' }];
@@ -126,9 +132,124 @@ it('shows four main cards first, the others below, each in plain words with its 
   expect(list.textContent).toContain('Số liệu này là gì?');
   expect(list.textContent).toContain('Lấy từ đâu');
   expect(list.textContent).toContain('Cách tính');
-  expect(await screen.findByRole('button', { name: /A-0101: 1,71 lần, cảnh báo/ })).toBeTruthy();
   await screen.findByText('B-0805');
   expect(document.body.textContent).not.toMatch(JARGON);
+});
+
+it('splits the page into three tabs by the ?tab= query and loads a tab only when it is open (UX-2)', async () => {
+  mock.roles = [{ role_code: 'BQL_HEAD' }];
+  current = {
+    ...overview,
+    ticket_trend: [
+      { period_code: '2026-10', created: 9, closed: 11 },
+      { period_code: '2026-11', created: 14, closed: 12 },
+    ],
+  };
+  renderAt(<AnalyticsPage />);
+  const tabs = await screen.findAllByRole('tab');
+  expect(tabs.map((t) => t.textContent)).toEqual(['Tổng quan', 'Từng căn', 'Xu hướng']);
+  expect(tabs[0]?.getAttribute('aria-selected')).toBe('true');
+  expect(screen.getByRole('heading', { name: 'Căn cần kiểm tra' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /A-0101/ })).toBeNull();
+  expect(mock.get).not.toHaveBeenCalledWith('/analytics/heatmap', expect.anything());
+  fireEvent.click(screen.getByRole('tab', { name: 'Từng căn' }));
+  expect(await screen.findByRole('button', { name: /A-0101: 1,71 lần, cảnh báo/ })).toBeTruthy();
+  expect(screen.queryByRole('heading', { name: 'Căn cần kiểm tra' })).toBeNull();
+  fireEvent.click(screen.getByRole('tab', { name: 'Xu hướng' }));
+  expect(await screen.findByRole('heading', { name: /cả tòa dùng trong 24 tháng/ })).toBeTruthy();
+  expect(screen.getByRole('heading', { name: 'Phiếu phản ánh mỗi tháng' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /A-0101/ })).toBeNull();
+});
+
+it('opens the tab named in the link and ignores a tab the viewer does not have (UX-2)', async () => {
+  mock.roles = [{ role_code: 'BQL_HEAD' }];
+  const { unmount } = renderAt(<AnalyticsPage />, '/analytics?tab=tung-can');
+  expect(await screen.findByRole('button', { name: /A-0101: 1,71 lần, cảnh báo/ })).toBeTruthy();
+  expect(screen.getByRole('tab', { name: 'Từng căn' }).getAttribute('aria-selected')).toBe('true');
+  unmount();
+  mock.roles = [{ role_code: 'BQT_REP' }];
+  renderAt(<AnalyticsPage />, '/analytics?tab=xu-huong');
+  await screen.findByRole('list', { name: /số liệu chính/i });
+  // The owners' representative has the overview only: no tab row, and the other parts stay closed.
+  expect(screen.queryByRole('tab')).toBeNull();
+  expect(screen.queryByRole('heading', { name: /cả tòa dùng trong 24 tháng/ })).toBeNull();
+});
+
+it('a link in the notice opens the tab that holds the section (UX-2)', async () => {
+  mock.roles = [{ role_code: 'BQL_HEAD' }];
+  renderAt(<AnalyticsPage />);
+  const block = await screen.findByRole('region', { name: 'Điều đáng chú ý tháng này' });
+  fireEvent.click(block.querySelector('a[href="#bieu-do-that-thoat"]')!);
+  expect(
+    await screen.findByRole('heading', { name: 'Nước thất thoát của tòa theo tháng' }),
+  ).toBeTruthy();
+  expect(screen.getByRole('tab', { name: 'Xu hướng' }).getAttribute('aria-selected')).toBe('true');
+});
+
+it('draws the loss as a line of percentages with the 20% mark, and keeps the note on negative figures (UX-4)', async () => {
+  mock.roles = [{ role_code: 'BQL_HEAD' }];
+  current = {
+    ...overview,
+    loss_series: [
+      ...overview.loss_series,
+      { period_code: '2026-12', master_m3: 2000, units_m3: 2166, loss_pct: -8.3 },
+    ],
+  };
+  renderAt(<AnalyticsPage />, '/analytics?tab=xu-huong');
+  const chart = await screen.findByRole('img', { name: /Phần trăm nước thất thoát của tòa/ });
+  expect(chart.querySelector('line[stroke-dasharray="6 4"]')).toBeTruthy();
+  expect(within(chart as unknown as HTMLElement).getByText('Mức cần kiểm tra: 20%')).toBeTruthy();
+  // One chart for the loss: the old stacked columns are gone.
+  expect(screen.queryByRole('img', { name: /Nước đồng hồ tổng và tổng các căn/ })).toBeNull();
+  expect(screen.getByText('Vì sao thất thoát có số âm?', { exact: false })).toBeTruthy();
+});
+
+it('opens the debt list and the ticket list from their cards, only for roles that may go there (UX-5)', async () => {
+  mock.roles = [{ role_code: 'BQL_HEAD' }];
+  const { unmount } = renderAt(<AnalyticsPage />);
+  await screen.findByRole('list', { name: 'Bốn số liệu chính' });
+  expect(within(card('Tổng tiền còn nợ')).getByRole('link').getAttribute('href')).toBe('/debts');
+  expect(within(card('Phiếu quá hạn xử lý')).getByRole('link').getAttribute('href')).toBe(
+    '/tickets',
+  );
+  unmount();
+  mock.roles = [{ role_code: 'ACCOUNTANT' }];
+  renderAt(<AnalyticsPage />);
+  await screen.findByRole('list', { name: 'Bốn số liệu chính' });
+  expect(within(card('Tổng tiền còn nợ')).getByRole('link').getAttribute('href')).toBe('/debts');
+  // The accountant has no ticket list in the menu, so the card is not a link.
+  expect(within(card('Phiếu quá hạn xử lý')).queryByRole('link')).toBeNull();
+});
+
+it('writes one comparison under each figure, colours it by what it means and keeps the second inside the answers (UX-11)', async () => {
+  mock.roles = [{ role_code: 'BQL_HEAD' }];
+  renderAt(<AnalyticsPage />);
+  await screen.findByRole('list', { name: 'Bốn số liệu chính' });
+  const lines = (li: HTMLElement) =>
+    [...li.children].filter((el) => el.tagName === 'P' && /^[▲▼→]/.test(el.textContent ?? ''));
+  const water = card('Nước cả tòa dùng');
+  expect(lines(water)).toHaveLength(1);
+  expect(water.querySelector('details')?.textContent).toContain('cùng tháng năm ngoái');
+  // More overdue tickets and a lower collection rate are bad news; the arrow comes with words.
+  const overdue = lines(card('Phiếu quá hạn xử lý'))[0]!;
+  expect(overdue.textContent).toContain('Tăng 2 phiếu');
+  expect(overdue.className).toContain('text-danger-text');
+  const col = lines(card('Tỷ lệ tiền đã thu'))[0]!;
+  expect(col.textContent).toContain('Giảm từ 92,6% xuống 91,4%');
+  expect(col.className).toContain('text-danger-text');
+  // Water use going up is neither good nor bad: no colour.
+  expect(lines(water)[0]?.className).not.toMatch(/text-(danger|success)-text/);
+  // Big figures on the four main cards, smaller on the others.
+  expect(card('Cảnh báo đang mở').querySelector('p.text-5xl')).toBeTruthy();
+  expect(card('Nước cả tòa dùng').querySelector('p.text-3xl')).toBeTruthy();
+});
+
+it('writes a percentage and an amount in millions with one decimal (UX-11)', () => {
+  expect(fmtPct(100)).toBe('100,0');
+  expect(fmtPct(91.44)).toBe('91,4');
+  expect(fmtMillions(5_000_000)).toBe('5,0');
+  expect(fmtMillions(186_400_000)).toBe('186,4');
+  expect(fmtMillions(null)).toBe('—');
 });
 
 it('opens with the sentences worth noticing and points to the table instead of repeating it (UX-1)', async () => {
@@ -167,12 +288,32 @@ it('says how fresh the figures are and warns when no month was locked for a whil
 
 it('puts the finance block first for the accountant and keeps the screen read-only', async () => {
   mock.roles = [{ role_code: 'ACCOUNTANT' }];
+  current = {
+    ...overview,
+    periods: ['2026-10', '2026-11'],
+    sparkline: { ...overview.sparkline, collection: [90.1, 91.4] },
+  };
   renderAt(<AnalyticsPage />);
   await screen.findByRole('list', { name: /số liệu chính/i });
   expect(await screen.findByRole('heading', { name: 'Thu phí và công nợ' })).toBeTruthy();
   const block = await screen.findByRole('region', { name: 'Điều đáng chú ý tháng này' });
   expect(block.querySelector('ol > li')?.textContent).toContain('Đã thu 91,4%');
   expect(screen.queryByRole('button', { name: 'Tạo phiếu kiểm tra' })).toBeNull();
+  // UX-3: collection rate, total debt, debt over 90 days, overdue tickets.
+  const main = screen.getByRole('list', { name: 'Bốn số liệu chính' });
+  expect([...main.children].map((li) => li.querySelector('h3')?.textContent)).toEqual([
+    'Tỷ lệ tiền đã thu',
+    'Tổng tiền còn nợ',
+    'Nợ trên 90 ngày',
+    'Phiếu quá hạn xử lý',
+  ]);
+  expect(main.children[2]?.textContent).toContain('6,4');
+  // The debt by age is drawn once, in the finance block, not again as a list inside the debt card.
+  expect(screen.queryByRole('list', { name: 'Tiền còn nợ chia theo số ngày quá hạn' })).toBeNull();
+  expect(
+    screen.getAllByRole('img', { name: /Tiền còn nợ chia theo số ngày quá hạn/ }),
+  ).toHaveLength(1);
+  expect(screen.getByRole('img', { name: /Tỷ lệ tiền đã thu của/ })).toBeTruthy();
 });
 
 it('creates a ticket only after a confirmation and keeps suggestions apart from flags (AC-05, AC-06)', async () => {
