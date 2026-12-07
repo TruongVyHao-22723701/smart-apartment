@@ -70,7 +70,7 @@ Chỉ số nước tăng vọt, hoặc bằng không trong nhiều kỳ, thườ
 
 ![Sơ đồ trạng thái của cờ bất thường chỉ số nước](../../diagrams/detail/png/st-anomaly-flag.png){#fig:stanom}
 
-Nhóm chọn phương pháp thống kê thay cho mô hình học máy phức tạp vì mỗi căn chỉ có ít điểm dữ liệu và kỹ thuật viên cần hiểu vì sao một căn bị gắn cờ. Trên chuỗi tổng hợp 200 căn trong 24 kỳ, chức năng phát hiện đủ 83 trên 83 sự cố có nhãn, trong khi baseline «tăng trên 200%» chỉ phát hiện 31. Đổi lại, độ chính xác của cảnh báo là 0,75 so với 1,00 của baseline, và cảnh báo giả chủ yếu đến từ các căn bỏ trống. Dữ liệu do nhóm tự sinh nên kết quả chủ yếu chứng minh mã chạy đúng thiết kế. Hướng giảm cảnh báo giả là cho chức năng biết tình trạng cư trú của căn.
+Nhóm chọn phương pháp thống kê thay cho mô hình học máy phức tạp vì mỗi căn chỉ có ít điểm dữ liệu và kỹ thuật viên cần hiểu vì sao một căn bị gắn cờ. Trên chuỗi tổng hợp 200 căn trong 24 kỳ, chức năng phát hiện đủ 83 trên 83 sự cố có nhãn, trong khi baseline «tăng trên 200%» chỉ phát hiện 31. Đổi lại, độ chính xác của cảnh báo là 0,75 so với 1,00 của baseline, và cảnh báo giả chủ yếu đến từ các căn bỏ trống. Dữ liệu do nhóm tự sinh nên kết quả chủ yếu chứng minh mã chạy đúng thiết kế. Hướng giảm cảnh báo giả là cho chức năng biết tình trạng cư trú của căn; phần phân tích vận hành bên dưới đã bổ sung thuộc tính căn và đánh giá lại trên bộ dữ liệu giả lập mới.
 
 ### Đọc chỉ số đồng hồ bằng OCR
 
@@ -177,8 +177,46 @@ Khôi phục thử nạp bản sao vào một cơ sở dữ liệu tạm, so s�
 
 Giới hạn lớn nhất là bản sao nằm trên cùng máy chủ: mất máy chủ là mất cả bản sao, trừ khi người vận hành chép ra ngoài theo hướng dẫn. Hệ thống không có máy dự phòng hay nhân bản dữ liệu, nên mức mất dữ liệu tối đa là một ngày. Đây là đánh đổi chi phí phù hợp với một hệ thống dùng dữ liệu tổng hợp; khi vận hành thật cần tự động chép bản sao ra một nơi lưu trữ khác.
 
+## Dữ liệu giả lập và phân tích vận hành
+
+Ban quản lý cần biết căn nào dùng nước hoặc điện bất thường, nhưng một hệ thống chưa có cư dân thật thì không có dữ liệu để phân tích. Mục này trình bày cách nhóm sinh dữ liệu giả lập có cấu trúc, các phép so sánh tiêu thụ đưa lên màn hình, cách biến cờ bất thường thành phiếu kiểm tra và những phép đo đánh giá. Mọi con số trong mục lấy từ kết quả chạy notebook phân tích [@ref:notebook-phan-tich] và đặc tả chỉ số [@ref:khung-phan-tich].
+
+### Vì sao dùng dữ liệu giả lập
+
+Hệ thống chỉ chạy với dữ liệu tổng hợp, không có cư dân và đồng hồ thật, nên mọi số liệu phân tích đều do nhóm sinh. Điều này kéo theo hai ràng buộc. Thứ nhất, dữ liệu không được dùng để kết luận về thực tế, nên mọi màn hình ghi nhãn «Dữ liệu giả lập» và mọi bảng lưu cột nguồn dữ liệu. Thứ hai, không có thông tin cá nhân nào được tạo ra hay gửi ra ngoài, vì dữ liệu chỉ gồm mã căn, số người ở và số đo tiêu thụ.
+
+Tập dữ liệu công khai về giá thuê căn hộ mà giảng viên hướng dẫn gợi ý không chứa số đo vận hành theo kỳ, nên không thay thế được dữ liệu này. Nhóm chỉ dùng nó cho một phép thử riêng về dự đoán giá thuê, trình bày ở chương 7, và học từ nó hai điều: so sánh chỉ có nghĩa trong nhóm căn tương tự, và phải chia dữ liệu huấn luyện và kiểm tra đúng cách.
+
+### Cách sinh dữ liệu
+
+Bộ sinh dữ liệu tạo hai tòa, mỗi tòa 10 tầng và 6 căn mỗi tầng, tổng 120 căn, với 24 kỳ từ tháng 12 năm 2024 đến tháng 11 năm 2026 [@ref:notebook-phan-tich]. Mỗi căn có bộ thuộc tính gồm loại căn, số phòng ngủ, hướng, vị trí trên tầng, số người ở và tình trạng ở. Dự án demo chỉ có hai loại căn là hai phòng ngủ và ba phòng ngủ. Nước tiêu thụ của mỗi căn phụ thuộc số người, mùa và một nhiễu ngẫu nhiên; số người bình quân là 3,46 mỗi căn có người và nước trung bình là 14,4 m³ mỗi căn mỗi kỳ. Đồng hồ tổng của tòa bằng tổng tiêu thụ thật của các căn nhân với một hệ số thất thoát nền.
+
+Trên dữ liệu sạch đó, bộ sinh chèn sẵn các bất thường có nhãn: rò rỉ tăng dần, đồng hồ kẹt, ghi nhầm gấp mười lần, tăng vọt một kỳ, căn trống nhưng có nước, và thất thoát tổng–nhánh tăng đột ngột ở cấp tòa. Nhãn nằm trong bảng riêng và không hiện cho người vận hành, chỉ dùng để chấm điểm các luật phát hiện. Bộ sinh chạy tất định: chạy lại cho cùng kết quả byte từng byte, nên mọi con số trong báo cáo kiểm tra lại được. Các tham số không có nguồn thực tế, chẳng hạn mức dùng nước theo đầu người, đều là giả định và ghi rõ ở đầu notebook.
+
+Điện được sinh riêng và chỉ dùng để phân tích. Theo giả định của nhóm, căn hộ thường ký hợp đồng điện trực tiếp với công ty điện lực nên ban quản lý không lập hóa đơn điện. Vì vậy số điện giả lập nằm trong một bảng riêng, không đi vào thông báo phí hay công nợ, và giao diện ghi «giả lập, không tính phí».
+
+### So sánh tiêu thụ và nhóm căn tương tự
+
+Một con số tiêu thụ chỉ có nghĩa khi đặt cạnh mốc so sánh. Hệ thống tính bốn phép so sánh cho mỗi căn và mỗi kỳ, như [@fig:so-sanh-tieu-thu] mô tả: so với kỳ trước, so với cùng kỳ năm trước, so với trung bình sáu kỳ gần nhất, và so với trung vị của nhóm căn tương tự. Nhóm tương tự gồm các căn cùng loại và cùng nhóm số người (một, hai, ba đến bốn, từ năm người); nếu nhóm có dưới năm căn thì bỏ điều kiện số người, và nếu vẫn nhỏ thì không so. Căn được xếp hạng thấp, trung bình hoặc cao theo vị trí trong nhóm.
+
+![Tính và hiển thị so sánh tiêu thụ cho ban quản lý và cư dân](../../diagrams/detail/png/fn-usage-compare-ad.png){#fig:so-sanh-tieu-thu}
+
+Với cư dân, hệ thống ghép các số này vào một câu giải thích theo mẫu cố định, chẳng hạn mức dùng tháng này cao hơn bao nhiêu phần trăm so với tháng trước và gấp mấy lần căn tương tự. Câu được điền từ số đã tính, không dùng mô hình ngôn ngữ, nên không có dữ liệu nào rời khỏi máy chủ. Kỳ chưa khóa chỉ số được dự kiến ghi «tạm tính»; bản hiện tại chỉ hiển thị kỳ đã khóa.
+
+### Cờ bất thường và phiếu kiểm tra
+
+Cờ bất thường dùng lại các quy tắc đã trình bày ở phần phát hiện bất thường chỉ số nước. Ngoài cờ, hệ thống tính thêm hai gợi ý không ghi thành cờ: căn trống nhưng có tiêu thụ nước, và căn lệch nhiều so với nhóm tương tự. Ngưỡng của hai gợi ý là tham số cấu hình.
+
+Từ một cờ đang mở, trưởng hoặc phó ban quản lý có thể tạo phiếu kiểm tra giao cho kỹ thuật. Mỗi cờ chỉ có một phiếu: khi bấm lần hai, hệ thống trả lại phiếu cũ, và khi căn đã có phiếu kiểm tra rò rỉ đang mở thì cờ được gắn vào phiếu đó. [@fig:tao-phieu-tu-co] mô tả trình tự. Bảng nối giữa cờ và phiếu có khóa chính là mã cờ, nên hai yêu cầu đồng thời cũng không tạo được hai phiếu.
+
+![Trình tự tạo phiếu kiểm tra từ một cờ bất thường, chống tạo trùng](../../diagrams/detail/png/fn-anomaly-ticket-sq.png){#fig:tao-phieu-tu-co}
+
+### Đánh giá luật và mô hình dự báo
+
+Nhóm đánh giá theo ba câu hỏi, kết quả ở chương 7. Luật bất thường được chấm trên nhãn chèn, so với baseline «tăng gấp đôi kỳ trước». Dự báo nước và điện được chấm bằng cách chia dữ liệu theo thời gian: huấn luyện đến tháng 5 năm 2026, kiểm tra từ tháng 6 đến tháng 11, và luôn đặt cạnh hai phương pháp đơn giản là lặp lại kỳ trước và lặp lại cùng kỳ năm trước. Việc chia theo thời gian tránh lỗi dùng thông tin tương lai, một lỗi nhóm thấy ở các bài phân tích mẫu trên dữ liệu giá thuê.
+
 ## Tiểu kết
 
-Chương này đã trình bày các giải pháp cho những chức năng đặc thù của hệ thống. Cổng AI gom kiểm quyền, công tắc dừng, loại trừ ca khẩn cấp và đường dự phòng thủ công vào một điểm, và cả bốn chức năng AI đều chạy cục bộ. Mã QR chỉ lưu giá trị băm và được quét theo hai bước. Thanh toán VietQR khớp giao dịch tự động qua webhook chống ghi lặp và hàng đợi trong PostgreSQL. Thông báo đẩy chỉ mang nội dung chung, và sao lưu có cổng chặn trước khi triển khai.
+Chương này đã trình bày các giải pháp cho những chức năng đặc thù của hệ thống, kể cả cách sinh dữ liệu giả lập và các phép so sánh tiêu thụ phục vụ phân tích vận hành. Cổng AI gom kiểm quyền, công tắc dừng, loại trừ ca khẩn cấp và đường dự phòng thủ công vào một điểm, và cả bốn chức năng AI đều chạy cục bộ. Mã QR chỉ lưu giá trị băm và được quét theo hai bước. Thanh toán VietQR khớp giao dịch tự động qua webhook chống ghi lặp và hàng đợi trong PostgreSQL. Thông báo đẩy chỉ mang nội dung chung, và sao lưu có cổng chặn trước khi triển khai.
 
 Mỗi giải pháp đều còn giới hạn: các mô hình AI mới đánh giá trên dữ liệu tổng hợp, quét QR và thông báo đẩy chưa thử trên thiết bị thật, webhook SePay thật chưa được kiểm chứng, và bản sao lưu nằm cùng máy chủ. Chương 6 trình bày cách các thiết kế ở Chương 4 và Chương 5 được hiện thực và triển khai, còn Chương 7 đánh giá kết quả đạt được.

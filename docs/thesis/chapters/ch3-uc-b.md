@@ -561,3 +561,46 @@ Bảng: Đặc tả use case UC-50 {#tab:uc50}
 ![Luồng dọn dữ liệu quá thời hạn lưu](../../diagrams/detail/png/uc-50-ad-retention.png){#fig:uc50-ad-retention}
 
 Cùng một báo cáo trả hai mức chi tiết tùy quyền: chi tiết trong phạm vi cho BQL và kỹ thuật, tổng theo tòa cho BQT. Tệp CSV chặn công thức để một ô dữ liệu độc hại không chạy khi mở bằng Excel, và vì tệp chỉ để đọc nên không có đường nhập ngược. Việc dọn dữ liệu dùng một kết nối riêng với quyền hẹp và chỉ động đến các bảng có thời hạn lưu, tuyệt đối không đụng tới nhật ký thao tác, sổ cái và chứng từ tài chính. Kết quả mỗi lần dọn được ghi lại để có thể chứng minh dữ liệu đã được xóa đúng hạn.
+
+### Nhóm G9: Phân tích vận hành và điện nước
+
+Nhóm G9 gồm hai use case chỉ đọc dữ liệu đã có và đối chiếu theo kỳ. Dữ liệu là giả lập nên mọi màn hình mang nhãn tương ứng; điện chỉ dùng để phân tích và không tính phí.
+
+#### UC-51: Xem bảng điều khiển vận hành
+
+UC-51 cho ban quản lý biết tòa vận hành thế nào trong một kỳ và căn nào cần kiểm tra trước. [@tab:uc51] tóm tắt đặc tả, [@fig:so-sanh-tieu-thu] vẽ cách tính các mốc so sánh và [@fig:tao-phieu-tu-co] vẽ trình tự tạo phiếu từ cờ.
+
+Bảng: Đặc tả use case UC-51 {#tab:uc51}
+| Mục | Nội dung |
+|---|---|
+| Tác nhân | Chính: Trưởng/phó BQL. Phụ: BQT (chỉ đọc), Kỹ thuật/bảo trì (phần bất thường của tòa được giao); Kế toán và Hành chính/CSKH được thiết kế nhưng chưa mở trên menu |
+| Mô tả | Xem chỉ số của một tòa trong một kỳ đã khóa chỉ số, so với kỳ trước và cùng kỳ năm trước, xem chuỗi 24 kỳ, bản đồ nhiệt các căn, thất thoát nước tổng–nhánh và bảng bất thường; từ cờ mở có thể tạo phiếu kiểm tra |
+| Tiền điều kiện | Người dùng có quyền xem cờ bất thường trong phạm vi tòa; kỳ đã khóa chỉ số |
+| Luồng chính | 1. Chọn tòa và kỳ. 2. Hệ thống kiểm quyền và phạm vi. 3. Hiển thị các thẻ chỉ số kèm mốc so sánh và nhãn «Dữ liệu giả lập». 4. Người dùng xem biểu đồ và bản đồ nhiệt, bấm một căn để xem chi tiết. 5. Xem bảng bất thường, bấm «Tạo phiếu» ở một cờ mở. 6. Hệ thống tạo phiếu và hiện mã phiếu ở dòng cờ |
+| Luồng thay thế | Cờ đã có phiếu thì trả mã phiếu cũ. Căn đã có phiếu kiểm tra rò rỉ đang mở thì cờ gắn vào phiếu đó |
+| Ngoại lệ | Ngoài phạm vi tòa: không thấy. Kỳ chưa khóa chỉ số: bản hiện tại từ chối. Cờ đã đóng hoặc cờ cấp tòa: không tạo được phiếu. Thất thoát âm (tổng căn lớn hơn đồng hồ tổng): vẫn hiển thị và coi là dấu hiệu nhập sai |
+| Hậu điều kiện | Không đổi dữ liệu nguồn; việc tạo phiếu ghi nhật ký và một dòng nối cờ với phiếu |
+| Quy trình nghiệp vụ | P-13 phát hiện bất thường [@fig:bp13] và P-14 báo cáo [@fig:bp14] |
+| Yêu cầu liên quan | FR-ANL-01, FR-ANL-02, FR-ANL-04, FR-ANL-05, FR-ANL-06; BR-773, BR-774, BR-784 |
+
+Phản hồi của bảng điều khiển chỉ chứa mã căn và số đo, không có tên cư dân, nên người xem tổng hợp như BQT không nhìn thấy thông tin cá nhân. Việc tạo phiếu đi qua đúng quyền hẹp đã có cho phiếu kiểm tra rò rỉ, nên không mở thêm quyền mới.
+
+#### UC-52: Xem điện nước của tôi
+
+UC-52 cho cư dân biết mức dùng nước và điện của nhà mình so với các kỳ trước và với các căn tương tự. [@tab:uc52] tóm tắt đặc tả.
+
+Bảng: Đặc tả use case UC-52 {#tab:uc52}
+| Mục | Nội dung |
+|---|---|
+| Tác nhân | Chính: Cư dân (chủ hộ, người thuê, người ở cùng) |
+| Mô tả | Xem mức dùng nước hoặc điện của căn mình trong kỳ mới nhất đã khóa, so với kỳ trước, cùng kỳ năm trước và nhóm căn tương tự, hạng thấp, trung bình hoặc cao, kèm một câu giải thích theo mẫu cố định |
+| Tiền điều kiện | Cư dân có quan hệ cư trú hiệu lực với căn |
+| Luồng chính | 1. Cư dân mở «Điện nước của tôi». 2. Hệ thống xác định căn của cư dân theo quan hệ cư trú. 3. Hiển thị mức dùng, mức tăng giảm, hạng trong nhóm và câu giải thích. 4. Nếu nghi rò rỉ, cư dân bấm «Báo rò rỉ» |
+| Luồng thay thế | «Báo rò rỉ» tạo một phản ánh có sẵn số liệu của kỳ, đi theo luồng gửi phản ánh UC-26. Thiếu kỳ so sánh hoặc nhóm tương tự quá nhỏ: ghi «không so được» ở chỉ số đó |
+| Ngoại lệ | Yêu cầu số liệu của căn khác bị từ chối. Chỉ hiển thị các tháng mà cư dân có quan hệ với căn, không hiển thị tháng của hộ trước |
+| Hậu điều kiện | Không đổi dữ liệu, trừ phản ánh khi báo rò rỉ |
+| Quy trình nghiệp vụ | P-13 phát hiện bất thường [@fig:bp13] |
+| Yêu cầu liên quan | FR-ANL-03, FR-ANL-04; BR-763 |
+
+Câu giải thích được điền từ số đã tính theo một mẫu cố định, không dùng mô hình ngôn ngữ và không gửi dữ liệu ra ngoài. Điện hiển thị kèm nhãn «giả lập, không tính phí».
+

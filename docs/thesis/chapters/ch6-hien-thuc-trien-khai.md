@@ -108,6 +108,8 @@ Phần hỏi đáp nội quy trả lời dựa trên tài liệu đã được b
 
 ![Hỏi đáp nội quy có trích nguồn (trái) và mã VietQR thanh toán phí (phải) trên điện thoại của cư dân](../figures/screens/cu-dan-hoi-dap-vietqr.png){#fig:scr-cu-dan-hoi-dap-vietqr}
 
+Màn hình «Điện nước của tôi» cho cư dân biết nhà mình dùng nhiều hay ít. Màn hình hiện mức dùng nước hoặc điện của kỳ mới nhất, mũi tên tăng giảm so với tháng trước và cùng kỳ năm trước, hạng thấp, trung bình hoặc cao so với các căn tương tự, và một câu giải thích theo mẫu cố định. Khi nghi rò rỉ, cư dân bấm «Báo rò rỉ» để tạo phản ánh có sẵn số liệu của kỳ. Điện luôn kèm nhãn «giả lập, không tính phí». [[TODO: ảnh màn hình «Điện nước của tôi» chụp từ bản trực tuyến, đặt ở docs/thesis/figures/screens/]]
+
 ### Trưởng và phó ban quản lý
 
 Trưởng và phó ban quản lý là người duyệt ở phần lớn quy trình có tách người lập và người duyệt. Họ duyệt quan hệ cư trú, thông báo, tài liệu hỏi đáp, kế hoạch bảo trì, đề nghị khóa chỉ số nước và đề nghị thay đồng hồ. Ở nghiệp vụ tiền, họ duyệt rồi phát hành lô thông báo phí, duyệt đề nghị điều chỉnh và thực hiện đóng sổ kỳ. Quy tắc người duyệt khác người lập được máy chủ kiểm tra.
@@ -117,6 +119,8 @@ Trưởng và phó ban quản lý là người duyệt ở phần lớn quy trì
 ![Màn hình công nợ và báo cáo tuổi nợ của trưởng ban quản lý](../../design/evidence/fe-ui-01/r2-bql-desktop-debts.png){#fig:bql-cong-no}
 
 Trong xử lý phản ánh, trưởng ban duyệt phân công, kiểm tra bàn giao và ghi biên bản khi việc được giao cho đơn vị bên ngoài. Với sự cố khẩn, họ chỉ định người xác nhận phục hồi, đóng hoặc mở lại hồ sơ và quyết định đề nghị hạ mức. Họ cũng thu hồi mã QR trong tòa, đóng tiện ích để bảo trì và được quyền kích hoạt công tắc dừng AI khi có phạm vi toàn dự án.
+
+Ngoài các luồng duyệt, trưởng và phó ban quản lý dùng màn hình «Tổng quan vận hành» để theo dõi tòa theo kỳ. Phía trên là các thẻ chỉ số có mũi tên so với kỳ trước và cùng kỳ năm trước. Bên dưới là biểu đồ 24 kỳ có đường cùng kỳ năm trước và điểm dự báo, bản đồ nhiệt mỗi ô là một căn, mức thất thoát giữa đồng hồ tổng và tổng các căn, và bảng bất thường. Bấm vào một căn mở trang chi tiết với hồ sơ căn và chuỗi tiêu thụ; bấm «Tạo phiếu» ở một cờ mở tạo phiếu kiểm tra giao cho kỹ thuật. Ban quản trị xem cùng màn hình ở chế độ chỉ đọc. Các biểu đồ là thành phần SVG tự viết, không thêm thư viện vẽ biểu đồ. [[TODO: ảnh màn hình «Tổng quan vận hành» tòa A kỳ 2026-11]]
 
 ### Hành chính và chăm sóc khách hàng
 

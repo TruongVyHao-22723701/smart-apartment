@@ -247,7 +247,7 @@ Bảng: Các nhóm use case, module yêu cầu và quy trình liên quan {#tab:n
 | G7 | AI, nhận dạng chỉ số (OCR), mô phỏng IoT (ngoài phạm vi) | UC-43 đến UC-48 | AI, OCR | P-11, P-12, P-13, P-02 |
 | G8 | Nhật ký và báo cáo | UC-49, UC-50 | AUD | P-14 |
 
-### Các nhóm G1 đến G8
+### Các nhóm G1 đến G9
 
 Mỗi nhóm có một sơ đồ use case riêng vẽ bằng PlantUML theo UML 2.5.1 [@ref:uml], trong đó tác nhân nằm ngoài ranh giới hệ thống và quan hệ mở rộng chỉ được dùng khi cần. G1 ([@fig:uc-g1]) gồm quản lý quan hệ cư trú, căn hộ, xe, thẻ và tài khoản, với Hành chính là tác nhân chính và Trưởng/phó BQL ở vai trò duyệt.
 
@@ -281,9 +281,13 @@ G8 ([@fig:uc-g8]) nhỏ nhất, chỉ có xem nhật ký thao tác và xem, xu�
 
 ![Use case nhóm G8: nhật ký và báo cáo](../../diagrams/svg/uc-g8.svg){#fig:uc-g8}
 
+G9 ([@fig:uc-g9]) được thêm sau khi giảng viên hướng dẫn đề nghị chuyển trọng tâm sang phân tích dữ liệu quản lý. Nhóm có hai use case: ban quản lý xem bảng điều khiển vận hành (UC-51), và cư dân xem điện nước của căn mình (UC-52). UC-51 bao gồm việc xem cờ bất thường của UC-46 và có phần mở rộng là tạo phiếu kiểm tra từ cờ; UC-52 có phần mở rộng là báo rò rỉ, đi qua use case gửi phản ánh UC-26.
+
+![Use case nhóm G9: phân tích vận hành và điện nước](../../diagrams/svg/uc-g9.svg){#fig:uc-g9}
+
 ## Đặc tả use case
 
-Mục này đặc tả lần lượt từng use case trong phạm vi hệ thống, theo tám nhóm chức năng đã nêu ở mục mô hình use case. Mỗi use case có một bảng đặc tả gồm tác nhân, điều kiện trước, luồng chính, luồng thay thế, ngoại lệ, điều kiện sau và các yêu cầu liên quan. Bảng ghi rõ quy trình nghiệp vụ mà use case thuộc về, tham chiếu tới sơ đồ quy trình ở mục quy trình nghiệp vụ. Ngay sau bảng là sơ đồ hoạt động mô tả luồng xử lý và các nhánh quyết định. Sơ đồ tuần tự của từng use case, thuộc phần thiết kế, được trình bày ở chương 4 và được tham chiếu trong dòng «Thiết kế tuần tự» của bảng. Use case mô phỏng sự kiện thiết bị IoT đã được loại khỏi phạm vi nên không đặc tả.
+Mục này đặc tả lần lượt từng use case trong phạm vi hệ thống, theo chín nhóm chức năng đã nêu ở mục mô hình use case. Mỗi use case có một bảng đặc tả gồm tác nhân, điều kiện trước, luồng chính, luồng thay thế, ngoại lệ, điều kiện sau và các yêu cầu liên quan. Bảng ghi rõ quy trình nghiệp vụ mà use case thuộc về, tham chiếu tới sơ đồ quy trình ở mục quy trình nghiệp vụ. Ngay sau bảng là sơ đồ hoạt động mô tả luồng xử lý và các nhánh quyết định. Sơ đồ tuần tự của từng use case, thuộc phần thiết kế, được trình bày ở chương 4 và được tham chiếu trong dòng «Thiết kế tuần tự» của bảng. Use case mô phỏng sự kiện thiết bị IoT đã được loại khỏi phạm vi nên không đặc tả.
 
 <!-- @include ch3-uc-a.md -->
 
@@ -293,7 +297,7 @@ Mục này đặc tả lần lượt từng use case trong phạm vi hệ thốn
 
 ### Tổng quan các nhóm
 
-SRS gồm 147 yêu cầu chức năng trong phạm vi, chia thành mười lăm module và gom thành bốn nhóm lớn. Mỗi yêu cầu mô tả một hành vi kiểm chứng được, có mức ưu tiên phải làm hoặc nên làm, truy vết đến quy trình và quy tắc, và tiêu chí chấp nhận theo mẫu Given, When, Then. [@tab:fr-tong] tổng hợp số yêu cầu theo module; danh sách đầy đủ nằm ở phụ lục.
+SRS gồm 153 yêu cầu chức năng trong phạm vi, chia thành mười sáu module và gom thành năm nhóm lớn. Mỗi yêu cầu mô tả một hành vi kiểm chứng được, có mức ưu tiên phải làm hoặc nên làm, truy vết đến quy trình và quy tắc, và tiêu chí chấp nhận theo mẫu Given, When, Then. [@tab:fr-tong] tổng hợp số yêu cầu theo module; danh sách đầy đủ nằm ở phụ lục.
 
 Bảng: Số yêu cầu chức năng theo nhóm và module {#tab:fr-tong}
 | Nhóm | Module (mã) | Số yêu cầu |
@@ -302,6 +306,7 @@ Bảng: Số yêu cầu chức năng theo nhóm và module {#tab:fr-tong}
 | Tài chính | Phí (FEE); chỉ số nước (MTR); thu tiền, công nợ (PAY) | 43 |
 | Vận hành | Phản ánh (TKT); khẩn cấp (EMG); bảo trì (MNT); mã QR (QR); thông báo (NTF); tiện ích (AMN); nhật ký, báo cáo (AUD) | 60 |
 | AI và nhận dạng ảnh | Trí tuệ nhân tạo (AI); đọc chỉ số từ ảnh (OCR) | 19 |
+| Phân tích vận hành | Phân tích vận hành và điện nước (ANL) | 6 |
 
 Các yêu cầu về lõi nghiệp vụ được ưu tiên thực hiện trước, sau đó đến mã QR, AI và cuối cùng là nhận dạng ảnh. Thứ tự này bảo đảm các lớp công nghệ luôn có dữ liệu nghiệp vụ để làm việc. Yêu cầu mô phỏng thiết bị IoT đã được loại khỏi phạm vi.
 
@@ -335,6 +340,22 @@ Bảng: Yêu cầu chức năng tiêu biểu của AI và nhận dạng ảnh {#
 | Yêu cầu FR-OCR-01 | Đọc số từ ảnh đồng hồ, người xác nhận trước khi lưu |
 
 Chức năng đọc chỉ số từ ảnh chỉ được bật khi có bộ ảnh được phép sử dụng và đã kiểm tra giấy phép của công cụ. Kết quả đo các chức năng AI trên dữ liệu tổng hợp được trình bày ở Chương 7.
+
+### Phân tích vận hành và điện nước
+
+Nhóm này xuất hiện sau cùng, theo đề nghị của giảng viên hướng dẫn là hệ thống cần cho thấy khả năng phân tích dữ liệu quản lý trên dữ liệu giả lập. Yêu cầu đi từ ba câu hỏi: dùng nước và điện của một căn hôm nay so với các kỳ trước ra sao, ban quản lý nên xử lý căn nào trước, và cư dân có thấy được mức dùng của nhà mình không. [@tab:fr-anl] chọn các yêu cầu chính.
+
+Bảng: Yêu cầu chức năng của nhóm phân tích vận hành {#tab:fr-anl}
+| Yêu cầu | Nội dung |
+|---|---|
+| Yêu cầu FR-ANL-01 | Lưu bộ thuộc tính dự án, tòa và căn; mọi hàng giả lập có nhãn nguồn dữ liệu |
+| Yêu cầu FR-ANL-02 | Bảng điều khiển theo tòa và kỳ: chỉ số có mốc kỳ trước và cùng kỳ năm trước, biểu đồ 24 kỳ kèm dự báo, bản đồ nhiệt, thất thoát tổng–nhánh; không hiện tên người |
+| Yêu cầu FR-ANL-03 | Cư dân xem điện nước căn mình, so với kỳ trước, cùng kỳ và nhóm căn tương tự, kèm một câu giải thích theo mẫu cố định |
+| Yêu cầu FR-ANL-04 | Điện chỉ để phân tích, không vào thông báo phí và công nợ |
+| Yêu cầu FR-ANL-05 | Bảng bất thường gồm cờ thật và gợi ý; kỹ thuật chỉ thấy tòa được giao |
+| Yêu cầu FR-ANL-06 | Tạo phiếu kiểm tra từ cờ mở, mỗi cờ chỉ một phiếu |
+
+Nhóm yêu cầu này giữ nguyên các nguyên tắc đã có: không có dữ liệu cá nhân thật, người dùng quyết định việc xử lý, và kết quả phân tích chỉ là gợi ý cần kiểm tra.
 
 ## Yêu cầu phi chức năng
 
