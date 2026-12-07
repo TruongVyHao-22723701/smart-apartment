@@ -1,0 +1,338 @@
+import { ApiProperty } from '@nestjs/swagger';
+import { IsIn, IsInt, IsOptional, Matches, Max, Min } from 'class-validator';
+import { Type } from 'class-transformer';
+
+const ID = /^\d{1,18}$/;
+const PERIOD = /^\d{4}-(0[1-9]|1[0-2])$/;
+export const UTILITIES = ['water', 'elec'] as const;
+export type Utility = (typeof UTILITIES)[number];
+
+// Short decorators for the response shapes (nullable numbers and strings are everywhere in these payloads).
+const N = (description?: string) => ApiProperty({ type: Number, nullable: true, description });
+const S = (description?: string) => ApiProperty({ type: String, nullable: true, description });
+
+// ---------------------------------------------------------------- queries
+export class AnalyticsQuery {
+  @ApiProperty({
+    required: false,
+    description: 'Một tòa trong phạm vi được xem; bỏ trống = mọi tòa được xem',
+  })
+  @IsOptional()
+  @Matches(ID)
+  building_id?: string;
+
+  @ApiProperty({
+    required: false,
+    description: 'YYYY-MM đã khóa chỉ số; mặc định kỳ khóa mới nhất',
+  })
+  @IsOptional()
+  @Matches(PERIOD)
+  period_code?: string;
+}
+
+export class SeriesQuery extends AnalyticsQuery {
+  @ApiProperty({ required: false, enum: UTILITIES, default: 'water' })
+  @IsOptional()
+  @IsIn(UTILITIES)
+  utility?: Utility;
+
+  @ApiProperty({ required: false, default: 24, minimum: 1, maximum: 24 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(24)
+  periods?: number;
+}
+
+export class HeatmapQuery extends AnalyticsQuery {
+  @ApiProperty({ required: false, enum: UTILITIES, default: 'water' })
+  @IsOptional()
+  @IsIn(UTILITIES)
+  utility?: Utility;
+
+  @ApiProperty({ required: false, enum: ['u4', 'u5'], default: 'u5' })
+  @IsOptional()
+  @IsIn(['u4', 'u5'])
+  metric?: 'u4' | 'u5';
+}
+
+export class UnitQuery {
+  @ApiProperty({ required: false, enum: UTILITIES, default: 'water' })
+  @IsOptional()
+  @IsIn(UTILITIES)
+  utility?: Utility;
+
+  @ApiProperty({ required: false, default: 24, minimum: 1, maximum: 24 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(24)
+  periods?: number;
+}
+
+export class AnomaliesQuery extends AnalyticsQuery {
+  @ApiProperty({ required: false, enum: ['open', 'closed'] })
+  @IsOptional()
+  @IsIn(['open', 'closed'])
+  status?: 'open' | 'closed';
+}
+
+export class MyUsageQuery {
+  @ApiProperty({ required: false, enum: UTILITIES, default: 'water' })
+  @IsOptional()
+  @IsIn(UTILITIES)
+  utility?: Utility;
+
+  @ApiProperty({ required: false, default: 13, minimum: 1, maximum: 24 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(24)
+  periods?: number;
+
+  @ApiProperty({
+    required: false,
+    description: 'Căn của chính mình (khi có nhiều căn); căn khác bị từ chối (403)',
+  })
+  @IsOptional()
+  @Matches(ID)
+  unit_id?: string;
+}
+
+// ---------------------------------------------------------------- overview
+export class DebtBucketDto {
+  @ApiProperty({
+    enum: ['0-30', '31-60', '61-90', '90+'],
+    description: 'Số ngày quá hạn; nợ chưa đến hạn chỉ nằm trong tổng',
+  })
+  bucket!: string;
+  @ApiProperty() vnd!: number;
+}
+
+export class LossPointDto {
+  @ApiProperty() period_code!: string;
+  @N('Đồng hồ tổng, m³') master_m3!: number | null;
+  @N('Tổng các đồng hồ căn, m³') units_m3!: number | null;
+  @N() loss_pct!: number | null;
+}
+
+export class OverviewDto {
+  @S('null khi xem nhiều tòa') building_id!: string | null;
+  @ApiProperty() period_code!: string;
+  @ApiProperty({ type: [String], description: 'Kỳ đã khóa, cũ đến mới' }) periods!: string[];
+  @ApiProperty({ description: 'false: chỉ kỳ đã khóa chỉ số được trả (kỳ chưa khóa trả 422)' })
+  is_provisional!: boolean;
+  @ApiProperty({ example: 'Dữ liệu giả lập' }) data_label!: string;
+  @N() occupancy_pct!: number | null;
+  @N('Chưa có lịch sử lấp đầy: luôn null') occupancy_delta_pt!: number | null;
+  @N('Chỉ khi có quyền xem báo cáo') collection_pct!: number | null;
+  @N('Điểm phần trăm so với kỳ trước') collection_delta_pt!: number | null;
+  @N('Chỉ khi có quyền xem báo cáo') debt_total_vnd!: number | null;
+  @ApiProperty({ type: [DebtBucketDto], nullable: true }) debt_aging!: DebtBucketDto[] | null;
+  @N('Chỉ khi có quyền xem báo cáo') tickets_overdue!: number | null;
+  @N('Chưa có lịch sử phiếu: luôn null') tickets_overdue_delta!: number | null;
+  @N() water_m3!: number | null;
+  @N() water_mom_pct!: number | null;
+  @N() water_yoy_pct!: number | null;
+  @N() elec_kwh!: number | null;
+  @N() elec_mom_pct!: number | null;
+  @N('Thất thoát tổng–nhánh (%), null khi thiếu chỉ số') loss_pct!: number | null;
+  @ApiProperty() flags_open!: number;
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: { type: 'array', items: { type: 'number', nullable: true } },
+    description: '12 kỳ gần nhất theo khóa: water, elec, loss, occupancy, collection',
+  })
+  sparkline!: Record<string, (number | null)[]>;
+  @ApiProperty({
+    type: [LossPointDto],
+    description: '12 kỳ đồng hồ tổng so với tổng đồng hồ căn (U7)',
+  })
+  loss_series!: LossPointDto[];
+}
+
+// ---------------------------------------------------------------- building series
+export class SeriesPointDto {
+  @ApiProperty() period_code!: string;
+  @N() total!: number | null;
+  @N() same_period_last_year!: number | null;
+  @N() mean6!: number | null;
+  @N() sd6!: number | null;
+}
+
+export class ForecastNextDto {
+  @ApiProperty() period_code!: string;
+  @ApiProperty() value!: number;
+  @N() low!: number | null;
+  @N() high!: number | null;
+}
+
+export class BuildingSeriesDto {
+  @S('null khi xem nhiều tòa') building_id!: string | null;
+  @ApiProperty({ enum: UTILITIES }) utility!: Utility;
+  @ApiProperty({ example: 'm³' }) unit_label!: string;
+  @ApiProperty({ type: [SeriesPointDto] }) items!: SeriesPointDto[];
+  @ApiProperty({
+    type: ForecastNextDto,
+    nullable: true,
+    description: 'Dự báo kỳ tới của mô hình (tổng các căn); null khi dự báo tắt hoặc là điện',
+  })
+  forecast_next!: ForecastNextDto | null;
+}
+
+// ---------------------------------------------------------------- heat map
+export class HeatCellDto {
+  @ApiProperty() unit_id!: string;
+  @ApiProperty() unit_code!: string;
+  @ApiProperty() floor!: number;
+  @ApiProperty({ description: 'Số căn trên tầng (cột của lưới)' }) stack!: number;
+  @N() value!: number | null;
+  @ApiProperty({ enum: ['low', 'normal', 'high', 'flag', 'missing'] }) band!: string;
+}
+
+export class HeatmapDto {
+  @S('null khi xem nhiều tòa') building_id!: string | null;
+  @ApiProperty() period_code!: string;
+  @ApiProperty({ enum: ['u4', 'u5'] }) metric!: string;
+  @ApiProperty({ enum: UTILITIES }) utility!: Utility;
+  @ApiProperty({ type: [HeatCellDto] }) items!: HeatCellDto[];
+}
+
+// ---------------------------------------------------------------- unit detail
+export class UnitProfileDto {
+  @ApiProperty() unit_id!: string;
+  @ApiProperty() unit_code!: string;
+  @ApiProperty() building_id!: string;
+  @ApiProperty() building_code!: string;
+  @ApiProperty() floor!: number;
+  @N() area_m2!: number | null;
+  @ApiProperty() occupancy_status!: string;
+  @S() unit_type!: string | null;
+  @N() bedrooms!: number | null;
+  @N() bathrooms!: number | null;
+  @S() orientation!: string | null;
+  @N() position!: number | null;
+  @ApiProperty({ nullable: true, type: Boolean }) corner!: boolean | null;
+  @S() view!: string | null;
+  @S() furnished!: string | null;
+  @N() parking_slots!: number | null;
+  @ApiProperty({ nullable: true, type: Boolean }) pets_allowed!: boolean | null;
+  @N() household_size!: number | null;
+  @S() tenure!: string | null;
+  @N('Giá thuê tham chiếu: công thức ASSUMPTION') ref_rent_vnd!: number | null;
+}
+
+export class UnitSeriesPointDto {
+  @ApiProperty() period_code!: string;
+  @N() c!: number | null;
+  @N() same_period_last_year!: number | null;
+  @N() peer_median!: number | null;
+  @ApiProperty() flagged!: boolean;
+}
+
+export class UnitFlagDto {
+  @ApiProperty() flag_id!: string;
+  @ApiProperty() rule_code!: string;
+  @ApiProperty() period_code!: string;
+  @ApiProperty({ enum: ['open', 'closed'] }) status!: string;
+  @S() conclusion!: string | null;
+  @S() ticket_id!: string | null;
+}
+
+export class UnitDetailDto {
+  @ApiProperty() unit_id!: string;
+  @ApiProperty({ enum: UTILITIES }) utility!: Utility;
+  @ApiProperty() unit_label!: string;
+  @ApiProperty() period_code!: string;
+  @ApiProperty({ type: UnitProfileDto }) profile!: UnitProfileDto;
+  @ApiProperty({ type: [UnitSeriesPointDto] }) series!: UnitSeriesPointDto[];
+  @N('So kỳ trước, %') u2!: number | null;
+  @N('So cùng kỳ năm trước, %') u3!: number | null;
+  @N('So trung bình 6 kỳ, lần') u4!: number | null;
+  @N('So trung vị nhóm tương tự, lần') u5!: number | null;
+  @ApiProperty({ nullable: true, enum: ['low', 'mid', 'high'], type: String }) u5b!: string | null;
+  @N('m³/người hoặc kWh/m²') u6!: number | null;
+  @S('Nhóm tương tự bằng lời, ví dụ "2PN, 3–4 người"') peer_group!: string | null;
+  @N() window_mean!: number | null;
+  @N() window_sd!: number | null;
+  @N('Điểm z so với 12 kỳ trước') z!: number | null;
+  @ApiProperty({ type: [UnitFlagDto] }) flags!: UnitFlagDto[];
+  @ApiProperty({ type: [String], description: 'Gợi ý tính bởi API, không ghi cơ sở dữ liệu' })
+  hints!: string[];
+  @S('Phiếu kiểm tra rò rỉ đang mở của căn') open_ticket_id!: string | null;
+}
+
+// ---------------------------------------------------------------- anomalies
+export class AnomalyRowDto {
+  @ApiProperty({
+    enum: ['flag', 'hint'],
+    description: 'flag = cờ A3 thật; hint = gợi ý do API tính',
+  })
+  kind!: string;
+  @S() flag_id!: string | null;
+  @S() unit_id!: string | null;
+  @S('null với cờ cấp tòa') unit_code!: string | null;
+  @ApiProperty() building_id!: string;
+  @ApiProperty() building_code!: string;
+  @ApiProperty({
+    description:
+      'zero_streak, jump, zscore, master_loss, vacant_usage, peer_outlier hoặc forecast_check',
+  })
+  rule!: string;
+  @ApiProperty() period_code!: string;
+  @ApiProperty({ nullable: true, enum: ['open', 'closed'], type: String }) status!: string | null;
+  @S() conclusion!: string | null;
+  @N('Số đo: m³, kWh, % hoặc lần tùy luật') value!: number | null;
+  @N('Mức tham chiếu của luật (trung bình cửa sổ, ngưỡng...)') reference!: number | null;
+  @S() ticket_id!: string | null;
+  @ApiProperty({ example: 'cần kiểm tra' }) label!: string;
+}
+
+export class AnomaliesDto {
+  @S('null khi xem nhiều tòa') building_id!: string | null;
+  @ApiProperty() period_code!: string;
+  @ApiProperty({ type: [AnomalyRowDto] }) items!: AnomalyRowDto[];
+}
+
+export class FlagTicketDto {
+  @ApiProperty() ticket_id!: string;
+  @ApiProperty({ description: 'false: cờ đã có phiếu, trả lại phiếu cũ' }) created!: boolean;
+}
+
+// ---------------------------------------------------------------- resident
+export class FeeDueDto {
+  @ApiProperty() period_code!: string;
+  @ApiProperty() amount_vnd!: number;
+  @ApiProperty() due_date!: string;
+}
+
+export class MyUsagePointDto {
+  @ApiProperty() period_code!: string;
+  @N() c!: number | null;
+  @N() same_period_last_year!: number | null;
+  @N('Trung vị nhóm tương tự cùng kỳ') peer_median!: number | null;
+}
+
+export class MyUsageDto {
+  @ApiProperty({ enum: UTILITIES }) utility!: Utility;
+  @ApiProperty() unit_label!: string;
+  @ApiProperty() unit_id!: string;
+  @ApiProperty() unit_code!: string;
+  @ApiProperty() period_code!: string;
+  @ApiProperty({ description: 'false: chỉ kỳ đã khóa chỉ số được trả' }) is_provisional!: boolean;
+  @ApiProperty({ example: 'Dữ liệu giả lập' }) data_label!: string;
+  @N() c!: number | null;
+  @S('Nhóm tương tự bằng lời, ví dụ "2PN, 3–4 người"') peer_group!: string | null;
+  @ApiProperty({ type: [MyUsagePointDto] }) series!: MyUsagePointDto[];
+  @N() u2!: number | null;
+  @N() u3!: number | null;
+  @N() u5!: number | null;
+  @ApiProperty({ nullable: true, enum: ['low', 'mid', 'high'], type: String }) u5b!: string | null;
+  @N() u6!: number | null;
+  @ApiProperty({ description: 'Câu giải thích theo mẫu cố định (không dùng LLM)' })
+  explanation!: string;
+  @ApiProperty({ type: FeeDueDto, nullable: true }) fee_due!: FeeDueDto | null;
+}

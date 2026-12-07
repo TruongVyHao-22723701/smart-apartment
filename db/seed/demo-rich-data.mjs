@@ -30,15 +30,18 @@ export const at = (date, h = 9, m = 0) =>
   new Date(`${date}T${pad(h)}:${pad(m)}:00+07:00`).toISOString();
 
 // ---------- periods ----------
-/** 13 billing periods: 2025-11 … 2026-11 (12 consumptions). Cutoff the 25th, period starts the 26th before. */
+/**
+ * 25 billing periods: 2024-11 … 2026-11 (D-186). 2024-11 only holds the baseline reading (`first`, no consumption);
+ * 2024-12 … 2026-11 are the 24 consumption periods of the simulated data. Cutoff the 25th, period starts the 26th before.
+ */
 export function billingPeriods() {
   const out = [];
-  for (let i = 0; i < 13; i++) {
-    const y = 2025 + Math.floor((10 + i) / 12);
+  for (let i = 0; i < 25; i++) {
+    const y = 2024 + Math.floor((10 + i) / 12);
     const m = ((10 + i) % 12) + 1;
     const code = `${y}-${pad(m)}`;
     const cutoff = `${code}-25`;
-    out.push({ code, cutoff, start: prevMonth26(y, m) });
+    out.push({ code, cutoff, start: prevMonth26(y, m), kind: i === 0 ? 'first' : 'regular' });
   }
   return out;
 }
@@ -50,6 +53,8 @@ function prevMonth26(y, m) {
 /** Periods that get fee notices (the last three). */
 export const NOTICE_PERIODS = ['2026-09', '2026-10', '2026-11'];
 export const FEE_DUE_DAYS = 15;
+/** A3 flags of this period on are left open; older ones are closed with a conclusion. */
+export const OPEN_FLAGS_FROM = '2026-09';
 export const MGMT_PRICE_PER_M2 = 9500;
 export const PARKING_PRICE = { car: 1_200_000, motorbike: 120_000, bicycle: 50_000 };
 export const WATER_TIERS = [
@@ -182,39 +187,7 @@ export function vehiclePlan(u) {
 }
 
 // ---------- water readings ----------
-/** Per-unit consumption (m³×1000) for 13 periods; index 0 is only the baseline reading. */
-export function consumptionSeries(u, periods, anomalies) {
-  const r = mulberry32(9000 + u);
-  const base = 6 + (u % 9);
-  return periods.map((p, i) => {
-    if (i === 0) return null;
-    const month = Number(p.code.slice(5));
-    const season = month >= 6 && month <= 8 ? 2 : 0;
-    let m3 = base + season + (r() * 4 - 2);
-    const hit = anomalies.find((a) => a.unitIdx === u && a.period === p.code);
-    if (hit) m3 = hit.m3 ?? m3 * hit.factor;
-    return Math.max(0, Math.round(m3 * 1000));
-  });
-}
-/** Unit index (position in the demo unit list) → anomaly planted in its water history (FR-MTR / AI A3). */
-export const ANOMALIES = [
-  { unitIdx: 7, period: '2026-08', rule: 'jump', factor: 5, status: 'open' },
-  { unitIdx: 12, period: '2026-10', rule: 'zero_streak', m3: 0, status: 'open' },
-  { unitIdx: 12, period: '2026-11', rule: null, m3: 0 },
-  { unitIdx: 21, period: '2026-06', rule: 'zscore', m3: 26, status: 'open' },
-  {
-    unitIdx: 30,
-    period: '2026-09',
-    rule: 'jump',
-    factor: 4,
-    status: 'closed',
-    conclusion: 'false_alarm',
-  },
-];
-export const MASTER_LOSS = [
-  { building: 'A', period: '2026-07', status: 'open' },
-  { building: 'B', period: '2026-10', status: 'closed', conclusion: 'confirmed' },
-];
+// The 24 months of water readings and the A3 flags come from the simulated CSV (db/seed/sim.mjs), not from formulas.
 
 // ---------- tickets ----------
 /** Ticket flow of each status: the transitions walked from `new`. */

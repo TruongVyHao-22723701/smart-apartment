@@ -23014,6 +23014,742 @@
         ]
       }
     },
+    "/analytics/overview": {
+      "get": {
+        "operationId": "AnalyticsController_overview",
+        "parameters": [
+          {
+            "name": "building_id",
+            "required": false,
+            "in": "query",
+            "description": "Một tòa trong phạm vi được xem; bỏ trống = mọi tòa được xem",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "period_code",
+            "required": false,
+            "in": "query",
+            "description": "YYYY-MM đã khóa chỉ số; mặc định kỳ khóa mới nhất",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverviewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Thẻ KPI tổng quan của tòa/kỳ (chỉ kỳ đã khóa chỉ số)",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/analytics/building-series": {
+      "get": {
+        "operationId": "AnalyticsController_series",
+        "parameters": [
+          {
+            "name": "building_id",
+            "required": false,
+            "in": "query",
+            "description": "Một tòa trong phạm vi được xem; bỏ trống = mọi tòa được xem",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "period_code",
+            "required": false,
+            "in": "query",
+            "description": "YYYY-MM đã khóa chỉ số; mặc định kỳ khóa mới nhất",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "utility",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "water",
+              "type": "string",
+              "enum": [
+                "water",
+                "elec"
+              ]
+            }
+          },
+          {
+            "name": "periods",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 24,
+              "default": 24,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuildingSeriesDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Chuỗi tổng tòa tối đa 24 kỳ kèm cùng kỳ năm trước, trung bình 6 kỳ và dự báo kỳ tới",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/analytics/heatmap": {
+      "get": {
+        "operationId": "AnalyticsController_heatmap",
+        "parameters": [
+          {
+            "name": "building_id",
+            "required": false,
+            "in": "query",
+            "description": "Một tòa trong phạm vi được xem; bỏ trống = mọi tòa được xem",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "period_code",
+            "required": false,
+            "in": "query",
+            "description": "YYYY-MM đã khóa chỉ số; mặc định kỳ khóa mới nhất",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "utility",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "water",
+              "type": "string",
+              "enum": [
+                "water",
+                "elec"
+              ]
+            }
+          },
+          {
+            "name": "metric",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "u5",
+              "type": "string",
+              "enum": [
+                "u4",
+                "u5"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeatmapDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Bản đồ nhiệt các căn: U4 (so trung bình 6 kỳ) hoặc U5 (so căn tương tự)",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/analytics/units/{unit_id}": {
+      "get": {
+        "operationId": "AnalyticsController_unit",
+        "parameters": [
+          {
+            "name": "unit_id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "utility",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "water",
+              "type": "string",
+              "enum": [
+                "water",
+                "elec"
+              ]
+            }
+          },
+          {
+            "name": "periods",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 24,
+              "default": 24,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnitDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Chi tiết một căn: hồ sơ, chuỗi, U2…U6, cờ và gợi ý",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/analytics/anomalies": {
+      "get": {
+        "operationId": "AnalyticsController_anomalies",
+        "parameters": [
+          {
+            "name": "building_id",
+            "required": false,
+            "in": "query",
+            "description": "Một tòa trong phạm vi được xem; bỏ trống = mọi tòa được xem",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "period_code",
+            "required": false,
+            "in": "query",
+            "description": "YYYY-MM đã khóa chỉ số; mặc định kỳ khóa mới nhất",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "open",
+                "closed"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnomaliesDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Cờ A3 thật kèm gợi ý (căn trống dùng nước, lệch nhóm tương tự, dự báo)",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/analytics/anomalies/{flag_id}/ticket": {
+      "post": {
+        "operationId": "AnalyticsController_ticket",
+        "parameters": [
+          {
+            "name": "flag_id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlagTicketDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Tạo phiếu kiểm tra từ một cờ mở; cờ đã có phiếu thì trả phiếu cũ",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/me/usage": {
+      "get": {
+        "operationId": "AnalyticsController_mine",
+        "parameters": [
+          {
+            "name": "utility",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "water",
+              "type": "string",
+              "enum": [
+                "water",
+                "elec"
+              ]
+            }
+          },
+          {
+            "name": "periods",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 24,
+              "default": 13,
+              "type": "number"
+            }
+          },
+          {
+            "name": "unit_id",
+            "required": false,
+            "in": "query",
+            "description": "Căn của chính mình (khi có nhiều căn); căn khác bị từ chối (403)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyUsageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi (application/problem+json, api-contract §3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Điện nước của căn tôi: so kỳ trước, cùng kỳ, nhóm tương tự và phí kỳ này",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
     "/jobs/{id}": {
       "get": {
         "operationId": "JobsController_get",
@@ -35561,6 +36297,940 @@
         "required": [
           "ticket_id",
           "created"
+        ]
+      },
+      "DebtBucketDto": {
+        "type": "object",
+        "properties": {
+          "bucket": {
+            "type": "string",
+            "enum": [
+              "0-30",
+              "31-60",
+              "61-90",
+              "90+"
+            ],
+            "description": "Số ngày quá hạn; nợ chưa đến hạn chỉ nằm trong tổng"
+          },
+          "vnd": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "bucket",
+          "vnd"
+        ]
+      },
+      "LossPointDto": {
+        "type": "object",
+        "properties": {
+          "period_code": {
+            "type": "string"
+          },
+          "master_m3": {
+            "type": "number",
+            "nullable": true,
+            "description": "Đồng hồ tổng, m³"
+          },
+          "units_m3": {
+            "type": "number",
+            "nullable": true,
+            "description": "Tổng các đồng hồ căn, m³"
+          },
+          "loss_pct": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "period_code",
+          "master_m3",
+          "units_m3",
+          "loss_pct"
+        ]
+      },
+      "OverviewDto": {
+        "type": "object",
+        "properties": {
+          "building_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "null khi xem nhiều tòa"
+          },
+          "period_code": {
+            "type": "string"
+          },
+          "periods": {
+            "description": "Kỳ đã khóa, cũ đến mới",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "is_provisional": {
+            "type": "boolean",
+            "description": "false: chỉ kỳ đã khóa chỉ số được trả (kỳ chưa khóa trả 422)"
+          },
+          "data_label": {
+            "type": "string",
+            "example": "Dữ liệu giả lập"
+          },
+          "occupancy_pct": {
+            "type": "number",
+            "nullable": true
+          },
+          "occupancy_delta_pt": {
+            "type": "number",
+            "nullable": true,
+            "description": "Chưa có lịch sử lấp đầy: luôn null"
+          },
+          "collection_pct": {
+            "type": "number",
+            "nullable": true,
+            "description": "Chỉ khi có quyền xem báo cáo"
+          },
+          "collection_delta_pt": {
+            "type": "number",
+            "nullable": true,
+            "description": "Điểm phần trăm so với kỳ trước"
+          },
+          "debt_total_vnd": {
+            "type": "number",
+            "nullable": true,
+            "description": "Chỉ khi có quyền xem báo cáo"
+          },
+          "debt_aging": {
+            "nullable": true,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DebtBucketDto"
+            }
+          },
+          "tickets_overdue": {
+            "type": "number",
+            "nullable": true,
+            "description": "Chỉ khi có quyền xem báo cáo"
+          },
+          "tickets_overdue_delta": {
+            "type": "number",
+            "nullable": true,
+            "description": "Chưa có lịch sử phiếu: luôn null"
+          },
+          "water_m3": {
+            "type": "number",
+            "nullable": true
+          },
+          "water_mom_pct": {
+            "type": "number",
+            "nullable": true
+          },
+          "water_yoy_pct": {
+            "type": "number",
+            "nullable": true
+          },
+          "elec_kwh": {
+            "type": "number",
+            "nullable": true
+          },
+          "elec_mom_pct": {
+            "type": "number",
+            "nullable": true
+          },
+          "loss_pct": {
+            "type": "number",
+            "nullable": true,
+            "description": "Thất thoát tổng–nhánh (%), null khi thiếu chỉ số"
+          },
+          "flags_open": {
+            "type": "number"
+          },
+          "sparkline": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "nullable": true
+              }
+            },
+            "description": "12 kỳ gần nhất theo khóa: water, elec, loss, occupancy, collection"
+          },
+          "loss_series": {
+            "description": "12 kỳ đồng hồ tổng so với tổng đồng hồ căn (U7)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LossPointDto"
+            }
+          }
+        },
+        "required": [
+          "building_id",
+          "period_code",
+          "periods",
+          "is_provisional",
+          "data_label",
+          "occupancy_pct",
+          "occupancy_delta_pt",
+          "collection_pct",
+          "collection_delta_pt",
+          "debt_total_vnd",
+          "debt_aging",
+          "tickets_overdue",
+          "tickets_overdue_delta",
+          "water_m3",
+          "water_mom_pct",
+          "water_yoy_pct",
+          "elec_kwh",
+          "elec_mom_pct",
+          "loss_pct",
+          "flags_open",
+          "sparkline",
+          "loss_series"
+        ]
+      },
+      "SeriesPointDto": {
+        "type": "object",
+        "properties": {
+          "period_code": {
+            "type": "string"
+          },
+          "total": {
+            "type": "number",
+            "nullable": true
+          },
+          "same_period_last_year": {
+            "type": "number",
+            "nullable": true
+          },
+          "mean6": {
+            "type": "number",
+            "nullable": true
+          },
+          "sd6": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "period_code",
+          "total",
+          "same_period_last_year",
+          "mean6",
+          "sd6"
+        ]
+      },
+      "ForecastNextDto": {
+        "type": "object",
+        "properties": {
+          "period_code": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          },
+          "low": {
+            "type": "number",
+            "nullable": true
+          },
+          "high": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "period_code",
+          "value",
+          "low",
+          "high"
+        ]
+      },
+      "BuildingSeriesDto": {
+        "type": "object",
+        "properties": {
+          "building_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "null khi xem nhiều tòa"
+          },
+          "utility": {
+            "type": "string",
+            "enum": [
+              "water",
+              "elec"
+            ]
+          },
+          "unit_label": {
+            "type": "string",
+            "example": "m³"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SeriesPointDto"
+            }
+          },
+          "forecast_next": {
+            "nullable": true,
+            "description": "Dự báo kỳ tới của mô hình (tổng các căn); null khi dự báo tắt hoặc là điện",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ForecastNextDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "building_id",
+          "utility",
+          "unit_label",
+          "items",
+          "forecast_next"
+        ]
+      },
+      "HeatCellDto": {
+        "type": "object",
+        "properties": {
+          "unit_id": {
+            "type": "string"
+          },
+          "unit_code": {
+            "type": "string"
+          },
+          "floor": {
+            "type": "number"
+          },
+          "stack": {
+            "type": "number",
+            "description": "Số căn trên tầng (cột của lưới)"
+          },
+          "value": {
+            "type": "number",
+            "nullable": true
+          },
+          "band": {
+            "type": "string",
+            "enum": [
+              "low",
+              "normal",
+              "high",
+              "flag",
+              "missing"
+            ]
+          }
+        },
+        "required": [
+          "unit_id",
+          "unit_code",
+          "floor",
+          "stack",
+          "value",
+          "band"
+        ]
+      },
+      "HeatmapDto": {
+        "type": "object",
+        "properties": {
+          "building_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "null khi xem nhiều tòa"
+          },
+          "period_code": {
+            "type": "string"
+          },
+          "metric": {
+            "type": "string",
+            "enum": [
+              "u4",
+              "u5"
+            ]
+          },
+          "utility": {
+            "type": "string",
+            "enum": [
+              "water",
+              "elec"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HeatCellDto"
+            }
+          }
+        },
+        "required": [
+          "building_id",
+          "period_code",
+          "metric",
+          "utility",
+          "items"
+        ]
+      },
+      "UnitProfileDto": {
+        "type": "object",
+        "properties": {
+          "unit_id": {
+            "type": "string"
+          },
+          "unit_code": {
+            "type": "string"
+          },
+          "building_id": {
+            "type": "string"
+          },
+          "building_code": {
+            "type": "string"
+          },
+          "floor": {
+            "type": "number"
+          },
+          "area_m2": {
+            "type": "number",
+            "nullable": true
+          },
+          "occupancy_status": {
+            "type": "string"
+          },
+          "unit_type": {
+            "type": "string",
+            "nullable": true
+          },
+          "bedrooms": {
+            "type": "number",
+            "nullable": true
+          },
+          "bathrooms": {
+            "type": "number",
+            "nullable": true
+          },
+          "orientation": {
+            "type": "string",
+            "nullable": true
+          },
+          "position": {
+            "type": "number",
+            "nullable": true
+          },
+          "corner": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "view": {
+            "type": "string",
+            "nullable": true
+          },
+          "furnished": {
+            "type": "string",
+            "nullable": true
+          },
+          "parking_slots": {
+            "type": "number",
+            "nullable": true
+          },
+          "pets_allowed": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "household_size": {
+            "type": "number",
+            "nullable": true
+          },
+          "tenure": {
+            "type": "string",
+            "nullable": true
+          },
+          "ref_rent_vnd": {
+            "type": "number",
+            "nullable": true,
+            "description": "Giá thuê tham chiếu: công thức ASSUMPTION"
+          }
+        },
+        "required": [
+          "unit_id",
+          "unit_code",
+          "building_id",
+          "building_code",
+          "floor",
+          "area_m2",
+          "occupancy_status",
+          "unit_type",
+          "bedrooms",
+          "bathrooms",
+          "orientation",
+          "position",
+          "corner",
+          "view",
+          "furnished",
+          "parking_slots",
+          "pets_allowed",
+          "household_size",
+          "tenure",
+          "ref_rent_vnd"
+        ]
+      },
+      "UnitSeriesPointDto": {
+        "type": "object",
+        "properties": {
+          "period_code": {
+            "type": "string"
+          },
+          "c": {
+            "type": "number",
+            "nullable": true
+          },
+          "same_period_last_year": {
+            "type": "number",
+            "nullable": true
+          },
+          "peer_median": {
+            "type": "number",
+            "nullable": true
+          },
+          "flagged": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "period_code",
+          "c",
+          "same_period_last_year",
+          "peer_median",
+          "flagged"
+        ]
+      },
+      "UnitFlagDto": {
+        "type": "object",
+        "properties": {
+          "flag_id": {
+            "type": "string"
+          },
+          "rule_code": {
+            "type": "string"
+          },
+          "period_code": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "closed"
+            ]
+          },
+          "conclusion": {
+            "type": "string",
+            "nullable": true
+          },
+          "ticket_id": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "flag_id",
+          "rule_code",
+          "period_code",
+          "status",
+          "conclusion",
+          "ticket_id"
+        ]
+      },
+      "UnitDetailDto": {
+        "type": "object",
+        "properties": {
+          "unit_id": {
+            "type": "string"
+          },
+          "utility": {
+            "type": "string",
+            "enum": [
+              "water",
+              "elec"
+            ]
+          },
+          "unit_label": {
+            "type": "string"
+          },
+          "period_code": {
+            "type": "string"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/UnitProfileDto"
+          },
+          "series": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnitSeriesPointDto"
+            }
+          },
+          "u2": {
+            "type": "number",
+            "nullable": true,
+            "description": "So kỳ trước, %"
+          },
+          "u3": {
+            "type": "number",
+            "nullable": true,
+            "description": "So cùng kỳ năm trước, %"
+          },
+          "u4": {
+            "type": "number",
+            "nullable": true,
+            "description": "So trung bình 6 kỳ, lần"
+          },
+          "u5": {
+            "type": "number",
+            "nullable": true,
+            "description": "So trung vị nhóm tương tự, lần"
+          },
+          "u5b": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "low",
+              "mid",
+              "high"
+            ]
+          },
+          "u6": {
+            "type": "number",
+            "nullable": true,
+            "description": "m³/người hoặc kWh/m²"
+          },
+          "peer_group": {
+            "type": "string",
+            "nullable": true,
+            "description": "Nhóm tương tự bằng lời, ví dụ \"2PN, 3–4 người\""
+          },
+          "window_mean": {
+            "type": "number",
+            "nullable": true
+          },
+          "window_sd": {
+            "type": "number",
+            "nullable": true
+          },
+          "z": {
+            "type": "number",
+            "nullable": true,
+            "description": "Điểm z so với 12 kỳ trước"
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnitFlagDto"
+            }
+          },
+          "hints": {
+            "description": "Gợi ý tính bởi API, không ghi cơ sở dữ liệu",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "open_ticket_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "Phiếu kiểm tra rò rỉ đang mở của căn"
+          }
+        },
+        "required": [
+          "unit_id",
+          "utility",
+          "unit_label",
+          "period_code",
+          "profile",
+          "series",
+          "u2",
+          "u3",
+          "u4",
+          "u5",
+          "u5b",
+          "u6",
+          "peer_group",
+          "window_mean",
+          "window_sd",
+          "z",
+          "flags",
+          "hints",
+          "open_ticket_id"
+        ]
+      },
+      "AnomalyRowDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "flag",
+              "hint"
+            ],
+            "description": "flag = cờ A3 thật; hint = gợi ý do API tính"
+          },
+          "flag_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "unit_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "unit_code": {
+            "type": "string",
+            "nullable": true,
+            "description": "null với cờ cấp tòa"
+          },
+          "building_id": {
+            "type": "string"
+          },
+          "building_code": {
+            "type": "string"
+          },
+          "rule": {
+            "type": "string",
+            "description": "zero_streak, jump, zscore, master_loss, vacant_usage, peer_outlier hoặc forecast_check"
+          },
+          "period_code": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "open",
+              "closed"
+            ]
+          },
+          "conclusion": {
+            "type": "string",
+            "nullable": true
+          },
+          "value": {
+            "type": "number",
+            "nullable": true,
+            "description": "Số đo: m³, kWh, % hoặc lần tùy luật"
+          },
+          "reference": {
+            "type": "number",
+            "nullable": true,
+            "description": "Mức tham chiếu của luật (trung bình cửa sổ, ngưỡng...)"
+          },
+          "ticket_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "label": {
+            "type": "string",
+            "example": "cần kiểm tra"
+          }
+        },
+        "required": [
+          "kind",
+          "flag_id",
+          "unit_id",
+          "unit_code",
+          "building_id",
+          "building_code",
+          "rule",
+          "period_code",
+          "status",
+          "conclusion",
+          "value",
+          "reference",
+          "ticket_id",
+          "label"
+        ]
+      },
+      "AnomaliesDto": {
+        "type": "object",
+        "properties": {
+          "building_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "null khi xem nhiều tòa"
+          },
+          "period_code": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnomalyRowDto"
+            }
+          }
+        },
+        "required": [
+          "building_id",
+          "period_code",
+          "items"
+        ]
+      },
+      "FlagTicketDto": {
+        "type": "object",
+        "properties": {
+          "ticket_id": {
+            "type": "string"
+          },
+          "created": {
+            "type": "boolean",
+            "description": "false: cờ đã có phiếu, trả lại phiếu cũ"
+          }
+        },
+        "required": [
+          "ticket_id",
+          "created"
+        ]
+      },
+      "MyUsagePointDto": {
+        "type": "object",
+        "properties": {
+          "period_code": {
+            "type": "string"
+          },
+          "c": {
+            "type": "number",
+            "nullable": true
+          },
+          "same_period_last_year": {
+            "type": "number",
+            "nullable": true
+          },
+          "peer_median": {
+            "type": "number",
+            "nullable": true,
+            "description": "Trung vị nhóm tương tự cùng kỳ"
+          }
+        },
+        "required": [
+          "period_code",
+          "c",
+          "same_period_last_year",
+          "peer_median"
+        ]
+      },
+      "FeeDueDto": {
+        "type": "object",
+        "properties": {
+          "period_code": {
+            "type": "string"
+          },
+          "amount_vnd": {
+            "type": "number"
+          },
+          "due_date": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "period_code",
+          "amount_vnd",
+          "due_date"
+        ]
+      },
+      "MyUsageDto": {
+        "type": "object",
+        "properties": {
+          "utility": {
+            "type": "string",
+            "enum": [
+              "water",
+              "elec"
+            ]
+          },
+          "unit_label": {
+            "type": "string"
+          },
+          "unit_id": {
+            "type": "string"
+          },
+          "unit_code": {
+            "type": "string"
+          },
+          "period_code": {
+            "type": "string"
+          },
+          "is_provisional": {
+            "type": "boolean",
+            "description": "false: chỉ kỳ đã khóa chỉ số được trả"
+          },
+          "data_label": {
+            "type": "string",
+            "example": "Dữ liệu giả lập"
+          },
+          "c": {
+            "type": "number",
+            "nullable": true
+          },
+          "peer_group": {
+            "type": "string",
+            "nullable": true,
+            "description": "Nhóm tương tự bằng lời, ví dụ \"2PN, 3–4 người\""
+          },
+          "series": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyUsagePointDto"
+            }
+          },
+          "u2": {
+            "type": "number",
+            "nullable": true
+          },
+          "u3": {
+            "type": "number",
+            "nullable": true
+          },
+          "u5": {
+            "type": "number",
+            "nullable": true
+          },
+          "u5b": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "low",
+              "mid",
+              "high"
+            ]
+          },
+          "u6": {
+            "type": "number",
+            "nullable": true
+          },
+          "explanation": {
+            "type": "string",
+            "description": "Câu giải thích theo mẫu cố định (không dùng LLM)"
+          },
+          "fee_due": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FeeDueDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "utility",
+          "unit_label",
+          "unit_id",
+          "unit_code",
+          "period_code",
+          "is_provisional",
+          "data_label",
+          "c",
+          "peer_group",
+          "series",
+          "u2",
+          "u3",
+          "u5",
+          "u5b",
+          "u6",
+          "explanation",
+          "fee_due"
         ]
       },
       "JobChildrenDto": {
