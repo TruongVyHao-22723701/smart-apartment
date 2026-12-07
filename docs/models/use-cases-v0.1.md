@@ -1,7 +1,7 @@
 # Use case mức nghiệp vụ — v0.1 (TASK-005b)
 
 **Trạng thái:** APPROVED (Gate 1, 19/10/2026, D-036, D-039 bản PlantUML; mức nghiệp vụ, ASSUMPTION và SR-xx vẫn là mặc định) · **Ngày:** 19/10/2026
-**Phạm vi:** UC-01…UC-50 theo nhóm actor, truy vết UC → FR → P. **Không phải** kiến trúc, ERD vật lý, API hay mã. Cơ sở: D-031 (gỡ D-002 chỉ cho SRS/AC và mô hình mức nghiệp vụ).
+**Phạm vi:** UC-01…UC-52 theo nhóm actor (UC-51, UC-52 thêm theo CR-012, 07/12/2026), truy vết UC → FR → P. **Không phải** kiến trúc, ERD vật lý, API hay mã. Cơ sở: D-031 (gỡ D-002 chỉ cho SRS/AC và mô hình mức nghiệp vụ).
 **Đầu vào:** [process-catalog](../analysis/process-catalog-v0.1.md) · [SRS](../requirements/srs-v0.1.md) · [success-criteria](../analysis/success-criteria-v0.1.md) · [boundary](../analysis/business-domain-and-boundary-v0.1.md). Mục mở chung của bộ mô hình: [index-v0.1](index-v0.1.md).
 **Nhãn:** SOURCE CLAIM · ASSUMPTION · PROPOSAL (suy luận ngoài nguồn) · USER DECISION. Mọi sơ đồ dưới đây là **PROPOSAL** thể hiện lại nguồn đã có; chỗ thêm/đổi so với nguồn được ghi riêng. **Nguồn chính của mọi sơ đồ là PlantUML** (`docs/models/puml/*.puml`, ký pháp OMG UML 2.5.1; USER DECISION 19/10/2026, D-037, D-038). Ảnh SVG kết xuất ở `docs/diagrams/svg/`. Mermaid và bản archify dựng trước đó **được thay thế**, không còn là nguồn.
 
@@ -409,6 +409,52 @@ a_A13 -- UC50
 
 </details>
 
+### G9 — Phân tích vận hành và điện nước (CR-012)
+
+![uc-g9](../diagrams/svg/uc-g9.svg)
+
+Nhóm mới theo [CR-012](../requirements/change-request-cr-012-v0.1.md) (D-186, D-187). Dữ liệu là giả lập (D-022). Hai hình chi tiết: [trình tự tạo phiếu từ cờ](../diagrams/detail/svg/fn-anomaly-ticket-sq.svg) và [hoạt động tính so sánh tiêu thụ](../diagrams/detail/svg/fn-usage-compare-ad.svg); đặc tả từng UC ở [detail/g9](detail/g9.md). Kiểu vẽ dùng `puml/detail/_style.iuml`.
+
+<details><summary>Nguồn PlantUML (uc-g9.puml)</summary>
+
+```plantuml
+@startuml
+!include detail/_style.iuml
+title UC-G9 Phân tích vận hành và điện nước (CR-012)
+left to right direction
+actor "Trưởng/phó BQL (A-04)" as a_A04
+actor "Kế toán (A-06)" as a_A06
+actor "Hành chính/CSKH/lễ tân (A-05)" as a_A05
+actor "BQT, giám sát (A-13)" as a_A13
+actor "Kỹ thuật/bảo trì (A-08)" as a_A08
+actor "Cư dân: chủ, thuê, ở cùng (A-01…A-03)" as a_RES
+rectangle "Hệ thống Smart Apartment" {
+  usecase "UC-51\nXem dashboard vận hành" as UC51
+  usecase "UC-52\nXem điện nước của tôi" as UC52
+  usecase "Tạo phiếu kiểm tra\ntừ cờ bất thường" as UC51a
+  usecase "Báo rò rỉ\n(tạo phản ánh có số liệu)" as UC52a
+  usecase "UC-26\nGửi phản ánh" as UC26
+  usecase "UC-46\nXem và đóng cờ bất thường (A3)" as UC46
+}
+a_A04 -- UC51
+a_A06 -- UC51
+a_A05 -- UC51
+a_A13 -- UC51
+a_A08 -- UC46
+a_RES -- UC52
+UC51a .> UC51 : <<extend>>
+UC52a .> UC52 : <<extend>>
+UC52a ..> UC26 : <<include>>
+UC51 ..> UC46 : <<include>>
+note right of UC51
+  Chỉ đọc; không có tên người.
+  Dữ liệu giả lập, có nhãn (D-022).
+end note
+@enduml
+```
+
+</details>
+
 ## 3. Bảng truy vết UC → FR → P
 
 FR liệt kê theo cách viết SRS (khoảng `…`). Mỗi UC có actor chính (thực hiện) và actor phụ (tham gia/duyệt/nhận). Nhãn PROPOSAL cho cả việc nhóm FR vào UC (SRS không có UC).
@@ -460,15 +506,17 @@ FR liệt kê theo cách viết SRS (khoảng `…`). Mỗi UC có actor chính 
 | UC-43 | Nhận gợi ý phân loại phản ánh (A1) | Điều phối viên phản ánh (A-10) | — | FR-AI-01…06 | P-11 | Đợt 3 |
 | UC-44 | Hỏi đáp nội quy có trích dẫn (A2) | Cư dân: chủ, thuê, ở cùng (A-01…A-03) | — | FR-AI-07, 08, 09, 11 | P-12 | Đợt 3 |
 | UC-45 | Quản lý tài liệu nội quy/FAQ | Hành chính/CSKH/lễ tân (A-05) | A-04 | FR-AI-10 | P-12 | Đợt 3 |
-| UC-46 | Xem và đóng cờ bất thường chỉ số nước (A3) | Kỹ thuật/bảo trì (A-08) | A-06, A-04 | FR-AI-12…15 | P-13 | Đợt 3 |
+| UC-46 | Xem và đóng cờ bất thường chỉ số nước (A3) | Kỹ thuật/bảo trì (A-08) | A-06, A-04 | FR-AI-12…15 | P-13 | Đợt 3; cũng mở được từ dashboard vận hành (UC-51, FR-ANL-05) |
 | UC-47 | Đọc chỉ số từ ảnh bằng OCR, người xác nhận (A4) | Kỹ thuật/bảo trì (A-08) | — | FR-OCR-01…03 | P-02 | Đợt 4 |
 | UC-48 | Mô phỏng sự kiện thiết bị IoT | Simulator IoT/sự kiện (E-05, giả lập) | — | FR-SIM-01…04 | — | Đợt 5; không có P riêng (SRS §7) |
 | UC-49 | Xem nhật ký thao tác | Trưởng/phó BQL (A-04) | A-12, A-13 | FR-AUD-01, 02, 07 | P-14 | — |
 | UC-50 | Xem và xuất báo cáo, quản lý retention | Trưởng/phó BQL (A-04) | A-06, A-07, A-08, A-13 | FR-AUD-03…06 | P-14 | — |
+| UC-51 | Xem dashboard vận hành | Trưởng/phó BQL (A-04) | A-13 (chỉ đọc); A-06, A-05 (nên có); A-08 (phần bất thường) | FR-ANL-01, 02, 04, 05, 06 | P-13, P-14 | CR-012; chỉ đọc, trừ tạo phiếu từ cờ (FR-ANL-06); dữ liệu giả lập |
+| UC-52 | Xem điện nước của tôi | Cư dân: chủ, thuê, ở cùng (A-01…A-03) | — | FR-ANL-03, 04 | P-13 | CR-012; chỉ căn mình; mở rộng bằng "Báo rò rỉ" (đi qua UC-26) |
 
 ## 4. Kiểm tra phủ FR
 
-Kiểm bằng script khi sinh tài liệu: **141/141 FR** của SRS xuất hiện trong ít nhất một UC; FR thiếu: không; FR không tồn tại trong SRS: không. NFR-01…13 là ràng buộc xuyên suốt, không gán UC.
+Kiểm bằng script khi sinh tài liệu: **141/141 FR** của SRS (bản rev.1…rev.5) xuất hiện trong ít nhất một UC; sáu FR-ANL-01…06 của rev.6 gắn UC-51, UC-52 (đối chiếu tay, 07/12/2026); FR thiếu: không; FR không tồn tại trong SRS: không. NFR-01…13 là ràng buộc xuyên suốt, không gán UC.
 
 ## 5. Nhận xét và mục mở
 
@@ -481,6 +529,7 @@ Kiểm bằng script khi sinh tài liệu: **141/141 FR** của SRS xuất hiệ
 
 ## 6. Checkpoint
 
+- *Cập nhật 07/12/2026 (CR-012):* thêm nhóm G9 với UC-51, UC-52 (52 UC, 10 sơ đồ PlantUML).
 - *Đã xong:* 50 UC trong 8 nhóm, 9 sơ đồ PlantUML (G0 phân cấp actor và 8 nhóm), bảng UC → FR → P, kiểm phủ FR bằng script.
 - *Quyết định:* không có USER DECISION mới; nhóm FR → UC và actor thời gian `SCH`/`SIM` là PROPOSAL.
 - *Đã chốt 19/10/2026:* F-08, F-09, F-10, F-12 giữ mặc định (xem [index](index-v0.1.md)); SR-01…SR-09 vẫn dùng mặc định.

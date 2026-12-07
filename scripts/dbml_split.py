@@ -11,7 +11,7 @@ VIEWS = {
  'v3-payment': ['payment'],
  'v4-ticket-maintenance': ['ticket', 'maintenance'],
  'v5-access-notify-amenity': ['access', 'notify', 'amenity'],
- 'v6-ai-sim-platform': ['ai', 'platform', 'files'],  # nhóm sim đã bỏ (S20 cắt, D-117); giữ tên tệp
+ 'v6-ai-sim-platform': ['ai', 'platform', 'files', 'analytics'],  # nhóm sim đã bỏ (S20 cắt, D-117); giữ tên tệp
 }
 lines = SRC.read_text(encoding='utf8').split('\n')
 tables, enums, i = {}, {}, 0

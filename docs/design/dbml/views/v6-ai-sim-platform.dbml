@@ -38,6 +38,80 @@ Enum data_origin {
   simulated
 }
 
+Table assistant_knowledge {
+  id bigint [pk, increment]
+  kind varchar(10) [not null, note: 'rule, fee, faq']
+  title varchar(200) [not null]
+  body text [not null]
+  embedding bytea [note: 'float32 chuẩn hóa L2; null = chỉ BM25']
+  embedding_version varchar(60)
+  active boolean [not null, default: true]
+  source varchar(10) [not null, default: 'manual', note: 'manual, feedback']
+  created_by bigint
+  updated_by bigint
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+  Note: 'D-173: tri thức trợ lý do BQL/CSKH quản; không PII; không xóa dòng.'
+}
+
+Table assistant_conversation {
+  id bigint [pk, increment]
+  user_id bigint [not null]
+  title varchar(120) [not null]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+  Note: 'D-173: cuộc trò chuyện của một tài khoản.'
+}
+
+Table assistant_message {
+  id bigint [pk, increment]
+  conversation_id bigint [not null]
+  user_id bigint [not null]
+  role varchar(10) [not null, note: 'user, assistant']
+  content text [not null, note: 'câu hỏi đã che PII']
+  mode varchar(10) [note: 'local, llm']
+  outcome varchar(10) [note: 'answered, refused']
+  citations jsonb [not null, default: `'[]'`]
+  tools jsonb [not null, default: `'[]'`]
+  feedback varchar(4) [note: 'up, down']
+  feedback_at timestamptz
+  resolved_knowledge_id bigint
+  intent varchar(20) [note: 'D-177: nhãn ý định mô hình đoán (dòng assistant)']
+  created_at timestamptz [not null, default: `now()`]
+  Note: 'D-173: lượt hỏi/đáp; 👎 chờ BQL viết câu trả lời chuẩn.'
+}
+
+Table ai_llm_call_day {
+  day date [pk]
+  calls integer [not null, default: 0]
+  Note: 'D-173: đếm lời gọi LLM ngoài theo ngày; trần LLM_DAILY_CALL_CAP.'
+}
+
+Table assistant_intent_example {
+  id bigint [pk, increment]
+  text varchar(500) [not null, note: 'câu hỏi đã che PII (từ hàng chờ 👎)']
+  label varchar(20) [not null, note: 'nhãn đúng do BQL/CSKH sửa']
+  predicted varchar(20)
+  embedding bytea [not null, note: 'vector e5 query, float32 LE']
+  embedding_version varchar(60) [not null]
+  message_id bigint [not null, unique]
+  created_by bigint [not null]
+  created_at timestamptz [not null, default: `now()`]
+  Note: 'D-177: mẫu ý định đã sửa; kNN + huấn luyện lại. Không sửa/xóa.'
+}
+
+Table assistant_intent_model {
+  id bigint [pk, increment]
+  weights jsonb [not null]
+  embedding_version varchar(60) [not null]
+  train_n integer [not null]
+  examples_n integer [not null]
+  metrics jsonb [not null, note: 'accuracy trước/sau trên tập kiểm thử tổng hợp']
+  trained_by bigint [not null]
+  trained_at timestamptz [not null, default: `now()`]
+  Note: 'D-177: mỗi lần QTHT huấn luyện lại; dòng mới nhất được dùng.'
+}
+
 Table kb_document {
   id bigint [pk, increment]
   code varchar(40) [not null, unique]
@@ -279,6 +353,85 @@ Table attachment {
   Note: 'Liên kết đa hình tới tệp (không FK tới owner; kiểm ở service). FR-NTF-07, FR-TKT-01.'
 }
 
+Table project_profile {
+  project_id bigint [pk, note: 'cũng là khóa ngoại tới project.id (quan hệ 1-1)']
+  code varchar(20) [not null]
+  province varchar(100) [not null, note: 'địa chỉ hai cấp: tỉnh/thành']
+  ward varchar(100) [not null, note: 'địa chỉ hai cấp: phường/xã']
+  street_address varchar(200) [not null]
+  latitude numeric(9,6) [not null]
+  longitude numeric(9,6) [not null]
+  common_amenities "text[]" [not null, default: '{}', note: 'tiện ích chung của dự án']
+  data_origin data_origin [not null, default: 'synthetic']
+  Note: 'ANL-01, D-186. Hồ sơ dự án; dữ liệu giả lập (D-022). Chỉ SELECT với sa_app.'
+}
+
+Table building_profile {
+  building_id bigint [pk, note: 'cũng là khóa ngoại tới building.id (quan hệ 1-1)']
+  floors smallint [not null, note: 'CHECK floors > 0']
+  handover_year smallint [not null, note: 'CHECK 1990..2100']
+  data_origin data_origin [not null, default: 'synthetic']
+  Note: 'ANL-01, D-186. Số tầng, năm bàn giao của tòa; dữ liệu giả lập.'
+}
+
+Table unit_profile {
+  unit_id bigint [pk, note: 'cũng là khóa ngoại tới unit.id (quan hệ 1-1); diện tích dùng unit.area_m2_x100, không lưu lại']
+  unit_type varchar(12) [not null, note: 'CHECK in (studio, 1PN, 2PN, 3PN, duplex, shophouse)']
+  bedrooms smallint [not null, note: 'CHECK 0..10']
+  bathrooms smallint [not null, note: 'CHECK 0..10']
+  orientation varchar(4) [note: 'hướng']
+  position smallint [not null, note: 'vị trí trên tầng, CHECK > 0']
+  corner boolean [not null, default: false]
+  view varchar(20)
+  furnished varchar(10) [note: 'CHECK in (none, basic, full)']
+  parking_slots smallint [not null, default: 0, note: 'CHECK >= 0']
+  pets_allowed boolean [not null, default: false]
+  household_size smallint [not null, note: 'số người ở, CHECK 0..12; 0 khi tenure = vacant']
+  tenure varchar(10) [not null, note: 'CHECK in (owner, tenant, vacant)']
+  ref_rent_vnd bigint [note: 'giá thuê tham chiếu, công thức ASSUMPTION; CHECK >= 0']
+  data_origin data_origin [not null, default: 'synthetic']
+  Note: 'ANL-01, D-186. Thuộc tính căn cho phân tích và nhóm căn tương tự (U5). Không có thông tin cư dân.'
+}
+
+Table elec_reading_sim {
+  id bigint [pk, increment]
+  unit_id bigint [not null]
+  building_id bigint [not null, note: 'cột phạm vi tòa']
+  period_id bigint [not null]
+  kwh_x1000 bigint [not null, note: 'điện tiêu thụ kỳ, kWh nhân 1000 (số nguyên); CHECK >= 0']
+  source varchar(12) [not null, default: 'simulated']
+  data_origin data_origin [not null, default: 'synthetic']
+  indexes {
+    (unit_id, period_id) [unique, name: 'elec_reading_sim_unit_period_key']
+    (building_id, period_id) [name: 'elec_reading_sim_building_period_idx']
+  }
+  Note: 'ANL-04. Điện chỉ để phân tích và cảnh báo, KHÔNG tính phí (EVN thu trực tiếp, D-014); không đi qua meter_reading, không vào thông báo phí hay công nợ.'
+}
+
+Table sim_anomaly_label {
+  id bigint [pk, increment]
+  unit_id bigint [note: 'null = nhãn cấp tòa (master_loss)']
+  building_id bigint [not null, note: 'cột phạm vi tòa']
+  period_from char(7) [not null, note: 'YYYY-MM, CHECK theo mẫu']
+  period_to char(7) [not null, note: 'YYYY-MM, CHECK theo mẫu']
+  kind varchar(20) [not null, note: 'loại bất thường chèn: leak, burst, meter_stuck, typo, vacant_usage, master_loss, none']
+  magnitude numeric(12,3)
+  expected_rule varchar(20) [not null, note: 'luật A3 kỳ vọng bắn']
+  data_origin data_origin [not null, default: 'synthetic']
+  Note: 'D-186. Nhãn bất thường đã chèn vào dữ liệu giả lập, để chấm luật (precision/recall trong notebook); không hiện cho người vận hành.'
+}
+
+Table anomaly_flag_ticket {
+  flag_id bigint [pk, note: 'cũng là khóa ngoại tới anomaly_flag.id; PK = mỗi cờ chỉ có một phiếu']
+  ticket_id bigint [not null]
+  created_by bigint [not null]
+  created_at timestamptz [not null, default: `now()`]
+  indexes {
+    (ticket_id) [name: 'anomaly_flag_ticket_ticket_idx']
+  }
+  Note: 'ANL-02, spec AC-06. Bảng nối cờ A3 - phiếu kiểm tra: bấm tạo phiếu lần hai trả lại phiếu cũ. Vai trò ứng dụng có SELECT, INSERT.'
+}
+
 Table building [headercolor: #888888] {
   id bigint [pk]
   Note: 'tham chiếu - bảng thuộc hình khác'
@@ -299,6 +452,16 @@ Table unit [headercolor: #888888] {
   Note: 'tham chiếu - bảng thuộc hình khác'
 }
 
+Table project [headercolor: #888888] {
+  id bigint [pk]
+  Note: 'tham chiếu - bảng thuộc hình khác'
+}
+
+Table billing_period [headercolor: #888888] {
+  id bigint [pk]
+  Note: 'tham chiếu - bảng thuộc hình khác'
+}
+
 Ref: approval_request.building_id > building.id
 Ref: job_queue.parent_job_id > job_queue.id
 Ref: attachment.file_id - file_object.id
@@ -311,8 +474,27 @@ Ref: audit_log.corrects_audit_id > audit_log.id
 Ref: master_data_change.building_id > building.id
 Ref: anomaly_flag.unit_id > unit.id
 Ref: kb_document.scope_building_id > building.id
+Ref: project_profile.project_id - project.id
+Ref: building_profile.building_id - building.id
+Ref: unit_profile.unit_id - unit.id
+Ref: elec_reading_sim.unit_id > unit.id
+Ref: elec_reading_sim.building_id > building.id
+Ref: elec_reading_sim.period_id > billing_period.id
+Ref: sim_anomaly_label.unit_id > unit.id
+Ref: sim_anomaly_label.building_id > building.id
+Ref: anomaly_flag_ticket.flag_id - anomaly_flag.id
+Ref: anomaly_flag_ticket.ticket_id > ticket.id
+Ref: assistant_message.conversation_id > assistant_conversation.id
+Ref: assistant_message.resolved_knowledge_id > assistant_knowledge.id
+Ref: assistant_intent_example.message_id > assistant_message.id
 
 TableGroup ai_sim_platform {
+  assistant_knowledge
+  assistant_conversation
+  assistant_message
+  ai_llm_call_day
+  assistant_intent_example
+  assistant_intent_model
   kb_document
   kb_document_version
   ai_suggestion
@@ -326,4 +508,10 @@ TableGroup ai_sim_platform {
   idempotency_key
   file_object
   attachment
+  project_profile
+  building_profile
+  unit_profile
+  elec_reading_sim
+  sim_anomaly_label
+  anomaly_flag_ticket
 }
