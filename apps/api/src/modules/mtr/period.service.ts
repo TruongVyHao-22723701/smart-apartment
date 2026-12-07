@@ -5,6 +5,7 @@ import {
   ApprovalPort,
   AuditService,
   Clock,
+  EventBus,
   IdempotencyService,
   TxRunner,
   type TxContext,
@@ -115,6 +116,7 @@ export class PeriodService {
     private readonly clock: Clock,
     private readonly config: ConfigReader,
     private readonly projects: ProjectReader,
+    private readonly events: EventBus,
   ) {}
 
   /** api §8.4: three actions may read; the first one the caller holds decides (periods are project-wide). */
@@ -318,6 +320,12 @@ export class PeriodService {
       let locked = 0;
       if (result.chainApproved) {
         ({ missing, locked } = await this.applyLock(tx, id, period, actor.userId));
+        // DATA-2: AI queues A3 for this period; the job runs after this transaction commits.
+        await this.events.publish(tx, 'ReadingsLocked', {
+          periodId: id,
+          periodCode: period.code,
+          actorUserId: actor.userId,
+        });
       }
       await this.audit.record(tx, {
         actorUserId: actor.userId,
