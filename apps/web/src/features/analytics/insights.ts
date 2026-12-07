@@ -192,6 +192,22 @@ export function buildInsights(
       text: `Có ${fmt0(d.tickets_overdue)} phiếu phản ánh đang mở và đã quá hạn xử lý.`,
     });
 
+  const trend = d.ticket_trend.filter((p) => p.created > 0 || p.closed > 0);
+  const tNow = d.ticket_trend.find((p) => p.period_code === d.period_code) ?? trend.at(-1);
+  if (tNow) {
+    const before = d.ticket_trend[d.ticket_trend.indexOf(tNow) - 1];
+    finance.push({
+      id: 'ticket-trend',
+      kind: tNow.closed < tNow.created ? 'alert' : 'info',
+      to: '#xu-huong-phan-anh',
+      text: `${cap(monthText(tNow.period_code))} có ${fmt0(tNow.created)} phiếu phản ánh mới và ${fmt0(tNow.closed)} phiếu đã đóng${
+        before
+          ? ` (${monthText(before.period_code)}: ${fmt0(before.created)} mới, ${fmt0(before.closed)} đã đóng)`
+          : ''
+      }${tNow.closed < tNow.created ? '; phiếu đang dồn lại.' : '.'}`,
+    });
+  }
+
   const ordered = opts.financeFirst
     ? [...finance, ...alerts, ...calm]
     : [...alerts, ...calm, ...finance];

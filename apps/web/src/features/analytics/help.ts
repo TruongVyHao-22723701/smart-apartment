@@ -1,8 +1,17 @@
 // The five answers behind every figure (“Số liệu này là gì?”): what it is, where it comes from, how it is
 // computed, how to read it and what it shows. Written in everyday Vietnamese and filled with the real numbers
 // on screen, so a presenter can point at a card and say each sentence. Pure functions: no I/O, no LLM.
-import { fmt0, fmt1, fmt2, longPeriod, monthText, previousPeriod, UNIT_TEXT } from './format';
-import { metaOf, type OverviewDto, type Utility } from './types';
+import {
+  fmt0,
+  fmt1,
+  fmt2,
+  lastYear,
+  longPeriod,
+  monthText,
+  previousPeriod,
+  UNIT_TEXT,
+} from './format';
+import type { MetricMeta, OverviewDto, Utility } from './types';
 
 export interface Explain {
   /** Là gì */
@@ -28,10 +37,50 @@ export const EXPLAIN_LABELS: readonly (readonly [keyof Explain, string])[] = [
 
 const SIM = 'dữ liệu giả lập';
 
-/** “120 căn” when the API says how many flats were counted, otherwise a generic phrase. */
-function flats(d: OverviewDto | undefined): string {
-  const n = metaOf(d)?.unit_count;
-  return n ? `${fmt0(n)} căn` : 'các căn của tòa';
+const SOURCE_TEXT: Record<MetricMeta['sources'][number], string> = {
+  water_reading: 'chỉ số đồng hồ nước ghi hằng tháng',
+  elec_reading_sim: 'số điện mô phỏng hằng tháng',
+  fee_bill: 'thông báo phí và các khoản thanh toán',
+  service_ticket: 'danh sách phiếu phản ánh',
+};
+
+/**
+ * “Lấy từ đâu” from the `meta` the API sends with each figure: which records, how many flats and meters were
+ * counted, which month. Without `meta` the caller's fallback wording is used.
+ */
+export function sourceLine(m: MetricMeta | null | undefined, fallback: string): string {
+  if (!m || m.sources.length === 0) return `${fallback}, ${SIM}.`;
+  const what = m.sources.map((s) => SOURCE_TEXT[s]).join(' và ');
+  const counted = m.units_counted;
+  const total = m.units_total;
+  const scope =
+    counted == null
+      ? ''
+      : ` của ${fmt0(counted)}${total != null && total !== counted ? `/${fmt0(total)}` : ''} căn`;
+  const meters = m.meters_counted == null ? '' : ` (${fmt0(m.meters_counted)} đồng hồ có chỉ số)`;
+  const when = m.period_code ? `, ${monthText(m.period_code)}` : ', tính đến hôm nay';
+  const gap =
+    counted != null && total != null && total > counted
+      ? ` ${fmt0(total - counted)} căn chưa có chỉ số nên chưa được tính.`
+      : '';
+  return `${what.charAt(0).toUpperCase()}${what.slice(1)}${scope}${meters}${when}, ${SIM}.${gap}`;
+}
+
+/** The month a comparison really used (`meta`), falling back to the calendar month before. */
+export function prevRef(m: MetricMeta | null | undefined, code: string): string {
+  return monthText(
+    m?.compare_kind === 'previous_period' && m.compare_period_code
+      ? m.compare_period_code
+      : previousPeriod(code),
+  );
+}
+/** “cùng tháng năm ngoái (tháng 11/2025)”, from `meta` when it names the month. */
+export function yearRefOf(m: MetricMeta | null | undefined, code: string): string {
+  const used =
+    m?.compare_kind === 'same_period_last_year' && m.compare_period_code
+      ? m.compare_period_code
+      : lastYear(code);
+  return `cùng tháng năm ngoái (${monthText(used)})`;
 }
 
 /** The month a figure is compared with, as a phrase: “tháng 10/2026”. */
@@ -47,8 +96,11 @@ function before(value: number | null, pct: number | null): number | null {
 export function occupancyHelp(d: OverviewDto): Explain {
   return {
     what: 'Tỷ lệ số căn đang có người ở trên tổng số căn của tòa.',
-    source: `Trạng thái từng căn (đang ở, cho thuê, trống) do Ban quản lý cập nhật trong hệ thống, ${SIM}.`,
-    calc: `Số căn đang có người ở chia cho tổng số căn (${flats(d)}), nhân 100.${
+    source: sourceLine(
+      d.meta.occupancy_pct,
+      'Trạng thái từng căn (đang ở, cho thuê, trống) do Ban quản lý cập nhật trong hệ thống',
+    ),
+    calc: `Số căn đang có người ở chia cho tổng số căn${d.meta.occupancy_pct?.units_total ? ` (${fmt0(d.meta.occupancy_pct.units_total)} căn)` : ''}, nhân 100.${
       d.occupancy_pct == null ? '' : ` Kỳ này ra ${fmt1(d.occupancy_pct)}%.`
     }`,
     read: 'Càng gần 100% thì càng ít căn bỏ trống. Thấp nghĩa là nhiều căn chưa có người ở.',
@@ -60,7 +112,10 @@ export function occupancyHelp(d: OverviewDto): Explain {
 export function collectionHelp(d: OverviewDto): Explain {
   return {
     what: 'Trong số tiền đã thông báo phải đóng của kỳ, đã thu về được bao nhiêu phần trăm.',
-    source: `Thông báo phí và các khoản thanh toán đã ghi nhận trong hệ thống (phí quản lý, tiền nước), ${SIM}.`,
+    source: sourceLine(
+      d.meta.collection_pct,
+      'Thông báo phí và các khoản thanh toán đã ghi nhận trong hệ thống (phí quản lý, tiền nước)',
+    ),
     calc: `(Tiền đã thông báo − tiền còn nợ) chia cho tiền đã thông báo, nhân 100.${
       d.collection_pct == null
         ? ''
@@ -71,20 +126,23 @@ export function collectionHelp(d: OverviewDto): Explain {
   };
 }
 
-export function debtHelp(): Explain {
+export function debtHelp(d?: OverviewDto): Explain {
   return {
     what: 'Tổng số tiền cư dân còn nợ, chia theo số ngày đã quá hạn đóng.',
-    source: `Số tiền còn lại của mọi thông báo phí chưa đóng đủ trong hệ thống, tính đến hôm nay, ${SIM}. Con số này không đổi khi bạn chọn kỳ khác.`,
+    source: `${sourceLine(d?.meta.debt_total_vnd, 'Số tiền còn lại của mọi thông báo phí chưa đóng đủ trong hệ thống, tính đến hôm nay')} Con số này không đổi khi bạn chọn tháng khác.`,
     calc: 'Cộng số tiền còn nợ của tất cả thông báo phí. Khoản nào đã quá hạn thì xếp vào nhóm 0–30, 31–60, 61–90 hoặc trên 90 ngày kể từ hạn đóng; khoản chưa đến hạn vẫn nằm trong tổng nhưng chưa vào nhóm nào.',
     read: 'Nợ nằm ở nhóm càng lâu (trên 90 ngày) thì càng khó thu và cần nhắc sớm hơn.',
     shows: 'Khoản tiền cần đòi và mức độ khẩn: nợ mới phát sinh hay nợ đã kéo dài.',
   };
 }
 
-export function overdueHelp(): Explain {
+export function overdueHelp(d?: OverviewDto): Explain {
   return {
     what: 'Số phiếu (phản ánh, yêu cầu sửa chữa) đang mở mà đã quá hạn xử lý.',
-    source: `Danh sách phiếu đang mở của hệ thống phản ánh, tính đến hôm nay, ${SIM}.`,
+    source: sourceLine(
+      d?.meta.tickets_overdue,
+      'Danh sách phiếu đang mở của hệ thống phản ánh, tính đến hôm nay',
+    ),
     calc: 'Đếm các phiếu chưa đóng có hạn xử lý đã qua.',
     read: 'Càng ít càng tốt. Nhiều phiếu quá hạn nghĩa là cư dân đang phải chờ lâu.',
     shows: 'Tốc độ xử lý yêu cầu của Ban quản lý.',
@@ -103,7 +161,7 @@ export function utilityHelp(d: OverviewDto, utility: Utility): Explain {
   if (utility === 'water')
     return {
       what: 'Tổng lượng nước tất cả các căn của tòa đã dùng trong kỳ (không tính phần thất thoát ở đường ống chung).',
-      source: `Chỉ số đồng hồ nước ghi hằng tháng của ${flats(d)}, ${SIM}.`,
+      source: sourceLine(d.meta.water_m3, 'Chỉ số đồng hồ nước ghi hằng tháng của các căn'),
       calc: `Với mỗi căn lấy chỉ số cuối kỳ trừ chỉ số đầu kỳ, rồi cộng các căn lại. “So với tháng trước” = (kỳ này − kỳ trước) chia kỳ trước.${compare} “So với cùng tháng năm ngoái” làm tương tự với cùng tháng của năm trước.`,
       read: 'Số tăng hoặc giảm vài phần trăm là bình thường. Nước còn thay đổi theo mùa (mùa khô dùng nhiều, dịp Tết dùng ít).',
       shows:
@@ -111,7 +169,7 @@ export function utilityHelp(d: OverviewDto, utility: Utility): Explain {
     };
   return {
     what: 'Tổng điện các căn của tòa đã dùng trong kỳ.',
-    source: `Số điện mô phỏng cho từng căn theo tháng, ${SIM}. Hệ thống chưa nối công tơ điện thật và không tính phí điện.`,
+    source: `${sourceLine(d.meta.elec_kwh, 'Số điện mô phỏng cho từng căn theo tháng')} Hệ thống chưa nối công tơ điện thật và không tính phí điện.`,
     calc: `Cộng số kWh của từng căn.${compare}`,
     read: 'Dùng để xem xu hướng, không dùng để thu tiền.',
     shows: 'Cho thấy điện tăng giảm theo mùa (nắng nóng dùng máy lạnh nhiều).',
@@ -121,7 +179,10 @@ export function utilityHelp(d: OverviewDto, utility: Utility): Explain {
 export function attentionHelp(d: OverviewDto): Explain {
   return {
     what: 'Số cảnh báo đang mở: những chỗ hệ thống thấy khác thường và đề nghị kiểm tra.',
-    source: `Kết quả của các luật kiểm tra chạy trên chỉ số nước từng căn và đồng hồ tổng của tòa, ${SIM}.`,
+    source: sourceLine(
+      d.meta.flags_open,
+      'Kết quả của các luật kiểm tra chạy trên chỉ số nước từng căn và đồng hồ tổng của tòa',
+    ),
     calc: 'Mỗi tháng hệ thống so số nước của từng căn với chính căn đó và với đồng hồ tổng. Chỗ nào vượt ngưỡng thì bật một cảnh báo và giữ ở trạng thái “đang mở” đến khi kỹ thuật kiểm tra xong.',
     read: `Cảnh báo chỉ có nghĩa “cần kiểm tra”, không phải kết luận rò rỉ hay gian lận. ${d.flags_open === 0 ? 'Hiện không có cảnh báo nào.' : ''}`.trim(),
     shows: 'Danh sách việc nên làm trước. Bảng “Căn cần kiểm tra” bên dưới liệt kê từng căn.',
@@ -132,7 +193,10 @@ export function lossHelp(d: OverviewDto): Explain {
   const last = [...d.loss_series].reverse().find((p) => p.loss_pct != null);
   return {
     what: 'Phần nước đồng hồ tổng của tòa đã đo được nhưng cộng đồng hồ các căn lại không thấy.',
-    source: `Đồng hồ tổng của tòa và đồng hồ nước của từng căn, ghi cùng kỳ, ${SIM}.`,
+    source: sourceLine(
+      d.meta.loss_pct,
+      'Đồng hồ tổng của tòa và đồng hồ nước của từng căn, ghi cùng tháng',
+    ),
     calc: `(Đồng hồ tổng − tổng các căn) chia đồng hồ tổng, nhân 100.${
       last?.master_m3 != null && last.units_m3 != null && last.loss_pct != null
         ? ` Kỳ ${longPeriod(last.period_code)}: (${fmt1(last.master_m3)} − ${fmt1(last.units_m3)}) / ${fmt1(last.master_m3)} = ${fmt1(last.loss_pct)}%.`
@@ -140,6 +204,16 @@ export function lossHelp(d: OverviewDto): Explain {
     }`,
     read: 'Trong dữ liệu giả lập này, mức nền khoảng 7–8% (ống cũ, súc xả). Trên 20% là mức cần kiểm tra. Số âm nghĩa là cộng các căn lại cao hơn đồng hồ tổng: không thể có thật, nên thường là có căn bị ghi nhầm chỉ số (ví dụ thừa một số 0).',
     shows: 'Nước chảy mất ở đường ống chung (rò rỉ, đấu nối trái phép) hoặc đồng hồ bị đọc sai.',
+  };
+}
+
+export function ticketTrendHelp(d: OverviewDto): Explain {
+  return {
+    what: 'Mỗi tháng cư dân gửi bao nhiêu phiếu phản ánh mới và Ban quản lý đóng được bao nhiêu phiếu.',
+    source: sourceLine(d.meta.ticket_trend, 'Danh sách phiếu phản ánh và yêu cầu sửa chữa'),
+    calc: 'Đếm phiếu có ngày tạo nằm trong tháng (phiếu mới) và phiếu có ngày đóng nằm trong tháng (phiếu đã đóng), cho 12 tháng gần nhất.',
+    read: 'Đường “phiếu đã đóng” nằm dưới đường “phiếu mới” nhiều tháng liền nghĩa là phiếu đang dồn lại chưa xử lý kịp.',
+    shows: 'Khối lượng phản ánh và tốc độ xử lý của Ban quản lý theo thời gian.',
   };
 }
 

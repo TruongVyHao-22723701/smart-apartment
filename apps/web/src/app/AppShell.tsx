@@ -158,8 +158,15 @@ function menuFor(
           ? [{ to: '/analytics', label: 'Tổng quan vận hành' }]
           : []),
         ...(code === 'RESIDENT' ? [{ to: '/my-usage', label: 'Điện nước của tôi' }] : []),
-        ...(code === 'ACCOUNTANT' ? [{ to: '/analytics', label: 'Tổng quan vận hành' }] : []),
-        ...(is(role, 'BQL_HEAD', 'BQT_REP', 'ACCOUNTANT', 'TECH', 'RESIDENT')
+        ...(is(role, 'ACCOUNTANT', 'ADMIN_CSKH')
+          ? [
+              {
+                to: '/analytics',
+                label: code === 'ADMIN_CSKH' ? 'Phản ánh theo tháng' : 'Tổng quan vận hành',
+              },
+            ]
+          : []),
+        ...(is(role, 'BQL_HEAD', 'BQT_REP', 'ACCOUNTANT', 'ADMIN_CSKH', 'TECH', 'RESIDENT')
           ? [{ to: '/analytics/guide', label: 'Cách đọc các số liệu' }]
           : []),
       ],

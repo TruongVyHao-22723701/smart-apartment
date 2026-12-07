@@ -17,8 +17,6 @@ import {
   fmt2,
   longPeriod,
   monthText,
-  previousPeriod,
-  yearRef,
   rateChangeLine,
   shortPeriod,
 } from './format';
@@ -28,6 +26,9 @@ import {
   collectionHelp,
   debtHelp,
   heatmapHelp,
+  prevRef,
+  ticketTrendHelp,
+  yearRefOf,
   lossHelp,
   occupancyHelp,
   overdueHelp,
@@ -58,7 +59,7 @@ import type { AnomalyRowDto, OverviewDto, Utility } from './types';
 import { useLoad } from './useLoad';
 
 /** Roles that open this page. `FULL` also read the per-flat sections and the anomaly table. */
-const READ_ROLES = ['BQL_HEAD', 'BQT_REP', 'ACCOUNTANT'];
+const READ_ROLES = ['BQL_HEAD', 'BQT_REP', 'ACCOUNTANT', 'ADMIN_CSKH'];
 const FULL_ROLES = ['BQL_HEAD', 'ACCOUNTANT'];
 const vnd = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
 const millions = (v: number) =>
@@ -92,6 +93,9 @@ export function AnalyticsPage() {
   const full = roles.some((r) => FULL_ROLES.includes(r));
   const canAct = roles.includes('BQL_HEAD');
   const accountant = roles.includes('ACCOUNTANT') && !roles.includes('BQL_HEAD');
+  const cskh =
+    roles.includes('ADMIN_CSKH') &&
+    !roles.some((r) => r !== 'ADMIN_CSKH' && READ_ROLES.includes(r));
   const api = useApi();
   const a = useMemo(() => analytics(api), [api]);
   const { buildings, failed } = useBuildings(api, allowed);
@@ -131,7 +135,9 @@ export function AnalyticsPage() {
   if (!allowed)
     return (
       <main className="mx-auto max-w-3xl p-4 lg:p-8">
-        <p role="alert">Trang này dành cho Trưởng BQL, Kế toán và đại diện Ban quản trị.</p>
+        <p role="alert">
+          Trang này dành cho Trưởng BQL, Kế toán, Chăm sóc khách hàng và đại diện Ban quản trị.
+        </p>
       </main>
     );
 
@@ -141,9 +147,11 @@ export function AnalyticsPage() {
       <header className="space-y-3">
         <h1 className="text-4xl">Tổng quan vận hành</h1>
         <p className="text-muted">
-          {accountant
-            ? 'Tiền thu, tiền còn nợ và điện nước của tòa tháng này so với các tháng trước.'
-            : 'Điện nước tháng này so với các tháng trước, căn nào cần kiểm tra và việc nên làm trước.'}
+          {cskh
+            ? 'Phiếu phản ánh của cư dân: bao nhiêu phiếu mới, bao nhiêu đã đóng và bao nhiêu đang quá hạn.'
+            : accountant
+              ? 'Tiền thu, tiền còn nợ và điện nước của tòa tháng này so với các tháng trước.'
+              : 'Điện nước tháng này so với các tháng trước, căn nào cần kiểm tra và việc nên làm trước.'}
           {!canAct && ' Bạn xem ở chế độ chỉ đọc.'}
         </p>
         <DataNotice provisional={d?.is_provisional} />
@@ -162,7 +170,12 @@ export function AnalyticsPage() {
               </option>
             ))}
           </SelectField>
-          <PeriodSelect api={a} buildingId={buildingId} value={period} onChange={setPeriod} />
+          <PeriodSelect
+            codes={d?.periods ?? []}
+            provisional={d?.provisional_periods ?? []}
+            value={period}
+            onChange={setPeriod}
+          />
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <ExplainAllToggle root={root} />
@@ -185,8 +198,9 @@ export function AnalyticsPage() {
                   insights={buildInsights(d, an.data?.items ?? [], { financeFirst: accountant })}
                   period={d.period_code}
                 />
-                {accountant && <FinanceSection d={d} />}
+                {accountant && d.access.finance && <FinanceSection d={d} />}
                 <Kpis d={d} />
+                {d.access.tickets && <TicketTrendSection d={d} />}
               </>
             )}
           </DataRegion>
@@ -221,34 +235,30 @@ export function AnalyticsPage() {
   );
 }
 
-/** The months the series endpoint knows, newest first; '' = the latest locked one. */
+/** The months the overview knows, newest first; '' = the latest locked one. A month without a locked reading says so. */
 function PeriodSelect({
-  api,
-  buildingId,
+  codes,
+  provisional,
   value,
   onChange,
 }: {
-  api: AnalyticsApi;
-  buildingId: string;
+  codes: string[];
+  provisional: string[];
   value: string;
   onChange: (v: string) => void;
 }) {
-  const [codes, setCodes] = useState<string[]>([]);
+  // Keep the last list while a new month loads, so the select does not empty and refill.
+  const [known, setKnown] = useState<string[]>([]);
   useEffect(() => {
-    if (!buildingId) return;
-    const abort = new AbortController();
-    api
-      .series({ building_id: buildingId, utility: 'water' }, abort.signal)
-      .then((d) => !abort.signal.aborted && setCodes(d.items.map((i) => i.period_code).reverse()))
-      .catch(() => undefined);
-    return () => abort.abort();
-  }, [api, buildingId]);
+    if (codes.length > 0) setKnown([...codes].sort().reverse());
+  }, [codes]);
   return (
     <SelectField label="Tháng xem số liệu" value={value} onChange={(e) => onChange(e.target.value)}>
       <option value="">Tháng đã chốt mới nhất</option>
-      {codes.map((c) => (
+      {known.map((c) => (
         <option key={c} value={c}>
           Tháng {longPeriod(c)}
+          {provisional.includes(c) ? ' (tạm tính)' : ''}
         </option>
       ))}
     </SelectField>
@@ -305,107 +315,169 @@ function InsightsSection({ insights, period }: { insights: Insight[]; period: st
 // ---- cards ---------------------------------------------------------------------------------------
 
 function Kpis({ d }: { d: OverviewDto }) {
-  const prev = monthText(previousPeriod(d.period_code));
-  const year = yearRef(d.period_code);
+  const { operations, finance, tickets } = d.access;
+  const code = d.period_code;
+  const prev = prevRef(d.meta.water_mom_pct, code);
   const water = changeLine(d.water_mom_pct, prev);
-  const waterYear = changeLine(d.water_yoy_pct, year);
-  const elec = changeLine(d.elec_mom_pct, prev);
+  const waterYear = changeLine(d.water_yoy_pct, yearRefOf(d.meta.water_yoy_pct, code));
+  const elec = changeLine(d.elec_mom_pct, prevRef(d.meta.elec_mom_pct, code));
+  const colRef = prevRef(d.meta.collection_pct, code);
   const occ =
     d.occupancy_delta_pt == null
       ? null
-      : rateChangeLine(d.occupancy_pct, d.occupancy_delta_pt, prev);
-  const col = rateChangeLine(d.collection_pct, d.collection_delta_pt, prev);
+      : rateChangeLine(d.occupancy_pct, d.occupancy_delta_pt, prevRef(d.meta.occupancy_pct, code));
+  const col = rateChangeLine(d.collection_pct, d.collection_delta_pt, colRef);
   const overdue = d.tickets_overdue_delta;
+  // A card whose block the viewer may not read is left out, not shown empty.
+  const cards = [
+    operations && (
+      <StatCard
+        key="occ"
+        title="Tỷ lệ căn có người ở"
+        value={d.occupancy_pct == null ? '—' : fmt1(d.occupancy_pct)}
+        unit="%"
+        compare={occ ? [occ] : []}
+        note={occ ? null : 'Chưa có lịch sử nên chưa so với tháng trước.'}
+        explain={occupancyHelp(d)}
+      >
+        <Spark values={d.sparkline.occupancy} label="Tỷ lệ căn có người ở" />
+      </StatCard>
+    ),
+    finance && (
+      <StatCard
+        key="col"
+        title="Tỷ lệ tiền đã thu"
+        value={d.collection_pct == null ? '—' : fmt1(d.collection_pct)}
+        unit="%"
+        compare={d.collection_pct == null ? [] : [col]}
+        note={d.collection_pct == null ? 'Tháng này chưa có thông báo phí.' : null}
+        explain={collectionHelp(d)}
+      >
+        <Spark values={d.sparkline.collection} label="Tỷ lệ tiền đã thu" />
+      </StatCard>
+    ),
+    finance && (
+      <StatCard
+        key="debt"
+        title="Tổng tiền còn nợ"
+        value={d.debt_total_vnd == null ? '—' : millions(d.debt_total_vnd)}
+        unit="triệu đồng"
+        note="Tính đến hôm nay, không đổi theo tháng chọn."
+        explain={debtHelp(d)}
+      >
+        {d.debt_aging && <DebtList aging={d.debt_aging} />}
+      </StatCard>
+    ),
+    tickets && (
+      <StatCard
+        key="overdue"
+        title="Phiếu quá hạn xử lý"
+        value={fmt0(d.tickets_overdue)}
+        unit="phiếu"
+        compare={
+          overdue == null
+            ? []
+            : [
+                {
+                  arrow: overdue > 0 ? '▲' : overdue < 0 ? '▼' : '→',
+                  text:
+                    overdue === 0
+                      ? `Không đổi so với ${prev}`
+                      : `${overdue > 0 ? 'Tăng' : 'Giảm'} ${Math.abs(overdue)} phiếu so với ${prev}`,
+                },
+              ]
+        }
+        note={overdue == null ? 'Chưa có lịch sử phiếu nên chưa so với tháng trước.' : null}
+        explain={overdueHelp(d)}
+      />
+    ),
+    operations && (
+      <StatCard
+        key="water"
+        title="Nước cả tòa dùng"
+        value={d.water_m3 == null ? '—' : fmt0(d.water_m3)}
+        unit="m³"
+        compare={[water, waterYear]}
+        explain={utilityHelp(d, 'water')}
+      >
+        <Spark values={d.sparkline.water} label="Nước cả tòa dùng" />
+      </StatCard>
+    ),
+    operations && (
+      <StatCard
+        key="elec"
+        title="Điện cả tòa dùng (mô phỏng)"
+        value={d.elec_kwh == null ? '—' : fmt0(d.elec_kwh)}
+        unit="kWh"
+        compare={[elec]}
+        explain={utilityHelp(d, 'elec')}
+      >
+        <Spark values={d.sparkline.elec} label="Điện cả tòa dùng" />
+      </StatCard>
+    ),
+    operations && (
+      <StatCard
+        key="flags"
+        title="Cảnh báo đang mở"
+        value={fmt0(d.flags_open)}
+        unit="cảnh báo"
+        href="#bat-thuong"
+        note={<LossNote pct={d.loss_pct} />}
+        explain={attentionHelp(d)}
+      />
+    ),
+  ].filter(Boolean);
   return (
     <section id="chi-so-chinh" aria-labelledby="kpi-h" className="scroll-mt-4 space-y-3">
       <h2 id="kpi-h" className="text-2xl">
-        Số liệu chính · {monthText(d.period_code)}
+        Số liệu chính · {monthText(code)}
       </h2>
       <ul
-        aria-label="Bảy số liệu chính"
+        aria-label={cards.length === 7 ? 'Bảy số liệu chính' : 'Số liệu chính'}
         className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
       >
-        <StatCard
-          title="Tỷ lệ căn có người ở"
-          value={d.occupancy_pct == null ? '—' : fmt1(d.occupancy_pct)}
-          unit="%"
-          compare={occ ? [occ] : []}
-          note={occ ? null : 'Chưa có lịch sử nên chưa so với tháng trước.'}
-          explain={occupancyHelp(d)}
-        >
-          <Spark values={d.sparkline.occupancy} label="Tỷ lệ căn có người ở" />
-        </StatCard>
-        <StatCard
-          title="Tỷ lệ tiền đã thu"
-          value={d.collection_pct == null ? '—' : fmt1(d.collection_pct)}
-          unit="%"
-          compare={d.collection_pct == null ? [] : [col]}
-          note={
-            d.collection_pct == null
-              ? 'Bạn không có quyền xem số tiền, hoặc kỳ này chưa có thông báo phí.'
-              : null
-          }
-          explain={collectionHelp(d)}
-        >
-          <Spark values={d.sparkline.collection} label="Tỷ lệ tiền đã thu" />
-        </StatCard>
-        <StatCard
-          title="Tổng tiền còn nợ"
-          value={d.debt_total_vnd == null ? '—' : millions(d.debt_total_vnd)}
-          unit="triệu đồng"
-          note="Tính đến hôm nay, không đổi theo tháng chọn."
-          explain={debtHelp()}
-        >
-          {d.debt_aging && <DebtList aging={d.debt_aging} />}
-        </StatCard>
-        <StatCard
-          title="Phiếu quá hạn xử lý"
-          value={fmt0(d.tickets_overdue)}
-          unit="phiếu"
-          compare={
-            overdue == null
-              ? []
-              : [
-                  {
-                    arrow: overdue > 0 ? '▲' : overdue < 0 ? '▼' : '→',
-                    text:
-                      overdue === 0
-                        ? `Không đổi so với ${prev}`
-                        : `${overdue > 0 ? 'Tăng' : 'Giảm'} ${Math.abs(overdue)} phiếu so với ${prev}`,
-                  },
-                ]
-          }
-          note={overdue == null ? 'Chưa có lịch sử phiếu nên chưa so với tháng trước.' : null}
-          explain={overdueHelp()}
-        />
-        <StatCard
-          title="Nước cả tòa dùng"
-          value={d.water_m3 == null ? '—' : fmt0(d.water_m3)}
-          unit="m³"
-          compare={[water, waterYear]}
-          explain={utilityHelp(d, 'water')}
-        >
-          <Spark values={d.sparkline.water} label="Nước cả tòa dùng" />
-        </StatCard>
-        <StatCard
-          title="Điện cả tòa dùng (mô phỏng)"
-          value={d.elec_kwh == null ? '—' : fmt0(d.elec_kwh)}
-          unit="kWh"
-          compare={[elec]}
-          explain={utilityHelp(d, 'elec')}
-        >
-          <Spark values={d.sparkline.elec} label="Điện cả tòa dùng" />
-        </StatCard>
-        <StatCard
-          title="Cảnh báo đang mở"
-          value={fmt0(d.flags_open)}
-          unit="cảnh báo"
-          href="#bat-thuong"
-          note={<LossNote pct={d.loss_pct} />}
-          explain={attentionHelp(d)}
-        />
+        {cards}
       </ul>
     </section>
+  );
+}
+
+/** Phiếu mới và phiếu đã đóng theo tháng: the one block the customer-care role reads. */
+function TicketTrendSection({ d }: { d: OverviewDto }) {
+  const rows = d.ticket_trend;
+  if (rows.length < 2) return null;
+  const now = rows.find((p) => p.period_code === d.period_code) ?? rows[rows.length - 1]!;
+  const behind = rows.filter((p) => p.closed < p.created).length;
+  return (
+    <Panel
+      id="xu-huong-phan-anh"
+      title="Phiếu phản ánh mỗi tháng"
+      lead="Đường liền là phiếu mới cư dân gửi; nét đứt là phiếu Ban quản lý đã đóng trong tháng."
+      reading={`${monthText(now.period_code).replace(/^./, (c) => c.toUpperCase())} có ${fmt0(now.created)} phiếu mới và ${fmt0(now.closed)} phiếu đã đóng. Trong ${rows.length} tháng, có ${behind} tháng đóng ít phiếu hơn số phiếu mới.`}
+      explain={ticketTrendHelp(d)}
+    >
+      <LineChart
+        ariaLabel={`Phiếu phản ánh mới và đã đóng, ${rows.length} tháng gần nhất`}
+        unit="phiếu"
+        labels={rows.map((p) => shortPeriod(p.period_code))}
+        series={[
+          {
+            id: 'created',
+            label: 'Phiếu mới',
+            values: rows.map((p) => p.created),
+            tone: 'ink',
+            style: 'solid',
+          },
+          {
+            id: 'closed',
+            label: 'Phiếu đã đóng',
+            values: rows.map((p) => p.closed),
+            tone: 'info',
+            style: 'dashed',
+          },
+        ]}
+      />
+    </Panel>
   );
 }
 

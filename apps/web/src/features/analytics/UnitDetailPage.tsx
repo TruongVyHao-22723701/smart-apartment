@@ -103,7 +103,7 @@ export function UnitDetailPage() {
           Về tổng quan vận hành
         </Link>
         <h1 className="text-4xl">Căn {p?.unit_code ?? ''}</h1>
-        <DataNotice />
+        <DataNotice provisional={data?.is_provisional} />
         {p && (
           <p className="text-muted">
             Tòa {p.building_code} · tầng {p.floor} · {unitTypeText(p.unit_type)} · {fmt1(p.area_m2)}{' '}
