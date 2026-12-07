@@ -60,18 +60,27 @@ function snapshot(): Snapshot {
 }
 
 type Rows = Record<string, unknown[]>;
-/** A query builder that ignores every filter and answers `execute()` with the rows of the view. */
+/** A query builder that answers `execute()` with the rows of the view, honouring only `where('building_id', 'in', ids)`. */
 function fakeDb(rows: Rows) {
-  const chain = (name: string): unknown =>
+  const chain = (name: string, ids?: string[]): unknown =>
     new Proxy(
       {},
       {
-        get: (_t, prop) =>
-          prop === 'execute'
-            ? async () => rows[name] ?? []
-            : prop === 'executeTakeFirst'
-              ? async () => (rows[name] ?? [])[0]
-              : () => chain(name),
+        get: (_t, prop) => {
+          const inScope = () =>
+            (rows[name] ?? []).filter(
+              (r) =>
+                ids === undefined ||
+                !('building_id' in (r as object)) ||
+                ids.includes(String((r as { building_id: unknown }).building_id)),
+            );
+          if (prop === 'execute') return async () => inScope();
+          if (prop === 'executeTakeFirst') return async () => inScope()[0];
+          if (prop === 'where')
+            return (col: string, op: string, v: unknown) =>
+              chain(name, col === 'building_id' && op === 'in' ? (v as string[]) : ids);
+          return () => chain(name, ids);
+        },
       },
     );
   return { selectFrom: (name: string) => chain(name) };
@@ -83,7 +92,7 @@ const all: Scope = { kind: 'all' };
 const none: Scope = { kind: 'none' };
 const buildings = (...ids: string[]): Scope => ({ kind: 'buildings', ids });
 
-function make(scopes: Record<string, Scope>, rows: Rows = {}) {
+function make(scopes: Record<string, Scope>, rows: Rows = {}, byCategory = BY_CATEGORY) {
   const policy = {
     scopeFor: vi.fn(async (_a: unknown, action: string) => scopes[action] ?? none),
     authorizeAction: vi.fn(async () => {
@@ -99,7 +108,12 @@ function make(scopes: Record<string, Scope>, rows: Rows = {}) {
     data as never,
     clock as never,
     {} as never,
-    {} as never,
+    {
+      // Like the real reader: only the buildings and months asked for.
+      createdByCategoryMonth: vi.fn(async (ids: string[], months: string[]) =>
+        byCategory.filter((r) => ids.includes(r.buildingId) && months.includes(r.month)),
+      ),
+    } as never,
     {} as never,
     {} as never,
   );
@@ -139,13 +153,21 @@ const RECEIVABLES = [
   },
 ];
 const TICKETS = [
-  { due_at: new Date('2026-12-01T00:00:00Z') },
-  { due_at: new Date('2026-12-20T00:00:00Z') },
+  { building_id: '1', due_at: new Date('2026-12-01T00:00:00Z') },
+  { building_id: '1', due_at: new Date('2026-12-20T00:00:00Z') },
+  { building_id: '2', due_at: new Date('2026-12-02T00:00:00Z') },
 ];
 const MONTHS = [
-  { month_code: '2026-10', event: 'created', n: '4' },
-  { month_code: '2026-10', event: 'closed', n: '3' },
-  { month_code: '2026-11', event: 'created', n: '2' },
+  { building_id: '1', month_code: '2026-10', event: 'created', n: '4' },
+  { building_id: '1', month_code: '2026-10', event: 'closed', n: '3' },
+  { building_id: '1', month_code: '2026-11', event: 'created', n: '2' },
+  { building_id: '2', month_code: '2026-10', event: 'created', n: '1' },
+];
+const BY_CATEGORY = [
+  { buildingId: '1', category: 'water', month: '2026-10', n: 3 },
+  { buildingId: '1', category: 'water', month: '2026-09', n: 1 },
+  { buildingId: '1', category: 'noise', month: '2026-10', n: 1 },
+  { buildingId: '2', category: 'noise', month: '2026-09', n: 2 },
 ];
 const ROWS: Rows = {
   v_analytics_receivable_period: RECEIVABLES,
@@ -297,6 +319,42 @@ describe('GET /analytics/overview: roles', () => {
     expect(o.meta.tickets_overdue).not.toBeNull();
     expect(o.sparkline.water?.every((v) => v === null)).toBe(true);
     expect(m.policy.authorizeAction).not.toHaveBeenCalled();
+  });
+  it('UX-6: the CSKH sees tickets by building and by category, inside their building only', async () => {
+    const o = await make({ 'ticket.read': buildings('1') }, ROWS).svc.overview(actor, {});
+    expect(o.ticket_by_building).toEqual([
+      { building_id: '1', building_code: 'A', created: 4, closed: 3, overdue: 1 },
+    ]);
+    // 2026-10 against 2026-09, building 1 only (building 2 filed 2 noise tickets in 2026-09).
+    expect(o.ticket_by_category).toEqual([
+      { category: 'water', created: 3, created_prev: 1 },
+      { category: 'noise', created: 1, created_prev: 0 },
+    ]);
+  });
+  it('UX-6: with every building the one with the most late tickets comes first', async () => {
+    const o = await make({ 'ticket.read': all }, ROWS).svc.overview(actor, {});
+    expect(o.ticket_by_building.map((b) => [b.building_code, b.overdue])).toEqual([
+      ['A', 1],
+      ['B', 1],
+    ]);
+    expect(o.ticket_by_building[1]).toMatchObject({ building_id: '2', created: 1, closed: 0 });
+    expect(o.ticket_by_category.find((c) => c.category === 'noise')).toEqual({
+      category: 'noise',
+      created: 1,
+      created_prev: 2,
+    });
+  });
+  it('UX-6: no ticket permission, no ticket figures (the technician) and none of the category reader runs', async () => {
+    const m = make({ 'anomaly_flag.read': buildings('1') }, ROWS);
+    const o = await m.svc.overview(actor, {});
+    expect(o.ticket_by_building).toEqual([]);
+    expect(o.ticket_by_category).toEqual([]);
+  });
+  it('UX-6: counts only (no ticket text, unit or person) in the new blocks', async () => {
+    const o = await make({ 'ticket.read': all }, ROWS).svc.overview(actor, {});
+    const text = JSON.stringify([o.ticket_by_building, o.ticket_by_category]);
+    for (const u of UNITS) expect(text).not.toContain(u.code);
+    expect(text).not.toMatch(/unit|description|reporter/);
   });
   it('the CSKH of building A gets 404 for building B, as for a missing one', async () => {
     const m = make({ 'ticket.read': buildings('1') }, ROWS);

@@ -5,7 +5,7 @@
 import type { ShellRole } from '../../app/roles';
 import { formatVnd } from '../../ui';
 import type { createSessionApi } from '../auth/session-api';
-import { CATEGORY_LABEL, STATUS_LABEL, type TicketStatus } from '../tkt/labels';
+import { STATUS_LABEL, type TicketStatus } from '../tkt/labels';
 
 export type Client = ReturnType<typeof createSessionApi>['client'];
 
@@ -159,34 +159,6 @@ const debtChart: Chart = {
   },
 };
 
-const monthReport = async (client: Client, signal: AbortSignal) => {
-  const { data } = await client.GET('/reports/tickets', {
-    params: { query: { period: 'month' } },
-    signal,
-  });
-  return need(data);
-};
-
-const statusChart: Chart = {
-  title: 'Phản ánh theo trạng thái',
-  to: '/reports',
-  empty: 'Chưa có phản ánh nào.',
-  load: async (client, signal) =>
-    (await monthReport(client, signal)).by_status.map((r) =>
-      bar(STATUS_LABEL[r.key as TicketStatus] ?? r.key, r.count),
-    ),
-};
-
-const categoryChart: Chart = {
-  title: 'Phản ánh trong tháng theo loại',
-  to: '/reports',
-  empty: 'Tháng này chưa có phản ánh nào.',
-  load: async (client, signal) =>
-    (await monthReport(client, signal)).by_category.map((r) =>
-      bar(r.key === '-' ? 'Chưa phân loại' : (CATEGORY_LABEL[r.key] ?? r.key), r.count),
-    ),
-};
-
 const openAnomalies: Tile = {
   label: 'Cảnh báo nước bất thường đang mở',
   to: '/anomalies',
@@ -330,7 +302,15 @@ const summaryTile = (label: string, name: 'overdue-tickets' | 'overdue-maintenan
 
 type Code = ShellRole['code'];
 
-export const DASHBOARDS: Record<Code, { tiles: Tile[]; charts: Chart[] }> = {
+export const DASHBOARDS: Record<
+  Code,
+  {
+    tiles: Tile[];
+    charts: Chart[];
+    /** Points to `/analytics` (UX-7, D5): the one place for the building-wide charts. */
+    overview?: boolean;
+  }
+> = {
   RESIDENT: {
     tiles: [
       {
@@ -461,7 +441,8 @@ export const DASHBOARDS: Record<Code, { tiles: Tile[]; charts: Chart[] }> = {
       openAnomalies,
       unreadAlerts,
     ],
-    charts: [{ ...statusChart, to: '/tickets' }, { ...categoryChart, to: '/tickets' }, debtChart],
+    charts: [],
+    overview: true,
   },
   BQT_REP: {
     tiles: [
@@ -618,6 +599,6 @@ export const DASHBOARDS: Record<Code, { tiles: Tile[]; charts: Chart[] }> = {
       summaryTile('Phản ánh quá hạn', 'overdue-tickets'),
       unreadAlerts,
     ],
-    charts: [statusChart, categoryChart],
+    charts: [],
   },
 };

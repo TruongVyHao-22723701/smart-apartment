@@ -11,7 +11,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/app.setup';
 import { type AuthConfig, hashPassword } from '../../src/auth';
-import { Clock, FixedClock } from '../../src/platform';
+import { Clock, FixedClock, JobWorker } from '../../src/platform';
 import { appUrl, hasDb, ownerUrl } from '../db/db-urls';
 import { insertPerson } from '../fixtures/person';
 
@@ -397,5 +397,107 @@ describe.skipIf(!hasDb || !adminUrl)('A3 anomaly flags (S18-1)', { timeout: 90_0
     expect(sum.body.detail).toBe('summary');
     expect(sum.body.columns).not.toContain('period_code');
     await get(guard, '/reports/water-loss').expect(403);
+  });
+
+  describe('automatic run after the lock is approved (DATA-2)', () => {
+    let project: string;
+    let unitU2: string;
+    let meterU2: string;
+    const lockJob = async (periodId: string) =>
+      (
+        await owner.query(
+          "select status, result from job_queue where dedupe_key = $1 and kind = 'ai.a3_period'",
+          [`ai.a3_period:${periodId}`],
+        )
+      ).rows;
+    const newPeriod = async (code: string, start: string, cutoff: string) =>
+      String(
+        (
+          await owner.query(
+            "insert into billing_period(project_id,code,cutoff_date,period_start,kind) values ($1,$2,$3,$4,'regular') returning id",
+            [project, code, cutoff, start],
+          )
+        ).rows[0].id,
+      );
+    const lockThroughApi = async (periodId: string) => {
+      await post(techA, `/billing-periods/${periodId}/lock-readings`).expect(200);
+      const done = await post(headA, `/billing-periods/${periodId}/lock-readings/approve`).expect(
+        200,
+      );
+      expect(done.body.readings_state).toBe('locked');
+    };
+    const worker = () => app.get(JobWorker);
+
+    beforeAll(async () => {
+      project = String(
+        (await owner.query('select project_id from billing_period limit 1')).rows[0].project_id,
+      );
+      unitU2 = String(
+        (await owner.query("select id from unit where building_id=$1 and code='U2'", [bldA]))
+          .rows[0].id,
+      );
+      meterU2 = String(
+        (await owner.query('select id from meter where unit_id=$1', [unitU2])).rows[0].id,
+      );
+    });
+
+    it('Kill Switch on: the lock still commits, the job ends without running A3 and is logged', async () => {
+      const before = await flagCount();
+      const refused = () =>
+        owner
+          .query(
+            "select count(*)::int n from ai_usage_log where feature='a3' and status='refused_kill_switch'",
+          )
+          .then((r) => r.rows[0].n as number);
+      const usageBefore = await refused();
+      await control('kill_switch', 'on');
+      const p9 = await newPeriod('2026-09', '2026-08-26', '2026-09-25');
+      await lockThroughApi(p9);
+      expect(await lockJob(p9)).toEqual([expect.objectContaining({ status: 'queued' })]);
+      expect(await worker().runOnce()).toBeGreaterThanOrEqual(1);
+      const [job] = await lockJob(p9);
+      expect(job).toMatchObject({ status: 'done', result: { skipped_kill_switch: 1 } });
+      expect(await flagCount()).toBe(before);
+      expect(await refused()).toBe(usageBefore + 1);
+      const skipped = await owner.query(
+        "select actor_user_id, reason from audit_log where action='ai.a3_auto_skipped' and after_data->>'period_id'=$1",
+        [p9],
+      );
+      expect(skipped.rows).toEqual([{ actor_user_id: null, reason: 'kill_switch' }]);
+      await control('kill_switch', 'off');
+    });
+
+    it('approving the lock creates the flags without anyone pressing Run; a re-run adds none', async () => {
+      const p10 = await newPeriod('2026-10', '2026-09-26', '2026-10-25');
+      await owner.query(
+        "insert into meter_reading(meter_id,period_id,building_id,unit_id,value_m3_x1000,consumption_m3_x1000,measured_on,source,recorded_by) values ($1,$2,$3,$4,50000,50000,'2026-10-25','simulated',$5)",
+        [meterU2, p10, bldA, unitU2, sysadmin.userId],
+      );
+      const before = await flagCount(bldA);
+      await lockThroughApi(p10);
+      expect(await flagCount(bldA)).toBe(before); // nothing runs inside the lock transaction
+      expect(await worker().runOnce()).toBeGreaterThanOrEqual(1);
+      const [job] = await lockJob(p10);
+      expect(job.status).toBe('done');
+      expect(job.result.flags_created).toBeGreaterThanOrEqual(1);
+      const jumps = await owner.query(
+        "select unit_id, params_snapshot from anomaly_flag where building_id=$1 and rule_code='jump' and params_snapshot->>'period_code'='2026-10'",
+        [bldA],
+      );
+      expect(jumps.rows).toHaveLength(1);
+      expect(String(jumps.rows[0].unit_id)).toBe(unitU2);
+      expect(jumps.rows[0].params_snapshot.thresholds.jumpFactor).toBe(3); // same thresholds as a manual run
+      const afterJob = await flagCount();
+      const again = await run({ period_code: '2026-10' }).expect(200);
+      expect(again.body.flags_created).toBe(0); // manual run on the same period: no duplicate
+      expect(await flagCount()).toBe(afterJob);
+      expect(await worker().runOnce()).toBe(0); // the job is not queued twice
+      const audit = await owner.query(
+        "select actor_user_id, after_data from audit_log where action='ai.a3_run' and after_data->>'trigger'='period_lock'",
+      );
+      expect(audit.rows).toHaveLength(1);
+      expect(audit.rows[0].actor_user_id).toBeNull();
+      expect(audit.rows[0].after_data.period_code).toBe('2026-10');
+    });
   });
 });

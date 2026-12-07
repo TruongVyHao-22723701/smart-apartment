@@ -136,7 +136,7 @@ function ChartCard({ client, chart }: { client: Client; chart: Chart }) {
 
 /** Remount with `key={role}` so a role switch never shows the previous role's figures. */
 export function Dashboard({ client, role }: { client: Client; role: ShellRole['code'] }) {
-  const { tiles, charts } = DASHBOARDS[role];
+  const { tiles, charts, overview } = DASHBOARDS[role];
   return (
     <section aria-labelledby="overview-h" className="space-y-4">
       <h2 id="overview-h" className="text-2xl">
@@ -149,6 +149,17 @@ export function Dashboard({ client, role }: { client: Client; role: ShellRole['c
           </li>
         ))}
       </ul>
+      {overview && (
+        <p className="rounded-control border border-line bg-surface p-4">
+          Biểu đồ và xu hướng của tòa nhà nằm ở một nơi:{' '}
+          <Link
+            to="/analytics"
+            className="inline-block min-h-12 py-3 font-semibold text-accent-strong underline underline-offset-4"
+          >
+            Xem Tổng quan vận hành →
+          </Link>
+        </p>
+      )}
       {charts.length > 0 && (
         <div className="grid gap-3 lg:grid-cols-2">
           {charts.map((chart) => (

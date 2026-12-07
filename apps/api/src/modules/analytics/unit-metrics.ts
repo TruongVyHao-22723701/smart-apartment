@@ -1,7 +1,9 @@
 import type { Utility } from './analytics.dto';
 import {
   householdGroup,
+  median,
   peerGroup,
+  round,
   type PeerResult,
   u2,
   u3,
@@ -57,6 +59,30 @@ export function unitMetrics(
     u6: utility === 'water' ? u6(c, u.household) : u6(c, u.areaM2),
     peer,
   };
+}
+
+/**
+ * K1: intensity (U6) of every unit in the peer group, sorted ascending and stripped of ids. A unit with no divisor
+ * (nobody living there, no area) has no intensity and is left out. `null` when there is no peer group or nothing is left.
+ */
+export function peerStrip(
+  snap: Snapshot,
+  utility: Utility,
+  peer: PeerResult | null,
+  self: number | null,
+): { values: number[]; median: number; self: number | null } | null {
+  if (peer === null) return null;
+  const values = peer.ids
+    .map((id, i) => {
+      const u = snap.byId.get(id);
+      return u === undefined
+        ? null
+        : u6(peer.values[i] ?? null, utility === 'water' ? u.household : u.areaM2);
+    })
+    .filter((v): v is number => v !== null)
+    .sort((a, b) => a - b);
+  const mid = median(values);
+  return mid === null ? null : { values, median: round(mid, 2), self };
 }
 
 /** The household group label of the peer set, or null when it was dropped because the group was small. */
