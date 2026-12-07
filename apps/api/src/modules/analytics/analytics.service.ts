@@ -14,6 +14,9 @@ import type {
   FlagTicketDto,
   HeatmapDto,
   OverviewDto,
+  PeerStripDto,
+  TicketBuildingDto,
+  TicketCategoryDto,
   UnitDetailDto,
   Utility,
 } from './analytics.dto';
@@ -26,7 +29,7 @@ import type {
 } from './analytics.dto';
 import { fmt1, peerGroupText } from './explain';
 import { band, peerOutlier, round, shiftPeriod, vacantUsage, windowStats } from './metrics';
-import { peerHousehold, unitMetrics } from './unit-metrics';
+import { peerHousehold, peerStrip, unitMetrics } from './unit-metrics';
 
 /** Same reader set as the A3 flags (BQL_HEAD, ACCOUNTANT, TECH): no new grant. */
 const READ = ANOMALY_FLAG_READ;
@@ -211,26 +214,56 @@ export class AnalyticsService {
 
       let overdue: number | null = null;
       let trend: TicketTrendPointDto[] = [];
+      let byBuilding: TicketBuildingDto[] = [];
+      let byCategory: TicketCategoryDto[] = [];
       const from12 = Math.max(0, k - 11);
       const codes12 = snap.periods.slice(from12, k + 1);
       if (tk.length > 0) {
         const open = await tx.db
           .selectFrom('v_report_ticket_open')
-          .select(['due_at'])
+          .select(['building_id', 'due_at'])
           .where('building_id', 'in', tk)
           .execute();
         const now = this.clock.now().getTime();
-        overdue = open.filter((t) => t.due_at !== null && t.due_at.getTime() < now).length;
+        const late = open.filter((t) => t.due_at !== null && t.due_at.getTime() < now);
+        overdue = late.length;
         const months = await tx.db
           .selectFrom('v_analytics_ticket_month')
-          .select(['month_code', 'event', 'n'])
+          .select(['building_id', 'month_code', 'event', 'n'])
           .where('building_id', 'in', tk)
           .where('month_code', 'in', codes12)
           .execute();
-        const at = (m: string, e: string) =>
+        const at = (m: string, e: string, b?: string) =>
           months
-            .filter((x) => x.month_code === m && x.event === e)
+            .filter(
+              (x) =>
+                x.month_code === m &&
+                x.event === e &&
+                (b === undefined || String(x.building_id) === b),
+            )
             .reduce((t, x) => t + Number(x.n), 0);
+        // UX-6: which building has the late tickets (as of today) and what it filed and closed this month.
+        const bcode = (b: string) => snap.units.find((u) => u.buildingId === b)?.buildingCode ?? b;
+        byBuilding = tk
+          .map((b) => ({
+            building_id: b,
+            building_code: bcode(b),
+            created: at(code, 'created', b),
+            closed: at(code, 'closed', b),
+            overdue: late.filter((t) => String(t.building_id) === b).length,
+          }))
+          .sort((x, y) => y.overdue - x.overdue || x.building_code.localeCompare(y.building_code));
+        const before = shiftPeriod(code, -1);
+        const cats = new Map<string, TicketCategoryDto>();
+        for (const r of await this.board.createdByCategoryMonth(tk, [code, before])) {
+          const row = cats.get(r.category) ?? { category: r.category, created: 0, created_prev: 0 };
+          if (r.month === code) row.created += r.n;
+          else row.created_prev += r.n;
+          cats.set(r.category, row);
+        }
+        byCategory = [...cats.values()].sort(
+          (x, y) => y.created - x.created || y.created_prev - x.created_prev,
+        );
         trend = codes12.map((m) => ({
           period_code: m,
           created: at(m, 'created'),
@@ -376,6 +409,8 @@ export class AnalyticsService {
         tickets_overdue: overdue,
         tickets_overdue_delta: null,
         ticket_trend: trend,
+        ticket_by_building: byBuilding,
+        ticket_by_category: byCategory,
         water_m3: opsMeta ? r2(water[k] ?? null) : null,
         water_mom_pct: opsMeta ? like('water', k, prevIdx) : null,
         water_yoy_pct: opsMeta ? like('water', k, yoyIdx) : null,
@@ -647,6 +682,7 @@ export class AnalyticsService {
         u5b: m.u5b,
         u6: m.u6,
         peer_group: peerGroupText(u.unitType, peerHousehold(snap, unitId, m.peer)),
+        peer_strip: this.stripOf(snap, utility, m.peer, m.u6),
         window_mean: r2(w?.mean ?? null),
         window_sd: r2(w?.sd ?? null),
         z,
@@ -662,6 +698,19 @@ export class AnalyticsService {
         open_ticket_id: (await this.board.openForUnitWithPrefix(unitId, TICKET_PREFIX)) ?? null,
       };
     });
+  }
+
+  /** K1: numbers only (AC-07, D-022). Fewer than 2 values is no strip: a lone dot compares with nothing. */
+  private stripOf(
+    snap: Snapshot,
+    utility: Utility,
+    peer: Parameters<typeof peerStrip>[2],
+    self: number | null,
+  ): PeerStripDto | null {
+    const s = peerStrip(snap, utility, peer, self);
+    return s === null || s.values.length < 2
+      ? null
+      : { ...s, unit_label: utility === 'water' ? 'm³/người' : 'kWh/m²' };
   }
 
   // ---------------------------------------------------------------- anomalies

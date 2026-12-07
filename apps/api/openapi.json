@@ -36558,6 +36558,59 @@
           "closed"
         ]
       },
+      "TicketBuildingDto": {
+        "type": "object",
+        "properties": {
+          "building_id": {
+            "type": "string"
+          },
+          "building_code": {
+            "type": "string",
+            "example": "A"
+          },
+          "created": {
+            "type": "number",
+            "description": "Phiếu tạo trong tháng của kỳ"
+          },
+          "closed": {
+            "type": "number",
+            "description": "Phiếu đóng trong tháng của kỳ"
+          },
+          "overdue": {
+            "type": "number",
+            "description": "Phiếu đang xử lý đã quá hạn tính đến hôm nay"
+          }
+        },
+        "required": [
+          "building_id",
+          "building_code",
+          "created",
+          "closed",
+          "overdue"
+        ]
+      },
+      "TicketCategoryDto": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "description": "electric, water, elevator, security, cleaning, noise, parking, facility, other"
+          },
+          "created": {
+            "type": "number",
+            "description": "Phiếu tạo trong tháng của kỳ"
+          },
+          "created_prev": {
+            "type": "number",
+            "description": "Phiếu tạo trong tháng liền trước"
+          }
+        },
+        "required": [
+          "category",
+          "created",
+          "created_prev"
+        ]
+      },
       "DebtBucketDto": {
         "type": "object",
         "properties": {
@@ -36648,6 +36701,20 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/TicketTrendPointDto"
+            }
+          },
+          "ticket_by_building": {
+            "description": "Phiếu theo tòa trong tháng của kỳ (UX-6); rỗng khi không có quyền xem phiếu",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TicketBuildingDto"
+            }
+          },
+          "ticket_by_category": {
+            "description": "Phiếu tạo theo loại: tháng của kỳ so với tháng trước (UX-6); rỗng khi không có quyền xem phiếu",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TicketCategoryDto"
             }
           },
           "data_label": {
@@ -36751,6 +36818,8 @@
           "access",
           "meta",
           "ticket_trend",
+          "ticket_by_building",
+          "ticket_by_category",
           "data_label",
           "occupancy_pct",
           "occupancy_delta_pt",
@@ -37097,6 +37166,37 @@
           "flagged"
         ]
       },
+      "PeerStripDto": {
+        "type": "object",
+        "properties": {
+          "values": {
+            "description": "Giá trị của từng căn trong nhóm, tăng dần, không kèm căn nào",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "self": {
+            "type": "number",
+            "nullable": true,
+            "description": "Giá trị của căn đang xem; null khi căn không có số người ở (nước) hoặc diện tích (điện)"
+          },
+          "median": {
+            "type": "number",
+            "description": "Mức ở giữa của nhóm (trung vị của values)"
+          },
+          "unit_label": {
+            "type": "string",
+            "example": "m³/người"
+          }
+        },
+        "required": [
+          "values",
+          "self",
+          "median",
+          "unit_label"
+        ]
+      },
       "UnitFlagDto": {
         "type": "object",
         "properties": {
@@ -37205,6 +37305,16 @@
             "nullable": true,
             "description": "Nhóm tương tự bằng lời, ví dụ \"2PN, 3–4 người\""
           },
+          "peer_strip": {
+            "nullable": true,
+            "description": "Dải điểm của nhóm tương tự (K1); null khi chưa đủ căn giống để so sánh",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PeerStripDto"
+              }
+            ]
+          },
           "window_mean": {
             "type": "number",
             "nullable": true
@@ -37252,6 +37362,7 @@
           "u5b",
           "u6",
           "peer_group",
+          "peer_strip",
           "window_mean",
           "window_sd",
           "z",

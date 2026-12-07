@@ -196,6 +196,25 @@ export class TicketTrendPointDto {
   @ApiProperty({ description: 'Phiếu đóng trong tháng' }) closed!: number;
 }
 
+/** UX-6: one building's ticket counts for the month of the overview (counts only, no ticket text, no unit). */
+export class TicketBuildingDto {
+  @ApiProperty() building_id!: string;
+  @ApiProperty({ example: 'A' }) building_code!: string;
+  @ApiProperty({ description: 'Phiếu tạo trong tháng của kỳ' }) created!: number;
+  @ApiProperty({ description: 'Phiếu đóng trong tháng của kỳ' }) closed!: number;
+  @ApiProperty({ description: 'Phiếu đang xử lý đã quá hạn tính đến hôm nay' }) overdue!: number;
+}
+
+/** UX-6: tickets filed in the month of the overview and in the month before, by category. */
+export class TicketCategoryDto {
+  @ApiProperty({
+    description: 'electric, water, elevator, security, cleaning, noise, parking, facility, other',
+  })
+  category!: string;
+  @ApiProperty({ description: 'Phiếu tạo trong tháng của kỳ' }) created!: number;
+  @ApiProperty({ description: 'Phiếu tạo trong tháng liền trước' }) created_prev!: number;
+}
+
 export class OverviewDto {
   @S('null khi xem nhiều tòa') building_id!: string | null;
   @ApiProperty() period_code!: string;
@@ -218,6 +237,17 @@ export class OverviewDto {
     description: '12 tháng gần nhất; rỗng khi không có quyền xem phiếu',
   })
   ticket_trend!: TicketTrendPointDto[];
+  @ApiProperty({
+    type: [TicketBuildingDto],
+    description: 'Phiếu theo tòa trong tháng của kỳ (UX-6); rỗng khi không có quyền xem phiếu',
+  })
+  ticket_by_building!: TicketBuildingDto[];
+  @ApiProperty({
+    type: [TicketCategoryDto],
+    description:
+      'Phiếu tạo theo loại: tháng của kỳ so với tháng trước (UX-6); rỗng khi không có quyền xem phiếu',
+  })
+  ticket_by_category!: TicketCategoryDto[];
   @ApiProperty({ example: 'Dữ liệu giả lập' }) data_label!: string;
   @N() occupancy_pct!: number | null;
   @N('Chưa có lịch sử lấp đầy: luôn null') occupancy_delta_pt!: number | null;
@@ -340,6 +370,22 @@ export class UnitFlagDto {
   @S() ticket_id!: string | null;
 }
 
+/**
+ * K1: the intensity (m³ per person, or kWh per m²) of every flat in the same peer group, as bare numbers sorted from the
+ * lowest. No flat code, id or order that could tell flats apart (AC-07, D-022); the flat on screen is `self`.
+ */
+export class PeerStripDto {
+  @ApiProperty({
+    type: [Number],
+    description: 'Giá trị của từng căn trong nhóm, tăng dần, không kèm căn nào',
+  })
+  values!: number[];
+  @N('Giá trị của căn đang xem; null khi căn không có số người ở (nước) hoặc diện tích (điện)')
+  self!: number | null;
+  @ApiProperty({ description: 'Mức ở giữa của nhóm (trung vị của values)' }) median!: number;
+  @ApiProperty({ example: 'm³/người' }) unit_label!: string;
+}
+
 export class UnitDetailDto {
   @ApiProperty() unit_id!: string;
   @ApiProperty({ enum: UTILITIES }) utility!: Utility;
@@ -356,6 +402,12 @@ export class UnitDetailDto {
   @ApiProperty({ nullable: true, enum: ['low', 'mid', 'high'], type: String }) u5b!: string | null;
   @N('m³/người hoặc kWh/m²') u6!: number | null;
   @S('Nhóm tương tự bằng lời, ví dụ "2PN, 3–4 người"') peer_group!: string | null;
+  @ApiProperty({
+    type: PeerStripDto,
+    nullable: true,
+    description: 'Dải điểm của nhóm tương tự (K1); null khi chưa đủ căn giống để so sánh',
+  })
+  peer_strip!: PeerStripDto | null;
   @N() window_mean!: number | null;
   @N() window_sd!: number | null;
   @N('Điểm z so với 12 kỳ trước') z!: number | null;

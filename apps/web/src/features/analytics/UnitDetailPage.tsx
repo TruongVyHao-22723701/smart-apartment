@@ -24,6 +24,7 @@ import {
 } from './format';
 import { unitChartHelp, unitMetricHelp } from './help';
 import { unitSentence } from './insights';
+import { PeerStrip } from './PeerStrip';
 import {
   DataNotice,
   ElecNote,
@@ -274,6 +275,16 @@ export function UnitDetailPage() {
                 trong tòa (nếu có ít hơn 5 căn giống thì chỉ xét cùng loại căn).
               </p>
             </section>
+
+            {data.peer_strip && (
+              <PeerStrip
+                strip={data.peer_strip}
+                badge={data.u5b}
+                utility={utility}
+                unitCode={data.profile.unit_code}
+                group={group}
+              />
+            )}
 
             <section aria-labelledby="u-flags" className="space-y-3">
               <h2 id="u-flags" className="text-2xl">

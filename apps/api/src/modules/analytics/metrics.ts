@@ -121,6 +121,8 @@ export interface PeerResult {
   /** `false` when the group had fewer than 5 units and the household condition was dropped. */
   byHousehold: boolean;
   values: number[];
+  /** Unit ids in the same order as `values`; internal, never returned by the API. */
+  ids: string[];
 }
 
 const MIN_GROUP = 5;
@@ -140,7 +142,13 @@ export function peerGroup(target: PeerUnit, all: readonly PeerUnit[]): PeerResul
   const group = tight.length >= MIN_GROUP ? tight : base;
   if (group.length < MIN_GROUP) return null;
   const values = group.map((v) => v.value!);
-  return { median: median(values)!, n: group.length, byHousehold: group === tight, values };
+  return {
+    median: median(values)!,
+    n: group.length,
+    byHousehold: group === tight,
+    values,
+    ids: group.map((v) => v.unitId),
+  };
 }
 
 /** U5: current value as a multiple of the peer median. */
