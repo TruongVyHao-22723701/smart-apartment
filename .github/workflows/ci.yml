@@ -1,4 +1,7 @@
 # Merge gate for every PR (T08-L0A-12, plan §10.1). Actions pinned by commit SHA (brief §4.4).
+# Same checks as before, split into parallel jobs; the required check is still the job `checks`, which
+# fails when any job fails or is cancelled. A PR that only touches Markdown (or figures under docs/)
+# skips build and tests; the repo check (doc lint, decision log, secret scan) always runs.
 name: ci
 
 on:
@@ -13,8 +16,72 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # No install telemetry from @scarf/scarf (pulled in by swagger-ui-dist).
+  SCARF_ANALYTICS: 'false'
+  DO_NOT_TRACK: '1'
+
 jobs:
-  checks:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      code: ${{ steps.files.outputs.code }}
+    steps:
+      - id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          if [ -z "$PR" ]; then echo code=true >> "$GITHUB_OUTPUT"; exit 0; fi
+          files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" \
+            --jq '.[] | .filename, (.previous_filename // empty)')
+          total=$(printf '%s\n' "$files" | grep -c . || true)
+          code=$(printf '%s\n' "$files" | grep -Evi '\.md$|^docs/.*\.(puml|svg|png|jpe?g|docx|pdf|pptx)$' \
+            | grep -c . || true)
+          echo "$total paths changed, $code need build and tests"
+          # The files API stops at 3000; treat a huge or empty list as code.
+          if [ "$code" -gt 0 ] || [ "$total" -eq 0 ] || [ "$total" -ge 3000 ]; then
+            echo code=true >> "$GITHUB_OUTPUT"
+          else
+            echo code=false >> "$GITHUB_OUTPUT"
+          fi
+
+  repo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Repo check (doc lint, decision log, secret scan)
+        shell: pwsh
+        run: ./scripts/check.ps1
+
+  static:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/node-deps
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run format:check
+      - name: Module dependency rules (data-model §6A, PoC-7)
+        run: npm run deps:check
+      - run: npm run build
+      # No database needed: the OpenAPI document is built without starting the app.
+      - name: OpenAPI and typed client are not stale (T08-L0A-8)
+        run: npm run openapi:check
+      - name: OpenAPI vs api-contract §8 drift (report only, T08-L0B-9)
+        run: node --test scripts/openapi_drift.test.mjs && node scripts/openapi_drift.mjs
+
+  api:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
@@ -37,22 +104,9 @@ jobs:
       RETENTION_DATABASE_URL: postgres://sa_retention:ci_retention_not_secret@127.0.0.1:5432/smart_apartment
       # HMAC key for login-id/IP hashes; a fixed throwaway value is fine in CI.
       AUTH_HASH_KEY: '0000000000000000000000000000000000000000000000000000000000000000'
-      # No install telemetry from @scarf/scarf (pulled in by swagger-ui-dist).
-      SCARF_ANALYTICS: 'false'
-      DO_NOT_TRACK: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: npm run format:check
-      - name: Module dependency rules (data-model §6A, PoC-7)
-        run: npm run deps:check
-      - run: npm run build
+      - uses: ./.github/actions/node-deps
       - name: Migrations forward on a clean database, twice, same schema (PoC-1)
         run: |
           dump() {
@@ -71,18 +125,36 @@ jobs:
         run: npm run db:migrate
       - name: Kysely types match the migrated schema (PoC-1 drift check)
         run: npm run db:types:check
-      - name: OpenAPI and typed client are not stale (T08-L0A-8)
-        run: npm run openapi:check
-      - run: npm test
-      - name: OpenAPI vs api-contract §8 drift (report only, T08-L0B-9)
-        run: node --test scripts/openapi_drift.test.mjs && node scripts/openapi_drift.mjs
-
+      - name: API tests
+        run: npm test --workspace @sa/api
       - name: Authorization gate (PoC-3, NT-A)
         run: npm run test:authz
       # Suites kept inside src/**: fixed past clocks, so they need a database without later AI control
       # events, and this order (control before kb).
       - name: Module test suites on a clean database
         run: npm run db:reset && npm run test:modules --workspace @sa/api
-      - name: Repo check (doc lint, decision log, secret scan)
-        shell: pwsh
-        run: ./scripts/check.ps1
+
+  web:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/node-deps
+      - name: Web tests
+        run: npm test --workspace @sa/web
+
+  # Required status check on main: keep this job id.
+  checks:
+    if: always()
+    needs: [changes, repo, static, api, web]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+          CODE: ${{ needs.changes.outputs.code }}
+        run: |
+          echo "job results: $RESULTS (code changed: $CODE)"
+          case " $RESULTS " in *' failure '*|*' cancelled '*) exit 1 ;; esac
