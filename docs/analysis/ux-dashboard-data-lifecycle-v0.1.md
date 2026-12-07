@@ -395,7 +395,7 @@ quyết định bằng `declog.py add-decision`.
 ## Checkpoint
 - Xong: rà dashboard theo 9 vai trò, các trang dài, so sánh EDA với dashboard vận hành, nguồn và vòng đời dữ liệu, đề
   xuất xếp theo ưu tiên (§5).
-- Quyết định: chưa có (PROPOSAL).
+- Quyết định: D-189 (07/12) duyệt UX-1, DATA-1, DEMO-1 để làm trước buổi bảo vệ; các mục khác vẫn là PROPOSAL, §7 câu 2–5 còn mở.
 - Câu hỏi mở: §7 (5 câu).
 - Tiếp: người dùng duyệt §7 → tách UX-1/DATA-1/DEMO-1 thành một PR `apps/web` + kịch bản; chạy lại `demo-analytics`
   bằng tay trên staging sau khi reset và seed.

@@ -280,10 +280,14 @@ sau khi seed dữ liệu giả lập thì đã có, dùng ở Bước 6b.
 
 **6b.1 · ③ BQL: Tổng quan vận hành (50 giây)** — menu **Tổng quan vận hành** → Tòa **Tòa A**, Tháng xem số liệu
 **11/2026** (hoặc "Tháng đã chốt mới nhất").
-- Chỉ nhãn **Dữ liệu giả lập**; khối **Điều đáng chú ý tháng này** (5 dòng "Cần kiểm tra"/"Thông tin");
-  khối **Số liệu chính – tháng 11/2026** (tỷ lệ căn có người ở, tỷ lệ tiền đã thu, tổng tiền còn nợ, phiếu quá hạn,
-  nước, điện, cảnh báo đang mở).
-- Bấm **Số liệu này là gì?** dưới thẻ *Cảnh báo đang mở* để cho thấy phần giải thích.
+- Chỉ nhãn **Dữ liệu giả lập** và dòng **Số liệu mới nhất đã khóa sổ: tháng 11/2026** (nếu đã lâu không có tháng
+  mới, trang hiện cảnh báo màu vàng, D-189 DATA-1).
+- Khối **Điều đáng chú ý tháng này**: một dòng gộp "… căn cần kiểm tra: A-0101, A-0902, …" chỉ xuống bảng, cộng các
+  dòng về thất thoát, tiền thu, phiếu.
+- Khối **Số liệu chính – tháng 11/2026**: hàng đầu **4 thẻ** (Cảnh báo đang mở · Nước thất thoát của tòa · Tỷ lệ tiền
+  đã thu · Phiếu quá hạn xử lý); bên dưới **Số liệu khác** (tiền còn nợ, căn có người ở, nước, điện mô phỏng).
+- Ngay sau đó là bảng **Căn cần kiểm tra** (trước các biểu đồ).
+- Bấm **Số liệu này là gì?** dưới thẻ *Nước thất thoát của tòa* để cho thấy phần giải thích.
 
 > "Một trang cho Trưởng ban quản lý. Tháng 11, đồng hồ tổng tòa A lệch 23,3% so với tổng các căn, vượt mức 20% cần
 > kiểm tra; tháng trước chỉ khoảng 10,7%. Mỗi con số đều có phần *Số liệu này là gì*: lấy từ đâu, tính thế nào, đọc ra sao."
@@ -344,6 +348,26 @@ phân tích dữ liệu vận hành**).
 > Cứ 10 lần cảnh báo thì khoảng 7 lần đúng, nên hệ thống chỉ báo *cần kiểm tra*, người kiểm tra mới kết luận. Dự báo nước
 > sai trung bình 1,70 m³ mỗi căn, tốt hơn cách đoán bằng tháng trước là 1,90 m³. Dữ liệu chia theo thời gian, luôn so
 > với cách làm đơn giản để biết mô hình có thật sự hơn không."
+
+**6b.10 · Dữ liệu "sống": số đổi theo thao tác thật (1 phút, DEMO-1, D-189)**
+
+> Mục đích: trả lời câu "dữ liệu giả lập có cố định không". Bộ dữ liệu nền là giả lập, nhưng các con số tính trực tiếp
+> từ CSDL mỗi lần mở trang (`docs/analysis/ux-dashboard-data-lifecycle-v0.1.md` §4.2).
+
+1. **Trước** khi Kỹ thuật đóng cảnh báo ở 6b.6: ở ③ BQL ghi nhớ thẻ **Cảnh báo đang mở** (kỳ 11/2026, tòa A).
+   Sau 6b.6, ở ③ bấm tải lại trang → thẻ giảm 1 và A-0101 rời bảng **Căn cần kiểm tra**.
+2. ② **Kế toán** → **Tổng quan vận hành**, ghi nhớ thẻ **Tỷ lệ tiền đã thu** (kỳ 11/2026). Menu **Công nợ** → chọn
+   **một căn tòa A còn nợ kỳ 11/2026, không phải A-0101** (để màn cư dân ở 6b.7 không đổi) → **Ghi thu** đủ số tiền
+   kỳ đó, ghi chú `Trình diễn` → quay lại **Tổng quan vận hành** → tỷ lệ thu tăng khoảng 1,5–2 điểm, tiền còn nợ giảm.
+
+> "Bộ dữ liệu nền do nhóm giả lập để có 24 tháng lịch sử, nhưng các con số không phải ảnh chụp tĩnh: mỗi lần mở trang,
+> hệ thống tính lại từ dữ liệu nghiệp vụ. Kỹ thuật vừa đóng một cảnh báo thì số cảnh báo giảm; kế toán vừa ghi thu thì
+> tỷ lệ thu tăng. Khi vận hành thật, mỗi tháng kỹ thuật nhập chỉ số, kế toán khóa sổ và phát hành phí, cư dân thanh toán,
+> và trang này tự có tháng mới; nếu lâu không có tháng mới, trang tự báo số liệu đã cũ."
+
+> ⚠ Ghi thu là chứng từ thật trên CSDL: muốn hoàn tác phải lập bút toán điều chỉnh. Diễn tập trên staging; trên prod chỉ
+> làm một lần, dùng đúng một căn. Phản ánh mới của cư dân rơi vào tháng hiện tại (12/2026), không hiện ở kỳ 11/2026
+> đang xem, nên không dùng phản ánh để minh họa bước này.
 
 ---
 
@@ -432,6 +456,8 @@ phân tích dữ liệu vận hành**).
 | Quét camera không được | Dùng **Nhập mã tay** với mã chữ dưới QR. |
 
 ## Checkpoint
+- 07/12 (sau D-189): 6b.1 theo bố cục mới (4 thẻ chính, dòng độ mới, bảng cần kiểm tra lên trước); thêm 6b.10
+  dữ liệu sống. Chưa chạy thử trên staging.
 - 07/12: thêm Bước 6b (phân tích dữ liệu vận hành) theo chữ trên giao diện #336/#339 và số trong `ml/sim/README.md`;
   sửa 7.2, mục C, D. Chưa chạy thử 6b trên staging (cần reset + seed trước); khi diễn tập nếu chữ nút khác thì sửa ở đây.
 - Xong: kịch bản chi tiết theo vai, tuần tự, kèm lời thuyết trình; dữ liệu demo đã nạp lên prod.

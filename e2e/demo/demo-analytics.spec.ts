@@ -11,7 +11,7 @@ test.use({ actionTimeout: 15_000 });
 test('DEMO-AN analytics overview, flagged flat and resident usage', async ({ browser }) => {
   const c = cast(browser);
   try {
-    // ---- AC-01: seven KPI cards with arrows and the "simulated data" label -------------------------
+    // ---- AC-01: the main figures with arrows and the "simulated data" label -------------------------
     const bql = await c.as('bql');
     await openMenu(bql, 'Tổng quan vận hành');
     await expect(bql.getByRole('heading', { name: 'Tổng quan vận hành', level: 1 })).toBeVisible();
@@ -24,14 +24,19 @@ test('DEMO-AN analytics overview, flagged flat and resident usage', async ({ bro
     const hasSim = (await month.locator('option[value="2026-11"]').count()) > 0;
     test.skip(!hasSim, 'needs the simulated data of seed:demo (not in the e2e database)');
     await month.selectOption('2026-11');
-    const cards = bql.getByRole('list', { name: 'Bảy số liệu chính' }).getByRole('listitem');
-    await expect(cards).toHaveCount(7);
-    await expect(cards.filter({ hasText: /[▲▼→]/ }).first()).toBeVisible();
+    // UX-1 (D-189): four main figures first, the other figures in a second list below.
+    const cards = bql.getByRole('list', { name: 'Bốn số liệu chính' }).getByRole('listitem');
+    await expect(cards).toHaveCount(4);
+    await expect(bql.getByRole('list', { name: 'Số liệu khác' })).toBeVisible();
+    await expect(bql.getByText(/Số liệu mới nhất đã khóa sổ: tháng 11\/2026/)).toBeVisible();
+    const allCards = bql.locator('#chi-so-chinh li');
+    await expect(allCards.filter({ hasText: /[▲▼→]/ }).first()).toBeVisible();
     // Plain words: each card says what to compare with, and the page opens with the sentences to notice.
-    await expect(cards.first()).toContainText(/so với|Chưa có lịch sử/);
+    await expect(cards.first()).toContainText('Cảnh báo đang mở');
+    // The notice names the flats in one line and points to the table instead of repeating its rows.
     const notice = bql.getByRole('region', { name: 'Điều đáng chú ý tháng này' });
     await expect(notice).toContainText('A-0101');
-    await expect(notice.getByRole('link', { name: 'Xem căn' }).first()).toBeVisible();
+    await expect(notice.getByRole('link', { name: 'Xem chi tiết' }).first()).toBeVisible();
     await expect(cards.first().getByText('Số liệu này là gì?')).toBeVisible();
 
     // ---- AC-05: the real flag of A-0101 is in the anomaly table, a suggestion is marked as such -----

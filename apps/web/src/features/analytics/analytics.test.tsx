@@ -1,7 +1,8 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { AnalyticsPage } from './AnalyticsPage';
+import { AnalyticsPage, Freshness } from './AnalyticsPage';
+import { buildInsights } from './insights';
 import { MyUsagePage } from './MyUsagePage';
 import { GuidePage } from './GuidePage';
 import { myUsage, overview } from './fixtures';
@@ -103,11 +104,16 @@ afterEach(cleanup);
 
 const renderAt = (ui: React.ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter>);
 
-it('shows the 7 cards in plain words, each with its five answers, and the heatmap (AC-01)', async () => {
+it('shows four main cards first, the others below, each in plain words with its answers (AC-01, UX-1)', async () => {
   mock.roles = [{ role_code: 'BQL_HEAD' }];
   renderAt(<AnalyticsPage />);
-  const list = await screen.findByRole('list', { name: 'Bảy số liệu chính' });
-  expect(list.children).toHaveLength(7);
+  const main = await screen.findByRole('list', { name: 'Bốn số liệu chính' });
+  expect(main.children).toHaveLength(4);
+  expect(main.children[0]?.textContent).toContain('Cảnh báo đang mở');
+  expect(main.children[1]?.textContent).toContain('Nước thất thoát của tòa');
+  const more = screen.getByRole('list', { name: 'Số liệu khác' });
+  expect(more.children).toHaveLength(4);
+  const list = { textContent: `${main.textContent}${more.textContent}` };
   expect(screen.getAllByText('Dữ liệu giả lập').length).toBeGreaterThan(0);
   expect(screen.getByText(/do nhóm tự tạo theo mô hình/)).toBeTruthy();
   expect(list.textContent).toContain('▲');
@@ -115,7 +121,7 @@ it('shows the 7 cards in plain words, each with its five answers, and the heatma
   expect(list.textContent).toContain('Tăng 6,2% so với tháng 10/2026');
   expect(list.textContent).toContain('cùng tháng năm ngoái (tháng 11/2025)');
   expect(list.textContent).toContain('vượt mức 20%');
-  expect(list.querySelectorAll('details')).toHaveLength(7);
+  expect(main.querySelectorAll('details').length + more.querySelectorAll('details').length).toBe(8);
   expect(list.textContent).toContain('Số liệu này là gì?');
   expect(list.textContent).toContain('Lấy từ đâu');
   expect(list.textContent).toContain('Cách tính');
@@ -124,24 +130,43 @@ it('shows the 7 cards in plain words, each with its five answers, and the heatma
   expect(document.body.textContent).not.toMatch(JARGON);
 });
 
-it('opens with the sentences worth noticing, each linked to its flat or chart', async () => {
+it('opens with the sentences worth noticing and points to the table instead of repeating it (UX-1)', async () => {
   mock.roles = [{ role_code: 'BQL_HEAD' }];
   renderAt(<AnalyticsPage />);
   const block = await screen.findByRole('region', { name: 'Điều đáng chú ý tháng này' });
-  await waitFor(() => expect(block.textContent).toContain('Căn A-0101 dùng 25,6 m³'));
-  expect(block.textContent).toContain('gấp 1,8 lần mức trung bình 14,3 m³ của 12 tháng trước');
+  await waitFor(() => expect(block.textContent).toMatch(/căn cần kiểm tra: .*A-0101/));
   expect(block.textContent).toContain('đường ống chung');
+  expect(block.textContent).not.toContain('Căn A-0101 dùng 25,6 m³');
   const items = block.querySelectorAll('ol > li');
-  expect(items.length).toBeGreaterThanOrEqual(3);
+  expect(items.length).toBeGreaterThanOrEqual(2);
   expect(items.length).toBeLessThanOrEqual(5);
-  expect(block.querySelector('a[href="/analytics/units/1"]')).toBeTruthy();
+  expect(block.querySelector('a[href="#bat-thuong"]')).toBeTruthy();
   expect(block.querySelector('a[href="#bieu-do-that-thoat"]')).toBeTruthy();
+});
+
+it('still writes one sentence per flat when the viewer has no table to point to', () => {
+  const items = buildInsights(overview, anomalies);
+  const text = items.map((i) => i.text).join(' ');
+  expect(text).toContain('Căn A-0101 dùng 25,6 m³');
+  expect(text).toContain('gấp 1,8 lần mức trung bình 14,3 m³ của 12 tháng trước');
+  expect(items.some((i) => i.to === '/analytics/units/1')).toBe(true);
+});
+
+it('says how fresh the figures are and warns when no month was locked for a while (DATA-1)', () => {
+  const { unmount } = render(<Freshness d={overview} today="2026-12-07" />);
+  expect(screen.getByText(/Số liệu mới nhất đã khóa sổ: tháng 11\/2026/)).toBeTruthy();
+  expect(screen.queryByRole('note')).toBeNull();
+  unmount();
+  render(<Freshness d={overview} today="2027-03-02" />);
+  expect(screen.getByRole('note').textContent).toContain(
+    'Đã 4 tháng chưa có tháng mới được khóa sổ',
+  );
 });
 
 it('puts the finance block first for the accountant and keeps the screen read-only', async () => {
   mock.roles = [{ role_code: 'ACCOUNTANT' }];
   renderAt(<AnalyticsPage />);
-  await screen.findByRole('list', { name: 'Bảy số liệu chính' });
+  await screen.findByRole('list', { name: /số liệu chính/i });
   expect(await screen.findByRole('heading', { name: 'Thu phí và công nợ' })).toBeTruthy();
   const block = await screen.findByRole('region', { name: 'Điều đáng chú ý tháng này' });
   expect(block.querySelector('ol > li')?.textContent).toContain('Đã thu 91,4%');
@@ -170,7 +195,7 @@ it('creates a ticket only after a confirmation and keeps suggestions apart from 
 it('is read-only for the owners’ representative and closed to other roles', async () => {
   mock.roles = [{ role_code: 'BQT_REP' }];
   const { unmount } = renderAt(<AnalyticsPage />);
-  await screen.findByRole('list', { name: 'Bảy số liệu chính' });
+  await screen.findByRole('list', { name: /số liệu chính/i });
   // The API gives the representative the overview only: no detail sections, no write action.
   expect(screen.queryByRole('heading', { name: 'Căn cần kiểm tra' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Tạo phiếu kiểm tra' })).toBeNull();
@@ -270,7 +295,7 @@ it('explains a provisional month and writes the source from the meta of the API'
     },
   };
   renderAt(<AnalyticsPage />);
-  await screen.findByRole('list', { name: 'Bảy số liệu chính' });
+  await screen.findByRole('list', { name: /số liệu chính/i });
   expect(screen.getByText('Tạm tính')).toBeTruthy();
   expect(screen.getByText(/chưa khóa chỉ số nước nên các số còn có thể thay đổi/)).toBeTruthy();
   expect(await screen.findByRole('option', { name: 'Tháng 11/2026 (tạm tính)' })).toBeTruthy();

@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Button, DataRegion, DataTable, SelectField, StatusBadge, type DataState } from '../../ui';
 import { HeatmapGrid, HeatmapLegend, LineChart, Sparkline, StackedBar } from '../../ui/charts';
 import type { HeatCell } from '../../ui/charts';
 import { useSession } from '../auth/session';
+import { vietnamToday } from '../dashboard/data';
 import { analytics, type AnalyticsApi } from './api';
 import { CreateTicketDialog, type TicketTarget } from './CreateTicketDialog';
 import {
@@ -155,6 +156,7 @@ export function AnalyticsPage() {
           {!canAct && ' Bạn xem ở chế độ chỉ đọc.'}
         </p>
         <DataNotice provisional={d?.is_provisional} />
+        {d && <Freshness d={d} />}
         <div className="grid gap-4 sm:grid-cols-2 lg:max-w-2xl">
           <SelectField
             label="Tòa"
@@ -195,15 +197,28 @@ export function AnalyticsPage() {
             {d && (
               <>
                 <InsightsSection
-                  insights={buildInsights(d, an.data?.items ?? [], { financeFirst: accountant })}
+                  insights={buildInsights(d, an.data?.items ?? [], {
+                    financeFirst: accountant,
+                    groupUnits: full,
+                  })}
                   period={d.period_code}
                 />
                 {accountant && d.access.finance && <FinanceSection d={d} />}
-                <Kpis d={d} />
-                {d.access.tickets && <TicketTrendSection d={d} />}
+                <Kpis d={d} financeFirst={accountant} />
               </>
             )}
           </DataRegion>
+          {/* The work list comes right after the figures, before the charts (UX-1, D-189). */}
+          {full && (
+            <AnomalySection
+              state={an.state}
+              rows={an.data?.items ?? []}
+              reload={an.reload}
+              api={a}
+              canAct={canAct}
+            />
+          )}
+          {d && d.access.tickets && <TicketTrendSection d={d} />}
           {/* The API gives the owners' representative the overview only (S2 handoff §quyền). */}
           {full && (
             <>
@@ -220,18 +235,42 @@ export function AnalyticsPage() {
                 metric={metric}
                 onMetric={setMetric}
               />
-              <AnomalySection
-                state={an.state}
-                rows={an.data?.items ?? []}
-                reload={an.reload}
-                api={a}
-                canAct={canAct}
-              />
             </>
           )}
         </>
       )}
     </main>
+  );
+}
+
+/** Months from `from` to `to`, both `YYYY-MM`. */
+const monthsBetween = (from: string, to: string) =>
+  (Number(to.slice(0, 4)) - Number(from.slice(0, 4))) * 12 +
+  (Number(to.slice(5, 7)) - Number(from.slice(5, 7)));
+
+/**
+ * DATA-1 (D-189): how fresh the figures are. A month is billed early the next month, so a gap of one or two
+ * months is normal; from three on, readings have stopped and the page says so instead of looking current.
+ */
+export function Freshness({ d, today = vietnamToday() }: { d: OverviewDto; today?: string }) {
+  const locked = d.periods.filter((c) => !d.provisional_periods.includes(c)).sort();
+  const latest = locked.at(-1);
+  if (!latest) return null;
+  const gap = monthsBetween(latest, today.slice(0, 7));
+  return (
+    <div className="space-y-2">
+      <p className="text-sm">
+        <span className="font-semibold">Số liệu mới nhất đã khóa sổ: {monthText(latest)}.</span>
+        {d.period_code !== latest && ` Đang xem ${monthText(d.period_code)}.`}
+      </p>
+      {gap >= 3 && (
+        <p role="note" className="rounded-control border border-warning/40 bg-warning-soft p-3">
+          <span aria-hidden="true">⚠</span> Đã {gap} tháng chưa có tháng mới được khóa sổ. Các số
+          dưới đây là của {monthText(latest)}, không phải tháng này: cần kiểm tra việc nhập và khóa
+          chỉ số nước.
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -314,7 +353,7 @@ function InsightsSection({ insights, period }: { insights: Insight[]; period: st
 
 // ---- cards ---------------------------------------------------------------------------------------
 
-function Kpis({ d }: { d: OverviewDto }) {
+function Kpis({ d, financeFirst }: { d: OverviewDto; financeFirst: boolean }) {
   const { operations, finance, tickets } = d.access;
   const code = d.period_code;
   const prev = prevRef(d.meta.water_mom_pct, code);
@@ -422,22 +461,54 @@ function Kpis({ d }: { d: OverviewDto }) {
         value={fmt0(d.flags_open)}
         unit="cảnh báo"
         href="#bat-thuong"
-        note={<LossNote pct={d.loss_pct} />}
         explain={attentionHelp(d)}
       />
     ),
-  ].filter(Boolean);
+    operations && (
+      <StatCard
+        key="loss"
+        title="Nước thất thoát của tòa"
+        value={d.loss_pct == null ? '—' : fmt1(d.loss_pct)}
+        unit="%"
+        href="#bieu-do-that-thoat"
+        note={<LossNote pct={d.loss_pct} />}
+        explain={lossHelp(d)}
+      />
+    ),
+  ].filter((c): c is ReactElement => Boolean(c));
+  // UX-1 (D-189): four figures first, the ones a viewer acts on this month; the rest below, smaller in rank.
+  const order = financeFirst
+    ? ['col', 'debt', 'overdue', 'loss', 'flags']
+    : ['flags', 'loss', 'col', 'overdue', 'debt'];
+  const main = order
+    .map((k) => cards.find((c) => c.key === k))
+    .filter((c): c is ReactElement => Boolean(c))
+    .slice(0, 4);
+  const rest = cards.filter((c) => !main.includes(c));
   return (
     <section id="chi-so-chinh" aria-labelledby="kpi-h" className="scroll-mt-4 space-y-3">
       <h2 id="kpi-h" className="text-2xl">
         Số liệu chính · {monthText(code)}
       </h2>
       <ul
-        aria-label={cards.length === 7 ? 'Bảy số liệu chính' : 'Số liệu chính'}
+        aria-label={main.length === 4 ? 'Bốn số liệu chính' : 'Số liệu chính'}
         className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
       >
-        {cards}
+        {main}
       </ul>
+      {rest.length > 0 && (
+        <>
+          <h3 id="kpi-more-h" className="pt-2 text-lg">
+            Số liệu khác
+          </h3>
+          <ul
+            aria-labelledby="kpi-more-h"
+            className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
+          >
+            {rest}
+          </ul>
+        </>
+      )}
     </section>
   );
 }
@@ -691,6 +762,7 @@ function TrendSection({
         >
           <StackedBar
             orientation="vertical"
+            collapseTable="Xem số m³ từng tháng"
             unit="m³"
             ariaLabel={`Nước đồng hồ tổng và tổng các căn, ${lossPoints.length} tháng gần nhất`}
             bars={lossPoints.map((p) => {
@@ -711,12 +783,17 @@ function TrendSection({
                     value: Math.max(0, master - units),
                     tone: 'danger' as const,
                   },
-                  {
-                    id: 'excess',
-                    label: 'Phần các căn ghi vượt đồng hồ tổng',
-                    value: Math.max(0, units - master),
-                    tone: 'warning' as const,
-                  },
+                  // Shown only when some month has it, so the legend has no always-empty entry.
+                  ...(hasNegative
+                    ? [
+                        {
+                          id: 'excess',
+                          label: 'Phần các căn ghi vượt đồng hồ tổng',
+                          value: Math.max(0, units - master),
+                          tone: 'warning' as const,
+                        },
+                      ]
+                    : []),
                 ],
               };
             })}
