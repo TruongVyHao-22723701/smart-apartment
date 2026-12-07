@@ -23,7 +23,12 @@ function make(scope: unknown, deny = false) {
   };
   const tx = { run: vi.fn(async () => Promise.reject(new Error('data must not be read'))) };
   const data = { load: vi.fn() };
-  return { svc: new UsageService(tx as never, policy as never, data as never), policy, tx, data };
+  return {
+    svc: new UsageService(tx as never, policy as never, data as never, {} as never),
+    policy,
+    tx,
+    data,
+  };
 }
 
 describe('GET /me/usage (UsageService)', () => {

@@ -97,16 +97,17 @@ export class AnalyticsService {
   private async accessOverview(
     actor: Actor,
     requestId?: string,
-  ): Promise<{ scope: ScopeFilter; report: boolean }> {
+  ): Promise<{ scope: ScopeFilter; report: boolean; reportScope: ScopeFilter }> {
     const own = await this.policy.scopeFor(actor, READ);
     const report = await this.policy.scopeFor(actor, REPORT);
-    if (own.kind !== 'none') return { scope: own, report: report.kind !== 'none' };
+    if (own.kind !== 'none')
+      return { scope: own, report: report.kind !== 'none', reportScope: report };
     const summary = await this.policy.scopeFor(actor, REPORT_SUMMARY);
     if (summary.kind === 'none') {
       await this.policy.authorizeAction(actor, READ, requestId); // 403 + authz.denied audit
-      return { scope: own, report: false };
+      return { scope: own, report: false, reportScope: own };
     }
-    return { scope: summary, report: true };
+    return { scope: summary, report: true, reportScope: summary };
   }
 
   private buildings(scope: ScopeFilter, snap: Snapshot, buildingId?: string): string[] {
@@ -139,10 +140,14 @@ export class AnalyticsService {
 
   // ---------------------------------------------------------------- overview
   async overview(actor: Actor, q: AnalyticsQuery, requestId?: string): Promise<OverviewDto> {
-    const { scope, report } = await this.accessOverview(actor, requestId);
+    const { scope, report: hasReport, reportScope } = await this.accessOverview(actor, requestId);
     return this.tx.run(async (tx) => {
       const snap = await this.data.load(tx);
       const buildings = this.buildings(scope, snap, q.building_id);
+      // Money and ticket figures follow the report grant's own scope (a TECH of B who heads A sees only A's money).
+      const money = visibleBuildings(reportScope, snap);
+      const finBuildings = buildings.filter((b) => money.includes(b));
+      const report = hasReport && finBuildings.length > 0;
       const k = this.period(snap, q.period_code);
       const units = this.unitsOf(snap, buildings);
       const ids = units.map((u) => u.unitId);
@@ -161,7 +166,7 @@ export class AnalyticsService {
         const rows = await tx.db
           .selectFrom('v_analytics_receivable_period')
           .select(['period_code', 'due_date', 'original_vnd', 'balance_vnd'])
-          .where('building_id', 'in', buildings)
+          .where('building_id', 'in', finBuildings)
           .execute();
         collectionAt = (c) => {
           const rs = rows.filter((x) => x.period_code === c);
@@ -187,7 +192,7 @@ export class AnalyticsService {
         const open = await tx.db
           .selectFrom('v_report_ticket_open')
           .select(['due_at'])
-          .where('building_id', 'in', buildings)
+          .where('building_id', 'in', finBuildings)
           .execute();
         const now = this.clock.now().getTime();
         overdue = open.filter((t) => t.due_at !== null && t.due_at.getTime() < now).length;
@@ -587,7 +592,20 @@ export class AnalyticsService {
   }
 
   // ---------------------------------------------------------------- ticket of a flag
+  /** One API instance (D-053): a queue is enough to make check-then-create atomic per process. */
+  private ticketQueue: Promise<unknown> = Promise.resolve();
+
   async createTicket(actor: Actor, flagId: string, req: RequestInfo): Promise<FlagTicketDto> {
+    const run = this.ticketQueue.then(() => this.createTicketOnce(actor, flagId, req));
+    this.ticketQueue = run.catch(() => undefined);
+    return run;
+  }
+
+  private async createTicketOnce(
+    actor: Actor,
+    flagId: string,
+    req: RequestInfo,
+  ): Promise<FlagTicketDto> {
     await this.policy.authorizeAction(actor, TICKET_ACTION, req.requestId);
     const scope = await this.policy.scopeFor(actor, TICKET_ACTION);
     const flag = await this.tx.run((tx) =>

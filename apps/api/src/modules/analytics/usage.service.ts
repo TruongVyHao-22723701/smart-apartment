@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { type Actor, PolicyEnforcer } from '../../auth';
 import { AppError, TxRunner } from '../../platform';
 import { RECEIVABLE_READ_OWN } from '../pay';
+import { ResidencyHistoryReader } from '../res';
 import { AnalyticsData } from './analytics.data';
 import type { MyUsageDto, MyUsageQuery } from './analytics.dto';
 import { explain, peerGroupText } from './explain';
@@ -19,6 +20,7 @@ export class UsageService {
     private readonly tx: TxRunner,
     private readonly policy: PolicyEnforcer,
     private readonly data: AnalyticsData,
+    private readonly residencies: ResidencyHistoryReader,
   ) {}
 
   async mine(actor: Actor, q: MyUsageQuery, requestId?: string): Promise<MyUsageDto> {
@@ -40,10 +42,21 @@ export class UsageService {
       if (!u || k < 0)
         throw new AppError(404, 'NOT_FOUND', 'Chưa có số liệu điện nước cho căn này');
       const code = snap.periods[k]!;
+      // LC-05 (D-177): only the months the person is related to the flat, never a previous household's.
+      const spans =
+        actor.personId === undefined
+          ? []
+          : await this.residencies.personWindows(tx, actor.personId, unitId);
+      const inWindow = (period: string) =>
+        spans.some(
+          (w) =>
+            `${period}-31` >= w.validFrom && (w.validTo === null || `${period}-01` <= w.validTo),
+        );
       const pts = snap.pts(utility, unitId);
       const m = unitMetrics(snap, utility, unitId, k);
       const series = [];
-      for (let i = Math.max(1, k - n + 1); i <= k; i++)
+      for (let i = Math.max(1, k - n + 1); i <= k; i++) {
+        if (!inWindow(snap.periods[i]!)) continue;
         series.push({
           period_code: snap.periods[i]!,
           c: r2(pts[i]?.value ?? null),
@@ -52,6 +65,7 @@ export class UsageService {
           ),
           peer_median: r2(unitMetrics(snap, utility, unitId, i).peer?.median ?? null),
         });
+      }
       const flags =
         utility === 'water'
           ? await tx.db
@@ -91,6 +105,7 @@ export class UsageService {
         .execute();
       const latest = fees
         .map((f) => String(f.period_code))
+        .filter(inWindow)
         .sort()
         .at(-1);
       const cur = fees.filter((f) => f.period_code === latest);
