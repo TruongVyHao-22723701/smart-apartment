@@ -37,7 +37,8 @@ async function createPass(page: Page, label: string, gate: string, uses?: number
   const form = page.getByRole('region', { name: 'Tạo QR mới', exact: true });
   await form.getByLabel('Cổng', { exact: true }).selectOption(gate);
   await form.getByLabel('Tên khách (không bắt buộc)').fill(label);
-  if (uses !== undefined) await form.getByLabel('Số lượt vào').fill(String(uses));
+  // A select since the less-typing forms change (options 1, 2, 3, 5, 10).
+  if (uses !== undefined) await form.getByLabel('Số lượt vào').selectOption(String(uses));
   const created = page.waitForResponse(
     (r) => r.url().endsWith('/api/v1/access-passes') && r.request().method() === 'POST',
   );
