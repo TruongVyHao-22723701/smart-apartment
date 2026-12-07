@@ -1,0 +1,20 @@
+name: node-deps
+description: >-
+  Node from .nvmrc, node_modules restored from a cache keyed by package-lock.json; npm ci runs only on a
+  cache miss (saves ~45 s per job). Shared by the ci.yml jobs.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version-file: .nvmrc
+    - id: nm
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          node_modules
+          apps/*/node_modules
+        key: nm-${{ runner.os }}-${{ hashFiles('.nvmrc', 'package-lock.json') }}
+    - if: steps.nm.outputs.cache-hit != 'true'
+      shell: bash
+      run: npm ci
