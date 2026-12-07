@@ -194,21 +194,22 @@ Tổng phần bắt buộc: khoảng 3–4 giờ, phần lớn rơi vào bước
 
 ## I. Kịch bản demo 5–7 phút
 
-Dựa trên spec §9, đổi mã căn theo §C.3. Số liệu đọc từ output thật của script trước buổi demo.
+Bản chi tiết có lời nói và tên nút đúng giao diện (#336, #339): `docs/plan/kich-ban-demo-gvhd.md` **Bước 6b** (sửa 07/12).
+Bảng dưới là tóm tắt; số lấy từ `ml/sim/README.md` (kỳ 11/2026). Không dùng chữ KPI, z-score, U5, 2PN khi nói.
 
 | Phút | Vai | Bấm | Thấy | Nói |
 |---|---|---|---|---|
-| 0:00 | — | Notebook HTML, phần Kaggle | Bảng 7 notebook, lỗi đánh giá | "Người ta làm định giá thuê, 6/7 đánh giá sai. Bọn em lấy bộ thuộc tính và cách so trong nhóm, sửa cách đánh giá, áp vào vận hành." |
-| 0:40 | BQL_HEAD | `/analytics`, tòa A, kỳ 11/2026 | 7 thẻ KPI, nhãn "Dữ liệu giả lập"; nước tòa tăng so với tháng trước; thất thoát vượt 20% | "Một trang tổng quan. Tháng này nước tòa A tăng và thất thoát vượt ngưỡng." |
-| 1:30 | BQL_HEAD | Biểu đồ 24 kỳ | Đường cùng kỳ năm trước, mùa khô cao, Tết thấp, điểm dự báo | "So với cùng kỳ, và với dự báo của mô hình huấn luyện trên dữ liệu đồng hồ thật." |
-| 2:15 | BQL_HEAD | Heatmap U5 → ô đỏ | A-0101 | "Khoanh ra căn: cao gấp gần 2 lần các căn 2PN 3–4 người." |
-| 2:45 | BQL_HEAD | Chi tiết căn A-0101 | Tăng so với tháng trước và cùng kỳ, z-score, thuộc tính căn | "Luật thống kê bắn, luật nhảy vọt thì không. Ngưỡng là cấu hình." |
-| 3:20 | BQL_HEAD | "Tạo phiếu kiểm tra" | Phiếu mới, mô tả có số liệu | "Từ số liệu sang hành động." |
-| 3:50 | TECH | `/anomalies` | Cờ A-0101 có phiếu; đóng cờ "đúng" | "Mỗi kết luận được ghi lại để đo độ chính xác của luật." |
-| 4:30 | RESIDENT (`cudan.demo`) | `/my-usage` | Số kỳ này, so kỳ trước và cùng kỳ, huy hiệu "cao", câu giải thích, phí kỳ này | "Cư dân so với chính mình và với hàng xóm tương tự, không lộ tên ai." |
+| 0:00 | — | `ml/sim/analysis.html`, phần Kaggle | Bảng notebook, lỗi đánh giá | "Lấy bộ thuộc tính và cách so trong nhóm căn giống nhau, sửa cách đánh giá, áp vào vận hành." |
+| 0:40 | BQL_HEAD | **Tổng quan vận hành**, Tòa A, 11/2026 | Nhãn "Dữ liệu giả lập", "Điều đáng chú ý tháng này", "Số liệu chính"; thất thoát 23,3% (tháng trước 10,7%) | "Đồng hồ tổng tòa A lệch 23,3% so với tổng các căn, vượt mức 20% cần kiểm tra." |
+| 1:30 | BQL_HEAD | "Nước cả tòa dùng trong 24 tháng", "Nước đồng hồ tổng so với tổng các căn" | Cùng tháng năm ngoái, dải dao động bình thường, điểm dự báo; cột đỏ tháng 11 | "So với cùng kỳ và với dự báo; phần đỏ là nước đồng hồ tổng đo được mà các căn không ghi nhận." |
+| 2:15 | BQL_HEAD | "Căn nào dùng nước nhiều hơn bình thường" → ô đỏ | A-0101 · 1,60; A-0902 · 0,00 | "A-0101 dùng gấp 1,6 lần mức ở giữa của các căn giống mình (2 phòng ngủ, 3–4 người)." |
+| 2:45 | BQL_HEAD | Chi tiết căn A-0101 | +76,5% so với tháng trước, +73,4% so với cùng tháng năm ngoái, lệch 9,52 lần mức dao động bình thường, thuộc tính căn | "Vượt ngưỡng 3 lần nên bật cảnh báo; cách 'tăng hơn 2 lần tháng trước' không bắt. Ngưỡng là cấu hình." |
+| 3:20 | BQL_HEAD | "Tạo phiếu kiểm tra" | Phiếu mới, mô tả có số liệu; bấm lại không tạo trùng | "Từ số liệu sang hành động." |
+| 3:50 | TECH | **Cảnh báo bất thường nước** → "Đóng cảnh báo" → "Đúng là bất thường" | Cảnh báo A-0101 có phiếu, đã đóng | "Mỗi kết luận được ghi lại để đo hệ thống phát hiện đúng đến đâu." |
+| 4:30 | RESIDENT (`cudan.demo`) | **Điện nước của tôi** | 23,9 m³, mức "Cao", "Báo rò rỉ (tạo phản ánh)", tiền phí tháng này | "Cư dân so với chính mình và các căn giống nhà mình, không thấy căn khác." |
 | 5:15 | RESIDENT | Tạo QR khách (điểm phụ) | Mã QR | "QR đã có từ trước, thầy đã xem." |
-| 5:40 | — | Notebook: P/R/F1, MAE | Bảng số, baseline | "Luật chấm trên nhãn chèn sẵn; dự báo chia theo thời gian, có baseline." |
-| 6:30 | (nếu hỏi) | Kế toán, BQT | Cùng component | "Cùng lớp số liệu, mỗi vai trò thấy phần của mình." |
+| 5:40 | — | Notebook hoặc "Đánh giá mô hình" → "Kết quả phân tích dữ liệu vận hành" | 20/23 sự cố, 7/10 cảnh báo đúng, dự báo 1,70 so với 1,90 m³ | "Chấm trên nhãn chèn sẵn; dự báo chia theo thời gian, luôn so với cách làm đơn giản." |
+| 6:30 | (nếu hỏi) | Kế toán, CSKH, BQT | "Thu phí và công nợ" lên đầu; "Phản ánh theo tháng"; BQT chỉ đọc; nhãn "Tạm tính" | "Cùng lớp số liệu, mỗi vai trò thấy phần của mình." |
 
 Dự phòng: quay video toàn bộ kịch bản trên staging trước khi demo prod.
 
