@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { DataRegion, StatusBadge } from '../../ui';
 import { LineChart } from '../../ui/charts';
@@ -10,17 +10,33 @@ import {
   RULE_TEXT,
   UNIT_TEXT,
   UTILITY_TEXT,
+  changeLine,
   fmt1,
   fmt2,
-  longPeriod,
-  pctChange,
+  monthText,
+  peerText,
+  previousPeriod,
+  yearRef,
   shortPeriod,
+  signedNumber,
+  timesText,
+  unitTypeText,
 } from './format';
-import { ElecNote, SimBadge, UtilityToggle, useApi } from './shared';
+import { unitChartHelp, unitMetricHelp } from './help';
+import { unitSentence } from './insights';
+import {
+  DataNotice,
+  ElecNote,
+  ExplainAllToggle,
+  Panel,
+  StatCard,
+  UtilityToggle,
+  useApi,
+} from './shared';
 import type { Utility } from './types';
 import { useLoad } from './useLoad';
 
-const ROLES = ['BQL_HEAD', 'TECH'];
+const ROLES = ['BQL_HEAD', 'TECH', 'ACCOUNTANT'];
 const text = (map: Record<string, string>, key: string | null) => (key ? (map[key] ?? key) : '—');
 const ORIENTATION: Record<string, string> = { Đ: 'Đông', T: 'Tây', N: 'Nam', B: 'Bắc' };
 const VIEW: Record<string, string> = {
@@ -34,9 +50,18 @@ const FURNISHED: Record<string, string> = {
   basic: 'nội thất cơ bản',
   full: 'đủ nội thất',
 };
-const TENURE: Record<string, string> = { owner: 'chủ ở', tenant: 'thuê', vacant: 'trống' };
+const TENURE: Record<string, string> = {
+  owner: 'chủ nhà ở',
+  tenant: 'đang cho thuê',
+  vacant: 'đang trống',
+};
+const BADGE_MEANING = {
+  low: 'một phần ba nhóm dùng ít nhất',
+  mid: 'một phần ba nhóm ở giữa',
+  high: 'một phần ba nhóm dùng nhiều nhất',
+} as const;
 
-/** §5.2: one flat, 24 periods against last year and its peer group, with every figure the rules use. */
+/** §5.2: one flat, 24 months against last year and its peer group, with every figure the rules use. */
 export function UnitDetailPage() {
   const { id = '' } = useParams();
   const [search, setSearch] = useSearchParams();
@@ -53,18 +78,23 @@ export function UnitDetailPage() {
   );
   const [target, setTarget] = useState<TicketTarget | null>(null);
   const [message, setMessage] = useState('');
+  const root = useRef<HTMLElement>(null);
 
   if (!allowed)
     return (
       <main className="mx-auto max-w-3xl p-4 lg:p-8">
-        <p role="alert">Trang này dành cho Trưởng BQL và Kỹ thuật.</p>
+        <p role="alert">Trang này dành cho Trưởng BQL, Kế toán và Kỹ thuật.</p>
       </main>
     );
   const unit = UNIT_TEXT[utility];
   const p = data?.profile;
+  const group = peerText(data?.peer_group);
+  const prev = data ? monthText(previousPeriod(data.period_code)) : '';
+  const year = data ? yearRef(data.period_code) : '';
+  const last = data?.series.find((s) => s.period_code === data.period_code);
 
   return (
-    <main className="mx-auto max-w-6xl space-y-6 p-4 lg:p-8">
+    <main ref={root} className="mx-auto max-w-6xl space-y-6 p-4 lg:p-8">
       <header className="space-y-3">
         <Link
           to="/analytics"
@@ -72,30 +102,30 @@ export function UnitDetailPage() {
         >
           Về tổng quan vận hành
         </Link>
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-4xl">Căn {p?.unit_code ?? ''}</h1>
-          <SimBadge />
-        </div>
+        <h1 className="text-4xl">Căn {p?.unit_code ?? ''}</h1>
+        <DataNotice />
         {p && (
           <p className="text-muted">
-            Tòa {p.building_code} · tầng {p.floor} · {p.unit_type ?? '—'} · {fmt1(p.area_m2)} m² ·
-            hướng {text(ORIENTATION, p.orientation)} · {p.corner ? 'căn góc' : 'căn giữa'} ·{' '}
-            {p.household_size ?? '—'} người · {text(TENURE, p.tenure)}
+            Tòa {p.building_code} · tầng {p.floor} · {unitTypeText(p.unit_type)} · {fmt1(p.area_m2)}{' '}
+            m² · hướng {text(ORIENTATION, p.orientation)} · {p.corner ? 'căn góc' : 'căn giữa'} ·{' '}
+            {p.household_size ?? '—'} người ở · {text(TENURE, p.tenure)}
           </p>
         )}
         {p && (
           <p className="text-muted">
-            Thuộc tính: {p.bathrooms ?? '—'} WC · view {text(VIEW, p.view)} ·{' '}
-            {text(FURNISHED, p.furnished)} · {p.parking_slots ?? '—'} chỗ xe · thú cưng:{' '}
-            {p.pets_allowed == null ? '—' : p.pets_allowed ? 'có' : 'không'}
+            {p.bathrooms ?? '—'} phòng tắm · hướng nhìn ra {text(VIEW, p.view)} ·{' '}
+            {text(FURNISHED, p.furnished)} · {p.parking_slots ?? '—'} chỗ đỗ xe · thú cưng:{' '}
+            {p.pets_allowed == null ? '—' : p.pets_allowed ? 'được nuôi' : 'không được nuôi'}
           </p>
         )}
         <div className="flex flex-wrap items-end gap-4">
           <UtilityToggle
             value={utility}
+            label="Xem nước hay điện"
             onChange={(u) => setSearch({ utility: u }, { replace: true })}
           />
           {utility === 'elec' && <ElecNote />}
+          <ExplainAllToggle root={root} />
         </div>
       </header>
       {message && (
@@ -106,12 +136,17 @@ export function UnitDetailPage() {
       <DataRegion state={state}>
         {data && (
           <>
-            <section aria-labelledby="u-chart" className="space-y-3">
-              <h2 id="u-chart" className="text-2xl">
-                {UTILITY_TEXT[utility]} 24 kỳ
-              </h2>
+            <p className="rounded-control bg-wash p-3 text-lg">
+              {unitSentence(data, `căn ${data.profile.unit_code}`, unit)}
+            </p>
+            <Panel
+              id="u-chart"
+              title={`${UTILITY_TEXT[utility]} của căn trong 24 tháng`}
+              lead="Đường liền là căn này; nét đứt là cùng tháng năm ngoái; đường chấm là mức ở giữa của các căn giống mình."
+              explain={unitChartHelp(utility, group)}
+            >
               <LineChart
-                ariaLabel={`${UTILITY_TEXT[utility]} căn ${data.profile.unit_code}, ${data.series.length} kỳ, so với cùng kỳ năm trước và trung vị nhóm tương tự`}
+                ariaLabel={`${UTILITY_TEXT[utility]} căn ${data.profile.unit_code}, ${data.series.length} tháng, so với cùng tháng năm ngoái và các căn giống mình`}
                 unit={unit}
                 labels={data.series.map((s) => shortPeriod(s.period_code))}
                 series={[
@@ -124,74 +159,128 @@ export function UnitDetailPage() {
                   },
                   {
                     id: 'yoy',
-                    label: 'Cùng kỳ năm trước',
+                    label: 'Cùng tháng năm ngoái',
                     values: data.series.map((s) => s.same_period_last_year),
                     tone: 'info',
                     style: 'dashed',
                   },
                   {
                     id: 'peer',
-                    label: 'Trung vị nhóm tương tự',
+                    label: 'Mức ở giữa của các căn giống mình',
                     values: data.series.map((s) => s.peer_median),
                     tone: 'muted',
                     style: 'dotted',
                   },
                 ]}
                 flags={data.series.flatMap((s, i) => (s.flagged ? [i] : []))}
+                flagLabel="Tháng có cảnh báo"
               />
-            </section>
+            </Panel>
 
-            <section aria-labelledby="u-metrics" className="space-y-3">
-              <h2 id="u-metrics" className="text-2xl">
-                Kỳ {longPeriod(data.period_code)}
+            <section id="u-metrics" aria-labelledby="u-metrics-h" className="space-y-3">
+              <h2 id="u-metrics-h" className="text-2xl">
+                {monthText(data.period_code)}: căn này so với đâu?
               </h2>
-              <dl className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-                <Metric label="So kỳ trước" value={pctChange(data.u2)} />
-                <Metric label="So cùng kỳ năm trước" value={pctChange(data.u3)} />
-                <Metric
-                  label="So trung bình 6 kỳ gần"
-                  text={data.u4 == null ? '—' : `${fmt2(data.u4)} lần`}
+              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <StatCard
+                  title="So với tháng trước"
+                  value={signedNumber(data.u2)}
+                  unit="%"
+                  compare={[changeLine(data.u2, prev)]}
+                  note={last?.c == null ? null : `Tháng này ${fmt1(last.c)} ${unit}`}
+                  explain={unitMetricHelp('u2', utility, ctx(data, group))}
                 />
-                <Metric
-                  label="So căn tương tự"
-                  text={
-                    data.u5 == null
-                      ? '—'
-                      : `${fmt2(data.u5)} lần${data.u5b ? ` · ${BADGE_TEXT[data.u5b].toLowerCase()}` : ''}`
+                <StatCard
+                  title="So với cùng tháng năm ngoái"
+                  value={signedNumber(data.u3)}
+                  unit="%"
+                  compare={[changeLine(data.u3, year)]}
+                  note={
+                    last?.same_period_last_year == null
+                      ? null
+                      : `${year}: ${fmt1(last.same_period_last_year)} ${unit}`
                   }
+                  explain={unitMetricHelp('u3', utility, ctx(data, group))}
                 />
-                <Metric
-                  label={utility === 'water' ? 'Mỗi người' : 'Mỗi m²'}
-                  text={
-                    data.u6 == null
-                      ? '—'
-                      : `${fmt1(data.u6)} ${utility === 'water' ? 'm³/người' : 'kWh/m²'}`
+                <StatCard
+                  title="So với mức trung bình của chính căn"
+                  value={fmt2(data.u4)}
+                  unit="lần"
+                  compare={[
+                    {
+                      arrow: '→',
+                      text: timesText(data.u4, 'mức trung bình 6 tháng gần nhất của căn này'),
+                    },
+                  ]}
+                  explain={unitMetricHelp('u4', utility, ctx(data, group))}
+                />
+                <StatCard
+                  title="So với các căn giống mình"
+                  value={fmt2(data.u5)}
+                  unit="lần"
+                  compare={[
+                    { arrow: '→', text: timesText(data.u5, 'mức ở giữa của các căn giống mình') },
+                  ]}
+                  note={
+                    <>
+                      {group ? `Nhóm: ${group}. ` : ''}
+                      {data.u5b
+                        ? `Mức: ${BADGE_TEXT[data.u5b]} (${BADGE_MEANING[data.u5b]}).`
+                        : 'Chưa đủ căn giống để so sánh.'}
+                    </>
                   }
+                  explain={unitMetricHelp('u5', utility, ctx(data, group))}
                 />
-                <Metric
-                  label="Điểm lệch so với 12 kỳ (z)"
-                  text={
+                <StatCard
+                  title={utility === 'water' ? 'Mỗi người dùng' : 'Mỗi mét vuông dùng'}
+                  value={fmt1(data.u6)}
+                  unit={utility === 'water' ? 'm³/người' : 'kWh/m²'}
+                  explain={unitMetricHelp('u6', utility, ctx(data, group))}
+                />
+                <StatCard
+                  title="Lệch bao nhiêu so với mức dao động bình thường"
+                  value={fmt2(data.z)}
+                  unit="lần"
+                  compare={
                     data.z == null
-                      ? '—'
-                      : `${fmt2(data.z)}${data.window_mean != null ? ` · TB ${fmt1(data.window_mean)} ${unit}` : ''}`
+                      ? []
+                      : [
+                          data.z >= 3
+                            ? { arrow: '⚑', text: 'Từ 3 lần trở lên: hệ thống bật cảnh báo' }
+                            : { arrow: '→', text: 'Dưới 3 lần: trong mức bình thường' },
+                        ]
                   }
+                  note={
+                    data.window_mean == null
+                      ? null
+                      : `Trung bình 12 tháng trước: ${fmt1(data.window_mean)} ${unit}${
+                          data.window_sd == null
+                            ? ''
+                            : `, dao động thường ngày ±${fmt2(data.window_sd)} ${unit}`
+                        }`
+                  }
+                  explain={unitMetricHelp('z', utility, ctx(data, group))}
                 />
-              </dl>
+              </ul>
               {data.hints.length > 0 && (
                 <ul className="list-disc space-y-1 pl-5" aria-label="Gợi ý kiểm tra">
                   {data.hints.map((h) => (
-                    <li key={h}>Gợi ý: {h}</li>
+                    <li key={h}>Gợi ý: {RULE_TEXT[h] ?? h}</li>
                   ))}
                 </ul>
               )}
+              <p className="text-sm text-muted">
+                “Các căn giống mình” là những căn cùng loại, cùng tình trạng ở và cùng số người
+                trong tòa (nếu có ít hơn 5 căn giống thì chỉ xét cùng loại căn).
+              </p>
             </section>
 
             <section aria-labelledby="u-flags" className="space-y-3">
               <h2 id="u-flags" className="text-2xl">
-                Lịch sử cờ
+                Lịch sử cảnh báo của căn
               </h2>
               {data.flags.length === 0 ? (
-                <p className="text-muted">Căn này chưa có cờ nào.</p>
+                <p className="text-muted">Căn này chưa có cảnh báo nào.</p>
               ) : (
                 <ul className="space-y-2">
                   {data.flags.map((f) => (
@@ -203,7 +292,7 @@ export function UnitDetailPage() {
                         {f.status === 'open' ? '⚑ Đang mở' : 'Đã đóng'}
                       </StatusBadge>
                       <span>
-                        {longPeriod(f.period_code)} · {RULE_TEXT[f.rule_code] ?? f.rule_code}
+                        {monthText(f.period_code)} · {RULE_TEXT[f.rule_code] ?? f.rule_code}
                       </span>
                       {f.ticket_id ? (
                         <Link
@@ -223,7 +312,7 @@ export function UnitDetailPage() {
                                 flag_id: f.flag_id,
                                 unit_code: data.profile.unit_code,
                                 rule: f.rule_code,
-                                figures: `${UTILITY_TEXT[utility]} kỳ ${longPeriod(f.period_code)}`,
+                                figures: `${UTILITY_TEXT[utility]} ${monthText(f.period_code)}`,
                               })
                             }
                           >
@@ -252,27 +341,22 @@ export function UnitDetailPage() {
   );
 }
 
-function Metric({
-  label,
-  value,
-  text,
-}: {
-  label: string;
-  value?: { arrow: string; text: string };
-  text?: string;
-}) {
-  return (
-    <div className="rounded-control border border-line bg-surface p-4">
-      <dt className="kicker">{label}</dt>
-      <dd className="mt-1 font-display text-2xl font-semibold tabular-nums">
-        {value ? (
-          <>
-            <span aria-hidden="true">{value.arrow}</span> {value.text}
-          </>
-        ) : (
-          text
-        )}
-      </dd>
-    </div>
-  );
+/** What the help text needs from the loaded flat. */
+function ctx(
+  d: {
+    period_code: string;
+    window_mean: number | null;
+    window_sd: number | null;
+    series: { period_code: string; c: number | null }[];
+  },
+  group: string | null,
+) {
+  return {
+    period: d.period_code,
+    peerGroup: group,
+    mean: d.window_mean,
+    sd: d.window_sd,
+    c: d.series.find((s) => s.period_code === d.period_code)?.c ?? null,
+    units: 0,
+  };
 }

@@ -1,26 +1,55 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { Button, DataRegion, DataTable, SelectField, StatusBadge } from '../../ui';
+import { Button, DataRegion, DataTable, SelectField, StatusBadge, type DataState } from '../../ui';
 import { HeatmapGrid, HeatmapLegend, LineChart, Sparkline, StackedBar } from '../../ui/charts';
 import type { HeatCell } from '../../ui/charts';
 import { useSession } from '../auth/session';
 import { analytics, type AnalyticsApi } from './api';
 import { CreateTicketDialog, type TicketTarget } from './CreateTicketDialog';
 import {
+  RULE_SHORT,
   RULE_TEXT,
   UNIT_TEXT,
   UTILITY_TEXT,
+  changeLine,
   fmt0,
   fmt1,
   fmt2,
   longPeriod,
-  pctChange,
+  monthText,
+  previousPeriod,
+  yearRef,
+  rateChangeLine,
   shortPeriod,
 } from './format';
 import {
+  anomalyTableHelp,
+  attentionHelp,
+  collectionHelp,
+  debtHelp,
+  heatmapHelp,
+  lossHelp,
+  occupancyHelp,
+  overdueHelp,
+  trendHelp,
+  utilityHelp,
+  type Explain,
+} from './help';
+import {
+  buildInsights,
+  describeRow,
+  heatSentence,
+  lossLineSentence,
+  trendSentence,
+  type Insight,
+} from './insights';
+import {
+  DataNotice,
   ElecNote,
-  ProvisionalBadge,
-  SimBadge,
+  ExplainAllToggle,
+  Explainer,
+  Panel,
+  StatCard,
   UtilityToggle,
   useApi,
   useBuildings,
@@ -28,15 +57,17 @@ import {
 import type { AnomalyRowDto, OverviewDto, Utility } from './types';
 import { useLoad } from './useLoad';
 
-const READ_ROLES = ['BQL_HEAD', 'BQT_REP'];
+/** Roles that open this page. `FULL` also read the per-flat sections and the anomaly table. */
+const READ_ROLES = ['BQL_HEAD', 'BQT_REP', 'ACCOUNTANT'];
+const FULL_ROLES = ['BQL_HEAD', 'ACCOUNTANT'];
 const vnd = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
 const millions = (v: number) =>
-  `${new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format(v / 1_000_000)} tr`;
+  new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format(v / 1_000_000);
 const AGING_LABEL = {
-  '0-30': '0–30 ngày',
-  '31-60': '31–60 ngày',
-  '61-90': '61–90 ngày',
-  '90+': 'Trên 90 ngày',
+  '0-30': 'Quá hạn 0–30 ngày',
+  '31-60': 'Quá hạn 31–60 ngày',
+  '61-90': 'Quá hạn 61–90 ngày',
+  '90+': 'Quá hạn trên 90 ngày',
 } as const;
 const AGING_TONE = {
   '0-30': 'success',
@@ -45,12 +76,22 @@ const AGING_TONE = {
   '90+': 'danger',
 } as const;
 
+const insightsHelp: Explain = {
+  what: 'Ba đến năm câu tóm tắt những điều đáng để ý nhất của tháng đang xem, việc cần kiểm tra xếp trước.',
+  source: 'Chính các con số và bảng cảnh báo trên trang này (dữ liệu giả lập).',
+  calc: 'Mỗi câu là một mẫu viết sẵn có chỗ trống, được điền bằng số thật của tháng. Không dùng trí tuệ nhân tạo để viết, nên cùng số liệu luôn cho cùng câu.',
+  read: 'Câu có biểu tượng ⚠ là việc cần kiểm tra, câu có biểu tượng ℹ là thông tin. Bấm đường dẫn cuối câu để xem căn hoặc biểu đồ liên quan.',
+  shows: 'Nên bắt đầu kiểm tra từ đâu trước.',
+};
+
 /** §5.1: one page for the head of the management board. Read-only for the owners' representative. */
 export function AnalyticsPage() {
   const { user } = useSession();
   const roles = user?.roles.map((r) => r.role_code) ?? [];
   const allowed = roles.some((r) => READ_ROLES.includes(r));
+  const full = roles.some((r) => FULL_ROLES.includes(r));
   const canAct = roles.includes('BQL_HEAD');
+  const accountant = roles.includes('ACCOUNTANT') && !roles.includes('BQL_HEAD');
   const api = useApi();
   const a = useMemo(() => analytics(api), [api]);
   const { buildings, failed } = useBuildings(api, allowed);
@@ -58,29 +99,54 @@ export function AnalyticsPage() {
   const [period, setPeriod] = useState('');
   const [utility, setUtility] = useState<Utility>('water');
   const [metric, setMetric] = useState<'u4' | 'u5'>('u5');
+  const root = useRef<HTMLElement>(null);
 
   useEffect(() => {
     if (buildings[0]) setBuildingId((cur) => cur || buildings[0]!.id);
   }, [buildings]);
 
+  // The overview and the anomaly list feed the cards, the summary sentences and the table: load them once here.
+  const ov = useLoad(
+    (signal) =>
+      buildingId
+        ? a.overview(
+            { building_id: buildingId, ...(period ? { period_code: period } : {}) },
+            signal,
+          )
+        : Promise.resolve(null),
+    [a, buildingId, period],
+  );
+  const an = useLoad(
+    (signal) =>
+      buildingId && full
+        ? a.anomalies(
+            { building_id: buildingId, ...(period ? { period_code: period } : {}), status: 'open' },
+            signal,
+          )
+        : Promise.resolve(null),
+    [a, buildingId, period, full],
+    (d) => (d && d.items.length === 0 ? 'Không có bất thường nào trong tháng này.' : null),
+  );
+
   if (!allowed)
     return (
       <main className="mx-auto max-w-3xl p-4 lg:p-8">
-        <p role="alert">Trang này dành cho Trưởng BQL và đại diện Ban quản trị.</p>
+        <p role="alert">Trang này dành cho Trưởng BQL, Kế toán và đại diện Ban quản trị.</p>
       </main>
     );
 
+  const d = ov.data;
   return (
-    <main className="mx-auto max-w-6xl space-y-8 p-4 lg:p-8">
+    <main ref={root} className="mx-auto max-w-6xl space-y-8 p-4 lg:p-8">
       <header className="space-y-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-4xl">Tổng quan vận hành</h1>
-          <SimBadge />
-        </div>
+        <h1 className="text-4xl">Tổng quan vận hành</h1>
         <p className="text-muted">
-          Điện nước tháng này so với các kỳ trước, căn nào cần kiểm tra và việc nên làm trước.
+          {accountant
+            ? 'Tiền thu, tiền còn nợ và điện nước của tòa tháng này so với các tháng trước.'
+            : 'Điện nước tháng này so với các tháng trước, căn nào cần kiểm tra và việc nên làm trước.'}
           {!canAct && ' Bạn xem ở chế độ chỉ đọc.'}
         </p>
+        <DataNotice provisional={d?.is_provisional} />
         <div className="grid gap-4 sm:grid-cols-2 lg:max-w-2xl">
           <SelectField
             label="Tòa"
@@ -98,20 +164,40 @@ export function AnalyticsPage() {
           </SelectField>
           <PeriodSelect api={a} buildingId={buildingId} value={period} onChange={setPeriod} />
         </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <ExplainAllToggle root={root} />
+          <Link
+            to="/analytics/guide"
+            className="inline-flex min-h-12 items-center font-semibold underline underline-offset-4"
+          >
+            Cách đọc các số liệu
+          </Link>
+        </div>
         {failed && <p role="alert">Không tải được danh sách tòa.</p>}
       </header>
 
       {buildingId && (
         <>
-          <Kpis api={a} buildingId={buildingId} period={period} />
+          <DataRegion state={ov.state}>
+            {d && (
+              <>
+                <InsightsSection
+                  insights={buildInsights(d, an.data?.items ?? [], { financeFirst: accountant })}
+                  period={d.period_code}
+                />
+                {accountant && <FinanceSection d={d} />}
+                <Kpis d={d} />
+              </>
+            )}
+          </DataRegion>
           {/* The API gives the owners' representative the overview only (S2 handoff §quyền). */}
-          {canAct && (
+          {full && (
             <>
               <div className="flex flex-wrap items-end gap-4">
-                <UtilityToggle value={utility} onChange={setUtility} />
+                <UtilityToggle value={utility} onChange={setUtility} label="Xem nước hay điện" />
                 {utility === 'elec' && <ElecNote />}
               </div>
-              <TrendSection api={a} buildingId={buildingId} utility={utility} />
+              <TrendSection api={a} buildingId={buildingId} utility={utility} overview={d} />
               <HeatSection
                 api={a}
                 buildingId={buildingId}
@@ -120,7 +206,13 @@ export function AnalyticsPage() {
                 metric={metric}
                 onMetric={setMetric}
               />
-              <AnomalySection api={a} buildingId={buildingId} period={period} canAct={canAct} />
+              <AnomalySection
+                state={an.state}
+                rows={an.data?.items ?? []}
+                reload={an.reload}
+                api={a}
+                canAct={canAct}
+              />
             </>
           )}
         </>
@@ -129,7 +221,7 @@ export function AnalyticsPage() {
   );
 }
 
-/** The 24 periods the series endpoint knows, newest first; '' = the latest locked one. */
+/** The months the series endpoint knows, newest first; '' = the latest locked one. */
 function PeriodSelect({
   api,
   buildingId,
@@ -152,253 +244,332 @@ function PeriodSelect({
     return () => abort.abort();
   }, [api, buildingId]);
   return (
-    <SelectField label="Kỳ" value={value} onChange={(e) => onChange(e.target.value)}>
-      <option value="">Kỳ khóa mới nhất</option>
+    <SelectField label="Tháng xem số liệu" value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="">Tháng đã chốt mới nhất</option>
       {codes.map((c) => (
         <option key={c} value={c}>
-          {longPeriod(c)}
+          Tháng {longPeriod(c)}
         </option>
       ))}
     </SelectField>
   );
 }
 
-// ---- KPI cards ---------------------------------------------------------------------------------
+// ---- summary sentences ---------------------------------------------------------------------------
 
-interface KpiProps {
-  label: string;
-  value: string;
-  delta?: { arrow: string; text: string; of: string } | null;
-  spark?: (number | null)[];
-  extra?: ReactNode;
-  href?: string;
-}
-
-function Kpi({ label, value, delta, spark, extra, href }: KpiProps) {
-  const body = (
-    <>
-      <p className="kicker">{label}</p>
-      <p className="mt-1 font-display text-3xl font-semibold tabular-nums">{value}</p>
-      {delta && (
-        <p className="mt-1 text-sm">
-          <span aria-hidden="true">{delta.arrow}</span> {delta.text}{' '}
-          <span className="text-muted">{delta.of}</span>
-        </p>
-      )}
-      {extra}
-      {spark && spark.length > 1 && (
-        <div className="mt-2">
-          <Sparkline values={spark} label={`${label}, ${spark.length} kỳ gần nhất`} width={120} />
-        </div>
-      )}
-    </>
-  );
+function InsightsSection({ insights, period }: { insights: Insight[]; period: string }) {
   return (
-    <li className="rounded-control border border-line bg-surface p-4">
-      {href ? (
-        <a href={href} className="block underline-offset-4 hover:underline">
-          {body}
-        </a>
+    <section id="dieu-dang-chu-y" aria-labelledby="insight-h" className="scroll-mt-4 space-y-3">
+      <h2 id="insight-h" className="text-2xl">
+        Điều đáng chú ý tháng này
+      </h2>
+      <p className="text-muted">Số liệu của {monthText(period)}.</p>
+      {insights.length === 0 ? (
+        <p>Chưa có điều gì cần chú ý: các số liệu đều trong mức bình thường.</p>
       ) : (
-        body
+        <ol className="space-y-2">
+          {insights.map((i) => (
+            <li
+              key={i.id}
+              className="flex flex-wrap items-start gap-x-3 gap-y-1 rounded-control border border-line bg-surface p-3"
+            >
+              <span className="font-semibold">
+                <span aria-hidden="true">{i.kind === 'alert' ? '⚠' : 'ℹ'}</span>{' '}
+                {i.kind === 'alert' ? 'Cần kiểm tra' : 'Thông tin'}
+              </span>
+              <span className="min-w-0 flex-1 basis-64">{i.text}</span>
+              {i.to.startsWith('#') ? (
+                <a
+                  href={i.to}
+                  className="inline-flex min-h-12 items-center font-semibold underline underline-offset-4"
+                >
+                  Xem chi tiết
+                </a>
+              ) : (
+                <Link
+                  to={i.to}
+                  className="inline-flex min-h-12 items-center font-semibold underline underline-offset-4"
+                >
+                  Xem căn
+                </Link>
+              )}
+            </li>
+          ))}
+        </ol>
       )}
-    </li>
-  );
-}
-
-const pt = (v: number | null | undefined) =>
-  v == null
-    ? null
-    : {
-        arrow: v > 0 ? '▲' : v < 0 ? '▼' : '→',
-        text: `${v > 0 ? '+' : v < 0 ? '−' : ''}${fmt1(Math.abs(v))} điểm`,
-      };
-
-function Kpis({
-  api,
-  buildingId,
-  period,
-}: {
-  api: AnalyticsApi;
-  buildingId: string;
-  period: string;
-}) {
-  const { state, data } = useLoad(
-    (signal) =>
-      api.overview({ building_id: buildingId, ...(period ? { period_code: period } : {}) }, signal),
-    [api, buildingId, period],
-  );
-  return (
-    <section aria-labelledby="kpi-h" className="space-y-3">
-      <div className="flex flex-wrap items-center gap-3">
-        <h2 id="kpi-h" className="text-2xl">
-          Chỉ số chính
-          {data ? ` · kỳ ${longPeriod(data.period_code)}` : ''}
-        </h2>
-        {data?.is_provisional && <ProvisionalBadge />}
-      </div>
-      {data?.is_provisional && (
-        <p className="text-sm text-muted">Kỳ này chưa khóa chỉ số: các số bên dưới là tạm tính.</p>
-      )}
-      <DataRegion state={state}>{data && <KpiGrid d={data} />}</DataRegion>
+      <Explainer explain={insightsHelp} />
     </section>
   );
 }
 
-function KpiGrid({ d }: { d: OverviewDto }) {
-  const water = pctChange(d.water_mom_pct);
-  const elec = pctChange(d.elec_mom_pct);
-  const yoy = pctChange(d.water_yoy_pct);
+// ---- cards ---------------------------------------------------------------------------------------
+
+function Kpis({ d }: { d: OverviewDto }) {
+  const prev = monthText(previousPeriod(d.period_code));
+  const year = yearRef(d.period_code);
+  const water = changeLine(d.water_mom_pct, prev);
+  const waterYear = changeLine(d.water_yoy_pct, year);
+  const elec = changeLine(d.elec_mom_pct, prev);
+  const occ =
+    d.occupancy_delta_pt == null
+      ? null
+      : rateChangeLine(d.occupancy_pct, d.occupancy_delta_pt, prev);
+  const col = rateChangeLine(d.collection_pct, d.collection_delta_pt, prev);
   const overdue = d.tickets_overdue_delta;
   return (
-    <ul
-      aria-label="Bảy chỉ số chính"
-      className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
-    >
-      <Kpi
-        label="Lấp đầy"
-        value={d.occupancy_pct == null ? '—' : `${fmt1(d.occupancy_pct)}%`}
-        delta={pt(d.occupancy_delta_pt) && { ...pt(d.occupancy_delta_pt)!, of: 'so kỳ trước' }}
-        spark={d.sparkline.occupancy}
-      />
-      <Kpi
-        label="Tỷ lệ thu"
-        value={d.collection_pct == null ? '—' : `${fmt1(d.collection_pct)}%`}
-        delta={pt(d.collection_delta_pt) && { ...pt(d.collection_delta_pt)!, of: 'so kỳ trước' }}
-        spark={d.sparkline.collection}
-      />
-      <Kpi
-        label="Tổng nợ"
-        value={d.debt_total_vnd == null ? '—' : millions(d.debt_total_vnd)}
-        extra={
-          d.debt_aging && (
-            <div className="mt-2">
-              <StackedBar
-                ariaLabel="Công nợ theo tuổi nợ, kỳ hiện tại"
-                unit="đ"
-                format={(v) => vnd.format(v)}
-                bars={[
+    <section id="chi-so-chinh" aria-labelledby="kpi-h" className="scroll-mt-4 space-y-3">
+      <h2 id="kpi-h" className="text-2xl">
+        Số liệu chính · {monthText(d.period_code)}
+      </h2>
+      <ul
+        aria-label="Bảy số liệu chính"
+        className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
+      >
+        <StatCard
+          title="Tỷ lệ căn có người ở"
+          value={d.occupancy_pct == null ? '—' : fmt1(d.occupancy_pct)}
+          unit="%"
+          compare={occ ? [occ] : []}
+          note={occ ? null : 'Chưa có lịch sử nên chưa so với tháng trước.'}
+          explain={occupancyHelp(d)}
+        >
+          <Spark values={d.sparkline.occupancy} label="Tỷ lệ căn có người ở" />
+        </StatCard>
+        <StatCard
+          title="Tỷ lệ tiền đã thu"
+          value={d.collection_pct == null ? '—' : fmt1(d.collection_pct)}
+          unit="%"
+          compare={d.collection_pct == null ? [] : [col]}
+          note={
+            d.collection_pct == null
+              ? 'Bạn không có quyền xem số tiền, hoặc kỳ này chưa có thông báo phí.'
+              : null
+          }
+          explain={collectionHelp(d)}
+        >
+          <Spark values={d.sparkline.collection} label="Tỷ lệ tiền đã thu" />
+        </StatCard>
+        <StatCard
+          title="Tổng tiền còn nợ"
+          value={d.debt_total_vnd == null ? '—' : millions(d.debt_total_vnd)}
+          unit="triệu đồng"
+          note="Tính đến hôm nay, không đổi theo tháng chọn."
+          explain={debtHelp()}
+        >
+          {d.debt_aging && <DebtBar aging={d.debt_aging} />}
+        </StatCard>
+        <StatCard
+          title="Phiếu quá hạn xử lý"
+          value={fmt0(d.tickets_overdue)}
+          unit="phiếu"
+          compare={
+            overdue == null
+              ? []
+              : [
                   {
-                    label: 'Tuổi nợ',
-                    segments: d.debt_aging.map((b) => ({
-                      id: b.bucket,
-                      label: AGING_LABEL[b.bucket],
-                      value: b.vnd,
-                      tone: AGING_TONE[b.bucket],
-                    })),
+                    arrow: overdue > 0 ? '▲' : overdue < 0 ? '▼' : '→',
+                    text:
+                      overdue === 0
+                        ? `Không đổi so với ${prev}`
+                        : `${overdue > 0 ? 'Tăng' : 'Giảm'} ${Math.abs(overdue)} phiếu so với ${prev}`,
                   },
-                ]}
-              />
-            </div>
-          )
-        }
-      />
-      <Kpi
-        label="Phiếu quá hạn"
-        value={fmt0(d.tickets_overdue)}
-        delta={
-          overdue == null
-            ? null
-            : {
-                arrow: overdue > 0 ? '▲' : overdue < 0 ? '▼' : '→',
-                text: `${overdue > 0 ? '+' : overdue < 0 ? '−' : ''}${Math.abs(overdue)}`,
-                of: 'so kỳ trước',
-              }
-        }
-      />
-      <Kpi
-        label="Nước tòa"
-        value={d.water_m3 == null ? '—' : `${fmt0(d.water_m3)} m³`}
-        delta={{ ...water, of: 'so kỳ trước' }}
-        spark={d.sparkline.water}
-        extra={
-          <p className="text-sm">
-            <span aria-hidden="true">{yoy.arrow}</span> {yoy.text}{' '}
-            <span className="text-muted">so cùng kỳ</span>
-          </p>
-        }
-      />
-      <Kpi
-        label="Điện tòa (giả lập)"
-        value={d.elec_kwh == null ? '—' : `${fmt0(d.elec_kwh)} kWh`}
-        delta={{ ...elec, of: 'so kỳ trước' }}
-        spark={d.sparkline.elec}
-      />
-      <Kpi
-        label="Cờ đang mở"
-        value={fmt0(d.flags_open)}
-        href="#bat-thuong"
-        extra={
-          <p className="mt-1 text-sm">
-            {d.loss_pct != null && (
-              <>
-                <span aria-hidden="true">{d.loss_pct > 20 ? '⚑' : '→'}</span> Thất thoát{' '}
-                {fmt1(d.loss_pct)}%{d.loss_pct > 20 ? ' · vượt ngưỡng 20%' : ''}
-              </>
-            )}
-            <span className="block text-muted">Xem bảng bất thường</span>
-          </p>
-        }
-      />
-    </ul>
+                ]
+          }
+          note={overdue == null ? 'Chưa có lịch sử phiếu nên chưa so với tháng trước.' : null}
+          explain={overdueHelp()}
+        />
+        <StatCard
+          title="Nước cả tòa dùng"
+          value={d.water_m3 == null ? '—' : fmt0(d.water_m3)}
+          unit="m³"
+          compare={[water, waterYear]}
+          explain={utilityHelp(d, 'water')}
+        >
+          <Spark values={d.sparkline.water} label="Nước cả tòa dùng" />
+        </StatCard>
+        <StatCard
+          title="Điện cả tòa dùng (mô phỏng)"
+          value={d.elec_kwh == null ? '—' : fmt0(d.elec_kwh)}
+          unit="kWh"
+          compare={[elec]}
+          explain={utilityHelp(d, 'elec')}
+        >
+          <Spark values={d.sparkline.elec} label="Điện cả tòa dùng" />
+        </StatCard>
+        <StatCard
+          title="Cảnh báo đang mở"
+          value={fmt0(d.flags_open)}
+          unit="cảnh báo"
+          href="#bat-thuong"
+          note={<LossNote pct={d.loss_pct} />}
+          explain={attentionHelp(d)}
+        />
+      </ul>
+    </section>
   );
 }
 
-// ---- 24-period chart and master/branch loss ----------------------------------------------------
+function Spark({ values, label }: { values: (number | null)[] | undefined; label: string }) {
+  if (!values || values.filter((v) => v != null).length < 2) return null;
+  return (
+    <div className="mt-2">
+      <Sparkline values={values} label={`${label}, ${values.length} tháng gần nhất`} width={120} />
+      <p className="text-xs text-muted">{values.length} tháng gần nhất</p>
+    </div>
+  );
+}
+
+/** The master-meter loss under the flags card; a negative figure is explained, not just signed. */
+function LossNote({ pct }: { pct: number | null }) {
+  if (pct == null) return <>Chưa đủ chỉ số để tính thất thoát nước.</>;
+  if (pct < 0)
+    return (
+      <>
+        <span aria-hidden="true">⚠</span> Thất thoát nước −{fmt1(Math.abs(pct))}%: số âm vì các căn
+        cộng lại cao hơn đồng hồ tổng, có thể ghi sai chỉ số.{' '}
+        <a href="#bieu-do-that-thoat" className="underline underline-offset-4">
+          Vì sao?
+        </a>
+      </>
+    );
+  return (
+    <>
+      <span aria-hidden="true">{pct > 20 ? '⚑' : '→'}</span> Đồng hồ tổng lệch {fmt1(pct)}% so với
+      tổng các căn{pct > 20 ? ' · vượt mức 20%' : ''}
+    </>
+  );
+}
+
+function DebtBar({ aging }: { aging: NonNullable<OverviewDto['debt_aging']> }) {
+  return (
+    <div className="mt-2">
+      <StackedBar
+        ariaLabel="Tiền còn nợ chia theo số ngày quá hạn, tính đến hôm nay"
+        unit="đồng"
+        format={(v) => vnd.format(v)}
+        bars={[
+          {
+            label: 'Nợ quá hạn',
+            segments: aging.map((b) => ({
+              id: b.bucket,
+              label: AGING_LABEL[b.bucket],
+              value: b.vnd,
+              tone: AGING_TONE[b.bucket],
+            })),
+          },
+        ]}
+      />
+    </div>
+  );
+}
+
+// ---- finance block for the accountant --------------------------------------------------------------
+
+function FinanceSection({ d }: { d: OverviewDto }) {
+  const idx = d.periods.indexOf(d.period_code);
+  const from = Math.max(0, idx - 11);
+  const codes = d.periods.slice(from, idx + 1);
+  const series = d.sparkline.collection ?? [];
+  const usable = series.filter((v) => v != null).length >= 2 && series.length === codes.length;
+  const old = d.debt_aging?.find((b) => b.bucket === '90+')?.vnd ?? 0;
+  const noMoney = d.collection_pct == null && d.debt_total_vnd == null;
+  return (
+    <section id="tai-chinh" aria-labelledby="fin-h" className="scroll-mt-4 space-y-3">
+      <h2 id="fin-h" className="text-2xl">
+        Thu phí và công nợ
+      </h2>
+      {noMoney ? (
+        <p className="text-muted">Chưa có thông báo phí nào cho tòa này.</p>
+      ) : (
+        <>
+          <p className="text-muted">
+            Đã thu {d.collection_pct == null ? '—' : `${fmt1(d.collection_pct)}%`} số tiền thông báo
+            của {monthText(d.period_code)}
+            {d.debt_total_vnd == null
+              ? '.'
+              : `. Hiện còn nợ ${millions(d.debt_total_vnd)} triệu đồng${
+                  old > 0 ? `, trong đó ${millions(old)} triệu đồng đã quá hạn trên 90 ngày` : ''
+                }.`}
+          </p>
+          {usable && (
+            <LineChart
+              ariaLabel={`Tỷ lệ tiền đã thu của ${codes.length} tháng gần nhất`}
+              unit="%"
+              labels={codes.map(shortPeriod)}
+              series={[
+                { id: 'col', label: 'Tỷ lệ đã thu', values: series, tone: 'ink', style: 'solid' },
+              ]}
+            />
+          )}
+          {d.debt_aging && <DebtBar aging={d.debt_aging} />}
+        </>
+      )}
+      <Explainer explain={collectionHelp(d)} label="Tỷ lệ đã thu: số liệu này là gì?" />
+      <Explainer explain={debtHelp()} label="Tuổi nợ: số liệu này là gì?" />
+    </section>
+  );
+}
+
+// ---- 24-month chart and master/branch loss -------------------------------------------------------
 
 function TrendSection({
   api,
   buildingId,
   utility,
+  overview,
 }: {
   api: AnalyticsApi;
   buildingId: string;
   utility: Utility;
+  overview: OverviewDto | null;
 }) {
   const { state, data } = useLoad(
     (signal) => api.series({ building_id: buildingId, utility }, signal),
     [api, buildingId, utility],
-    (d) => (d.items.length === 0 ? 'Chưa có số liệu theo kỳ cho tòa này.' : null),
-  );
-  const overview = useLoad(
-    (signal) => api.overview({ building_id: buildingId }, signal),
-    [api, buildingId],
+    (d) => (d.items.length === 0 ? 'Chưa có số liệu theo tháng cho tòa này.' : null),
   );
   const unit = UNIT_TEXT[utility];
   // A period without a master or branch reading cannot be split into the two parts.
-  const lossPoints = (overview.data?.loss_series ?? []).filter(
+  const lossPoints = (overview?.loss_series ?? []).filter(
     (p) => p.master_m3 != null && p.units_m3 != null,
   );
+  const current =
+    lossPoints.find((p) => p.period_code === overview?.period_code) ?? lossPoints.at(-1);
+  const hasNegative = lossPoints.some((p) => (p.loss_pct ?? 0) < 0);
   return (
-    <section aria-labelledby="trend-h" className="space-y-6">
-      <div className="space-y-3">
-        <h2 id="trend-h" className="text-2xl">
-          {UTILITY_TEXT[utility]} tòa theo 24 kỳ
-        </h2>
+    <div className="space-y-8">
+      <Panel
+        id="bieu-do-nuoc"
+        title={`${UTILITY_TEXT[utility]} cả tòa dùng trong 24 tháng`}
+        lead={`Đường liền là ${UTILITY_TEXT[utility].toLowerCase()} mỗi tháng; nét đứt là cùng tháng năm ngoái; dải xám là mức dao động bình thường.`}
+        reading={data ? trendSentence(data, unit) : null}
+        explain={trendHelp({ unit, utility, forecast: !!data?.forecast_next })}
+      >
         <DataRegion state={state}>
           {data && (
             <LineChart
-              ariaLabel={`${UTILITY_TEXT[utility]} tòa, ${data.items.length} kỳ, so với cùng kỳ năm trước và dự báo kỳ tới`}
+              ariaLabel={`${UTILITY_TEXT[utility]} cả tòa, ${data.items.length} tháng, so với cùng tháng năm ngoái và dự báo tháng tới`}
               unit={unit}
               labels={data.items.map((i) => shortPeriod(i.period_code))}
               series={[
                 {
                   id: 'now',
-                  label: 'Kỳ này',
+                  label: `${UTILITY_TEXT[utility]} cả tòa dùng`,
                   values: data.items.map((i) => i.total),
                   tone: 'ink',
                   style: 'solid',
                 },
                 {
                   id: 'yoy',
-                  label: 'Cùng kỳ năm trước',
+                  label: 'Cùng tháng năm ngoái',
                   values: data.items.map((i) => i.same_period_last_year),
                   tone: 'info',
                   style: 'dashed',
                 },
               ]}
               band={{
-                label: 'Trung bình 6 kỳ ± 1 độ lệch chuẩn',
+                label:
+                  'Mức dao động bình thường (trung bình 6 tháng trước, cộng trừ độ lệch thường thấy)',
                 low: data.items.map((i) =>
                   i.mean6 == null || i.sd6 == null ? null : Math.max(0, i.mean6 - i.sd6),
                 ),
@@ -412,7 +583,7 @@ function TrendSection({
                       value: data.forecast_next.value,
                       low: data.forecast_next.low,
                       high: data.forecast_next.high,
-                      label: `Dự báo kỳ ${longPeriod(data.forecast_next.period_code)}`,
+                      label: `Dự báo ${monthText(data.forecast_next.period_code)}`,
                     }
                   : null
               }
@@ -423,53 +594,83 @@ function TrendSection({
           )}
         </DataRegion>
         {utility === 'elec' && <ElecNote />}
-      </div>
-      {utility === 'water' && lossPoints.length > 0 && (
-        <div className="space-y-3">
-          <h2 className="text-2xl">Thất thoát đồng hồ tổng – đồng hồ nhánh</h2>
+      </Panel>
+      {utility === 'water' && overview && lossPoints.length > 0 && (
+        <Panel
+          id="bieu-do-that-thoat"
+          title="Nước đồng hồ tổng so với tổng các căn"
+          lead="Mỗi cột là một tháng: phần xanh là nước các căn ghi nhận, phần đỏ là nước đồng hồ tổng đo được nhưng các căn không thấy."
+          reading={current ? lossLineSentence(current) : null}
+          explain={lossHelp(overview)}
+        >
           <StackedBar
             orientation="vertical"
             unit="m³"
-            ariaLabel="Nước đồng hồ tổng chia thành tổng các căn và phần thất thoát, 12 kỳ"
-            bars={lossPoints.map((p) => ({
-              label: shortPeriod(p.period_code),
-              segments: [
-                { id: 'units', label: 'Tổng các căn', value: p.units_m3 ?? 0, tone: 'info' },
-                {
-                  id: 'loss',
-                  label: 'Thất thoát',
-                  value: Math.max(0, (p.master_m3 ?? 0) - (p.units_m3 ?? 0)),
-                  tone: 'danger',
-                },
-              ],
-            }))}
+            ariaLabel={`Nước đồng hồ tổng và tổng các căn, ${lossPoints.length} tháng gần nhất`}
+            bars={lossPoints.map((p) => {
+              const master = p.master_m3 ?? 0;
+              const units = p.units_m3 ?? 0;
+              return {
+                label: shortPeriod(p.period_code),
+                segments: [
+                  {
+                    id: 'units',
+                    label: 'Nước các căn ghi nhận',
+                    value: Math.min(units, master),
+                    tone: 'info' as const,
+                  },
+                  {
+                    id: 'loss',
+                    label: 'Thất thoát (đồng hồ tổng đo được, các căn không thấy)',
+                    value: Math.max(0, master - units),
+                    tone: 'danger' as const,
+                  },
+                  {
+                    id: 'excess',
+                    label: 'Phần các căn ghi vượt đồng hồ tổng',
+                    value: Math.max(0, units - master),
+                    tone: 'warning' as const,
+                  },
+                ],
+              };
+            })}
           />
-          <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
-            {lossPoints.map((p) => (
-              <li key={p.period_code} className="tabular-nums">
-                {shortPeriod(p.period_code)}:{' '}
-                {p.loss_pct == null ? (
-                  'không tính được'
-                ) : p.loss_pct > 20 ? (
-                  <strong>⚑ {fmt1(p.loss_pct)}% · vượt 20%</strong>
-                ) : p.loss_pct < 0 ? (
-                  <strong>
-                    ⚠ {fmt1(p.loss_pct)}% · âm: các căn cộng lại cao hơn đồng hồ tổng, cần kiểm tra
-                    đồng hồ
-                  </strong>
-                ) : (
-                  `${fmt1(p.loss_pct)}%`
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
+          {hasNegative && (
+            <div
+              role="note"
+              className="rounded-control border border-warning/40 bg-warning-soft p-3"
+            >
+              <p className="font-semibold">
+                <span aria-hidden="true">⚠</span> Vì sao thất thoát có số âm?
+              </p>
+              <p>
+                Thất thoát âm nghĩa là cộng đồng hồ các căn lại cao hơn đồng hồ tổng. Nước không thể
+                “thừa” ra, nên chắc chắn có sai sót: thường là một căn bị ghi thừa chỉ số (ví dụ
+                16,5 m³ ghi thành 165 m³). Cần rà lại chỉ số các căn tăng vọt trong tháng đó.
+              </p>
+            </div>
+          )}
+          <details className="text-sm">
+            <summary className="inline-flex min-h-12 cursor-pointer items-center font-semibold">
+              Xem số thất thoát từng tháng
+            </summary>
+            <ul className="space-y-1">
+              {lossPoints.map((p) => (
+                <li key={p.period_code} className="tabular-nums">
+                  {(p.loss_pct ?? 0) > 20 && <span aria-hidden="true">⚑ </span>}
+                  {(p.loss_pct ?? 0) < 0 && <span aria-hidden="true">⚠ </span>}
+                  {lossLineSentence(p)}
+                </li>
+              ))}
+            </ul>
+          </details>
+        </Panel>
       )}
-    </section>
+    </div>
   );
 }
 
-// ---- heatmap -----------------------------------------------------------------------------------
+// ---- heat map ------------------------------------------------------------------------------------
 
 function HeatSection({
   api,
@@ -494,7 +695,7 @@ function HeatSection({
         signal,
       ),
     [api, buildingId, period, metric, utility],
-    (d) => (d.items.length === 0 ? 'Chưa có số liệu căn hộ cho kỳ này.' : null),
+    (d) => (d.items.length === 0 ? 'Chưa có số liệu căn hộ cho tháng này.' : null),
   );
   const grid = useMemo(() => {
     const items = data?.items ?? [];
@@ -514,79 +715,65 @@ function HeatSection({
       colLabels: stacks.map((s) => `Căn ${String(s).padStart(2, '0')}`),
     };
   }, [data]);
+  const name = UTILITY_TEXT[utility].toLowerCase();
   return (
-    <section aria-labelledby="heat-h" className="space-y-3">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 id="heat-h" className="text-2xl">
-          Căn nào dùng {UTILITY_TEXT[utility].toLowerCase()} nhiều bất thường
-        </h2>
-        <div className="w-full max-w-xs sm:w-auto">
-          <SelectField
-            label="Chỉ số so sánh"
-            value={metric}
-            onChange={(e) => onMetric(e.target.value as 'u4' | 'u5')}
-          >
-            <option value="u5">U5: so căn tương tự</option>
-            <option value="u4">U4: so trung bình 6 kỳ gần</option>
-          </SelectField>
-        </div>
+    <Panel
+      id="ban-do-cac-can"
+      title={`Căn nào dùng ${name} nhiều hơn bình thường`}
+      lead="Mỗi ô là một căn; số trong ô cho biết căn dùng gấp bao nhiêu lần mốc so sánh. Bấm vào ô để xem chi tiết căn."
+      reading={data ? heatSentence(data.items, name) : null}
+      explain={heatmapHelp(metric, utility, data ? `${data.items.length} căn` : 'các căn của tòa')}
+    >
+      <div className="w-full max-w-sm">
+        <SelectField
+          label="So sánh với"
+          value={metric}
+          onChange={(e) => onMetric(e.target.value as 'u4' | 'u5')}
+        >
+          <option value="u5">Các căn giống mình (cùng loại căn, cùng số người)</option>
+          <option value="u4">Chính căn đó trong 6 tháng trước</option>
+        </SelectField>
       </div>
       <DataRegion state={state}>
         <HeatmapGrid
-          ariaLabel={`Bản đồ nhiệt ${grid.cells.length} căn, tầng nhân số căn, chỉ số ${metric.toUpperCase()}`}
+          ariaLabel={`Bản đồ ${grid.cells.length} căn theo tầng và vị trí, so với ${metric === 'u5' ? 'các căn giống mình' : 'chính căn đó 6 tháng trước'}`}
           cells={grid.cells}
           rowLabels={grid.rowLabels}
           colLabels={grid.colLabels}
+          valueUnit="lần"
           onSelect={(id) => navigate(`/analytics/units/${id}?utility=${utility}`)}
         />
         <HeatmapLegend />
-        <p className="text-sm text-muted">Bấm vào một ô để xem chi tiết căn.</p>
       </DataRegion>
-    </section>
+    </Panel>
   );
 }
 
-// ---- anomalies ---------------------------------------------------------------------------------
-
-export function describeRow(r: AnomalyRowDto, unit: Utility = 'water'): string {
-  const u = r.rule === 'master_loss' ? '%' : ` ${UNIT_TEXT[unit]}`;
-  const val = r.value == null ? '' : `${fmt1(r.value)}${u}`;
-  const ref = r.reference == null ? '' : ` (mức tham chiếu ${fmt1(r.reference)}${u})`;
-  return `${val}${ref}`.trim();
-}
+// ---- anomalies -----------------------------------------------------------------------------------
 
 function AnomalySection({
+  state,
+  rows,
+  reload,
   api,
-  buildingId,
-  period,
   canAct,
 }: {
+  state: DataState;
+  rows: AnomalyRowDto[];
+  reload: () => void;
   api: AnalyticsApi;
-  buildingId: string;
-  period: string;
   canAct: boolean;
 }) {
-  const { state, data, reload } = useLoad(
-    (signal) =>
-      api.anomalies(
-        { building_id: buildingId, ...(period ? { period_code: period } : {}), status: 'open' },
-        signal,
-      ),
-    [api, buildingId, period],
-    (d) => (d.items.length === 0 ? 'Không có bất thường nào trong kỳ này.' : null),
-  );
   const [confirm, setConfirm] = useState<TicketTarget | null>(null);
   const [message, setMessage] = useState('');
 
   return (
-    <section id="bat-thuong" aria-labelledby="anom-h" className="scroll-mt-4 space-y-3">
-      <h2 id="anom-h" className="text-2xl">
-        Bảng bất thường
-      </h2>
-      <p className="text-muted">
-        “Cờ” do hệ thống luật phát hiện; “Gợi ý” là dấu hiệu tham khảo, chưa thành cờ. Cả hai chỉ có
-        nghĩa “cần kiểm tra”, không phải kết luận rò rỉ.
-      </p>
+    <Panel
+      id="bat-thuong"
+      title="Căn cần kiểm tra"
+      lead="“Cảnh báo” do hệ thống phát hiện; “Gợi ý” là dấu hiệu tham khảo, chưa thành cảnh báo. Cả hai chỉ có nghĩa “cần kiểm tra”, không phải kết luận rò rỉ."
+      explain={anomalyTableHelp()}
+    >
       {message && (
         <p role="status" className="rounded-control bg-accent-soft p-3 text-accent-strong">
           {message}
@@ -595,33 +782,37 @@ function AnomalySection({
       <DataRegion state={state}>
         <DataTable<AnomalyRowDto>
           caption="Căn và tòa cần kiểm tra"
-          rows={data?.items ?? []}
+          rows={rows}
           rowKey={(r) => `${r.kind}:${r.flag_id ?? r.unit_id ?? 'b'}:${r.rule}:${r.period_code}`}
           columns={[
             { key: 'unit', header: 'Căn', render: (r) => r.unit_code ?? 'Cả tòa' },
-            { key: 'rule', header: 'Dấu hiệu', render: (r) => RULE_TEXT[r.rule] ?? r.rule },
+            {
+              key: 'rule',
+              header: 'Vì sao cần kiểm tra',
+              render: (r) => RULE_TEXT[r.rule] ?? RULE_SHORT[r.rule] ?? r.rule,
+            },
             {
               key: 'kind',
-              header: 'Loại',
+              header: 'Mức',
               render: (r) =>
                 r.kind === 'flag' ? (
-                  <StatusBadge tone="danger">⚑ Cờ</StatusBadge>
+                  <StatusBadge tone="danger">⚑ Cảnh báo</StatusBadge>
                 ) : (
                   <StatusBadge tone="neutral">Gợi ý</StatusBadge>
                 ),
             },
-            { key: 'val', header: 'Số liệu', render: (r) => describeRow(r) || '—' },
-            { key: 'period', header: 'Kỳ', render: (r) => longPeriod(r.period_code) },
+            { key: 'val', header: 'Số đo được', render: (r) => describeRow(r) || '—' },
+            { key: 'period', header: 'Tháng', render: (r) => longPeriod(r.period_code) },
             {
               key: 'ticket',
-              header: 'Phiếu',
+              header: 'Phiếu kiểm tra',
               render: (r) =>
                 r.ticket_id ? (
                   <Link className="underline underline-offset-4" to={`/tickets/${r.ticket_id}`}>
                     Phiếu #{r.ticket_id}
                   </Link>
                 ) : (
-                  '—'
+                  'Chưa có'
                 ),
             },
             {
@@ -667,6 +858,6 @@ function AnomalySection({
           reload();
         }}
       />
-    </section>
+    </Panel>
   );
 }

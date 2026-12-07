@@ -21,6 +21,8 @@ export interface HeatmapGridProps {
   colLabels: readonly string[];
   onSelect?: (id: string) => void;
   ariaLabel: string;
+  /** Read after the value by assistive technology, e.g. `lần` (“1,71 lần”). */
+  valueUnit?: string;
 }
 
 /** Colour, glyph and words for each band: the glyph and the words are what carry the meaning. */
@@ -60,6 +62,7 @@ export function HeatmapGrid({
   colLabels,
   onSelect,
   ariaLabel,
+  valueUnit,
 }: HeatmapGridProps) {
   const width = LABEL_W + colLabels.length * (CW + GAP);
   const height = HEAD_H + rowLabels.length * (CH + GAP);
@@ -103,7 +106,7 @@ export function HeatmapGrid({
           const b = BAND[cell.band];
           const cx = LABEL_W + cell.col * (CW + GAP);
           const cy = HEAD_H + cell.row * (CH + GAP);
-          const spoken = `${cell.label}: ${cell.text ?? 'thiếu số liệu'}, ${b.word}`;
+          const spoken = `${cell.label}: ${cell.text == null ? 'thiếu số liệu' : `${cell.text}${valueUnit ? ` ${valueUnit}` : ''}`}, ${b.word}`;
           return (
             <g
               key={cell.id}
@@ -147,23 +150,32 @@ export function HeatmapGrid({
   );
 }
 
+/** What each cell state means, in words (the thresholds are the ones the API uses for the colour bands). */
+const LEGEND: Record<HeatBand, string> = {
+  low: 'thấp: dưới 0,7 lần mốc so sánh',
+  normal: 'bình thường: từ 0,7 đến 1,3 lần',
+  high: 'cao: trên 1,3 lần',
+  flag: 'có cảnh báo của hệ thống',
+  missing: 'thiếu số liệu',
+};
+
 /** The legend as text with glyphs; render it next to the grid. */
 export function HeatmapLegend({
-  thresholds = '< 0,8 · 0,8–1,25 · 1,25–2 · > 2',
+  note = 'Số trong ô: căn dùng gấp bao nhiêu lần mốc so sánh.',
 }: {
-  thresholds?: string;
+  note?: string;
 }) {
   return (
-    <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted" aria-label="Chú giải heatmap">
+    <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted" aria-label="Chú giải bản đồ">
       {(['low', 'normal', 'high', 'flag', 'missing'] as const).map((k) => (
         <li key={k} className="inline-flex items-center gap-2">
           <span aria-hidden="true" className="w-4 text-center font-semibold text-ink">
             {BAND[k].glyph || '·'}
           </span>
-          {BAND[k].word}
+          {LEGEND[k]}
         </li>
       ))}
-      <li className="text-muted">Ngưỡng: {thresholds}</li>
+      <li className="text-muted">{note}</li>
     </ul>
   );
 }

@@ -158,6 +158,10 @@ function menuFor(
           ? [{ to: '/analytics', label: 'Tổng quan vận hành' }]
           : []),
         ...(code === 'RESIDENT' ? [{ to: '/my-usage', label: 'Điện nước của tôi' }] : []),
+        ...(code === 'ACCOUNTANT' ? [{ to: '/analytics', label: 'Tổng quan vận hành' }] : []),
+        ...(is(role, 'BQL_HEAD', 'BQT_REP', 'ACCOUNTANT', 'TECH', 'RESIDENT')
+          ? [{ to: '/analytics/guide', label: 'Cách đọc các số liệu' }]
+          : []),
       ],
     },
     {
