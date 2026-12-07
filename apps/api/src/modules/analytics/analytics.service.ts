@@ -113,7 +113,8 @@ export class AnalyticsService {
     const summary = await this.policy.scopeFor(actor, REPORT_SUMMARY);
     const tickets = await this.policy.scopeFor(actor, TICKET_READ);
     const ops = own.kind !== 'none' ? own : summary;
-    const fin = report.kind !== 'none' ? report : summary;
+    // Finance rides on the operations view (as before): report.read alone (TREASURER, SYSADMIN) does not open the overview.
+    const fin = ops.kind === 'none' ? summary : report.kind !== 'none' ? report : summary;
     if (ops.kind === 'none' && fin.kind === 'none' && tickets.kind === 'none')
       await this.policy.authorizeAction(actor, READ, requestId); // 403 + authz.denied audit
     return { ops, fin, tickets };

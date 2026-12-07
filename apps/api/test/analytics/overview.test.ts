@@ -309,6 +309,11 @@ describe('GET /analytics/overview: roles', () => {
     expect(m.policy.authorizeAction).toHaveBeenCalledWith(actor, 'anomaly_flag.read', undefined);
     expect(m.tx.run).not.toHaveBeenCalled();
   });
+  it('the treasurer and sysadmin (report.read only) are still 403: finance does not open the overview alone', async () => {
+    const m = make({ 'report.read': all }, ROWS);
+    expect(await code(m.svc.overview(actor, {}))).toBe('403');
+    expect(m.policy.authorizeAction).toHaveBeenCalled();
+  });
   it('the BQT representative keeps the summary view (operations and finance, no ticket.read needed)', async () => {
     const o = await make({ 'report.read_summary': all }, ROWS).svc.overview(actor, {});
     expect(o.access).toEqual({ operations: true, finance: true, tickets: true });
@@ -323,14 +328,14 @@ describe('GET /analytics/overview: roles', () => {
 });
 
 describe('GET /me/usage: provisional period', () => {
-  function usage() {
+  function usage(validFrom = '2020-01-01') {
     const policy = {
       authorizeAction: vi.fn(async () => undefined),
       scopeFor: vi.fn(async () => ({ kind: 'units', ids: ['11'] })),
     };
     const tx = { run: vi.fn(async (fn: (t: unknown) => unknown) => fn({ db: fakeDb({}) })) };
     const data = { load: vi.fn(async () => snapshot()) };
-    const res = { personWindows: vi.fn(async () => [{ validFrom: '2020-01-01', validTo: null }]) };
+    const res = { personWindows: vi.fn(async () => [{ validFrom, validTo: null }]) };
     return new UsageService(tx as never, policy as never, data as never, res as never);
   }
   const resident = { userId: '9', personId: '3', assignments: [] } as never;
@@ -343,5 +348,25 @@ describe('GET /me/usage: provisional period', () => {
     const r = await usage().mine(resident, { period_code: '2026-10' });
     expect(r.period_code).toBe('2026-10');
     expect(r.is_provisional).toBe(false);
+  });
+  it('LC-05: a month of the previous household is 404, by default and by code', async () => {
+    const svc = usage('2026-11-01'); // moved in at the start of 2026-11
+    expect(await code(svc.mine(resident, { period_code: '2026-10' }))).toBe('404');
+    expect(await code(svc.mine(resident, { period_code: '2026-09' }))).toBe('404');
+    const r = await svc.mine(resident, {});
+    expect(r.period_code).toBe('2026-11');
+    expect(r.series.map((p) => p.period_code)).toEqual(['2026-11']);
+  });
+  it('LC-05: no comparison with a month before the move-in (previous period, last year)', async () => {
+    const r = await usage('2026-11-01').mine(resident, {});
+    expect(r.u2).toBeNull(); // 2026-10 belongs to the previous household
+    expect(r.u3).toBeNull();
+    expect(r.explanation).not.toMatch(/2026-10|12/);
+  });
+  it('a flat whose newest month is outside the window falls back inside it, or is 404', async () => {
+    expect(await code(usage('2027-01-01').mine(resident, {}))).toBe('404');
+    const r = await usage('2026-10-01').mine(resident, {});
+    expect(r.period_code).toBe('2026-11');
+    expect(r.u2).toBe(25); // 12 -> 15, both months inside the window
   });
 });
