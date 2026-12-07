@@ -5,6 +5,7 @@ Thêm dòng mới ở đầu mục 1 khi kết thúc task; `STATE.md` chỉ gi�
 
 ## 1. Nhật ký
 
+- 07/12/2026: Đổi hướng GVHD xong phần code (#327…#339, bàn giao `docs/plan/handoff-coordinator-0712b.md`). Cập nhật kịch bản demo (Bước 6b phân tích dữ liệu vận hành), kịch bản thuyết trình (Slide 24b, sửa Slide 25/27) và bảng §I của `pivot-data-analytics-0712.md` theo chữ giao diện mới; đưa hai kịch bản vào repo (`claude/demo-script-analytics`).
 - 07/12/2026: Trang Đánh giá mô hình có khối "Kết quả phân tích dữ liệu vận hành" (`claude/analytics-model-eval-49ddd5`): bộ luật so với "tăng hơn 2 lần" (bắt 87% so với 13% sự cố; cảnh báo đúng khoảng 7/10) và dự báo nước (lệch 1,70 m³ so với 1,90 m³); số lấy từ `analytics-metrics.json` do notebook `ml/sim` xuất. H2 kiểm: phí kỳ 2026-11 của A-0101 đã tính từ chỉ số giả lập (nước 170.379 đ cho 23,931 m³), không cần sửa seed.
 - 07/12/2026: Đổi hướng GVHD bước 2: `docs/plan/pivot-data-analytics-0712.md` (gap analysis, sửa spec theo code thật: 120 căn/một dự án, B-0805 bắn `jump`, giá phí hiện có), CR-012; quyết định D-186 (migration chỉ thêm bảng, SVG, giữ ngưỡng), D-187 (8 mặc định §K), D-188 (chế độ làm gấp đến hết 07/12).
 - 06/12/2026: Dự báo nước (commit `a57a6d07`, `2d640320`, lỡ đẩy thẳng `main`, người dùng chọn giữ): kỳ mặc định = kỳ chốt mới nhất có chỉ số (kỳ 2026-12 chốt rỗng làm cả bảng "Chưa có chỉ số"), chọn kỳ, mã căn thật, chữ thường thay mô hình/z/luật A3; rà bỏ thuật ngữ kỹ thuật trên ~20 trang web.
