@@ -46,18 +46,18 @@ async function seedExtraResidents(client, extras, passwords) {
     );
     const user = await client.query(
       `INSERT INTO user_account (person_id, login_id, password_hash, password_changed_at, created_by, created_at)
-       VALUES ($1, $2, $3, $4, $5, $4) RETURNING id`,
+       VALUES ($1, $2, $3, $4::timestamptz, $5, $4::timestamptz) RETURNING id`,
       [person.rows[0].id, x.login, await hashPassword(passwords.get(x.login)), at, admin[0].id],
     );
     await client.query(
       `INSERT INTO role_assignment (user_id, role_code, scope, building_id, unit_id, valid_from, granted_by, created_at)
-       VALUES ($1, 'RESIDENT', 'unit', $2, $3, $4, $5, $4)`,
+       VALUES ($1, 'RESIDENT', 'unit', $2, $3, $4::timestamptz::date, $5, $4::timestamptz)`,
       [user.rows[0].id, unit[0].building_id, unit[0].id, at, admin[0].id],
     );
     await client.query(
       `INSERT INTO residency (person_id, unit_id, building_id, type, status, valid_from, valid_to,
                               approved_by, approved_at, created_by, created_at)
-       VALUES ($1, $2, $3, 'owner', 'active', $4, NULL, $5, $4, $6, $4)`,
+       VALUES ($1, $2, $3, 'owner', 'active', $4::timestamptz::date, NULL, $5, $4::timestamptz, $6, $4::timestamptz)`,
       [person.rows[0].id, unit[0].id, unit[0].building_id, at, bql[0].id, admin[0].id],
     );
   }
