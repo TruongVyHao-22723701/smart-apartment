@@ -64,7 +64,8 @@ PR's "Constraint delta". Do not copy this list into other files; point here.
   only and ended when L0A closed. **Merge authority (D-110, 31/10/2026):** Claude merges every PR (its own and
   Codex's, L0B and S-slices) without asking, only when CI is green on the head and review/re-check leave no open
   High/Medium finding (D-137 final sprint: no open High; a Medium outside security/PII/money may become a follow-up;
-  sessions run no local test suites, CI `checks` is the test gate; e2e runs on `main` only); ASK items still stop for the user. No force push, no repo-setting changes. Closing a slice and
+  sessions run no local test suites, CI `checks` is the test gate; e2e is not required and runs on `main` and on PRs touching the app/seed/specs, D-185);
+  D-185: right after opening a PR, enable `gh pr merge N --auto --merge` and move on; batch small tasks into one PR; ASK items still stop for the user. No force push, no repo-setting changes. Closing a slice and
   real-device acceptance stay with the user.
 - **Still NOT approved** (do not implement as if decided): detailed MVP cut list (D-079 orders waves; only S20 is cut, D-117), MFA/TOTP, LLM budget cap (provider: Gemini via the OpenAI-compatible reseller api.vilao.ai, D-179, replacing D-122's direct Google; on by default for the assistant since D-178, user-confirmed in D-179, daily call cap 200, synthetic data only, masked), Payload Approval Policy, requirement changes outside the SRS (including a FR for the kill
   switch), and every PROPOSAL / TASK-007 detail inside an ADR.

@@ -1,9 +1,21 @@
 name: e2e
 
-# Not a required check (main requires `checks`). D-137: runs on main and on demand only, not per PR.
+# Not a required check (main requires `checks`), so it never holds a PR or its auto-merge.
+# Since 07/12/2026 it also runs on PRs that touch the app, seed or specs, so a UI change that breaks a
+# spec shows red on the PR itself instead of on main afterwards (DEMO-04 stayed red on main for 5 runs).
 on:
   push:
     branches: [main]
+  pull_request:
+    paths:
+      - apps/**
+      - e2e/**
+      - db/seed/**
+      - db/migrations/**
+      - playwright.config.mts
+      - package-lock.json
+      - .github/workflows/e2e.yml
+      - .github/actions/node-deps/**
   workflow_dispatch:
 
 permissions:
@@ -22,11 +34,8 @@ jobs:
       SCARF_ANALYTICS: 'false'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
+      # node_modules from the cache shared with ci.yml; npm ci only on a lock change.
+      - uses: ./.github/actions/node-deps
       - name: Install Chromium only
         run: npx --no-install playwright install --with-deps chromium
       - name: Seeded HTTPS login, role shells, 403 and DEMO scenarios
