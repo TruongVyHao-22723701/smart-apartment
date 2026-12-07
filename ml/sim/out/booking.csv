@@ -1,0 +1,230 @@
+booking_id,unit_code,building_code,amenity,start_at,hours,status
+B0001,A-0806,A,Hồ bơi,2024-12-27T16:00,1,attended
+B0002,A-0401,A,Phòng sinh hoạt chung,2024-12-31T13:00,3,attended
+B0003,A-0402,A,Khu BBQ,2024-12-24T13:00,2,attended
+B0004,B-0703,B,Phòng gym,2024-12-08T09:00,2,attended
+B0005,A-0802,A,Phòng gym,2024-12-01T13:00,1,cancelled
+B0006,B-0202,B,Hồ bơi,2024-12-11T20:00,2,attended
+B0007,A-0504,A,Khu BBQ,2024-12-21T14:00,1,no_show
+B0008,A-0101,A,Phòng sinh hoạt chung,2025-01-21T20:00,2,attended
+B0009,A-0206,A,Phòng sinh hoạt chung,2025-01-09T12:00,2,attended
+B0010,B-0806,B,Hồ bơi,2025-01-01T11:00,1,cancelled
+B0011,B-0702,B,Khu BBQ,2025-01-30T15:00,1,attended
+B0012,B-0303,B,Phòng gym,2025-01-06T14:00,1,cancelled
+B0013,B-0606,B,Hồ bơi,2025-01-19T08:00,3,no_show
+B0014,A-0601,A,Hồ bơi,2025-01-17T17:00,3,attended
+B0015,A-0801,A,Phòng gym,2025-01-26T16:00,1,attended
+B0016,A-0801,A,Phòng sinh hoạt chung,2025-01-17T19:00,3,attended
+B0017,A-0606,A,Hồ bơi,2025-01-30T18:00,2,attended
+B0018,A-0503,A,Phòng gym,2025-01-14T14:00,3,no_show
+B0019,B-0803,B,Phòng sinh hoạt chung,2025-02-25T14:00,3,attended
+B0020,B-1003,B,Hồ bơi,2025-02-19T11:00,1,attended
+B0021,B-0903,B,Phòng gym,2025-02-01T08:00,2,attended
+B0022,B-0901,B,Khu BBQ,2025-02-21T19:00,1,no_show
+B0023,B-0505,B,Phòng gym,2025-03-21T12:00,3,attended
+B0024,B-0204,B,Phòng sinh hoạt chung,2025-03-13T18:00,1,attended
+B0025,B-0204,B,Hồ bơi,2025-03-27T09:00,2,attended
+B0026,B-1005,B,Khu BBQ,2025-03-13T11:00,2,attended
+B0027,A-0802,A,Hồ bơi,2025-03-27T16:00,3,attended
+B0028,B-0802,B,Khu BBQ,2025-03-11T11:00,3,attended
+B0029,A-0406,A,Phòng gym,2025-03-20T16:00,2,attended
+B0030,A-0106,A,Phòng gym,2025-03-23T19:00,1,no_show
+B0031,A-0405,A,Phòng sinh hoạt chung,2025-03-30T13:00,2,cancelled
+B0032,B-0406,B,Phòng sinh hoạt chung,2025-03-20T16:00,1,no_show
+B0033,B-0804,B,Phòng gym,2025-03-23T14:00,1,attended
+B0034,A-0405,A,Phòng gym,2025-03-02T18:00,2,attended
+B0035,B-0902,B,Phòng gym,2025-03-13T20:00,1,attended
+B0036,A-1004,A,Phòng sinh hoạt chung,2025-04-13T20:00,1,attended
+B0037,B-0205,B,Phòng gym,2025-04-29T08:00,3,attended
+B0038,A-0806,A,Phòng gym,2025-04-19T09:00,1,attended
+B0039,A-0802,A,Khu BBQ,2025-04-29T20:00,3,attended
+B0040,A-1004,A,Hồ bơi,2025-04-21T17:00,1,attended
+B0041,B-0903,B,Khu BBQ,2025-04-26T20:00,1,attended
+B0042,A-1004,A,Hồ bơi,2025-04-21T17:00,2,attended
+B0043,A-0102,A,Phòng gym,2025-04-30T18:00,2,attended
+B0044,A-1001,A,Phòng gym,2025-04-26T17:00,3,attended
+B0045,B-0604,B,Hồ bơi,2025-05-16T11:00,1,attended
+B0046,A-0805,A,Khu BBQ,2025-05-05T20:00,3,attended
+B0047,A-0306,A,Hồ bơi,2025-05-16T09:00,3,no_show
+B0048,A-0505,A,Phòng gym,2025-05-27T10:00,2,attended
+B0049,A-0406,A,Phòng sinh hoạt chung,2025-05-02T11:00,2,attended
+B0050,A-0401,A,Phòng sinh hoạt chung,2025-05-20T14:00,2,attended
+B0051,A-0202,A,Phòng gym,2025-05-26T17:00,3,attended
+B0052,A-0301,A,Hồ bơi,2025-05-23T17:00,1,attended
+B0053,A-0306,A,Phòng sinh hoạt chung,2025-05-28T13:00,3,attended
+B0054,A-0706,A,Phòng gym,2025-05-27T13:00,2,attended
+B0055,B-0402,B,Hồ bơi,2025-05-31T15:00,1,attended
+B0056,B-0101,B,Hồ bơi,2025-05-23T15:00,3,attended
+B0057,B-0803,B,Hồ bơi,2025-05-28T15:00,3,attended
+B0058,A-0104,A,Hồ bơi,2025-05-10T17:00,3,attended
+B0059,B-1002,B,Phòng gym,2025-06-19T20:00,3,attended
+B0060,B-0105,B,Phòng gym,2025-06-19T16:00,1,cancelled
+B0061,A-0806,A,Hồ bơi,2025-06-21T15:00,2,attended
+B0062,A-0905,A,Phòng sinh hoạt chung,2025-06-21T10:00,3,attended
+B0063,A-0104,A,Khu BBQ,2025-06-04T10:00,1,attended
+B0064,A-0306,A,Phòng sinh hoạt chung,2025-06-19T20:00,3,attended
+B0065,B-0206,B,Khu BBQ,2025-07-13T17:00,1,attended
+B0066,B-0203,B,Hồ bơi,2025-07-29T08:00,1,attended
+B0067,A-1004,A,Hồ bơi,2025-07-18T15:00,1,attended
+B0068,A-0801,A,Phòng gym,2025-07-02T18:00,1,attended
+B0069,A-0802,A,Phòng gym,2025-07-01T10:00,1,attended
+B0070,A-0304,A,Hồ bơi,2025-07-15T19:00,3,attended
+B0071,B-0401,B,Khu BBQ,2025-07-04T12:00,2,no_show
+B0072,B-0204,B,Hồ bơi,2025-07-18T18:00,1,no_show
+B0073,A-0905,A,Hồ bơi,2025-07-22T15:00,1,attended
+B0074,A-0305,A,Hồ bơi,2025-07-27T15:00,1,cancelled
+B0075,B-0201,B,Khu BBQ,2025-07-28T08:00,1,attended
+B0076,B-0206,B,Hồ bơi,2025-07-23T18:00,3,attended
+B0077,B-0905,B,Khu BBQ,2025-07-25T13:00,3,attended
+B0078,A-0904,A,Hồ bơi,2025-07-28T16:00,1,attended
+B0079,B-0601,B,Khu BBQ,2025-08-31T20:00,3,attended
+B0080,B-0804,B,Hồ bơi,2025-08-08T16:00,2,attended
+B0081,B-0705,B,Khu BBQ,2025-09-19T11:00,3,attended
+B0082,B-0705,B,Phòng sinh hoạt chung,2025-09-28T20:00,1,attended
+B0083,A-0506,A,Khu BBQ,2025-09-07T12:00,3,attended
+B0084,A-0202,A,Phòng gym,2025-09-04T18:00,1,attended
+B0085,B-0803,B,Khu BBQ,2025-09-13T14:00,2,attended
+B0086,A-1005,A,Khu BBQ,2025-09-27T17:00,3,attended
+B0087,B-0703,B,Khu BBQ,2025-09-19T19:00,1,attended
+B0088,A-0105,A,Hồ bơi,2025-09-12T13:00,1,no_show
+B0089,B-0705,B,Phòng gym,2025-09-15T16:00,1,attended
+B0090,B-0604,B,Phòng gym,2025-09-19T19:00,1,attended
+B0091,B-0905,B,Phòng gym,2025-09-12T08:00,3,attended
+B0092,A-0601,A,Hồ bơi,2025-10-22T10:00,3,attended
+B0093,B-0602,B,Khu BBQ,2025-10-08T19:00,1,attended
+B0094,A-0803,A,Phòng gym,2025-10-17T17:00,3,attended
+B0095,B-0301,B,Hồ bơi,2025-10-10T10:00,1,attended
+B0096,A-0902,A,Phòng sinh hoạt chung,2025-10-06T14:00,3,attended
+B0097,B-1002,B,Phòng gym,2025-10-08T19:00,3,attended
+B0098,B-0105,B,Khu BBQ,2025-10-11T09:00,1,attended
+B0099,B-0901,B,Khu BBQ,2025-10-08T12:00,1,attended
+B0100,B-0103,B,Phòng gym,2025-10-19T15:00,1,cancelled
+B0101,A-0605,A,Hồ bơi,2025-10-09T16:00,1,attended
+B0102,A-0404,A,Phòng gym,2025-11-29T19:00,2,no_show
+B0103,A-0703,A,Khu BBQ,2025-11-05T20:00,3,attended
+B0104,A-0203,A,Hồ bơi,2025-11-21T11:00,1,attended
+B0105,B-0405,B,Khu BBQ,2025-11-12T18:00,3,attended
+B0106,A-0905,A,Khu BBQ,2025-11-08T12:00,2,attended
+B0107,B-0803,B,Hồ bơi,2025-11-17T13:00,3,attended
+B0108,A-1004,A,Phòng gym,2025-12-16T20:00,1,no_show
+B0109,B-0304,B,Khu BBQ,2025-12-06T09:00,1,attended
+B0110,A-0406,A,Phòng gym,2025-12-05T19:00,1,attended
+B0111,B-0802,B,Khu BBQ,2025-12-14T16:00,3,attended
+B0112,A-0504,A,Phòng sinh hoạt chung,2025-12-16T08:00,2,attended
+B0113,B-0801,B,Hồ bơi,2025-12-05T15:00,3,cancelled
+B0114,B-0201,B,Phòng sinh hoạt chung,2025-12-04T08:00,1,attended
+B0115,B-0405,B,Hồ bơi,2025-12-17T17:00,2,attended
+B0116,B-0403,B,Phòng gym,2025-12-17T10:00,3,attended
+B0117,B-1003,B,Phòng gym,2025-12-13T10:00,1,cancelled
+B0118,B-0201,B,Hồ bơi,2025-12-28T14:00,3,attended
+B0119,B-0606,B,Phòng gym,2025-12-28T14:00,1,cancelled
+B0120,B-0102,B,Hồ bơi,2026-01-12T17:00,2,no_show
+B0121,B-0906,B,Khu BBQ,2026-01-13T11:00,3,attended
+B0122,A-0606,A,Khu BBQ,2026-01-17T18:00,3,attended
+B0123,B-0203,B,Hồ bơi,2026-01-08T08:00,2,attended
+B0124,B-0704,B,Phòng sinh hoạt chung,2026-01-04T18:00,1,attended
+B0125,B-0806,B,Khu BBQ,2026-01-13T15:00,1,attended
+B0126,A-0303,A,Hồ bơi,2026-01-10T18:00,2,attended
+B0127,A-0402,A,Phòng sinh hoạt chung,2026-01-22T16:00,1,attended
+B0128,A-0503,A,Hồ bơi,2026-01-30T19:00,1,attended
+B0129,B-0506,B,Khu BBQ,2026-01-24T15:00,3,attended
+B0130,A-0902,A,Hồ bơi,2026-01-20T12:00,3,attended
+B0131,B-0101,B,Phòng gym,2026-01-15T09:00,1,attended
+B0132,B-0106,B,Phòng sinh hoạt chung,2026-01-06T18:00,1,no_show
+B0133,A-0701,A,Phòng gym,2026-01-28T13:00,1,attended
+B0134,B-0802,B,Phòng sinh hoạt chung,2026-01-12T16:00,2,attended
+B0135,A-0404,A,Khu BBQ,2026-01-31T10:00,1,attended
+B0136,A-1005,A,Phòng gym,2026-02-22T09:00,3,no_show
+B0137,B-0601,B,Khu BBQ,2026-02-06T15:00,2,attended
+B0138,B-0204,B,Phòng sinh hoạt chung,2026-02-25T14:00,1,cancelled
+B0139,B-0405,B,Hồ bơi,2026-02-26T08:00,1,attended
+B0140,A-0206,A,Phòng gym,2026-02-10T15:00,1,cancelled
+B0141,A-0103,A,Khu BBQ,2026-02-10T20:00,1,attended
+B0142,A-0802,A,Phòng sinh hoạt chung,2026-02-03T10:00,1,attended
+B0143,A-1004,A,Phòng sinh hoạt chung,2026-02-09T13:00,3,attended
+B0144,A-0102,A,Phòng gym,2026-02-17T14:00,1,attended
+B0145,A-0805,A,Hồ bơi,2026-02-25T13:00,1,attended
+B0146,B-0602,B,Phòng sinh hoạt chung,2026-02-26T09:00,2,attended
+B0147,B-1003,B,Phòng sinh hoạt chung,2026-02-17T12:00,3,attended
+B0148,A-0401,A,Phòng gym,2026-03-26T08:00,2,attended
+B0149,A-0901,A,Phòng sinh hoạt chung,2026-03-28T14:00,2,attended
+B0150,A-0405,A,Khu BBQ,2026-03-31T16:00,3,cancelled
+B0151,A-0802,A,Phòng sinh hoạt chung,2026-03-11T14:00,2,attended
+B0152,B-0406,B,Phòng gym,2026-03-04T16:00,2,attended
+B0153,A-0106,A,Phòng gym,2026-03-21T16:00,1,attended
+B0154,A-0204,A,Phòng sinh hoạt chung,2026-03-15T10:00,1,attended
+B0155,A-0302,A,Khu BBQ,2026-03-16T11:00,1,attended
+B0156,B-0202,B,Khu BBQ,2026-04-13T20:00,3,attended
+B0157,A-0105,A,Phòng gym,2026-04-03T20:00,3,attended
+B0158,B-0506,B,Phòng gym,2026-04-23T19:00,1,attended
+B0159,A-0201,A,Hồ bơi,2026-04-05T18:00,3,attended
+B0160,A-0701,A,Khu BBQ,2026-04-15T15:00,1,attended
+B0161,B-0405,B,Hồ bơi,2026-04-07T16:00,3,attended
+B0162,A-0204,A,Phòng sinh hoạt chung,2026-04-02T16:00,2,attended
+B0163,B-1004,B,Phòng gym,2026-04-12T13:00,1,cancelled
+B0164,A-0506,A,Hồ bơi,2026-04-26T17:00,1,attended
+B0165,A-0705,A,Hồ bơi,2026-04-24T10:00,3,attended
+B0166,A-1006,A,Hồ bơi,2026-05-31T09:00,2,attended
+B0167,A-0104,A,Phòng gym,2026-05-04T14:00,2,attended
+B0168,A-0203,A,Khu BBQ,2026-05-08T12:00,2,attended
+B0169,B-0505,B,Phòng gym,2026-05-27T08:00,2,attended
+B0170,B-0703,B,Phòng gym,2026-05-02T10:00,3,attended
+B0171,A-0302,A,Phòng sinh hoạt chung,2026-05-11T19:00,3,attended
+B0172,B-0101,B,Hồ bơi,2026-05-16T19:00,2,attended
+B0173,B-0301,B,Phòng gym,2026-05-03T18:00,3,attended
+B0174,A-0203,A,Phòng gym,2026-05-06T16:00,3,attended
+B0175,A-0506,A,Phòng sinh hoạt chung,2026-05-21T09:00,2,attended
+B0176,A-0602,A,Phòng sinh hoạt chung,2026-06-01T09:00,2,attended
+B0177,B-0105,B,Hồ bơi,2026-06-10T18:00,3,attended
+B0178,A-0901,A,Phòng gym,2026-06-03T16:00,2,attended
+B0179,A-0304,A,Phòng sinh hoạt chung,2026-06-15T14:00,3,attended
+B0180,B-0801,B,Hồ bơi,2026-06-01T18:00,2,attended
+B0181,A-0804,A,Hồ bơi,2026-06-16T08:00,2,attended
+B0182,A-0106,A,Phòng gym,2026-06-20T14:00,1,cancelled
+B0183,B-0501,B,Hồ bơi,2026-06-10T20:00,3,cancelled
+B0184,B-0504,B,Hồ bơi,2026-06-27T10:00,1,no_show
+B0185,B-0205,B,Khu BBQ,2026-07-03T10:00,1,attended
+B0186,A-0801,A,Hồ bơi,2026-07-08T11:00,2,attended
+B0187,B-1002,B,Hồ bơi,2026-07-29T08:00,1,attended
+B0188,A-0303,A,Hồ bơi,2026-07-02T12:00,3,attended
+B0189,A-0803,A,Phòng gym,2026-07-04T18:00,1,attended
+B0190,B-0106,B,Hồ bơi,2026-07-17T12:00,2,attended
+B0191,A-0903,A,Hồ bơi,2026-07-08T08:00,3,attended
+B0192,A-0405,A,Hồ bơi,2026-07-21T12:00,3,attended
+B0193,B-0604,B,Hồ bơi,2026-07-09T18:00,2,attended
+B0194,A-0601,A,Phòng gym,2026-07-12T15:00,2,attended
+B0195,A-0701,A,Phòng gym,2026-07-29T19:00,3,attended
+B0196,B-0906,B,Phòng gym,2026-07-26T15:00,3,attended
+B0197,B-0701,B,Khu BBQ,2026-07-27T18:00,1,attended
+B0198,A-1005,A,Khu BBQ,2026-08-01T16:00,1,attended
+B0199,A-0404,A,Hồ bơi,2026-08-27T16:00,2,cancelled
+B0200,A-0106,A,Phòng sinh hoạt chung,2026-08-03T10:00,3,attended
+B0201,B-0605,B,Hồ bơi,2026-08-12T20:00,1,attended
+B0202,B-0703,B,Hồ bơi,2026-08-29T14:00,2,attended
+B0203,A-0604,A,Khu BBQ,2026-08-02T11:00,2,attended
+B0204,A-0503,A,Hồ bơi,2026-08-18T15:00,1,attended
+B0205,B-0502,B,Khu BBQ,2026-09-08T13:00,1,attended
+B0206,A-0704,A,Khu BBQ,2026-09-12T10:00,3,cancelled
+B0207,A-0106,A,Khu BBQ,2026-09-23T13:00,3,attended
+B0208,B-1003,B,Hồ bơi,2026-09-11T11:00,1,attended
+B0209,B-0201,B,Phòng sinh hoạt chung,2026-09-03T20:00,1,attended
+B0210,A-0201,A,Hồ bơi,2026-09-06T08:00,2,attended
+B0211,A-0203,A,Hồ bơi,2026-09-08T17:00,3,attended
+B0212,A-1006,A,Phòng sinh hoạt chung,2026-09-01T12:00,3,attended
+B0213,A-0605,A,Phòng gym,2026-09-19T09:00,3,attended
+B0214,B-0405,B,Khu BBQ,2026-10-11T15:00,1,attended
+B0215,A-1002,A,Phòng sinh hoạt chung,2026-10-10T19:00,3,attended
+B0216,A-0902,A,Phòng gym,2026-10-03T19:00,3,attended
+B0217,B-0203,B,Phòng gym,2026-10-05T10:00,2,attended
+B0218,B-0301,B,Phòng sinh hoạt chung,2026-10-29T19:00,3,attended
+B0219,B-0301,B,Hồ bơi,2026-10-19T20:00,1,attended
+B0220,A-0902,A,Khu BBQ,2026-10-12T13:00,3,cancelled
+B0221,A-0906,A,Hồ bơi,2026-11-14T08:00,1,attended
+B0222,B-0706,B,Phòng gym,2026-11-21T13:00,3,no_show
+B0223,B-0701,B,Phòng gym,2026-11-21T14:00,1,attended
+B0224,B-0203,B,Phòng gym,2026-11-07T20:00,1,attended
+B0225,B-1006,B,Phòng gym,2026-11-09T13:00,1,attended
+B0226,A-0605,A,Phòng sinh hoạt chung,2026-11-14T19:00,3,attended
+B0227,B-0801,B,Khu BBQ,2026-11-19T15:00,2,cancelled
+B0228,B-0905,B,Phòng gym,2026-11-27T20:00,1,cancelled
+B0229,A-0606,A,Phòng gym,2026-11-15T10:00,2,attended

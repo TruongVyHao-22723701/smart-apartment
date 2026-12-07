@@ -6,12 +6,70 @@
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { ACCOUNTS } from './data.mjs';
-import { assertEmpty, insertSeedData, seedLiveDemo } from './insert.mjs';
-import { checkOnlineSeed } from './online-guard.mjs';
+import { assertEmpty, hashPassword, insertSeedData, seedLiveDemo } from './insert.mjs';
+import { checkOnlineSeed, passwordVariable } from './online-guard.mjs';
+
+// H5 (07/12/2026): two more synthetic residents, online only so the dev/CI seed (and the e2e that count
+// people and flats) stay unchanged. Optional: an account is created only when its SEED_PASSWORD_* variable
+// is set on the VPS; the repo holds no password.
+export const EXTRA_RESIDENTS = [
+  {
+    login: 'cudan.a0703.demo@example.test',
+    unit: 'A-0703',
+    name: 'Hoàng Văn Demo-A0703',
+    phone: '0900000021',
+  },
+  {
+    login: 'cudan.b0201.demo@example.test',
+    unit: 'B-0201',
+    name: 'Võ Thị Demo-B0201',
+    phone: '0900000022',
+  },
+];
+
+async function seedExtraResidents(client, extras, passwords) {
+  const at = new Date();
+  const { rows: admin } = await client.query(
+    "SELECT u.id FROM user_account u JOIN role_assignment r ON r.user_id = u.id WHERE r.role_code = 'SYSADMIN' LIMIT 1",
+  );
+  const { rows: bql } = await client.query(
+    "SELECT u.id FROM user_account u JOIN role_assignment r ON r.user_id = u.id WHERE r.role_code = 'BQL_HEAD' LIMIT 1",
+  );
+  for (const x of extras) {
+    const { rows: unit } = await client.query('SELECT id, building_id FROM unit WHERE code = $1', [
+      x.unit,
+    ]);
+    if (!unit.length) throw new Error(`không có căn ${x.unit}`);
+    const person = await client.query(
+      'INSERT INTO person (full_name, phone, email, created_at) VALUES ($1, $2, $3, $4) RETURNING id',
+      [x.name, x.phone, `nguoi.${x.unit.toLowerCase().replace('-', '')}@example.test`, at],
+    );
+    const user = await client.query(
+      `INSERT INTO user_account (person_id, login_id, password_hash, password_changed_at, created_by, created_at)
+       VALUES ($1, $2, $3, $4, $5, $4) RETURNING id`,
+      [person.rows[0].id, x.login, await hashPassword(passwords.get(x.login)), at, admin[0].id],
+    );
+    await client.query(
+      `INSERT INTO role_assignment (user_id, role_code, scope, building_id, unit_id, valid_from, granted_by, created_at)
+       VALUES ($1, 'RESIDENT', 'unit', $2, $3, $4, $5, $4)`,
+      [user.rows[0].id, unit[0].building_id, unit[0].id, at, admin[0].id],
+    );
+    await client.query(
+      `INSERT INTO residency (person_id, unit_id, building_id, type, status, valid_from, valid_to,
+                              approved_by, approved_at, created_by, created_at)
+       VALUES ($1, $2, $3, 'owner', 'active', $4, NULL, $5, $4, $6, $4)`,
+      [person.rows[0].id, unit[0].id, unit[0].building_id, at, bql[0].id, admin[0].id],
+    );
+  }
+}
 
 /** Seeds the database named by env and returns [{ login, role, scope }], without passwords. */
 export async function seedOnline(argv, env) {
   const { databaseUrl, passwords } = checkOnlineSeed(argv, env, ACCOUNTS); // before any connection
+  const extras = EXTRA_RESIDENTS.filter((x) => env[passwordVariable(x.login)]);
+  const extraPasswords = extras.length ? checkOnlineSeed(argv, env, extras).passwords : new Map();
+  for (const pw of extraPasswords.values())
+    if ([...passwords.values()].includes(pw)) throw new Error('mật khẩu trùng tài khoản khác');
   const client = new pg.Client({ connectionString: databaseUrl });
   await client.connect();
   try {
@@ -23,9 +81,13 @@ export async function seedOnline(argv, env) {
       'seed online chỉ chạy một lần, trên cơ sở dữ liệu mới (trước lần deploy đầu tiên).',
     );
     const accounts = await insertSeedData(client, (login) => passwords.get(login));
+    await seedExtraResidents(client, extras, extraPasswords);
     await seedLiveDemo(client); // PAY-01 Live demo debt (D-166), online only
     await client.query('COMMIT');
-    return accounts.map(({ login, role, scope }) => ({ login, role, scope }));
+    return [
+      ...accounts.map(({ login, role, scope }) => ({ login, role, scope })),
+      ...extras.map((x) => ({ login: x.login, role: 'RESIDENT', scope: `căn ${x.unit}` })),
+    ];
   } catch (err) {
     await client.query('ROLLBACK').catch(() => undefined);
     throw err;

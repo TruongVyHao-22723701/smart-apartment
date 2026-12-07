@@ -194,8 +194,14 @@ function Assistant() {
       <section aria-labelledby="assistant-h" className="min-w-0 space-y-4">
         <header>
           <h1 id="assistant-h" className="text-4xl">
-            Trợ lý hỏi đáp
+            {status?.llm_active ? 'Trợ lý hỏi đáp' : 'Tra cứu nội quy (theo luật)'}
           </h1>
+          {status && !status.llm_active && (
+            <p className="text-muted">
+              Chế độ tra cứu theo từ khóa: hệ thống tìm điều khoản phù hợp trong bộ nội quy đã duyệt
+              và trả lời nguyên văn kèm trích dẫn.
+            </p>
+          )}
           <p className="text-muted">
             Trả lời kèm nguồn từ nội quy, bảng phí và tri thức do Ban quản lý duyệt. Hỏi về công nợ,
             phản ánh hay phí của chính bạn thì trợ lý tra dữ liệu của bạn. Không nhập số điện thoại,
@@ -203,7 +209,8 @@ function Assistant() {
           </p>
           {status?.llm_active && (
             <p className="text-muted">
-              Thông tin cá nhân trong câu hỏi được che trước khi trợ lý xử lý.
+              Trả lời do mô hình ngôn ngữ soạn từ dữ liệu công khai đã duyệt. Thông tin cá nhân
+              trong câu hỏi được che trước khi trợ lý xử lý.
             </p>
           )}
         </header>
@@ -274,6 +281,9 @@ function AnswerBlock({
     >
       <div className="flex flex-wrap items-center gap-2">
         <p className="text-sm text-muted">Trợ lý</p>
+        <StatusBadge tone="neutral">
+          {message.mode === 'llm' ? 'Nguồn: mô hình ngôn ngữ' : 'Nguồn: tra cứu theo luật'}
+        </StatusBadge>
         {message.general && <StatusBadge tone="warning">Tham khảo chung</StatusBadge>}
         {message.outcome === 'refused' && (
           <StatusBadge tone="warning">Chưa trả lời được</StatusBadge>
