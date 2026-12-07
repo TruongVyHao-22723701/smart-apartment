@@ -5,6 +5,7 @@ Thêm dòng mới ở đầu mục 1 khi kết thúc task; `STATE.md` chỉ gi�
 
 ## 1. Nhật ký
 
+- 07/12 (coordinator D-190): #343 D-190; #344 A3 tự chạy khi khóa kỳ; #345 trang chủ gọn + biểu mẫu cư dân vào hộp thoại; #346 K1 + UX-6 API; #347 tab/Kế toán/thất thoát %/thẻ bấm được; #348 DEMO-2 (staging) + K2; #349 sửa e2e DEMO-08 chạy đua với A3 tự chạy; #350 gắn phản ánh theo tòa. Kịch bản 6b (tab, 6b.11) và ảnh `screens-analytics` cập nhật. Phiên con bị chặn shell (classifier) nên coordinator làm nốt.
 - 07/12/2026: Dữ liệu sống (phiên `live-data`): DATA-2 = A3 tự chạy sau khi trưởng BQL duyệt khóa chỉ số (sự kiện `ReadingsLocked` → job `ai.a3_period`, #344); DEMO-2 = kỳ 2026-12 cho 120 căn (`ml/sim/gen_next_month.py`, CSV `ml/sim/out/next/`, loader `db/seed/sim-next.mjs` chỉ staging/local, lệnh `seed-online.sh staging … next-month`, `ops/deploy/README.md` §7.3); K2 = 5 biểu đồ EDA trong notebook. 24 kỳ cũ và mọi số trong slide không đổi. Chưa chạy trên VPS.
 - 07/12/2026: D-189 làm UX-1 (`/analytics`: 4 thẻ chính + "Số liệu khác", thẻ thất thoát riêng, tóm tắt gộp các căn và trỏ xuống bảng, bảng "Căn cần kiểm tra" lên trước biểu đồ, bảng số của cột chồng thu gọn), DATA-1 (dòng "Số liệu mới nhất đã khóa sổ" + cảnh báo khi ≥ 3 tháng), DEMO-1 (kịch bản 6b.1, 6b.10). Chưa xem trên staging.
 - 07/12/2026: Đánh giá UX dashboard, điều hướng và vòng đời dữ liệu (PROPOSAL): `docs/analysis/ux-dashboard-data-lifecycle-v0.1.md`; chờ người dùng trả lời §7 (5 câu) rồi mới sửa code.

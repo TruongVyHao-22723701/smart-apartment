@@ -279,7 +279,8 @@ sau khi seed dữ liệu giả lập thì đã có, dùng ở Bước 6b.
 > Dữ liệu điện nước là dữ liệu giả lập do nhóm tự sinh, có ghi rõ trên mọi màn hình."
 
 **6b.1 · ③ BQL: Tổng quan vận hành (50 giây)** — menu **Tổng quan vận hành** → Tòa **Tòa A**, Tháng xem số liệu
-**11/2026** (hoặc "Tháng đã chốt mới nhất").
+**11/2026** (hoặc "Tháng đã chốt mới nhất"). Trang có 3 tab **Tổng quan · Từng căn · Xu hướng** (địa chỉ đổi theo
+`?tab=`, D-190 UX-2); mở sẵn tab **Tổng quan**.
 - Chỉ nhãn **Dữ liệu giả lập** và dòng **Số liệu mới nhất đã khóa sổ: tháng 11/2026** (nếu đã lâu không có tháng
   mới, trang hiện cảnh báo màu vàng, D-189 DATA-1).
 - Khối **Điều đáng chú ý tháng này**: một dòng gộp "… căn cần kiểm tra: A-0101, A-0902, …" chỉ xuống bảng, cộng các
@@ -288,20 +289,23 @@ sau khi seed dữ liệu giả lập thì đã có, dùng ở Bước 6b.
   đã thu · Phiếu quá hạn xử lý); bên dưới **Số liệu khác** (tiền còn nợ, căn có người ở, nước, điện mô phỏng).
 - Ngay sau đó là bảng **Căn cần kiểm tra** (trước các biểu đồ).
 - Bấm **Số liệu này là gì?** dưới thẻ *Nước thất thoát của tòa* để cho thấy phần giải thích.
+- Thẻ **Tổng tiền còn nợ** và **Phiếu quá hạn xử lý** bấm được, mở thẳng **Công nợ** / **Phiếu phản ánh** (UX-5);
+  chỉ nói, không cần bấm.
 
 > "Một trang cho Trưởng ban quản lý. Tháng 11, đồng hồ tổng tòa A lệch 23,3% so với tổng các căn, vượt mức 20% cần
 > kiểm tra; tháng trước chỉ khoảng 10,7%. Mỗi con số đều có phần *Số liệu này là gì*: lấy từ đâu, tính thế nào, đọc ra sao."
 
-**6b.2 · Biểu đồ 24 tháng và thất thoát (40 giây)** — cuộn xuống **Nước cả tòa dùng trong 24 tháng**, rồi
-**Nước đồng hồ tổng so với tổng các căn**.
+**6b.2 · Biểu đồ 24 tháng và thất thoát (40 giây)** — bấm tab **Xu hướng**: **Nước cả tòa dùng trong 24 tháng**, rồi
+**Nước thất thoát của tòa theo tháng** (đường %, vạch đứt **Mức cần kiểm tra: 20%**, UX-4).
 
 > "Đường liền là từng tháng, nét đứt là cùng tháng năm ngoái, dải xám là mức dao động bình thường, điểm cuối là dự báo
-> tháng sau. Biểu đồ cột cho thấy phần đỏ, tức nước đồng hồ tổng đo được nhưng các căn không ghi nhận, tăng vọt tháng 11."
+> tháng sau. Đường thất thoát là phần nước đồng hồ tổng đo được nhưng các căn không ghi nhận: các tháng quanh 7–8%,
+> tháng 11 vọt lên 23,3%, vượt vạch 20%."
 
 > Nếu thầy hỏi tòa B: đổi Tòa **B** → thất thoát **−8,27%**. "Âm nghĩa là tổng các căn lớn hơn đồng hồ tổng, dấu hiệu
 > nhập sai chỉ số: căn B-0703 bị nhập gấp 10 lần, hệ thống cũng đã cảnh báo."
 
-**6b.3 · Khoanh ra căn (30 giây)** — bảng **Căn nào dùng nước nhiều hơn bình thường**, So sánh với **Các căn giống
+**6b.3 · Khoanh ra căn (30 giây)** — tab **Từng căn**, bảng **Căn nào dùng nước nhiều hơn bình thường**, So sánh với **Các căn giống
 mình**. Chỉ ô đỏ **A-0101 · 1,60** và ô **A-0902 · 0,00**.
 
 > "Mỗi ô là một căn, số trong ô là căn đó dùng gấp bao nhiêu lần mức ở giữa của các căn giống nó, tức cùng loại căn,
@@ -311,6 +315,8 @@ mình**. Chỉ ô đỏ **A-0101 · 1,60** và ô **A-0902 · 0,00**.
 - Thấy thuộc tính căn (tòa A, tầng 1, 2 phòng ngủ, 72,5 m², 3 người ở…), câu tóm tắt và mục **tháng 11/2026: căn này
   so với đâu?**: so với tháng trước **+76,5%**, cùng tháng năm ngoái **+73,4%**, trung bình của chính căn **1,66 lần**,
   các căn giống mình **1,60 lần**, mỗi người dùng **8 m³/người**, lệch so với mức dao động bình thường **9,52 lần**.
+- Ngay dưới là **Vì sao căn này được xếp mức cao?** (K1): dải điểm m³/người của các căn giống mình, chấm của A-0101
+  và vạch trung vị. Không có mã căn nào khác; nhóm dưới 5 căn thì dải không hiện.
 
 > "Căn này tháng 11 dùng 23,9 m³, gần gấp đôi tháng trước và cùng kỳ năm ngoái. Mức dao động bình thường của căn chỉ
 > khoảng 1 m³, tháng này lệch gấp 9,5 lần, vượt ngưỡng 3 lần nên hệ thống bật cảnh báo. Nếu chỉ dùng cách 'tăng hơn 2
@@ -334,8 +340,10 @@ phiếu → **Đóng cảnh báo** → *Kết luận sau kiểm tra*: **Đúng l
 > "Cư dân so với chính mình và với các căn giống nhà mình, nhưng không thấy tên hay số liệu của căn khác. Nếu nghi rò rỉ
 > thì bấm một nút là thành phản ánh gửi ban quản lý."
 
-**6b.8 · Kế toán / CSKH / Ban quản trị (30 giây, tùy chọn)** — ② Kế toán: **Tổng quan vận hành**, khối **Thu phí và
-công nợ** lên đầu. CSKH: menu **Phản ánh theo tháng**. BQT: **Tổng quan vận hành** chỉ đọc. Kỳ chưa khóa sổ có nhãn
+**6b.8 · Kế toán / CSKH / Ban quản trị (30 giây, tùy chọn)** — ② Kế toán: **Tổng quan vận hành**, 4 thẻ **Tỷ lệ tiền đã
+thu · Tổng tiền còn nợ · Nợ trên 90 ngày · Phiếu quá hạn xử lý** và khối **Thu phí và công nợ** (UX-3). CSKH: **Tổng
+quan vận hành** có **Tòa nào đang có nhiều phản ánh quá hạn?** và **Loại phản ánh nào đang tăng?** (UX-6), menu
+**Phản ánh theo tháng**. BQT: **Tổng quan vận hành** chỉ đọc. Kỳ chưa khóa sổ có nhãn
 **Tạm tính**.
 
 > "Cùng một lớp số liệu, mỗi vai trò thấy phần của mình: kế toán xem thu phí và công nợ, chăm sóc khách hàng xem xu
@@ -368,6 +376,17 @@ phân tích dữ liệu vận hành**).
 > ⚠ Ghi thu là chứng từ thật trên CSDL: muốn hoàn tác phải lập bút toán điều chỉnh. Diễn tập trên staging; trên prod chỉ
 > làm một lần, dùng đúng một căn. Phản ánh mới của cư dân rơi vào tháng hiện tại (12/2026), không hiện ở kỳ 11/2026
 > đang xem, nên không dùng phản ánh để minh họa bước này.
+
+**6b.11 · Sang tháng mới (tùy chọn, chỉ staging, DEMO-2, D-190)** — trước buổi diễn, trên VPS chạy
+`seed-online.sh staging --confirm-synthetic-data=<host staging> next-month` (sau khi image có PR #348): kỳ **12/2026**
+có 122 chỉ số nước ở trạng thái *đã ghi*, chưa khóa.
+1. ④ Kỹ thuật (hoặc ② Kế toán) **yêu cầu khóa** kỳ 12/2026; ③ Trưởng BQL **duyệt khóa**.
+2. A3 tự chạy sau khi khóa (DATA-2, #344): menu **Cảnh báo bất thường nước** có thêm 2 cảnh báo kỳ 12/2026
+   (A-0902 không dùng nước nhiều tháng liền, B-0302 dùng vọt), không ai bấm **Kiểm tra ngay**.
+3. ③ **Tổng quan vận hành** → Tháng xem số liệu **12/2026**: dòng độ mới đổi sang tháng 12/2026.
+
+> "Khi vận hành thật, mỗi tháng có số mới: kỹ thuật nhập chỉ số, trưởng ban quản lý duyệt khóa, hệ thống tự kiểm tra
+> bất thường và trang tổng quan có tháng mới." Prod không nhận lệnh này (script từ chối).
 
 ---
 
