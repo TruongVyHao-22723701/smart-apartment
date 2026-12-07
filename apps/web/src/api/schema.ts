@@ -7838,6 +7838,55 @@ export interface components {
             /** @description false: căn đã có phiếu kiểm tra rò rỉ đang mở, trả lại phiếu đó */
             created: boolean;
         };
+        OverviewAccessDto: {
+            /** @description Điện nước, thất thoát, cờ bất thường, lấp đầy */
+            operations: boolean;
+            /** @description Tỷ lệ thu, tổng nợ, tuổi nợ */
+            finance: boolean;
+            /** @description Phiếu quá hạn và xu hướng phản ánh theo tháng */
+            tickets: boolean;
+        };
+        MetricMetaDto: {
+            /** @description Kỳ của số liệu; null với số "tính đến hôm nay" (nợ, phiếu quá hạn, lấp đầy) */
+            period_code: string | null;
+            /**
+             * @description Cách so sánh của chỉ số này
+             * @enum {string}
+             */
+            compare_kind: "previous_period" | "same_period_last_year" | "none";
+            /** @description Kỳ được đem ra so sánh; null khi compare_kind = none hoặc kỳ đó chưa có số */
+            compare_period_code: string | null;
+            /** @description Số căn có số liệu được tính vào chỉ số; null khi chỉ số không tính theo căn */
+            units_counted: number | null;
+            /** @description Số căn trong phạm vi xem; null khi chỉ số không tính theo căn */
+            units_total: number | null;
+            /** @description Số đồng hồ có chỉ số được dùng (đồng hồ căn và đồng hồ tổng); null khi không dùng đồng hồ */
+            meters_counted: number | null;
+            sources: ("water_reading" | "elec_reading_sim" | "fee_bill" | "service_ticket")[];
+        };
+        OverviewMetaDto: {
+            occupancy_pct: components["schemas"]["MetricMetaDto"] | null;
+            collection_pct: components["schemas"]["MetricMetaDto"] | null;
+            debt_total_vnd: components["schemas"]["MetricMetaDto"] | null;
+            debt_aging: components["schemas"]["MetricMetaDto"] | null;
+            tickets_overdue: components["schemas"]["MetricMetaDto"] | null;
+            ticket_trend: components["schemas"]["MetricMetaDto"] | null;
+            water_m3: components["schemas"]["MetricMetaDto"] | null;
+            water_mom_pct: components["schemas"]["MetricMetaDto"] | null;
+            water_yoy_pct: components["schemas"]["MetricMetaDto"] | null;
+            elec_kwh: components["schemas"]["MetricMetaDto"] | null;
+            elec_mom_pct: components["schemas"]["MetricMetaDto"] | null;
+            loss_pct: components["schemas"]["MetricMetaDto"] | null;
+            flags_open: components["schemas"]["MetricMetaDto"] | null;
+        };
+        TicketTrendPointDto: {
+            /** @description Tháng YYYY-MM, cùng nhãn với kỳ */
+            period_code: string;
+            /** @description Phiếu tạo trong tháng */
+            created: number;
+            /** @description Phiếu đóng trong tháng */
+            closed: number;
+        };
         DebtBucketDto: {
             /**
              * @description Số ngày quá hạn; nợ chưa đến hạn chỉ nằm trong tổng
@@ -7858,10 +7907,16 @@ export interface components {
             /** @description null khi xem nhiều tòa */
             building_id: string | null;
             period_code: string;
-            /** @description Kỳ đã khóa, cũ đến mới */
+            /** @description Kỳ có chỉ số, cũ đến mới; gồm cả kỳ chưa khóa (xem provisional_periods) */
             periods: string[];
-            /** @description false: chỉ kỳ đã khóa chỉ số được trả (kỳ chưa khóa trả 422) */
+            /** @description Các kỳ chưa khóa chỉ số: số liệu của kỳ này là tạm tính */
+            provisional_periods: string[];
+            /** @description true: kỳ chưa khóa chỉ số, số tính từ chỉ số đã nhập (AC-08) */
             is_provisional: boolean;
+            access: components["schemas"]["OverviewAccessDto"];
+            meta: components["schemas"]["OverviewMetaDto"];
+            /** @description 12 tháng gần nhất; rỗng khi không có quyền xem phiếu */
+            ticket_trend: components["schemas"]["TicketTrendPointDto"][];
             /** @example Dữ liệu giả lập */
             data_label: string;
             occupancy_pct: number | null;
@@ -7909,6 +7964,9 @@ export interface components {
         BuildingSeriesDto: {
             /** @description null khi xem nhiều tòa */
             building_id: string | null;
+            period_code: string;
+            /** @description true: kỳ chưa khóa chỉ số, số tính từ chỉ số đã nhập (AC-08) */
+            is_provisional: boolean;
             /** @enum {string} */
             utility: "water" | "elec";
             /** @example m³ */
@@ -7931,6 +7989,8 @@ export interface components {
             /** @description null khi xem nhiều tòa */
             building_id: string | null;
             period_code: string;
+            /** @description true: kỳ chưa khóa chỉ số, số tính từ chỉ số đã nhập (AC-08) */
+            is_provisional: boolean;
             /** @enum {string} */
             metric: "u4" | "u5";
             /** @enum {string} */
@@ -7982,6 +8042,8 @@ export interface components {
             utility: "water" | "elec";
             unit_label: string;
             period_code: string;
+            /** @description true: kỳ chưa khóa chỉ số, số tính từ chỉ số đã nhập (AC-08) */
+            is_provisional: boolean;
             profile: components["schemas"]["UnitProfileDto"];
             series: components["schemas"]["UnitSeriesPointDto"][];
             /** @description So kỳ trước, % */
@@ -8038,6 +8100,8 @@ export interface components {
             /** @description null khi xem nhiều tòa */
             building_id: string | null;
             period_code: string;
+            /** @description true: kỳ chưa khóa chỉ số, số tính từ chỉ số đã nhập (AC-08) */
+            is_provisional: boolean;
             items: components["schemas"]["AnomalyRowDto"][];
         };
         FlagTicketDto: {
@@ -8064,7 +8128,7 @@ export interface components {
             unit_id: string;
             unit_code: string;
             period_code: string;
-            /** @description false: chỉ kỳ đã khóa chỉ số được trả */
+            /** @description true: kỳ chưa khóa chỉ số, số tính từ chỉ số đã nhập (AC-08) */
             is_provisional: boolean;
             /** @example Dữ liệu giả lập */
             data_label: string;
@@ -24895,7 +24959,7 @@ export interface operations {
             query?: {
                 /** @description Một tòa trong phạm vi được xem; bỏ trống = mọi tòa được xem */
                 building_id?: string;
-                /** @description YYYY-MM đã khóa chỉ số; mặc định kỳ khóa mới nhất */
+                /** @description YYYY-MM; kỳ chưa khóa chỉ số vẫn trả (số từ chỉ số đã nhập, is_provisional = true); mặc định kỳ khóa mới nhất */
                 period_code?: string;
             };
             header?: never;
@@ -24964,7 +25028,7 @@ export interface operations {
             query?: {
                 /** @description Một tòa trong phạm vi được xem; bỏ trống = mọi tòa được xem */
                 building_id?: string;
-                /** @description YYYY-MM đã khóa chỉ số; mặc định kỳ khóa mới nhất */
+                /** @description YYYY-MM; kỳ chưa khóa chỉ số vẫn trả (số từ chỉ số đã nhập, is_provisional = true); mặc định kỳ khóa mới nhất */
                 period_code?: string;
                 utility?: "water" | "elec";
                 periods?: number;
@@ -25035,7 +25099,7 @@ export interface operations {
             query?: {
                 /** @description Một tòa trong phạm vi được xem; bỏ trống = mọi tòa được xem */
                 building_id?: string;
-                /** @description YYYY-MM đã khóa chỉ số; mặc định kỳ khóa mới nhất */
+                /** @description YYYY-MM; kỳ chưa khóa chỉ số vẫn trả (số từ chỉ số đã nhập, is_provisional = true); mặc định kỳ khóa mới nhất */
                 period_code?: string;
                 utility?: "water" | "elec";
                 metric?: "u4" | "u5";
@@ -25104,6 +25168,8 @@ export interface operations {
     AnalyticsController_unit: {
         parameters: {
             query?: {
+                /** @description YYYY-MM; mặc định kỳ khóa mới nhất, kỳ chưa khóa trả tạm tính */
+                period_code?: string;
                 utility?: "water" | "elec";
                 periods?: number;
             };
@@ -25175,7 +25241,7 @@ export interface operations {
             query?: {
                 /** @description Một tòa trong phạm vi được xem; bỏ trống = mọi tòa được xem */
                 building_id?: string;
-                /** @description YYYY-MM đã khóa chỉ số; mặc định kỳ khóa mới nhất */
+                /** @description YYYY-MM; kỳ chưa khóa chỉ số vẫn trả (số từ chỉ số đã nhập, is_provisional = true); mặc định kỳ khóa mới nhất */
                 period_code?: string;
                 status?: "open" | "closed";
             };
@@ -25320,6 +25386,8 @@ export interface operations {
     AnalyticsController_mine: {
         parameters: {
             query?: {
+                /** @description YYYY-MM; mặc định kỳ mới nhất có số của căn (kể cả kỳ chưa khóa = tạm tính) */
+                period_code?: string;
                 utility?: "water" | "elec";
                 periods?: number;
                 /** @description Căn của chính mình (khi có nhiều căn); căn khác bị từ chối (403) */

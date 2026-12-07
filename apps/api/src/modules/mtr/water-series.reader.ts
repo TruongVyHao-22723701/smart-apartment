@@ -15,6 +15,8 @@ export interface WaterSeriesPeriod {
   periodId: string;
   /** `YYYY-MM`. */
   code: string;
+  /** Readings of the period are locked (FR-MTR-07). `false` only when `includeOpen` was asked: the figures are provisional. */
+  locked: boolean;
   /**
    * The period is not comparable with the others: not a `regular` period, or a meter was replaced in it
    * (FR-MTR-03). A3 neither judges it nor learns from it (BR-772: no false alarm on a known exception).
@@ -29,13 +31,18 @@ export interface WaterSeriesPeriod {
 
 /**
  * MTR port for A3 (T08-S18-1): the water consumption of one building (units and master meter), locked periods only,
- * oldest first.
+ * oldest first. Analytics may ask for the open periods too (`includeOpen`, flagged `locked: false`): their readings are
+ * the ones entered so far, rejected readings left out; A3 and the forecast never pass it.
  * Water only (BR-771); the A3 module never reads the meter tables (data-model §6A). Read only.
  */
 export abstract class WaterSeriesReader {
   /** Buildings that have at least one meter. */
   abstract buildings(tx: TxContext): Promise<string[]>;
-  abstract series(tx: TxContext, buildingId: string): Promise<WaterSeriesPeriod[]>;
+  abstract series(
+    tx: TxContext,
+    buildingId: string,
+    opts?: { includeOpen?: boolean },
+  ): Promise<WaterSeriesPeriod[]>;
 }
 
 @Injectable()
@@ -50,8 +57,12 @@ export class PgWaterSeriesReader extends WaterSeriesReader {
     return rows.map((r) => String(r.building_id));
   }
 
-  async series(tx: TxContext, buildingId: string): Promise<WaterSeriesPeriod[]> {
-    const rows = await tx.db
+  async series(
+    tx: TxContext,
+    buildingId: string,
+    opts: { includeOpen?: boolean } = {},
+  ): Promise<WaterSeriesPeriod[]> {
+    let query = tx.db
       .selectFrom('meter_reading as r')
       .innerJoin('meter as m', 'm.id', 'r.meter_id')
       .innerJoin('billing_period as bp', 'bp.id', 'r.period_id')
@@ -69,12 +80,16 @@ export class PgWaterSeriesReader extends WaterSeriesReader {
         'bp.code',
         'bp.kind as period_kind',
         'bp.cutoff_date',
+        'bp.reading_locked_at',
       ])
-      .where('r.building_id', '=', buildingId)
-      .where('bp.reading_locked_at', 'is not', null)
-      .orderBy('bp.cutoff_date')
-      .orderBy('r.measured_on')
-      .execute();
+      .where('r.building_id', '=', buildingId);
+    query =
+      opts.includeOpen === true
+        ? query.where((eb) =>
+            eb.or([eb('bp.reading_locked_at', 'is not', null), eb('r.status', '<>', 'rejected')]),
+          )
+        : query.where('bp.reading_locked_at', 'is not', null);
+    const rows = await query.orderBy('bp.cutoff_date').orderBy('r.measured_on').execute();
     if (rows.length === 0) return [];
     const replaced = await tx.db
       .selectFrom('meter_replacement as x')
@@ -100,6 +115,7 @@ export class PgWaterSeriesReader extends WaterSeriesReader {
         period = {
           periodId: pid,
           code: r.code,
+          locked: r.reading_locked_at !== null,
           irregular: r.period_kind !== 'regular' || replacedPeriods.has(pid),
           dataOrigin: 'synthetic',
           units: [],

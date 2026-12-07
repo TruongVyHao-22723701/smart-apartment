@@ -23031,7 +23031,7 @@
             "name": "period_code",
             "required": false,
             "in": "query",
-            "description": "YYYY-MM đã khóa chỉ số; mặc định kỳ khóa mới nhất",
+            "description": "YYYY-MM; kỳ chưa khóa chỉ số vẫn trả (số từ chỉ số đã nhập, is_provisional = true); mặc định kỳ khóa mới nhất",
             "schema": {
               "type": "string"
             }
@@ -23122,7 +23122,7 @@
             "name": "period_code",
             "required": false,
             "in": "query",
-            "description": "YYYY-MM đã khóa chỉ số; mặc định kỳ khóa mới nhất",
+            "description": "YYYY-MM; kỳ chưa khóa chỉ số vẫn trả (số từ chỉ số đã nhập, is_provisional = true); mặc định kỳ khóa mới nhất",
             "schema": {
               "type": "string"
             }
@@ -23237,7 +23237,7 @@
             "name": "period_code",
             "required": false,
             "in": "query",
-            "description": "YYYY-MM đã khóa chỉ số; mặc định kỳ khóa mới nhất",
+            "description": "YYYY-MM; kỳ chưa khóa chỉ số vẫn trả (số từ chỉ số đã nhập, is_provisional = true); mặc định kỳ khóa mới nhất",
             "schema": {
               "type": "string"
             }
@@ -23345,6 +23345,15 @@
             "name": "unit_id",
             "required": true,
             "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "period_code",
+            "required": false,
+            "in": "query",
+            "description": "YYYY-MM; mặc định kỳ khóa mới nhất, kỳ chưa khóa trả tạm tính",
             "schema": {
               "type": "string"
             }
@@ -23459,7 +23468,7 @@
             "name": "period_code",
             "required": false,
             "in": "query",
-            "description": "YYYY-MM đã khóa chỉ số; mặc định kỳ khóa mới nhất",
+            "description": "YYYY-MM; kỳ chưa khóa chỉ số vẫn trả (số từ chỉ số đã nhập, is_provisional = true); mặc định kỳ khóa mới nhất",
             "schema": {
               "type": "string"
             }
@@ -23648,6 +23657,15 @@
       "get": {
         "operationId": "AnalyticsController_mine",
         "parameters": [
+          {
+            "name": "period_code",
+            "required": false,
+            "in": "query",
+            "description": "YYYY-MM; mặc định kỳ mới nhất có số của căn (kể cả kỳ chưa khóa = tạm tính)",
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "utility",
             "required": false,
@@ -36299,6 +36317,247 @@
           "created"
         ]
       },
+      "OverviewAccessDto": {
+        "type": "object",
+        "properties": {
+          "operations": {
+            "type": "boolean",
+            "description": "Điện nước, thất thoát, cờ bất thường, lấp đầy"
+          },
+          "finance": {
+            "type": "boolean",
+            "description": "Tỷ lệ thu, tổng nợ, tuổi nợ"
+          },
+          "tickets": {
+            "type": "boolean",
+            "description": "Phiếu quá hạn và xu hướng phản ánh theo tháng"
+          }
+        },
+        "required": [
+          "operations",
+          "finance",
+          "tickets"
+        ]
+      },
+      "MetricMetaDto": {
+        "type": "object",
+        "properties": {
+          "period_code": {
+            "type": "string",
+            "nullable": true,
+            "description": "Kỳ của số liệu; null với số \"tính đến hôm nay\" (nợ, phiếu quá hạn, lấp đầy)"
+          },
+          "compare_kind": {
+            "type": "string",
+            "enum": [
+              "previous_period",
+              "same_period_last_year",
+              "none"
+            ],
+            "description": "Cách so sánh của chỉ số này"
+          },
+          "compare_period_code": {
+            "type": "string",
+            "nullable": true,
+            "description": "Kỳ được đem ra so sánh; null khi compare_kind = none hoặc kỳ đó chưa có số"
+          },
+          "units_counted": {
+            "type": "number",
+            "nullable": true,
+            "description": "Số căn có số liệu được tính vào chỉ số; null khi chỉ số không tính theo căn"
+          },
+          "units_total": {
+            "type": "number",
+            "nullable": true,
+            "description": "Số căn trong phạm vi xem; null khi chỉ số không tính theo căn"
+          },
+          "meters_counted": {
+            "type": "number",
+            "nullable": true,
+            "description": "Số đồng hồ có chỉ số được dùng (đồng hồ căn và đồng hồ tổng); null khi không dùng đồng hồ"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "water_reading",
+                "elec_reading_sim",
+                "fee_bill",
+                "service_ticket"
+              ]
+            }
+          }
+        },
+        "required": [
+          "period_code",
+          "compare_kind",
+          "compare_period_code",
+          "units_counted",
+          "units_total",
+          "meters_counted",
+          "sources"
+        ]
+      },
+      "OverviewMetaDto": {
+        "type": "object",
+        "properties": {
+          "occupancy_pct": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MetricMetaDto"
+              }
+            ]
+          },
+          "collection_pct": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MetricMetaDto"
+              }
+            ]
+          },
+          "debt_total_vnd": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MetricMetaDto"
+              }
+            ]
+          },
+          "debt_aging": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MetricMetaDto"
+              }
+            ]
+          },
+          "tickets_overdue": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MetricMetaDto"
+              }
+            ]
+          },
+          "ticket_trend": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MetricMetaDto"
+              }
+            ]
+          },
+          "water_m3": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MetricMetaDto"
+              }
+            ]
+          },
+          "water_mom_pct": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MetricMetaDto"
+              }
+            ]
+          },
+          "water_yoy_pct": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MetricMetaDto"
+              }
+            ]
+          },
+          "elec_kwh": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MetricMetaDto"
+              }
+            ]
+          },
+          "elec_mom_pct": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MetricMetaDto"
+              }
+            ]
+          },
+          "loss_pct": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MetricMetaDto"
+              }
+            ]
+          },
+          "flags_open": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MetricMetaDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "occupancy_pct",
+          "collection_pct",
+          "debt_total_vnd",
+          "debt_aging",
+          "tickets_overdue",
+          "ticket_trend",
+          "water_m3",
+          "water_mom_pct",
+          "water_yoy_pct",
+          "elec_kwh",
+          "elec_mom_pct",
+          "loss_pct",
+          "flags_open"
+        ]
+      },
+      "TicketTrendPointDto": {
+        "type": "object",
+        "properties": {
+          "period_code": {
+            "type": "string",
+            "description": "Tháng YYYY-MM, cùng nhãn với kỳ"
+          },
+          "created": {
+            "type": "number",
+            "description": "Phiếu tạo trong tháng"
+          },
+          "closed": {
+            "type": "number",
+            "description": "Phiếu đóng trong tháng"
+          }
+        },
+        "required": [
+          "period_code",
+          "created",
+          "closed"
+        ]
+      },
       "DebtBucketDto": {
         "type": "object",
         "properties": {
@@ -36361,7 +36620,14 @@
             "type": "string"
           },
           "periods": {
-            "description": "Kỳ đã khóa, cũ đến mới",
+            "description": "Kỳ có chỉ số, cũ đến mới; gồm cả kỳ chưa khóa (xem provisional_periods)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "provisional_periods": {
+            "description": "Các kỳ chưa khóa chỉ số: số liệu của kỳ này là tạm tính",
             "type": "array",
             "items": {
               "type": "string"
@@ -36369,7 +36635,20 @@
           },
           "is_provisional": {
             "type": "boolean",
-            "description": "false: chỉ kỳ đã khóa chỉ số được trả (kỳ chưa khóa trả 422)"
+            "description": "true: kỳ chưa khóa chỉ số, số tính từ chỉ số đã nhập (AC-08)"
+          },
+          "access": {
+            "$ref": "#/components/schemas/OverviewAccessDto"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/OverviewMetaDto"
+          },
+          "ticket_trend": {
+            "description": "12 tháng gần nhất; rỗng khi không có quyền xem phiếu",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TicketTrendPointDto"
+            }
           },
           "data_label": {
             "type": "string",
@@ -36467,7 +36746,11 @@
           "building_id",
           "period_code",
           "periods",
+          "provisional_periods",
           "is_provisional",
+          "access",
+          "meta",
+          "ticket_trend",
           "data_label",
           "occupancy_pct",
           "occupancy_delta_pt",
@@ -36552,6 +36835,13 @@
             "nullable": true,
             "description": "null khi xem nhiều tòa"
           },
+          "period_code": {
+            "type": "string"
+          },
+          "is_provisional": {
+            "type": "boolean",
+            "description": "true: kỳ chưa khóa chỉ số, số tính từ chỉ số đã nhập (AC-08)"
+          },
           "utility": {
             "type": "string",
             "enum": [
@@ -36582,6 +36872,8 @@
         },
         "required": [
           "building_id",
+          "period_code",
+          "is_provisional",
           "utility",
           "unit_label",
           "items",
@@ -36639,6 +36931,10 @@
           "period_code": {
             "type": "string"
           },
+          "is_provisional": {
+            "type": "boolean",
+            "description": "true: kỳ chưa khóa chỉ số, số tính từ chỉ số đã nhập (AC-08)"
+          },
           "metric": {
             "type": "string",
             "enum": [
@@ -36663,6 +36959,7 @@
         "required": [
           "building_id",
           "period_code",
+          "is_provisional",
           "metric",
           "utility",
           "items"
@@ -36856,6 +37153,10 @@
           "period_code": {
             "type": "string"
           },
+          "is_provisional": {
+            "type": "boolean",
+            "description": "true: kỳ chưa khóa chỉ số, số tính từ chỉ số đã nhập (AC-08)"
+          },
           "profile": {
             "$ref": "#/components/schemas/UnitProfileDto"
           },
@@ -36941,6 +37242,7 @@
           "utility",
           "unit_label",
           "period_code",
+          "is_provisional",
           "profile",
           "series",
           "u2",
@@ -37054,6 +37356,10 @@
           "period_code": {
             "type": "string"
           },
+          "is_provisional": {
+            "type": "boolean",
+            "description": "true: kỳ chưa khóa chỉ số, số tính từ chỉ số đã nhập (AC-08)"
+          },
           "items": {
             "type": "array",
             "items": {
@@ -37064,6 +37370,7 @@
         "required": [
           "building_id",
           "period_code",
+          "is_provisional",
           "items"
         ]
       },
@@ -37153,7 +37460,7 @@
           },
           "is_provisional": {
             "type": "boolean",
-            "description": "false: chỉ kỳ đã khóa chỉ số được trả"
+            "description": "true: kỳ chưa khóa chỉ số, số tính từ chỉ số đã nhập (AC-08)"
           },
           "data_label": {
             "type": "string",

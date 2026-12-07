@@ -1648,6 +1648,13 @@ export interface VAnalyticsReceivablePeriod {
   unit_id: Int8 | null;
 }
 
+export interface VAnalyticsTicketMonth {
+  building_id: Int8 | null;
+  event: string | null;
+  month_code: string | null;
+  n: Int8 | null;
+}
+
 export interface VAnalyticsUnit {
   area_m2_x100: number | null;
   bathrooms: number | null;
@@ -1911,6 +1918,7 @@ export interface DB {
   v_analytics_elec: VAnalyticsElec;
   v_analytics_flag: VAnalyticsFlag;
   v_analytics_receivable_period: VAnalyticsReceivablePeriod;
+  v_analytics_ticket_month: VAnalyticsTicketMonth;
   v_analytics_unit: VAnalyticsUnit;
   v_receivable_balance: VReceivableBalance;
   v_report_debt_aging: VReportDebtAging;

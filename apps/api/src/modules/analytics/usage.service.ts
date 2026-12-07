@@ -38,7 +38,11 @@ export class UsageService {
     return this.tx.run(async (tx) => {
       const snap = await this.data.load(tx);
       const u = snap.byId.get(unitId);
-      const k = snap.latestIndex();
+      // Newest month with a value for this flat, open periods included (provisional), unless a period is asked for.
+      const k =
+        q.period_code === undefined
+          ? snap.latestIndexOfUnit(utility, unitId)
+          : snap.indexOf(q.period_code);
       if (!u || k < 0)
         throw new AppError(404, 'NOT_FOUND', 'Chưa có số liệu điện nước cho căn này');
       const code = snap.periods[k]!;
@@ -124,7 +128,7 @@ export class UsageService {
         unit_code: u.code,
         period_code: code,
         data_label: 'Dữ liệu giả lập',
-        is_provisional: false,
+        is_provisional: !snap.isLocked(k),
         peer_group: peerGroupText(u.unitType, peerHousehold(snap, unitId, m.peer)),
         c: r2(m.c),
         series,
