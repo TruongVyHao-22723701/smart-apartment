@@ -1,7 +1,7 @@
 # Đặc tả yêu cầu hệ thống (SRS gọn) — v0.1 (TASK-005)
 
 **Trạng thái:** APPROVED (Gate 1, 19/10/2026, D-036, D-039 bản PlantUML; mức nghiệp vụ, ASSUMPTION và SR-xx vẫn là mặc định) · **Ngày:** 18/10/2026
-**Sửa đổi:** rev.5 — áp [CR-010](change-request-cr-010-v0.1.md) theo D-136 và D-156 (02/12/2026): NFR-04, C-6, SR-06 ghi khung bảo vệ dữ liệu cá nhân đã chọn, không tuyên bố tuân thủ. rev.4 — áp [CR-005](../design/cr-005-online-scope.md) theo D-116/D-117 (05/11/2026): khung "production-grade, online, dữ liệu tổng hợp"; FR-SIM-01…04 đánh dấu CUT. rev.3 — ô BQL hàng "Tạo QR khách/shipper" làm rõ quyền thu hồi theo D-099 (31/10/2026). rev.2 — NFR-12 đặt RPO/RTO theo D-098 (31/10/2026, USER DECISION). rev.1 — áp dụng [CR-001](change-request-cr-001-v0.1.md) ngày 19/10/2026 theo lệnh người dùng (D-061…D-077). Các mục CR-001 là USER DECISION; **không** phải phê duyệt Gate 3. Dòng có "(CR-001)" là nội dung mới/sửa; mục OPEN của CR-001 ghi ở §8 (SR-10…SR-14).
+**Sửa đổi:** rev.6 — áp [CR-012](change-request-cr-012-v0.1.md) theo D-186, D-187 (07/12/2026): thêm §4.15 ANL (FR-ANL-01…06), ba dòng ở ma trận §3, điện giả lập chỉ để phân tích (§1), SR-15…SR-16. rev.5 — áp [CR-010](change-request-cr-010-v0.1.md) theo D-136 và D-156 (02/12/2026): NFR-04, C-6, SR-06 ghi khung bảo vệ dữ liệu cá nhân đã chọn, không tuyên bố tuân thủ. rev.4 — áp [CR-005](../design/cr-005-online-scope.md) theo D-116/D-117 (05/11/2026): khung "production-grade, online, dữ liệu tổng hợp"; FR-SIM-01…04 đánh dấu CUT. rev.3 — ô BQL hàng "Tạo QR khách/shipper" làm rõ quyền thu hồi theo D-099 (31/10/2026). rev.2 — NFR-12 đặt RPO/RTO theo D-098 (31/10/2026, USER DECISION). rev.1 — áp dụng [CR-001](change-request-cr-001-v0.1.md) ngày 19/10/2026 theo lệnh người dùng (D-061…D-077). Các mục CR-001 là USER DECISION; **không** phải phê duyệt Gate 3. Dòng có "(CR-001)" là nội dung mới/sửa; mục OPEN của CR-001 ghi ở §8 (SR-10…SR-14).
 **Cơ sở cho phép:** D-031 (gỡ D-002 chỉ cho SRS + AC). **Chưa** kiến trúc, stack, ERD, API, code.
 **Đầu vào:** [process-catalog](../analysis/process-catalog-v0.1.md) (P, BR, EX, ST) · [success-criteria](../analysis/success-criteria-v0.1.md) (SC, DEMO) · [boundary](../analysis/business-domain-and-boundary-v0.1.md) · [decision-log](../../research/decision-log.md) (D-009…D-032).
 **Cấu trúc tham chiếu (PROPOSAL):** ISO/IEC/IEEE 29148 (mức chọn lọc) và ISO/IEC 25010 cho NFR; chưa đối chiếu văn bản chuẩn.
@@ -16,7 +16,7 @@ Nhãn: SOURCE CLAIM · ASSUMPTION · PROPOSAL · USER DECISION. Giá trị trong
 
 **Trong phạm vi (đợt):** Đợt 1 L1–L9 + V1 + U1 · Đợt 2 Q1–Q3 · Đợt 3 A1–A3 · Đợt 4 A4 · ~~Đợt 5 IoT giả lập~~ **CUT** (D-117, CR-005; D-009…D-012, D-017, D-025).
 
-**Ngoài phạm vi:** tiền điện sinh hoạt (D-014); thanh toán thẻ, ví điện tử, thu hộ, hoàn tiền tự động, hệ thống giữ tiền của cư dân (thu tiền thật qua chuyển khoản VietQR (SePay), tự ghi thu khi khớp, chế độ Live có kiểm soát theo D-166, nằm trong phạm vi theo CR-006); hóa đơn thuế, kế toán thuế, ERP; quỹ bảo trì, hội nghị, biểu quyết, công khai tài chính; marketplace, OTA, bảo hiểm, tiện ích bên ngoài; ANPR, nhận diện khuôn mặt, barrier/van/thang máy/thẻ vật lý; BMS/CCTV/Access Control thật; dự báo bảo trì, BIM; thay thế đăng ký cư trú nhà nước. (proposal §3.2E; boundary §5, §8.)
+**Ngoài phạm vi:** tiền điện sinh hoạt (D-014; điện chỉ được lưu giả lập để phân tích và cảnh báo, không tính phí, xem FR-ANL-04); thanh toán thẻ, ví điện tử, thu hộ, hoàn tiền tự động, hệ thống giữ tiền của cư dân (thu tiền thật qua chuyển khoản VietQR (SePay), tự ghi thu khi khớp, chế độ Live có kiểm soát theo D-166, nằm trong phạm vi theo CR-006); hóa đơn thuế, kế toán thuế, ERP; quỹ bảo trì, hội nghị, biểu quyết, công khai tài chính; marketplace, OTA, bảo hiểm, tiện ích bên ngoài; ANPR, nhận diện khuôn mặt, barrier/van/thang máy/thẻ vật lý; BMS/CCTV/Access Control thật; dự báo bảo trì, BIM; thay thế đăng ký cư trú nhà nước. (proposal §3.2E; boundary §5, §8.)
 
 **Nguyên tắc ràng buộc yêu cầu (D-xxx, proposal §5):**
 1. Multi-tòa ngay từ mô hình nghiệp vụ.
@@ -30,7 +30,7 @@ Nhãn: SOURCE CLAIM · ASSUMPTION · PROPOSAL · USER DECISION. Giá trị trong
 
 | Mã | Ý nghĩa |
 |---|---|
-| **FR-xxx-nn** | Yêu cầu chức năng theo module (RES, AUTH, CFG, FEE, MTR, PAY, TKT, EMG, MNT, QR, NTF, AMN, AUD, AI, OCR, SIM) |
+| **FR-xxx-nn** | Yêu cầu chức năng theo module (RES, AUTH, CFG, FEE, MTR, PAY, TKT, EMG, MNT, QR, NTF, AMN, AUD, AI, OCR, SIM, ANL) |
 | **AC-xxx-nn** | Acceptance Criteria của FR cùng số (Given/When/Then); kiểm chứng bằng T (test tự động), S (kịch bản demo), R (rà soát) |
 | **NFR-nn / AC-NFR-nn** | Yêu cầu phi chức năng |
 | Đợt | 1–5 theo proposal §3.3; "Đ1" … "Đ5" |
@@ -75,6 +75,9 @@ Ký hiệu: **X** = thực hiện (tạo/sửa theo luồng) · **D** = duyệt 
 | Xem cờ bất thường (A3) | – | – | V | V | – | X (đóng cờ) | – | – | V (tổng hợp) |
 | Xem nhật ký | – | – | V | – | – | – | – | V | V (tổng hợp) |
 | Báo cáo tổng hợp | – | – | V | V | V | V (kỹ thuật) | – | V | V |
+| Xem dashboard vận hành (CR-012) | – | V (nên có) | V | V (nên có) | – | V (phần bất thường của tòa được giao) | – | – | V (tổng hợp) |
+| Xem điện nước của căn mình (CR-012) | V (căn mình, quan hệ hiệu lực) | – | – | – | – | – | – | – | – |
+| Tạo phiếu kiểm tra từ cờ bất thường (CR-012) | – | – | X | – | – | – | – | – | – |
 | Duyệt thay/quay vòng đồng hồ (CR-001) | – | – | D | X (đề nghị) | X (đề nghị) | X (đề nghị) | – | – | – |
 | Đề nghị/duyệt đính chính chỉ số (CR-001) | – | – | D | X (đề nghị) | X (đề nghị) | X (đề nghị) | – | – | – |
 | Khóa chỉ số kỳ (CR-001) | – | – | D | X (đề nghị) | X (đề nghị) | X (đề nghị) | – | – | – |
@@ -330,6 +333,19 @@ Mỗi bảng: **ID · Yêu cầu · Đợt · Ưu tiên · Truy vết · AC (Giv
 | FR-SIM-03 | **CUT (D-117)** · Dữ liệu gắn `nguồn = giả lập`; không dùng để kết luận thực tế | 5 | S | EX-774; SC-502 | **Given** dữ liệu giả lập **When** hiển thị **Then** có nhãn; báo cáo tách riêng. **T** |
 | FR-SIM-04 | **CUT (D-117)** · Thiết bị im lặng ≠ "bình thường" (trạng thái "không biết") | 5 | S | SC-503 | **Given** thiết bị không phát trong khoảng cấu hình **When** kiểm tra **Then** trạng thái Không rõ, không phải Bình thường. **T** |
 
+### 4.15. ANL — Phân tích vận hành và điện nước (CR-012; D-186, D-187)
+
+Tất cả số liệu của nhóm này là **dữ liệu giả lập** (D-116, D-022): không cư dân thật, không đồng hồ thật. Điện chỉ phục vụ phân tích. FR-ANL-05 và FR-ANL-06 tách từ ANL-02 của CR-012 để mỗi FR có một hành vi kiểm chứng được. Đặc tả chi tiết: `docs/plan/kpi-dashboard-spec-0712.md` (gọi tắt spec).
+
+| ID | Yêu cầu | Đ | Ưu | Truy vết | AC |
+|---|---|---|---|---|---|
+| FR-ANL-01 | Lưu bộ thuộc tính mô tả: dự án (mã, tỉnh/thành, phường/xã, địa chỉ, tọa độ, tiện ích chung), tòa (số tầng, năm bàn giao), căn (loại căn, số phòng ngủ, số phòng vệ sinh, hướng, vị trí, view, nội thất, chỗ xe, thú cưng, số người ở, tình trạng ở, giá thuê tham chiếu). Diện tích dùng cột có sẵn của căn. Mọi hàng giả lập có nhãn nguồn dữ liệu | 3 | M | CR-012 ANL-01; SC-601; FR-RES-01 | **Given** dữ liệu giả lập đã nạp **When** truy vấn hồ sơ một căn **Then** có đủ thuộc tính trên, mỗi hàng mang nhãn nguồn dữ liệu khác `real`, không chứa họ tên, số điện thoại hay địa chỉ thật. **T + R** |
+| FR-ANL-02 | Trưởng/phó BQL (và BQT, chỉ đọc) xem dashboard tổng quan theo tòa và kỳ: thẻ chỉ số có mốc so sánh với kỳ trước và cùng kỳ năm trước, biểu đồ 24 kỳ kèm dự báo kỳ tới, bản đồ nhiệt tầng × căn, thất thoát đồng hồ tổng so với tổng các căn. Kỳ chưa khóa chỉ số ghi "tạm tính". Không hiện tên người | 3 | M | CR-012 ANL-02; BR-774, 783, 784; SC-602; FR-AI-14, FR-AUD-03, 04 | **Given** kỳ đã khóa chỉ số trên dữ liệu giả lập **When** BQL mở dashboard của một tòa **Then** mỗi thẻ có số và mốc so sánh, số nước của tòa bằng tổng nước các căn, biểu đồ có đủ 24 kỳ, bản đồ nhiệt có một ô cho mỗi căn, phản hồi không chứa tên người và giao diện ghi "Dữ liệu giả lập". **When** chọn kỳ chưa khóa **Then** các thẻ ghi "tạm tính" (bản hiện tại từ chối kỳ chưa khóa, xem §10). **T** |
+| FR-ANL-03 | Cư dân xem điện nước của căn mình (quan hệ cư trú hiệu lực): so với kỳ trước, cùng kỳ năm trước, nhóm căn tương tự (cùng loại căn, cùng nhóm số người); hạng thấp, trung bình, cao; một câu giải thích theo mẫu cố định, không dùng mô hình ngôn ngữ; nút báo rò rỉ tạo phản ánh có sẵn số liệu | 3 | M | CR-012 ANL-03; BR-763; SC-603; FR-AUTH-03, FR-TKT-01 | **Given** cư dân của căn A-0101 **When** mở "Điện nước của tôi" kỳ 2026-11 **Then** thấy mức dùng nước, mức tăng so với kỳ trước và cùng kỳ năm trước, hạng trong nhóm và câu giải thích đúng mẫu. **When** yêu cầu số liệu căn khác **Then** bị từ chối (403). **When** bấm báo rò rỉ **Then** có phản ánh mới, mô tả chứa số liệu của kỳ. **T** |
+| FR-ANL-04 | Điện của căn lưu riêng, chỉ để phân tích và cảnh báo: không đi qua chỉ số nước, không vào thông báo phí hay công nợ; giao diện ghi "giả lập, không tính phí" | 3 | M | CR-012 ANL-04; D-014; SC-604 | **Given** kỳ có dữ liệu điện giả lập **When** lập và phát hành thông báo phí của kỳ **Then** không có dòng điện nào trong thông báo và công nợ. **When** xem số điện trên dashboard hoặc "Điện nước của tôi" **Then** có nhãn "giả lập, không tính phí". **T + R** |
+| FR-ANL-05 | Bảng bất thường liệt kê cờ A3 thật (FR-AI-12…14) cùng gợi ý tính từ dữ liệu (căn trống có dùng nước, lệch nhóm tương tự, dự báo); mỗi dòng bấm sang chi tiết căn; Kỹ thuật chỉ thấy cờ của tòa được giao | 3 | M | CR-012 ANL-02; BR-771…773; SC-605; FR-AI-13 | **Given** dữ liệu giả lập kỳ 2026-11 **When** mở bảng bất thường **Then** thấy đúng các cờ theo nhãn chèn (A-0101 `zscore`, B-0805 `jump`, A-0902 `zero_streak`, B-0703 `jump`, tòa A `master_loss`), căn đối chứng A-0703 không có cờ. **When** Kỹ thuật tòa A mở bảng **Then** không thấy cờ tòa B. **T** |
+| FR-ANL-06 | Trưởng/phó BQL tạo phiếu kiểm tra từ một cờ mở; mỗi cờ chỉ có một phiếu: bấm lần hai (hoặc gửi trùng khóa chống trùng) trả lại phiếu cũ; căn đã có phiếu kiểm tra rò rỉ đang mở thì cờ gắn vào phiếu đó | 3 | M | CR-012 ANL-02; BR-773; SC-605; FR-TKT-01; FR-AUD-02 | **Given** cờ mở của một căn **When** bấm "Tạo phiếu" **Then** có phiếu mới, mô tả chứa số liệu kỳ, dòng cờ hiện mã phiếu, có nhật ký. **When** bấm lần hai **Then** trả mã phiếu cũ, không tạo phiếu thứ hai. **When** cờ đã đóng hoặc cấp tòa **Then** bị từ chối. **T** |
+
 ---
 
 ## 5. Yêu cầu phi chức năng (chọn lọc — ISO/IEC 25010; mức OWASP ASVS chọn lọc, không tuyên bố chứng nhận)
@@ -386,6 +402,7 @@ Mỗi bảng: **ID · Yêu cầu · Đợt · Ưu tiên · Truy vết · AC (Giv
 | P-15 | FR-RES-11…15 | SC-115 | DEMO-07 |
 | P-16 | FR-AMN-01…09 | SC-116, 407 | DEMO-05 |
 | IoT giả lập — **CUT (D-117)** | FR-SIM-01…04 | SC-501…504 | DEMO-09 |
+| Phân tích vận hành (CR-012; mở rộng P-13, P-14) | FR-ANL-01…06 | SC-601…606 | DEMO-10 |
 | NFR | NFR-01…13 | SC-411…414, 421…423, 431…432 | — |
 
 **Phủ khả năng đã duyệt:** L1 (RES), L2 (AUTH), L3 (FEE, CFG), L4 (MTR), L5 (PAY), L6 (TKT, EMG), L7 (MNT), L8 (NTF), L9 (AUD), V1 (RES-11…15), U1 (AMN), Q1–Q3 (QR), A1–A3 (AI), A4 (OCR), IoT giả lập (SIM). Không có FR ngoài phạm vi proposal.
@@ -408,10 +425,12 @@ Mỗi bảng: **ID · Yêu cầu · Đợt · Ưu tiên · Truy vết · AC (Giv
 | SR-12 | Căn cứ biểu giá nước (quyết định giá của UBND tỉnh; TT 145/2025) và phí trông giữ xe | Ghi loại căn cứ, dữ liệu tổng hợp (A28, A29) | FR-CFG-02 |
 | SR-13 | Quy tắc cho kỳ đầu, kỳ chuyển lịch, kỳ bất thường | Không tự cấp định mức đầy đủ, không tự sinh tiền nước (D-076, D-077) | FR-FEE-09, FR-MTR-09 |
 | SR-14 | Định mức nước theo nhân khẩu (per_person) | Ngoài prototype; chỉ per_meter (D-076) | FR-FEE-04 |
+| SR-15 | Điện căn hộ do ai ký hợp đồng và thu (CR-012 §1: thường EVN thu trực tiếp từng hộ, chưa dẫn văn bản) | ASSUMPTION: BQL không lập hóa đơn điện; điện chỉ giả lập để phân tích | FR-ANL-04 |
+| SR-16 | Ngưỡng gợi ý căn trống dùng nước, lệch nhóm tương tự, quy tắc chia nhóm căn tương tự | Cấu hình `ai.a3.vacant_m3`, `ai.a3.peer_ratio`; nhóm theo loại căn và số người, nhóm dưới 5 căn bỏ điều kiện số người (spec §2.1) | FR-ANL-03, FR-ANL-05 |
 
 ## 9. Checkpoint TASK-005
 
-- *Đã xong:* SRS gọn gồm ma trận quyền, các FR bản đầu (rev.1 nâng lên 146 FR, xem §10; từ rev.4 trừ 4 FR SIM bị CUT thì còn 142 trong phạm vi; CR-006 thêm năm FR PAY ⇒ 151 FR, 147 trong phạm vi; số hiện tại: RES 16, AUTH 7, CFG 2, FEE 11, MTR 9, PAY 23 (CR-006 thêm 5), TKT 10, EMG 5, MNT 9, QR 12, NTF 8, AMN 9, AUD 7, AI 16, OCR 3, SIM 4 CUT) kèm AC Given/When/Then, 13 NFR, ràng buộc, ma trận truy vết P→FR→SC.
+- *Đã xong:* SRS gọn gồm ma trận quyền, các FR bản đầu (rev.1 nâng lên 146 FR, xem §10; từ rev.4 trừ 4 FR SIM bị CUT thì còn 142 trong phạm vi; CR-006 thêm năm FR PAY ⇒ 151 FR, 147 trong phạm vi; số hiện tại: RES 16, AUTH 7, CFG 2, FEE 11, MTR 9, PAY 23 (CR-006 thêm 5), TKT 10, EMG 5, MNT 9, QR 12, NTF 8, AMN 9, AUD 7, AI 16, OCR 3, SIM 4 CUT, ANL 6 (CR-012, rev.6; ⇒ 157 FR, 153 trong phạm vi)) kèm AC Given/When/Then, 13 NFR, ràng buộc, ma trận truy vết P→FR→SC.
 - *Quyết định mới:* không có USER DECISION mới; mọi quyền và giá trị là PROPOSAL/ASSUMPTION có nhãn.
 - *Chờ:* SR-01…SR-09; bạn duyệt SRS sau khi có bộ mô hình UML (TASK-005b) — **Gate 1**.
 - *Bước tiếp:* TASK-005b (use case, domain model, activity, state, sequence mức hệ thống). Vẫn chưa kiến trúc/ERD/API/code.
@@ -423,3 +442,5 @@ Mỗi bảng: **ID · Yêu cầu · Đợt · Ưu tiên · Truy vết · AC (Giv
 - *Đã áp dụng (PR #238, người dùng duyệt 04/12/2026):* CR-006 (D-123, D-165, D-166): sửa §1 ngoài phạm vi và FR-PAY-07; thêm năm FR thanh toán VietQR/SePay (PAY số 19 đến 23).
 - *Không phải:* phê duyệt Gate 3; các mục OPEN của CR-001 chưa quyết định.
 - *Bước tiếp:* đồng bộ PlantUML (SD-02, SD-03, SD-13, SD-14), ma trận quyền và các DRAFT TASK-007.
+- *Đã áp dụng (rev.6, 07/12/2026):* [CR-012](change-request-cr-012-v0.1.md) (D-186, D-187; đã duyệt): §4.15 thêm sáu FR ANL (đợt 3 mở rộng; ANL-01…04 của CR cộng FR-ANL-05, 06 tách từ ANL-02) ⇒ 157 FR, 153 trong phạm vi; ba dòng quyền ở §3; §1 ghi điện chỉ giả lập để phân tích; SR-15, SR-16; §7 thêm dòng phân tích vận hành. Thay đổi lược đồ: sáu bảng mới trong DBML rev.6.
+- *Khoảng cách đã biết giữa SRS và bản hiện thực (07/12/2026):* (1) AC của FR-ANL-02 về "tạm tính": API hiện chỉ trả kỳ đã khóa chỉ số, kỳ chưa khóa trả 422 (`PERIOD_NOT_LOCKED`); nhãn "Tạm tính" đã có ở giao diện nhưng chưa được kích hoạt. (2) Vai Kế toán và Hành chính/CSKH ở ma trận §3 là "nên có" theo spec §5.5; menu hiện mở màn tổng quan cho Trưởng/phó BQL và BQT. (3) Thẻ tài chính chỉ có kỳ hiện tại, chuỗi 24 kỳ tài chính chỉ có trong notebook (kế hoạch pivot §E.1, E5).

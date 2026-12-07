@@ -11,7 +11,7 @@
 
 | Tài liệu | Nội dung | Số sơ đồ |
 |---|---|---|
-| [use-cases-v0.1](use-cases-v0.1.md) | Use case PlantUML theo 8 nhóm và phân cấp actor; bảng UC → FR → P | 9 sơ đồ, 50 UC |
+| [use-cases-v0.1](use-cases-v0.1.md) | Use case PlantUML theo 8 nhóm và phân cấp actor; bảng UC → FR → P | 10 sơ đồ, 52 UC (UC-51, UC-52 thêm theo CR-012, 07/12/2026) |
 | [domain-model-v0.1](domain-model-v0.1.md) | Class diagram khái niệm, glossary, bất biến | 5 sơ đồ |
 | [activity-diagrams-v0.1](activity-diagrams-v0.1.md) | Activity có làn bơi | 9 sơ đồ |
 | [state-diagrams-v0.1](state-diagrams-v0.1.md) | Vòng đời ST-01…ST-14 | 14 sơ đồ |

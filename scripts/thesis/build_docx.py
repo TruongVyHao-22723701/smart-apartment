@@ -49,6 +49,7 @@ DETAIL_DOCS = [  # appendix diagram set, in order
     ("g1-g2.md", "Nhóm G1–G2: cư trú, xe và thẻ, tài khoản, chỉ số nước, thông báo phí"),
     ("g3-g5.md", "Nhóm G3–G5: thanh toán, công nợ, yêu cầu hỗ trợ, bảo trì, tiện ích"),
     ("g6-g8.md", "Nhóm G6–G8: thông báo, an ninh và QR, AI, báo cáo, quản trị"),
+    ("g9.md", "Nhóm G9: phân tích vận hành và điện nước (CR-012)"),
     ("data.md", "Mô hình dữ liệu (ERD theo nhóm bảng)"),
     ("arch.md", "Sơ đồ thành phần và triển khai"),
 ]

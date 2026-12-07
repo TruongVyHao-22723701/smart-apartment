@@ -113,7 +113,7 @@ Tình huống hai bảo vệ ở ca TC-QR-202 đã được nêu ở Chương 5.
 
 ### Yêu cầu chức năng
 
-Đặc tả có 151 yêu cầu chức năng, trong đó bốn yêu cầu mô phỏng thiết bị Internet vạn vật (IoT) được loại khỏi phạm vi. Cả 147 yêu cầu còn lại đều có ca kiểm thử. Trong số này, 96 yêu cầu đã được kiểm đủ mọi vế của tiêu chí chấp nhận và đạt, còn 146 yêu cầu có ít nhất một phần đạt. Mười hai yêu cầu được kiểm đủ nhờ lượt chạy tay ngày 05/12/2026, trong đó có yêu cầu về danh mục loại phí vốn chưa có kiểm thử tự động. Yêu cầu duy nhất chưa có vế nào được ghi đạt là rủi ro chụp lại mã QR, vốn được kiểm bằng rà soát tài liệu.
+Đặc tả có 151 yêu cầu chức năng, trong đó bốn yêu cầu mô phỏng thiết bị Internet vạn vật (IoT) được loại khỏi phạm vi. Cả 147 yêu cầu còn lại đều có ca kiểm thử. Trong số này, 96 yêu cầu đã được kiểm đủ mọi vế của tiêu chí chấp nhận và đạt, còn 146 yêu cầu có ít nhất một phần đạt. Mười hai yêu cầu được kiểm đủ nhờ lượt chạy tay ngày 05/12/2026, trong đó có yêu cầu về danh mục loại phí vốn chưa có kiểm thử tự động. Yêu cầu duy nhất chưa có vế nào được ghi đạt là rủi ro chụp lại mã QR, vốn được kiểm bằng rà soát tài liệu. Sáu yêu cầu của nhóm phân tích vận hành được thêm sau cùng và chưa nằm trong bảng truy vết này; kết quả đo của nhóm được trình bày ở mục phân tích trên dữ liệu giả lập vận hành.
 
 ![Mức kiểm chứng yêu cầu chức năng theo nhóm nghiệp vụ](../figures/w3/ch7-fr-coverage.svg){#fig:phu-fr}
 
@@ -220,6 +220,26 @@ Dữ liệu là chuỗi sinh ngẫu nhiên có kiểm soát cho 200 căn trong 2
 
 Phương pháp kết hợp quy tắc và thống kê phát hiện đủ 83 sự cố, trong khi baseline chỉ phát hiện 31. Đổi lại, độ chính xác giảm từ 1,00 xuống 0,75, tương đương khoảng 1,6 cảnh báo giả trên 100 lượt xét căn theo kỳ. Nguồn cảnh báo giả chính là căn bỏ trống. Nhóm chưa đặt ngưỡng định lượng cho mức cảnh báo giả chấp nhận được, và việc này cần ý kiến của người đi kiểm tra thực tế.
 
+### Phân tích trên dữ liệu giả lập vận hành
+
+Bộ dữ liệu giả lập mới có 120 căn, 24 kỳ và các sự cố đã chèn nhãn, nên cho phép đo kỹ hơn phép thử ở mục trước. Mọi số trong mục này lấy từ notebook phân tích [@ref:notebook-phan-tich] và chỉ mô tả hành vi trên dữ liệu giả lập, không suy ra thực tế.
+
+Để minh họa, tháng 11 năm 2026 ở tòa A có đồng hồ tổng tăng 16,2% so với tháng trước và mức thất thoát nước nhảy từ 10,68% lên 23,27%, vượt ngưỡng 20%, trong khi tổng nước các căn gần như không đổi (giảm 0,16%). Phân tích theo căn khoanh vùng được căn A-0101 với 23,931 m³, cao hơn 76,5% so với kỳ trước, và gấp 1,60 lần trung vị của 57 căn hai phòng ngủ có ba đến bốn người. Quy tắc độ lệch chuẩn bắn cờ vì mức dùng cách trung bình 12 kỳ trước 9,52 độ lệch chuẩn. Cờ này đúng với nhãn đã chèn, và căn đối chứng A-0703 dù dùng nhiều (gấp 1,16 lần nhóm) không bị gắn cờ.
+
+[@tab:ch7-luat-a3] so luật phát hiện với baseline «tăng gấp đôi kỳ trước» trên 2.160 lượt xét căn theo kỳ từ tháng 6 năm 2025, trong đó có 40 lượt dương tính thuộc 23 sự kiện.
+
+Bảng: Chấm luật phát hiện bất thường trên nhãn chèn {#tab:ch7-luat-a3}
+| Phương pháp | Độ chính xác | Độ phủ theo lượt | F1 | Độ phủ theo sự kiện |
+|---|---|---|---|---|
+| Luật của hệ thống | 0,676 | 0,575 | 0,622 | 0,87 |
+| Baseline gấp đôi kỳ trước | 0,094 | 0,075 | 0,083 | 0,13 |
+
+Nguồn: notebook phân tích, mục D2 [@ref:notebook-phan-tich]. Cỡ mẫu nhỏ nên bảng đọc như minh họa, không phải ước lượng chặt.
+
+Với dự báo, nhóm chia theo thời gian: huấn luyện đến tháng 5 năm 2026, kiểm tra từ tháng 6 đến tháng 11. Sai số tuyệt đối trung bình của nước theo căn là 1,904 m³ với cách lặp lại kỳ trước, 1,996 m³ với cách lặp lại cùng kỳ năm trước, 1,828 m³ với mô hình hồi quy Ridge, và 1,703 m³ với mô hình dự báo nước đã có sẵn trong hệ thống. Chênh lệch giữa các phương pháp chỉ vài phần trăm vì nhiễu 8% được chèn vào dữ liệu chặn mức cải thiện tối đa. Với điện, sai số là 62,4 kWh (lặp lại kỳ trước), 49,3 kWh (cùng kỳ năm trước) và 52,1 kWh (Ridge). Theo từng tòa, phương pháp lặp lại cùng kỳ năm trước và cách cộng các căn cho kết quả tốt hơn mô hình dự báo trực tiếp ở tòa A.
+
+Hai phép thử phụ cho thấy giới hạn của phân tích. Trên tập dữ liệu giá thuê công khai, chia theo tòa nhà và chấm một lần trên tập kiểm tra, mô hình tăng cường độ dốc có sai số 237 USD (R² 0,74) so với 404 USD (R² 0,31) của cách lấy trung vị theo bang; khi thêm một cột chứa chính giá niêm yết, R² lên 0,99, một ví dụ về rò rỉ thông tin. Phân cụm các hồ sơ tiêu thụ cho hệ số silhouette cao nhất ở hai cụm, nhưng cụm thứ hai chỉ có một căn ngoại lai, nên nhóm không tách cụm và ghi rõ trong notebook thay vì ép số cụm.
+
 ### Đọc chỉ số đồng hồ từ ảnh
 
 Chức năng nhận dạng ký tự quang học (OCR) được đo trên 100 ảnh đồng hồ tổng hợp tách riêng với bộ ảnh dùng để chỉnh. Ảnh có xoay, mờ, nhiễu, tối và lóa. Kết quả khớp đúng toàn bộ chuỗi số ở 97 ảnh, hai ảnh cho gợi ý sai và một ảnh không có gợi ý, như [@fig:ocr] trình bày theo điều kiện ảnh.
@@ -261,6 +281,8 @@ Một số chức năng mới hoàn thiện một phần. Hệ thống cho tạo
 Ở phía AI, máy chủ không lưu số do OCR gợi ý hay độ tin cậy của nó. Bước xác nhận của người ghi chỉ được ép ở giao diện, còn máy chủ chỉ nhận nguồn nhập và kiểm chức năng có đang bật. Do vậy chưa thể đo tỉ lệ người sửa gợi ý khi vận hành. Đường dùng mô hình AI bên ngoài đang bị chặn hoàn toàn, nên hệ thống chưa có số liệu nào về phương án này.
 
 ### Giới hạn của phép đánh giá
+
+Phần phân tích vận hành chịu cùng giới hạn và thêm vài điểm riêng. Dữ liệu giả lập do nhóm tự sinh với các tham số giả định, nên phép đo cho biết luật và mô hình chạy đúng thiết kế, không cho biết chúng đúng với tòa nhà thật. Chỉ có 23 sự kiện bất thường, nhiễu được chặn ở 8%, và điện chỉ là mô phỏng chưa đối chiếu với hóa đơn thật. Dự báo chưa vượt rõ cách lặp lại cùng kỳ năm trước ở mọi tòa.
 
 Toàn bộ dữ liệu là tổng hợp và do chính nhóm tạo, nên người viết mã và người tạo dữ liệu có cùng giả định. Bảng truy vết từ yêu cầu đến kiểm thử mới được soát tay một phần, phần còn lại là đánh giá sơ bộ. Kết quả tự động được lấy theo kết quả chung của cả bộ, nhóm không đọc lại nhật ký từng ca.
 

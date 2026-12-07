@@ -65,6 +65,7 @@ Bảng: Phạm vi chức năng của đề tài {#tab:pham-vi}
 | Thanh toán | Mã VietQR và đối soát qua nhà cung cấp trung gian | Hoàn thành, đang chạy chế độ giả lập |
 | Trí tuệ nhân tạo | Phân loại phản ánh, hỏi đáp nội quy, cảnh báo chỉ số bất thường | Hoàn thành, có phương án khi tắt AI |
 | Nhận dạng ảnh | Đọc chỉ số từ ảnh đồng hồ, người xác nhận trước khi lưu | Hoàn thành, mặc định tắt |
+| Phân tích vận hành | Dữ liệu giả lập 120 căn trong 24 kỳ; so sánh tiêu thụ nước và điện theo kỳ và theo nhóm căn tương tự; bảng điều khiển theo vai trò; điện nước của cư dân | Hoàn thành trên dữ liệu giả lập |
 | Mô phỏng thiết bị | Sinh sự kiện thiết bị Internet vạn vật (IoT) | Loại khỏi phạm vi |
 
 ### Giới hạn và phần ngoài phạm vi
@@ -97,7 +98,7 @@ Trương Vỹ Hào phụ trách phía máy chủ, cơ sở dữ liệu và bảo
 
 Về phân tích và thiết kế, nhóm đã hoàn thành đặc tả yêu cầu cho mười sáu quy trình nghiệp vụ và bộ sơ đồ từ use case đến kiến trúc. Các sơ đồ chi tiết được đối chiếu với mã nguồn để phản ánh đúng hệ thống đã xây dựng.
 
-Về sản phẩm, hệ thống gồm một ứng dụng máy chủ viết bằng NestJS, cơ sở dữ liệu PostgreSQL, ứng dụng web viết bằng React và các dịch vụ AI chạy cục bộ có công tắc ngắt chung. Hệ thống được triển khai trên hai môi trường trực tuyến, một để thử nghiệm và một để trình diễn chính thức, cùng có sao lưu hằng ngày và đã diễn tập khôi phục. Các luồng nghiệp vụ chính được kiểm thử trên bản trực tuyến; kết quả và các điểm còn thiếu được trình bày ở Chương 7.
+Về sản phẩm, hệ thống gồm một ứng dụng máy chủ viết bằng NestJS, cơ sở dữ liệu PostgreSQL, ứng dụng web viết bằng React và các dịch vụ AI chạy cục bộ có công tắc ngắt chung. Theo góp ý của giảng viên hướng dẫn, hệ thống có thêm phần phân tích dữ liệu quản lý trên dữ liệu giả lập: so sánh tiêu thụ điện nước theo kỳ và theo nhóm căn tương tự, bảng điều khiển cho ban quản lý và màn hình điện nước cho cư dân, cùng báo cáo đánh giá các quy tắc phát hiện và mô hình dự báo. Hệ thống được triển khai trên hai môi trường trực tuyến, một để thử nghiệm và một để trình diễn chính thức, cùng có sao lưu hằng ngày và đã diễn tập khôi phục. Các luồng nghiệp vụ chính được kiểm thử trên bản trực tuyến; kết quả và các điểm còn thiếu được trình bày ở Chương 7.
 
 ## Bố cục quyển báo cáo
 
