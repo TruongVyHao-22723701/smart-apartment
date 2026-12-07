@@ -112,7 +112,13 @@ SELECT f.id AS flag_id, f.building_id, f.unit_id, u.code AS unit_code, f.reading
   LEFT JOIN anomaly_flag_ticket t ON t.flag_id = f.id;
 COMMENT ON VIEW v_analytics_flag IS 'Cờ A3 kèm mã căn, kỳ và phiếu kiểm tra (nếu có).';
 
-GRANT SELECT ON v_analytics_unit, v_analytics_receivable_period, v_analytics_flag TO sa_app;
+CREATE VIEW v_analytics_elec AS
+SELECT e.unit_id, e.building_id, bp.code AS period_code, e.kwh_x1000
+  FROM elec_reading_sim e
+  JOIN billing_period bp ON bp.id = e.period_id;
+COMMENT ON VIEW v_analytics_elec IS 'Điện giả lập theo căn và kỳ (chỉ phân tích, không tính phí).';
+
+GRANT SELECT ON v_analytics_unit, v_analytics_receivable_period, v_analytics_flag, v_analytics_elec TO sa_app;
 
 -- ---------------------------------------------------------------- thresholds of the two hints (not stored as flags)
 -- `anomaly_flag.rule_code` is unchanged: vacant_usage and peer_outlier are hints computed by the API.
