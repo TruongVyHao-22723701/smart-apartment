@@ -39,6 +39,9 @@ production. Trang chỉ dùng dữ liệu tổng hợp và state trong RAM, khô
   (`recent(...)` lấy giá trị khác nhau, mới nhất trước) và `datalist`; chạm chip để điền, chạm lại để xóa. `ChipGroup` chọn nhiều
   mục, ghép bằng `joinChoices(chips, ghiChu)`. `QuantityField` là số nguyên có nút −/+ và giá trị nhanh; rỗng = không khai.
   Consumer chỉ truyền gợi ý lấy từ dữ liệu người dùng đã có (yêu cầu cũ, xe đã đăng ký); không ghi hằng số giả làm dữ liệu.
+- `Tabs`, `TabPanel` (`Tabs.tsx`): hàng tab theo mẫu ARIA tabs (phím ←/→, Home, End; chỉ tab đang chọn nằm trong thứ tự Tab),
+  cố định dưới đỉnh màn hình khi cuộn, cuộn ngang trên điện thoại, mỗi tab cao ≥ 48 px. Consumer giữ id đang chọn (ví dụ
+  trong query `?tab=`) và chỉ dựng `TabPanel` của tab đó; truyền `prefix` khác nhau nếu một trang có nhiều hàng tab.
 - `formatVnd`: đồng nguyên, locale `vi-VN`; `formatVietnamDate`: múi giờ Việt
   Nam, ngày `dd/mm/yyyy`, giờ 24h nếu cần. Chuỗi thời điểm phải có `Z`/offset;
   ngày thuần nghiệp vụ cần được consumer xử lý riêng, không đổi ngầm thành UTC.

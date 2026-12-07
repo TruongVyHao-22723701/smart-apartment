@@ -56,3 +56,24 @@ export function niceMax(max: number): number {
 export function axisTicks(max: number, count = 4): number[] {
   return Array.from({ length: count + 1 }, (_, i) => (max / count) * i);
 }
+
+/**
+ * The value range of a chart and its axis ticks. Without negative values this is `0…niceMax(max)` with four
+ * steps; with them the range runs from a round number below the lowest value to one above the highest, in
+ * equal round steps that include 0.
+ */
+export function niceScale(
+  max: number,
+  min: number,
+): { top: number; bottom: number; ticks: number[] } {
+  if (!(min < 0)) {
+    const top = niceMax(max);
+    return { top, bottom: 0, ticks: axisTicks(top) };
+  }
+  const step = niceMax((Math.max(max, 0) - min) / 4);
+  const top = Math.ceil(Math.max(max, 0) / step - 1e-9) * step;
+  const bottom = Math.floor(min / step + 1e-9) * step;
+  const count = Math.round((top - bottom) / step);
+  const ticks = Array.from({ length: count + 1 }, (_, i) => Number((bottom + i * step).toFixed(6)));
+  return { top, bottom, ticks };
+}

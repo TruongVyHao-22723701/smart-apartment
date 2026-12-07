@@ -1,10 +1,17 @@
 const n1 = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 });
 const n2 = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const n0 = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
+// UX-11: a percentage and an amount in millions always carry one decimal, so a column of figures lines up.
+const p1 = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 export const fmt1 = (v: number | null | undefined) => (v == null ? '—' : n1.format(v));
 export const fmt2 = (v: number | null | undefined) => (v == null ? '—' : n2.format(v));
 export const fmt0 = (v: number | null | undefined) => (v == null ? '—' : n0.format(v));
+/** A percentage with exactly one decimal: `91,4` (the `%` sign is written by the caller). */
+export const fmtPct = (v: number | null | undefined) => (v == null ? '—' : p1.format(v));
+/** An amount in dong written in millions with one decimal: `186,4`. */
+export const fmtMillions = (vnd: number | null | undefined) =>
+  vnd == null ? '—' : p1.format(vnd / 1_000_000);
 
 export const UNIT_TEXT = { water: 'm³', elec: 'kWh' } as const;
 export const UTILITY_TEXT = { water: 'Nước', elec: 'Điện' } as const;
@@ -89,7 +96,7 @@ export function changeLine(
   ref: string,
 ): { arrow: string; text: string; tone: 'up' | 'down' | 'flat' | 'none' } {
   if (v == null) return { arrow: '→', text: `Chưa có số liệu để so với ${ref}`, tone: 'none' };
-  const abs = n1.format(Math.abs(v));
+  const abs = p1.format(Math.abs(v));
   if (Math.abs(v) < 0.05)
     return { arrow: '→', text: `Gần như không đổi so với ${ref}`, tone: 'flat' };
   return v > 0
@@ -107,10 +114,10 @@ export function rateChangeLine(
     return { arrow: '→', text: `Chưa có số liệu để so với ${ref}` };
   const before = now - deltaPoints;
   if (Math.abs(deltaPoints) < 0.05)
-    return { arrow: '→', text: `Gần như không đổi so với ${ref} (${n1.format(now)}%)` };
+    return { arrow: '→', text: `Gần như không đổi so với ${ref} (${p1.format(now)}%)` };
   return deltaPoints > 0
-    ? { arrow: '▲', text: `Tăng từ ${n1.format(before)}% lên ${n1.format(now)}% so với ${ref}` }
-    : { arrow: '▼', text: `Giảm từ ${n1.format(before)}% xuống ${n1.format(now)}% so với ${ref}` };
+    ? { arrow: '▲', text: `Tăng từ ${p1.format(before)}% lên ${p1.format(now)}% so với ${ref}` }
+    : { arrow: '▼', text: `Giảm từ ${p1.format(before)}% xuống ${p1.format(now)}% so với ${ref}` };
 }
 
 /** “Gấp 1,6 lần các căn giống mình” / “Bằng 0,7 lần …”: a ratio read aloud. */

@@ -24,6 +24,13 @@ test('DEMO-AN analytics overview, flagged flat and resident usage', async ({ bro
     const hasSim = (await month.locator('option[value="2026-11"]').count()) > 0;
     test.skip(!hasSim, 'needs the simulated data of seed:demo (not in the e2e database)');
     await month.selectOption('2026-11');
+    // UX-2 (D-190): three tabs; "Tổng quan" is open first and holds the figures, the notice and the table.
+    const tabs = bql.getByRole('tablist', { name: 'Các phần của trang' });
+    await expect(tabs.getByRole('tab')).toHaveText(['Tổng quan', 'Từng căn', 'Xu hướng']);
+    await expect(tabs.getByRole('tab', { name: 'Tổng quan' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
     // UX-1 (D-189): four main figures first, the other figures in a second list below.
     const cards = bql.getByRole('list', { name: 'Bốn số liệu chính' }).getByRole('listitem');
     await expect(cards).toHaveCount(4);
@@ -40,10 +47,27 @@ test('DEMO-AN analytics overview, flagged flat and resident usage', async ({ bro
     await expect(cards.first().getByText('Số liệu này là gì?')).toBeVisible();
 
     // ---- AC-05: the real flag of A-0101 is in the anomaly table, a suggestion is marked as such -----
+    // (the table is in the open tab, so no tab is chosen first)
     const table = bql.getByRole('region', { name: 'Căn và tòa cần kiểm tra' });
     await expect(table.getByRole('row', { name: /A-0101/ }).first()).toContainText('Cảnh báo');
 
+    // UX-5: the debt card opens the debt list.
+    await expect(
+      bql
+        .getByRole('list', { name: 'Số liệu khác' })
+        .getByRole('link', { name: 'Tổng tiền còn nợ' }),
+    ).toHaveAttribute('href', '/debts');
+
+    // ---- the trend tab: the loss is a line with the 20% mark (UX-4) ---------------------------------
+    await tabs.getByRole('tab', { name: 'Xu hướng' }).click();
+    await expect(bql).toHaveURL(/[?&]tab=xu-huong/);
+    await expect(
+      bql.getByRole('img', { name: /^Phần trăm nước thất thoát của tòa/ }),
+    ).toBeVisible();
+
     // ---- the heatmap cell of the flat opens its detail -----------------------------------------------
+    await tabs.getByRole('tab', { name: 'Từng căn' }).click();
+    await expect(bql).toHaveURL(/[?&]tab=tung-can/);
     await bql.getByRole('button', { name: /^A-0101: .*cảnh báo$/ }).click();
     await expect(bql).toHaveURL(/\/analytics\/units\/\d+/);
     await expect(bql.getByRole('heading', { name: 'Căn A-0101', level: 1 })).toBeVisible();

@@ -5,6 +5,8 @@ import {
   fmt0,
   fmt1,
   fmt2,
+  fmtMillions,
+  fmtPct,
   lastYear,
   longPeriod,
   monthText,
@@ -101,7 +103,7 @@ export function occupancyHelp(d: OverviewDto): Explain {
       'Trạng thái từng căn (đang ở, cho thuê, trống) do Ban quản lý cập nhật trong hệ thống',
     ),
     calc: `Số căn đang có người ở chia cho tổng số căn${d.meta.occupancy_pct?.units_total ? ` (${fmt0(d.meta.occupancy_pct.units_total)} căn)` : ''}, nhân 100.${
-      d.occupancy_pct == null ? '' : ` Kỳ này ra ${fmt1(d.occupancy_pct)}%.`
+      d.occupancy_pct == null ? '' : ` Kỳ này ra ${fmtPct(d.occupancy_pct)}%.`
     }`,
     read: 'Càng gần 100% thì càng ít căn bỏ trống. Thấp nghĩa là nhiều căn chưa có người ở.',
     shows:
@@ -119,7 +121,7 @@ export function collectionHelp(d: OverviewDto): Explain {
     calc: `(Tiền đã thông báo − tiền còn nợ) chia cho tiền đã thông báo, nhân 100.${
       d.collection_pct == null
         ? ''
-        : ` Kỳ ${longPeriod(d.period_code)} ra ${fmt1(d.collection_pct)}%.`
+        : ` Kỳ ${longPeriod(d.period_code)} ra ${fmtPct(d.collection_pct)}%.`
     }`,
     read: 'Gần 100% là gần như thu đủ. Càng thấp thì càng nhiều căn chưa đóng và nợ càng tăng.',
     shows: 'Dòng tiền của kỳ và mức độ đóng phí đúng hạn của cư dân.',
@@ -133,6 +135,17 @@ export function debtHelp(d?: OverviewDto): Explain {
     calc: 'Cộng số tiền còn nợ của tất cả thông báo phí. Khoản nào đã quá hạn thì xếp vào nhóm 0–30, 31–60, 61–90 hoặc trên 90 ngày kể từ hạn đóng; khoản chưa đến hạn vẫn nằm trong tổng nhưng chưa vào nhóm nào.',
     read: 'Nợ nằm ở nhóm càng lâu (trên 90 ngày) thì càng khó thu và cần nhắc sớm hơn.',
     shows: 'Khoản tiền cần đòi và mức độ khẩn: nợ mới phát sinh hay nợ đã kéo dài.',
+  };
+}
+
+export function oldDebtHelp(d?: OverviewDto): Explain {
+  const old = d?.debt_aging?.find((b) => b.bucket === '90+')?.vnd;
+  return {
+    what: 'Phần tiền còn nợ đã quá hạn đóng hơn 90 ngày: khoản nợ cũ nhất, khó thu nhất.',
+    source: `${sourceLine(d?.meta.debt_total_vnd, 'Số tiền còn lại của mọi thông báo phí chưa đóng đủ trong hệ thống, tính đến hôm nay')} Con số này không đổi khi bạn chọn tháng khác.`,
+    calc: `Cộng số tiền còn nợ của các thông báo phí đã quá hạn đóng trên 90 ngày.${old == null ? '' : ` Hiện là ${fmtMillions(old)} triệu đồng.`}`,
+    read: 'Càng gần 0 càng tốt. Số này tăng nghĩa là có khoản nợ bị bỏ quên, cần nhắc trực tiếp hoặc xem lại cách xử lý.',
+    shows: 'Những khoản nợ đã kéo dài cần ưu tiên đòi trước.',
   };
 }
 
@@ -156,7 +169,7 @@ export function utilityHelp(d: OverviewDto, utility: Utility): Explain {
   const prev = before(value, mom);
   const compare =
     value != null && prev != null && mom != null
-      ? ` Ví dụ kỳ này: ${fmt1(value)} ${unit}, ${prevMonth(d.period_code)} là ${fmt1(prev)} ${unit}, nên ${mom >= 0 ? 'tăng' : 'giảm'} ${fmt1(Math.abs(mom))}%.`
+      ? ` Ví dụ kỳ này: ${fmt1(value)} ${unit}, ${prevMonth(d.period_code)} là ${fmt1(prev)} ${unit}, nên ${mom >= 0 ? 'tăng' : 'giảm'} ${fmtPct(Math.abs(mom))}%.`
       : '';
   if (utility === 'water')
     return {
@@ -199,7 +212,7 @@ export function lossHelp(d: OverviewDto): Explain {
     ),
     calc: `(Đồng hồ tổng − tổng các căn) chia đồng hồ tổng, nhân 100.${
       last?.master_m3 != null && last.units_m3 != null && last.loss_pct != null
-        ? ` Kỳ ${longPeriod(last.period_code)}: (${fmt1(last.master_m3)} − ${fmt1(last.units_m3)}) / ${fmt1(last.master_m3)} = ${fmt1(last.loss_pct)}%.`
+        ? ` Kỳ ${longPeriod(last.period_code)}: (${fmt1(last.master_m3)} − ${fmt1(last.units_m3)}) / ${fmt1(last.master_m3)} = ${fmtPct(last.loss_pct)}%.`
         : ''
     }`,
     read: 'Trong dữ liệu giả lập này, mức nền khoảng 7–8% (ống cũ, súc xả). Trên 20% là mức cần kiểm tra. Số âm nghĩa là cộng các căn lại cao hơn đồng hồ tổng: không thể có thật, nên thường là có căn bị ghi nhầm chỉ số (ví dụ thừa một số 0).',

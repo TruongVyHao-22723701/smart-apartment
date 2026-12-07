@@ -4,9 +4,8 @@ import {
   FILL,
   STROKE,
   SWATCH,
-  axisTicks,
   formatNumber,
-  niceMax,
+  niceScale,
   type ChartTone,
   type LineStyle,
 } from './tones';
@@ -35,12 +34,20 @@ export interface LineForecast {
   label: string;
 }
 
+/** A horizontal reference line, for example the level above which a figure needs a check. */
+export interface LineThreshold {
+  value: number;
+  label: string;
+}
+
 export interface LineChartProps {
   /** X axis, oldest first (for example `11/26`). */
   labels: readonly string[];
   series: readonly LineSeries[];
   band?: LineBand;
   forecast?: LineForecast | null;
+  /** Dashed reference line with its label; the value range always includes it. */
+  threshold?: LineThreshold;
   /** Indexes in `labels` to mark with “!” on the first series. */
   flags?: readonly number[];
   flagLabel?: string;
@@ -85,6 +92,7 @@ export function LineChart({
   series,
   band,
   forecast,
+  threshold,
   flags = [],
   flagLabel = 'Kỳ bị cảnh báo',
   unit,
@@ -96,11 +104,13 @@ export function LineChart({
   for (const s of series) for (const v of s.values) if (v !== null) all.push(v);
   if (band) for (const v of band.high) if (v !== null) all.push(v);
   if (forecast) all.push(forecast.high ?? forecast.value, forecast.value);
-  const top = niceMax(Math.max(...all, 0));
+  if (threshold) all.push(threshold.value);
+  // A series that goes below zero (a negative loss) gets room under the zero line; otherwise the axis starts at 0.
+  const { top, bottom, ticks } = niceScale(Math.max(...all, 0), Math.min(...all, 0));
   const plotW = W - PAD.l - PAD.r;
   const plotH = H - PAD.t - PAD.b;
   const x = (i: number) => PAD.l + (steps <= 1 ? plotW / 2 : (i / (steps - 1)) * plotW);
-  const y = (v: number) => PAD.t + plotH - (v / top) * plotH;
+  const y = (v: number) => PAD.t + plotH - ((v - bottom) / (top - bottom)) * plotH;
   const every = Math.max(1, Math.ceil(steps / 8));
   const tickLabels = [...labels, ...(forecast ? [forecastTick ?? '→'] : [])];
 
@@ -143,6 +153,24 @@ export function LineChart({
       </svg>
     ),
   }));
+  if (threshold)
+    legend.push({
+      key: 'threshold',
+      label: threshold.label,
+      swatch: (
+        <svg width="28" height="10" aria-hidden="true">
+          <line
+            x1="1"
+            x2="27"
+            y1="5"
+            y2="5"
+            strokeWidth="2"
+            strokeDasharray="6 4"
+            className={STROKE.danger}
+          />
+        </svg>
+      ),
+    });
   if (band)
     legend.push({
       key: 'band',
@@ -177,15 +205,15 @@ export function LineChart({
         className="h-auto w-full"
         preserveAspectRatio="xMidYMid meet"
       >
-        {axisTicks(top).map((t) => (
+        {ticks.map((t) => (
           <g key={t}>
             <line
               x1={PAD.l}
               x2={W - PAD.r}
               y1={y(t)}
               y2={y(t)}
-              strokeWidth="1"
-              className="stroke-line"
+              strokeWidth={t === 0 && bottom < 0 ? 2 : 1}
+              className={t === 0 && bottom < 0 ? 'stroke-line-strong' : 'stroke-line'}
             />
             <text x={PAD.l - 8} y={y(t) + 4} textAnchor="end" className="fill-muted text-[11px]">
               {formatNumber(t)}
@@ -211,6 +239,27 @@ export function LineChart({
         {bandPaths.map((d) => (
           <path key={d} d={d} className="fill-wash" />
         ))}
+        {threshold && (
+          <g>
+            <line
+              x1={PAD.l}
+              x2={W - PAD.r}
+              y1={y(threshold.value)}
+              y2={y(threshold.value)}
+              strokeWidth="2"
+              strokeDasharray="6 4"
+              className={STROKE.danger}
+            />
+            <text
+              x={W - PAD.r}
+              y={y(threshold.value) - 5}
+              textAnchor="end"
+              className="fill-danger-text text-[11px] font-semibold"
+            >
+              {threshold.label}
+            </text>
+          </g>
+        )}
         {series.map((s) => (
           <path
             key={s.id}

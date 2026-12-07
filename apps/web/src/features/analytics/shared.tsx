@@ -1,4 +1,13 @@
-import { useEffect, useMemo, useState, type ReactNode, type RefObject } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from 'react';
+import { Link } from 'react-router';
 import { createSessionApi } from '../auth/session-api';
 import { StatusBadge } from '../../ui';
 import { UTILITY_TEXT } from './format';
@@ -38,26 +47,41 @@ export function DataNotice({ provisional = false }: { provisional?: boolean }) {
   );
 }
 
-/** “Số liệu này là gì?”: the five answers, closed by default so the page stays calm, one click to read. */
+/**
+ * “Số liệu này là gì?”: the five answers, closed by default so the page stays calm, one click to read.
+ * `extra` adds lines that did not fit under the figure (a second comparison, for example).
+ */
 export function Explainer({
   explain,
   label = 'Số liệu này là gì?',
+  extra,
 }: {
   explain: Explain;
   label?: string;
+  extra?: readonly string[];
 }) {
   return (
-    <details data-explain className="mt-3 text-sm">
-      <summary className="inline-flex min-h-12 cursor-pointer items-center font-semibold underline-offset-4 hover:underline">
+    <details data-explain className="mt-1 text-sm">
+      <summary className="inline-flex min-h-12 cursor-pointer items-center font-medium text-muted underline-offset-4 hover:text-ink hover:underline">
         {label}
       </summary>
-      <dl className="mt-1 space-y-2 border-l-2 border-line pl-3">
+      <dl className="mt-1 space-y-1.5 border-l-2 border-line pl-3">
         {EXPLAIN_LABELS.map(([key, title]) => (
           <div key={key}>
             <dt className="font-semibold">{title}</dt>
             <dd className="text-muted">{explain[key]}</dd>
           </div>
         ))}
+        {extra && extra.length > 0 && (
+          <div>
+            <dt className="font-semibold">So sánh thêm</dt>
+            {extra.map((t) => (
+              <dd key={t} className="text-muted">
+                {t}
+              </dd>
+            ))}
+          </div>
+        )}
       </dl>
     </details>
   );
@@ -87,56 +111,130 @@ export function ExplainAllToggle({ root }: { root: RefObject<HTMLElement | null>
 export interface Compare {
   arrow: string;
   text: string;
+  /** What the change means for the building: `bad` and `good` take the warning and the good colour, never alone (the text says it too). */
+  meaning?: 'good' | 'bad';
 }
 
+/** Gives a comparison its meaning: `upIs` says whether a rise is good (collection rate) or bad (debt, overdue tickets). */
+export function judge(line: { arrow: string; text: string }, upIs: 'good' | 'bad'): Compare {
+  if (line.arrow === '▲') return { ...line, meaning: upIs };
+  if (line.arrow === '▼') return { ...line, meaning: upIs === 'good' ? 'bad' : 'good' };
+  return line;
+}
+
+const TONE_CLASS = { good: 'text-success-text', bad: 'text-danger-text' } as const;
+
+/** Card size: the four main figures are large, the others smaller (UX-11). */
+export type CardSize = 'main' | 'minor';
+
 /**
- * A figure card: plain title, the big number with its unit, one comparison sentence, and the five answers.
- * `children` takes a small chart or the extra lines of a card.
+ * A figure card: plain title, the big number with its small unit, one comparison sentence, and the five answers.
+ * `more` holds further comparisons, which are written inside the answers. `children` takes a small chart.
+ * `href` jumps to a part of this page, `to` opens another page.
  */
 export function StatCard({
   title,
   value,
   unit,
+  size = 'minor',
   compare,
+  more,
   note,
   explain,
   href,
+  to,
   children,
 }: {
   title: string;
   value: string;
   unit?: string;
-  compare?: Compare[];
+  size?: CardSize;
+  /** One comparison line (several are still drawn, for the flat's page). */
+  compare?: Compare | readonly Compare[] | null;
+  more?: readonly string[];
   note?: ReactNode;
   explain: Explain;
   href?: string;
+  to?: string;
   children?: ReactNode;
 }) {
-  const heading = href ? (
-    <a href={href} className="underline-offset-4 hover:underline">
+  const link = 'underline underline-offset-4 hover:text-accent-strong';
+  const heading = to ? (
+    <Link to={to} className={link}>
       {title}
-    </a>
+    </Link>
+  ) : href ? (
+    <AnchorLink hash={href} className={link}>
+      {title}
+    </AnchorLink>
   ) : (
     title
   );
+  const main = size === 'main';
+  const lines = compare == null ? [] : 'arrow' in compare ? [compare] : compare;
   return (
     <li className="flex flex-col rounded-control border border-line bg-surface p-4">
       <h3 className="text-base font-semibold">{heading}</h3>
-      <p className="mt-1 font-display text-3xl font-semibold tabular-nums">
+      <p
+        className={`mt-1 font-display font-semibold tabular-nums ${main ? 'text-5xl' : 'text-3xl'}`}
+      >
         {value}
         {unit && value !== '—' && (
-          <span className="ml-1 text-lg font-medium text-muted">{unit}</span>
+          <span
+            className={`ml-1.5 font-sans font-normal text-muted ${main ? 'text-base' : 'text-sm'}`}
+          >
+            {unit}
+          </span>
         )}
       </p>
-      {compare?.map((c) => (
-        <p key={c.text} className="mt-1 text-sm">
+      {lines.map((c) => (
+        <p
+          key={c.text}
+          className={`mt-1 text-sm ${c.meaning ? `font-medium ${TONE_CLASS[c.meaning]}` : ''}`}
+        >
           <span aria-hidden="true">{c.arrow}</span> {c.text}
         </p>
       ))}
       {note && <div className="mt-1 text-sm text-muted">{note}</div>}
       {children}
-      <Explainer explain={explain} />
+      <Explainer explain={explain} extra={more} />
     </li>
+  );
+}
+
+// ---- jumping between the tabs of the page ------------------------------------------------------------
+
+/** What a link to `#section` does on a page with tabs: show the tab that holds it, then scroll there. */
+export interface Jump {
+  /** True when the section is in a tab this viewer has. */
+  has: (hash: string) => boolean;
+  go: (hash: string) => void;
+}
+export const JumpContext = createContext<Jump>({ has: () => true, go: () => {} });
+
+/** A link to a section of the page; it first opens the tab the section is in. Left out when the viewer has no such tab. */
+export function AnchorLink({
+  hash,
+  className,
+  children,
+}: {
+  hash: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  const jump = useContext(JumpContext);
+  if (!jump.has(hash)) return <>{children}</>;
+  return (
+    <a
+      href={hash}
+      className={className}
+      onClick={(e) => {
+        e.preventDefault();
+        jump.go(hash);
+      }}
+    >
+      {children}
+    </a>
   );
 }
 
@@ -157,7 +255,7 @@ export function Panel({
   children: ReactNode;
 }) {
   return (
-    <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-4 space-y-3">
+    <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-20 space-y-3">
       <h2 id={`${id}-h`} className="text-2xl">
         {title}
       </h2>

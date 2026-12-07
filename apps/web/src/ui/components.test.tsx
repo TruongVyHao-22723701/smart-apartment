@@ -6,6 +6,7 @@ import { DataRegion, DataTable, LoadMore } from './data';
 import { ReasonDialog } from './dialog';
 import { ImagePicker } from './ImagePicker';
 import { ChipGroup, QuantityField, SuggestField, joinChoices, recent } from './suggest';
+import { TabPanel, Tabs } from './Tabs';
 
 afterEach(() => {
   cleanup();
@@ -247,5 +248,47 @@ describe('less typing helpers', () => {
     expect(input.value).toBe('');
     fireEvent.click(screen.getByRole('button', { name: '2' }));
     expect(input.value).toBe('2');
+  });
+});
+
+describe('Tabs', () => {
+  function Demo() {
+    const [tab, setTab] = useState('a');
+    const tabs = [
+      { id: 'a', label: 'Tổng quan' },
+      { id: 'b', label: 'Từng căn' },
+      { id: 'c', label: 'Xu hướng' },
+    ];
+    return (
+      <>
+        <Tabs prefix="t" label="Các phần" tabs={tabs} value={tab} onChange={setTab} />
+        <TabPanel prefix="t" id={tab}>
+          Nội dung {tab}
+        </TabPanel>
+      </>
+    );
+  }
+
+  it('marks the chosen tab, links it to its panel and moves with the arrow keys', () => {
+    render(<Demo />);
+    const list = screen.getByRole('tablist', { name: 'Các phần' });
+    const [a, b, c] = screen.getAllByRole('tab');
+    expect(a?.getAttribute('aria-selected')).toBe('true');
+    expect(a?.tabIndex).toBe(0);
+    expect(b?.tabIndex).toBe(-1);
+    expect(screen.getByRole('tabpanel').getAttribute('aria-labelledby')).toBe(a?.id);
+    expect(a?.getAttribute('aria-controls')).toBe(screen.getByRole('tabpanel').id);
+    fireEvent.keyDown(list, { key: 'ArrowRight' });
+    expect(b?.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(b);
+    expect(screen.getByRole('tabpanel').textContent).toBe('Nội dung b');
+    fireEvent.keyDown(list, { key: 'End' });
+    expect(c?.getAttribute('aria-selected')).toBe('true');
+    fireEvent.keyDown(list, { key: 'ArrowRight' });
+    expect(a?.getAttribute('aria-selected')).toBe('true');
+    fireEvent.keyDown(list, { key: 'ArrowLeft' });
+    expect(c?.getAttribute('aria-selected')).toBe('true');
+    fireEvent.click(b!);
+    expect(screen.getByRole('tabpanel').textContent).toBe('Nội dung b');
   });
 });
