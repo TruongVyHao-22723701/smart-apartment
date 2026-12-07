@@ -7887,6 +7887,25 @@ export interface components {
             /** @description Phiếu đóng trong tháng */
             closed: number;
         };
+        TicketBuildingDto: {
+            building_id: string;
+            /** @example A */
+            building_code: string;
+            /** @description Phiếu tạo trong tháng của kỳ */
+            created: number;
+            /** @description Phiếu đóng trong tháng của kỳ */
+            closed: number;
+            /** @description Phiếu đang xử lý đã quá hạn tính đến hôm nay */
+            overdue: number;
+        };
+        TicketCategoryDto: {
+            /** @description electric, water, elevator, security, cleaning, noise, parking, facility, other */
+            category: string;
+            /** @description Phiếu tạo trong tháng của kỳ */
+            created: number;
+            /** @description Phiếu tạo trong tháng liền trước */
+            created_prev: number;
+        };
         DebtBucketDto: {
             /**
              * @description Số ngày quá hạn; nợ chưa đến hạn chỉ nằm trong tổng
@@ -7917,6 +7936,10 @@ export interface components {
             meta: components["schemas"]["OverviewMetaDto"];
             /** @description 12 tháng gần nhất; rỗng khi không có quyền xem phiếu */
             ticket_trend: components["schemas"]["TicketTrendPointDto"][];
+            /** @description Phiếu theo tòa trong tháng của kỳ (UX-6); rỗng khi không có quyền xem phiếu */
+            ticket_by_building: components["schemas"]["TicketBuildingDto"][];
+            /** @description Phiếu tạo theo loại: tháng của kỳ so với tháng trước (UX-6); rỗng khi không có quyền xem phiếu */
+            ticket_by_category: components["schemas"]["TicketCategoryDto"][];
             /** @example Dữ liệu giả lập */
             data_label: string;
             occupancy_pct: number | null;
@@ -8027,6 +8050,16 @@ export interface components {
             peer_median: number | null;
             flagged: boolean;
         };
+        PeerStripDto: {
+            /** @description Giá trị của từng căn trong nhóm, tăng dần, không kèm căn nào */
+            values: number[];
+            /** @description Giá trị của căn đang xem; null khi căn không có số người ở (nước) hoặc diện tích (điện) */
+            self: number | null;
+            /** @description Mức ở giữa của nhóm (trung vị của values) */
+            median: number;
+            /** @example m³/người */
+            unit_label: string;
+        };
         UnitFlagDto: {
             flag_id: string;
             rule_code: string;
@@ -8060,6 +8093,8 @@ export interface components {
             u6: number | null;
             /** @description Nhóm tương tự bằng lời, ví dụ "2PN, 3–4 người" */
             peer_group: string | null;
+            /** @description Dải điểm của nhóm tương tự (K1); null khi chưa đủ căn giống để so sánh */
+            peer_strip: components["schemas"]["PeerStripDto"] | null;
             window_mean: number | null;
             window_sd: number | null;
             /** @description Điểm z so với 12 kỳ trước */

@@ -147,6 +147,33 @@ export class TicketBoardReader {
     return out;
   }
 
+  /**
+   * UX-6: tickets filed per building, category and month (`YYYY-MM`, Vietnam time) for the given months. Counts only:
+   * no ticket text, unit or person leaves. A ticket without a category counts as `other`. NO authorization here.
+   */
+  async createdByCategoryMonth(
+    buildingIds: readonly string[],
+    months: readonly string[],
+  ): Promise<{ buildingId: string; category: string; month: string; n: number }[]> {
+    if (buildingIds.length === 0 || months.length === 0) return [];
+    const month = sql`to_char(created_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM')`;
+    const res = await this.tx.run(async (tx) =>
+      sql<{ building_id: string; category: string; month: string; n: string }>`
+        SELECT building_id::text AS building_id, coalesce(category, 'other') AS category,
+               ${month} AS month, count(*) AS n
+          FROM ticket
+         WHERE building_id IN (${sql.join(buildingIds.map((b) => sql`${b}::bigint`))})
+           AND ${month} IN (${sql.join(months)})
+         GROUP BY 1, 2, 3`.execute(tx.db),
+    );
+    return res.rows.map((r) => ({
+      buildingId: r.building_id,
+      category: r.category,
+      month: r.month,
+      n: Number(r.n),
+    }));
+  }
+
   /** F5: the residencies that reported these tickets (staff-entered tickets have none), deduplicated. */
   async reporterResidencies(tx: TxContext, ticketIds: readonly string[]): Promise<string[]> {
     if (ticketIds.length === 0) return [];
