@@ -288,6 +288,28 @@ sh /srv/sa/repo/ops/deploy/seed-online.sh staging --confirm-synthetic-data=stagi
 - Cùng kiểm tra cờ xác nhận như §7. Chỉ thêm dòng: tài liệu có mã đã tồn tại thì bỏ qua (chạy lại an toàn); khóa `pg_advisory_xact_lock` chặn hai lần chạy cùng lúc; một giao dịch.
 - Mỗi tài liệu có người soạn `ADMIN_CSKH` khác người duyệt `BQL_HEAD`, hiệu lực từ 06/12/2026.
 
+### 7.3 "Sang tháng mới" cho buổi demo (next-month, DEMO-2, **chỉ staging, chưa chạy online**)
+
+Thêm chỉ số nước của **một kỳ nữa, 2026-12**, cho 120 căn và 2 đồng hồ tổng, trên môi trường đã có demo-rich (§7.1). Dữ liệu là bản tiếp nối tất định của bộ giả lập 24 kỳ (`ml/sim/gen_next_month.py`, CSV trong `ml/sim/out/next/`; 24 kỳ cũ không đổi). Kỳ 2026-12 được tạo **mở**: chỉ số ở trạng thái "đã ghi", chưa đề nghị khóa, chưa có cờ A3. Câu chuyện dữ liệu: A-0101 đã sửa rò, B-0703 nhập đúng lại, B-0805 trống trở về mức nền, **A-0902 vẫn kẹt đồng hồ** (kỳ 0 m³ thứ ba) và **B-0302 bắt đầu rò** (+10 m³).
+
+Chạy tay trên VPS, **chỉ staging** và **chỉ khi người dùng đồng ý** (không nằm trong workflow nào). Dùng image `seed` đã deploy (tag có `sim-next.mjs`):
+
+```bash
+sh /srv/sa/repo/ops/deploy/seed-online.sh staging --confirm-synthetic-data=staging.example.vn next-month
+```
+
+Sau khi lệnh báo "Đã thêm chỉ số kỳ 2026-12" (122 dòng chỉ số, 120 dòng điện, 2 nhãn), người demo làm trên giao diện:
+
+1. Kỹ thuật (hoặc kế toán): trang Chỉ số, kỳ 2026-12, **Đề nghị khóa**.
+2. Trưởng BQL: **Duyệt khóa** kỳ 2026-12.
+3. Chờ vài giây (worker chạy A3 sau khi khóa, DATA-2), mở **Tổng quan vận hành** chọn kỳ 12/2026: kỳ mới nhất là 12/2026 và "Căn cần kiểm tra" có thêm 2 cờ: A-0902 (`zero_streak`) và B-0302 (`zscore`). Không có cờ cho căn khác.
+
+- Từ chối nếu: thiếu cờ xác nhận hoặc cờ không khớp host (§7); host không bắt đầu bằng `staging.`; chạy với `prod` (cả `seed-online.sh` lẫn `sim-next.mjs` đều chặn); chưa chạy demo-rich; kỳ 2026-11 chưa khóa; CSV không nối được với chỉ số 2026-11 trong DB.
+- Chạy lại an toàn: kỳ 2026-12 đã có chỉ số thì lệnh in "Không thêm gì". Không sửa hay xóa dòng nào; một giao dịch, khóa `pg_advisory_xact_lock` chung với demo-rich.
+- Không có đường quay lại: chỉ số đã khóa là bất biến (FR-MTR-07). Muốn diễn tập lại, dựng lại DB staging từ bản sao lưu hoặc dùng một môi trường riêng; không chạy trên staging đang dùng cho buổi chấm.
+- Thử cục bộ: `npm run db:reset`, `npm run seed:demo`, rồi `node db/seed/sim-next.mjs` (chỉ DB dev/CI).
+- Kill switch AI bật hoặc cờ tính năng A3 tắt: lệnh vẫn thêm chỉ số, nhưng khóa kỳ sẽ không sinh cờ (job ghi nhật ký và bỏ qua); chạy tay ở trang A3 sau khi bật lại.
+
 ## 8. Triển khai, rollback hằng ngày
 
 | `action`   | Việc làm                                                               | Ghi chú                                  |
