@@ -653,6 +653,52 @@ pd.DataFrame(final_rows, columns=["Mục", "Kết quả", "Ghi chú"])
 ''')
 
 
+md(r'''
+## Xuất số liệu cho trang "Đánh giá mô hình"
+Ô này ghi `out/analysis_summary.json` và bản sao `apps/web/src/features/model-eval/analytics-metrics.json`. Trang web chỉ đọc tệp JSON, không gõ số trong mã giao diện (`analytics-metrics.test.ts` đối chiếu JSON với các giá trị trong `ml/sim/README.md`).
+''')
+
+code(r'''
+def _r(v, n=3):
+    return None if v is None or (isinstance(v, float) and math.isnan(v)) else round(float(v), n)
+
+def _scores(row):
+    return {"true_positive": int(row.TP), "false_positive": int(row.FP), "missed": int(row.FN),
+            "precision": _r(row.precision), "recall": _r(row.recall), "f1": _r(row.F1)}
+
+_wk = {("learned" if k.startswith("learned") else "wf288" if k.startswith("#288") else k): v for k, v in RESULTS["D3_water_unit"].items()}
+SUMMARY = {
+    "schema": 1,
+    "source": "ml/sim/analysis.ipynb (xuất HTML: ml/sim/analysis.html); dữ liệu giả lập ml/sim/out/*.csv, không có người thật (D-022)",
+    "split": {"train_to": PER[TR], "test_from": PER[TEST[0]], "test_to": PER[TEST[-1]], "test_periods": len(TEST)},
+    "simulation": {"water_noise_sd_pct": 8, "units": int(len(unit)), "periods": len(PER)},
+    "anomaly": {
+        "scored_from": PER[6],
+        "unit_periods": int(len(P)),
+        "positive_unit_periods": int(P.truth.sum()),
+        "events": int(len(EV)),
+        "rules": {**_scores(tbl.loc["A3 (hợp 3 luật)"]), "events_caught": int(EV.detected_any.sum()), "event_recall": _r(EV.detected_any.mean())},
+        "baseline": {**_scores(tbl.loc["baseline > 2× kỳ trước"]), "events_caught": int(EV.detected_baseline.sum()), "event_recall": _r(EV.detected_baseline.mean())},
+        "by_kind": {k: {"events": int(v["sự_kiện"]), "rules_recall": _r(v["A3_any"], 2), "baseline_recall": _r(v["baseline"], 2)} for k, v in by_kind.iterrows()},
+    },
+    "water_forecast": {
+        "units": int(Xw.shape[0]),
+        "unit_months": int(Xw.shape[0] * len(TEST)),
+        "mean_actual_m3": _r(Xw[:, TEST].mean()),
+        "mean_abs_error_m3": {"last_month": _r(_wk["naive"]["MAE"]), "same_month_last_year": _r(_wk["seasonal_naive"]["MAE"]),
+                              "learned": _r(_wk["learned"]["MAE"]), "forecast_service": _r(_wk["wf288"]["MAE"])},
+        "ratio_to_last_month": {"same_month_last_year": _r(_wk["seasonal_naive"]["MASE"]), "learned": _r(_wk["learned"]["MASE"]), "forecast_service": _r(_wk["wf288"]["MASE"])},
+    },
+}
+js = json.dumps(SUMMARY, ensure_ascii=False, indent=2) + "\n"
+(OUT / "analysis_summary.json").write_text(js, encoding="utf-8", newline="\n")
+_web = SIM.parent.parent / "apps" / "web" / "src" / "features" / "model-eval" / "analytics-metrics.json"
+if _web.parent.exists():
+    _web.write_text(js, encoding="utf-8", newline="\n")
+print(js)
+''')
+
+
 def main() -> None:
     nb = nbf.v4.new_notebook()
     nb["cells"] = cells
