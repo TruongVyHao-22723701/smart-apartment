@@ -65,6 +65,7 @@ import {
   trendSentence,
   type Insight,
 } from './insights';
+import { TicketByBuilding } from './TicketByBuilding';
 import {
   AnchorLink,
   DataNotice,
@@ -328,7 +329,12 @@ export function AnalyticsPage() {
                   />
                 )}
                 {/* Those who have no trend tab read the ticket trend here. */}
-                {!full && d && d.access.tickets && <TicketTrendSection d={d} />}
+                {!full && d && d.access.tickets && (
+                  <>
+                    <TicketTrendSection d={d} />
+                    <TicketByBuilding data={d} />
+                  </>
+                )}
               </>
             )}
             {/* The API gives the owners' representative the overview only (S2 handoff §quyền). */}
@@ -352,7 +358,12 @@ export function AnalyticsPage() {
               <>
                 <UtilityToggle value={utility} onChange={setUtility} label="Xem nước hay điện" />
                 <TrendSection api={a} buildingId={buildingId} utility={utility} overview={d} />
-                {d && d.access.tickets && <TicketTrendSection d={d} />}
+                {d && d.access.tickets && (
+                  <>
+                    <TicketTrendSection d={d} />
+                    <TicketByBuilding data={d} />
+                  </>
+                )}
               </>
             )}
           </PanelFor>
