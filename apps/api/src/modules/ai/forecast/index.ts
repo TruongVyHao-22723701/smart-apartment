@@ -4,3 +4,5 @@ export { type WaterModel, featuresAt, forecastNext, peerDevs, scoreSeries, toLog
 export { WATER_MODEL } from './water-model';
 export { WaterLeakCheckModule } from './leak-check.module';
 export { waterExplainFacts } from './forecast.service';
+export { WaterForecastService } from './forecast.service';
+export { type WaterForecastDto } from './forecast.dto';

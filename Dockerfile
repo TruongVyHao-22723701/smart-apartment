@@ -74,7 +74,9 @@ ENV NODE_ENV=production
 WORKDIR /repo
 COPY --from=prod-deps /repo/node_modules node_modules
 COPY --from=prod-deps /repo/package.json package.json
-COPY db/seed/online.mjs db/seed/online-guard.mjs db/seed/insert.mjs db/seed/data.mjs db/seed/cfg-data.mjs db/seed/demo-data.mjs db/seed/demo-rich.mjs db/seed/demo-rich-data.mjs db/seed/demo-flagship.mjs db/seed/kb-general.mjs db/seed/kb-general-data.mjs db/seed/
+COPY db/seed/online.mjs db/seed/online-guard.mjs db/seed/insert.mjs db/seed/data.mjs db/seed/cfg-data.mjs db/seed/demo-data.mjs db/seed/demo-rich.mjs db/seed/demo-rich-data.mjs db/seed/sim.mjs db/seed/sim-a3.mjs db/seed/demo-flagship.mjs db/seed/kb-general.mjs db/seed/kb-general-data.mjs db/seed/
+# CSV of the simulated operating data (ml/sim/gen_ops.py, D-186): demo-rich reads it (SIM_CSV_DIR overrides the folder).
+COPY ml/sim/out ml/sim/out
 USER node
 CMD ["node", "db/seed/online.mjs"]
 

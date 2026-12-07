@@ -44,3 +44,4 @@ export {
   verifySepay,
   vietQr,
 } from './gateway.config';
+export { RECEIVABLE_READ_OWN } from './debt.service';

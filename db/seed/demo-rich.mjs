@@ -1,5 +1,5 @@
 // Rich synthetic demo data, ADD-ONLY (D-171): residents, three fee periods in every payment state, tickets in every
-// status with comments and ratings, 12 months of water readings with planted anomalies, guest QR passes and scans,
+// status with comments and ratings, 24 months of simulated water readings (CSV of ml/sim) with the A3 flags they raise, guest QR passes and scans,
 // personal notifications, vehicles, amenity bookings and household declarations waiting for approval.
 //   local : npm run seed:demo                                   (after db:reset; dev/CI database only)
 //   online: ops/deploy/seed-online.sh <env> --confirm-synthetic-data=<host> demo-rich   (by hand, README)
@@ -14,6 +14,14 @@ import pg from 'pg';
 import { ACCOUNTS } from './data.mjs';
 import { checkConfirmation, checkDatabaseUrl } from './online-guard.mjs';
 import * as D from './demo-rich-data.mjs';
+import {
+  a3FlagsFromSim,
+  checkPeriods,
+  conclusionFor,
+  insertSimProfiles,
+  insertSimWater,
+  loadSim,
+} from './sim.mjs';
 
 const sha256 = (s) => createHash('sha256').update(s, 'utf8').digest('hex');
 
@@ -22,7 +30,7 @@ export async function insertDemoRich(client) {
   await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [D.LOCK_KEY]);
   const marked = await client.query('SELECT 1 FROM person WHERE email = $1', [D.MARKER_EMAIL]);
   if (marked.rowCount > 0) {
-    // A run before the lock step existed left the 13 periods open: lock them now (idempotent).
+    // A run before the lock step existed left the periods open: lock them now (idempotent).
     const locked = await lockDemoPeriods(client);
     return { skipped: true, locked };
   }
@@ -225,14 +233,14 @@ export async function insertDemoRich(client) {
     }
   }
 
-  // ---------- 3. billing periods ----------
+  // ---------- 3. billing periods (25: the baseline 2024-11 and 24 consumption periods) ----------
   const periods = D.billingPeriods();
   const periodId = {};
   for (const p of periods) {
     await client.query(
-      `INSERT INTO billing_period (project_id, code, cutoff_date, period_start) VALUES ($1,$2,$3,$4)
+      `INSERT INTO billing_period (project_id, code, cutoff_date, period_start, kind) VALUES ($1,$2,$3,$4,$5)
        ON CONFLICT (project_id, code) DO NOTHING`,
-      [project.id, p.code, p.cutoff, p.start],
+      [project.id, p.code, p.cutoff, p.start, p.kind],
     );
     periodId[p.code] = (
       await one('SELECT id FROM billing_period WHERE project_id = $1 AND code = $2', [
@@ -242,138 +250,66 @@ export async function insertDemoRich(client) {
     ).id;
   }
 
-  // ---------- 4. water readings (12 months, planted anomalies) ----------
+  // ---------- 4. simulated water (24 months, every unit), profiles, electricity, A3 flags ----------
+  // Read from the CSV of ml/sim/gen_ops.py (db/seed/sim.mjs); a missing file stops the run with a clear message.
+  const sim = loadSim();
+  checkPeriods(sim, periods);
   const meterOf = Object.fromEntries(
     (await q(`SELECT id, unit_id, building_id, kind FROM meter WHERE active`)).map((m) => [
       m.kind === 'master' ? `master:${m.building_id}` : `unit:${m.unit_id}`,
       m,
     ]),
   );
-  const cons = {}; // unit code → period code → milli m³
-  const readingId = {}; // `${unit code}|${period}` → id
-  const sumByBuilding = {}; // `${building code}|${period}` → milli m³
-  for (const [u, code] of DEMO.entries()) {
-    const unit = unitByCode[code];
-    const meter = meterOf[`unit:${unit.id}`];
-    const series = D.consumptionSeries(u, periods, D.ANOMALIES);
-    cons[code] = {};
-    let cum = 120_000 + u * 1_500;
-    let prev = null;
-    for (const [i, p] of periods.entries()) {
-      const c = series[i];
-      if (c !== null) cum += c;
-      const row = await one(
-        `INSERT INTO meter_reading (meter_id, period_id, building_id, unit_id, value_m3_x1000, prev_reading_id,
-                                   consumption_m3_x1000, reading_kind, measured_on, source, status, recorded_by,
-                                   verified_by, verified_at, recorded_at)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,'period_close',$8,'simulated',$9,$10,$11,$12,$13) RETURNING id`,
-        [
-          meter.id,
-          periodId[p.code],
-          unit.building_id,
-          unit.id,
-          cum,
-          prev,
-          c,
-          p.cutoff,
-          i === periods.length - 1 ? 'recorded' : 'verified',
-          techOf(code),
-          i === periods.length - 1 ? null : U.head,
-          i === periods.length - 1 ? null : D.at(D.addDays(p.cutoff, 1), 9),
-          D.at(p.cutoff, 17),
-        ],
-      );
-      bump('meter_reading');
-      prev = row.id;
-      readingId[`${code}|${p.code}`] = row.id;
-      if (c !== null) {
-        cons[code][p.code] = c;
-        const k = `${buildingCode(code)}|${p.code}`;
-        sumByBuilding[k] = (sumByBuilding[k] ?? 0) + c;
-      }
-    }
-  }
-  const masterReading = {}; // `${building code}|${period}` → id
-  for (const bc of ['A', 'B']) {
-    const meter = meterOf[`master:${buildings[bc]}`];
-    let cum = 900_000;
-    let prev = null;
-    for (const [i, p] of periods.entries()) {
-      const loss = D.MASTER_LOSS.find((m) => m.building === bc && m.period === p.code);
-      const c =
-        i === 0 ? null : Math.round((sumByBuilding[`${bc}|${p.code}`] ?? 0) * (loss ? 1.6 : 1.08));
-      if (c !== null) cum += c;
-      const row = await one(
-        `INSERT INTO meter_reading (meter_id, period_id, building_id, unit_id, value_m3_x1000, prev_reading_id,
-                                   consumption_m3_x1000, reading_kind, measured_on, source, status, recorded_by,
-                                   verified_by, verified_at, recorded_at)
-         VALUES ($1,$2,$3,NULL,$4,$5,$6,'period_close',$7,'simulated',$8,$9,$10,$11,$12) RETURNING id`,
-        [
-          meter.id,
-          periodId[p.code],
-          buildings[bc],
-          cum,
-          prev,
-          c,
-          p.cutoff,
-          i === periods.length - 1 ? 'recorded' : 'verified',
-          bc === 'A' ? U.techA : U.techB,
-          i === periods.length - 1 ? null : U.head,
-          i === periods.length - 1 ? null : D.at(D.addDays(p.cutoff, 1), 9),
-          D.at(p.cutoff, 17),
-        ],
-      );
-      bump('meter_reading');
-      prev = row.id;
-      masterReading[`${bc}|${p.code}`] = row.id;
-    }
-  }
-  const flag = async (building, unit, reading, rule, params, status, conclusion, createdOn) => {
+  const waterRes = await insertSimWater(client, {
+    sim,
+    periods,
+    periodId,
+    meterOf,
+    unitByCode,
+    buildings,
+    who: { head: U.head, techA: U.techA, techB: U.techB },
+    at: D.at,
+    addDays: D.addDays,
+  });
+  const cons = waterRes.cons; // unit code → period code → milli m³
+  const readingId = waterRes.readingId;
+  bump('meter_reading', waterRes.readings);
+  for (const [k, v] of Object.entries(
+    await insertSimProfiles(client, {
+      sim,
+      projectId: project.id,
+      buildings,
+      unitByCode,
+      periodId,
+    }),
+  ))
+    bump(k, v);
+  // The flags A3 would raise on this history, period by period (db/seed/sim-a3.mjs mirrors rules.ts). Flags of
+  // the last three periods stay open for the dashboards; older ones are closed with a conclusion (BR-773).
+  const unitsOfBuilding = { A: [], B: [] };
+  for (const code of sim.unitWater.keys()) unitsOfBuilding[buildingCode(code)].push(code);
+  for (const f of a3FlagsFromSim(sim, periods, unitsOfBuilding)) {
+    const cutoff = periods.find((p) => p.code === f.period).cutoff;
+    const closed = f.period < D.OPEN_FLAGS_FROM;
+    const createdAt = D.at(D.addDays(cutoff, 1), 8);
     await client.query(
       `INSERT INTO anomaly_flag (building_id, unit_id, reading_id, rule_code, params_snapshot, data_origin, status,
                                  conclusion, closed_by, closed_at, created_at)
-       VALUES ($1,$2,$3,$4,$5,'synthetic',$6,$7,$8,$9,$10)`,
+       VALUES ($1,$2,$3,$4,$5,'synthetic',$6,$7,$8,$9,$10) ON CONFLICT DO NOTHING`,
       [
-        building,
-        unit,
-        reading,
-        rule,
-        JSON.stringify(params),
-        status,
-        status === 'closed' ? conclusion : null,
-        status === 'closed' ? U.head : null,
-        status === 'closed' ? D.at(D.addDays(createdOn, 2), 11) : null,
-        D.at(createdOn, 8),
+        buildings[f.building],
+        f.unitCode ? unitByCode[f.unitCode].id : null,
+        f.unitCode ? readingId[`${f.unitCode}|${f.period}`] : null,
+        f.rule,
+        JSON.stringify(f.snapshot),
+        closed ? 'closed' : 'open',
+        closed ? conclusionFor(f, sim.raw.anomaly_label) : null,
+        closed ? U.head : null,
+        closed ? D.at(D.addDays(cutoff, 3), 11) : null,
+        createdAt,
       ],
     );
     bump('anomaly_flag');
-  };
-  for (const a of D.ANOMALIES.filter((x) => x.rule)) {
-    const code = DEMO[a.unitIdx];
-    const cutoff = periods.find((p) => p.code === a.period).cutoff;
-    await flag(
-      unitByCode[code].building_id,
-      unitByCode[code].id,
-      readingId[`${code}|${a.period}`],
-      a.rule,
-      { period: a.period, consumption_m3: (cons[code][a.period] ?? 0) / 1000, seed: 'demo_rich' },
-      a.status,
-      a.conclusion,
-      D.addDays(cutoff, 1),
-    );
-  }
-  for (const m of D.MASTER_LOSS) {
-    const cutoff = periods.find((p) => p.code === m.period).cutoff;
-    await flag(
-      buildings[m.building],
-      null,
-      null,
-      'master_loss',
-      { period: m.period, loss_pct: 37.5, seed: 'demo_rich' },
-      m.status,
-      m.conclusion,
-      D.addDays(cutoff, 1),
-    );
   }
 
   // ---------- 5. fee notices, receivables, charges (three periods) ----------
@@ -1018,7 +954,7 @@ export async function insertDemoRich(client) {
     }
   }
 
-  // ---------- lock the 13 reading periods ----------
+  // ---------- lock the 25 reading periods ----------
   count.billing_period_locked = await lockDemoPeriods(client);
 
   // ---------- marker (last: a failed run leaves nothing, the transaction rolls back) ----------

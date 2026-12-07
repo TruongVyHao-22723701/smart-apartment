@@ -19,6 +19,7 @@ const MODULE_DIRS = {
   ai: 'modules/ai',
   sim: 'modules/sim',
   ops: 'modules/ops',
+  analytics: 'modules/analytics',
 };
 
 const LAYER = {
@@ -38,6 +39,7 @@ const LAYER = {
   ai: 5,
   sim: 5,
   ops: 5,
+  analytics: 6,
 };
 
 /** Edges that differ from "any lower layer": FEE is narrowed, MNT→TKT and NTF→RES (DN-1, recipients) are the sideways edges. */

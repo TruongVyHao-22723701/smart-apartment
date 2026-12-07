@@ -379,6 +379,13 @@ export interface AnomalyFlag {
   unit_id: Int8 | null;
 }
 
+export interface AnomalyFlagTicket {
+  created_at: Generated<Timestamp>;
+  created_by: Int8;
+  flag_id: Int8;
+  ticket_id: Int8;
+}
+
 export interface ApprovalRequest {
   building_id: Int8 | null;
   created_at: Generated<Timestamp>;
@@ -558,6 +565,13 @@ export interface Building {
   project_id: Int8;
 }
 
+export interface BuildingProfile {
+  building_id: Int8;
+  data_origin: Generated<DataOrigin>;
+  floors: number;
+  handover_year: number;
+}
+
 export interface Card {
   building_id: Int8;
   card_no: string;
@@ -654,6 +668,16 @@ export interface DebtReminder {
   overdue_vnd: Int8;
   sent_on: Timestamp;
   stage_days: number;
+  unit_id: Int8;
+}
+
+export interface ElecReadingSim {
+  building_id: Int8;
+  data_origin: Generated<DataOrigin>;
+  id: Generated<Int8>;
+  kwh_x1000: Int8;
+  period_id: Int8;
+  source: Generated<string>;
   unit_id: Int8;
 }
 
@@ -1277,6 +1301,18 @@ export interface Project {
   name: string;
 }
 
+export interface ProjectProfile {
+  code: string;
+  common_amenities: Generated<string[]>;
+  data_origin: Generated<DataOrigin>;
+  latitude: Numeric;
+  longitude: Numeric;
+  project_id: Int8;
+  province: string;
+  street_address: string;
+  ward: string;
+}
+
 export interface ProviderEvent {
   account_tail: string;
   amount_vnd: Int8;
@@ -1386,6 +1422,18 @@ export interface RoleAssignment {
    * ngày kết thúc, có tính (hiệu lực [valid_from, valid_to], như residency; D-093)
    */
   valid_to: Timestamp | null;
+}
+
+export interface SimAnomalyLabel {
+  building_id: Int8;
+  data_origin: Generated<DataOrigin>;
+  expected_rule: string;
+  id: Generated<Int8>;
+  kind: string;
+  magnitude: Numeric | null;
+  period_from: string;
+  period_to: string;
+  unit_id: Int8 | null;
 }
 
 export interface StaffAlert {
@@ -1501,6 +1549,24 @@ export interface Unit {
   occupancy_status: Generated<string>;
 }
 
+export interface UnitProfile {
+  bathrooms: number;
+  bedrooms: number;
+  corner: Generated<boolean>;
+  data_origin: Generated<DataOrigin>;
+  furnished: string | null;
+  household_size: number;
+  orientation: string | null;
+  parking_slots: Generated<number>;
+  pets_allowed: Generated<boolean>;
+  position: number;
+  ref_rent_vnd: Int8 | null;
+  tenure: string;
+  unit_id: Int8;
+  unit_type: string;
+  view: string | null;
+}
+
 export interface UserAccount {
   created_at: Generated<Timestamp>;
   created_by: Int8 | null;
@@ -1546,6 +1612,63 @@ export interface VAiControlState {
   old_value: string | null;
   reason: string | null;
   value: string | null;
+}
+
+export interface VAnalyticsElec {
+  building_id: Int8 | null;
+  kwh_x1000: Int8 | null;
+  period_code: string | null;
+  unit_id: Int8 | null;
+}
+
+export interface VAnalyticsFlag {
+  building_id: Int8 | null;
+  closed_at: Timestamp | null;
+  conclusion: string | null;
+  created_at: Timestamp | null;
+  flag_id: Int8 | null;
+  params_snapshot: Json | null;
+  period_code: string | null;
+  reading_id: Int8 | null;
+  rule_code: string | null;
+  status: string | null;
+  ticket_id: Int8 | null;
+  unit_code: string | null;
+  unit_id: Int8 | null;
+}
+
+export interface VAnalyticsReceivablePeriod {
+  balance_vnd: Int8 | null;
+  building_id: Int8 | null;
+  due_date: Timestamp | null;
+  original_vnd: Int8 | null;
+  period_code: string | null;
+  period_id: Int8 | null;
+  receivable_id: Int8 | null;
+  unit_id: Int8 | null;
+}
+
+export interface VAnalyticsUnit {
+  area_m2_x100: number | null;
+  bathrooms: number | null;
+  bedrooms: number | null;
+  building_code: string | null;
+  building_id: Int8 | null;
+  corner: boolean | null;
+  floor: number | null;
+  furnished: string | null;
+  household_size: number | null;
+  occupancy_status: string | null;
+  orientation: string | null;
+  parking_slots: number | null;
+  pets_allowed: boolean | null;
+  position: number | null;
+  ref_rent_vnd: Int8 | null;
+  tenure: string | null;
+  unit_code: string | null;
+  unit_id: Int8 | null;
+  unit_type: string | null;
+  view: string | null;
 }
 
 export interface Vehicle {
@@ -1704,6 +1827,7 @@ export interface DB {
   amenity_slot_load: AmenitySlotLoad;
   announcement: Announcement;
   anomaly_flag: AnomalyFlag;
+  anomaly_flag_ticket: AnomalyFlagTicket;
   approval_request: ApprovalRequest;
   asset: Asset;
   asset_qr: AssetQr;
@@ -1717,6 +1841,7 @@ export interface DB {
   auth_session: AuthSession;
   billing_period: BillingPeriod;
   building: Building;
+  building_profile: BuildingProfile;
   card: Card;
   checklist_item: ChecklistItem;
   checklist_result: ChecklistResult;
@@ -1726,6 +1851,7 @@ export interface DB {
   config_value: ConfigValue;
   contractor_record: ContractorRecord;
   debt_reminder: DebtReminder;
+  elec_reading_sim: ElecReadingSim;
   fee_batch: FeeBatch;
   fee_notice: FeeNotice;
   fee_notice_line: FeeNoticeLine;
@@ -1762,6 +1888,7 @@ export interface DB {
   payment_txn: PaymentTxn;
   person: Person;
   project: Project;
+  project_profile: ProjectProfile;
   provider_event: ProviderEvent;
   push_message: PushMessage;
   push_subscription: PushSubscription;
@@ -1769,6 +1896,7 @@ export interface DB {
   residency: Residency;
   role: Role;
   role_assignment: RoleAssignment;
+  sim_anomaly_label: SimAnomalyLabel;
   staff_alert: StaffAlert;
   statement_import: StatementImport;
   statement_line: StatementLine;
@@ -1776,9 +1904,14 @@ export interface DB {
   ticket_comment: TicketComment;
   ticket_status_history: TicketStatusHistory;
   unit: Unit;
+  unit_profile: UnitProfile;
   user_account: UserAccount;
   user_notification: UserNotification;
   v_ai_control_state: VAiControlState;
+  v_analytics_elec: VAnalyticsElec;
+  v_analytics_flag: VAnalyticsFlag;
+  v_analytics_receivable_period: VAnalyticsReceivablePeriod;
+  v_analytics_unit: VAnalyticsUnit;
   v_receivable_balance: VReceivableBalance;
   v_report_debt_aging: VReportDebtAging;
   v_report_maintenance_open: VReportMaintenanceOpen;
