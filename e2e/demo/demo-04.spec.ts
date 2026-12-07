@@ -36,7 +36,8 @@ async function createPass(page: Page, label: string, gate: string, uses?: number
   await openMenu(page, 'QR khách và shipper');
   const form = page.getByRole('region', { name: 'Tạo QR mới', exact: true });
   await form.getByLabel('Cổng', { exact: true }).selectOption(gate);
-  await form.getByLabel('Tên khách (không bắt buộc)').fill(label);
+  // A suggest field: after the first guest, a chip group "Khách đã mời (…)" carries the same label.
+  await form.getByRole('combobox', { name: 'Tên khách (không bắt buộc)', exact: true }).fill(label);
   // A select since the less-typing forms change (options 1, 2, 3, 5, 10).
   if (uses !== undefined) await form.getByLabel('Số lượt vào').selectOption(String(uses));
   const created = page.waitForResponse(
