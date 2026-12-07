@@ -1,0 +1,55 @@
+{
+  "building_A": {
+    "water_m3": 839.02,
+    "prev_m3": 840.333,
+    "mom_pct": -0.16,
+    "same_period_last_year_m3": 837.154,
+    "yoy_pct": 0.22,
+    "master_m3": 1093.494,
+    "loss_pct": 23.27,
+    "prev_master_m3": 940.765,
+    "prev_loss_pct": 10.68
+  },
+  "building_B": {
+    "water_m3": 986.054,
+    "prev_m3": 849.382,
+    "mom_pct": 16.09,
+    "same_period_last_year_m3": 848.99,
+    "yoy_pct": 16.14,
+    "master_m3": 910.773,
+    "loss_pct": -8.27,
+    "prev_master_m3": 918.145,
+    "prev_loss_pct": 7.49
+  },
+  "A-0101": {
+    "c_m3": 23.931,
+    "prev_m3": 13.558,
+    "u2_mom_pct": 76.51,
+    "same_period_last_year_m3": 13.799,
+    "u3_yoy_pct": 73.43,
+    "u4_vs_mean6": 1.656,
+    "peer_group": "2PN / 3-4 nguoi / n=57",
+    "peer_median_m3": 14.916,
+    "u5_vs_peer_median": 1.604,
+    "u6_m3_per_person": 7.977,
+    "window_mean_m3": 13.97,
+    "window_sd_m3": 1.047,
+    "z": 9.52,
+    "jump_threshold_m3": 41.91,
+    "series_13": [
+      13.799,
+      13.611,
+      14.152,
+      11.779,
+      14.005,
+      13.572,
+      14.822,
+      13.233,
+      13.891,
+      15.403,
+      15.815,
+      13.558,
+      23.931
+    ]
+  }
+}
