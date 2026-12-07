@@ -3,7 +3,11 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { AnalyticsPage } from './AnalyticsPage';
 import { MyUsagePage } from './MyUsagePage';
+import { GuidePage } from './GuidePage';
 import { myUsage, overview } from './fixtures';
+
+/** Words the page must not show: abbreviations and statistics jargon the presenter would have to explain. */
+const JARGON = /(KPI|MoM|YoY|z-score|IQR|U[2-7]b?|TB|sd|median|peer|PN|WC)/;
 
 const mock = vi.hoisted(() => ({
   roles: [] as { role_code: string; unit_id?: string }[],
@@ -96,16 +100,49 @@ afterEach(cleanup);
 
 const renderAt = (ui: React.ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter>);
 
-it('shows the 7 KPI cards with arrows, the simulated-data label and the heatmap (AC-01)', async () => {
+it('shows the 7 cards in plain words, each with its five answers, and the heatmap (AC-01)', async () => {
   mock.roles = [{ role_code: 'BQL_HEAD' }];
   renderAt(<AnalyticsPage />);
-  const list = await screen.findByRole('list', { name: 'Bảy chỉ số chính' });
+  const list = await screen.findByRole('list', { name: 'Bảy số liệu chính' });
   expect(list.children).toHaveLength(7);
   expect(screen.getAllByText('Dữ liệu giả lập').length).toBeGreaterThan(0);
+  expect(screen.getByText(/do nhóm tự tạo theo mô hình/)).toBeTruthy();
   expect(list.textContent).toContain('▲');
   expect(list.textContent).toContain('▼');
-  expect(list.textContent).toContain('vượt ngưỡng 20%');
-  expect(await screen.findByRole('button', { name: /A-0101: 1,71, cảnh báo/ })).toBeTruthy();
+  expect(list.textContent).toContain('Tăng 6,2% so với tháng 10/2026');
+  expect(list.textContent).toContain('cùng tháng năm ngoái (tháng 11/2025)');
+  expect(list.textContent).toContain('vượt mức 20%');
+  expect(list.querySelectorAll('details')).toHaveLength(7);
+  expect(list.textContent).toContain('Số liệu này là gì?');
+  expect(list.textContent).toContain('Lấy từ đâu');
+  expect(list.textContent).toContain('Cách tính');
+  expect(await screen.findByRole('button', { name: /A-0101: 1,71 lần, cảnh báo/ })).toBeTruthy();
+  await screen.findByText('B-0805');
+  expect(document.body.textContent).not.toMatch(JARGON);
+});
+
+it('opens with the sentences worth noticing, each linked to its flat or chart', async () => {
+  mock.roles = [{ role_code: 'BQL_HEAD' }];
+  renderAt(<AnalyticsPage />);
+  const block = await screen.findByRole('region', { name: 'Điều đáng chú ý tháng này' });
+  await waitFor(() => expect(block.textContent).toContain('Căn A-0101 dùng 25,6 m³'));
+  expect(block.textContent).toContain('gấp 1,8 lần mức trung bình 14,3 m³ của 12 tháng trước');
+  expect(block.textContent).toContain('đường ống chung');
+  const items = block.querySelectorAll('ol > li');
+  expect(items.length).toBeGreaterThanOrEqual(3);
+  expect(items.length).toBeLessThanOrEqual(5);
+  expect(block.querySelector('a[href="/analytics/units/1"]')).toBeTruthy();
+  expect(block.querySelector('a[href="#bieu-do-that-thoat"]')).toBeTruthy();
+});
+
+it('puts the finance block first for the accountant and keeps the screen read-only', async () => {
+  mock.roles = [{ role_code: 'ACCOUNTANT' }];
+  renderAt(<AnalyticsPage />);
+  await screen.findByRole('list', { name: 'Bảy số liệu chính' });
+  expect(await screen.findByRole('heading', { name: 'Thu phí và công nợ' })).toBeTruthy();
+  const block = await screen.findByRole('region', { name: 'Điều đáng chú ý tháng này' });
+  expect(block.querySelector('ol > li')?.textContent).toContain('Đã thu 91,4%');
+  expect(screen.queryByRole('button', { name: 'Tạo phiếu kiểm tra' })).toBeNull();
 });
 
 it('creates a ticket only after a confirmation and keeps suggestions apart from flags (AC-05, AC-06)', async () => {
@@ -130,9 +167,9 @@ it('creates a ticket only after a confirmation and keeps suggestions apart from 
 it('is read-only for the owners’ representative and closed to other roles', async () => {
   mock.roles = [{ role_code: 'BQT_REP' }];
   const { unmount } = renderAt(<AnalyticsPage />);
-  await screen.findByRole('list', { name: 'Bảy chỉ số chính' });
+  await screen.findByRole('list', { name: 'Bảy số liệu chính' });
   // The API gives the representative the overview only: no detail sections, no write action.
-  expect(screen.queryByText('Bảng bất thường')).toBeNull();
+  expect(screen.queryByRole('heading', { name: 'Căn cần kiểm tra' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Tạo phiếu kiểm tra' })).toBeNull();
   unmount();
   mock.roles = [{ role_code: 'RESIDENT', unit_id: '11' }];
@@ -144,8 +181,10 @@ it('resident sees the figure, both comparisons, the badge, the sentence and the 
   mock.roles = [{ role_code: 'RESIDENT', unit_id: '11' }];
   renderAt(<MyUsagePage />);
   expect((await screen.findAllByText(/25,6/)).length).toBeGreaterThan(0);
-  expect(screen.getAllByText(/\+80,3%/).length).toBeGreaterThan(0);
-  expect(screen.getAllByText(/\+82,9%/).length).toBeGreaterThan(0);
+  expect(screen.getAllByText(/Tăng 80,3% so với tháng 10\/2026/).length).toBeGreaterThan(0);
+  expect(screen.getAllByText(/Tăng 82,9% so với cùng tháng năm ngoái/).length).toBeGreaterThan(0);
+  expect(screen.getAllByText('Số liệu này là gì?').length).toBeGreaterThan(0);
+  expect(document.body.textContent).not.toMatch(JARGON);
   expect(screen.getByRole('listitem', { current: true }).textContent).toContain('Cao');
   expect(screen.getByText(/Hãy kiểm tra rò rỉ/)).toBeTruthy();
   expect(screen.getByText(/1\.320\.000/)).toBeTruthy();
@@ -166,4 +205,15 @@ it('“Báo rò rỉ” sends a ticket whose description carries the figures (AC
   expect(init.body.unit_id).toBe('11');
   expect(init.body.description).toContain('25,6 m³');
   expect(await screen.findByText(/Đã gửi phản ánh #55/)).toBeTruthy();
+});
+
+it('the guide explains the data, the terms and the rules without abbreviations', () => {
+  renderAt(<GuidePage />);
+  expect(screen.getByRole('heading', { name: 'Cách đọc các số liệu', level: 1 })).toBeTruthy();
+  expect(screen.getByRole('table', { name: 'Bảng khái niệm' })).toBeTruthy();
+  expect(screen.getByText(/Hệ thống chưa chạy với cư dân thật/)).toBeTruthy();
+  expect(screen.getByRole('heading', { name: 'Khi thất thoát là số âm' })).toBeTruthy();
+  expect(screen.getAllByText(/Dữ liệu giả lập/).length).toBeGreaterThan(0);
+  expect(screen.getAllByText(/Kỳ này chưa khóa chỉ số nước/).length).toBeGreaterThan(0);
+  expect(document.body.textContent).not.toMatch(JARGON);
 });

@@ -140,8 +140,11 @@ test('DEMO-08 FAQ with sources and the water anomaly flag', async ({ browser }) 
     const flags = tech.getByRole('table', { name: /Cảnh báo cần kiểm tra/ });
     const flag = flags.getByRole('row').filter({ hasText: SPIKE });
     await expect(flag).toContainText('Cần kiểm tra', { ignoreCase: true });
-    await expect(flag).toContainText('Tăng đột biến');
-    await expect(flag).toContainText(`Kỳ ${month(4)} · tiêu thụ 50 m³ · lịch sử 6 kỳ`);
+    await expect(flag).toContainText('Tăng vọt so với tháng trước');
+    const [flagYear, flagMonth] = month(4).split('-');
+    await expect(flag).toContainText(
+      `Tháng ${flagMonth}/${flagYear} · tiêu thụ 50 m³ · dựa trên 6 tháng trước`,
+    );
     await expect(flag).not.toContainText(/rò rỉ|gian lận/i);
     await expect(flags).not.toContainText(STEADY);
     await expect(flags).not.toContainText(SHORT);

@@ -50,7 +50,7 @@ describe('A3 flags', () => {
     mocked.get.mockResolvedValue({ data: { detail: 'full', items: [flag] } });
     mocked.post.mockResolvedValue({ data: flag });
     renderPage();
-    await screen.findByText('Kỳ 2026-10 · tiêu thụ 42,5 m³ · lịch sử 6 kỳ');
+    await screen.findByText('Tháng 10/2026 · tiêu thụ 42,5 m³ · dựa trên 6 tháng trước');
     fireEvent.click(screen.getByRole('button', { name: 'Đóng cảnh báo' }));
     const confirm = screen.getByRole('button', { name: 'Xác nhận đóng' });
     expect((confirm as HTMLButtonElement).disabled).toBe(true);
