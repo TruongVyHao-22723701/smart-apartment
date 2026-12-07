@@ -1,4 +1,6 @@
 // Smart Apartment - lược đồ dữ liệu logic/vật lý mức thiết kế (TASK-007 #1, DRAFT, PROPOSAL)
+// rev.6 07/12/2026 (CR-012, D-186): thêm module ANALYTICS, 6 bảng của migration 20261207040824_analytics_profiles (project_profile, building_profile, unit_profile, elec_reading_sim,
+//   sim_anomaly_label, anomaly_flag_ticket) và TableGroup analytics; 92 bảng, 18 TableGroup, nhóm analytics đi vào hình v6. Khóa và quan hệ theo migration; view v_analytics_* không vẽ (xem data-model §6A).
 // rev.5 05/12/2026: đồng bộ HIỆN TRẠNG theo db/migrations/*.sql (54 tệp, đến 20261204111345_pay_qr_gateway) - migration thắng: tên bảng/cột,
 //   NULL, kiểu enum, khóa duy nhất, index và khóa ngoại (gồm FK ghép phạm vi). Bỏ bảng/cột chưa có migration: iot_device, iot_event (S20 cắt, D-117),
 //   ocr_attempt, job_queue.requested_by (CR-003 B5, mã vẫn giữ trong payload), cột/trạng thái hủy - tạm hoãn của work_order (CR-002). Chưa đối chiếu từng CHECK;
@@ -1705,6 +1707,87 @@ Table idempotency_key {
   Note: 'Phát lại kỹ thuật (retry/mạng) trả đúng kết quả cũ; khác trùng nghiệp vụ FR-PAY-06. Cùng key khác request_hash = 422. PROPOSAL (AF-023): key là PK toàn cục (giữ nguyên); replay CHỈ khi cùng user_id + endpoint chuẩn hóa (method + route kèm id đối tượng) + request_hash, kiểm ở service trước khi trả response_body; sai ⇒ 422 IDEMPOTENCY_MISMATCH, không lộ response_body. Cân nhắc khóa tổng hợp (key, user_id, endpoint) đã bị loại. payment_txn.idempotency_key UNIQUE chỉ là lớp dự phòng.'
 }
 
+// ===================== MODULE: ANALYTICS (CR-012, D-186, migration 20261207040824_analytics_profiles) =====================
+// Dữ liệu giả lập để phân tích: hồ sơ mô tả dự án/tòa/căn, điện giả lập, nhãn bất thường chèn, bảng nối cờ - phiếu. Chỉ thêm bảng mới.
+Table project_profile {
+  project_id bigint [pk, note: 'cũng là khóa ngoại tới project.id (quan hệ 1-1)']
+  code varchar(20) [not null]
+  province varchar(100) [not null, note: 'địa chỉ hai cấp: tỉnh/thành']
+  ward varchar(100) [not null, note: 'địa chỉ hai cấp: phường/xã']
+  street_address varchar(200) [not null]
+  latitude numeric(9,6) [not null]
+  longitude numeric(9,6) [not null]
+  common_amenities "text[]" [not null, default: '{}', note: 'tiện ích chung của dự án']
+  data_origin data_origin [not null, default: 'synthetic']
+  Note: 'ANL-01, D-186. Hồ sơ dự án; dữ liệu giả lập (D-022). Chỉ SELECT với sa_app.'
+}
+
+Table building_profile {
+  building_id bigint [pk, note: 'cũng là khóa ngoại tới building.id (quan hệ 1-1)']
+  floors smallint [not null, note: 'CHECK floors > 0']
+  handover_year smallint [not null, note: 'CHECK 1990..2100']
+  data_origin data_origin [not null, default: 'synthetic']
+  Note: 'ANL-01, D-186. Số tầng, năm bàn giao của tòa; dữ liệu giả lập.'
+}
+
+Table unit_profile {
+  unit_id bigint [pk, note: 'cũng là khóa ngoại tới unit.id (quan hệ 1-1); diện tích dùng unit.area_m2_x100, không lưu lại']
+  unit_type varchar(12) [not null, note: 'CHECK in (studio, 1PN, 2PN, 3PN, duplex, shophouse)']
+  bedrooms smallint [not null, note: 'CHECK 0..10']
+  bathrooms smallint [not null, note: 'CHECK 0..10']
+  orientation varchar(4) [note: 'hướng']
+  position smallint [not null, note: 'vị trí trên tầng, CHECK > 0']
+  corner boolean [not null, default: false]
+  view varchar(20)
+  furnished varchar(10) [note: 'CHECK in (none, basic, full)']
+  parking_slots smallint [not null, default: 0, note: 'CHECK >= 0']
+  pets_allowed boolean [not null, default: false]
+  household_size smallint [not null, note: 'số người ở, CHECK 0..12; 0 khi tenure = vacant']
+  tenure varchar(10) [not null, note: 'CHECK in (owner, tenant, vacant)']
+  ref_rent_vnd bigint [note: 'giá thuê tham chiếu, công thức ASSUMPTION; CHECK >= 0']
+  data_origin data_origin [not null, default: 'synthetic']
+  Note: 'ANL-01, D-186. Thuộc tính căn cho phân tích và nhóm căn tương tự (U5). Không có thông tin cư dân.'
+}
+
+Table elec_reading_sim {
+  id bigint [pk, increment]
+  unit_id bigint [not null]
+  building_id bigint [not null, note: 'cột phạm vi tòa']
+  period_id bigint [not null]
+  kwh_x1000 bigint [not null, note: 'điện tiêu thụ kỳ, kWh nhân 1000 (số nguyên); CHECK >= 0']
+  source varchar(12) [not null, default: 'simulated']
+  data_origin data_origin [not null, default: 'synthetic']
+  indexes {
+    (unit_id, period_id) [unique, name: 'elec_reading_sim_unit_period_key']
+    (building_id, period_id) [name: 'elec_reading_sim_building_period_idx']
+  }
+  Note: 'ANL-04. Điện chỉ để phân tích và cảnh báo, KHÔNG tính phí (EVN thu trực tiếp, D-014); không đi qua meter_reading, không vào thông báo phí hay công nợ.'
+}
+
+Table sim_anomaly_label {
+  id bigint [pk, increment]
+  unit_id bigint [note: 'null = nhãn cấp tòa (master_loss)']
+  building_id bigint [not null, note: 'cột phạm vi tòa']
+  period_from char(7) [not null, note: 'YYYY-MM, CHECK theo mẫu']
+  period_to char(7) [not null, note: 'YYYY-MM, CHECK theo mẫu']
+  kind varchar(20) [not null, note: 'loại bất thường chèn: leak, burst, meter_stuck, typo, vacant_usage, master_loss, none']
+  magnitude numeric(12,3)
+  expected_rule varchar(20) [not null, note: 'luật A3 kỳ vọng bắn']
+  data_origin data_origin [not null, default: 'synthetic']
+  Note: 'D-186. Nhãn bất thường đã chèn vào dữ liệu giả lập, để chấm luật (precision/recall trong notebook); không hiện cho người vận hành.'
+}
+
+Table anomaly_flag_ticket {
+  flag_id bigint [pk, note: 'cũng là khóa ngoại tới anomaly_flag.id; PK = mỗi cờ chỉ có một phiếu']
+  ticket_id bigint [not null]
+  created_by bigint [not null]
+  created_at timestamptz [not null, default: `now()`]
+  indexes {
+    (ticket_id) [name: 'anomaly_flag_ticket_ticket_idx']
+  }
+  Note: 'ANL-02, spec AC-06. Bảng nối cờ A3 - phiếu kiểm tra: bấm tạo phiếu lần hai trả lại phiếu cũ. Vai trò ứng dụng có SELECT, INSERT.'
+}
+
 // ===================== QUAN HỆ (FK) =====================
 Ref: building.project_id > project.id
 Ref: unit.building_id > building.id
@@ -1991,6 +2074,17 @@ Table payment_claim {
   Note: 'P0-5 (D-171): cư dân báo đã chuyển khoản kèm minh chứng; KT/TQ xác nhận (ghi thu qua payment_txn, FR-PAY-02) hoặc từ chối có lý do.'
 }
 
+Ref: project_profile.project_id - project.id
+Ref: building_profile.building_id - building.id
+Ref: unit_profile.unit_id - unit.id
+Ref: elec_reading_sim.unit_id > unit.id
+Ref: elec_reading_sim.building_id > building.id
+Ref: elec_reading_sim.period_id > billing_period.id
+Ref: sim_anomaly_label.unit_id > unit.id
+Ref: sim_anomaly_label.building_id > building.id
+Ref: anomaly_flag_ticket.flag_id - anomaly_flag.id
+Ref: anomaly_flag_ticket.ticket_id > ticket.id
+Ref: anomaly_flag_ticket.created_by > user_account.id
 TableGroup space {
   project
   building
@@ -2185,6 +2279,14 @@ TableGroup ai {
   anomaly_flag
   ai_control_event
   ai_usage_log
+}
+TableGroup analytics {
+  project_profile
+  building_profile
+  unit_profile
+  elec_reading_sim
+  sim_anomaly_label
+  anomaly_flag_ticket
 }
 TableGroup platform {
   approval_request

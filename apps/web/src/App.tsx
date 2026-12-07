@@ -45,6 +45,7 @@ import { ParcelsPage } from './features/qr/ParcelsPage';
 import { AnalyticsPage } from './features/analytics/AnalyticsPage';
 import { UnitDetailPage } from './features/analytics/UnitDetailPage';
 import { MyUsagePage } from './features/analytics/MyUsagePage';
+import { GuidePage } from './features/analytics/GuidePage';
 
 function SessionRoutes() {
   const { user, loading } = useSession();
@@ -255,6 +256,10 @@ function SessionRoutes() {
         <Route
           path="/my-usage"
           element={user ? <MyUsagePage key={user.id} /> : <Navigate to="/login" replace />}
+        />
+        <Route
+          path="/analytics/guide"
+          element={user ? <GuidePage key={user.id} /> : <Navigate to="/login" replace />}
         />
         <Route
           path="/"

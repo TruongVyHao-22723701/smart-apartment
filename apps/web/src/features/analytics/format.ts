@@ -1,5 +1,3 @@
-import type { Band } from './types';
-
 const n1 = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 });
 const n2 = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const n0 = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
@@ -38,27 +36,101 @@ export function pctChange(v: number | null | undefined): { arrow: string; text: 
   return v > 0 ? { arrow: '▲', text: `+${abs}%` } : { arrow: '▼', text: `−${abs}%` };
 }
 
-/** BR: “cao” needs ≥ 1,25 × the group median (spec §5.1 thresholds, shown in the legend). */
-export function bandOfRatio(ratio: number | null | undefined): Band {
-  if (ratio == null) return 'missing';
-  if (ratio < 0.8) return 'low';
-  if (ratio <= 1.25) return 'normal';
-  return 'high';
+export const BADGE_TEXT = { low: 'Thấp', mid: 'Trung bình', high: 'Cao' } as const;
+
+/** Every rule written as the sentence a reader would say aloud (no rule codes, no jargon). */
+export const RULE_TEXT: Record<string, string> = {
+  zscore: 'Dùng nhiều bất thường so với chính căn này',
+  jump: 'Tăng vọt so với tháng trước',
+  zero_streak: 'Nhiều tháng liền không dùng nước, có thể đồng hồ bị kẹt',
+  master_loss:
+    'Đồng hồ tổng của tòa lệch với tổng các căn (có thể rò rỉ đường ống chung hoặc ghi sai chỉ số)',
+  vacant_usage: 'Căn đang trống mà vẫn dùng nước',
+  peer_outlier: 'Dùng nhiều hơn hẳn các căn tương tự',
+  forecast: 'Khác nhiều so với dự báo',
+  forecast_check: 'Khác nhiều so với dự báo',
+};
+
+/** The same rules in a few words, for badges and chart notes. */
+export const RULE_SHORT: Record<string, string> = {
+  zscore: 'Dùng nhiều bất thường',
+  jump: 'Tăng vọt',
+  zero_streak: 'Không dùng nước nhiều tháng',
+  master_loss: 'Đồng hồ tổng lệch',
+  vacant_usage: 'Căn trống vẫn dùng nước',
+  peer_outlier: 'Cao hơn hẳn căn tương tự',
+  forecast: 'Khác dự báo',
+  forecast_check: 'Khác dự báo',
+};
+
+/** `2PN` → `2 phòng ngủ`; anything else is shown as it is. */
+export function unitTypeText(code: string | null | undefined): string {
+  if (!code) return '—';
+  const m = /^(\d+)\s*PN$/i.exec(code.trim());
+  return m ? `${m[1]} phòng ngủ` : code;
 }
 
-export const BADGE_TEXT = { low: 'Thấp', mid: 'Trung bình', high: 'Cao' } as const;
-export const RULE_TEXT: Record<string, string> = {
-  zero_streak: 'Bằng 0 nhiều kỳ liền',
-  jump: 'Tăng đột biến',
-  zscore: 'Lệch xa mức thường dùng',
-  master_loss: 'Chênh đồng hồ tổng và các căn',
-  vacant_usage: 'Căn trống nhưng có tiêu thụ',
-  peer_outlier: 'Cao hơn hẳn căn tương tự',
-  forecast: 'Lệch xa dự báo',
-};
+/** `+76,5` / `−8,3` / `0`: the number of a percentage with its sign (the unit is shown apart). */
+export function signedNumber(v: number | null | undefined): string {
+  if (v == null) return '—';
+  if (Math.abs(v) < 0.05) return '0';
+  return `${v > 0 ? '+' : '−'}${n1.format(Math.abs(v))}`;
+}
+
+/** `2026-11` → `tháng 11/2026`. */
+export const monthText = (code: string) => `tháng ${longPeriod(code)}`;
+
+/**
+ * “Tăng 12% so với tháng 10/2026”: the sentence under every figure. The arrow and the word carry the
+ * direction, never colour alone.
+ */
+export function changeLine(
+  v: number | null | undefined,
+  ref: string,
+): { arrow: string; text: string; tone: 'up' | 'down' | 'flat' | 'none' } {
+  if (v == null) return { arrow: '→', text: `Chưa có số liệu để so với ${ref}`, tone: 'none' };
+  const abs = n1.format(Math.abs(v));
+  if (Math.abs(v) < 0.05)
+    return { arrow: '→', text: `Gần như không đổi so với ${ref}`, tone: 'flat' };
+  return v > 0
+    ? { arrow: '▲', text: `Tăng ${abs}% so với ${ref}`, tone: 'up' }
+    : { arrow: '▼', text: `Giảm ${abs}% so với ${ref}`, tone: 'down' };
+}
+
+/** A rate (already a %) compared with its value one period ago: “Giảm từ 92,6% xuống 91,4% so với tháng 10/2026”. */
+export function rateChangeLine(
+  now: number | null | undefined,
+  deltaPoints: number | null | undefined,
+  ref: string,
+): { arrow: string; text: string } {
+  if (now == null || deltaPoints == null)
+    return { arrow: '→', text: `Chưa có số liệu để so với ${ref}` };
+  const before = now - deltaPoints;
+  if (Math.abs(deltaPoints) < 0.05)
+    return { arrow: '→', text: `Gần như không đổi so với ${ref} (${n1.format(now)}%)` };
+  return deltaPoints > 0
+    ? { arrow: '▲', text: `Tăng từ ${n1.format(before)}% lên ${n1.format(now)}% so với ${ref}` }
+    : { arrow: '▼', text: `Giảm từ ${n1.format(before)}% xuống ${n1.format(now)}% so với ${ref}` };
+}
+
+/** “Gấp 1,6 lần các căn giống mình” / “Bằng 0,7 lần …”: a ratio read aloud. */
+export function timesText(ratio: number | null | undefined, ref: string): string {
+  if (ratio == null) return `Chưa có số liệu để so với ${ref}`;
+  if (ratio >= 1.05) return `Gấp ${n1.format(ratio)} lần ${ref}`;
+  if (ratio <= 0.95) return `Chỉ bằng ${n1.format(ratio)} lần ${ref}`;
+  return `Gần bằng ${ref}`;
+}
 
 /** A business date `2026-12-15` → `15/12/2026`, without going through a time zone. */
 export function dateOnly(value: string): string {
   const [y, m, d] = value.slice(0, 10).split('-');
   return y && m && d ? `${d}/${m}/${y}` : value;
 }
+
+/** `2PN, 3–4 người` → `2 phòng ngủ, 3–4 người`. */
+export const peerText = (group: string | null | undefined): string | null =>
+  group ? group.replace(/(\d+)\s*PN/gi, '$1 phòng ngủ') : null;
+
+/** How the same month of last year is named in a comparison: “cùng tháng năm ngoái (tháng 11/2025)”. */
+export const yearRef = (code: string): string =>
+  `cùng tháng năm ngoái (${monthText(lastYear(code))})`;

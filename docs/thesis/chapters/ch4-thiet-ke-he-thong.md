@@ -136,6 +136,14 @@ Nhóm phản ánh ([@fig:erdtkt]) lưu phản ánh của cư dân, lịch sử t
 
 <!-- @include ch4-erd-them.md -->
 
+### Nhóm bảng phân tích vận hành
+
+Để phân tích, cơ sở dữ liệu có thêm sáu bảng mà không sửa bảng cũ nào. Ba bảng hồ sơ mô tả dự án (địa chỉ hai cấp tỉnh hoặc thành và phường hoặc xã, tọa độ, tiện ích chung), tòa (số tầng, năm bàn giao) và căn (loại căn, số phòng ngủ, hướng, vị trí, số người ở, tình trạng ở); mỗi bảng có khóa chính cũng là khóa ngoại tới bảng gốc nên quan hệ là một-một. Diện tích không lưu lại mà dùng cột có sẵn của căn.
+
+Bảng điện giả lập lưu mức tiêu thụ điện theo căn và kỳ, duy nhất theo cặp căn và kỳ, và không đi qua bảng chỉ số nước nên không thể lọt vào thông báo phí hay công nợ. Bảng nhãn bất thường lưu các sự cố đã chèn vào dữ liệu để chấm điểm các quy tắc phát hiện. Bảng nối cờ và phiếu có khóa chính là mã cờ, nhờ đó mỗi cờ chỉ có một phiếu kiểm tra dù hai yêu cầu đến cùng lúc. Mọi hàng giả lập mang cột nguồn dữ liệu.
+
+Module phân tích không đọc trực tiếp bảng của module khác. Nó đọc qua bốn khung nhìn chỉ có mã căn, mã kỳ và số đo, không có tên người hay thông tin liên hệ. Quy tắc này giữ đúng nguyên tắc phụ thuộc đã nêu ở mục phân rã module.
+
 ### Bất biến và toàn vẹn dữ liệu
 
 Tính bất biến của sổ cái và nhật ký được bảo đảm bằng hai lớp độc lập. Lớp thứ nhất là phân quyền trong cơ sở dữ liệu: ứng dụng kết nối bằng một vai trò chỉ có quyền đọc và thêm trên các bảng chỉ thêm, không có quyền sửa hay xóa. Lớp thứ hai là một trigger chặn mọi lệnh UPDATE, DELETE và TRUNCATE trên các bảng đó, nên ngay cả vai trò sở hữu bảng cũng không sửa được bản ghi đã ghi.

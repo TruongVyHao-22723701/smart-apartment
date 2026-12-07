@@ -92,6 +92,19 @@ Cột "Cách kiểm chứng": **T** = test tự động · **S** = kịch bản 
 | SC-503 | **CUT (D-117)** · Không có "bình thường" thay cho "không biết" khi thiết bị im lặng ([S13] §4.4) | T | Test im lặng |
 | SC-504 | **CUT (D-117)** · Ghi rõ trong luận văn: simulator **không chứng minh** mạng/cảm biến thật | R | Mục hạn chế |
 
+### 2.6. Mở rộng Đợt 3 — Phân tích vận hành và điện nước (CR-012, D-186, D-187)
+
+Dữ liệu là **giả lập** (D-116, D-022); các tiêu chí dưới đây kiểm tính đúng của phép tính và phạm vi xem, không kiểm chất lượng dự báo trên dữ liệu thật.
+
+| ID | Tiêu chí | Quy trình | Cách | Bằng chứng |
+|---|---|---|---|---|
+| SC-601 | Hồ sơ dự án, tòa, căn đầy đủ thuộc tính; mọi hàng mang nhãn nguồn dữ liệu khác `real`; không họ tên, số điện thoại hay địa chỉ thật (FR-ANL-01; D-022) | P-14 | T + R | Truy vấn hồ sơ + rà seed |
+| SC-602 | Dashboard tổng quan: mỗi thẻ có mốc kỳ trước và cùng kỳ năm trước; số nước tòa bằng tổng các căn; phản hồi không có tên người (FR-ANL-02; BR-784) | P-13, P-14 | T | Test API và e2e dashboard |
+| SC-603 | Cư dân chỉ xem căn mình (căn khác bị 403); có so sánh, hạng và câu giải thích theo mẫu; báo rò rỉ tạo phản ánh có số liệu (FR-ANL-03; BR-763) | P-13 | T | Test API + e2e |
+| SC-604 | Điện không xuất hiện trong thông báo phí, công nợ; giao diện ghi "giả lập, không tính phí" (FR-ANL-04) | P-03 | T + R | Test + rà giao diện |
+| SC-605 | Bảng bất thường khớp nhãn chèn của dữ liệu giả lập; tạo phiếu từ cờ không trùng; Kỹ thuật chỉ thấy tòa được giao (FR-ANL-05, 06; BR-773) | P-13 | T | Test API + e2e |
+| SC-606 | Báo cáo phân tích (notebook): precision, recall, F1 của luật A3 so với baseline "gấp đôi kỳ trước"; MAE dự báo chia theo thời gian so với naive và seasonal naive; **nêu rõ cỡ mẫu nhỏ và dữ liệu giả lập** | P-13 | R | `ml/sim/analysis.html` |
+
 ---
 
 ## 3. Kịch bản demo end-to-end
@@ -109,6 +122,7 @@ Chạy trên dữ liệu tổng hợp 2 tòa (§7). Mỗi kịch bản có ngư�
 | DEMO-07 | **Chuyển nhà giữa kỳ:** kết thúc quan hệ → quyền app/QR/thẻ thu hồi → quan hệ mới → nợ vẫn gắn căn | A-05, A-04 | SC-102, 115 | 1 |
 | DEMO-08 | **A2 và A3:** hỏi nội quy có nguồn; câu hỏi ngoài tài liệu bị từ chối; hỏi dữ liệu căn khác bị từ chối; chuỗi chỉ số bất thường gắn cờ | cư dân, A-08 | SC-303, 304 | 3 |
 | DEMO-09 | **CUT (D-117)** · **IoT giả lập (nếu làm):** phát sự kiện trùng/trễ/mất; không tạo trùng | simulator | SC-501…503 | 5 |
+| DEMO-10 | **Phân tích vận hành (CR-012):** BQL mở dashboard tòa A kỳ 2026-11, thấy thất thoát tăng, bấm vào căn bất thường, tạo phiếu kiểm tra (bấm lần hai không tạo thêm); cư dân căn đó mở "Điện nước của tôi" và báo rò rỉ | A-04, A-01 | SC-602, 603, 605 | 3 |
 
 ---
 
@@ -248,6 +262,7 @@ Nguyên tắc: mọi bộ gắn nhãn `tổng hợp`; tách riêng dữ liệu t
 | 3 | SC-301…305 đạt; §5.1–5.3 có số liệu so baseline; rò dữ liệu = 0 | Báo cáo đánh giá AI |
 | 4 | SC-401…404 (hoặc ghi rõ không làm vì thiếu ảnh hợp lệ) | Bảng kiểm kê ảnh |
 | 5 | SC-501…504 | Báo cáo simulator |
+| 3 (mở rộng, CR-012) | SC-601…606; DEMO-10 chạy được trên dữ liệu giả lập | Test + notebook HTML |
 
 ### 8.2. Cắt phạm vi khi thiếu thời gian (D-013: chỉ cắt khi người dùng yêu cầu)
 
@@ -263,7 +278,7 @@ Với nhóm 2 người và chưa biết thời gian, đề xuất **mốc kiểm
 |---|---|
 | P-01 | SC-102, 109 · DEMO-01, 07 |
 | P-02 | SC-103, 401 · DEMO-01 |
-| P-03 | SC-104, 105, 117 · DEMO-01 |
+| P-03 | SC-104, 105, 117, 604 · DEMO-01 |
 | P-04 | SC-106, 107 · DEMO-01 |
 | P-05 | SC-107, 108 · DEMO-06 |
 | P-06 | SC-110 · DEMO-02 |
@@ -273,8 +288,8 @@ Với nhóm 2 người và chưa biết thời gian, đề xuất **mốc kiểm
 | P-10 | SC-202…208 · DEMO-04 |
 | P-11 | SC-301, 302, 305 · DEMO-02 |
 | P-12 | SC-303, 305 · DEMO-08 |
-| P-13 | SC-304 · DEMO-08 |
-| P-14 | SC-114, 411 |
+| P-13 | SC-304, 602, 603, 605, 606 · DEMO-08, 10 |
+| P-14 | SC-114, 411, 601, 602 · DEMO-10 |
 | P-15 | SC-115 |
 | P-16 | SC-116, 407 · DEMO-05 |
 

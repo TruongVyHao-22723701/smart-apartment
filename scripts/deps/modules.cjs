@@ -73,6 +73,7 @@ const TABLE_GROUPS = {
   fee: 'fee',
   ai: 'ai',
   sim: 'sim',
+  analytics: 'analytics',
 };
 
 /** Report views that `sa_report` reads across modules; each one is listed (data-model §6A). */

@@ -482,6 +482,10 @@ Số liệu: 74 → **75 bảng** (`staff_alert`), 144 → **147 quan hệ** (`s
 
 G3-RV-01: quy tắc AF-009 §5.3.1 viết lại trên nguồn còn hiệu lực (loại cặp gốc/đảo, 13 ca số); §5.4 thêm ràng buộc dòng đảo (UNIQUE `reverses_entry_id`, số tiền bằng −gốc, cùng căn và tài khoản, không đảo một dòng đảo). AF-023: ghi chú binding ở §5.5. Đã quyết D-083: đảo tái phân loại FR-PAY-17 dùng cùng kiểm.
 
+## 15D. Sửa đổi rev.6 — CR-012 phân tích vận hành (07/12/2026; D-186, D-187)
+
+DBML thêm module `analytics` với sáu bảng của migration `20261207040824_analytics_profiles`: `project_profile`, `building_profile`, `unit_profile` (khóa chính cũng là khóa ngoại tới `project`, `building`, `unit`, quan hệ 1-1), `elec_reading_sim` (duy nhất theo `(unit_id, period_id)`), `sim_anomaly_label`, `anomaly_flag_ticket` (khóa chính là `flag_id`: mỗi cờ một phiếu). Chỉ thêm bảng mới, không sửa bảng cũ; mọi hàng giả lập mang `data_origin`. Điện giả lập (`elec_reading_sim`) không đi qua `meter_reading`, không vào phí và công nợ (FR-ANL-04). Bốn view `v_analytics_*` (căn kèm hồ sơ, phải thu theo kỳ, cờ kèm phiếu, điện theo kỳ) là cửa sổ đọc của module, vì module không đọc bảng của module khác (§6A); view không vẽ trong DBML. Hai khóa cấu hình mới `ai.a3.vacant_m3`, `ai.a3.peer_ratio` (loại `technical`). Số liệu: 86 → **92 bảng**, 17 → **18 TableGroup**; hình v6 có thêm nhóm `analytics`. Parse `@dbml/core` 11.0.0 (bản `@dbml/parse` 11.0.0): tệp chính và `v6` OK. Hình `v3` và `v5` chưa sinh lại vì thiếu bảng `payment_claim` và các bảng mới hơn; sinh lại `v3` hiện lỗi cú pháp ở `payment_claim` (khóa ngoại nội tuyến tới `file_object`, script bỏ bảng này khỏi hình), ghi cho lần sửa sau.
+
 ## 16. Checkpoint
 
 - _Đã xong:_ lược đồ DBML 66 bảng/17 nhóm (parse OK), từ điển và quy tắc: hiệu lực cư trú, cấu hình, sổ cái chỉ-thêm + bút toán đảo, tách phát lại kỹ thuật/trùng nghiệp vụ (FR-PAY-06), đồng thời QR/tiện ích/ghi thu/outbox, vai trò DB, PII theo cột, chỉ mục, sao lưu/nhập bù, ma trận FR→bảng, lựa chọn ORM/migration (PROPOSAL, UNKNOWN nêu rõ).

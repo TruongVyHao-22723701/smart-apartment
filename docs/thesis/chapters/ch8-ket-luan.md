@@ -19,6 +19,8 @@ Về thiết kế và hiện thực, hệ thống gồm một ứng dụng máy 
 
 Về công nghệ, đề tài dùng mã QR cho ra vào và kiểm tra thiết bị, cùng mã VietQR có đối soát tự động ở chế độ giả lập. Ba chức năng AI và chức năng đọc chỉ số từ ảnh đều chạy cục bộ, có phương án làm tay và chịu một công tắc dừng chung. Trên dữ liệu tổng hợp, gợi ý phân loại và cảnh báo chỉ số nước có độ phủ cao hơn phương pháp đối chứng, còn hỏi đáp nội quy thì chưa.
 
+Về phân tích dữ liệu, nhóm xây bộ sinh dữ liệu giả lập tất định cho 120 căn trong 24 kỳ có nhãn bất thường, các phép so sánh tiêu thụ theo kỳ và theo nhóm căn tương tự, bảng điều khiển theo vai trò và màn hình điện nước cho cư dân. Trên nhãn chèn, luật phát hiện đạt độ chính xác 0,676 và độ phủ theo sự kiện 0,87, so với 0,094 và 0,13 của baseline [@ref:notebook-phan-tich].
+
 Về kết quả kiểm tra được, vòng nghiệp vụ từ ghi chỉ số nước đến báo cáo công nợ chạy trọn trong kiểm thử tự động. Mọi yêu cầu chức năng trong phạm vi đều có ca kiểm thử, dù chỉ một phần được kiểm đủ mọi vế. Hệ thống đã được triển khai trên hai môi trường trực tuyến có quy trình phát hành, sao lưu theo lịch và khôi phục thử.
 
 ## Những việc chưa làm được
@@ -37,6 +39,8 @@ Về pháp lý, nhóm chưa đối chiếu toàn văn và hiệu lực của cá
 
 Về dữ liệu và đánh giá, toàn bộ cư dân, căn hộ và giao dịch là dữ liệu tổng hợp của hai tòa. Dữ liệu huấn luyện và dữ liệu đo AI do nhóm tự soạn hoặc tự sinh, cỡ mẫu nhỏ. Các số đo vì vậy chỉ cho phép so sánh trong điều kiện thử, còn hiệu quả với dữ liệu thật chưa được biết.
 
+Về phân tích dữ liệu, mọi số đo đến từ dữ liệu giả lập do nhóm tự sinh với tham số giả định, chỉ có 23 sự kiện bất thường và nhiễu được chặn ở 8%. Kết quả chứng minh luật và mô hình chạy đúng thiết kế, chưa chứng minh chúng đúng với tòa nhà thật. Điện chỉ là mô phỏng, giả định căn hộ trả điện trực tiếp cho công ty điện lực, và chưa đối chiếu với hóa đơn thật. Dự báo chưa vượt rõ cách lặp lại cùng kỳ năm trước ở mọi tòa.
+
 Về kỹ thuật, mọi thành phần chạy trên một máy chủ ảo không có máy dự phòng. Bản sao lưu nằm cùng máy chủ nếu người vận hành không chép ra ngoài, và dữ liệu phát sinh sau bản sao gần nhất, tối đa khoảng một ngày, có thể mất. Mã QR có thể bị chụp lại và không chứng minh người cầm mã là người được mời. Hệ thống cũng không điều khiển cửa, barrier hay thang máy.
 
 ## Hướng phát triển
@@ -46,6 +50,8 @@ Về kỹ thuật, mọi thành phần chạy trên một máy chủ ảo không
 Ưu tiên thứ hai là nghiệm thu những phần đã xây dựng trong điều kiện thật. Công việc gồm thử SePay ở chế độ thử nghiệm trước khi dùng tiền thật, quét mã và cài ứng dụng trên điện thoại Android và iPhone, bổ sung cách giải mã cho trình duyệt thiếu hỗ trợ, và chạy thử quay lui. Bản sao lưu cần được tự động chép sang nơi lưu trữ khác, và tài khoản đặc quyền nên có xác thực nhiều yếu tố.
 
 Ưu tiên thứ ba là hoàn thiện các chức năng còn dở. Nhóm cần bổ sung giao diện quản lý cấu trúc tòa nhà, sửa các lỗi hiển thị còn mở và viết thêm kiểm thử cho những vế yêu cầu chưa có bằng chứng. Với AI, các bước trước mắt là bỏ dấu khi lập chỉ mục hỏi đáp, cho cảnh báo chỉ số nước biết căn đang bỏ trống, chạy cảnh báo theo lịch và lưu gợi ý OCR để đo tỉ lệ người sửa.
+
+Ưu tiên tiếp theo là thay dữ liệu giả lập bằng số đo thật khi có ban quản lý đồng ý dùng thử: đối chiếu số điện với hóa đơn, hiệu chỉnh các tham số giả định, đo lại độ chính xác của luật và dự báo, rồi mới cân nhắc mô hình phức tạp hơn. Việc này cần xử lý dữ liệu cá nhân theo quy định trước khi thực hiện.
 
 Ưu tiên cuối là mở rộng khi nhu cầu đã được chứng minh, như tích hợp thiết bị IoT, hỗ trợ nhiều dự án hoặc mô hình AI bên ngoài chỉ nhận dữ liệu đã che. Mỗi hạng mục làm tăng chi phí hoặc rủi ro dữ liệu nên cần được đánh giá riêng.
 

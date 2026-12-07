@@ -15,7 +15,10 @@ import {
 import { useSession } from '../auth/session';
 import { createSessionApi } from '../auth/session-api';
 import { RunPanel } from './RunPanel';
-import { RULE_TEXT as ANALYTICS_RULE_TEXT, fmt1, longPeriod } from '../analytics/format';
+import { RULE_TEXT, longPeriod } from '../analytics/format';
+import { anomalyTableHelp } from '../analytics/help';
+import { describeRow } from '../analytics/insights';
+import { DataNotice, Explainer } from '../analytics/shared';
 import { useLinkedTickets } from './useLinkedTickets';
 
 type Api = ReturnType<typeof createSessionApi>;
@@ -23,12 +26,8 @@ type Flag = components['schemas']['AnomalyFlagDto'];
 type Conclusion = components['schemas']['CloseFlagDto']['conclusion'];
 
 const DETAIL_ROLES = ['BQL_HEAD', 'ACCOUNTANT', 'TECH'];
-const RULE_LABEL: Record<string, string> = {
-  zero_streak: 'Bằng 0 nhiều kỳ liền',
-  jump: 'Tăng đột biến',
-  zscore: 'Lệch xa mức thường dùng',
-  master_loss: 'Chênh đồng hồ tổng và các căn',
-};
+/** The same plain sentences as the analytics screens, so a rule is never named two ways. */
+const RULE_LABEL: Record<string, string> = RULE_TEXT;
 const CONCLUSION_LABEL: Record<Conclusion, string> = {
   confirmed: 'Đúng là bất thường',
   false_alarm: 'Cảnh báo sai',
@@ -40,13 +39,15 @@ const number = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 3 });
 function evidence(params: Flag['params_snapshot']): string {
   const p = params as Record<string, unknown>;
   const parts: string[] = [];
-  if (typeof p.period_code === 'string') parts.push(`Kỳ ${p.period_code}`);
+  if (typeof p.period_code === 'string') parts.push(`Tháng ${longPeriod(p.period_code)}`);
   if (typeof p.consumption_m3_x1000 === 'number')
     parts.push(`tiêu thụ ${number.format(p.consumption_m3_x1000 / 1000)} m³`);
   if (typeof p.master_m3_x1000 === 'number')
     parts.push(`đồng hồ tổng ${number.format(p.master_m3_x1000 / 1000)} m³`);
-  if (typeof p.loss_pct === 'number') parts.push(`chênh ${number.format(p.loss_pct)}%`);
-  if (typeof p.history_periods === 'number') parts.push(`lịch sử ${p.history_periods} kỳ`);
+  if (typeof p.loss_pct === 'number')
+    parts.push(`đồng hồ tổng lệch ${number.format(p.loss_pct)}% so với tổng các căn`);
+  if (typeof p.history_periods === 'number')
+    parts.push(`dựa trên ${p.history_periods} tháng trước`);
   return parts.join(' · ');
 }
 
@@ -142,8 +143,14 @@ export function AnomalyPage() {
         </Link>
         <h1 className="mt-2 text-4xl">Cảnh báo bất thường nước</h1>
         <p className="text-muted">
-          Mỗi cảnh báo chỉ có nghĩa “Cần kiểm tra”, không phải kết luận rò rỉ hay gian lận.
+          Mỗi cảnh báo chỉ có nghĩa “Cần kiểm tra”, không phải kết luận rò rỉ hay gian lận. Kỹ thuật
+          kiểm tra tại chỗ rồi ghi kết quả “đúng” hoặc “cảnh báo sai”, để biết hệ thống phát hiện
+          đúng đến đâu.
         </p>
+        <div className="mt-2">
+          <DataNotice />
+        </div>
+        <Explainer explain={anomalyTableHelp()} label="Cảnh báo này là gì?" />
       </header>
       {!list && !run && <p role="alert">Bạn không có quyền xem khu vực này.</p>}
       {run && <RunPanel key={`run-${user?.id}`} api={api} />}
@@ -272,7 +279,7 @@ function Flags({ api, technician }: { api: Api; technician: boolean }) {
                   },
                   {
                     key: 'evidence',
-                    header: 'Số liệu',
+                    header: 'Số đo được',
                     render: (f: Flag) => evidence(f.params_snapshot),
                   },
                 ]
@@ -338,7 +345,7 @@ function Flags({ api, technician }: { api: Api; technician: boolean }) {
             Gợi ý kiểm tra
           </h2>
           <p className="text-muted">
-            Dấu hiệu tham khảo chưa thành cảnh báo: không có nút đóng và không lưu kết luận.
+            Dấu hiệu tham khảo, chưa thành cảnh báo: không có nút đóng và không lưu kết luận.
           </p>
           <DataTable<(typeof suggestions)[number]>
             caption="Gợi ý kiểm tra"
@@ -348,23 +355,17 @@ function Flags({ api, technician }: { api: Api; technician: boolean }) {
               { key: 'unit', header: 'Căn', render: (r) => r.unit_code ?? 'Cả tòa' },
               {
                 key: 'rule',
-                header: 'Dấu hiệu',
+                header: 'Vì sao nên kiểm tra',
                 render: (r) => (
-                  <StatusBadge tone="neutral">
-                    Gợi ý · {ANALYTICS_RULE_TEXT[r.rule] ?? r.rule}
-                  </StatusBadge>
+                  <StatusBadge tone="neutral">Gợi ý · {RULE_TEXT[r.rule] ?? r.rule}</StatusBadge>
                 ),
               },
               {
                 key: 'val',
-                header: 'Số liệu',
-                render: (r) =>
-                  [r.value, r.reference]
-                    .map((v) => (typeof v === 'number' ? fmt1(v) : v))
-                    .filter((v) => v != null && v !== '')
-                    .join(' so với ') || '—',
+                header: 'Số đo được',
+                render: (r) => describeRow(r) || '—',
               },
-              { key: 'period', header: 'Kỳ', render: (r) => longPeriod(r.period_code) },
+              { key: 'period', header: 'Tháng', render: (r) => longPeriod(r.period_code) },
             ]}
           />
         </section>
@@ -385,8 +386,8 @@ function Flags({ api, technician }: { api: Api; technician: boolean }) {
             }}
           >
             <p>
-              {RULE_LABEL[closing.flag.rule_code]} · {names.building(closing.flag.building_id)} ·{' '}
-              {names.unit(closing.flag.unit_id)}
+              {RULE_LABEL[closing.flag.rule_code] ?? closing.flag.rule_code} ·{' '}
+              {names.building(closing.flag.building_id)} · {names.unit(closing.flag.unit_id)}
             </p>
             <SelectField
               label="Kết luận sau kiểm tra"

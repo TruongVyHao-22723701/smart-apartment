@@ -16,20 +16,26 @@ test('DEMO-AN analytics overview, flagged flat and resident usage', async ({ bro
     await openMenu(bql, 'Tổng quan vận hành');
     await expect(bql.getByRole('heading', { name: 'Tổng quan vận hành', level: 1 })).toBeVisible();
     await expect(bql.getByText('Dữ liệu giả lập').first()).toBeVisible();
-    await bql.getByLabel('Kỳ', { exact: true }).selectOption('2026-11');
-    const cards = bql.getByRole('list', { name: 'Bảy chỉ số chính' }).getByRole('listitem');
+    await bql.getByLabel('Tháng xem số liệu').selectOption('2026-11');
+    const cards = bql.getByRole('list', { name: 'Bảy số liệu chính' }).getByRole('listitem');
     await expect(cards).toHaveCount(7);
     await expect(cards.filter({ hasText: /[▲▼→]/ }).first()).toBeVisible();
+    // Plain words: each card says what to compare with, and the page opens with the sentences to notice.
+    await expect(cards.first()).toContainText(/so với|Chưa có lịch sử/);
+    const notice = bql.getByRole('region', { name: 'Điều đáng chú ý tháng này' });
+    await expect(notice).toContainText('A-0101');
+    await expect(notice.getByRole('link', { name: 'Xem căn' }).first()).toBeVisible();
+    await expect(cards.first().getByText('Số liệu này là gì?')).toBeVisible();
 
     // ---- AC-05: the real flag of A-0101 is in the anomaly table, a suggestion is marked as such -----
     const table = bql.getByRole('region', { name: 'Căn và tòa cần kiểm tra' });
-    await expect(table.getByRole('row', { name: /A-0101/ }).first()).toContainText('Cờ');
+    await expect(table.getByRole('row', { name: /A-0101/ }).first()).toContainText('Cảnh báo');
 
     // ---- the heatmap cell of the flat opens its detail -----------------------------------------------
     await bql.getByRole('button', { name: /^A-0101: .*cảnh báo$/ }).click();
     await expect(bql).toHaveURL(/\/analytics\/units\/\d+/);
     await expect(bql.getByRole('heading', { name: 'Căn A-0101', level: 1 })).toBeVisible();
-    await expect(bql.getByRole('img', { name: /^Nước căn A-0101, \d+ kỳ/ })).toBeVisible();
+    await expect(bql.getByRole('img', { name: /^Nước căn A-0101, \d+ tháng/ })).toBeVisible();
 
     // ---- AC-13: the resident of A-0101 sees the figure, both comparisons, the badge and the sentence -
     const resident = await c.as('cudan');
@@ -38,7 +44,7 @@ test('DEMO-AN analytics overview, flagged flat and resident usage', async ({ bro
       resident.getByRole('heading', { name: /Điện nước của tôi · A-0101/ }),
     ).toBeVisible();
     await expect(resident.getByText('Dữ liệu giả lập').first()).toBeVisible();
-    await expect(resident.getByText(/so với cùng kỳ/)).toBeVisible();
+    await expect(resident.getByText(/so với cùng tháng năm ngoái/).first()).toBeVisible();
     await expect(resident.locator('li[aria-current="true"]')).toContainText('Cao');
     await expect(resident.getByText(/kiểm tra rò rỉ/i).first()).toBeVisible();
     expect(c.problems).toEqual([]);

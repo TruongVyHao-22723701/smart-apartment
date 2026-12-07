@@ -128,6 +128,7 @@ Phê duyệt, nhật ký thao tác, đề nghị đổi danh mục, hàng đợi
 | Module ntf | announcement, notice_delivery, push_subscription, push_message, staff_alert | FR-NTF-01…08; UC-38, UC-39 | `apps/api/src/modules/ntf` |
 | Module amn | amenity, amenity_rule, amenity_booking, amenity_slot_load | FR-AMN-01…09; UC-40…UC-42 | `apps/api/src/modules/amn` |
 | Module ai | kb_document, kb_document_version, ai_suggestion, anomaly_flag, ai_control_event, ai_usage_log | FR-AI-01…15; UC-43…UC-46 | `apps/api/src/modules/ai` |
+| Module analytics (CR-012) | project_profile, building_profile, unit_profile, elec_reading_sim, sim_anomaly_label, anomaly_flag_ticket | FR-ANL-01…06; UC-51, UC-52 | `apps/api/src/modules/analytics` |
 | Module auth | user_account, role, role_assignment, auth_session, login_attempt | FR-AUTH-01…07, NFR-01; UC-09, UC-10 | `apps/api/src/auth` |
 | Module platform | approval_request, audit_log, master_data_change, job_queue, idempotency_key, file_object, attachment | FR-AUD-01…07; UC-49, UC-50 | `apps/api/src/platform`, `apps/api/src/files` |
 
