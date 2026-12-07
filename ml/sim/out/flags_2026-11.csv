@@ -1,0 +1,6 @@
+subject,rule,detail,expected
+A-0101,zscore,,yes
+A-0902,zero_streak,,yes
+B-0703,jump,,yes
+B-0805,jump,,yes
+building A,master_loss,23.27,yes

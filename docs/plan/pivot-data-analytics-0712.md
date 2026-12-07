@@ -61,7 +61,7 @@ Bảng "đoạn code Kaggle → dùng ở đâu": spec §1.9. Câu nói ngắn k
 | C7 | B-0805 (căn trống dùng 6–8 m³) → luật kỳ vọng `zscore` | `rules.ts` dòng 59–61: `jump` xét trước và thắng. Căn trống có trung bình ≈ 0,15 m³, nên 6 m³ ≥ 3 × 0,15 → **`jump`** | Luật kỳ vọng của B-0805 là `jump` (cờ thật) cộng gợi ý `vacant_usage`. Sửa AC-05 tương ứng |
 | C8 | Chèn thêm ngẫu nhiên 2% căn-kỳ, rò rỉ "kéo dài" | Rò rỉ không kết thúc sẽ kéo tới kỳ demo và làm phình trung bình/độ lệch của cửa sổ 12 kỳ | Bất thường ngẫu nhiên **chỉ ở kỳ ≤ 2026-08**, mỗi cái kéo dài 1–3 kỳ rồi hết. Kỳ 2026-09 → 2026-11 chỉ có 6 nhãn demo, để bảng bất thường kỳ demo đúng như kịch bản |
 | C9 | Nhập sai chỉ số: "c ≈ ×10" | `consumption_m3_x1000 >= 0` (`mtr_metering.sql` dòng 58). Chỉ số thừa một chữ số ở giữa chuỗi sẽ làm kỳ sau âm | Chỉ chèn lỗi nhập ở **kỳ cuối** (2026-11), dưới dạng tiêu thụ ×10. Trong notebook ghi rõ đây là cách đơn giản hóa |
-| C10 | Địa chỉ 2 cấp: SOURCE CLAIM | Luật Tổ chức chính quyền địa phương số 72/2025/QH15, đăng Công báo số 807–808 ngày 24/6/2025: hai cấp là tỉnh/thành phố trực thuộc trung ương và xã/phường/đặc khu; vận hành từ 01/7/2025 | Giữ 2 cấp `province`, `ward`. Vẫn là **SOURCE CLAIM** cho tới khi nhóm mở bản trên vbpl.vn và ghi ngày kiểm vào báo cáo (nguồn: datafiles.chinhphu.vn, bản Công báo; luatvietnam là nguồn phụ) |
+| C10 | Địa chỉ 2 cấp: **FACT (đã kiểm vbpl.vn 07/12/2026)** | Luật Tổ chức chính quyền địa phương số 72/2025/QH15, ban hành và có hiệu lực 16/06/2025 (vbpl.vn ghi trạng thái "Hết hiệu lực một phần"; Điều 1 vẫn là bản đang hiển thị). Điều 1 khoản 1: đơn vị hành chính tổ chức thành 02 cấp, a) tỉnh, thành phố trực thuộc trung ương; b) xã, phường, đặc khu trực thuộc cấp tỉnh. Nguồn: https://vbpl.vn/van-ban/chi-tiet/luat-to-chuc-chinh-quyen-dia-phuong-so-72-2025-qh15--178340 | Giữ 2 cấp `province`, `ward`. Báo cáo trích Điều 1 khoản 1 kèm ngày kiểm 07/12/2026 |
 | C11 | Mẫu và ví dụ dùng căn A-1204, A-0912, B-1407, A-1210 | Các căn này không có (tối đa tầng 10, số 06) | Đổi mã theo bảng C.3 |
 
 ### C.2 Mô hình sinh (giữ nguyên spec, ghi lại phần chốt)
@@ -262,5 +262,5 @@ Phân vai người: **thành viên giữ VPS** (duyệt PR, deploy, kiểm prod)
 ## Checkpoint
 - **Xong:** gap analysis, sửa 11 điểm spec lệch code thật (§C.1) và 8 điểm dashboard (§E.1), cắt phạm vi, danh sách lỗi demo, kịch bản, kế hoạch trong ngày.
 - **Quyết định:** D-186 (3 câu ưu tiên cao của review-spec: migration chỉ thêm bảng mới, SVG tự viết, giữ ngưỡng `ai.a3.*`). Mọi đề xuất khác là PROPOSAL.
-- **Còn mở:** 8 câu §K; prod chạy bản nào tối 06/12 (§B mục 2); kiểm Luật 72/2025/QH15 trên vbpl.vn (§C.1 C10).
+- **Còn mở:** 8 câu §K; prod chạy bản nào tối 06/12 (§B mục 2). Luật 72/2025/QH15 đã kiểm trên vbpl.vn 07/12/2026 (§C.1 C10).
 - **Tiếp:** nhóm trả lời §K → mở 4 phiên theo §J.
