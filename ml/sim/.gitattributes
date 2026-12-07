@@ -1,0 +1,4 @@
+# CSV/JSON/notebook are compared byte for byte by SHA256SUMS: LF on every platform.
+* text=auto eol=lf
+*.csv text eol=lf
+SHA256SUMS text eol=lf
