@@ -39,7 +39,7 @@ test('DEMO-AN analytics overview, flagged flat and resident usage', async ({ bro
     ).toBeVisible();
     await expect(resident.getByText('Dữ liệu giả lập').first()).toBeVisible();
     await expect(resident.getByText(/so với cùng kỳ/)).toBeVisible();
-    await expect(resident.getByRole('listitem', { current: true })).toContainText('Cao');
+    await expect(resident.locator('li[aria-current="true"]')).toContainText('Cao');
     await expect(resident.getByText(/kiểm tra rò rỉ/i).first()).toBeVisible();
     expect(c.problems).toEqual([]);
   } finally {
