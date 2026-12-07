@@ -16,6 +16,7 @@ import { AiTriageModule } from './modules/ai/triage';
 import { EmbeddingModule } from './modules/ai/embedding';
 import { AiAssistantModule, LlmModule } from './modules/ai/assistant';
 import { KbModule } from './modules/ai/kb';
+import { AnalyticsModule } from './modules/analytics';
 import { FeeModule } from './modules/fee';
 import { MtrModule } from './modules/mtr';
 import { PayModule } from './modules/pay';
@@ -110,6 +111,7 @@ export class AppModule {
         WaterForecastModule.register(auth, aiControl, aiGateway, cfg, mtr, space),
         WaterLeakCheckModule.register(auth, aiControl, aiGateway, cfg, mtr, tkt, space),
         LlmModule,
+        AnalyticsModule.register(auth, aiControl, aiGateway, cfg, mtr, tkt, space),
       ],
       controllers: [HealthController, RetentionController],
     };

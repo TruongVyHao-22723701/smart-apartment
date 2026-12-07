@@ -4039,6 +4039,125 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/analytics/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Thẻ KPI tổng quan của tòa/kỳ (chỉ kỳ đã khóa chỉ số) */
+        get: operations["AnalyticsController_overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/analytics/building-series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chuỗi tổng tòa tối đa 24 kỳ kèm cùng kỳ năm trước, trung bình 6 kỳ và dự báo kỳ tới */
+        get: operations["AnalyticsController_series"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/analytics/heatmap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bản đồ nhiệt các căn: U4 (so trung bình 6 kỳ) hoặc U5 (so căn tương tự) */
+        get: operations["AnalyticsController_heatmap"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/analytics/units/{unit_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chi tiết một căn: hồ sơ, chuỗi, U2…U6, cờ và gợi ý */
+        get: operations["AnalyticsController_unit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/analytics/anomalies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cờ A3 thật kèm gợi ý (căn trống dùng nước, lệch nhóm tương tự, dự báo) */
+        get: operations["AnalyticsController_anomalies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/analytics/anomalies/{flag_id}/ticket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tạo phiếu kiểm tra từ một cờ mở; cờ đã có phiếu thì trả phiếu cũ */
+        post: operations["AnalyticsController_ticket"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Điện nước của căn tôi: so kỳ trước, cùng kỳ, nhóm tương tự và phí kỳ này */
+        get: operations["AnalyticsController_mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/jobs/{id}": {
         parameters: {
             query?: never;
@@ -7718,6 +7837,250 @@ export interface components {
             ticket_id: string;
             /** @description false: căn đã có phiếu kiểm tra rò rỉ đang mở, trả lại phiếu đó */
             created: boolean;
+        };
+        DebtBucketDto: {
+            /**
+             * @description Số ngày quá hạn; nợ chưa đến hạn chỉ nằm trong tổng
+             * @enum {string}
+             */
+            bucket: "0-30" | "31-60" | "61-90" | "90+";
+            vnd: number;
+        };
+        LossPointDto: {
+            period_code: string;
+            /** @description Đồng hồ tổng, m³ */
+            master_m3: number | null;
+            /** @description Tổng các đồng hồ căn, m³ */
+            units_m3: number | null;
+            loss_pct: number | null;
+        };
+        OverviewDto: {
+            /** @description null khi xem nhiều tòa */
+            building_id: string | null;
+            period_code: string;
+            /** @description Kỳ đã khóa, cũ đến mới */
+            periods: string[];
+            /** @description false: chỉ kỳ đã khóa chỉ số được trả (kỳ chưa khóa trả 422) */
+            is_provisional: boolean;
+            /** @example Dữ liệu giả lập */
+            data_label: string;
+            occupancy_pct: number | null;
+            /** @description Chưa có lịch sử lấp đầy: luôn null */
+            occupancy_delta_pt: number | null;
+            /** @description Chỉ khi có quyền xem báo cáo */
+            collection_pct: number | null;
+            /** @description Điểm phần trăm so với kỳ trước */
+            collection_delta_pt: number | null;
+            /** @description Chỉ khi có quyền xem báo cáo */
+            debt_total_vnd: number | null;
+            debt_aging: components["schemas"]["DebtBucketDto"][] | null;
+            /** @description Chỉ khi có quyền xem báo cáo */
+            tickets_overdue: number | null;
+            /** @description Chưa có lịch sử phiếu: luôn null */
+            tickets_overdue_delta: number | null;
+            water_m3: number | null;
+            water_mom_pct: number | null;
+            water_yoy_pct: number | null;
+            elec_kwh: number | null;
+            elec_mom_pct: number | null;
+            /** @description Thất thoát tổng–nhánh (%), null khi thiếu chỉ số */
+            loss_pct: number | null;
+            flags_open: number;
+            /** @description 12 kỳ gần nhất theo khóa: water, elec, loss, occupancy, collection */
+            sparkline: {
+                [key: string]: (number | null)[];
+            };
+            /** @description 12 kỳ đồng hồ tổng so với tổng đồng hồ căn (U7) */
+            loss_series: components["schemas"]["LossPointDto"][];
+        };
+        SeriesPointDto: {
+            period_code: string;
+            total: number | null;
+            same_period_last_year: number | null;
+            mean6: number | null;
+            sd6: number | null;
+        };
+        ForecastNextDto: {
+            period_code: string;
+            value: number;
+            low: number | null;
+            high: number | null;
+        };
+        BuildingSeriesDto: {
+            /** @description null khi xem nhiều tòa */
+            building_id: string | null;
+            /** @enum {string} */
+            utility: "water" | "elec";
+            /** @example m³ */
+            unit_label: string;
+            items: components["schemas"]["SeriesPointDto"][];
+            /** @description Dự báo kỳ tới của mô hình (tổng các căn); null khi dự báo tắt hoặc là điện */
+            forecast_next: components["schemas"]["ForecastNextDto"] | null;
+        };
+        HeatCellDto: {
+            unit_id: string;
+            unit_code: string;
+            floor: number;
+            /** @description Số căn trên tầng (cột của lưới) */
+            stack: number;
+            value: number | null;
+            /** @enum {string} */
+            band: "low" | "normal" | "high" | "flag" | "missing";
+        };
+        HeatmapDto: {
+            /** @description null khi xem nhiều tòa */
+            building_id: string | null;
+            period_code: string;
+            /** @enum {string} */
+            metric: "u4" | "u5";
+            /** @enum {string} */
+            utility: "water" | "elec";
+            items: components["schemas"]["HeatCellDto"][];
+        };
+        UnitProfileDto: {
+            unit_id: string;
+            unit_code: string;
+            building_id: string;
+            building_code: string;
+            floor: number;
+            area_m2: number | null;
+            occupancy_status: string;
+            unit_type: string | null;
+            bedrooms: number | null;
+            bathrooms: number | null;
+            orientation: string | null;
+            position: number | null;
+            corner: boolean | null;
+            view: string | null;
+            furnished: string | null;
+            parking_slots: number | null;
+            pets_allowed: boolean | null;
+            household_size: number | null;
+            tenure: string | null;
+            /** @description Giá thuê tham chiếu: công thức ASSUMPTION */
+            ref_rent_vnd: number | null;
+        };
+        UnitSeriesPointDto: {
+            period_code: string;
+            c: number | null;
+            same_period_last_year: number | null;
+            peer_median: number | null;
+            flagged: boolean;
+        };
+        UnitFlagDto: {
+            flag_id: string;
+            rule_code: string;
+            period_code: string;
+            /** @enum {string} */
+            status: "open" | "closed";
+            conclusion: string | null;
+            ticket_id: string | null;
+        };
+        UnitDetailDto: {
+            unit_id: string;
+            /** @enum {string} */
+            utility: "water" | "elec";
+            unit_label: string;
+            period_code: string;
+            profile: components["schemas"]["UnitProfileDto"];
+            series: components["schemas"]["UnitSeriesPointDto"][];
+            /** @description So kỳ trước, % */
+            u2: number | null;
+            /** @description So cùng kỳ năm trước, % */
+            u3: number | null;
+            /** @description So trung bình 6 kỳ, lần */
+            u4: number | null;
+            /** @description So trung vị nhóm tương tự, lần */
+            u5: number | null;
+            /** @enum {string|null} */
+            u5b: "low" | "mid" | "high" | null;
+            /** @description m³/người hoặc kWh/m² */
+            u6: number | null;
+            /** @description Nhóm tương tự bằng lời, ví dụ "2PN, 3–4 người" */
+            peer_group: string | null;
+            window_mean: number | null;
+            window_sd: number | null;
+            /** @description Điểm z so với 12 kỳ trước */
+            z: number | null;
+            flags: components["schemas"]["UnitFlagDto"][];
+            /** @description Gợi ý tính bởi API, không ghi cơ sở dữ liệu */
+            hints: string[];
+            /** @description Phiếu kiểm tra rò rỉ đang mở của căn */
+            open_ticket_id: string | null;
+        };
+        AnomalyRowDto: {
+            /**
+             * @description flag = cờ A3 thật; hint = gợi ý do API tính
+             * @enum {string}
+             */
+            kind: "flag" | "hint";
+            flag_id: string | null;
+            unit_id: string | null;
+            /** @description null với cờ cấp tòa */
+            unit_code: string | null;
+            building_id: string;
+            building_code: string;
+            /** @description zero_streak, jump, zscore, master_loss, vacant_usage, peer_outlier hoặc forecast_check */
+            rule: string;
+            period_code: string;
+            /** @enum {string|null} */
+            status: "open" | "closed" | null;
+            conclusion: string | null;
+            /** @description Số đo: m³, kWh, % hoặc lần tùy luật */
+            value: number | null;
+            /** @description Mức tham chiếu của luật (trung bình cửa sổ, ngưỡng...) */
+            reference: number | null;
+            ticket_id: string | null;
+            /** @example cần kiểm tra */
+            label: string;
+        };
+        AnomaliesDto: {
+            /** @description null khi xem nhiều tòa */
+            building_id: string | null;
+            period_code: string;
+            items: components["schemas"]["AnomalyRowDto"][];
+        };
+        FlagTicketDto: {
+            ticket_id: string;
+            /** @description false: cờ đã có phiếu, trả lại phiếu cũ */
+            created: boolean;
+        };
+        MyUsagePointDto: {
+            period_code: string;
+            c: number | null;
+            same_period_last_year: number | null;
+            /** @description Trung vị nhóm tương tự cùng kỳ */
+            peer_median: number | null;
+        };
+        FeeDueDto: {
+            period_code: string;
+            amount_vnd: number;
+            due_date: string;
+        };
+        MyUsageDto: {
+            /** @enum {string} */
+            utility: "water" | "elec";
+            unit_label: string;
+            unit_id: string;
+            unit_code: string;
+            period_code: string;
+            /** @description false: chỉ kỳ đã khóa chỉ số được trả */
+            is_provisional: boolean;
+            /** @example Dữ liệu giả lập */
+            data_label: string;
+            c: number | null;
+            /** @description Nhóm tương tự bằng lời, ví dụ "2PN, 3–4 người" */
+            peer_group: string | null;
+            series: components["schemas"]["MyUsagePointDto"][];
+            u2: number | null;
+            u3: number | null;
+            u5: number | null;
+            /** @enum {string|null} */
+            u5b: "low" | "mid" | "high" | null;
+            u6: number | null;
+            /** @description Câu giải thích theo mẫu cố định (không dùng LLM) */
+            explanation: string;
+            fee_due: components["schemas"]["FeeDueDto"] | null;
         };
         JobChildrenDto: {
             total: number;
@@ -24518,6 +24881,502 @@ export interface operations {
             };
             /** @description Lỗi (application/problem+json, api-contract §3) */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    AnalyticsController_overview: {
+        parameters: {
+            query?: {
+                /** @description Một tòa trong phạm vi được xem; bỏ trống = mọi tòa được xem */
+                building_id?: string;
+                /** @description YYYY-MM đã khóa chỉ số; mặc định kỳ khóa mới nhất */
+                period_code?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverviewDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    AnalyticsController_series: {
+        parameters: {
+            query?: {
+                /** @description Một tòa trong phạm vi được xem; bỏ trống = mọi tòa được xem */
+                building_id?: string;
+                /** @description YYYY-MM đã khóa chỉ số; mặc định kỳ khóa mới nhất */
+                period_code?: string;
+                utility?: "water" | "elec";
+                periods?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuildingSeriesDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    AnalyticsController_heatmap: {
+        parameters: {
+            query?: {
+                /** @description Một tòa trong phạm vi được xem; bỏ trống = mọi tòa được xem */
+                building_id?: string;
+                /** @description YYYY-MM đã khóa chỉ số; mặc định kỳ khóa mới nhất */
+                period_code?: string;
+                utility?: "water" | "elec";
+                metric?: "u4" | "u5";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeatmapDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    AnalyticsController_unit: {
+        parameters: {
+            query?: {
+                utility?: "water" | "elec";
+                periods?: number;
+            };
+            header?: never;
+            path: {
+                unit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnitDetailDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    AnalyticsController_anomalies: {
+        parameters: {
+            query?: {
+                /** @description Một tòa trong phạm vi được xem; bỏ trống = mọi tòa được xem */
+                building_id?: string;
+                /** @description YYYY-MM đã khóa chỉ số; mặc định kỳ khóa mới nhất */
+                period_code?: string;
+                status?: "open" | "closed";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnomaliesDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    AnalyticsController_ticket: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                flag_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlagTicketDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    AnalyticsController_mine: {
+        parameters: {
+            query?: {
+                utility?: "water" | "elec";
+                periods?: number;
+                /** @description Căn của chính mình (khi có nhiều căn); căn khác bị từ chối (403) */
+                unit_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyUsageDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Lỗi (application/problem+json, api-contract §3) */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

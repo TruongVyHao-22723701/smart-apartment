@@ -22,7 +22,8 @@ export function evaluatePoint(history, current, cfg = A3_DEFAULT) {
   const need = Math.max(1, cfg.zeroPeriods) - 1;
   if (x === 0) {
     const tail = history.slice(history.length - need);
-    if (tail.length === need && tail.every((p) => usable(p) && p.value === 0)) fired.push('zero_streak');
+    if (tail.length === need && tail.every((p) => usable(p) && p.value === 0))
+      fired.push('zero_streak');
   }
   const past = history.filter(usable).slice(-Math.max(1, cfg.windowPeriods));
   if (past.length < Math.max(2, cfg.minPeriods)) return fired;

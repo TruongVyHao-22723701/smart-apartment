@@ -14,7 +14,14 @@ import pg from 'pg';
 import { ACCOUNTS } from './data.mjs';
 import { checkConfirmation, checkDatabaseUrl } from './online-guard.mjs';
 import * as D from './demo-rich-data.mjs';
-import { a3FlagsFromSim, checkPeriods, conclusionFor, insertSimProfiles, insertSimWater, loadSim } from './sim.mjs';
+import {
+  a3FlagsFromSim,
+  checkPeriods,
+  conclusionFor,
+  insertSimProfiles,
+  insertSimWater,
+  loadSim,
+} from './sim.mjs';
 
 const sha256 = (s) => createHash('sha256').update(s, 'utf8').digest('hex');
 
@@ -268,7 +275,13 @@ export async function insertDemoRich(client) {
   const readingId = waterRes.readingId;
   bump('meter_reading', waterRes.readings);
   for (const [k, v] of Object.entries(
-    await insertSimProfiles(client, { sim, projectId: project.id, buildings, unitByCode, periodId }),
+    await insertSimProfiles(client, {
+      sim,
+      projectId: project.id,
+      buildings,
+      unitByCode,
+      periodId,
+    }),
   ))
     bump(k, v);
   // The flags A3 would raise on this history, period by period (db/seed/sim-a3.mjs mirrors rules.ts). Flags of

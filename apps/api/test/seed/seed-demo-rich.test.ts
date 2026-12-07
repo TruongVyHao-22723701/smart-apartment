@@ -9,7 +9,8 @@ import { seedDemoRich } from '../../../../db/seed/demo-rich.mjs';
 // The add-only rich demo seed (db/seed/demo-rich.mjs): pure data checks and refusals, no database.
 describe('demo-rich seed', () => {
   it('has 25 periods 2024-11 … 2026-11 (the first is the baseline) with the cutoff on the 25th', () => {
-    const periods: { code: string; cutoff: string; start: string; kind: string }[] = data.billingPeriods();
+    const periods: { code: string; cutoff: string; start: string; kind: string }[] =
+      data.billingPeriods();
     expect(periods).toHaveLength(25);
     expect(periods[0]?.code).toBe('2024-11');
     expect(periods[0]?.kind).toBe('first');

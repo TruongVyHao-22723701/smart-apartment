@@ -79,7 +79,15 @@ export function loadSim(dir = simDir()) {
   const sha = Object.fromEntries(
     SIM_FILES.map((f) => [
       f,
-      createHash('sha256').update(readFileSync(fileURLToPath(new URL(`${f}.csv`, `file:///${dir.replace(/\\/g, '/').replace(/\/?$/, '/')}`)))).digest('hex'),
+      createHash('sha256')
+        .update(
+          readFileSync(
+            fileURLToPath(
+              new URL(`${f}.csv`, `file:///${dir.replace(/\\/g, '/').replace(/\/?$/, '/')}`),
+            ),
+          ),
+        )
+        .digest('hex'),
     ]),
   );
   /** unit code → period → { value, cons }; master: building code → period → { value, cons } */
@@ -118,7 +126,10 @@ export function a3FlagsFromSim(sim, periods, unitsOfBuilding, cfg = A3_DEFAULT) 
     const series = periods.map((p, i) => ({
       code: p.code,
       irregular: i === 0, // period_kind 'first': a baseline, not judged
-      units: codes.map((c) => ({ unitCode: c, value: sim.unitWater.get(c)?.get(p.code)?.cons ?? null })),
+      units: codes.map((c) => ({
+        unitCode: c,
+        value: sim.unitWater.get(c)?.get(p.code)?.cons ?? null,
+      })),
       master: sim.masterWater.get(building)?.get(p.code)?.cons ?? null,
     }));
     for (const f of runA3(series, cfg)) out.push({ building, ...f });
@@ -168,7 +179,16 @@ export async function insertSimWater(client, ctx) {
     let prev = null;
     for (const [i, p] of periods.entries()) {
       const v = series.get(p.code);
-      prev = await insert(meter, p, i, unit.building_id, unit.id, v, prev, code[0] === 'A' ? who.techA : who.techB);
+      prev = await insert(
+        meter,
+        p,
+        i,
+        unit.building_id,
+        unit.id,
+        v,
+        prev,
+        code[0] === 'A' ? who.techA : who.techB,
+      );
       n++;
       readingId[`${code}|${p.code}`] = prev;
       if (v.cons !== null) cons[code][p.code] = v.cons;
@@ -179,7 +199,16 @@ export async function insertSimWater(client, ctx) {
     if (!meter) throw new Error(`Tòa ${bc} không có đồng hồ tổng`);
     let prev = null;
     for (const [i, p] of periods.entries()) {
-      prev = await insert(meter, p, i, buildings[bc], null, series.get(p.code), prev, bc === 'A' ? who.techA : who.techB);
+      prev = await insert(
+        meter,
+        p,
+        i,
+        buildings[bc],
+        null,
+        series.get(p.code),
+        prev,
+        bc === 'A' ? who.techA : who.techB,
+      );
       n++;
       readingId[`master:${bc}|${p.code}`] = prev;
     }
@@ -196,10 +225,20 @@ export async function insertSimProfiles(client, ctx) {
   await client.query(
     `INSERT INTO project_profile (project_id, code, province, ward, street_address, latitude, longitude, common_amenities)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (project_id) DO NOTHING`,
-    [projectId, pp.project_code, pp.province, pp.ward, pp.street_address, pp.latitude, pp.longitude, pp.common_amenities.split('|')],
+    [
+      projectId,
+      pp.project_code,
+      pp.province,
+      pp.ward,
+      pp.street_address,
+      pp.latitude,
+      pp.longitude,
+      pp.common_amenities.split('|'),
+    ],
   );
   for (const b of sim.raw.building_profile) {
-    if (!buildings[b.building_code]) throw new Error(`building_profile.csv: tòa ${b.building_code} không có trong seed`);
+    if (!buildings[b.building_code])
+      throw new Error(`building_profile.csv: tòa ${b.building_code} không có trong seed`);
     await client.query(
       `INSERT INTO building_profile (building_id, floors, handover_year) VALUES ($1,$2,$3) ON CONFLICT (building_id) DO NOTHING`,
       [buildings[b.building_code], int(b.floors), int(b.handover_year)],
@@ -240,12 +279,18 @@ export async function insertSimProfiles(client, ctx) {
   const el = sim.raw.elec_reading;
   const eu = el.map((r) => unitByCode[r.unit_code]);
   const bad = el.findIndex((r, i) => !eu[i] || !periodId[r.period_code]);
-  if (bad >= 0) throw new Error(`elec_reading.csv dòng ${bad + 2}: căn hoặc kỳ không có trong seed`);
+  if (bad >= 0)
+    throw new Error(`elec_reading.csv dòng ${bad + 2}: căn hoặc kỳ không có trong seed`);
   await client.query(
     `INSERT INTO elec_reading_sim (unit_id, building_id, period_id, kwh_x1000)
      SELECT * FROM unnest($1::bigint[], $2::bigint[], $3::bigint[], $4::bigint[])
      ON CONFLICT (unit_id, period_id) DO NOTHING`,
-    [eu.map((u) => u.id), eu.map((u) => u.building_id), el.map((r) => periodId[r.period_code]), el.map((r) => int(r.kwh_x1000))],
+    [
+      eu.map((u) => u.id),
+      eu.map((u) => u.building_id),
+      el.map((r) => periodId[r.period_code]),
+      el.map((r) => int(r.kwh_x1000)),
+    ],
   );
   counts.elec_reading_sim = el.length;
 
@@ -255,7 +300,15 @@ export async function insertSimProfiles(client, ctx) {
       await client.query(
         `INSERT INTO sim_anomaly_label (unit_id, building_id, period_from, period_to, kind, magnitude, expected_rule)
          VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-        [r.unit_code ? unitByCode[r.unit_code]?.id : null, buildings[r.building_code], r.period_from, r.period_to, r.kind, r.magnitude === '' ? null : r.magnitude, r.expected_rule],
+        [
+          r.unit_code ? unitByCode[r.unit_code]?.id : null,
+          buildings[r.building_code],
+          r.period_from,
+          r.period_to,
+          r.kind,
+          r.magnitude === '' ? null : r.magnitude,
+          r.expected_rule,
+        ],
       );
   counts.sim_anomaly_label = lb.length;
   return counts;
