@@ -6,6 +6,7 @@ import {
   Button,
   DataRegion,
   DataTable,
+  Dialog,
   LoadMore,
   ReasonDialog,
   SelectField,
@@ -104,8 +105,10 @@ function Vehicles({ roles, units }: { roles: string[]; units: string[] }) {
   const [busy, setBusy] = useState(false);
   const [revision, setRevision] = useState(0);
   const [refusing, setRefusing] = useState<Vehicle | null>(null);
+  const [registering, setRegistering] = useState(false);
   const reload = () => setRevision((n) => n + 1);
 
+  /** True when the work succeeded; a refusal stays on screen as `problem`. */
   const run = useCallback(async (label: string, work: () => Promise<unknown>) => {
     setBusy(true);
     setProblem(null);
@@ -114,8 +117,10 @@ function Vehicles({ roles, units }: { roles: string[]; units: string[] }) {
       await work();
       setMessage(label);
       setRevision((n) => n + 1);
+      return true;
     } catch (error) {
       setProblem(problemOf(error, 'POST'));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -194,19 +199,54 @@ function Vehicles({ roles, units }: { roles: string[]; units: string[] }) {
         <h1 className="mt-2 text-4xl">{lookup ? 'Tra cứu xe và thẻ' : 'Xe và thẻ'}</h1>
         {lookup && <p className="text-muted">Chỉ xem: không có chức năng sửa hoặc xóa.</p>}
       </header>
-      <ProblemNotice problem={problem} />
+      {/* While the form is open the refusal shows inside it, not behind it. */}
+      <ProblemNotice problem={registering ? null : problem} />
       {message && (
         <p role="status" className="rounded-control bg-accent-soft p-3 text-accent-strong">
           {message}
         </p>
       )}
 
-      {resident && <RegisterForm api={api} units={units} busy={busy} run={run} />}
+      {resident && (
+        <Dialog
+          open={registering}
+          title="Đăng ký xe"
+          busy={busy}
+          onClose={() => {
+            setProblem(null);
+            setRegistering(false);
+          }}
+        >
+          {registering && (
+            <>
+              <ProblemNotice problem={problem} />
+              <RegisterForm
+                api={api}
+                units={units}
+                busy={busy}
+                run={run}
+                onDone={() => setRegistering(false)}
+                onCancel={() => {
+                  setProblem(null);
+                  setRegistering(false);
+                }}
+              />
+            </>
+          )}
+        </Dialog>
+      )}
 
       <section aria-labelledby="list-h" className="space-y-4">
-        <h2 id="list-h" className="text-2xl">
-          {lookup ? 'Kết quả' : 'Danh sách xe'}
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="list-h" className="text-2xl">
+            {lookup ? 'Kết quả' : 'Danh sách xe'}
+          </h2>
+          {resident && (
+            <Button onClick={() => setRegistering(true)} disabled={registering}>
+              Đăng ký xe
+            </Button>
+          )}
+        </div>
         <form
           className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
           onSubmit={(e: FormEvent) => {
@@ -390,11 +430,15 @@ function RegisterForm({
   units,
   busy,
   run,
+  onDone,
+  onCancel,
 }: {
   api: Api;
   units: string[];
   busy: boolean;
-  run: (label: string, work: () => Promise<unknown>) => Promise<void>;
+  run: (label: string, work: () => Promise<unknown>) => Promise<boolean>;
+  onDone: () => void;
+  onCancel: () => void;
 }) {
   const [unit, setUnit] = useState(units[0] ?? '');
   const codes = useUnitCodes(api.client, units.length > 1 ? units : []);
@@ -404,86 +448,83 @@ function RegisterForm({
   const [color, setColor] = useState('');
   const [missing, setMissing] = useState(false);
   return (
-    <section aria-labelledby="reg-h" className="space-y-3">
-      <h2 id="reg-h" className="text-2xl">
-        Đăng ký xe
-      </h2>
-      <form
-        noValidate
-        className="grid gap-3 sm:grid-cols-2"
-        onSubmit={(e: FormEvent) => {
-          e.preventDefault();
-          if (!plate.trim() || !unit) {
-            setMissing(true);
-            return;
-          }
-          setMissing(false);
-          void run('Đã gửi đăng ký xe, chờ duyệt', async () => {
-            await api.client.POST('/vehicles', {
-              body: {
-                unit_id: unit,
-                vehicle_type: type,
-                plate_no: plate.trim(),
-                ...(brand.trim() ? { brand: brand.trim() } : {}),
-                ...(color.trim() ? { color: color.trim() } : {}),
-              },
-            });
-            setPlate('');
-            setBrand('');
-            setColor('');
+    <form
+      noValidate
+      className="grid gap-3 sm:grid-cols-2"
+      onSubmit={(e: FormEvent) => {
+        e.preventDefault();
+        if (!plate.trim() || !unit) {
+          setMissing(true);
+          return;
+        }
+        setMissing(false);
+        void run('Đã gửi đăng ký xe, chờ duyệt', async () => {
+          await api.client.POST('/vehicles', {
+            body: {
+              unit_id: unit,
+              vehicle_type: type,
+              plate_no: plate.trim(),
+              ...(brand.trim() ? { brand: brand.trim() } : {}),
+              ...(color.trim() ? { color: color.trim() } : {}),
+            },
           });
-        }}
-      >
-        {units.length > 1 && (
-          <SelectField label="Căn" value={unit} onChange={(e) => setUnit(e.target.value)}>
-            {units.map((u) => (
-              <option key={u} value={u}>
-                Căn {codes.get(u) ?? u}
-              </option>
-            ))}
-          </SelectField>
-        )}
-        <SelectField
-          label="Loại xe"
-          value={type}
-          onChange={(e) => setType(e.target.value as typeof type)}
-        >
-          {Object.entries(TYPE_LABEL).map(([k, v]) => (
-            <option key={k} value={k}>
-              {v}
+        }).then((ok) => {
+          if (ok) onDone();
+        });
+      }}
+    >
+      {units.length > 1 && (
+        <SelectField label="Căn" value={unit} onChange={(e) => setUnit(e.target.value)}>
+          {units.map((u) => (
+            <option key={u} value={u}>
+              Căn {codes.get(u) ?? u}
             </option>
           ))}
         </SelectField>
-        <TextField
-          label="Biển số"
-          value={plate}
-          required
-          onChange={(e) => setPlate(e.target.value)}
-          error={missing ? 'Vui lòng nhập biển số.' : undefined}
-        />
-        <SuggestField
-          label="Hãng xe (tùy chọn)"
-          value={brand}
-          maxLength={40}
-          onValueChange={setBrand}
-          suggestions={BRANDS[type] ?? []}
-          suggestionsLabel="Chọn nhanh"
-        />
-        <SuggestField
-          label="Màu xe (tùy chọn)"
-          value={color}
-          maxLength={30}
-          onValueChange={setColor}
-          suggestions={COLORS}
-          suggestionsLabel="Chọn nhanh"
-        />
-        <div className="flex items-end">
-          <Button type="submit" disabled={busy}>
-            Gửi đăng ký
-          </Button>
-        </div>
-      </form>
-    </section>
+      )}
+      <SelectField
+        label="Loại xe"
+        value={type}
+        onChange={(e) => setType(e.target.value as typeof type)}
+      >
+        {Object.entries(TYPE_LABEL).map(([k, v]) => (
+          <option key={k} value={k}>
+            {v}
+          </option>
+        ))}
+      </SelectField>
+      <TextField
+        label="Biển số"
+        value={plate}
+        required
+        onChange={(e) => setPlate(e.target.value)}
+        error={missing ? 'Vui lòng nhập biển số.' : undefined}
+      />
+      <SuggestField
+        label="Hãng xe (tùy chọn)"
+        value={brand}
+        maxLength={40}
+        onValueChange={setBrand}
+        suggestions={BRANDS[type] ?? []}
+        suggestionsLabel="Chọn nhanh"
+      />
+      <SuggestField
+        label="Màu xe (tùy chọn)"
+        value={color}
+        maxLength={30}
+        onValueChange={setColor}
+        suggestions={COLORS}
+        suggestionsLabel="Chọn nhanh"
+      />
+      <div className="flex flex-wrap items-end justify-end gap-3 sm:col-span-2">
+        <Button variant="secondary" disabled={busy} onClick={onCancel}>
+          Quay lại
+        </Button>
+        <Button type="submit" disabled={busy}>
+          Gửi đăng ký
+        </Button>
+      </div>
+    </form>
   );
 }
 
@@ -500,7 +541,7 @@ function Cards({
   decider: boolean;
   resident: boolean;
   busy: boolean;
-  run: (label: string, work: () => Promise<unknown>) => Promise<void>;
+  run: (label: string, work: () => Promise<unknown>) => Promise<boolean>;
 }) {
   const [cardNo, setCardNo] = useState('');
   const cards = vehicle.cards ?? [];

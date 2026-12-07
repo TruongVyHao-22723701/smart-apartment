@@ -8,6 +8,7 @@ import {
   DataTable,
   LoadMore,
   QuantityField,
+  Dialog,
   ReasonDialog,
   SelectField,
   StatusBadge,
@@ -99,6 +100,7 @@ function Passes({ roles, units }: { roles: string[]; units: string[] }) {
   const [revision, setRevision] = useState(0);
   const [shown, setShown] = useState<Created | null>(null);
   const [revoking, setRevoking] = useState<Pass | null>(null);
+  const [creating, setCreating] = useState(false);
   const reload = () => setRevision((n) => n + 1);
 
   useEffect(() => {
@@ -174,7 +176,8 @@ function Passes({ roles, units }: { roles: string[]; units: string[] }) {
               : 'Xem QR đã cấp và xử lý yêu cầu chuyển đồ, thi công. Chỉ người tạo hoặc Trưởng Ban quản lý được thu hồi QR.'}
         </p>
       </header>
-      <ProblemNotice problem={problem} />
+      {/* While the form is open a refusal shows inside it, not behind it. */}
+      <ProblemNotice problem={creating ? null : problem} />
       {message && (
         <p role="status" className="rounded-control bg-accent-soft p-3 text-accent-strong">
           {message}
@@ -187,24 +190,51 @@ function Passes({ roles, units }: { roles: string[]; units: string[] }) {
       )}
       {shown && <ShownPass pass={shown} onClose={() => setShown(null)} />}
       {resident && enabled && (
-        <CreateForm
-          api={api}
-          units={units}
-          history={items}
+        <Dialog
+          open={creating}
+          title="Tạo QR mới"
           busy={busy}
-          setBusy={setBusy}
-          setProblem={setProblem}
-          onCreated={(made) => {
-            setShown(made);
-            setMessage('');
-            reload();
+          onClose={() => {
+            setProblem(null);
+            setCreating(false);
           }}
-        />
+        >
+          {creating && (
+            <>
+              <ProblemNotice problem={problem} />
+              <CreateForm
+                api={api}
+                units={units}
+                history={items}
+                busy={busy}
+                setBusy={setBusy}
+                setProblem={setProblem}
+                onCancel={() => {
+                  setProblem(null);
+                  setCreating(false);
+                }}
+                onCreated={(made) => {
+                  setCreating(false);
+                  setShown(made);
+                  setMessage('');
+                  reload();
+                }}
+              />
+            </>
+          )}
+        </Dialog>
       )}
       <section aria-labelledby="pass-list-h" className="space-y-3">
-        <h2 id="pass-list-h" className="text-2xl">
-          {resident ? 'QR của căn' : 'QR trong tòa'}
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="pass-list-h" className="text-2xl">
+            {resident ? 'QR của căn' : 'QR trong tòa'}
+          </h2>
+          {resident && enabled && (
+            <Button onClick={() => setCreating(true)} disabled={creating}>
+              Tạo QR mới
+            </Button>
+          )}
+        </div>
         <DataRegion state={state}>
           <DataTable<Pass>
             caption="Danh sách QR"
@@ -273,7 +303,7 @@ function Passes({ roles, units }: { roles: string[]; units: string[] }) {
 
 function ShownPass({ pass, onClose }: { pass: Created; onClose: () => void }) {
   const heading = useRef<HTMLHeadingElement>(null);
-  // The block sits above the form the resident has just submitted: bring it into view and into focus.
+  // The form's dialog has just closed on success: bring the new code into view and into focus.
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
     const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -315,6 +345,7 @@ function CreateForm({
   setBusy,
   setProblem,
   onCreated,
+  onCancel,
 }: {
   api: ReturnType<typeof createSessionApi>;
   units: string[];
@@ -324,6 +355,7 @@ function CreateForm({
   setBusy: (b: boolean) => void;
   setProblem: (p: UiProblem | null) => void;
   onCreated: (made: Created) => void;
+  onCancel: () => void;
 }) {
   const [unit, setUnit] = useState(units[0] ?? '');
   const codes = useUnitCodes(api.client, units.length > 1 ? units : []);
@@ -410,96 +442,94 @@ function CreateForm({
   };
 
   return (
-    <section aria-labelledby="create-h" className="space-y-3">
-      <h2 id="create-h" className="text-2xl">
-        Tạo QR mới
-      </h2>
-      <form noValidate className="grid gap-3 sm:grid-cols-2" onSubmit={(e) => void submit(e)}>
-        {units.length > 1 && (
-          <SelectField label="Căn" value={unit} onChange={(e) => setUnit(e.target.value)}>
-            {units.map((u) => (
-              <option key={u} value={u}>
-                Căn {codes.get(u) ?? u}
-              </option>
-            ))}
-          </SelectField>
-        )}
-        <SelectField
-          label="Loại"
-          value={kind}
-          onChange={(e) => setKind(e.target.value as 'guest' | 'shipper')}
-        >
-          <option value="guest">Khách</option>
-          <option value="shipper">Shipper (một lượt)</option>
-        </SelectField>
-        <SelectField label="Cổng" value={gate} onChange={(e) => setGate(e.target.value)}>
-          <option value="">Mọi cổng của tòa</option>
-          {gates.map((g) => (
-            <option key={g.id} value={g.id}>
-              {g.name}
+    <form noValidate className="grid gap-3 sm:grid-cols-2" onSubmit={(e) => void submit(e)}>
+      {units.length > 1 && (
+        <SelectField label="Căn" value={unit} onChange={(e) => setUnit(e.target.value)}>
+          {units.map((u) => (
+            <option key={u} value={u}>
+              Căn {codes.get(u) ?? u}
             </option>
           ))}
         </SelectField>
-        <SuggestField
-          label="Tên khách (không bắt buộc)"
-          value={label}
-          onValueChange={setLabel}
-          suggestions={guests}
-          suggestionsLabel="Khách đã mời"
-          autoComplete="off"
-          hint="Dữ liệu cá nhân, chỉ Ban quản lý thấy khi cần."
-        />
-        <QuantityField
-          label="Số người đi cùng (không bắt buộc)"
-          min={1}
-          max={50}
-          presets={[1, 2, 3, 4]}
-          value={count}
-          onValueChange={setCount}
-        />
-        <SuggestField
-          label="Biển số xe khách (không bắt buộc)"
-          value={plate}
-          onValueChange={setPlate}
-          suggestions={plates}
-          suggestionsLabel="Biển số đã nhập"
-          autoCapitalize="characters"
-          autoComplete="off"
-          hint="Dữ liệu cá nhân, bảo vệ thấy khi quét để cho xe vào."
-        />
-        <SuggestField
-          label="Mục đích (không bắt buộc)"
-          value={purpose}
-          onValueChange={setPurpose}
-          suggestions={purposes}
-          suggestionsLabel="Chọn nhanh"
-          maxLength={120}
-          hint="Không ghi dữ liệu cá nhân."
-        />
-        <SelectField label="Hạn (giờ)" value={hours} onChange={(e) => setHours(e.target.value)}>
+      )}
+      <SelectField
+        label="Loại"
+        value={kind}
+        onChange={(e) => setKind(e.target.value as 'guest' | 'shipper')}
+      >
+        <option value="guest">Khách</option>
+        <option value="shipper">Shipper (một lượt)</option>
+      </SelectField>
+      <SelectField label="Cổng" value={gate} onChange={(e) => setGate(e.target.value)}>
+        <option value="">Mọi cổng của tòa</option>
+        {gates.map((g) => (
+          <option key={g.id} value={g.id}>
+            {g.name}
+          </option>
+        ))}
+      </SelectField>
+      <SuggestField
+        label="Tên khách (không bắt buộc)"
+        value={label}
+        onValueChange={setLabel}
+        suggestions={guests}
+        suggestionsLabel="Khách đã mời"
+        autoComplete="off"
+        hint="Dữ liệu cá nhân, chỉ Ban quản lý thấy khi cần."
+      />
+      <QuantityField
+        label="Số người đi cùng (không bắt buộc)"
+        min={1}
+        max={50}
+        presets={[1, 2, 3, 4]}
+        value={count}
+        onValueChange={setCount}
+      />
+      <SuggestField
+        label="Biển số xe khách (không bắt buộc)"
+        value={plate}
+        onValueChange={setPlate}
+        suggestions={plates}
+        suggestionsLabel="Biển số đã nhập"
+        autoCapitalize="characters"
+        autoComplete="off"
+        hint="Dữ liệu cá nhân, bảo vệ thấy khi quét để cho xe vào."
+      />
+      <SuggestField
+        label="Mục đích (không bắt buộc)"
+        value={purpose}
+        onValueChange={setPurpose}
+        suggestions={purposes}
+        suggestionsLabel="Chọn nhanh"
+        maxLength={120}
+        hint="Không ghi dữ liệu cá nhân."
+      />
+      <SelectField label="Hạn (giờ)" value={hours} onChange={(e) => setHours(e.target.value)}>
+        <option value="">Mặc định</option>
+        {HOURS.map((h) => (
+          <option key={h} value={String(h)}>
+            {h < 24 || h % 24 !== 0 ? `${h} giờ` : `${h} giờ (${h / 24} ngày)`}
+          </option>
+        ))}
+      </SelectField>
+      {kind === 'guest' && (
+        <SelectField label="Số lượt vào" value={uses} onChange={(e) => setUses(e.target.value)}>
           <option value="">Mặc định</option>
-          {HOURS.map((h) => (
-            <option key={h} value={String(h)}>
-              {h < 24 || h % 24 !== 0 ? `${h} giờ` : `${h} giờ (${h / 24} ngày)`}
+          {USES.map((u) => (
+            <option key={u} value={String(u)}>
+              {u} lượt
             </option>
           ))}
         </SelectField>
-        {kind === 'guest' && (
-          <SelectField label="Số lượt vào" value={uses} onChange={(e) => setUses(e.target.value)}>
-            <option value="">Mặc định</option>
-            {USES.map((u) => (
-              <option key={u} value={String(u)}>
-                {u} lượt
-              </option>
-            ))}
-          </SelectField>
-        )}
-        <div className="flex items-end">
-          <Button type="submit" disabled={busy}>
-            Tạo QR
-          </Button>
-        </div>
-      </form>
-    </section>
+      )}
+      <div className="flex flex-wrap items-end justify-end gap-3 sm:col-span-2">
+        <Button variant="secondary" disabled={busy} onClick={onCancel}>
+          Quay lại
+        </Button>
+        <Button type="submit" disabled={busy}>
+          Tạo QR
+        </Button>
+      </div>
+    </form>
   );
 }

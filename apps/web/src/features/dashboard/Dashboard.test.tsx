@@ -54,15 +54,49 @@ describe('role home page (D-171)', () => {
       'fetch',
       vi.fn(async (request: Request) => {
         const url = new URL(request.url);
-        if (url.pathname.endsWith('/reports/tickets'))
-          return json({ by_status: [{ key: 'new', count: 3 }], by_category: [] });
+        if (url.pathname.endsWith('/reports/debt-aging'))
+          return json({
+            total_vnd: 300000,
+            totals: { current: 100000, d1_30: 200000, d31_60: 0, d61_90: 0, d90_plus: 0 },
+            items: [],
+            next_cursor: null,
+          });
         return json({ items: [], next_cursor: null, unread_count: 0 });
       }),
     );
+    show('ACCOUNTANT');
+    const list = await screen.findByRole('list', { name: 'Công nợ theo tuổi nợ' });
+    expect(list.textContent).toContain('Chưa quá hạn');
+    expect(list.textContent).toContain('1–30 ngày');
+    cleanup();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        json({
+          total_vnd: 0,
+          totals: { current: 0, d1_30: 0, d31_60: 0, d61_90: 0, d90_plus: 0 },
+          items: [],
+          next_cursor: null,
+        }),
+      ),
+    );
+    show('ACCOUNTANT');
+    expect(await screen.findByText('Không còn khoản nợ nào.')).toBeTruthy();
+  });
+
+  it('sends the management head and the system admin to one overview instead of charts (UX-7)', () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json({ items: [], next_cursor: null, unread_count: 0 })),
+    );
+    expect(DASHBOARDS.SYSADMIN.charts).toHaveLength(0);
+    expect(DASHBOARDS.BQL_HEAD.charts).toHaveLength(0);
+    show('BQL_HEAD');
+    const link = screen.getByRole('link', { name: 'Xem Tổng quan vận hành →' });
+    expect(link.getAttribute('href')).toBe('/analytics');
+    cleanup();
     show('SYSADMIN');
-    const list = await screen.findByRole('list', { name: 'Phản ánh theo trạng thái' });
-    expect(list.textContent).toBe('Mới3');
-    expect(await screen.findByText('Tháng này chưa có phản ánh nào.')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /Tổng quan vận hành/ })).toBeNull();
   });
 
   it('takes the day in Vietnam time', () => {
