@@ -325,7 +325,7 @@ rõ "mô phỏng" (đang ghi) và chỉ hiện khi kỳ có dữ liệu.
 ### 4.6 Cách trình diễn dữ liệu "sống" khi bảo vệ
 
 | Cách | Làm gì | Công sức | Rủi ro | Khuyến nghị |
-|---|---|---|---|---|
+|---|---|---|---|---|---|
 | **P0. Thao tác thật trước mặt hội đồng** | (1) Thủ quỹ ghi thu cho một căn còn nợ → mở lại Tổng quan, tỷ lệ thu tăng, tổng nợ giảm. (2) Cư dân tạo phản ánh → CSKH "Phản ánh theo tháng" tăng 1. (3) Kỹ thuật đóng cảnh báo A-0101 → "Cảnh báo đang mở" giảm 1. Kèm câu nói: "bộ dữ liệu nền là giả lập, nhưng mọi số đều tính trực tiếp từ giao dịch" | 0 code; khoảng 1 giờ thêm vào kịch bản và diễn tập | Thấp | **Ngay** |
 | **P1. Nhãn độ mới của số liệu** | Đầu trang ghi "Số liệu mới nhất: tháng 11/2026 (đã khóa sổ)"; nếu kỳ đó cũ hơn tháng hiện tại theo `Clock` trên 2 tháng thì báo "Chưa có số liệu tháng mới, kiểm tra việc nhập chỉ số" | 2–3 giờ (API đã có `periods`, UI thêm 1 dòng) | Thấp | **Ngay** |
 | **P2. Script "sang tháng mới"** | Mở rộng `gen_ops.py` sinh kỳ 12/2026 cho 120 căn từ trạng thái cuối; loader chỉ chạy trên staging hoặc local (có chặn prod giống `online-guard.mjs`); khóa kỳ; chạy A3. Demo: chạy script → dashboard chuyển sang tháng 12 | 1–1,5 ngày, cộng diễn tập | Vừa: đụng dữ liệu staging, phải giữ các số đã dùng trong slide | **Nên**, chỉ trên staging |
@@ -337,27 +337,28 @@ rõ "mô phỏng" (đang ghi) và chỉ hiện khi kỳ có dữ liệu.
 
 ## 5. Danh sách việc đề xuất (ưu tiên, công sức)
 
-| Mã | Việc | Ưu tiên | Công sức | Phụ thuộc |
-|---|---|---|---|---|
-| UX-1 | `/analytics` BQL: 4 thẻ KPI chính, gộp "Điều đáng chú ý" với "Căn cần kiểm tra", bảng của cột chồng thu vào `<details>` (D1, T4–T6) | Ngay | 0,5 ngày | — |
-| UX-2 | Component `Tabs` trong `apps/web/src/ui` (tablist ARIA, phím mũi tên, cố định đầu trang, cuộn ngang trên điện thoại) + 3 tab `?tab=` cho `/analytics`; sửa `demo-analytics.spec.ts`, `analytics.test.tsx` | Ngay | 1 ngày | UX-1 |
-| UX-3 | Kế toán: KPI và biểu đồ tỷ lệ thu 12 tháng, bỏ danh sách tuổi nợ trong thẻ (D2, T1) | Ngay | 0,5 ngày | UX-1 |
-| DATA-1 | Nhãn độ mới số liệu (P1) | Ngay | 2–3 giờ | — |
-| DEMO-1 | Thêm P0 vào `docs/plan/kich-ban-demo-gvhd.md` Bước 6b | Ngay | 1 giờ | — |
-| UX-4 | Thất thoát dạng đường % có vạch 20% (thay cột chồng) | Nên | 0,5 ngày | UX-2 |
-| UX-5 | Thẻ số bấm được → `/debts`, `/tickets` có lọc sẵn | Nên | 0,5 ngày | — |
-| UX-6 | CSKH: phản ánh theo tòa và loại, quá hạn theo tòa (D3; mở rộng view) | Nên | 0,5–1 ngày | migration view |
-| UX-7 | Trang chủ: bỏ biểu đồ phản ánh của Quản trị hệ thống, BQL thay 3 biểu đồ bằng link "Tổng quan vận hành" (D5) | Nên | 2 giờ | — |
-| K1 | Dải điểm "m³ mỗi người của các căn giống mình" | Nên | 0,5 ngày | API thêm mảng giá trị nhóm |
-| K2 | Notebook thêm 5–6 biểu đồ EDA cho phụ lục và slide | Nên | 0,5 ngày | — |
-| DATA-2 | Tự chạy A3 khi khóa kỳ (P5) | Nên | 0,5 ngày | — |
-| DEMO-2 | Script "sang tháng mới" cho staging (P2) | Nên | 1–1,5 ngày | DATA-2 nên có trước |
-| UX-8 | Danh sách–chi tiết hai cột cho `IncidentPage`, `ResidencyPage`, `FeeBatchPage`, `MeterPage`, `AccountAdminPage` | Sau | 3–4 ngày | UX-2 |
-| UX-9 | Biểu mẫu ngắn của cư dân vào hộp thoại (xe, QR khách) | Sau | 1 ngày | — |
-| UX-10 | Gộp `/water-forecast` vào tab "Xu hướng" | Sau | 0,5 ngày | UX-2 |
-| DATA-3 | Số người ở lấy từ hồ sơ cư trú (P4) | Sau | 0,5–1 ngày | — |
-| DATA-4 | Seed theo ngày tương đối (P3) | Sau | 2–3 ngày | — |
-| DATA-5 | Huấn luyện lại dự báo theo quý qua PR | Sau | 1 ngày | — |
+| Mã | Việc | Ưu tiên | Công sức | Phụ thuộc | Phiên (D-190) |
+|---|---|---|---|---|---|
+| UX-1 | `/analytics` BQL: 4 thẻ KPI chính, gộp "Điều đáng chú ý" với "Căn cần kiểm tra", bảng của cột chồng thu vào `<details>` (D1, T4–T6) | Ngay | 0,5 ngày | — | xong #342 |
+| UX-2 | Component `Tabs` trong `apps/web/src/ui` (tablist ARIA, phím mũi tên, cố định đầu trang, cuộn ngang trên điện thoại) + 3 tab `?tab=` cho `/analytics`; sửa `demo-analytics.spec.ts`, `analytics.test.tsx` | Ngay | 1 ngày | UX-1 | analytics-web |
+| UX-3 | Kế toán: KPI và biểu đồ tỷ lệ thu 12 tháng, bỏ danh sách tuổi nợ trong thẻ (D2, T1) | Ngay | 0,5 ngày | UX-1 | analytics-web |
+| DATA-1 | Nhãn độ mới số liệu (P1) | Ngay | 2–3 giờ | — | xong #342 |
+| DEMO-1 | Thêm P0 vào `docs/plan/kich-ban-demo-gvhd.md` Bước 6b | Ngay | 1 giờ | — | xong #342 |
+| UX-4 | Thất thoát dạng đường % có vạch 20% (thay cột chồng) | Nên | 0,5 ngày | UX-2 | analytics-web |
+| UX-5 | Thẻ số bấm được → `/debts`, `/tickets` có lọc sẵn | Nên | 0,5 ngày | — | analytics-web |
+| UX-6 | CSKH: phản ánh theo tòa và loại, quá hạn theo tòa (D3; mở rộng view) | Nên | 0,5–1 ngày | migration view | analytics-api |
+| UX-7 | Trang chủ: bỏ biểu đồ phản ánh của Quản trị hệ thống, BQL thay 3 biểu đồ bằng link "Tổng quan vận hành" (D5) | Nên | 2 giờ | — | home-resident-ux |
+| K1 | Dải điểm "m³ mỗi người của các căn giống mình" | Nên | 0,5 ngày | API thêm mảng giá trị nhóm | analytics-api |
+| K2 | Notebook thêm 5–6 biểu đồ EDA cho phụ lục và slide | Nên | 0,5 ngày | — | live-data |
+| DATA-2 | Tự chạy A3 khi khóa kỳ (P5) | Nên | 0,5 ngày | — | live-data |
+| DEMO-2 | Script "sang tháng mới" cho staging (P2) | Nên | 1–1,5 ngày | DATA-2 nên có trước | live-data (chỉ staging) |
+| UX-8 | Danh sách–chi tiết hai cột cho `IncidentPage`, `ResidencyPage`, `FeeBatchPage`, `MeterPage`, `AccountAdminPage` | Sau | 3–4 ngày | UX-2 | sau bảo vệ |
+| UX-9 | Biểu mẫu ngắn của cư dân vào hộp thoại (xe, QR khách) | Sau | 1 ngày | — | home-resident-ux |
+| UX-10 | Gộp `/water-forecast` vào tab "Xu hướng" | Sau | 0,5 ngày | UX-2 | sau bảo vệ |
+| UX-11 | Dễ đọc số và chữ trên `/analytics` (cỡ chữ, định dạng số, nhãn trục), thêm sau bản phân tích | Ngay | 2–3 giờ | UX-1 | analytics-web |
+| DATA-3 | Số người ở lấy từ hồ sơ cư trú (P4) | Sau | 0,5–1 ngày | — | sau bảo vệ |
+| DATA-4 | Seed theo ngày tương đối (P3) | Sau | 2–3 ngày | — | sau bảo vệ |
+| DATA-5 | Huấn luyện lại dự báo theo quý qua PR | Sau | 1 ngày | — | sau bảo vệ |
 
 Tổng nhóm **Ngay** khoảng 2,5 ngày công. Cả nhóm Ngay nằm trong `apps/web` và một tài liệu, không đổi API hay migration
 (DATA-1 dùng `periods` mà API đã trả).
@@ -389,8 +390,9 @@ Tổng nhóm **Ngay** khoảng 2,5 ngày công. Cả nhóm Ngay nằm trong `app
 5. Ghi P3 (seed tương đối), P4 (số người ở từ cư trú), DATA-5 (huấn luyện lại theo quý) là hướng phát triển, không làm
    trong đồ án? **Mặc định:** có.
 
-Không có quyết định nào được chốt trong bản này, nên chưa ghi `research/decision-log.md`. Khi người dùng trả lời §7, ghi
-quyết định bằng `declog.py add-decision`.
+D-189 chốt câu 1 (làm UX-1, DATA-1, DEMO-1). D-190 (07/12/2026) chốt phần còn lại: câu 2 = A (tab `?tab=`), câu 3 = làm P2
+(DEMO-2) chỉ trên staging, câu 4 = K1 lên web, câu 5 = có (UX-8, UX-10, DATA-3/4/5 để sau bảo vệ). Cột "Phiên" ở §5 ghi
+phiên làm từng việc.
 
 ## Checkpoint
 - Xong: rà dashboard theo 9 vai trò, các trang dài, so sánh EDA với dashboard vận hành, nguồn và vòng đời dữ liệu, đề
