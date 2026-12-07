@@ -158,6 +158,7 @@ describe('UF-R8 resident', () => {
       }),
     );
     renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Đăng ký xe' }));
     expect(await screen.findByRole('option', { name: 'Căn A-0102' })).toBeTruthy();
     expect(screen.queryByRole('option', { name: 'Căn 12' })).toBeNull();
   });
@@ -168,6 +169,11 @@ describe('UF-R8 resident', () => {
     mocked.post.mockResolvedValue({ data: pending });
     renderPage();
     await screen.findByText(/Chưa có xe nào/);
+    // The form is behind a button so the list stays on the first screen (UX-9).
+    expect(screen.queryByLabelText('Biển số', { selector: 'input[required]' })).toBeNull();
+    const opener = screen.getByRole('button', { name: 'Đăng ký xe' });
+    opener.focus();
+    fireEvent.click(opener);
     fireEvent.click(screen.getByRole('button', { name: 'Gửi đăng ký' }));
     expect(await screen.findByText('Vui lòng nhập biển số.')).toBeTruthy();
     expect(mocked.post).not.toHaveBeenCalled();
@@ -181,6 +187,31 @@ describe('UF-R8 resident', () => {
       }),
     );
     expect(await screen.findByText('Đã gửi đăng ký xe, chờ duyệt')).toBeTruthy();
+    // The dialog closes on success and focus goes back to the button that opened it.
+    await waitFor(() =>
+      expect(screen.queryByLabelText('Biển số', { selector: 'input[required]' })).toBeNull(),
+    );
+    await waitFor(() => expect(document.activeElement).toBe(opener));
+  });
+
+  it('keeps the form open and shows the refusal inside it', async () => {
+    as(role('RESIDENT', '11'));
+    mocked.get.mockResolvedValue({ data: { items: [], next_cursor: null } });
+    mocked.post.mockRejectedValue(new Error('boom'));
+    renderPage();
+    await screen.findByText(/Chưa có xe nào/);
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng ký xe' }));
+    fireEvent.change(screen.getByLabelText('Biển số', { selector: 'input[required]' }), {
+      target: { value: '59A-123.45' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Gửi đăng ký' }));
+    await waitFor(() => expect(mocked.post).toHaveBeenCalled());
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.getByLabelText('Biển số', { selector: 'input[required]' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Quay lại' }));
+    await waitFor(() =>
+      expect(screen.queryByLabelText('Biển số', { selector: 'input[required]' })).toBeNull(),
+    );
   });
 
   it('has no approve controls', async () => {
