@@ -114,7 +114,7 @@ export class AnomalyService {
         });
         if (claim.kind === 'replay') return claim.body as RunA3ResultDto;
       }
-      const out = await this.execute(tx, actor, body);
+      const out = await this.execute(tx, actor.userId, body);
       if (req.idempotencyKey !== undefined)
         await this.idem.complete(tx, req.idempotencyKey, 200, out);
       return out;
@@ -143,7 +143,21 @@ export class AnomalyService {
     };
   }
 
-  private async execute(tx: TxContext, actor: Actor, body: RunA3Dto): Promise<RunA3ResultDto> {
+  /**
+   * DATA-2: the rules on one locked period of every building, called by the job queued when the BQL head
+   * approves the lock. Same rules and thresholds as `run`; flags dedupe on the unique index, so a second
+   * call creates nothing. The caller has already passed the AI gate. Audited as the system (no actor).
+   */
+  async runForPeriod(tx: TxContext, periodCode: string): Promise<RunA3ResultDto> {
+    return this.execute(tx, null, { period_code: periodCode }, 'period_lock');
+  }
+
+  private async execute(
+    tx: TxContext,
+    actorUserId: string | null,
+    body: RunA3Dto,
+    trigger: 'manual' | 'period_lock' = 'manual',
+  ): Promise<RunA3ResultDto> {
     const cfg = await this.loadConfig(tx, this.clock.today());
     const buildings = body.building_id ? [body.building_id] : await this.series.buildings(tx);
     const byRule: Record<string, number> = {};
@@ -227,10 +241,11 @@ export class AnomalyService {
         });
     }
     await this.audit.record(tx, {
-      actorUserId: actor.userId,
+      actorUserId,
       action: 'ai.a3_run',
       objectType: 'anomaly_flag',
       after: {
+        trigger,
         period_code: periodCode ?? null,
         units_checked: checked,
         flags_created: created,

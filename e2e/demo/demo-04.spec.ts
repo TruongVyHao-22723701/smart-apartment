@@ -34,7 +34,9 @@ const finalLine = (page: Page) => page.getByTestId('final-headline');
 /** A resident creates a pass on the screen; the code is what the guard types (no camera here). */
 async function createPass(page: Page, label: string, gate: string, uses?: number) {
   await openMenu(page, 'QR khách và shipper');
-  const form = page.getByRole('region', { name: 'Tạo QR mới', exact: true });
+  // The form is a dialog opened from the top of the pass list (UX-9).
+  await page.getByRole('button', { name: 'Tạo QR mới', exact: true }).click();
+  const form = page.getByRole('dialog', { name: 'Tạo QR mới', exact: true });
   await form.getByLabel('Cổng', { exact: true }).selectOption(gate);
   // A suggest field: after the first guest a chip group "Khách đã mời (Tên khách …)" also matches a
   // loose label, and the input turns from textbox into combobox; an exact label picks only the input.

@@ -24,6 +24,7 @@ export { AppError, type FieldError } from './errors/app-error';
 export { ApiProblemResponses } from './errors/problem.dto';
 export { EventBus, type DomainEvents, type EventHandler, type EventName } from './events/event-bus';
 export type { ResidencyEndedPayload } from './events/residency-ended';
+export type { ReadingsLockedPayload } from './events/reading-events';
 export type {
   HouseholdRequestChangedPayload,
   ResidencyDecidedPayload,
