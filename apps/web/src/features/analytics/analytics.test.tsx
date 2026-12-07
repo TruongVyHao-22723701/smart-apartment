@@ -61,8 +61,11 @@ const anomalies = [
   },
 ];
 
+let current: typeof overview = overview;
+
 beforeEach(() => {
   vi.clearAllMocks();
+  current = overview;
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true;
   };
@@ -71,7 +74,7 @@ beforeEach(() => {
   };
   mock.get.mockImplementation(async (path: string) => {
     if (path === '/buildings') return { data: { items: [{ id: '1', name: 'Tòa A' }] } };
-    if (path === '/analytics/overview') return { data: overview };
+    if (path === '/analytics/overview') return { data: current };
     if (path === '/analytics/building-series')
       return {
         data: {
@@ -216,4 +219,63 @@ it('the guide explains the data, the terms and the rules without abbreviations',
   expect(screen.getAllByText(/Dữ liệu giả lập/).length).toBeGreaterThan(0);
   expect(screen.getAllByText(/Kỳ này chưa khóa chỉ số nước/).length).toBeGreaterThan(0);
   expect(document.body.textContent).not.toMatch(JARGON);
+});
+
+it('shows the customer-care role only the ticket block and its monthly trend', async () => {
+  mock.roles = [{ role_code: 'ADMIN_CSKH' }];
+  current = {
+    ...overview,
+    access: { operations: false, finance: false, tickets: true },
+    occupancy_pct: null,
+    collection_pct: null,
+    debt_total_vnd: null,
+    debt_aging: null,
+    water_m3: null,
+    elec_kwh: null,
+    loss_pct: null,
+    flags_open: 0,
+    ticket_trend: [
+      { period_code: '2026-10', created: 9, closed: 11 },
+      { period_code: '2026-11', created: 14, closed: 12 },
+    ],
+  };
+  renderAt(<AnalyticsPage />);
+  const list = await screen.findByRole('list', { name: 'Số liệu chính' });
+  expect(list.children).toHaveLength(1);
+  expect(list.textContent).toContain('Phiếu quá hạn xử lý');
+  expect(await screen.findByRole('heading', { name: 'Phiếu phản ánh mỗi tháng' })).toBeTruthy();
+  expect(screen.getByText(/14 phiếu mới và 12 phiếu đã đóng/)).toBeTruthy();
+  expect(screen.queryByRole('heading', { name: 'Căn cần kiểm tra' })).toBeNull();
+  expect(screen.queryByRole('button', { name: /A-0101/ })).toBeNull();
+  expect(mock.get).not.toHaveBeenCalledWith('/analytics/heatmap', expect.anything());
+});
+
+it('explains a provisional month and writes the source from the meta of the API', async () => {
+  mock.roles = [{ role_code: 'BQL_HEAD' }];
+  current = {
+    ...overview,
+    is_provisional: true,
+    provisional_periods: ['2026-11'],
+    meta: {
+      ...overview.meta,
+      water_m3: {
+        period_code: '2026-11',
+        compare_kind: 'previous_period',
+        compare_period_code: '2026-10',
+        units_counted: 118,
+        units_total: 120,
+        meters_counted: 119,
+        sources: ['water_reading'],
+      },
+    },
+  };
+  renderAt(<AnalyticsPage />);
+  await screen.findByRole('list', { name: 'Bảy số liệu chính' });
+  expect(screen.getByText('Tạm tính')).toBeTruthy();
+  expect(screen.getByText(/chưa khóa chỉ số nước nên các số còn có thể thay đổi/)).toBeTruthy();
+  expect(await screen.findByRole('option', { name: 'Tháng 11/2026 (tạm tính)' })).toBeTruthy();
+  const text = document.body.textContent ?? '';
+  expect(text).toContain('của 118/120 căn');
+  expect(text).toContain('119 đồng hồ có chỉ số');
+  expect(text).toContain('2 căn chưa có chỉ số nên chưa được tính');
 });

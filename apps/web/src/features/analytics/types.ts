@@ -19,15 +19,5 @@ export type AnomaliesDto = S['AnomaliesDto'];
 export type MyUsageDto = S['MyUsageDto'];
 export type UsagePointDto = S['MyUsagePointDto'];
 
-/**
- * `meta` of the overview (period, comparison period, flats counted, source). The API adds it in the follow-up
- * change; until then every field may be missing and the help text falls back to generic wording.
- */
-export interface OverviewMeta {
-  period_code?: string;
-  compare_period_code?: string | null;
-  unit_count?: number;
-  source?: string;
-}
-export const metaOf = (d: OverviewDto | undefined): OverviewMeta | undefined =>
-  (d as (OverviewDto & { meta?: OverviewMeta }) | undefined)?.meta;
+export type MetricMeta = S['MetricMetaDto'];
+export type TicketTrendPoint = S['TicketTrendPointDto'];
