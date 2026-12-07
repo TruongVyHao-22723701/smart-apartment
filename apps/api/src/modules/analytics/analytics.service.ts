@@ -28,7 +28,15 @@ import type {
   UnitQuery,
 } from './analytics.dto';
 import { fmt1, peerGroupText } from './explain';
-import { band, peerOutlier, round, shiftPeriod, vacantUsage, windowStats } from './metrics';
+import {
+  MIN_GROUP,
+  band,
+  peerOutlier,
+  round,
+  shiftPeriod,
+  vacantUsage,
+  windowStats,
+} from './metrics';
 import { peerHousehold, peerStrip, unitMetrics } from './unit-metrics';
 
 /** Same reader set as the A3 flags (BQL_HEAD, ACCOUNTANT, TECH): no new grant. */
@@ -700,7 +708,7 @@ export class AnalyticsService {
     });
   }
 
-  /** K1: numbers only (AC-07, D-022). Fewer than 2 values is no strip: a lone dot compares with nothing. */
+  /** K1: numbers only (AC-07, D-022). Fewer than MIN_GROUP values is no strip: units without a divisor are dropped, and a few single values would show individuals. */
   private stripOf(
     snap: Snapshot,
     utility: Utility,
@@ -708,7 +716,7 @@ export class AnalyticsService {
     self: number | null,
   ): PeerStripDto | null {
     const s = peerStrip(snap, utility, peer, self);
-    return s === null || s.values.length < 2
+    return s === null || s.values.length < MIN_GROUP
       ? null
       : { ...s, unit_label: utility === 'water' ? 'm³/người' : 'kWh/m²' };
   }

@@ -125,7 +125,7 @@ export interface PeerResult {
   ids: string[];
 }
 
-const MIN_GROUP = 5;
+export const MIN_GROUP = 5;
 
 /** The peer group of `target`: same type, same occupancy kind, same household group; relaxed when too small. */
 export function peerGroup(target: PeerUnit, all: readonly PeerUnit[]): PeerResult | null {

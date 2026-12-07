@@ -48,13 +48,13 @@ const WATER = new Map<string, (number | null)[]>([
   ['18', [0, 0]],
 ]);
 
-function service(scope: { kind: string; ids?: string[] }) {
+function service(scope: { kind: string; ids?: string[] }, units = UNITS, water = WATER) {
   const snap = new Snapshot(
-    UNITS,
+    units,
     ['2026-09', '2026-10'],
     [true, true],
     [false, false],
-    { units: WATER, masters: new Map() },
+    { units: water, masters: new Map() },
     { units: new Map(), masters: new Map() },
     { vacantM3: 1, peerRatio: 2.5 },
   );
@@ -105,6 +105,22 @@ describe('GET /analytics/units/:unit_id: peer strip (K1)', () => {
     const d = await service({ kind: 'all' }).unitDetail(actor, '18', {});
     expect(d.peer_strip?.self).toBeNull();
     expect(d.peer_strip?.values).toEqual([3, 4, 5, 6, 7, 8]);
+  });
+  it('no strip when dropping flats without a divisor leaves fewer than 5 values', async () => {
+    // 5 flats of one type: 3 with people, 2 empty. The group is big enough (5) but only 3 have a value per person.
+    const few = [
+      unit('11', 'A-0101', 2),
+      unit('12', 'A-0102', 2),
+      unit('13', 'A-0103', 2),
+      unit('14', 'A-0104', 0),
+      unit('15', 'A-0105', 0),
+    ];
+    const water = new Map(
+      ['11', '12', '13', '14', '15'].map((id): [string, (number | null)[]] => [id, [8, 10]]),
+    );
+    const d = await service({ kind: 'all' }, few, water).unitDetail(actor, '11', {});
+    expect(d.u5).not.toBeNull(); // the peer group itself exists
+    expect(d.peer_strip).toBeNull();
   });
   it('keeps the building scope: a flat outside it is a 404', async () => {
     const svc = service({ kind: 'buildings', ids: ['2'] });
