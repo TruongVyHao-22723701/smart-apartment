@@ -154,6 +154,10 @@ function menuFor(
         ...(is(role, 'BQL_HEAD', 'ACCOUNTANT', 'TECH')
           ? [{ to: '/water-forecast', label: 'Theo dõi tiêu thụ nước' }]
           : []),
+        ...(is(role, 'BQL_HEAD', 'BQT_REP')
+          ? [{ to: '/analytics', label: 'Tổng quan vận hành' }]
+          : []),
+        ...(code === 'RESIDENT' ? [{ to: '/my-usage', label: 'Điện nước của tôi' }] : []),
       ],
     },
     {

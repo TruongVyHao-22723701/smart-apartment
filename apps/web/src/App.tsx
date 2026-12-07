@@ -42,6 +42,9 @@ import { WaterForecastPage } from './features/water-forecast/WaterForecastPage';
 import { ContactsPage } from './features/tkt/ContactsPage';
 import { IncidentCenterPage } from './features/incident-center/IncidentCenterPage';
 import { ParcelsPage } from './features/qr/ParcelsPage';
+import { AnalyticsPage } from './features/analytics/AnalyticsPage';
+import { UnitDetailPage } from './features/analytics/UnitDetailPage';
+import { MyUsagePage } from './features/analytics/MyUsagePage';
 
 function SessionRoutes() {
   const { user, loading } = useSession();
@@ -240,6 +243,18 @@ function SessionRoutes() {
         <Route
           path="/incident-center"
           element={user ? <IncidentCenterPage key={user.id} /> : <Navigate to="/login" replace />}
+        />
+        <Route
+          path="/analytics"
+          element={user ? <AnalyticsPage key={user.id} /> : <Navigate to="/login" replace />}
+        />
+        <Route
+          path="/analytics/units/:id"
+          element={user ? <UnitDetailPage key={user.id} /> : <Navigate to="/login" replace />}
+        />
+        <Route
+          path="/my-usage"
+          element={user ? <MyUsagePage key={user.id} /> : <Navigate to="/login" replace />}
         />
         <Route
           path="/"
