@@ -140,6 +140,72 @@ params
 
 # ======================================================================================================================
 md(r'''
+## 1b. Khám phá dữ liệu (EDA): bốn biểu đồ cho phụ lục và slide (K2)
+Chỉ đọc dữ liệu đã nạp ở trên, không đổi số nào của D1…D5. Mọi biểu đồ vẽ bằng matplotlib; căn trống (`household_size = 0`) bị loại ở các biểu đồ theo đầu người.
+''')
+
+code(r'''
+# K2.1 phân bố m³/người theo loại căn (boxplot); mỗi điểm dữ liệu = trung vị 24 kỳ của một căn có người
+k2 = unit.copy()
+k2["m3_median"] = W.median(axis=1); k2["m3_per_person"] = k2.m3_median / k2.household_size.replace(0, np.nan)
+k2["kwh_median"] = E.median(axis=1)
+k2["area_m2"] = k2.position.map({1: 68.50, 2: 74.20, 3: 91.60, 4: 91.60, 5: 74.20, 6: 68.50})
+k2_occ = k2[k2.household_size > 0]
+fig, ax = plt.subplots(1, 3, figsize=(15, 4.2))
+for a, (col, title) in zip(ax, [("unit_type", "Loại căn"), ("tenure", "Hình thức cư trú"), ("building_code", "Tòa")]):
+    groups = sorted(k2_occ[col].unique())
+    a.boxplot([k2_occ.loc[k2_occ[col] == g, "m3_per_person"] for g in groups], labels=[f"{g}\n(n={int((k2_occ[col] == g).sum())})" for g in groups], showmeans=True)
+    a.set_title(f"m³/người/tháng theo {title.lower()}"); a.set_ylabel("m³/người (trung vị 24 kỳ)")
+plt.tight_layout(); plt.show()
+print(k2_occ.groupby("unit_type").m3_per_person.describe().round(2))
+''')
+
+code(r'''
+# K2.2 tiêu thụ theo diện tích và số người (scatter có nhiễu ngang nhỏ để thấy các điểm trùng)
+rng_k2 = np.random.default_rng(0)
+fig, ax = plt.subplots(1, 2, figsize=(13, 4.2))
+sc = ax[0].scatter(k2_occ.area_m2 + rng_k2.uniform(-1.2, 1.2, len(k2_occ)), k2_occ.m3_median, c=k2_occ.household_size, cmap="viridis", s=26, alpha=0.8)
+ax[0].set_xlabel("Diện tích (m²)"); ax[0].set_ylabel("m³/tháng (trung vị)"); ax[0].set_title("Nước theo diện tích, màu = số người"); plt.colorbar(sc, ax=ax[0], label="số người")
+for t, c in [("2PN", "tab:blue"), ("3PN", "tab:orange")]:
+    d = k2_occ[k2_occ.unit_type == t]
+    ax[1].scatter(d.household_size + rng_k2.uniform(-0.15, 0.15, len(d)), d.m3_median, s=26, alpha=0.8, label=t, color=c)
+ax[1].set_xlabel("Số người ở"); ax[1].set_ylabel("m³/tháng (trung vị)"); ax[1].set_title("Nước theo số người ở"); ax[1].legend()
+plt.tight_layout(); plt.show()
+print("Hệ số tương quan Pearson (căn có người): nước ~ số người", round(k2_occ.m3_median.corr(k2_occ.household_size), 3), "; nước ~ diện tích", round(k2_occ.m3_median.corr(k2_occ.area_m2), 3))
+''')
+
+code(r'''
+# K2.3 mùa vụ: trung bình theo tháng trong năm (các năm gộp lại), tách điện và nước
+k2_month = pd.Series(PER).str[5:7].astype(int).values
+k2_water = W.loc[k2_occ.index].mean().values; k2_elec = E.loc[k2_occ.index].mean().values
+k2_season = pd.DataFrame({"month": k2_month, "water": k2_water, "elec": k2_elec}).groupby("month").agg(["mean", "min", "max"])
+fig, ax = plt.subplots(1, 2, figsize=(13, 3.8))
+for a, (col, name, color) in zip(ax, [("water", "Nước (m³/căn/kỳ)", "tab:blue"), ("elec", "Điện (kWh/căn/kỳ)", "tab:red")]):
+    m = k2_season[col]
+    a.plot(m.index, m["mean"], marker="o", color=color); a.fill_between(m.index, m["min"], m["max"], alpha=0.15, color=color)
+    a.set_xticks(range(1, 13)); a.set_xlabel("Tháng trong năm"); a.set_title(f"{name}: trung bình theo tháng (dải = min…max giữa các năm)", fontsize=9)
+plt.tight_layout(); plt.show()
+print("Tháng 4–8 so với phần còn lại: nước", round(k2_season.water["mean"].loc[4:8].mean() / k2_season.water["mean"].drop(range(4, 9)).mean(), 3), "; điện", round(k2_season.elec["mean"].loc[4:8].mean() / k2_season.elec["mean"].drop(range(4, 9)).mean(), 3))
+''')
+
+code(r'''
+# K2.4 tương quan giữa thuộc tính căn và mức dùng (Pearson; boolean đổi 0/1)
+k2_num = k2[["floor", "position", "bedrooms", "bathrooms", "parking_slots", "household_size", "area_m2", "ref_rent_vnd", "m3_median", "kwh_median"]].copy()
+k2_num["corner"] = (k2.corner.astype(str).str.lower() == "true").astype(int); k2_num["pets_allowed"] = (k2.pets_allowed.astype(str).str.lower() == "true").astype(int)
+k2_corr = k2_num.corr()
+fig, ax = plt.subplots(figsize=(8.6, 7))
+im = ax.imshow(k2_corr.values, cmap="coolwarm", vmin=-1, vmax=1)
+ax.set_xticks(range(len(k2_corr))); ax.set_xticklabels(k2_corr.columns, rotation=60, ha="right"); ax.set_yticks(range(len(k2_corr))); ax.set_yticklabels(k2_corr.columns)
+for i in range(len(k2_corr)):
+    for j in range(len(k2_corr)):
+        ax.text(j, i, f"{k2_corr.values[i, j]:.2f}", ha="center", va="center", fontsize=7, color="black")
+plt.colorbar(im, ax=ax, label="Pearson r"); ax.set_title("Tương quan thuộc tính căn và mức dùng nước, điện")
+plt.tight_layout(); plt.show()
+print(k2_corr[["m3_median", "kwh_median"]].round(2).T.to_string())
+''')
+
+# ======================================================================================================================
+md(r'''
 ## D1. So sánh theo kỳ (U2…U6)
 
 Công thức: spec §2.1. U2 so với kỳ hợp lệ gần nhất trong 3 kỳ (mẫu bằng 0 hoặc không có thì "không so được"); U3 so cùng kỳ năm trước; U4 so trung bình 6 kỳ gần nhất; U5 so trung vị của nhóm tương tự (cùng loại căn × nhóm số người {1, 2, 3–4, 5+}, **gồm cả chính căn**; nhóm < 5 căn thì bỏ điều kiện số người); U5b = `qcut(3)` trong nhóm; U6 = m³ / người.
@@ -339,6 +405,22 @@ for z in (2.0, 2.5, 3.0, 3.5, 4.0):
             fl[P.index.get_loc(idx)] = bool(evaluate_point(p[:j], p[j], cfg))
     sens.append({"z": z, **prf(pd.Series(fl, index=P.index), P.truth)})
 pd.DataFrame(sens).round(3)
+''')
+
+code(r'''
+# K2.5 ma trận nhầm lẫn: sự cố chèn sẵn (nhãn) so với cờ đã bắt, theo căn-kỳ từ 2025-06; A3 cạnh baseline "> 2× kỳ trước"
+fig, ax = plt.subplots(1, 2, figsize=(11, 4.4))
+for a, (name, col) in zip(ax, [("A3 (3 luật rules.ts)", "any_A3"), ("Baseline > 2× kỳ trước", "baseline")]):
+    tp, fp, fn = int((P[col] & P.truth).sum()), int((P[col] & ~P.truth).sum()), int((~P[col] & P.truth).sum())
+    tn = int(len(P) - tp - fp - fn)
+    cmx = np.array([[tn, fp], [fn, tp]])
+    a.imshow(np.log10(cmx + 1), cmap="Blues")
+    for i in range(2):
+        for j in range(2):
+            a.text(j, i, f"{cmx[i, j]:,}", ha="center", va="center", fontsize=14, color="white" if np.log10(cmx[i, j] + 1) > 2 else "black")
+    a.set_xticks([0, 1]); a.set_xticklabels(["không có cờ", "có cờ"]); a.set_yticks([0, 1]); a.set_yticklabels(["không có sự cố", "có sự cố chèn sẵn"])
+    a.set_xlabel("Hệ thống"); a.set_ylabel("Sự thật (nhãn)"); a.set_title(f"{name}\nprecision {tp / (tp + fp):.2f}, recall {tp / (tp + fn):.2f}")
+plt.suptitle("Căn-kỳ từ 2025-06 (màu theo log10 của số đếm)"); plt.tight_layout(); plt.show()
 ''')
 
 md(r'''

@@ -9,7 +9,10 @@ pip install -r ml/sim/requirements.txt
 python ml/sim/gen_ops.py              # sinh ml/sim/out/*.csv + SHA256SUMS + demo_targets.json, in SHA-256 từng CSV; assert cờ 2026-11
 python ml/sim/check_rules_parity.py   # bản Python của rules.ts so với rules.ts thật (cần Node >= 22.18), 4.000 chuỗi
 python ml/sim/build_notebook.py       # chạy analysis.ipynb và xuất analysis.html (~1 phút; ô D4 cần CSV Kaggle, nếu thiếu thì tự bỏ qua)
+python ml/sim/gen_next_month.py       # kỳ thứ 25 (2026-12) cho demo "sang tháng mới": ml/sim/out/next/*.csv; không đổi tệp nào trong out/ (kiểm bằng SHA256SUMS)
 ```
+Notebook có thêm mục 1b (EDA, K2): boxplot m³/người theo loại căn, scatter theo diện tích và số người, mùa vụ theo tháng, heatmap tương quan thuộc tính và (sau D2) ma trận nhầm lẫn nhãn chèn sẵn và cờ; chỉ matplotlib. Các ô này chỉ đọc dữ liệu, `analysis_summary.json` và `analytics-metrics.json` không đổi.
+
 CSV Kaggle (không commit): `research/kaggle/apartments_for_rent_classified_100K/apartments_for_rent_classified_100K.csv`, hoặc đặt biến `SIM_KAGGLE_CSV`.
 Tất định: chạy lại cho cùng SHA-256 (đã kiểm hai lần liên tiếp). Mỗi căn một luồng con `SeedSequence([20261207, tag, crc32(mã căn)])`.
 `.gitattributes` trong thư mục này ép LF để SHA-256 không đổi giữa Windows và Linux.
@@ -18,10 +21,17 @@ Tất định: chạy lại cho cùng SHA-256 (đã kiểm hai lần liên tiế
 | Tệp | Nội dung |
 |---|---|
 | `gen_ops.py` | bộ sinh (chỉ numpy) |
+| `gen_next_month.py` → `out/next/` | kỳ 2026-12 cho demo "sang tháng mới" (DEMO-2), không đụng `out/*.csv` |
 | `rules_port.py`, `check_rules_parity.py`, `parity_rules.mjs` | bản Python của `evaluatePoint`/`lossPct`/`baselineFlag` và kiểm đối chiếu với TypeScript |
 | `build_notebook.py` → `analysis.ipynb`, `analysis.html` | notebook D1–D5 (đã chạy, mở HTML để thuyết trình) |
 | `out/analysis_summary.json` | số liệu D2/D3 do ô cuối của notebook ghi ra; bản sao `apps/web/src/features/model-eval/analytics-metrics.json` là nguồn của khối "Kết quả phân tích dữ liệu vận hành" trên trang Đánh giá mô hình (không gõ số trong mã giao diện; test đối chiếu hai bản).
 | `out/` | CSV hợp đồng với seed Postgres (S2) và CSV chỉ cho notebook; `SHA256SUMS`; `flags_2026-11.csv`; `demo_targets.json` |
+
+## Kỳ thứ 25 cho demo "sang tháng mới" (DEMO-2)
+`gen_next_month.py` chỉ **đọc** `gen_ops.py` (cùng seed, cùng luồng của từng căn) và chỉ số cuối của `out/water_reading.csv`, rồi ghi vào `out/next/` (thư mục con, nên `gen_ops.py` và `SHA256SUMS` không thấy): `water_reading_2026-12.csv` (122 dòng, `value = chỉ số 2026-11 + consumption`), `elec_reading_2026-12.csv` (120), `anomaly_label_2026-12.csv` (2), `flags_2026-12.csv`, `SHA256SUMS`. Script tự kiểm các tệp cũ còn khớp `SHA256SUMS` (nếu không thì dừng), nên mọi số trong slide và bảng "Số mục tiêu" bên dưới giữ nguyên.
+- Luồng ngẫu nhiên mới (tag 21…23), độc lập với mọi luồng cũ. Mức nền từng căn `E_u` lấy lại từ luồng cũ của chính căn đó.
+- Câu chuyện 2026-12 (ASSUMPTION): A-0101 đã sửa rò (về mức thường), B-0703 nhập đúng, B-0805 trống về mức nền, **A-0902 vẫn kẹt** (kỳ 0 m³ thứ ba), **B-0302 rò mới +10 m³**; thất thoát tòa về mức nền (không có `master_loss`). Cờ A3 kỳ 2026-12 (`rules_port.py`): đúng 2 = A-0902 `zero_streak`, B-0302 `zscore`; script dừng nếu thiếu cờ nào, hoặc nếu một căn demo cũ bị bắn.
+- Nạp vào Postgres: `db/seed/sim-next.mjs` (chỉ local/staging, chặn prod), hướng dẫn lệnh staging ở `ops/deploy/README.md` §7.3. Kỳ được tạo **mở**; người demo đề nghị khóa, duyệt khóa trên giao diện, rồi A3 tự chạy (DATA-2).
 
 ## Hợp đồng cột (S2 đọc, không đổi tên)
 `project_profile` · `building_profile` · `unit_profile` · `water_reading` · `elec_reading` · `anomaly_label`: đúng cột trong brief S1. Ghi chú diễn giải:
