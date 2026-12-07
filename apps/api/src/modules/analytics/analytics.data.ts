@@ -28,7 +28,7 @@ export interface UnitRow {
   refRent: number | null;
 }
 
-/** One utility of the whole project, aligned to `periods` (locked periods, oldest first). */
+/** One utility of the whole project, aligned to `periods` (oldest first). */
 export interface UtilityData {
   /** `value[i]` is in m³ (water) or kWh (electricity); `null` = no usable value. */
   units: Map<string, (number | null)[]>;
@@ -47,6 +47,8 @@ export class Snapshot {
   constructor(
     readonly units: UnitRow[],
     readonly periods: string[],
+    /** Per period: readings locked (FR-MTR-07). `false` = open period, every figure of it is provisional (AC-08). */
+    readonly locked: boolean[],
     /** Per period: not comparable (first period, meter replaced). */
     readonly irregular: boolean[],
     readonly water: UtilityData,
@@ -73,10 +75,33 @@ export class Snapshot {
     return this.periods.indexOf(periodCode);
   }
 
-  /** Index of the newest period that holds a value for some unit (the default period of every screen). */
+  isLocked(i: number): boolean {
+    return this.locked[i] ?? false;
+  }
+
+  /** Periods that are not locked yet (provisional), oldest first. */
+  provisionalPeriods(): string[] {
+    return this.periods.filter((_, i) => !this.isLocked(i));
+  }
+
+  /**
+   * Default period of the manager screens: the newest locked period that holds a value for some unit. Open periods are
+   * only shown when asked for by code (AC-08), unless nothing is locked yet.
+   */
   latestIndex(): number {
-    for (let i = this.periods.length - 1; i >= 0; i--)
-      for (const v of this.water.units.values()) if (v[i] != null) return i;
+    const has = (i: number) => {
+      for (const v of this.water.units.values()) if (v[i] != null) return true;
+      return false;
+    };
+    for (let i = this.periods.length - 1; i >= 0; i--) if (this.isLocked(i) && has(i)) return i;
+    for (let i = this.periods.length - 1; i >= 0; i--) if (has(i)) return i;
+    return -1;
+  }
+
+  /** Newest period (open ones included) in which the unit has a value: the default of the resident's own screen. */
+  latestIndexOfUnit(utility: Utility, unitId: string): number {
+    const v = this.data(utility).units.get(unitId) ?? [];
+    for (let i = this.periods.length - 1; i >= 0; i--) if (v[i] != null) return i;
     return -1;
   }
 
@@ -130,18 +155,20 @@ export class AnalyticsData {
       refRent: r.ref_rent_vnd === null ? null : Number(r.ref_rent_vnd),
     }));
 
-    // Water: locked periods only, effective consumption (corrections applied) through the MTR reader.
+    // Water: effective consumption (corrections applied) through the MTR reader. Open periods come too, flagged by
+    // `locked` (AC-08): the readings entered so far, shown as provisional.
     const buildings = await this.series.buildings(tx);
     const perBuilding = new Map<string, Awaited<ReturnType<WaterSeriesReader['series']>>>();
     const codes = new Set<string>();
     for (const b of buildings) {
-      const s = await this.series.series(tx, b);
+      const s = await this.series.series(tx, b, { includeOpen: true });
       perBuilding.set(b, s);
       for (const p of s) codes.add(p.code);
     }
     const periods = [...codes].sort();
     const at = new Map(periods.map((c, i) => [c, i]));
     const irregular = periods.map(() => false);
+    const locked = periods.map(() => true);
     const water: UtilityData = { units: new Map(), masters: new Map() };
     for (const u of units)
       water.units.set(
@@ -153,6 +180,7 @@ export class AnalyticsData {
       for (const p of s) {
         const i = at.get(p.code)!;
         if (p.irregular) irregular[i] = true;
+        if (!p.locked) locked[i] = false;
         master[i] = p.masterM3x1000 === null ? null : p.masterM3x1000 / 1000;
         for (const u of p.units) {
           const arr = water.units.get(u.unitId);
@@ -177,7 +205,7 @@ export class AnalyticsData {
       const arr = elec.units.get(String(r.unit_id));
       if (i !== undefined && arr) arr[i] = Number(r.kwh_x1000) / 1000;
     }
-    return new Snapshot(units, periods, irregular, water, elec, await this.thresholds(tx));
+    return new Snapshot(units, periods, locked, irregular, water, elec, await this.thresholds(tx));
   }
 
   /** `ai.a3.vacant_m3` and `ai.a3.peer_ratio`; a key with no value yet falls back to the proposal (1 m³, 2.5). */

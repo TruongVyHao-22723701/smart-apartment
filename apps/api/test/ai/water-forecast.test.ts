@@ -57,6 +57,7 @@ function building(n: number, opts: { irregularLast?: boolean } = {}): WaterSerie
   return Array.from({ length: n }, (_, i) => ({
     periodId: String(i + 1),
     code: `2026-${String(i + 1).padStart(2, '0')}`,
+    locked: true,
     irregular: opts.irregularLast === true && i === n - 1,
     dataOrigin: 'synthetic',
     masterM3x1000: null,

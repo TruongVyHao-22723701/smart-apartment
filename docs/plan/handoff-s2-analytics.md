@@ -22,7 +22,8 @@ Quyền: đọc = `anomaly_flag.read` (BQL_HEAD, ACCOUNTANT, TECH), không thêm
 5. Mở PR theo `.github/pull_request_template.md` (Constraint delta: Dockerfile seed copy `ml/sim/out`, export mới ở `ai/forecast`, `pay`; không thêm package; không đổi grants), `gh pr merge N --auto --merge`, rồi `ccd_pr` bind. Báo coordinator link PR + danh sách endpoint (đã có ở trên).
 
 ## Câu hỏi mở / lưu ý
-- Kỳ chưa khóa chỉ số trả 422 `PERIOD_NOT_LOCKED` (AC-08 "tạm tính" chưa làm được vì `WaterSeriesReader` chỉ đọc kỳ khóa); `is_provisional` luôn false.
+- AC-08 đã làm (S5, 07/12): kỳ chưa khóa trả số từ chỉ số đã nhập với `is_provisional: true` (`WaterSeriesReader.series(..., {includeOpen: true})`; A3 và dự báo vẫn chỉ đọc kỳ khóa). Mặc định vẫn là kỳ khóa mới nhất; `/me/usage` mặc định kỳ mới nhất có số của căn. Kỳ không có chỉ số nào: 422 `PERIOD_NO_READINGS`.
+- Overview thêm `meta`, `access`, `provisional_periods`, `ticket_trend`; ADMIN_CSKH đọc khối phiếu qua `ticket.read` (không đổi grants). `meta.*.sources` dùng `fee_bill`, `service_ticket` (không dùng `fee_notice`, `ticket` vì `deps:check` đọc chúng là tên bảng).
 - Race hai lần bấm "Tạo phiếu" đồng thời có thể tạo 2 phiếu (kiểm trước, khóa bằng PK `anomaly_flag_ticket`); đã giảm bằng `openForUnitWithPrefix`.
 - `ai.a3.vacant_m3` / `peer_ratio` chưa có `config_value` trong `cfg-data.mjs` (tránh đổi test cấu hình); thêm nếu muốn chỉnh được trên giao diện.
 - `session-retro` chưa chạy.

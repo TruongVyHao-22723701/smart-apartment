@@ -3,8 +3,8 @@ import { type Actor, PolicyEnforcer } from '../../auth';
 import { AppError, TxRunner } from '../../platform';
 import { RECEIVABLE_READ_OWN } from '../pay';
 import { ResidencyHistoryReader } from '../res';
-import { AnalyticsData } from './analytics.data';
-import type { MyUsageDto, MyUsageQuery } from './analytics.dto';
+import { AnalyticsData, type Snapshot } from './analytics.data';
+import type { MyUsageDto, MyUsageQuery, Utility } from './analytics.dto';
 import { explain, peerGroupText } from './explain';
 import { round, shiftPeriod } from './metrics';
 import { peerHousehold, unitMetrics } from './unit-metrics';
@@ -38,10 +38,7 @@ export class UsageService {
     return this.tx.run(async (tx) => {
       const snap = await this.data.load(tx);
       const u = snap.byId.get(unitId);
-      const k = snap.latestIndex();
-      if (!u || k < 0)
-        throw new AppError(404, 'NOT_FOUND', 'Chưa có số liệu điện nước cho căn này');
-      const code = snap.periods[k]!;
+      if (!u) throw new AppError(404, 'NOT_FOUND', 'Chưa có số liệu điện nước cho căn này');
       // LC-05 (D-177): only the months the person is related to the flat, never a previous household's.
       const spans =
         actor.personId === undefined
@@ -52,7 +49,23 @@ export class UsageService {
           (w) =>
             `${period}-31` >= w.validFrom && (w.validTo === null || `${period}-01` <= w.validTo),
         );
+      // Newest month with a value for this flat inside the window, open periods included (provisional), unless a
+      // period is asked for; a month outside the window answers like a month without data.
+      let k =
+        q.period_code === undefined
+          ? snap.latestIndexOfUnit(utility, unitId)
+          : snap.indexOf(q.period_code);
+      if (q.period_code === undefined)
+        while (k >= 0 && !inWindow(snap.periods[k]!))
+          k = this.previousWithValue(snap, utility, unitId, k);
+      if (k < 0 || !inWindow(snap.periods[k]!))
+        throw new AppError(404, 'NOT_FOUND', 'Chưa có số liệu điện nước cho căn này');
+      const code = snap.periods[k]!;
       const pts = snap.pts(utility, unitId);
+      const sameLast = (i: number) => {
+        const j = snap.indexOf(shiftPeriod(snap.periods[i]!, -12));
+        return j >= 0 && inWindow(snap.periods[j]!) ? r2(pts[j]?.value ?? null) : null;
+      };
       const m = unitMetrics(snap, utility, unitId, k);
       const series = [];
       for (let i = Math.max(1, k - n + 1); i <= k; i++) {
@@ -60,9 +73,7 @@ export class UsageService {
         series.push({
           period_code: snap.periods[i]!,
           c: r2(pts[i]?.value ?? null),
-          same_period_last_year: r2(
-            pts[snap.indexOf(shiftPeriod(snap.periods[i]!, -12))]?.value ?? null,
-          ),
+          same_period_last_year: sameLast(i),
           peer_median: r2(unitMetrics(snap, utility, unitId, i).peer?.median ?? null),
         });
       }
@@ -75,8 +86,12 @@ export class UsageService {
               .where('period_code', '=', code)
               .execute()
           : [];
+      // A comparison with a month outside the window would reveal the previous household's use: left out.
+      const yoy = snap.indexOf(shiftPeriod(code, -12));
+      const u2 = m.u2From !== null && inWindow(snap.periods[m.u2From]!) ? m.u2 : null;
+      const u3 = yoy >= 0 && inWindow(snap.periods[yoy]!) ? m.u3 : null;
       const prev =
-        m.u2From === null
+        m.u2From === null || u2 === null
           ? null
           : { periodCode: snap.periods[m.u2From]!, value: pts[m.u2From]!.value! };
       const explanation =
@@ -87,8 +102,8 @@ export class UsageService {
               periodCode: code,
               value: m.c,
               prev,
-              u2: m.u2,
-              u3: m.u3,
+              u2,
+              u3,
               u5: m.u5,
               rank: m.u5b,
               unitType: u.unitType,
@@ -124,12 +139,12 @@ export class UsageService {
         unit_code: u.code,
         period_code: code,
         data_label: 'Dữ liệu giả lập',
-        is_provisional: false,
+        is_provisional: !snap.isLocked(k),
         peer_group: peerGroupText(u.unitType, peerHousehold(snap, unitId, m.peer)),
         c: r2(m.c),
         series,
-        u2: m.u2,
-        u3: m.u3,
+        u2,
+        u3,
         u5: m.u5,
         u5b: m.u5b,
         u6: m.u6,
@@ -137,5 +152,17 @@ export class UsageService {
         fee_due: fee,
       };
     });
+  }
+
+  /** Index of the closest earlier period in which the flat has a value, or -1. */
+  private previousWithValue(
+    snap: Snapshot,
+    utility: Utility,
+    unitId: string,
+    from: number,
+  ): number {
+    const v = snap.data(utility).units.get(unitId) ?? [];
+    for (let i = from - 1; i >= 0; i--) if (v[i] != null) return i;
+    return -1;
   }
 }

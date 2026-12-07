@@ -23,7 +23,8 @@ export class AnalyticsQuery {
 
   @ApiProperty({
     required: false,
-    description: 'YYYY-MM đã khóa chỉ số; mặc định kỳ khóa mới nhất',
+    description:
+      'YYYY-MM; kỳ chưa khóa chỉ số vẫn trả (số từ chỉ số đã nhập, is_provisional = true); mặc định kỳ khóa mới nhất',
   })
   @IsOptional()
   @Matches(PERIOD)
@@ -58,6 +59,14 @@ export class HeatmapQuery extends AnalyticsQuery {
 }
 
 export class UnitQuery {
+  @ApiProperty({
+    required: false,
+    description: 'YYYY-MM; mặc định kỳ khóa mới nhất, kỳ chưa khóa trả tạm tính',
+  })
+  @IsOptional()
+  @Matches(PERIOD)
+  period_code?: string;
+
   @ApiProperty({ required: false, enum: UTILITIES, default: 'water' })
   @IsOptional()
   @IsIn(UTILITIES)
@@ -80,6 +89,14 @@ export class AnomaliesQuery extends AnalyticsQuery {
 }
 
 export class MyUsageQuery {
+  @ApiProperty({
+    required: false,
+    description: 'YYYY-MM; mặc định kỳ mới nhất có số của căn (kể cả kỳ chưa khóa = tạm tính)',
+  })
+  @IsOptional()
+  @Matches(PERIOD)
+  period_code?: string;
+
   @ApiProperty({ required: false, enum: UTILITIES, default: 'water' })
   @IsOptional()
   @IsIn(UTILITIES)
@@ -119,12 +136,88 @@ export class LossPointDto {
   @N() loss_pct!: number | null;
 }
 
+/**
+ * Data layers of `meta.*.sources`, not table names: `fee_bill` is the bill of the period, `service_ticket` the ticket
+ * log. (`fee_notice` and `ticket` would read as tables of other modules to `deps:check`.)
+ */
+export const METRIC_SOURCES = [
+  'water_reading',
+  'elec_reading_sim',
+  'fee_bill',
+  'service_ticket',
+] as const;
+export const COMPARE_KINDS = ['previous_period', 'same_period_last_year', 'none'] as const;
+
+/** How one overview figure was computed. Stable codes only: the screen turns them into words. */
+export class MetricMetaDto {
+  @S('Kỳ của số liệu; null với số "tính đến hôm nay" (nợ, phiếu quá hạn, lấp đầy)')
+  period_code!: string | null;
+  @ApiProperty({ enum: COMPARE_KINDS, description: 'Cách so sánh của chỉ số này' })
+  compare_kind!: string;
+  @S('Kỳ được đem ra so sánh; null khi compare_kind = none hoặc kỳ đó chưa có số')
+  compare_period_code!: string | null;
+  @N('Số căn có số liệu được tính vào chỉ số; null khi chỉ số không tính theo căn')
+  units_counted!: number | null;
+  @N('Số căn trong phạm vi xem; null khi chỉ số không tính theo căn') units_total!: number | null;
+  @N('Số đồng hồ có chỉ số được dùng (đồng hồ căn và đồng hồ tổng); null khi không dùng đồng hồ')
+  meters_counted!: number | null;
+  @ApiProperty({ type: [String], enum: METRIC_SOURCES, isArray: true })
+  sources!: string[];
+}
+
+/** One entry per figure of the overview; `null` = the figure is not part of the caller's view. */
+export class OverviewMetaDto {
+  @ApiProperty({ type: MetricMetaDto, nullable: true }) occupancy_pct!: MetricMetaDto | null;
+  @ApiProperty({ type: MetricMetaDto, nullable: true }) collection_pct!: MetricMetaDto | null;
+  @ApiProperty({ type: MetricMetaDto, nullable: true }) debt_total_vnd!: MetricMetaDto | null;
+  @ApiProperty({ type: MetricMetaDto, nullable: true }) debt_aging!: MetricMetaDto | null;
+  @ApiProperty({ type: MetricMetaDto, nullable: true }) tickets_overdue!: MetricMetaDto | null;
+  @ApiProperty({ type: MetricMetaDto, nullable: true }) ticket_trend!: MetricMetaDto | null;
+  @ApiProperty({ type: MetricMetaDto, nullable: true }) water_m3!: MetricMetaDto | null;
+  @ApiProperty({ type: MetricMetaDto, nullable: true }) water_mom_pct!: MetricMetaDto | null;
+  @ApiProperty({ type: MetricMetaDto, nullable: true }) water_yoy_pct!: MetricMetaDto | null;
+  @ApiProperty({ type: MetricMetaDto, nullable: true }) elec_kwh!: MetricMetaDto | null;
+  @ApiProperty({ type: MetricMetaDto, nullable: true }) elec_mom_pct!: MetricMetaDto | null;
+  @ApiProperty({ type: MetricMetaDto, nullable: true }) loss_pct!: MetricMetaDto | null;
+  @ApiProperty({ type: MetricMetaDto, nullable: true }) flags_open!: MetricMetaDto | null;
+}
+
+/** Which blocks of the overview the caller may see (role and building scope); hidden blocks are `null`. */
+export class OverviewAccessDto {
+  @ApiProperty({ description: 'Điện nước, thất thoát, cờ bất thường, lấp đầy' })
+  operations!: boolean;
+  @ApiProperty({ description: 'Tỷ lệ thu, tổng nợ, tuổi nợ' }) finance!: boolean;
+  @ApiProperty({ description: 'Phiếu quá hạn và xu hướng phản ánh theo tháng' }) tickets!: boolean;
+}
+
+export class TicketTrendPointDto {
+  @ApiProperty({ description: 'Tháng YYYY-MM, cùng nhãn với kỳ' }) period_code!: string;
+  @ApiProperty({ description: 'Phiếu tạo trong tháng' }) created!: number;
+  @ApiProperty({ description: 'Phiếu đóng trong tháng' }) closed!: number;
+}
+
 export class OverviewDto {
   @S('null khi xem nhiều tòa') building_id!: string | null;
   @ApiProperty() period_code!: string;
-  @ApiProperty({ type: [String], description: 'Kỳ đã khóa, cũ đến mới' }) periods!: string[];
-  @ApiProperty({ description: 'false: chỉ kỳ đã khóa chỉ số được trả (kỳ chưa khóa trả 422)' })
+  @ApiProperty({
+    type: [String],
+    description: 'Kỳ có chỉ số, cũ đến mới; gồm cả kỳ chưa khóa (xem provisional_periods)',
+  })
+  periods!: string[];
+  @ApiProperty({
+    type: [String],
+    description: 'Các kỳ chưa khóa chỉ số: số liệu của kỳ này là tạm tính',
+  })
+  provisional_periods!: string[];
+  @ApiProperty({ description: 'true: kỳ chưa khóa chỉ số, số tính từ chỉ số đã nhập (AC-08)' })
   is_provisional!: boolean;
+  @ApiProperty({ type: OverviewAccessDto }) access!: OverviewAccessDto;
+  @ApiProperty({ type: OverviewMetaDto }) meta!: OverviewMetaDto;
+  @ApiProperty({
+    type: [TicketTrendPointDto],
+    description: '12 tháng gần nhất; rỗng khi không có quyền xem phiếu',
+  })
+  ticket_trend!: TicketTrendPointDto[];
   @ApiProperty({ example: 'Dữ liệu giả lập' }) data_label!: string;
   @N() occupancy_pct!: number | null;
   @N('Chưa có lịch sử lấp đầy: luôn null') occupancy_delta_pt!: number | null;
@@ -172,6 +265,9 @@ export class ForecastNextDto {
 
 export class BuildingSeriesDto {
   @S('null khi xem nhiều tòa') building_id!: string | null;
+  @ApiProperty() period_code!: string;
+  @ApiProperty({ description: 'true: kỳ chưa khóa chỉ số, số tính từ chỉ số đã nhập (AC-08)' })
+  is_provisional!: boolean;
   @ApiProperty({ enum: UTILITIES }) utility!: Utility;
   @ApiProperty({ example: 'm³' }) unit_label!: string;
   @ApiProperty({ type: [SeriesPointDto] }) items!: SeriesPointDto[];
@@ -196,6 +292,8 @@ export class HeatCellDto {
 export class HeatmapDto {
   @S('null khi xem nhiều tòa') building_id!: string | null;
   @ApiProperty() period_code!: string;
+  @ApiProperty({ description: 'true: kỳ chưa khóa chỉ số, số tính từ chỉ số đã nhập (AC-08)' })
+  is_provisional!: boolean;
   @ApiProperty({ enum: ['u4', 'u5'] }) metric!: string;
   @ApiProperty({ enum: UTILITIES }) utility!: Utility;
   @ApiProperty({ type: [HeatCellDto] }) items!: HeatCellDto[];
@@ -247,6 +345,8 @@ export class UnitDetailDto {
   @ApiProperty({ enum: UTILITIES }) utility!: Utility;
   @ApiProperty() unit_label!: string;
   @ApiProperty() period_code!: string;
+  @ApiProperty({ description: 'true: kỳ chưa khóa chỉ số, số tính từ chỉ số đã nhập (AC-08)' })
+  is_provisional!: boolean;
   @ApiProperty({ type: UnitProfileDto }) profile!: UnitProfileDto;
   @ApiProperty({ type: [UnitSeriesPointDto] }) series!: UnitSeriesPointDto[];
   @N('So kỳ trước, %') u2!: number | null;
@@ -294,6 +394,8 @@ export class AnomalyRowDto {
 export class AnomaliesDto {
   @S('null khi xem nhiều tòa') building_id!: string | null;
   @ApiProperty() period_code!: string;
+  @ApiProperty({ description: 'true: kỳ chưa khóa chỉ số, số tính từ chỉ số đã nhập (AC-08)' })
+  is_provisional!: boolean;
   @ApiProperty({ type: [AnomalyRowDto] }) items!: AnomalyRowDto[];
 }
 
@@ -322,7 +424,8 @@ export class MyUsageDto {
   @ApiProperty() unit_id!: string;
   @ApiProperty() unit_code!: string;
   @ApiProperty() period_code!: string;
-  @ApiProperty({ description: 'false: chỉ kỳ đã khóa chỉ số được trả' }) is_provisional!: boolean;
+  @ApiProperty({ description: 'true: kỳ chưa khóa chỉ số, số tính từ chỉ số đã nhập (AC-08)' })
+  is_provisional!: boolean;
   @ApiProperty({ example: 'Dữ liệu giả lập' }) data_label!: string;
   @N() c!: number | null;
   @S('Nhóm tương tự bằng lời, ví dụ "2PN, 3–4 người"') peer_group!: string | null;
