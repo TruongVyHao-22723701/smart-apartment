@@ -233,7 +233,7 @@ function Usage({ d, api }: { d: MyUsageDto; api: ReturnType<typeof analytics> })
             <strong className="font-display text-2xl tabular-nums">
               {formatVnd(d.fee_due.amount_vnd)}
             </strong>
-            {(d.is_provisional || d.fee_due.is_provisional) && <ProvisionalBadge />}
+            {d.is_provisional && <ProvisionalBadge />}
             <span>hạn {dateOnly(d.fee_due.due_date)}</span>
             <Link className="font-semibold underline underline-offset-4" to="/my-fees">
               Xem thông báo phí

@@ -46,7 +46,7 @@ const anomalies = [
   },
   {
     flag_id: null,
-    kind: 'suggestion',
+    kind: 'hint',
     unit_id: '5',
     unit_code: 'B-0805',
     rule: 'vacant_usage',
@@ -118,16 +118,21 @@ it('creates a ticket only after a confirmation and keeps suggestions apart from 
   expect(mock.post).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Xác nhận tạo phiếu' }));
   await waitFor(() => expect(mock.post).toHaveBeenCalledTimes(1));
-  const [path, init] = mock.post.mock.calls[0] as [string, { headers: Record<string, string> }];
+  const [path, init] = mock.post.mock.calls[0] as [
+    string,
+    { params: { header: Record<string, string> } },
+  ];
   expect(path).toBe('/analytics/anomalies/{flag_id}/ticket');
-  expect(init.headers['Idempotency-Key']).toBeTruthy();
+  expect(init.params.header['Idempotency-Key']).toBeTruthy();
   expect(await screen.findByText(/Đã tạo phiếu kiểm tra #77/)).toBeTruthy();
 });
 
 it('is read-only for the owners’ representative and closed to other roles', async () => {
   mock.roles = [{ role_code: 'BQT_REP' }];
   const { unmount } = renderAt(<AnalyticsPage />);
-  await screen.findByText('B-0805');
+  await screen.findByRole('list', { name: 'Bảy chỉ số chính' });
+  // The API gives the representative the overview only: no detail sections, no write action.
+  expect(screen.queryByText('Bảng bất thường')).toBeNull();
   expect(screen.queryByRole('button', { name: 'Tạo phiếu kiểm tra' })).toBeNull();
   unmount();
   mock.roles = [{ role_code: 'RESIDENT', unit_id: '11' }];

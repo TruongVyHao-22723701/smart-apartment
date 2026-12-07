@@ -4,6 +4,8 @@ import type { MyUsageDto, OverviewDto } from './types';
 export const overview: OverviewDto = {
   building_id: '1',
   period_code: '2026-11',
+  periods: ['2026-11', '2026-10'],
+  data_label: 'Dữ liệu giả lập',
   is_provisional: false,
   occupancy_pct: 88,
   occupancy_delta_pt: 0.5,
@@ -36,12 +38,15 @@ export const myUsage: MyUsageDto = {
   unit_id: '11',
   unit_code: 'A-0101',
   utility: 'water',
+  unit_label: 'm³',
+  data_label: 'Dữ liệu giả lập',
+  u6: 8.5,
   period_code: '2026-11',
   is_provisional: false,
   c: 25.6,
   series: [
-    { period_code: '2026-10', c: 14.2, peer_median: 14.9 },
-    { period_code: '2026-11', c: 25.6, peer_median: 15 },
+    { period_code: '2026-10', c: 14.2, same_period_last_year: 13.9, peer_median: 14.9 },
+    { period_code: '2026-11', c: 25.6, same_period_last_year: 14, peer_median: 15 },
   ],
   u2: 80.3,
   u3: 82.9,
@@ -50,5 +55,5 @@ export const myUsage: MyUsageDto = {
   peer_group: '2PN, 3–4 người',
   explanation:
     'Nước tháng 11/2026 của căn bạn là 25,6 m³, cao hơn 80% so với tháng 10. Hãy kiểm tra rò rỉ.',
-  fee_due: { amount_vnd: 1_320_000, due_date: '2026-12-15' },
+  fee_due: { period_code: '2026-11', amount_vnd: 1_320_000, due_date: '2026-12-15' },
 };

@@ -104,20 +104,25 @@ export function AnalyticsPage() {
       {buildingId && (
         <>
           <Kpis api={a} buildingId={buildingId} period={period} />
-          <div className="flex flex-wrap items-end gap-4">
-            <UtilityToggle value={utility} onChange={setUtility} />
-            {utility === 'elec' && <ElecNote />}
-          </div>
-          <TrendSection api={a} buildingId={buildingId} utility={utility} />
-          <HeatSection
-            api={a}
-            buildingId={buildingId}
-            period={period}
-            utility={utility}
-            metric={metric}
-            onMetric={setMetric}
-          />
-          <AnomalySection api={a} buildingId={buildingId} period={period} canAct={canAct} />
+          {/* The API gives the owners' representative the overview only (S2 handoff §quyền). */}
+          {canAct && (
+            <>
+              <div className="flex flex-wrap items-end gap-4">
+                <UtilityToggle value={utility} onChange={setUtility} />
+                {utility === 'elec' && <ElecNote />}
+              </div>
+              <TrendSection api={a} buildingId={buildingId} utility={utility} />
+              <HeatSection
+                api={a}
+                buildingId={buildingId}
+                period={period}
+                utility={utility}
+                metric={metric}
+                onMetric={setMetric}
+              />
+              <AnomalySection api={a} buildingId={buildingId} period={period} canAct={canAct} />
+            </>
+          )}
         </>
       )}
     </main>
@@ -264,26 +269,28 @@ function KpiGrid({ d }: { d: OverviewDto }) {
       />
       <Kpi
         label="Tổng nợ"
-        value={millions(d.debt_total_vnd)}
+        value={d.debt_total_vnd == null ? '—' : millions(d.debt_total_vnd)}
         extra={
-          <div className="mt-2">
-            <StackedBar
-              ariaLabel="Công nợ theo tuổi nợ, kỳ hiện tại"
-              unit="đ"
-              format={(v) => vnd.format(v)}
-              bars={[
-                {
-                  label: 'Tuổi nợ',
-                  segments: d.debt_aging.map((b) => ({
-                    id: b.bucket,
-                    label: AGING_LABEL[b.bucket],
-                    value: b.vnd,
-                    tone: AGING_TONE[b.bucket],
-                  })),
-                },
-              ]}
-            />
-          </div>
+          d.debt_aging && (
+            <div className="mt-2">
+              <StackedBar
+                ariaLabel="Công nợ theo tuổi nợ, kỳ hiện tại"
+                unit="đ"
+                format={(v) => vnd.format(v)}
+                bars={[
+                  {
+                    label: 'Tuổi nợ',
+                    segments: d.debt_aging.map((b) => ({
+                      id: b.bucket,
+                      label: AGING_LABEL[b.bucket],
+                      value: b.vnd,
+                      tone: AGING_TONE[b.bucket],
+                    })),
+                  },
+                ]}
+              />
+            </div>
+          )
         }
       />
       <Kpi
@@ -358,6 +365,10 @@ function TrendSection({
     [api, buildingId],
   );
   const unit = UNIT_TEXT[utility];
+  // A period without a master or branch reading cannot be split into the two parts.
+  const lossPoints = (overview.data?.loss_series ?? []).filter(
+    (p) => p.master_m3 != null && p.units_m3 != null,
+  );
   return (
     <section aria-labelledby="trend-h" className="space-y-6">
       <div className="space-y-3">
@@ -413,49 +424,47 @@ function TrendSection({
         </DataRegion>
         {utility === 'elec' && <ElecNote />}
       </div>
-      {utility === 'water' &&
-        overview.data?.loss_series &&
-        overview.data.loss_series.length > 0 && (
-          <div className="space-y-3">
-            <h2 className="text-2xl">Thất thoát đồng hồ tổng – đồng hồ nhánh</h2>
-            <StackedBar
-              orientation="vertical"
-              unit="m³"
-              ariaLabel="Nước đồng hồ tổng chia thành tổng các căn và phần thất thoát, 12 kỳ"
-              bars={overview.data.loss_series.map((p) => ({
-                label: shortPeriod(p.period_code),
-                segments: [
-                  { id: 'units', label: 'Tổng các căn', value: p.units_m3, tone: 'info' },
-                  {
-                    id: 'loss',
-                    label: 'Thất thoát',
-                    value: Math.max(0, p.master_m3 - p.units_m3),
-                    tone: 'danger',
-                  },
-                ],
-              }))}
-            />
-            <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
-              {overview.data.loss_series.map((p) => (
-                <li key={p.period_code} className="tabular-nums">
-                  {shortPeriod(p.period_code)}:{' '}
-                  {p.loss_pct == null ? (
-                    'không tính được'
-                  ) : p.loss_pct > 20 ? (
-                    <strong>⚑ {fmt1(p.loss_pct)}% · vượt 20%</strong>
-                  ) : p.loss_pct < 0 ? (
-                    <strong>
-                      ⚠ {fmt1(p.loss_pct)}% · âm: các căn cộng lại cao hơn đồng hồ tổng, cần kiểm
-                      tra đồng hồ
-                    </strong>
-                  ) : (
-                    `${fmt1(p.loss_pct)}%`
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+      {utility === 'water' && lossPoints.length > 0 && (
+        <div className="space-y-3">
+          <h2 className="text-2xl">Thất thoát đồng hồ tổng – đồng hồ nhánh</h2>
+          <StackedBar
+            orientation="vertical"
+            unit="m³"
+            ariaLabel="Nước đồng hồ tổng chia thành tổng các căn và phần thất thoát, 12 kỳ"
+            bars={lossPoints.map((p) => ({
+              label: shortPeriod(p.period_code),
+              segments: [
+                { id: 'units', label: 'Tổng các căn', value: p.units_m3 ?? 0, tone: 'info' },
+                {
+                  id: 'loss',
+                  label: 'Thất thoát',
+                  value: Math.max(0, (p.master_m3 ?? 0) - (p.units_m3 ?? 0)),
+                  tone: 'danger',
+                },
+              ],
+            }))}
+          />
+          <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+            {lossPoints.map((p) => (
+              <li key={p.period_code} className="tabular-nums">
+                {shortPeriod(p.period_code)}:{' '}
+                {p.loss_pct == null ? (
+                  'không tính được'
+                ) : p.loss_pct > 20 ? (
+                  <strong>⚑ {fmt1(p.loss_pct)}% · vượt 20%</strong>
+                ) : p.loss_pct < 0 ? (
+                  <strong>
+                    ⚠ {fmt1(p.loss_pct)}% · âm: các căn cộng lại cao hơn đồng hồ tổng, cần kiểm tra
+                    đồng hồ
+                  </strong>
+                ) : (
+                  `${fmt1(p.loss_pct)}%`
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }
@@ -540,15 +549,10 @@ function HeatSection({
 // ---- anomalies ---------------------------------------------------------------------------------
 
 export function describeRow(r: AnomalyRowDto, unit: Utility = 'water'): string {
-  const u = UNIT_TEXT[unit];
-  const val = r.value == null ? '' : typeof r.value === 'number' ? `${fmt1(r.value)}` : r.value;
-  const ref =
-    r.reference == null
-      ? ''
-      : typeof r.reference === 'number'
-        ? `${fmt1(r.reference)}`
-        : r.reference;
-  return `${val}${val && typeof r.value === 'number' ? ` ${u}` : ''}${ref ? ` (mức tham chiếu ${ref}${typeof r.reference === 'number' ? ` ${u}` : ''})` : ''}`.trim();
+  const u = r.rule === 'master_loss' ? '%' : ` ${UNIT_TEXT[unit]}`;
+  const val = r.value == null ? '' : `${fmt1(r.value)}${u}`;
+  const ref = r.reference == null ? '' : ` (mức tham chiếu ${fmt1(r.reference)}${u})`;
+  return `${val}${ref}`.trim();
 }
 
 function AnomalySection({

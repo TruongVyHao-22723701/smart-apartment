@@ -40,6 +40,6 @@ export function useLinkedTickets(
       if (r.kind === 'flag' && r.flag_id && r.ticket_id) m.set(r.flag_id, r.ticket_id);
     return m;
   }, [rows]);
-  const suggestions = useMemo(() => rows.filter((r) => r.kind === 'suggestion'), [rows]);
+  const suggestions = useMemo(() => rows.filter((r) => r.kind === 'hint'), [rows]);
   return { ticketOf, suggestions };
 }

@@ -21,6 +21,7 @@ import type { Utility } from './types';
 import { useLoad } from './useLoad';
 
 const ROLES = ['BQL_HEAD', 'TECH'];
+const text = (map: Record<string, string>, key: string | null) => (key ? (map[key] ?? key) : '—');
 const ORIENTATION: Record<string, string> = { Đ: 'Đông', T: 'Tây', N: 'Nam', B: 'Bắc' };
 const VIEW: Record<string, string> = {
   song: 'sông',
@@ -77,17 +78,16 @@ export function UnitDetailPage() {
         </div>
         {p && (
           <p className="text-muted">
-            {p.building_name ? `${p.building_name} · ` : ''}tầng {p.floor} · {p.unit_type} ·{' '}
-            {fmt1(p.area_m2)} m² · hướng {ORIENTATION[p.orientation] ?? p.orientation} ·{' '}
-            {p.position === 'goc' ? 'căn góc' : 'căn giữa'} · {p.household_size} người ·{' '}
-            {TENURE[p.tenure] ?? p.tenure}
+            Tòa {p.building_code} · tầng {p.floor} · {p.unit_type ?? '—'} · {fmt1(p.area_m2)} m² ·
+            hướng {text(ORIENTATION, p.orientation)} · {p.corner ? 'căn góc' : 'căn giữa'} ·{' '}
+            {p.household_size ?? '—'} người · {text(TENURE, p.tenure)}
           </p>
         )}
         {p && (
           <p className="text-muted">
-            Thuộc tính: {p.bathrooms} WC · view {VIEW[p.view] ?? p.view} ·{' '}
-            {FURNISHED[p.furnished] ?? p.furnished} · {p.parking_slots} chỗ xe · thú cưng:{' '}
-            {p.pets_allowed ? 'có' : 'không'}
+            Thuộc tính: {p.bathrooms ?? '—'} WC · view {text(VIEW, p.view)} ·{' '}
+            {text(FURNISHED, p.furnished)} · {p.parking_slots ?? '—'} chỗ xe · thú cưng:{' '}
+            {p.pets_allowed == null ? '—' : p.pets_allowed ? 'có' : 'không'}
           </p>
         )}
         <div className="flex flex-wrap items-end gap-4">
@@ -169,14 +169,21 @@ export function UnitDetailPage() {
                   }
                 />
                 <Metric
-                  label="Công nợ"
+                  label="Điểm lệch so với 12 kỳ (z)"
                   text={
-                    data.debt_vnd == null
+                    data.z == null
                       ? '—'
-                      : `${new Intl.NumberFormat('vi-VN').format(data.debt_vnd)} đ`
+                      : `${fmt2(data.z)}${data.window_mean != null ? ` · TB ${fmt1(data.window_mean)} ${unit}` : ''}`
                   }
                 />
               </dl>
+              {data.hints.length > 0 && (
+                <ul className="list-disc space-y-1 pl-5" aria-label="Gợi ý kiểm tra">
+                  {data.hints.map((h) => (
+                    <li key={h}>Gợi ý: {h}</li>
+                  ))}
+                </ul>
+              )}
             </section>
 
             <section aria-labelledby="u-flags" className="space-y-3">
