@@ -132,7 +132,9 @@ test('DEMO-08 FAQ with sources and the water anomaly flag', async ({ browser }) 
     };
     // m-5 has five periods of history, one short of the configured six (SC-304).
     await expect(await runA3(month(5))).toContainText(/phát hiện 0 cảnh báo mới/);
-    await expect(await runA3(month(4))).toContainText(/phát hiện 1 cảnh báo mới/);
+    // DATA-2 (#344): locking m-4 above also queues A3 for it, so the flag may already exist when this manual run
+    // starts (then 0 new). Either way exactly one flag must result, which step 5 checks.
+    await expect(await runA3(month(4))).toContainText(/phát hiện [01] cảnh báo mới/);
 
     // ---- 5. the technician (A-08) sees the flag, checks it and closes it --------------------------
     const tech = await c.as('kythuat.toa-b');
