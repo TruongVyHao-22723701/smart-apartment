@@ -20,6 +20,7 @@ Tất định: chạy lại cho cùng SHA-256 (đã kiểm hai lần liên tiế
 | `gen_ops.py` | bộ sinh (chỉ numpy) |
 | `rules_port.py`, `check_rules_parity.py`, `parity_rules.mjs` | bản Python của `evaluatePoint`/`lossPct`/`baselineFlag` và kiểm đối chiếu với TypeScript |
 | `build_notebook.py` → `analysis.ipynb`, `analysis.html` | notebook D1–D5 (đã chạy, mở HTML để thuyết trình) |
+| `out/analysis_summary.json` | số liệu D2/D3 do ô cuối của notebook ghi ra; bản sao `apps/web/src/features/model-eval/analytics-metrics.json` là nguồn của khối "Kết quả phân tích dữ liệu vận hành" trên trang Đánh giá mô hình (không gõ số trong mã giao diện; test đối chiếu hai bản).
 | `out/` | CSV hợp đồng với seed Postgres (S2) và CSV chỉ cho notebook; `SHA256SUMS`; `flags_2026-11.csv`; `demo_targets.json` |
 
 ## Hợp đồng cột (S2 đọc, không đổi tên)

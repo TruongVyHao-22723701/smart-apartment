@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { useSession } from '../auth/session';
 import { AssistantEvaluation, IntentEvaluation, IntentRetrainPanel } from './AssistantEvaluation';
+import { ANALYTICS_METRICS } from './analyticsMetrics';
 import { ASSISTANT_METRICS } from './assistantMetrics';
 import { INTENT_METRICS } from './intentMetrics';
+import { OperationsAnalysis } from './OperationsAnalysis';
 import { METRICS, type Binary, type Metrics, type Scored } from './metrics';
 import { RetrainPanel } from './RetrainPanel';
 
@@ -363,6 +365,7 @@ export function ModelEvalPage() {
       <h1 className="text-4xl">Đánh giá độ chính xác của AI</h1>
       {allowed ? (
         <>
+          <OperationsAnalysis metrics={ANALYTICS_METRICS} />
           <ModelEvaluation metrics={METRICS} />
           {user?.roles.some((r) => r.role_code === 'SYSADMIN') ? <IntentRetrainPanel /> : null}
           <RetrainPanel />
